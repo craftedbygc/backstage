@@ -2,7 +2,6 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {Atom, pointer} from '@unseenco/backstage/dataverse'
 import type {
   GsapClipTrack,
-  GsapTimelineChildClip,
   Keyframe,
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
@@ -40,7 +39,7 @@ export default class BackstageSequenceLite implements ISequence {
 
   set position(_position: number) {}
 
-  __experimental_getKeyframes(_prop: Pointer<{}>): Keyframe[] {
+  getKeyframes(_prop: Pointer<{}>): Keyframe[] {
     return []
   }
 
@@ -48,18 +47,6 @@ export default class BackstageSequenceLite implements ISequence {
     objectKey: string
     trackId: SequenceTrackId
     clip: GsapClipTrack
-  }> {
-    return []
-  }
-
-  __experimental_getGsapScrollTriggers(): Array<{
-    objectKey: string
-    scrollTriggerId: string
-    label: string
-    layout: {start: number; duration: number}
-    kind: 'tween' | 'timeline'
-    animationSpanSeconds: number
-    timelineChildren: GsapTimelineChildClip[]
   }> {
     return []
   }

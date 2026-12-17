@@ -50,7 +50,7 @@ configureBackstageGsap({
       },
 })
 
-studio.initialize({__experimental_rafDriver: rafDriver})
+studio.initialize({rafDriver: rafDriver})
 
 let lenisDriver: ReturnType<typeof createLenisScrollDriver> | undefined
 

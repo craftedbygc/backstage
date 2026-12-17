@@ -14,7 +14,7 @@ import state from './three-basic-vanilla-devtools.backstage-project-state.json'
 const rafDriver = createRafDriver({name: 'three-basic-vanilla-devtools'})
 setCoreRafDriver(rafDriver)
 
-studio.initialize({__experimental_rafDriver: rafDriver})
+studio.initialize({rafDriver: rafDriver})
 
 configureBackstageThreejs({
   autoAddObject: {

@@ -11,8 +11,10 @@ import {
   getStudioStorageKey,
   mergePersistentState,
   splitPersistentState,
-  type ProjectOnlyPersistentState,
-  type StudioOnlyPersistentState,
+} from './splitPersistentState'
+import type {
+  ProjectOnlyPersistentState,
+  StudioOnlyPersistentState,
 } from './splitPersistentState'
 
 type LastPersistedSplit = {
@@ -81,12 +83,10 @@ export const persistStateOfStudio = (
 
   function loadFromPersistentStorage() {
     try {
-      const studioState = loadJsonFromStorage<StudioOnlyPersistentState>(
-        studioStorageKey,
-      )
-      const projectState = loadJsonFromStorage<ProjectOnlyPersistentState>(
-        projectStorageKey,
-      )
+      const studioState =
+        loadJsonFromStorage<StudioOnlyPersistentState>(studioStorageKey)
+      const projectState =
+        loadJsonFromStorage<ProjectOnlyPersistentState>(projectStorageKey)
 
       if (studioState || projectState) {
         const merged = mergePersistentState(studioState, projectState)
@@ -94,9 +94,8 @@ export const persistStateOfStudio = (
           loadState(merged)
         }
       } else {
-        const legacyState = loadJsonFromStorage<StudioPersistentState>(
-          legacyStorageKey,
-        )
+        const legacyState =
+          loadJsonFromStorage<StudioPersistentState>(legacyStorageKey)
         if (legacyState) {
           loadState(legacyState)
           const {studio, project} = splitPersistentState(legacyState)
@@ -129,12 +128,10 @@ export const persistStateOfStudio = (
     const theatreProjectKey = getProjectStorageKey(
       THEATRE_LEGACY_PERSISTENCE_PREFIX,
     )
-    const theatreStudio = loadJsonFromStorage<StudioOnlyPersistentState>(
-      theatreStudioKey,
-    )
-    const theatreProject = loadJsonFromStorage<ProjectOnlyPersistentState>(
-      theatreProjectKey,
-    )
+    const theatreStudio =
+      loadJsonFromStorage<StudioOnlyPersistentState>(theatreStudioKey)
+    const theatreProject =
+      loadJsonFromStorage<ProjectOnlyPersistentState>(theatreProjectKey)
 
     if (theatreStudio || theatreProject) {
       const merged = mergePersistentState(theatreStudio, theatreProject)
@@ -147,9 +144,8 @@ export const persistStateOfStudio = (
     const theatreLegacyKey = getLegacyStorageKey(
       THEATRE_LEGACY_PERSISTENCE_PREFIX,
     )
-    const theatreLegacy = loadJsonFromStorage<StudioPersistentState>(
-      theatreLegacyKey,
-    )
+    const theatreLegacy =
+      loadJsonFromStorage<StudioPersistentState>(theatreLegacyKey)
     if (theatreLegacy) {
       loadState(theatreLegacy)
     }
@@ -187,15 +183,15 @@ function loadJsonFromStorage<T>(storageKey: string): T | null {
   }
 }
 
-export const __experimental_clearPersistentStorage = (
+export const clearPersistentStorage = (
   reduxStore: Store<FullStudioState>,
   localStoragePrefix: string,
 ) => {
-  __experimental_clearStudioPersistentStorage(reduxStore, localStoragePrefix)
-  __experimental_clearProjectPersistentStorage(reduxStore, localStoragePrefix)
+  clearStudioPersistentStorage(reduxStore, localStoragePrefix)
+  clearProjectPersistentStorage(reduxStore, localStoragePrefix)
 }
 
-export const __experimental_clearStudioPersistentStorage = (
+export const clearStudioPersistentStorage = (
   reduxStore: Store<FullStudioState>,
   localStoragePrefix: string,
 ) => {
@@ -207,7 +203,7 @@ export const __experimental_clearStudioPersistentStorage = (
   lastStateByStore.set(reduxStore, {studio, project})
 }
 
-export const __experimental_clearProjectPersistentStorage = (
+export const clearProjectPersistentStorage = (
   reduxStore: Store<FullStudioState>,
   localStoragePrefix: string,
 ) => {

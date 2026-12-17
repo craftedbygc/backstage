@@ -54,7 +54,7 @@ Can only be set once per page load.
 
 ```ts
 studio.initialize({
-  __experimental_rafDriver: rafDriver,
+  rafDriver: rafDriver,
 })
 ```
 

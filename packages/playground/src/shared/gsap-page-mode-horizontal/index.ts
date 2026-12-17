@@ -39,7 +39,7 @@ configureBackstageGsap({
   pageScroll: {axis: 'horizontal'},
 })
 
-studio.initialize({__experimental_rafDriver: rafDriver})
+studio.initialize({rafDriver: rafDriver})
 
 const project = getProject('GSAP horizontal page mode demo')
 const sheet = project.sheet('Main', {

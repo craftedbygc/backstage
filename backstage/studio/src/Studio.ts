@@ -197,22 +197,18 @@ export class Studio {
       storeOpts.usePersistentStorage = false
     }
 
-    if (opts?.__experimental_rafDriver) {
-      if (
-        opts.__experimental_rafDriver.type !== 'Backstage_RafDriver_PublicAPI'
-      ) {
+    if (opts?.rafDriver) {
+      if (opts.rafDriver.type !== 'Backstage_RafDriver_PublicAPI') {
         throw new Error(
-          'parameter `rafDriver` in `studio.initialize({__experimental_rafDriver})` must be either be undefined, or the return type of core.createRafDriver()',
+          'parameter `rafDriver` in `studio.initialize({rafDriver})` must be either be undefined, or the return type of core.createRafDriver()',
         )
       }
 
-      const rafDriverPrivateApi = this._coreBits.privateAPI(
-        opts.__experimental_rafDriver,
-      )
+      const rafDriverPrivateApi = this._coreBits.privateAPI(opts.rafDriver)
       if (!rafDriverPrivateApi) {
         // TODO - need to educate the user about this edge case
         throw new Error(
-          'parameter `rafDriver` in `studio.initialize({__experimental_rafDriver})` seems to come from a different version of `@unseenco/backstage` than the version that is attached to `@unseenco/backstage/studio`',
+          'parameter `rafDriver` in `studio.initialize({rafDriver})` seems to come from a different version of `@unseenco/backstage` than the version that is attached to `@unseenco/backstage/studio`',
         )
       }
       this._rafDriver = rafDriverPrivateApi
@@ -321,7 +317,7 @@ export class Studio {
     return this._coreAtom.pointer.core
   }
 
-  extend(extension: IExtension, opts?: {__experimental_reconfigure?: boolean}) {
+  extend(extension: IExtension, opts?: {reconfigure?: boolean}) {
     if (!extension || typeof extension !== 'object') {
       throw new Error(`Extensions must be JS objects`)
     }
@@ -330,7 +326,7 @@ export class Studio {
       throw new Error(`extension.id must be a string`)
     }
 
-    const reconfigure = opts?.__experimental_reconfigure === true
+    const reconfigure = opts?.reconfigure === true
 
     const extensionId = extension.id
 
@@ -348,7 +344,7 @@ export class Studio {
           return
         }
         throw new Error(
-          `Extension id "${extension.id}" is already defined. If you mean to re-configure the extension, do it like this: studio.extend(extension, {__experimental_reconfigure: true})})`,
+          `Extension id "${extension.id}" is already defined. If you mean to re-configure the extension, do it like this: studio.extend(extension, {reconfigure: true})})`,
         )
       }
     }
@@ -610,7 +606,7 @@ export class Studio {
   }
 
   clearPersistentStorage(persistenceKey = DEFAULT_PERSISTENCE_KEY) {
-    this._store.__experimental_clearPersistentStorage(persistenceKey)
+    this._store.clearPersistentStorage(persistenceKey)
   }
 
   clearStudioPersistentStorage(persistenceKey = DEFAULT_PERSISTENCE_KEY) {

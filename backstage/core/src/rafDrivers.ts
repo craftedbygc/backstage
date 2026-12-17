@@ -81,7 +81,7 @@ let lastDriverId = 0
  *
  * ```js
  * studio.initialize({
- *   __experimental_rafDriver: rafDriver,
+ *   rafDriver,
  * })
  * ```
  *

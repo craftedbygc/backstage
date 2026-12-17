@@ -27,8 +27,8 @@ import type {
   ProjectId,
 } from '@unseenco/backstage-shared/utils/ids'
 import {
-  __experimental_disblePlayPauseKeyboardShortcut,
-  __experimental_enablePlayPauseKeyboardShortcut,
+  disablePlayPauseKeyboardShortcut,
+  enablePlayPauseKeyboardShortcut,
 } from './UIRoot/useKeyboardShortcuts'
 import type BackstageSheetObject from '@unseenco/backstage/sheetObjects/BackstageSheetObject'
 import type BackstageSheet from '@unseenco/backstage/sheets/BackstageSheet'
@@ -81,14 +81,14 @@ export interface ITransactionAPI {
    * Makes Backstage forget about this object. This means all the prop overrides and sequenced props
    * will be reset, and the object won't show up in the exported state.
    */
-  __experimental_forgetObject(object: BackstageSheetObject): void
+  forgetObject(object: BackstageSheetObject): void
 
   /**
    * EXPERIMENTAL API - this api may be removed without notice.
    *
    * Makes Backstage forget about this sheet.
    */
-  __experimental_forgetSheet(sheet: BackstageSheet): void
+  forgetSheet(sheet: BackstageSheet): void
 }
 /**
  * Definition of a custom Studio pane type registered by an extension.
@@ -293,7 +293,7 @@ export interface _StudioInitializeOpts {
   usePersistentStorage?: boolean
 
   /** Optional custom raf driver shared with `@unseenco/backstage` for synchronized ticking. */
-  __experimental_rafDriver?: IRafDriver | undefined
+  rafDriver?: IRafDriver | undefined
 
   /**
    * Source hex for Studio’s accent palette (selection, outline, keyframes,
@@ -500,7 +500,7 @@ export interface IStudio {
        * _However_, if you again reconfigure the extension with the old version, the instances
        * of the pane that pane will re-appear.
        */
-      __experimental_reconfigure?: boolean
+      reconfigure?: boolean
     },
   ): void
 
@@ -560,42 +560,35 @@ export interface IStudio {
    */
   clearProjectState(persistenceKey?: string): Promise<void>
 
-  /** Experimental Studio APIs that may change without notice. */
-  __experimental: {
-    /**
-     * Warning: This is an experimental API and will change in the future.
-     *
-     * Disables the play/pause keyboard shortcut (spacebar)
-     * Also see `__experimental_enablePlayPauseKeyboardShortcut()` to re-enable it.
-     */
-    __experimental_disblePlayPauseKeyboardShortcut(): void
-    /**
-     * Warning: This is an experimental API and will change in the future.
-     *
-     * Disables the play/pause keyboard shortcut (spacebar)
-     */
-    __experimental_enablePlayPauseKeyboardShortcut(): void
-    /**
-     * Clears persistent storage and ensures that the current state will not be
-     * saved on window unload. Further changes to state will continue writing to
-     * persistent storage, if enabled during initialization.
-     *
-     * @param persistenceKey - same persistencyKey as in `studio.initialize(opts)`, if any
-     */
-    __experimental_clearPersistentStorage(persistenceKey?: string): void
+  /**
+   * Disables the play/pause keyboard shortcut (spacebar).
+   * Also see `enablePlayPauseKeyboardShortcut()` to re-enable it.
+   */
+  disablePlayPauseKeyboardShortcut(): void
 
-    /**
-     * Warning: This is an experimental API and will change in the future.
-     *
-     * This is functionally the same as `studio.createContentOfSaveFile()`, but
-     * returns a typed object instead of a JSON object.
-     *
-     * See {@link __UNSTABLE_Project_OnDiskState} for more information.
-     */
-    __experimental_createContentOfSaveFileTyped(
-      projectId: string,
-    ): __UNSTABLE_Project_OnDiskState
-  }
+  /**
+   * Re-enables the play/pause keyboard shortcut (spacebar).
+   */
+  enablePlayPauseKeyboardShortcut(): void
+
+  /**
+   * Clears persistent storage and ensures that the current state will not be
+   * saved on window unload. Further changes to state will continue writing to
+   * persistent storage, if enabled during initialization.
+   *
+   * @param persistenceKey - same persistencyKey as in `studio.initialize(opts)`, if any
+   */
+  clearPersistentStorage(persistenceKey?: string): void
+
+  /**
+   * This is functionally the same as `studio.createContentOfSaveFile()`, but
+   * returns a typed object instead of a JSON object.
+   *
+   * See {@link __UNSTABLE_Project_OnDiskState} for more information.
+   */
+  createContentOfSaveFileTyped(
+    projectId: string,
+  ): __UNSTABLE_Project_OnDiskState
 }
 
 export default class BackstageStudio implements IStudio {
@@ -635,29 +628,6 @@ export default class BackstageStudio implements IStudio {
 
   private readonly _cache = new SimpleCache()
 
-  __experimental = {
-    __experimental_disblePlayPauseKeyboardShortcut(): void {
-      // This is an experimental API to respond to this issue: https://discord.com/channels/870988717190426644/870988717190426647/1067906775602430062
-      // Ideally we need a coherent way for the user to control keyboard inputs, so we will remove this method in the future.
-      // Here is the procedure for removing it:
-      // 1. Replace this code with a `throw new Error("This is experimental method is now deprecated, and here is how to migrate: ...")`
-      // 2. Then keep it for a few months, and then remove it.
-      __experimental_disblePlayPauseKeyboardShortcut()
-    },
-    __experimental_enablePlayPauseKeyboardShortcut(): void {
-      // see __experimental_disblePlayPauseKeyboardShortcut()
-      __experimental_enablePlayPauseKeyboardShortcut()
-    },
-    __experimental_clearPersistentStorage(persistenceKey?: string): void {
-      return getStudio().clearPersistentStorage(persistenceKey)
-    },
-    __experimental_createContentOfSaveFileTyped(
-      projectId: string,
-    ): __UNSTABLE_Project_OnDiskState {
-      return getStudio().createContentOfSaveFile(projectId) as $IntentionalAny
-    },
-  }
-
   /**
    * @internal
    */
@@ -668,10 +638,7 @@ export default class BackstageStudio implements IStudio {
     return studio.initialize(opts)
   }
 
-  extend(
-    extension: IExtension,
-    opts?: {__experimental_reconfigure?: boolean},
-  ): void {
+  extend(extension: IExtension, opts?: {reconfigure?: boolean}): void {
     getStudio().extend(extension, opts)
   }
 
@@ -680,10 +647,10 @@ export default class BackstageStudio implements IStudio {
     opts?: {undoable?: boolean},
   ): void {
     return getStudio().transaction(({set, unset, stateEditors}) => {
-      const __experimental_forgetObject = (object: BackstageSheetObject) => {
+      const forgetObject = (object: BackstageSheetObject) => {
         if (!isSheetObjectPublicAPI(object)) {
           throw new Error(
-            `object in transactionApi.__experimental_forgetObject(object) must be the return type of sheet.object(...)`,
+            `object in transactionApi.forgetObject(object) must be the return type of sheet.object(...)`,
           )
         }
 
@@ -692,10 +659,10 @@ export default class BackstageStudio implements IStudio {
         )
       }
 
-      const __experimental_forgetSheet = (sheet: BackstageSheet) => {
+      const forgetSheet = (sheet: BackstageSheet) => {
         if (!isSheetPublicAPI(sheet)) {
           throw new Error(
-            `sheet in transactionApi.__experimental_forgetSheet(sheet) must be the return type of project.sheet()`,
+            `sheet in transactionApi.forgetSheet(sheet) must be the return type of project.sheet()`,
           )
         }
 
@@ -707,8 +674,8 @@ export default class BackstageStudio implements IStudio {
       return fn({
         set,
         unset,
-        __experimental_forgetObject,
-        __experimental_forgetSheet,
+        forgetObject,
+        forgetSheet,
       })
     }, opts)
   }
@@ -719,7 +686,8 @@ export default class BackstageStudio implements IStudio {
         return getOutlineSelection()
           .filter(
             (s): s is SheetObject | Sheet =>
-              s.type === 'Backstage_SheetObject' || s.type === 'Backstage_Sheet',
+              s.type === 'Backstage_SheetObject' ||
+              s.type === 'Backstage_Sheet',
           )
           .map((s) => s.publicApi)
       }),
@@ -811,6 +779,24 @@ export default class BackstageStudio implements IStudio {
     return getStudio().createContentOfSaveFile(
       projectId as ProjectId,
     ) as $IntentionalAny
+  }
+
+  disablePlayPauseKeyboardShortcut(): void {
+    disablePlayPauseKeyboardShortcut()
+  }
+
+  enablePlayPauseKeyboardShortcut(): void {
+    enablePlayPauseKeyboardShortcut()
+  }
+
+  clearPersistentStorage(persistenceKey?: string): void {
+    return getStudio().clearPersistentStorage(persistenceKey)
+  }
+
+  createContentOfSaveFileTyped(
+    projectId: string,
+  ): __UNSTABLE_Project_OnDiskState {
+    return getStudio().createContentOfSaveFile(projectId) as $IntentionalAny
   }
 
   clearStudioState(persistenceKey?: string): void {

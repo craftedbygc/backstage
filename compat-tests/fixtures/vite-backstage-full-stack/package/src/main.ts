@@ -18,7 +18,7 @@ setCoreRafDriver(rafDriver)
 configureBackstageGsap({namespace: 'GSAP'})
 configureBackstageThreejs()
 
-studio.initialize({__experimental_rafDriver: rafDriver})
+studio.initialize({rafDriver: rafDriver})
 
 const project = getProject('Compat Full Stack')
 const sheet = project.sheet('Main')

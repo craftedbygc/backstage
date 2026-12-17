@@ -4,7 +4,6 @@ import type Sequence from './Sequence'
 import type {IPlaybackDirection, IPlaybackRange} from './Sequence'
 import type {
   GsapClipTrack,
-  GsapTimelineChildClip,
   Keyframe,
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
@@ -148,11 +147,11 @@ export interface ISequence {
    * Usage:
    * ```ts
    * // let's assume `sheet` is a sheet and obj is one of its objects
-   * const keyframes = sheet.sequence.__experimental_getKeyframes(obj.pointer.x)
+   * const keyframes = sheet.sequence.getKeyframes(obj.pointer.x)
    * console.log(keyframes) // an array of keyframes
    * ```
    */
-  __experimental_getKeyframes(prop: Pointer<{}>): Keyframe[]
+  getKeyframes(prop: Pointer<{}>): Keyframe[]
 
   /**
    * Returns GSAP clip tracks on the active sequence variant for all objects.
@@ -163,21 +162,6 @@ export interface ISequence {
     objectKey: string
     trackId: SequenceTrackId
     clip: GsapClipTrack
-  }>
-
-  /**
-   * Runtime ScrollTrigger registrations for page-mode visualization (read-only in Studio).
-   *
-   * @experimental
-   */
-  __experimental_getGsapScrollTriggers(): Array<{
-    objectKey: string
-    scrollTriggerId: string
-    label: string
-    layout: {start: number; duration: number}
-    kind: 'tween' | 'timeline'
-    animationSpanSeconds: number
-    timelineChildren: GsapTimelineChildClip[]
   }>
 
   /**
@@ -338,7 +322,7 @@ export default class BackstageSequence implements ISequence {
     privateAPI(this).position = position
   }
 
-  __experimental_getKeyframes(prop: Pointer<any>): Keyframe[] {
+  getKeyframes(prop: Pointer<any>): Keyframe[] {
     return privateAPI(this).getKeyframesOfSimpleProp(prop)
   }
 
@@ -348,18 +332,6 @@ export default class BackstageSequence implements ISequence {
     clip: GsapClipTrack
   }> {
     return privateAPI(this).getGsapClips()
-  }
-
-  __experimental_getGsapScrollTriggers(): Array<{
-    objectKey: string
-    scrollTriggerId: string
-    label: string
-    layout: {start: number; duration: number}
-    kind: 'tween' | 'timeline'
-    animationSpanSeconds: number
-    timelineChildren: GsapTimelineChildClip[]
-  }> {
-    return privateAPI(this).getGsapScrollTriggers()
   }
 
   async attachAudio(args: IAttachAudioArgs): Promise<{

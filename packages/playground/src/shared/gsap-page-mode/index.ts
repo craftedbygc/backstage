@@ -35,7 +35,7 @@ configureBackstageGsap({
   outlineNamespace: {defaultCollapsed: false},
 })
 
-studio.initialize({__experimental_rafDriver: rafDriver})
+studio.initialize({rafDriver: rafDriver})
 
 const project = getProject('GSAP page mode demo')
 const sheet = project.sheet('Main', {sequenceMode: 'page', gsap: true})

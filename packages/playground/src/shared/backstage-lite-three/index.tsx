@@ -27,7 +27,7 @@ setCoreRafDriver(rafDriver)
 
 studio.initialize({
   usePersistentStorage: true,
-  __experimental_rafDriver: rafDriver,
+  rafDriver: rafDriver,
 })
 
 const project = getProject('Backstage Lite Three', {state})

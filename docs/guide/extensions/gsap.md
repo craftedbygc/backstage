@@ -44,7 +44,7 @@ configureBackstageGsap({
   outlineNamespace: {defaultCollapsed: false},
 })
 
-studio.initialize({__experimental_rafDriver: rafDriver})
+studio.initialize({rafDriver: rafDriver})
 
 const sheet = getProject('My project').sheet('Main')
 attachGsapSequenceBridge(sheet)

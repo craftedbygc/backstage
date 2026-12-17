@@ -8,11 +8,11 @@ import {toggleSequencePlayback} from '@unseenco/backstage/studio/panels/Sequence
 export {getIsPlayheadAttachedToFocusRange} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/sequencePlayback'
 
 let playPauseKeyboardShortcutIsEnabled = true
-export function __experimental_disblePlayPauseKeyboardShortcut() {
+export function disablePlayPauseKeyboardShortcut() {
   playPauseKeyboardShortcutIsEnabled = false
 }
 
-export function __experimental_enablePlayPauseKeyboardShortcut() {
+export function enablePlayPauseKeyboardShortcut() {
   playPauseKeyboardShortcutIsEnabled = true
 }
 
