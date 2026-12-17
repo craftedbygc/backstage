@@ -340,7 +340,7 @@ async function releaseToVerdaccio() {
 
   const workspacesListString = await $`yarn workspaces list --json`
   const workspacesListObjects = workspacesListString.stdout
-    .split(os.EOL)
+    .split(/\r?\n/)
     // strip out empty lines
     .filter(Boolean)
     .map((x) => JSON.parse(x))
