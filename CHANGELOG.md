@@ -26,6 +26,7 @@
   - **Lite:** The "Sequence all" context-menu item is hidden in Backstage lite Studio.
   - **Repo:** Removed `examples/basic-dom`.
   - **Core:** `sheetObject.onDetach(fn)` runs `fn` once when the object is detached or its sheet is unloaded.
+  - **Three.js:** TSL uniform support: `autoAddUniforms(map, sheet)` drives `uniform()` / `texture()` nodes (or classic `{value}` uniforms) without a shim, and `autoAddObject` / `autoAddMaterial` take `uniforms` + `uniformsGui` for node materials. `Vector4` and int uniforms are supported. No `three/tsl` / `three/webgpu` import is added to the runtime bundle.
   - **Three.js:** `detachAutoAdded(root | sheetObject)` removes auto-added objects for a subtree (auto-split shared material objects go with their last mesh).
 
 ## 0.7.6

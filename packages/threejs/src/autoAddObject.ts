@@ -3,6 +3,7 @@ import type {Material, Mesh, Object3D} from 'three'
 import {autoAddMaterial} from './autoAddMaterial'
 import {buildMaterialProps} from './buildMaterialProps'
 import {buildTransformProps} from './buildTransformProps'
+import type {UniformGuiMap, UniformMap} from './uniformProps'
 import type {ExcludeInput, PropPathInput} from './config'
 import {getBackstageThreejsConfig, resolveAutoAddObjectOptions} from './config'
 import {
@@ -44,6 +45,13 @@ export type AutoAddObjectOptions = {
    * `configureBackstageThreejs` defaults).
    */
   static?: PropPathInput
+  /**
+   * Uniforms to show under `material.uniforms`: TSL `uniform()` / `texture()`
+   * nodes for node materials, or extra classic `{value}` uniforms.
+   */
+  uniforms?: UniformMap
+  /** Range/step hints for {@link AutoAddObjectOptions.uniforms}. */
+  uniformsGui?: UniformGuiMap
 }
 
 function getMeshMaterial(object: Object3D): Material | Material[] | undefined {
@@ -71,6 +79,8 @@ function splitEmbeddedMaterial(args: {
   include?: AutoAddObjectOptions['include']
   transient?: PropPathInput
   static?: PropPathInput
+  uniforms?: UniformMap
+  uniformsGui?: UniformGuiMap
 }): ISheetObject {
   const {
     material,
@@ -82,6 +92,8 @@ function splitEmbeddedMaterial(args: {
     include,
     transient,
     static: staticPropPaths,
+    uniforms,
+    uniformsGui,
   } = args
 
   const materialSheetObject = autoAddMaterial(material, sheet, {
@@ -90,6 +102,8 @@ function splitEmbeddedMaterial(args: {
     include,
     transient,
     static: staticPropPaths,
+    uniforms,
+    uniformsGui,
   })
 
   binding.applyMaterial = undefined
@@ -177,6 +191,8 @@ export function autoAddObject<T extends Object3D>(
         include: options.include,
         transient: options.transient,
         static: options.static,
+        uniforms: options.uniforms,
+        uniformsGui: options.uniformsGui,
       })
     } else {
       embedMaterial = true
@@ -190,6 +206,8 @@ export function autoAddObject<T extends Object3D>(
         includeMaterial: resolved.include.material,
         includeUniforms: resolved.include.uniforms,
         getAssetUrl: (asset) => sheet.project.getAssetUrl(asset),
+        uniforms: options.uniforms,
+        uniformsGui: options.uniformsGui,
       })
       if (materialConfig) {
         Object.assign(config, materialConfig)

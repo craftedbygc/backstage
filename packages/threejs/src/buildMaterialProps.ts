@@ -20,19 +20,17 @@ import {
 } from 'three'
 import type {Blending, Side, Material} from 'three'
 import {applyBackstageRgbaToColor, colorToBackstageRgba} from './colorUtils'
-import {numberTypeOptionsFromUniformGui} from './parseUniformGui'
-import type {UniformWithGui} from './parseUniformGui'
 import {
   createTextureSlotApplier,
   isMaterialTextureProp,
   isBackstageImageAsset,
   isTexture,
-  isUniformTextureProp,
-  isUnsupportedUniformValue,
   MATERIAL_TEXTURE_PROPS,
   textureToDefaultAssetId,
 } from './textureUtils'
 import type {TextureSlotApplier} from './textureUtils'
+import {applyUniforms, buildUniformsConfig} from './uniformProps'
+import type {UniformGuiMap, UniformMap} from './uniformProps'
 
 const MATERIAL_NUMBER_PROPS = [
   'alphaTest',
@@ -132,6 +130,14 @@ export type BuildMaterialPropsOptions = {
   includeMaterial?: string[]
   includeUniforms?: string[]
   getAssetUrl?: (asset: Asset) => string | undefined
+  /**
+   * Extra uniforms (TSL `uniform()` nodes or classic `{value}` objects) shown
+   * under `material.uniforms`, for node materials that have no `uniforms`
+   * object of their own. Merged over a `ShaderMaterial`'s own uniforms. On a
+   * multi-material mesh they go on the first material.
+   */
+  uniforms?: UniformMap
+  uniformsGui?: UniformGuiMap
 }
 
 type MaterialConfig = Record<string, unknown>
@@ -158,6 +164,7 @@ function getMaterialFilterOptions(options: BuildMaterialPropsOptions = {}) {
     includeMaterial: options.includeMaterial ?? [],
     includeUniforms: options.includeUniforms ?? [],
     getAssetUrl: options.getAssetUrl,
+    uniformsGui: options.uniformsGui,
   }
 }
 
@@ -478,166 +485,31 @@ function applyTrackedMaterialProps(
   }
 }
 
-function buildUniformsConfig(
-  uniforms: ShaderMaterial['uniforms'],
-  exclude: string[],
-  include: string[],
-  transientPaths: TransientPropPath[],
-  uniformsPathPrefix: string,
-): Record<string, unknown> | undefined {
-  const config: Record<string, unknown> = {}
-
-  for (const key in uniforms) {
-    if (!shouldTrackProp(key, exclude, include)) continue
-
-    const uniform = uniforms[key] as UniformWithGui
-    const value = uniform?.value
-
-    if (isUniformTextureProp(key, value, uniform)) {
-      const defaultId =
-        value && isTexture(value) ? textureToDefaultAssetId(value) : ''
-      config[key] = types.image(defaultId, {label: key, persist: false})
-      transientPaths.push(`${uniformsPathPrefix}.${key}`)
-      continue
-    }
-
-    if (isUnsupportedUniformValue(value)) continue
-
-    if (value instanceof Color) {
-      config[key] = types.rgba(colorToBackstageRgba(value), {label: key})
-      continue
-    }
-
-    if (value instanceof Vector2) {
-      config[key] = types.compound(
-        {
-          x: types.number(value.x, {
-            label: 'x',
-            ...numberTypeOptionsFromUniformGui(uniform, 'x'),
-          }),
-          y: types.number(value.y, {
-            label: 'y',
-            ...numberTypeOptionsFromUniformGui(uniform, 'y'),
-          }),
-        },
-        {label: key},
-      )
-      continue
-    }
-
-    if (value instanceof Vector3) {
-      config[key] = types.compound(
-        {
-          x: types.number(value.x, {
-            label: 'x',
-            ...numberTypeOptionsFromUniformGui(uniform, 'x'),
-          }),
-          y: types.number(value.y, {
-            label: 'y',
-            ...numberTypeOptionsFromUniformGui(uniform, 'y'),
-          }),
-          z: types.number(value.z, {
-            label: 'z',
-            ...numberTypeOptionsFromUniformGui(uniform, 'z'),
-          }),
-        },
-        {label: key},
-      )
-      continue
-    }
-
-    if (typeof value === 'number') {
-      config[key] = types.number(value, {
-        label: key,
-        ...numberTypeOptionsFromUniformGui(uniform),
-      })
-      continue
-    }
-
-    if (typeof value === 'boolean') {
-      config[key] = types.boolean(value, {label: key})
-    }
-  }
-
-  return Object.keys(config).length > 0 ? config : undefined
-}
-
-function applyUniforms(
-  uniforms: ShaderMaterial['uniforms'],
-  values: Record<string, unknown>,
-  applyTexture: TextureSlotApplier | undefined,
-): void {
-  for (const key in values) {
-    const uniform = uniforms[key]
-    if (!uniform) continue
-
-    const value = values[key]
-
-    if (
-      isUniformTextureProp(key, uniform.value, uniform as UniformWithGui) &&
-      (isBackstageImageAsset(value) || value === undefined)
-    ) {
-      if (!applyTexture) continue
-
-      applyTexture(
-        uniforms,
-        key,
-        value ?? {type: 'image', id: undefined},
-        () => {
-          const slotValue = uniform.value
-          return isTexture(slotValue) ? slotValue : null
-        },
-        (texture) => {
-          uniform.value = texture
-        },
-      )
-      continue
-    }
-
-    if (uniform.value instanceof Color && value && typeof value === 'object') {
-      applyBackstageRgbaToColor(
-        uniform.value,
-        value as {r: number; g: number; b: number; a: number},
-      )
-      continue
-    }
-
-    if (
-      uniform.value instanceof Vector2 &&
-      value &&
-      typeof value === 'object'
-    ) {
-      uniform.value.copy(value as Vector2)
-      continue
-    }
-
-    if (
-      uniform.value instanceof Vector3 &&
-      value &&
-      typeof value === 'object'
-    ) {
-      uniform.value.copy(value as Vector3)
-      continue
-    }
-
-    if (typeof uniform.value === 'number' && typeof value === 'number') {
-      uniform.value = value
-      continue
-    }
-
-    if (typeof uniform.value === 'boolean' && typeof value === 'boolean') {
-      uniform.value = value
-    }
-  }
+function getMaterialUniforms(
+  material: Material,
+  extraUniforms: UniformMap | undefined,
+): UniformMap | undefined {
+  const own =
+    material instanceof ShaderMaterial || material instanceof RawShaderMaterial
+      ? (material.uniforms as UniformMap)
+      : undefined
+  if (!extraUniforms) return own
+  return own ? {...own, ...extraUniforms} : extraUniforms
 }
 
 function buildSingleMaterialConfig(
   material: Material,
   options: BuildMaterialPropsOptions,
   materialPathPrefix: string,
+  extraUniforms: UniformMap | undefined,
 ): BuildSingleMaterialResult {
-  const {excludeMaterial, excludeUniforms, includeMaterial, includeUniforms} =
-    getMaterialFilterOptions(options)
+  const {
+    excludeMaterial,
+    excludeUniforms,
+    includeMaterial,
+    includeUniforms,
+    uniformsGui,
+  } = getMaterialFilterOptions(options)
 
   const config: MaterialConfig = {}
   const transientPaths: TransientPropPath[] = []
@@ -654,17 +526,15 @@ function buildSingleMaterialConfig(
     ),
   )
 
-  if (
-    material instanceof ShaderMaterial ||
-    material instanceof RawShaderMaterial
-  ) {
-    const uniformsConfig = buildUniformsConfig(
-      material.uniforms,
-      excludeUniforms,
-      includeUniforms,
+  const uniforms = getMaterialUniforms(material, extraUniforms)
+  if (uniforms) {
+    const uniformsConfig = buildUniformsConfig(uniforms, {
+      exclude: excludeUniforms,
+      include: includeUniforms,
+      gui: uniformsGui,
       transientPaths,
-      `${materialPathPrefix}.uniforms`,
-    )
+      pathPrefix: `${materialPathPrefix}.uniforms`,
+    })
     if (uniformsConfig) {
       config.uniforms = uniformsConfig
     }
@@ -677,18 +547,15 @@ function applySingleMaterialValues(
   material: Material,
   values: Record<string, unknown>,
   applyTexture: TextureSlotApplier | undefined,
+  extraUniforms: UniformMap | undefined,
 ): void {
   applyStandardMaterialOptions(material, values)
   applyTrackedMaterialProps(material, values, applyTexture)
 
-  if (
-    (material instanceof ShaderMaterial ||
-      material instanceof RawShaderMaterial) &&
-    values.uniforms &&
-    typeof values.uniforms === 'object'
-  ) {
+  const uniforms = getMaterialUniforms(material, extraUniforms)
+  if (uniforms && values.uniforms && typeof values.uniforms === 'object') {
     applyUniforms(
-      material.uniforms,
+      uniforms,
       values.uniforms as Record<string, unknown>,
       applyTexture,
     )
@@ -722,6 +589,7 @@ export function buildMaterialProps(
         material[index],
         options,
         materialPathPrefix,
+        index === 0 ? options.uniforms : undefined,
       )
       entries[String(index)] = result.config
       transientPaths.push(...result.transientPaths)
@@ -744,6 +612,7 @@ export function buildMaterialProps(
               materials[index],
               entryValues,
               applyTexture,
+              index === 0 ? options.uniforms : undefined,
             )
           }
         }
@@ -756,6 +625,7 @@ export function buildMaterialProps(
     material,
     options,
     materialPathPrefix,
+    options.uniforms,
   )
 
   return {
@@ -767,7 +637,12 @@ export function buildMaterialProps(
         | Record<string, unknown>
         | undefined
       if (!materials || !materialValues) return
-      applySingleMaterialValues(materials, materialValues, applyTexture)
+      applySingleMaterialValues(
+        materials,
+        materialValues,
+        applyTexture,
+        options.uniforms,
+      )
     },
   }
 }

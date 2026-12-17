@@ -32,6 +32,8 @@ The main entry points are:
 | `src/buildExtension.ts` | Core logic: cameras, OrbitControls, toolbar, remote-editor behaviour, selection sync |
 | `src/autoAddObject.ts` | Register Three.js objects on Backstage sheets |
 | `src/autoAddMaterial.ts` | Register Three.js materials on Backstage sheets (material props only) |
+| `src/autoAddUniforms.ts` | Register a map of TSL / classic uniforms on a sheet |
+| `src/uniformProps.ts` | Shared uniform prop config + applier (classic and TSL, duck-typed) |
 | `src/detachAutoAdded.ts` | Public teardown helper for auto-added objects |
 | `src/buildTransformProps.ts` | Transform prop config + applier |
 | `src/buildMaterialProps.ts` | Material prop introspection + applier |
@@ -167,6 +169,10 @@ Uses the same material parser as `autoAddObject` (`buildMaterialProps`). Prefer 
 ### Texture props
 
 Material texture slots (`map`, `normalMap`, etc.) and shader uniform textures are registered as Backstage `types.image` props with `persist: false`, so assignments apply for the current session only and are cleared on refresh. They are also marked **transient** (excluded from exported project state JSON).
+
+## TSL uniforms (`autoAddUniforms`, `uniforms` option)
+
+`src/uniformProps.ts` holds the one uniform parser/applier for classic `ShaderMaterial` uniforms and TSL nodes (`uniform()`, `texture()`): anything shaped `{value}`, typed by duck flags (`isColor`, `isVector2/3/4`, `isTexture`, TSL `nodeType` `'int'`/`'uint'`). **Never import `three/tsl` or `three/webgpu` from package source** — the runtime bundle must stay WebGL-only for non-TSL users. `autoAddUniforms(map, sheet)` puts props at the top level of its own object; `autoAddObject` / `autoAddMaterial` `uniforms` + `uniformsGui` options merge extra uniforms under `material.uniforms` (first material on multi-material meshes). No node-graph discovery (Fn() bodies are opaque until build). Tests import real nodes from `three/tsl`; root `jest.config.js` transforms only `three/build/three.(tsl|webgpu|core).js`. Playground: `/shared/three-tsl-uniforms/`.
 
 ## Teardown (`detachAutoAdded`)
 

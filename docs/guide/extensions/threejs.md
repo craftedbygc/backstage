@@ -74,6 +74,53 @@ Unnamed materials warn and fall back to a UUID-based key. Pass **`trackMaterial:
 
 Playground: **`/shared/three-basic-vanilla-devtools/`** (instanced grid + shared materials).
 
+## TSL uniforms (WebGPU / node materials)
+
+TSL `uniform()` and `texture()` nodes are driven directly — Backstage writes each node's `.value`, so no shim is needed.
+
+**A map of uniforms** (e.g. shared by several materials) gets its own object:
+
+```ts
+import {uniform, texture} from 'three/tsl'
+import {autoAddUniforms} from '@unseenco/backstage/threejs'
+
+const uniforms = {
+  uProgress: uniform(0),
+  uTint: uniform(new Color('#ff7a3d')),
+  uNoise: texture(noiseTexture),
+}
+
+autoAddUniforms(uniforms, sheet, {
+  objectKey: 'Hero / Shader', // default: 'Uniforms'
+  gui: {uProgress: {min: 0, max: 1}}, // range/step per uniform
+  exclude: ['uTime'],
+})
+```
+
+**Per-mesh uniforms** go on the mesh's object, under `material.uniforms` (same place as `ShaderMaterial` uniforms):
+
+```ts
+autoAddObject(mesh, sheet, {
+  uniforms: {uGlow: uniform(0.5), uStripes: uniform(8, 'int')},
+  uniformsGui: {uGlow: {min: 0, max: 2}},
+})
+// autoAddMaterial(material, sheet, {uniforms, uniformsGui}) works the same way
+```
+
+| Uniform value | Backstage prop |
+| --- | --- |
+| number (`'int'`/`'uint'` nodes round and step by 1) | number |
+| boolean | boolean |
+| `Color` | rgba (sRGB in Studio, linear on the uniform) |
+| `Vector2` / `Vector3` / `Vector4` | compound `x y z w` |
+| texture | image (session-only, like material textures) |
+
+Matrices and arrays are skipped. Colors and vectors are updated in place. Both helpers accept classic `{value}` uniforms too, and `Vector4` uniforms on a `ShaderMaterial` are now supported. Nothing here imports `three/tsl` or `three/webgpu`: uniforms are recognised by shape, so WebGL-only apps pay nothing extra.
+
+Uniforms are not discovered from the node graph — uniforms used inside `Fn()` only exist once the renderer builds the material — so pass the ones you want to edit.
+
+Playground: **`/shared/three-tsl-uniforms/`**.
+
 ## autoAddCamera
 
 Registers camera transform and lens props (`focalLength`, `near`, `far`, `zoom`) plus a viewport hitbox for orbit-mode picking.

@@ -24,6 +24,11 @@ module.exports = {
     'react-icons/(.*)': 'identity-obj-proxy',
     'react-merge-refs': 'identity-obj-proxy',
   },
+  // `three/tsl` and `three/webgpu` ship ESM only; transform just those builds
+  // (and the shared `three.core.js` chunk they import) so TSL tests can run.
+  transformIgnorePatterns: [
+    '[\\\\/]node_modules[\\\\/](?!three[\\\\/]build[\\\\/]three\\.(tsl|webgpu|core)\\.js$)',
+  ],
   setupFiles: ['./backstage/shared/src/setupTestEnv.ts'],
   automock: false,
   transform: {

@@ -1,6 +1,7 @@
 import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type {Material} from 'three'
 import {buildMaterialProps} from './buildMaterialProps'
+import type {UniformGuiMap, UniformMap} from './uniformProps'
 import type {ExcludeInput, PropPathInput} from './config'
 import {getBackstageThreejsConfig, resolveAutoAddObjectOptions} from './config'
 import {
@@ -33,6 +34,13 @@ export type AutoAddMaterialOptions = {
   additionalConfig?: Record<string, unknown>
   transient?: PropPathInput
   static?: PropPathInput
+  /**
+   * Uniforms to show under `material.uniforms`: TSL `uniform()` / `texture()`
+   * nodes for node materials, or extra classic `{value}` uniforms.
+   */
+  uniforms?: UniformMap
+  /** Range/step hints for {@link AutoAddMaterialOptions.uniforms}. */
+  uniformsGui?: UniformGuiMap
 }
 
 function toExcludeInput(
@@ -119,6 +127,8 @@ export function autoAddMaterial(
     includeMaterial: resolved.include.material,
     includeUniforms: resolved.include.uniforms,
     getAssetUrl: (asset) => sheet.project.getAssetUrl(asset),
+    uniforms: options.uniforms,
+    uniformsGui: options.uniformsGui,
   })
 
   if (!materialConfig || !applyMaterial) {
