@@ -30,7 +30,7 @@ const GsapClipPlayheadSync: React.VFC = () => {
       getGsapClipTimings: () =>
         buildGsapClipTimingsFromSequence(
           sheetAddress,
-          sequence.publicApi.__experimental_getGsapClips(),
+          sequence.publicApi.getGsapClips(),
         ),
     })
   }, [sheet])

@@ -23,9 +23,6 @@ export function attachGsapSequenceBridge(sheet: ISheet): () => void {
   return subscribeGsapClipSyncAtPlayhead({
     pointer: sequence.pointer,
     getGsapClipTimings: () =>
-      buildGsapClipTimingsFromSequence(
-        sheetAddress,
-        sequence.__experimental_getGsapClips(),
-      ),
+      buildGsapClipTimingsFromSequence(sheetAddress, sequence.getGsapClips()),
   })
 }

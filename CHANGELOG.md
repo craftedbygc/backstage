@@ -21,7 +21,7 @@
 - API / behaviour
   - **Remote editor:** Canonical URL hash is `#backstage-editor` (legacy `#editor` still supported). `#editorial` and similar hashes are no longer treated as the remote editor. Opening the editor from a tab uses `#backstage-editor=<tabId>` so sync targets the correct window.
   - **GSAP:** `unregisterGsapAnimation()` and `unregisterGsapScrollTrigger()` remove registry entries explicitly.
-  - **Studio / core (breaking, no aliases):** Promoted experimental APIs to stable names: `studio.initialize({rafDriver})`, `studio.extend(ext, {reconfigure})`, `studio.enablePlayPauseKeyboardShortcut()` / `disablePlayPauseKeyboardShortcut()` (typo fixed), `studio.clearPersistentStorage()`, `studio.createContentOfSaveFileTyped()` (the `studio.__experimental` namespace is gone), `transaction(({forgetObject, forgetSheet}) => …)`, and `sequence.getKeyframes()`. `sequence.__experimental_getGsapClips()` stays experimental; `__experimental_getGsapScrollTriggers()` was removed.
+  - **Studio / core (breaking, no aliases):** Promoted experimental APIs to stable names: `studio.initialize({rafDriver})`, `studio.extend(ext, {reconfigure})`, `studio.enablePlayPauseKeyboardShortcut()` / `disablePlayPauseKeyboardShortcut()` (typo fixed), `studio.clearPersistentStorage()`, `studio.createContentOfSaveFileTyped()` (the `studio.__experimental` namespace is gone), `transaction(({forgetObject, forgetSheet}) => …)`, and `sequence.getKeyframes()`. `sequence.__experimental_getGsapClips()` is now `sequence.getGsapClips()`; `__experimental_getGsapScrollTriggers()` was removed.
   - **Lite:** The "Sequence all" context-menu item is hidden in Backstage lite Studio.
   - **Repo:** Removed `examples/basic-dom`.
 

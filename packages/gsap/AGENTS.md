@@ -37,7 +37,7 @@ registerGsapAnimation(tween, sheet, {label: 'Box move'})
 attachGsapSequenceBridge(sheet)
 ```
 
-Clips are stored as `GsapClipTrack` rows on the outline proxy object (`GSAP/<label>`). Runtime reads them via `sheet.sequence.__experimental_getGsapClips()` and sets `animation.progress(localProgress, true)`.
+Clips are stored as `GsapClipTrack` rows on the outline proxy object (`GSAP/<label>`). Runtime reads them via `sheet.sequence.getGsapClips()` and sets `animation.progress(localProgress, true)`.
 
 User-facing docs: `docs/guide/extensions/gsap.md`.
 

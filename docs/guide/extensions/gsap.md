@@ -200,7 +200,7 @@ After registration, each animation appears as a **proxy sheet object** (no seque
 
 Only **one clip per registered animation** on the sequence at a time (toggle add/remove rather than stacking duplicates).
 
-Runtime reads clip layout via `sheet.sequence.__experimental_getGsapClips()` (see [backstage-core API](/api/backstage-core)).
+Runtime reads clip layout via `sheet.sequence.getGsapClips()` (see [backstage-core API](/api/backstage-core)).
 
 ## Production bundles
 

@@ -127,7 +127,7 @@ export function jumpToStart(sequence: Sequence) {
 export function jumpToEnd(sequence: Sequence) {
   const [, rangeEnd] = getJumpRange(sequence)
   const clipEnd = maxGsapClipEndTime(
-    sequence.publicApi.__experimental_getGsapClips().map(({clip}) => clip),
+    sequence.publicApi.getGsapClips().map(({clip}) => clip),
   )
   const targetEnd = Math.max(rangeEnd, clipEnd)
 

@@ -43,7 +43,7 @@ export default class BackstageSequenceLite implements ISequence {
     return []
   }
 
-  __experimental_getGsapClips(): Array<{
+  getGsapClips(): Array<{
     objectKey: string
     trackId: SequenceTrackId
     clip: GsapClipTrack

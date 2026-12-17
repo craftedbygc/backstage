@@ -155,10 +155,8 @@ export interface ISequence {
 
   /**
    * Returns GSAP clip tracks on the active sequence variant for all objects.
-   *
-   * @experimental
    */
-  __experimental_getGsapClips(): Array<{
+  getGsapClips(): Array<{
     objectKey: string
     trackId: SequenceTrackId
     clip: GsapClipTrack
@@ -326,7 +324,7 @@ export default class BackstageSequence implements ISequence {
     return privateAPI(this).getKeyframesOfSimpleProp(prop)
   }
 
-  __experimental_getGsapClips(): Array<{
+  getGsapClips(): Array<{
     objectKey: string
     trackId: SequenceTrackId
     clip: GsapClipTrack
