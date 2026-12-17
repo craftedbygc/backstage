@@ -17,6 +17,7 @@ import {
   useCollapseStateInOutlinePanel,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
+import {useOutlineSearchQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
 import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 
 const Body = styled.div``
@@ -41,7 +42,11 @@ const SheetItemContent: React.FC<{
   depth: number
   sheet: Sheet
 }> = ({sheet, depth}) => {
-  const {collapsed, setCollapsed} = useCollapseStateInOutlinePanel(sheet)
+  const {collapsed: storedCollapsed, setCollapsed} =
+    useCollapseStateInOutlinePanel(sheet)
+  // Searching force-expands so matches are visible.
+  const searching = useOutlineSearchQuery() !== ''
+  const collapsed = storedCollapsed && !searching
 
   const {targetRef} = useChordial(() => {
     return {

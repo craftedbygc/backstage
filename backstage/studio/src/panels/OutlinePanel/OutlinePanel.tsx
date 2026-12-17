@@ -2,6 +2,7 @@ import React, {useEffect, useLayoutEffect} from 'react'
 import styled, {css} from 'styled-components'
 import {panelZIndexes} from '@unseenco/backstage/studio/panels/BasePanel/common'
 import ProjectsList from './ProjectsList/ProjectsList'
+import {OutlineSearchField} from './outlineSearch'
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import useHotspot from '@unseenco/backstage/studio/uiComponents/useHotspot'
@@ -102,6 +103,7 @@ const OutlinePanel: React.FC<{}> = () => {
       }}
     >
       {isDocked && pin && <DockResizeHandle edge="outlineRight" />}
+      <OutlineSearchField />
       <ProjectsList />
     </Container>
   )

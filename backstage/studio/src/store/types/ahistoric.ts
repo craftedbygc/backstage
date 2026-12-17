@@ -16,6 +16,11 @@ export type StudioAhistoricState = {
    */
   pinOutline?: boolean
   /**
+   * Fuzzy filter typed into the outline panel's search field.
+   * undefined (or empty) means no filter.
+   */
+  outlineSearchQuery?: string
+  /**
    * undefined means the detail panel is pinned
    */
   pinDetails?: boolean

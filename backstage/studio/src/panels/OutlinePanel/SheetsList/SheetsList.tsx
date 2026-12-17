@@ -6,7 +6,27 @@ import {usePrism} from '@unseenco/backstage/react'
 import React from 'react'
 import {SheetItem} from './SheetItem'
 import type Project from '@unseenco/backstage/projects/Project'
-import {isSheetVisibleInOutline} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
+import {
+  isSheetObjectVisibleInOutline,
+  isSheetVisibleInOutline,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
+import {getOutlineSearchQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
+import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
+import {val} from '@unseenco/backstage/dataverse'
+
+function sheetMatchesQuery(
+  sheet: NonNullable<ReturnType<typeof getSheetOfSheetId>>,
+  query: string,
+): boolean {
+  if (!query) return true
+  if (matchesOutlineQuery(query, sheet.address.sheetId)) return true
+  return Object.values(val(sheet.objectsP)).some(
+    (object) =>
+      object != null &&
+      isSheetObjectVisibleInOutline(object) &&
+      matchesOutlineQuery(query, object.address.objectKey),
+  )
+}
 
 const SheetsList: React.FC<{
   project: Project
@@ -16,13 +36,17 @@ const SheetsList: React.FC<{
     if (!project) return null
 
     const registeredSheetIds = getRegisteredSheetIds(project)
+    const query = getOutlineSearchQuery()
 
     return (
       <>
         {registeredSheetIds
           .filter((sheetId) => {
             const sheet = getSheetOfSheetId(project, sheetId)
-            return sheet ? isSheetVisibleInOutline(sheet) : false
+            return sheet
+              ? isSheetVisibleInOutline(sheet) &&
+                  sheetMatchesQuery(sheet, query)
+              : false
           })
           .map((sheetId) => {
             return (

@@ -15,6 +15,11 @@ import {
 import type {NamespacedObjects} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
 import getStudio from '@unseenco/backstage/studio/getStudio'
+import {
+  getOutlineSearchQuery,
+  useOutlineSearchQuery,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
+import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
 import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/variantObjectOverrides'
 
 export const Li = styled.li<{isSelected: boolean}>`
@@ -28,9 +33,18 @@ const ObjectsList: React.FC<{
 }> = ({sheet, depth, variant}) => {
   return usePrism(() => {
     const objectsMap = val(sheet.objectsP)
+    const query = getOutlineSearchQuery()
+    // A sheet whose own name matches shows all of its objects.
+    const filterObjects =
+      query !== '' && !matchesOutlineQuery(query, sheet.address.sheetId)
     const objects = Object.values(objectsMap)
       .filter((a): a is SheetObject => a != null)
       .filter((object) => isSheetObjectVisibleInOutline(object))
+      .filter(
+        (object) =>
+          !filterObjects ||
+          matchesOutlineQuery(query, object.address.objectKey),
+      )
       .filter((object) =>
         isObjectOverriddenInVariant(
           sheet.address,
@@ -49,7 +63,7 @@ const ObjectsList: React.FC<{
         .sheetsById[sheet.address.sheetId].outlineNamespaces,
     )
 
-    if (outlineNamespaces) {
+    if (outlineNamespaces && !filterObjects) {
       Object.keys(outlineNamespaces).forEach((namespacePathKey) => {
         ensureNamespacePath(
           rootObject,
@@ -116,6 +130,8 @@ function Namespace(props: {
     path: [...props.path, label],
   })
 
+  const searching = useOutlineSearchQuery() !== ''
+
   const nestedChildrenElt = nested && (
     <NamespaceTree
       namespace={nested}
@@ -148,7 +164,7 @@ function Namespace(props: {
           key={`baseItem(${label})`}
           depth={props.visualIndentation}
           children={nestedChildrenElt}
-          collapsed={collapsed}
+          collapsed={collapsed && !searching}
           setIsCollapsed={setCollapsed}
         />
       )}

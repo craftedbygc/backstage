@@ -547,6 +547,9 @@ namespace stateEditors {
       ) {
         drafts().ahistoric.pinOutline = pinOutline
       }
+      export function setOutlineSearchQuery(query: string | undefined) {
+        drafts().ahistoric.outlineSearchQuery = query || undefined
+      }
       export function setPinDetails(
         pinDetails: StudioAhistoricState['pinDetails'],
       ) {

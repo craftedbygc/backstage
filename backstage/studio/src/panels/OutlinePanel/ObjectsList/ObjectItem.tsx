@@ -20,6 +20,11 @@ import {mergeRefs} from 'react-merge-refs'
 import {ObjectListObjectIcon} from '@unseenco/backstage/studio/uiComponents/icons'
 import {objectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/objectHasDivergedFromSavedState'
 import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/SavedStateDiamondWrapper'
+import {getObjectResetMenuItems} from '@unseenco/backstage/studio/propEditors/objectResetMenuItems'
+import {
+  HighlightedText,
+  useOutlineSearchQuery,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
 import {getGsapStudioOutlineMenuItems} from '@unseenco/backstage/studio/gsap/gsapOutlineMenuItems'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
 import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap/gsapStudioRegistryRevision'
@@ -77,7 +82,10 @@ export const ObjectItem: React.VFC<{
     }
     const variants = sheetObject.sheet.template.getSequenceVariants()
 
-    const gsapItems = getGsapStudioOutlineMenuItems(sheetObject)
+    const gsapItems = [
+      ...getGsapStudioOutlineMenuItems(sheetObject),
+      ...getObjectResetMenuItems(sheetObject, variant),
+    ]
 
     if (variant === DEFAULT_SEQUENCE_VARIANT) {
       return [
@@ -155,6 +163,7 @@ export const ObjectItem: React.VFC<{
   })
 
   const displayName = overrideLabel ?? sheetObject.address.objectKey
+  const searchQuery = useOutlineSearchQuery()
   const gsapKind = usePrism(() => {
     if (!isGsapSheetObjectKey(sheetObject.address.objectKey)) return null
     val(gsapStudioRegistryRevisionPointer)
@@ -166,7 +175,14 @@ export const ObjectItem: React.VFC<{
       {contextMenu}
       <BaseItem
         select={select}
-        label={renderGsapListLabel(gsapKind, displayName)}
+        label={renderGsapListLabel(
+          gsapKind,
+          searchQuery ? (
+            <HighlightedText text={displayName} query={searchQuery} />
+          ) : (
+            displayName
+          ),
+        )}
         depth={depth}
         selectionStatus={selectionStatus}
         headerRef={mergeRefs([headerRef, targetRef])}
