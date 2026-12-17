@@ -47,27 +47,6 @@ with Backstage.js.
 Read more at
 [`./packages/playground/README.md`](./packages/playground/README.md).
 
-### Hacking with `examples/`
-
-Other than `playground`, the [`examples/`](./examples) folder contains a few
-small projects that use Backstage.js with [Vite](https://vitejs.dev) and other
-build tools. This means that
-unlike `playground`, you have to build all the packages before running the
-examples.
-
-You can do that by running the `build` command at the root of the repo:
-
-```sh
-$ yarn cli build
-```
-
-Then build any of the examples:
-
-```sh
-$ cd examples/basic-dom
-$ yarn start
-```
-
 ### Running unit/integration tests
 
 We use a single [jest](https://jestjs.io/) setup for the repo. The tests files
@@ -148,8 +127,6 @@ The [monorepo](https://en.wikipedia.org/wiki/Monorepo) consists of:
   [`./packages/react`](./packages/react).
 - `playground` – The playground explained [above](#hacking-with-playground),
   located at [`./packages/playground`](./packages/playground)
-- `examples/` \* A bunch of [examples](#hacking-with-examples) at
-  [./examples](./examples).
 
 In addition, each package may contain a `dotEnv/` folder that holds some
 dev-related files, like bundle configuration, lint setup, etc.

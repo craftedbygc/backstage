@@ -2233,21 +2233,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@examples/basic-dom@workspace:examples/basic-dom":
-  version: 0.0.0-use.local
-  resolution: "@examples/basic-dom@workspace:examples/basic-dom"
-  dependencies:
-    "@types/react": ^18.2.18
-    "@types/react-dom": ^18.2.7
-    "@unseenco/backstage": "workspace:*"
-    "@vitejs/plugin-react": ^4.0.0
-    react: ^18.2.0
-    react-dom: ^18.2.0
-    typescript: 5.3.3
-    vite: ^4.3.9
-  languageName: unknown
-  linkType: soft
-
 "@gar/promisify@npm:^1.1.3":
   version: 1.1.3
   resolution: "@gar/promisify@npm:1.1.3"

@@ -3,7 +3,6 @@
 /packages/*/dist
 /packages/backstage/README.md
 /backstage/*/dist
-/examples/*/dist
 *.log
 *.temp
 /.vscode

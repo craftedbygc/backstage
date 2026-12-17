@@ -30,7 +30,7 @@ CI order (`.github/workflows/ci.yml`): `Build`, `Docs`, `Lint`, `Test`, `Typeche
 
 ## Architecture / package boundaries
 
-Yarn workspaces: `packages/*`, `examples/*`, `backstage`, `compat-tests`, `docs`. **All published packages share one version number** (set in root `package.json` and bumped by the release CLI). Release uses fixed-version mode in `devEnv/cli.ts` (not Lerna).
+Yarn workspaces: `packages/*`, `backstage`, `compat-tests`, `docs`. **All published packages share one version number** (set in root `package.json` and bumped by the release CLI). Release uses fixed-version mode in `devEnv/cli.ts` (not Lerna).
 
 Published packages → source location:
 - `@unseenco/backstage` → `backstage/core/` — runtime animation library (Apache-2.0, ships in user bundles)
@@ -40,7 +40,7 @@ Published packages → source location:
 - `@unseenco/backstage/react` → `packages/react/`
 - `@unseenco/backstage/browser-bundles` → `packages/browser-bundles/`
 
-Non-published: `packages/playground` (dev harness), `backstage/shared` (`private: true`), `backstage/devEnv`, `compat-tests`, `docs` (`@unseenco/backstage-docs`), `examples/basic-dom`.
+Non-published: `packages/playground` (dev harness), `backstage/shared` (`private: true`), `backstage/devEnv`, `compat-tests`, `docs` (`@unseenco/backstage-docs`).
 
 TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@unseenco/backstage/*` subpaths to source under `backstage/` and `packages/` (legacy `@unseenco/theatre-*` aliases were removed). Jest uses the same aliases (see `devEnv/getAliasesFromTsConfig.ts`). Yarn workspace names use hyphenated scopes (e.g. `@unseenco/backstage-core`, `@unseenco/backstage-gsap`); do not use slashes in `package.json` `name` fields.
 
@@ -48,7 +48,6 @@ TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@u
 
 - `yarn cli build` runs TypeScript solution build AND each package's own `build` script in parallel. A package's `build` typically emits dist via esbuild (`devEnv/build.ts` per package) plus `api-extractor` for the public API surface. `@unseenco/backstage/dataverse` also runs `build:api-json`.
 - `yarn docs:build` runs `docs/scripts/generate-api-reference.mjs` (api-extractor + api-documenter) then VitePress. Generated API markdown lives in `docs/api/` (gitignored).
-- `examples/*` consume built `dist/` output — you MUST `yarn cli build` before running any example (`cd examples/<name> && yarn start`). The `playground` is the exception: it rebuilds packages live via Vite.
 - Types are emitted with `declarationMap`; consumers in the monorepo still resolve to source via path aliases.
 
 ## Testing quirks
