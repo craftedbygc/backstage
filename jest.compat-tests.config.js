@@ -1,8 +1,12 @@
+const rootRe = __dirname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 /** @type {import('jest').Config} */
 module.exports = {
-  testMatch: [
-    '<rootDir>/compat-tests/fixtures/*/*.compat-test.ts',
-    '<rootDir>/compat-tests/*.compat-test.ts',
+  // testRegex instead of testMatch: micromatch globs never match dot-directories
+  // such as `.claude/worktrees/<name>/` in the rootDir path.
+  testRegex: [
+    `^${rootRe}[\\\\/]compat-tests[\\\\/]fixtures[\\\\/][^\\\\/]+[\\\\/][^\\\\/]*\\.compat-test\\.ts$`,
+    `^${rootRe}[\\\\/]compat-tests[\\\\/][^\\\\/]*\\.compat-test\\.ts$`,
   ],
   moduleNameMapper: {},
   modulePathIgnorePatterns: ['<rootDir>/compat-tests/verdaccio'],

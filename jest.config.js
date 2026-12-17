@@ -1,10 +1,16 @@
+const rootRe = __dirname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 /** @type {import('jest').Config} */
 module.exports = {
-  testMatch: [
-    '<rootDir>/packages/*/src/**/*.test.ts',
-    '<rootDir>/backstage/*/src/**/*.test.ts',
-    '<rootDir>/devEnv/**/*.test.ts',
+  // testRegex instead of testMatch: micromatch globs never match dot-directories
+  // (e.g. `.claude/worktrees/<name>/` in the rootDir path), so testMatch finds 0 tests
+  // when the checkout lives under a dot-directory. Anchored to rootDir so nested
+  // worktrees are not picked up from the main checkout.
+  testRegex: [
+    `^${rootRe}[\\\\/](packages|backstage)[\\\\/][^\\\\/]+[\\\\/]src[\\\\/].*\\.test\\.ts$`,
+    `^${rootRe}[\\\\/]devEnv[\\\\/].*\\.test\\.ts$`,
   ],
+  modulePathIgnorePatterns: ['<rootDir>/\\.claude/worktrees/'],
   moduleNameMapper: {
     ...require('./devEnv/getAliasesFromTsConfig').getAliasesFromTsConfigForJest(),
     '\\.(css|svg|png)$': 'identity-obj-proxy',
