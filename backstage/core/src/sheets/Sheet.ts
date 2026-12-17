@@ -127,6 +127,7 @@ export default class Sheet {
     visibleInOutline?: boolean,
     transient?: readonly TransientPropPath[],
     staticPropPaths?: readonly StaticPropPath[],
+    outlineOrder?: number,
   ): SheetObject {
     const objTemplate = this.template.getObjectTemplate(
       objectKey,
@@ -139,6 +140,10 @@ export default class Sheet {
 
     if (visibleInOutline !== undefined) {
       objTemplate.setVisibleInOutline(visibleInOutline)
+    }
+
+    if (outlineOrder !== undefined) {
+      objTemplate.setOutlineOrder(outlineOrder)
     }
 
     const object = objTemplate.createInstance(this, nativeObject, config)

@@ -64,7 +64,10 @@ import {
 import {registerObjectPropConfig} from '@unseenco/backstage-shared/utils/defaultPropValues'
 import {InvalidArgumentError} from '@unseenco/backstage-shared/utils/errors'
 import type {UnknownShorthandCompoundProps} from '@unseenco/backstage/propTypes/internals'
-import {compound, compoundFromSanitizedProps} from '@unseenco/backstage/propTypes'
+import {
+  compound,
+  compoundFromSanitizedProps,
+} from '@unseenco/backstage/propTypes'
 import {applyNumberPrecisionDefaultsToPropConfig} from '@unseenco/backstage-shared/propTypes/numberPrecision'
 
 function isObjectEmpty(obj: unknown): boolean {
@@ -100,7 +103,8 @@ export type IPropPathToTrackIdTree = {
  */
 export default class SheetObjectTemplate {
   readonly address: WithoutSheetInstance<SheetObjectAddress>
-  readonly type: 'Backstage_SheetObjectTemplate' = 'Backstage_SheetObjectTemplate'
+  readonly type: 'Backstage_SheetObjectTemplate' =
+    'Backstage_SheetObjectTemplate'
   protected _config: Atom<SheetObjectPropTypeConfig>
   readonly _temp_actions_atom: Atom<SheetObjectActionsConfig>
   /**
@@ -123,6 +127,7 @@ export default class SheetObjectTemplate {
   private _transientPropPaths: ReadonlySet<PathToProp_Encoded> = new Set()
   private _staticPropPaths: ReadonlySet<PathToProp_Encoded> = new Set()
   private _visibleInOutline = true
+  private _outlineOrder: number | undefined = undefined
 
   get staticConfig() {
     return this._config.get()
@@ -375,6 +380,14 @@ export default class SheetObjectTemplate {
 
   isVisibleInOutline(): boolean {
     return this._visibleInOutline
+  }
+
+  setOutlineOrder(order: number | undefined): void {
+    this._outlineOrder = order
+  }
+
+  getOutlineOrder(): number | undefined {
+    return this._outlineOrder
   }
 
   /**

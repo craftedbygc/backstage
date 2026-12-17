@@ -20,6 +20,10 @@ import {
   useOutlineSearchQuery,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
 import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
+import {
+  compareOutlineEntries,
+  minOutlineOrder,
+} from '@unseenco/backstage-shared/utils/outlineNamespaces'
 import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/variantObjectOverrides'
 
 export const Li = styled.li<{isSelected: boolean}>`
@@ -96,20 +100,22 @@ function NamespaceTree(props: {
 }) {
   return (
     <>
-      {[...props.namespace.entries()].map(([label, {object, nested}]) => {
-        return (
-          <Namespace
-            key={label}
-            label={label}
-            object={object}
-            nested={nested}
-            visualIndentation={props.visualIndentation}
-            path={props.path}
-            sheet={props.sheet}
-            variant={props.variant}
-          />
-        )
-      })}
+      {sortNamespaceEntries(props.namespace).map(
+        ([label, {object, nested}]) => {
+          return (
+            <Namespace
+              key={label}
+              label={label}
+              object={object}
+              nested={nested}
+              visualIndentation={props.visualIndentation}
+              path={props.path}
+              sheet={props.sheet}
+              variant={props.variant}
+            />
+          )
+        },
+      )}
     </>
   )
 }
@@ -173,6 +179,31 @@ function Namespace(props: {
 }
 
 export default ObjectsList
+
+function getNamespaceOrder(entry: {
+  object?: SheetObject
+  nested?: NamespacedObjects
+}): number | undefined {
+  let order = entry.object?.template.getOutlineOrder()
+  if (entry.nested) {
+    for (const child of entry.nested.values()) {
+      order = minOutlineOrder(order, getNamespaceOrder(child))
+    }
+  }
+  return order
+}
+
+/** Alphabetical (natural, case-insensitive), with `outlineOrder` priority first. */
+function sortNamespaceEntries(namespace: NamespacedObjects) {
+  return [...namespace.entries()]
+    .map(([label, entry]) => ({
+      label,
+      entry,
+      order: getNamespaceOrder(entry),
+    }))
+    .sort(compareOutlineEntries)
+    .map(({label, entry}) => [label, entry] as const)
+}
 
 function addToNamespace(
   mutObjects: NamespacedObjects,

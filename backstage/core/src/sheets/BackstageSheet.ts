@@ -49,6 +49,18 @@ export type ISheetObjectOptions = {
    */
   visible?: boolean
   /**
+   * Priority order in the Studio outline panel. The outline is sorted
+   * alphabetically by default; objects with `outlineOrder` come first (lower
+   * numbers first, ties broken alphabetically). A folder is positioned by the
+   * lowest `outlineOrder` among the objects inside it.
+   *
+   * @example
+   * ```ts
+   * sheet.object('Camera', {fov: 50}, {outlineOrder: 1})
+   * ```
+   */
+  outlineOrder?: number
+  /**
    * Other sheet objects whose props are shown in this object's Studio details
    * pane. Runtime-only (not persisted). Edits and sequencing still target the
    * source objects. Same-sheet only; cannot include the host object.
@@ -406,6 +418,10 @@ export default class BackstageSheet implements ISheet {
         existingObject.template.setVisibleInOutline(opts.visible)
       }
 
+      if (opts?.outlineOrder !== undefined) {
+        existingObject.template.setOutlineOrder(opts.outlineOrder)
+      }
+
       if (opts?.transient !== undefined) {
         existingObject.template.setTransientPropPaths(
           opts.transient,
@@ -441,6 +457,7 @@ export default class BackstageSheet implements ISheet {
         opts?.visible,
         opts?.transient,
         opts?.static,
+        opts?.outlineOrder,
       )
       if (process.env.NODE_ENV !== 'production') {
         setUnsanitizedObjectProps(object, config)

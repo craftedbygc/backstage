@@ -14,6 +14,8 @@ import {
   resolveOutlineCollapsed,
 } from '@unseenco/backstage-shared/utils/outlineNamespaces'
 
+import {getCollapseOutlineFoldersByDefault} from './outlineSettings'
+
 export type NamespacedObjects = Map<
   string,
   {
@@ -99,6 +101,7 @@ export function useCollapseStateInOutlinePanel(
   const isCollapsed = resolveOutlineCollapsed(
     explicitCollapsed,
     outlineNamespaceConfig,
+    item.type === 'namespace' && getCollapseOutlineFoldersByDefault(),
   )
 
   const setCollapsed = useCallback(

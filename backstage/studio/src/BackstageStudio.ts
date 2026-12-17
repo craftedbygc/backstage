@@ -309,6 +309,21 @@ export interface _StudioInitializeOpts {
   accentHex?: string
 
   /**
+   * Collapse every folder in the Studio outline panel by default. Folders the
+   * user (or `sheet.declareOutlineNamespace` / `setOutlineNamespaceCollapsed`)
+   * has explicitly opened or closed keep that state; this only changes the
+   * fallback for folders with no explicit state.
+   *
+   * Default: `false`
+   *
+   * @example
+   * ```ts
+   * studio.initialize({collapseOutlineFolders: true})
+   * ```
+   */
+  collapseOutlineFolders?: boolean
+
+  /**
    * `'lite'` disables sequencing UI and sequence state mutations (static authoring only).
    * Implicit when importing `@unseenco/backstage/studio-lite`.
    */

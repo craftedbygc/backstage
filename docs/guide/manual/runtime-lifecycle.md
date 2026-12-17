@@ -56,6 +56,23 @@ sheet.declareOutlineNamespace('Environment / Lighting', {collapsed: true})
 sheet.setOutlineNamespaceCollapsed('Environment / Lighting', false)
 ```
 
+To start every folder collapsed, pass `collapseOutlineFolders` to `studio.initialize()`. A state the user has set (or that `collapsed` / `declareOutlineNamespace` sets) still wins; this only changes the fallback:
+
+```ts
+studio.initialize({collapseOutlineFolders: true})
+```
+
+## Outline order
+
+The outline sorts objects and folders alphabetically (case-insensitive, natural numbers, so `Box 2` comes before `Box 10`). Folders and objects are mixed in one list, not grouped.
+
+Give an object an `outlineOrder` to override that. Lower numbers come first, ahead of objects without one; ties are broken alphabetically. A folder is positioned by the lowest `outlineOrder` among the objects inside it.
+
+```ts
+sheet.object('Camera', {fov: 50}, {outlineOrder: 1})
+sheet.object('Lights / Key', {intensity: 1}, {outlineOrder: 2}) // "Lights" folder sorts at 2
+```
+
 ## Playground
 
 **`/shared/unload-sheets/`** demonstrates list/unload APIs (`packages/playground/src/shared/unload-sheets`).

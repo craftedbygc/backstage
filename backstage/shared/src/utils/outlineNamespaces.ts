@@ -29,13 +29,21 @@ export function getOutlineNamespaceItemKey(
 /**
  * Resolves whether an outline item is collapsed. A user-set state always wins
  * (including an explicit `false`), then an explicit programmatic `collapsed`;
- * `defaultCollapsed` only applies when neither is set.
+ * `defaultCollapsed` only applies when neither is set, and the Studio-wide
+ * `globalDefaultCollapsed` (`studio.initialize({collapseOutlineFolders})`) is the
+ * last fallback.
  */
 export function resolveOutlineCollapsed(
   userCollapsed: boolean | undefined,
   config?: OutlineNamespaceConfig,
+  globalDefaultCollapsed = false,
 ): boolean {
-  return userCollapsed ?? config?.collapsed ?? config?.defaultCollapsed ?? false
+  return (
+    userCollapsed ??
+    config?.collapsed ??
+    config?.defaultCollapsed ??
+    globalDefaultCollapsed
+  )
 }
 
 /**
@@ -48,4 +56,56 @@ export function setUserOutlineCollapsed(
   isCollapsed: boolean,
 ): void {
   collapsedItems[itemKey] = isCollapsed
+}
+
+const labelCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: 'base',
+})
+
+/** An outline entry (object and/or folder) to be ordered among its siblings. */
+export type OutlineSortable = {
+  label: string
+  /**
+   * Priority order: lower numbers first, ahead of items without one. For a
+   * folder this is the lowest `order` among its descendants.
+   */
+  order?: number
+}
+
+/**
+ * Orders outline siblings: prioritised items first (lower `order` first), then
+ * alphabetically (case-insensitive, natural numbers, Box 2 before Box 10).
+ * Ties on `order` fall back to the alphabetical rule.
+ */
+export function compareOutlineEntries(
+  a: OutlineSortable,
+  b: OutlineSortable,
+): number {
+  const aOrder = isValidOrder(a.order) ? a.order : undefined
+  const bOrder = isValidOrder(b.order) ? b.order : undefined
+  if (aOrder !== bOrder) {
+    if (aOrder === undefined) return 1
+    if (bOrder === undefined) return -1
+    if (aOrder !== bOrder) return aOrder - bOrder
+  }
+  return (
+    labelCollator.compare(a.label, b.label) ||
+    (a.label < b.label ? -1 : a.label > b.label ? 1 : 0)
+  )
+}
+
+/** Lowest defined order of the given values, ignoring `undefined`. */
+export function minOutlineOrder(
+  ...orders: Array<number | undefined>
+): number | undefined {
+  let min: number | undefined
+  for (const o of orders) {
+    if (isValidOrder(o) && (min === undefined || o < min)) min = o
+  }
+  return min
+}
+
+function isValidOrder(o: number | undefined): o is number {
+  return typeof o === 'number' && !Number.isNaN(o)
 }

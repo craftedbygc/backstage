@@ -1,3 +1,4 @@
+import {setCollapseOutlineFoldersByDefault} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSettings'
 import Scrub from '@unseenco/backstage/studio/Scrub'
 import type {StudioHistoricState} from '@unseenco/backstage/studio/store/types/historic'
 import UI from '@unseenco/backstage/studio/UI/UI'
@@ -162,6 +163,10 @@ export class Studio {
 
     if (opts?.accentHex !== undefined) {
       setStudioAccentHex(opts.accentHex)
+    }
+
+    if (opts?.collapseOutlineFolders !== undefined) {
+      setCollapseOutlineFoldersByDefault(opts.collapseOutlineFolders)
     }
 
     if (opts?.mode === 'full' && isBackstageLiteStudioLocked()) {
