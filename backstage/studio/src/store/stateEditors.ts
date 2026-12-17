@@ -107,6 +107,7 @@ import type SheetTemplate from '@unseenco/backstage/sheets/SheetTemplate'
 import type SheetObjectTemplate from '@unseenco/backstage/sheetObjects/SheetObjectTemplate'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import {pointableSetUtil} from '@unseenco/backstage-shared/utils/PointableSet'
+import {setUserOutlineCollapsed} from '@unseenco/backstage-shared/utils/outlineNamespaces'
 
 function effectiveSequenceVariantForObjectKey(
   objectKey: ObjectAddressKey,
@@ -628,11 +629,11 @@ namespace stateEditors {
                   p,
                 )
 
-              if (p.isCollapsed) {
-                collapsedItemsInOutline[p.itemKey] = true
-              } else {
-                delete collapsedItemsInOutline[p.itemKey]
-              }
+              setUserOutlineCollapsed(
+                collapsedItemsInOutline,
+                p.itemKey,
+                p.isCollapsed,
+              )
             }
           }
 

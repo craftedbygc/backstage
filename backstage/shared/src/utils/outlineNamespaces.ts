@@ -25,3 +25,27 @@ export function getOutlineNamespaceItemKey(
 ): string {
   return `namespace:${sheetId}:${pathSegments.join('/')}`
 }
+
+/**
+ * Resolves whether an outline item is collapsed. A user-set state always wins
+ * (including an explicit `false`), then an explicit programmatic `collapsed`;
+ * `defaultCollapsed` only applies when neither is set.
+ */
+export function resolveOutlineCollapsed(
+  userCollapsed: boolean | undefined,
+  config?: OutlineNamespaceConfig,
+): boolean {
+  return userCollapsed ?? config?.collapsed ?? config?.defaultCollapsed ?? false
+}
+
+/**
+ * Records the user's collapse choice. `false` is stored explicitly (not
+ * deleted) so that it keeps overriding `defaultCollapsed`.
+ */
+export function setUserOutlineCollapsed(
+  collapsedItems: Record<string, boolean | undefined>,
+  itemKey: string,
+  isCollapsed: boolean,
+): void {
+  collapsedItems[itemKey] = isCollapsed
+}

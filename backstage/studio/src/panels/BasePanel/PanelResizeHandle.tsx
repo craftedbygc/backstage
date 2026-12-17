@@ -16,7 +16,7 @@ const Base = styled.div`
   ${pointerEventsAutoInNormalMode};
   &:after {
     position: absolute;
-    inset: -5px;
+    inset: -4px;
     display: block;
     content: ' ';
   }
@@ -40,19 +40,16 @@ const Base = styled.div`
 
 const Side = styled(Base)`
   /**
-  The horizintal/vertical resize handles have z-index:-1 and are offset 1px outside of the panel
-  to make sure they don't occlude any element that pops out of the panel (like the Playhead in SequenceEditorPanel).
-
-  This means that panels will always need an extra 1px margin for their resize handles to be visible, but that's not a problem
-  that we have to deal with right now (if it is at all a problem).
-  
+  The horizontal/vertical resize handles are offset 1px outside of the panel. Their invisible hit area
+  (the :after element) straddles the panel edge by a few px on each side, so that the whole edge is easy to grab.
+  They sit just below the corner handles (z-index: 10), which must win in the corners.
    */
-  z-index: -1;
+  z-index: 9;
 `
 
 const Horizontal = styled(Side)`
-  left: 0px;
-  right: 0px;
+  left: 8px;
+  right: 8px;
   height: 1px;
 `
 
@@ -65,9 +62,8 @@ const Bottom = styled(Horizontal)`
 `
 
 const Vertical = styled(Side)`
-  z-index: -1;
-  top: -1px;
-  bottom: -1px;
+  top: 8px;
+  bottom: 8px;
   width: 1px;
 `
 

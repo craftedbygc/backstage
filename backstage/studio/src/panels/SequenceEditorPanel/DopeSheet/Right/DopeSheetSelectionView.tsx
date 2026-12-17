@@ -14,7 +14,8 @@ import {usePrism} from '@unseenco/backstage/react'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
-import React, {useMemo, useRef} from 'react'
+import React, {useEffect, useMemo, useRef} from 'react'
+import {isTextEditableTarget} from '@unseenco/backstage/studio/UIRoot/useKeyboardShortcuts'
 import styled from 'styled-components'
 import type {
   DopeSheetSelection,
@@ -66,6 +67,22 @@ const DopeSheetSelectionView: React.FC<{
   )
   const selectionBoundsRef = useRef<typeof selectionBounds>(selectionBounds)
   selectionBoundsRef.current = selectionBounds
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      if (isTextEditableTarget(e.composedPath()[0] ?? null)) return
+      const selection = getDopeSheetSelectionFromLayoutP(layoutP)
+      if (!selection || !dopeSheetSelectionHasAnyKeyframes(selection)) return
+      e.preventDefault()
+      e.stopPropagation()
+      selection.delete()
+      val(layoutP.selectionAtom).set({current: undefined})
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [layoutP])
 
   return (
     <Container

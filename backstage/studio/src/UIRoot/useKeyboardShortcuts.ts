@@ -30,7 +30,7 @@ export function enableVisibilityToggleKeyboardShortcut() {
  * editing shortcuts (e.g. Ctrl+Z for text) should take precedence over
  * studio shortcuts. Non-text inputs like checkboxes must not block undo/redo.
  */
-function isTextEditableTarget(target: EventTarget | null): boolean {
+export function isTextEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
 
   if (target.tagName === 'TEXTAREA') return true

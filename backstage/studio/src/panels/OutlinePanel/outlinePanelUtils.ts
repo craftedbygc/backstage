@@ -11,6 +11,7 @@ import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVari
 import {
   formatOutlineNamespacePathKey,
   getOutlineNamespaceItemKey,
+  resolveOutlineCollapsed,
 } from '@unseenco/backstage-shared/utils/outlineNamespaces'
 
 export type NamespacedObjects = Map<
@@ -95,11 +96,10 @@ export function useCollapseStateInOutlinePanel(
         )
       : undefined
 
-  const isCollapsed =
-    explicitCollapsed ??
-    outlineNamespaceConfig?.collapsed ??
-    outlineNamespaceConfig?.defaultCollapsed ??
-    false
+  const isCollapsed = resolveOutlineCollapsed(
+    explicitCollapsed,
+    outlineNamespaceConfig,
+  )
 
   const setCollapsed = useCallback(
     (isCollapsed: boolean) => {
