@@ -174,6 +174,7 @@ export default class Sheet {
     if (obj) {
       clearGsapRegistriesForSheetObject(obj)
       this.project._remoteSync.unregisterObject(obj)
+      obj._notifyDetached()
     }
   }
 

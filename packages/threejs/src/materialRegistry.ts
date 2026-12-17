@@ -1,6 +1,7 @@
 import type {ISheetObject} from '@unseenco/backstage'
 import type {Material} from 'three'
 import type {MaterialApplier} from './buildMaterialProps'
+import {detachSheetObjectIfAttached} from './detachAutoAdded'
 
 /**
  * Shared across the runtime and `/extension` bundles via `globalThis`.
@@ -21,6 +22,13 @@ export type MaterialRegistryEntry = {
   binding?: MaterialBinding
   /** Transform-only config used when stripping material from the host. */
   transformOnlyConfig?: Record<string, unknown>
+  /** Shared mode: mesh sheet objects that show this material's props. */
+  users?: Set<ISheetObject>
+  /**
+   * Shared mode: created by the `autoAddObject` auto-split rather than an
+   * explicit `autoAddMaterial` call, so it is detached with its last user.
+   */
+  autoCreated?: boolean
 }
 
 type MaterialRegistryMaps = {
@@ -63,6 +71,29 @@ export function setMaterialEntry(
 
 export function clearMaterialEntry(material: Material | Material[]): void {
   getMaps().byMaterial.delete(getMaterialRegistryKey(material))
+}
+
+/**
+ * Called when a mesh sheet object that used `material` is detached. Clears an
+ * embedded entry, or drops the mesh from a shared entry's users and detaches
+ * an auto-created shared material object once it has none left.
+ */
+export function releaseMaterialUser(
+  material: Material | Material[],
+  user: ISheetObject,
+): void {
+  const entry = getMaterialEntry(material)
+  if (!entry) return
+
+  if (entry.mode === 'embedded') {
+    if (entry.hostSheetObject === user) clearMaterialEntry(material)
+    return
+  }
+
+  if (!entry.users?.delete(user)) return
+  if (entry.autoCreated && entry.users.size === 0) {
+    detachSheetObjectIfAttached(entry.sheetObject)
+  }
 }
 
 export const SHARED_MATERIALS_NAMESPACE = 'Shared Materials'

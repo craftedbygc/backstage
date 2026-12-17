@@ -17,6 +17,14 @@ sheet.detachObject('My Object')
 
 Backstage remembers detached values; calling `sheet.object('My Object', …)` again restores prior static values.
 
+A detached instance stops being part of the sheet but keeps any `onValuesChange` subscriptions you made. Tie them to the object with `onDetach`, which runs once when the object is detached directly or by an unload:
+
+```ts
+const obj = sheet.object('My Object', {x: 0})
+const unsubscribe = obj.onValuesChange(apply)
+obj.onDetach(unsubscribe)
+```
+
 ## Unload sheets
 
 ```ts

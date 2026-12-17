@@ -7,7 +7,11 @@ import {
   buildSheetObjectPathOptions,
   mergePropPathInputs,
 } from './propPathOptions'
-import {getMaterialEntry, setMaterialEntry} from './materialRegistry'
+import {
+  clearMaterialEntry,
+  getMaterialEntry,
+  setMaterialEntry,
+} from './materialRegistry'
 
 /** Material prop/uniform keys to exclude when auto-adding a material-only object. */
 export type AutoAddMaterialExcludeConfig = {
@@ -85,6 +89,8 @@ export function autoAddMaterial(
 
   const existing = getMaterialEntry(material)
   if (existing?.mode === 'shared') {
+    // An explicit call takes ownership of an auto-split shared material.
+    existing.autoCreated = false
     return existing.sheetObject
   }
 
@@ -135,13 +141,25 @@ export function autoAddMaterial(
     pathOptions,
   )
 
-  sheetObject.onValuesChange((values) => {
+  const unsubscribe = sheetObject.onValuesChange((values) => {
     applyMaterial(material, values as Record<string, unknown>)
   })
 
   setMaterialEntry(material, {
     sheetObject,
     mode: 'shared',
+    users: new Set(),
+  })
+
+  sheetObject.onDetach(() => {
+    unsubscribe()
+    const entry = getMaterialEntry(material)
+    if (entry?.sheetObject !== sheetObject) return
+    clearMaterialEntry(material)
+    for (const user of entry.users ?? []) {
+      if (!user.sheet.getObjects().includes(user)) continue
+      user.showPropsOf(user.getShowPropsOf().filter((o) => o !== sheetObject))
+    }
   })
 
   return sheetObject

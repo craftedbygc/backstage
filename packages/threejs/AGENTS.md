@@ -32,6 +32,7 @@ The main entry points are:
 | `src/buildExtension.ts` | Core logic: cameras, OrbitControls, toolbar, remote-editor behaviour, selection sync |
 | `src/autoAddObject.ts` | Register Three.js objects on Backstage sheets |
 | `src/autoAddMaterial.ts` | Register Three.js materials on Backstage sheets (material props only) |
+| `src/detachAutoAdded.ts` | Public teardown helper for auto-added objects |
 | `src/buildTransformProps.ts` | Transform prop config + applier |
 | `src/buildMaterialProps.ts` | Material prop introspection + applier |
 | `src/textureUtils.ts` | Texture slot detection, settings copy, async loading |
@@ -166,6 +167,10 @@ Uses the same material parser as `autoAddObject` (`buildMaterialProps`). Prefer 
 ### Texture props
 
 Material texture slots (`map`, `normalMap`, etc.) and shader uniform textures are registered as Backstage `types.image` props with `persist: false`, so assignments apply for the current session only and are cleared on refresh. They are also marked **transient** (excluded from exported project state JSON).
+
+## Teardown (`detachAutoAdded`)
+
+Every `autoAdd*` helper ties its cleanup to the core `sheetObject.onDetach()` hook, so `detachAutoAdded(root | sheetObject)`, `sheet.detachObject()`, `sheet.unload()` and `project.unloadSheet()` all: unsubscribe `onValuesChange`, unregister the Object3D link (only if it still points at that sheet object), and release material registry entries. Shared material entries track `users` (mesh sheet objects); `autoCreated` (auto-split) entries detach with their last user, explicit `autoAddMaterial` ones never do and unlink themselves from users' `showPropsOf` on detach. Covered by `src/detachAutoAdded.test.ts`.
 
 ## Selection sync
 

@@ -78,6 +78,19 @@ Playground: **`/shared/three-basic-vanilla-devtools/`** (instanced grid + shared
 
 Registers camera transform and lens props (`focalLength`, `near`, `far`, `zoom`) plus a viewport hitbox for orbit-mode picking.
 
+## Teardown
+
+Remove auto-added objects when you dispose a scene or leave a route:
+
+```ts
+import {detachAutoAdded} from '@unseenco/backstage/threejs'
+
+detachAutoAdded(scene) // every auto-added object in the subtree
+detachAutoAdded(materialObject) // or one sheet object returned by autoAdd*
+```
+
+Detaching drops each object's value subscription and selection-registry entry. Auto-split **`Shared Materials / …`** objects are detached with their last mesh; materials you registered with `autoAddMaterial()` stay until you detach them. `sheet.detachObject()`, `sheet.unload()` and `project.unloadSheet()` clean up the same way, and saved values come back if you auto-add the same keys again. See [Runtime lifecycle](../manual/runtime-lifecycle.md).
+
 ## Scenes and orbit mode
 
 `buildExtension()` config can register callbacks before persisted state restores:

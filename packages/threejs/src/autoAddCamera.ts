@@ -3,7 +3,11 @@ import type {Camera, Scene} from 'three'
 import {buildCameraProps} from './buildCameraProps'
 import {attachCameraSelectionHitbox} from './cameraHitbox'
 import {buildTransformProps} from './buildTransformProps'
-import {registerObjectLink} from './objectRegistry'
+import {
+  getSheetObjectForObject3D,
+  registerObjectLink,
+  unregisterObjectLink,
+} from './objectRegistry'
 
 /** Per-category keys excluded when auto-adding a camera. */
 export type AutoAddCameraExcludeConfig = {
@@ -129,12 +133,19 @@ export function autoAddCamera(
     config as Parameters<ISheet['object']>[1],
   )
 
-  sheetObject.onValuesChange((values) => {
+  const unsubscribe = sheetObject.onValuesChange((values) => {
     applyTransform(camera, values as Parameters<typeof applyTransform>[1])
     applyCamera(camera, values as Parameters<typeof applyCamera>[1])
   })
 
   registerObjectLink(camera, sheetObject)
+
+  sheetObject.onDetach(() => {
+    unsubscribe()
+    if (getSheetObjectForObject3D(camera) === sheetObject) {
+      unregisterObjectLink(camera)
+    }
+  })
 
   return sheetObject
 }

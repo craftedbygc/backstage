@@ -9,6 +9,7 @@
 export {autoAddObject} from './autoAddObject'
 export {autoAddCamera} from './autoAddCamera'
 export {autoAddMaterial} from './autoAddMaterial'
+export {detachAutoAdded} from './detachAutoAdded'
 export {
   configureBackstageThreejs,
   mergeExcludeInput,

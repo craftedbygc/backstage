@@ -12,11 +12,16 @@ import {
 import {
   getMaterialEntry,
   mergeShowPropsOf,
+  releaseMaterialUser,
   resolveSharedMaterialObjectKey,
   setMaterialEntry,
 } from './materialRegistry'
 import type {MaterialBinding} from './materialRegistry'
-import {registerObjectLink} from './objectRegistry'
+import {
+  getSheetObjectForObject3D,
+  registerObjectLink,
+  unregisterObjectLink,
+} from './objectRegistry'
 import type {TransientPropPath} from '@unseenco/backstage-shared/utils/transientPropPaths'
 
 /** Options for {@link autoAddObject}. */
@@ -102,6 +107,8 @@ function splitEmbeddedMaterial(args: {
   setMaterialEntry(material, {
     sheetObject: materialSheetObject,
     mode: 'shared',
+    users: new Set([hostSheetObject]),
+    autoCreated: true,
   })
 
   return materialSheetObject
@@ -203,7 +210,7 @@ export function autoAddObject<T extends Object3D>(
     pathOptions,
   )
 
-  sheetObject.onValuesChange((values) => {
+  const unsubscribe = sheetObject.onValuesChange((values) => {
     applyTransform(object, values as Parameters<typeof applyTransform>[1])
 
     if (binding.applyMaterial) {
@@ -226,9 +233,18 @@ export function autoAddObject<T extends Object3D>(
     })
   }
 
-  if (shareMaterialSheetObject) {
+  if (shareMaterialSheetObject && meshMaterial) {
     mergeShowPropsOf(sheetObject, shareMaterialSheetObject)
+    getMaterialEntry(meshMaterial)?.users?.add(sheetObject)
   }
+
+  sheetObject.onDetach(() => {
+    unsubscribe()
+    if (getSheetObjectForObject3D(object) === sheetObject) {
+      unregisterObjectLink(object)
+    }
+    if (meshMaterial) releaseMaterialUser(meshMaterial, sheetObject)
+  })
 
   return sheetObject
 }

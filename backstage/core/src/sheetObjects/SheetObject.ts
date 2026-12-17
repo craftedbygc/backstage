@@ -338,4 +338,35 @@ export default class SheetObject implements PointerToPrismProvider {
       fn,
     )
   }
+
+  private _detachListeners: Set<() => void> | undefined
+
+  /**
+   * Internal: called once when this instance is removed from its sheet
+   * (`sheet.detachObject`, `sheet.unload`, `project.unloadSheet`). Integrations
+   * such as `@unseenco/backstage/threejs` use it to drop their subscriptions
+   * and registry entries. Listeners added after detach never fire.
+   */
+  onDetach(fn: () => void): VoidFn {
+    if (!this._detachListeners) this._detachListeners = new Set()
+    const listeners = this._detachListeners
+    listeners.add(fn)
+    return () => {
+      listeners.delete(fn)
+    }
+  }
+
+  /** Internal: called by `Sheet.deleteObject`. */
+  _notifyDetached(): void {
+    const listeners = this._detachListeners
+    if (!listeners) return
+    this._detachListeners = undefined
+    for (const fn of listeners) {
+      try {
+        fn()
+      } catch (error) {
+        this._logger.errorDev('onDetach listener threw', {error})
+      }
+    }
+  }
 }

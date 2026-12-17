@@ -11,6 +11,7 @@
   - **GSAP / core:** Shared runtime state (page scroll context, GSAP registries, remote editor metrics/highlight, Studio GSAP registry revision) is stored on `globalThis` so separate published bundles see one instance in production.
   - **Core:** Remote editor sync routes messages by browser tab id so only the opener tab bootstraps project state when the editor connects.
   - **GSAP:** `sheet.unload()` and `sheet.detachObject()` clear GSAP animation and ScrollTrigger registry entries for that sheet or object.
+  - **Three.js:** Objects added with `autoAddObject()`, `autoAddCamera()` and `autoAddMaterial()` stop driving their Three.js targets and leave the selection and material registries when detached (`sheet.detachObject()`, `sheet.unload()`, `project.unloadSheet()`). Re-adding after an unload no longer reuses a detached shared material object.
   - **Studio:** Global uncaught error notifications are installed once from Studio init; error text is HTML-escaped before rendering.
   - **Core:** Lenis scroll drivers suppress echo scroll events after programmatic `setProgress`, matching native scroll drivers.
 - Performance
@@ -24,6 +25,8 @@
   - **Studio / core (breaking, no aliases):** Promoted experimental APIs to stable names: `studio.initialize({rafDriver})`, `studio.extend(ext, {reconfigure})`, `studio.enablePlayPauseKeyboardShortcut()` / `disablePlayPauseKeyboardShortcut()` (typo fixed), `studio.clearPersistentStorage()`, `studio.createContentOfSaveFileTyped()` (the `studio.__experimental` namespace is gone), `transaction(({forgetObject, forgetSheet}) => …)`, and `sequence.getKeyframes()`. `sequence.__experimental_getGsapClips()` is now `sequence.getGsapClips()`; `__experimental_getGsapScrollTriggers()` was removed.
   - **Lite:** The "Sequence all" context-menu item is hidden in Backstage lite Studio.
   - **Repo:** Removed `examples/basic-dom`.
+  - **Core:** `sheetObject.onDetach(fn)` runs `fn` once when the object is detached or its sheet is unloaded.
+  - **Three.js:** `detachAutoAdded(root | sheetObject)` removes auto-added objects for a subtree (auto-split shared material objects go with their last mesh).
 
 ## 0.7.6
 

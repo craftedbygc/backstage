@@ -152,6 +152,20 @@ export interface ISheetObject<
   getShowPropsOf(): ISheetObject<any>[]
 
   /**
+   * Run `fn` once when this object instance is removed from its sheet
+   * (`sheet.detachObject`, `sheet.unload`, `project.unloadSheet`). Use it to
+   * drop `onValuesChange` subscriptions and other bindings you tied to the
+   * object. Returns a function that cancels the listener.
+   *
+   * @example
+   * ```ts
+   * const unsubscribe = obj.onValuesChange(apply)
+   * obj.onDetach(unsubscribe)
+   * ```
+   */
+  onDetach(fn: () => void): VoidFn
+
+  /**
    * Replace this object's prop config. Props removed from `config` disappear
    * from the Studio details pane; historic statics/tracks for those paths are
    * stripped. Same effect as `sheet.object(key, config, {reconfigure: true})`.
@@ -309,6 +323,10 @@ export default class BackstageSheetObject<
     return privateAPI(this).template.showPropsOf.map(
       (object) => object.publicApi,
     )
+  }
+
+  onDetach(fn: () => void): VoidFn {
+    return privateAPI(this).onDetach(fn)
   }
 
   reconfigure(
