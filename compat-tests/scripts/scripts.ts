@@ -61,8 +61,12 @@ export async function installFixtures(): Promise<void> {
   onCleanup((exitCode, signal) => {
     onCleanup.uninstall()
     restoreTestPackageJsons()
-    process.kill(process.pid, signal)
-    return false
+    // `signal` is null on a normal exit. Killing ourselves then (with the default
+    // SIGTERM) turned a successful run into exit code 1.
+    if (signal) {
+      process.kill(process.pid, signal)
+      return false
+    }
   })
 
   console.log(
@@ -97,7 +101,10 @@ export async function installFixtures(): Promise<void> {
 async function runNpmInstallOnTestPackages() {
   const packagePaths = await getCompatibilityTestSetups()
 
-  const promises = packagePaths.map(async (pathToPackageDir) => {
+  // `cd()` and `$` share the process-wide cwd, so fixtures MUST be installed
+  // sequentially: running them in parallel made one install run in the other's
+  // temp dir, so the former reported failure when moving its missing node_modules.
+  const installOne = async (pathToPackageDir: string) => {
     await fs.remove(path.join(pathToPackageDir, 'node_modules'))
     await fs.remove(path.join(pathToPackageDir, 'package-lock.json'))
     cd(path.join(pathToPackageDir, '../'))
@@ -131,11 +138,22 @@ npm install --registry ${config.VERDACCIO_URL}
 Original error: ${error}`)
       throw new Error(`Failed to install dependencies for ${pathToPackageDir}`)
     } finally {
+      // On Windows a directory can't be removed while it is the process's cwd (EBUSY),
+      // which made a successful install report as failed.
+      cd(config.PATH_TO_COMPAT_TESTS_ROOT)
       await fs.remove(tempPath)
     }
-  })
+  }
 
-  const result = await Promise.allSettled(promises)
+  const result: PromiseSettledResult<void>[] = []
+  for (const pathToPackageDir of packagePaths) {
+    result.push(
+      await installOne(pathToPackageDir).then(
+        () => ({status: 'fulfilled', value: undefined} as const),
+        (reason) => ({status: 'rejected', reason} as const),
+      ),
+    )
+  }
   const failed = result.filter((x) => x.status === 'rejected')
   if (failed.length > 0) {
     console.error(
@@ -149,6 +167,7 @@ Original error: ${error}`)
         )
         .map(([path]) => path),
     )
+    throw new Error('Installing dependencies of the test packages failed')
   }
 }
 
