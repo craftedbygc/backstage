@@ -258,6 +258,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
     }
 
     if (
+      !isBackstageLiteStudio() &&
       !isNonSequencable &&
       (!hasOneOrMoreSequencedTracks ||
         (hasOneOrMoreSequencedTracks && hasStatics))
