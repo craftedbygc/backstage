@@ -48,7 +48,6 @@ const Wrapper = styled.div`
   z-index: 1;
   display: flex;
   padding: 4px 4px 4px 4px;
-  background: var(--studio-bg, #1b1d20);
   ${pointerEventsAutoInNormalMode};
 `
 
