@@ -103,6 +103,24 @@ async function fetchWithTimeout(
   }
 }
 
+const warnedForbidden = new Set<string>()
+
+/** A dev server that wants a token Studio doesn't have would otherwise look absent. */
+function warnForbidden(url: string, res: Response) {
+  if (warnedForbidden.has(url)) return
+  void res
+    .clone()
+    .json()
+    .then((body: Partial<DevServerError>) => {
+      if (body?.error !== 'forbidden' || warnedForbidden.has(url)) return
+      warnedForbidden.add(url)
+      console.warn(
+        `Backstage: the dev server at ${url} wants a token and Studio sent none or the wrong one. Pass it with studio.initialize({devServer: {token}}), e.g. token: import.meta.env.VITE_BACKSTAGE_DEV_TOKEN after \`backstage dev --token\`.`,
+      )
+    })
+    .catch(() => {})
+}
+
 async function probe(url: string): Promise<DevServerHealth | undefined> {
   try {
     const res = await fetchWithTimeout(
@@ -110,6 +128,7 @@ async function probe(url: string): Promise<DevServerHealth | undefined> {
       {headers: requestHeaders(), cache: 'no-store'},
       1500,
     )
+    if (res.status === 403) warnForbidden(url, res)
     if (!res.ok) return undefined
     // An app's SPA fallback answers any path with HTML; only trust our JSON.
     const body = (await res.json()) as Partial<DevServerHealth>

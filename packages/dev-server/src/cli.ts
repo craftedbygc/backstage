@@ -1,7 +1,9 @@
 import http from 'http'
+import path from 'path'
 import {DEV_SERVER_BASE_PATH, DEV_SERVER_DEFAULT_PORT} from './protocol'
 import {loadConfig} from './config'
 import {createDevStateMiddleware} from './node'
+import {DEFAULT_TOKEN_ENV_KEY, ENV_FILE, ensureEnvToken} from './envFile'
 
 const HELP = `Usage: backstage dev [options]
 
@@ -12,7 +14,11 @@ Options:
   --config <file>   Config file (default: nearest backstage.config.json)
   --origin <url>    Extra origin allowed to call the server (repeatable).
                     localhost, 127.0.0.1 and [::1] are always allowed.
-  --token <value>   Require this token (or set BACKSTAGE_DEV_TOKEN)
+  --token [value]   Require a token. Without a value, uses the one saved in
+                    ${ENV_FILE} next to the config (creating it if needed),
+                    for Studio to read. Or set BACKSTAGE_DEV_TOKEN.
+  --env-key <name>  Key the token is saved under in ${ENV_FILE}
+                    (default ${DEFAULT_TOKEN_ENV_KEY})
   -h, --help        Show this help
 `
 
@@ -22,6 +28,9 @@ type Args = {
   config?: string
   origins: string[]
   token?: string
+  /** `--token` without a value: keep the token in .env.local. */
+  tokenFromEnvFile: boolean
+  envKey: string
   help: boolean
 }
 
@@ -31,6 +40,8 @@ function parseArgs(argv: string[]): Args {
     port: DEV_SERVER_DEFAULT_PORT,
     origins: [],
     token: process.env.BACKSTAGE_DEV_TOKEN || undefined,
+    tokenFromEnvFile: false,
+    envKey: DEFAULT_TOKEN_ENV_KEY,
     help: false,
   }
   for (let i = 0; i < argv.length; i++) {
@@ -44,8 +55,19 @@ function parseArgs(argv: string[]): Args {
     else if (arg === '--port') args.port = Number(value())
     else if (arg === '--config') args.config = value()
     else if (arg === '--origin') args.origins.push(value())
-    else if (arg === '--token') args.token = value()
-    else if (!arg.startsWith('-') && args.command === undefined)
+    else if (arg === '--token') {
+      const next = argv[i + 1]
+      if (next === undefined || next.startsWith('-')) {
+        args.tokenFromEnvFile = true
+      } else {
+        args.token = value()
+      }
+    } else if (arg === '--env-key') {
+      args.envKey = value()
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(args.envKey)) {
+        throw new Error('--env-key must be a variable name')
+      }
+    } else if (!arg.startsWith('-') && args.command === undefined)
       args.command = arg
     else throw new Error(`Unknown option ${arg}`)
   }
@@ -73,6 +95,20 @@ function main() {
   if (!loaded.ok) {
     console.warn(
       `backstage dev: ${loaded.error}\nStudio will see no projects until it exists, e.g.\n  {"projects": {"<projectId>": "src/backstage/<projectId>.json"}}`,
+    )
+  }
+
+  if (args.tokenFromEnvFile) {
+    const dir = loaded.file ? path.dirname(loaded.file) : cwd
+    const saved = ensureEnvToken({dir, key: args.envKey})
+    args.token = saved.token
+    const ref = args.envKey.startsWith('NEXT_PUBLIC_')
+      ? `process.env.${args.envKey}`
+      : `import.meta.env.${args.envKey}`
+    console.log(
+      saved.created
+        ? `backstage dev: saved a new token to ${saved.file} as ${args.envKey}.\n  Pass it to Studio: studio.initialize({devServer: {token: ${ref}}})\n  Keep ${ENV_FILE} out of git.`
+        : `backstage dev: using the token in ${saved.file} (${args.envKey}).`,
     )
   }
 

@@ -9,7 +9,6 @@ This file tracks what's left. The docs and the code (`packages/dev-server`, `bac
 ## Still to do for v1
 
 - [ ] **Apply & save to project** (merge dialog): apply a merged remote version and write the file in one step. Waits on the remote versions work; reuse `publishToProject()` from `backstage/studio/src/devServer/publish.ts`.
-- [ ] **Token without copy-paste**: the CLI could write its `--token` to `.env.local` so Studio picks it up. Today the token is passed to `studio.initialize({devServer: {token}})` by hand.
 
 ## Later: other local jobs
 
