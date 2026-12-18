@@ -1,0 +1,5 @@
+{
+  "projects": {
+    "Compat": "src/compat-state.json"
+  }
+}

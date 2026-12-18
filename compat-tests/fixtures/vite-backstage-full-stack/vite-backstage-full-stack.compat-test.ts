@@ -14,4 +14,14 @@ describe(`vite-backstage-full-stack`, () => {
     const {exitCode} = await $`node scripts/run-vite-optimize.mjs`
     expect(exitCode).toEqual(0)
   })
+
+  test(`dev server entry points and the backstage bin resolve`, async () => {
+    cd(PATH_TO_PACKAGE)
+    const cjs =
+      await $`node -e ${`const m = require('@unseenco/backstage/dev-server'); if (typeof m.createDevStateHandler !== 'function') process.exit(1)`}`
+    expect(cjs.exitCode).toEqual(0)
+    const help = await $`npx --no-install backstage --help`
+    expect(help.exitCode).toEqual(0)
+    expect(help.stdout).toContain('backstage dev')
+  })
 })

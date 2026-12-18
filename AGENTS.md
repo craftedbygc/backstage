@@ -55,7 +55,7 @@ TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@u
 - Jest config picks up `packages/*/src/**/*.test.ts`, `backstage/*/src/**/*.test.ts`, `devEnv/**/*.test.ts`. Compat tests use a **separate** config (`jest.compat-tests.config.js`) — `yarn test` will not run them.
 - `moduleNameMapper` rewrites ES-module-only deps (`uuid`, `nanoid`, `lodash-es`, `react-use/esm`, css/svg/png) — if a test fails on a missing ESM export, add the mapping here rather than changing the import.
 - `setupFiles: backstage/shared/src/setupTestEnv.ts` is loaded for every unit test.
-- **Compat tests** are two-phase: `test:compat:install` spins up verdaccio, publishes a real build, and runs `npm install` in each `compat-tests/fixtures/*/package`. Fixtures: **Vite + React 18** (`vite-react18`); **full stack** (`vite-backstage-full-stack`) — core, studio, threejs extension, `@unseenco/backstage/gsap`, `three`, and `gsap`.
+- **Compat tests** are two-phase: `test:compat:install` spins up verdaccio, publishes a real build, and runs `npm install` in each `compat-tests/fixtures/*/package`. Fixtures: **Vite + React 18** (`vite-react18`); **full stack** (`vite-backstage-full-stack`) — core, studio, threejs extension, `@unseenco/backstage/gsap`, `three`, and `gsap`, plus the dev server (Vite plugin mounted and health-checked, CJS entry and `backstage` bin).
 
 ## Pre-commit hook
 

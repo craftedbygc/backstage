@@ -2,12 +2,13 @@
 
 Status: v1 built (handler, Vite plugin, `backstage dev` CLI, Studio Publish and Save to project). How to use it: [docs/guide/manual/dev-server.md](../docs/guide/manual/dev-server.md). Design sketch: the "Backstage remote versions & merge UI" canvas (Local dev server section).
 
+The published package is checked by the `vite-backstage-full-stack` compat test: it mounts the Vite plugin, calls `/__backstage/health`, requires `@unseenco/backstage/dev-server` and runs the `backstage` bin.
+
 This file tracks what's left. The docs and the code (`packages/dev-server`, `backstage/studio/src/devServer`) are the reference for what exists.
 
 ## Still to do for v1
 
 - [ ] **Apply & save to project** (merge dialog): apply a merged remote version and write the file in one step. Waits on the remote versions work; reuse `publishToProject()` from `backstage/studio/src/devServer/publish.ts`.
-- [ ] **Check the published package**: run `yarn cli build` and the compat tests, and confirm `@unseenco/backstage/dev-server`, `/dev-server/vite` and the `backstage` bin resolve from the assembled `dist/`.
 - [ ] **Token without copy-paste**: the CLI could write its `--token` to `.env.local` so Studio picks it up. Today the token is passed to `studio.initialize({devServer: {token}})` by hand.
 
 ## Later: other local jobs
