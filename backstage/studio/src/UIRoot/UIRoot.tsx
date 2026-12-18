@@ -24,6 +24,7 @@ import {Notifier} from '@unseenco/backstage/studio/notify'
 import {useChordialCaptureEvents} from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 import {DomElementHighlightProvider} from '@unseenco/backstage/studio/gsap/DomElementHighlightOverlay'
 import {ChordialOverlay} from '@unseenco/backstage/studio/uiComponents/chordial/ChordialOverlay'
+import StateConflictDialog from './StateConflictDialog'
 
 const MakeRootHostContainStatic =
   typeof window !== 'undefined'
@@ -114,6 +115,7 @@ export default function UIRoot(props: {
                     <LayoutModeProvider>
                       <Notifier />
                     </LayoutModeProvider>
+                    <StateConflictDialog />
                   </HiddenChrome>
                 ) : (
                   <Container
@@ -133,6 +135,7 @@ export default function UIRoot(props: {
                       )}
                       <Notifier />
                     </LayoutModeProvider>
+                    <StateConflictDialog />
                   </Container>
                 )}
               </DomElementHighlightProvider>

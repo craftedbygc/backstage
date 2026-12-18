@@ -4,9 +4,7 @@ import React from 'react'
 import styled, {css} from 'styled-components'
 import type {$IntentionalAny} from '@unseenco/backstage/dataverse/src/types'
 import useTooltip from '@unseenco/backstage/studio/uiComponents/Popover/useTooltip'
-import ErrorTooltip from '@unseenco/backstage/studio/uiComponents/Popover/ErrorTooltip'
 import BasicTooltip from '@unseenco/backstage/studio/uiComponents/Popover/BasicTooltip'
-import {val} from '@unseenco/backstage/dataverse'
 import ExtensionToolbar from './ExtensionToolbar/ExtensionToolbar'
 import ExtensionFlyoutMenu from './ExtensionToolbar/tools/ExtensionFlyoutMenu'
 import PinButton from './PinButton'
@@ -100,34 +98,17 @@ const GroupDivider = styled.div`
 `
 
 const GlobalToolbar: React.FC = () => {
-  const conflicts = usePrism(() => {
-    const ephemeralStateOfAllProjects = val(
-      getStudio().atomP.ephemeral.coreByProject,
-    )
-    return Object.entries(ephemeralStateOfAllProjects)
-      .map(([projectId, state]) => ({projectId, state}))
-      .filter(
-        ({state}) =>
-          state.loadingState.type === 'browserStateIsNotBasedOnDiskState',
-      )
-  }, [])
   const hasUnsavedChanges = usePrism(
     () => studioHasDivergedFromSavedState(),
     [],
   )
   const [triggerTooltip, triggerButtonRef] = useTooltip(
     {
-      enabled: conflicts.length > 0 || hasUnsavedChanges,
-      enterDelay: conflicts.length > 0 || hasUnsavedChanges ? 0 : 200,
+      enabled: hasUnsavedChanges,
+      enterDelay: hasUnsavedChanges ? 0 : 200,
     },
     () =>
-      conflicts.length > 0 ? (
-        <ErrorTooltip>
-          {conflicts.length === 1
-            ? `There is a state conflict in project "${conflicts[0].projectId}". Select the project in the outline below in order to fix it.`
-            : `There are ${conflicts.length} projects that have state conflicts. They are highlighted in the outline below. `}
-        </ErrorTooltip>
-      ) : hasUnsavedChanges ? (
+      hasUnsavedChanges ? (
         <BasicTooltip>
           <>
             {DIVERGED_FROM_SAVED_STATE_TITLE}. Open the outline to see which
@@ -177,13 +158,6 @@ const GlobalToolbar: React.FC = () => {
               type="warning"
               $corner="top-left"
               data-testid="OutlinePanel-UnsavedIndicator"
-            />
-          ) : null}
-          {conflicts.length > 0 ? (
-            <HasUpdatesBadge
-              type="error"
-              $corner="top-right"
-              data-testid="OutlinePanel-ConflictIndicator"
             />
           ) : null}
         </PinButton>

@@ -5,7 +5,6 @@ import usePopover from '@unseenco/backstage/studio/uiComponents/Popover/usePopov
 import React, {useCallback, useState} from 'react'
 import styled from 'styled-components'
 import DetailPanelButton from '@unseenco/backstage/studio/uiComponents/DetailPanelButton'
-import StateConflictRow from './ProjectDetails/StateConflictRow'
 import JSZip from 'jszip'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {getAllPossibleAssetIDs} from '@unseenco/backstage-shared/utils/assets'
@@ -144,7 +143,6 @@ const ProjectDetails: React.FC<{
     <>
       {exportTooltip.node}
       <Container>
-        <StateConflictRow projectId={projectId} />
         <TheExportRow>
           <DetailPanelButton
             onMouseEnter={(e) =>
