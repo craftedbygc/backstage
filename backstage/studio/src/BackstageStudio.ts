@@ -324,6 +324,25 @@ export interface _StudioInitializeOpts {
   collapseOutlineFolders?: boolean
 
   /**
+   * The local Backstage dev server (`npx backstage dev`, or the Vite plugin),
+   * which lets Studio write project state files: the toolbar's Publish button
+   * and "Save to project" in project details.
+   *
+   * - omitted: look for one only when the page is served from localhost
+   * - `true`: always look for one
+   * - `false`: never look (Publish stays hidden)
+   * - `{url, token}`: use this one; `url` includes the `/__backstage` path
+   *
+   * Default: omitted
+   *
+   * @example
+   * ```ts
+   * studio.initialize({devServer: {url: 'http://127.0.0.1:4718/__backstage'}})
+   * ```
+   */
+  devServer?: boolean | {url?: string; token?: string}
+
+  /**
    * `'lite'` disables sequencing UI and sequence state mutations (static authoring only).
    * Implicit when importing `@unseenco/backstage/studio-lite`.
    */

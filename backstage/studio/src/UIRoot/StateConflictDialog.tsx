@@ -2,91 +2,17 @@ import {usePrism} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import React, {useEffect, useRef} from 'react'
-import styled from 'styled-components'
+import {
+  DialogActions as Actions,
+  DialogBox as Dialog,
+  DialogButton as Button,
+  DialogMessage as Message,
+  DialogOverlay as Overlay,
+  DialogTitle as Title,
+} from '@unseenco/backstage/studio/uiComponents/StudioDialog'
 import {generateDiskStateRevision} from '@unseenco/backstage/studio/StudioStore/generateDiskStateRevision'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
-
-const Overlay = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(2px);
-  font-family: var(--studio-font-ui);
-`
-
-const Dialog = styled.div`
-  width: 100%;
-  max-width: 420px;
-  padding: 20px;
-  border-radius: 8px;
-  background: var(--studio-panel-bg, #282b2f);
-  border: 1px solid var(--studio-border-hover);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
-  color: var(--studio-text-value);
-`
-
-const Title = styled.h2`
-  margin: 0 0 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--studio-text-root);
-`
-
-const Message = styled.div`
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--studio-text-label);
-
-  & p + p {
-    margin-top: 8px;
-  }
-
-  & strong {
-    font-weight: 600;
-    color: var(--studio-text-value);
-  }
-
-  & a {
-    color: inherit;
-  }
-`
-
-const Actions = styled.div`
-  display: flex;
-  gap: 8px;
-  margin-top: 18px;
-`
-
-const Button = styled.button`
-  flex: 1;
-  padding: 8px 12px;
-  border-radius: var(--studio-radius);
-  border: 1px solid var(--studio-border-hover);
-  background: var(--studio-surface);
-  color: var(--studio-text-focus);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  appearance: none;
-
-  &:hover {
-    background: var(--studio-surface-hover);
-    border-color: var(--studio-focus-ring);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--studio-focus-ring);
-    outline-offset: 2px;
-  }
-`
 
 type Conflict = {projectId: ProjectId; onDiskState: OnDiskState}
 

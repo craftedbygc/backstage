@@ -32,6 +32,7 @@ import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {val} from '@unseenco/backstage/dataverse'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
 type SheetState = Parameters<typeof getEffectiveStaticOverrideForObject>[0]
 
@@ -313,7 +314,7 @@ export function propCanRevertToSavedState(
     sequenceVariant?: SequenceVariantId
   },
 ): boolean {
-  const loadedProjectHistoric = obj.template.project.config.state
+  const loadedProjectHistoric = getSavedProjectState(obj.template.project)
   if (!loadedProjectHistoric) return false
 
   const sequenceVariant =
@@ -351,7 +352,7 @@ export function revertPropToSavedState(
     sequenceVariant?: SequenceVariantId
   },
 ): void {
-  const loadedProjectHistoric = obj.template.project.config.state
+  const loadedProjectHistoric = getSavedProjectState(obj.template.project)
   if (!loadedProjectHistoric) return
 
   const sequenceVariant =

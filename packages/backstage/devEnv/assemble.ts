@@ -13,6 +13,7 @@ const distCopies: Array<{from: string; to: string}> = [
   {from: 'packages/react/dist', to: 'dist/react'},
   {from: 'packages/threejs/dist', to: 'dist/threejs'},
   {from: 'packages/gsap/dist', to: 'dist/gsap'},
+  {from: 'packages/dev-server/dist', to: 'dist/dev-server'},
   {from: 'packages/browser-bundles/dist', to: 'dist/browser-bundles'},
 ]
 
@@ -37,6 +38,7 @@ function copyLicenseFiles() {
     ['backstage/studio/LICENSE', 'LICENSE-AGPL-STUDIO'],
     ['packages/threejs/LICENSE', 'LICENSE-AGPL-THREEJS'],
     ['packages/gsap/LICENSE', 'LICENSE-AGPL-GSAP'],
+    ['packages/dev-server/LICENSE', 'LICENSE-AGPL-DEV-SERVER'],
     ['packages/browser-bundles/LICENSE', 'LICENSE-BROWSER-BUNDLES'],
   ]
   for (const [from, name] of licenseCopies) {

@@ -4253,6 +4253,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@unseenco/backstage-dev-server@workspace:packages/dev-server":
+  version: 0.0.0-use.local
+  resolution: "@unseenco/backstage-dev-server@workspace:packages/dev-server"
+  dependencies:
+    "@types/node": ^15.6.2
+    esbuild: ^0.18.18
+    esbuild-register: ^2.5.0
+    npm-run-all: ^4.1.5
+    typescript: 5.1.6
+  bin:
+    backstage: dist/cli.js
+  languageName: unknown
+  linkType: soft
+
 "@unseenco/backstage-docs@workspace:docs":
   version: 0.0.0-use.local
   resolution: "@unseenco/backstage-docs@workspace:docs"
@@ -4371,6 +4385,8 @@ __metadata:
       optional: true
     three:
       optional: true
+  bin:
+    backstage: ./dist/dev-server/cli.js
   languageName: unknown
   linkType: soft
 

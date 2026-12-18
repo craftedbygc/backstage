@@ -13,6 +13,8 @@ import {
   Outline,
   Bell,
   ArrowClockwise,
+  Check,
+  Publish,
 } from '@unseenco/backstage/studio/uiComponents/icons'
 import DoubleChevronLeft from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronLeft'
 import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
@@ -42,6 +44,14 @@ import {
   statusDotTopLeft,
   statusDotTopRight,
 } from '@unseenco/backstage/studio/uiComponents/UnsavedChangesDot'
+import {
+  devServerExplicitlyConfigured,
+  devServerStatus,
+} from '@unseenco/backstage/studio/devServer/devServerClient'
+import {
+  publishPhase,
+  publishToProject,
+} from '@unseenco/backstage/studio/devServer/publish'
 
 const Container = styled.div<{$docked: boolean}>`
   pointer-events: none;
@@ -96,6 +106,48 @@ const GroupDivider = styled.div`
   background: #373b40;
   opacity: 0.4;
 `
+
+/**
+ * Writes every changed project's state to its file through the local dev
+ * server. Hidden unless a dev server was found (or configured).
+ */
+const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
+  hasUnsavedChanges,
+}) => {
+  const status = useVal(devServerStatus.pointer)
+  const phase = useVal(publishPhase.pointer)
+  const connected = status.state === 'connected'
+  if (!connected && !devServerExplicitlyConfigured()) return null
+
+  const title =
+    phase.type === 'saving'
+      ? 'Publishing…'
+      : phase.type === 'saved'
+      ? `Saved to ${phase.paths.join(', ')}`
+      : !connected
+      ? 'Publish (no dev server found, so this downloads the state file)'
+      : hasUnsavedChanges
+      ? 'Publish changes to the project'
+      : 'Publish: the project already matches its state file'
+
+  return (
+    <ToolbarIconButton
+      data-testid="GlobalToolbar-PublishButton"
+      className={phase.type === 'idle' ? '' : 'selected'}
+      aria-busy={phase.type === 'saving'}
+      onClick={() => void publishToProject()}
+      title={title}
+    >
+      {phase.type === 'saved' ? <Check /> : <Publish />}
+      {hasUnsavedChanges && phase.type === 'idle' ? (
+        <HasUpdatesBadge
+          type="warning"
+          data-testid="GlobalToolbar-PublishUnsavedIndicator"
+        />
+      ) : null}
+    </ToolbarIconButton>
+  )
+}
 
 const GlobalToolbar: React.FC = () => {
   const hasUnsavedChanges = usePrism(
@@ -236,6 +288,7 @@ const GlobalToolbar: React.FC = () => {
         <ExtensionToolbar showLeftDivider toolbarId="global" />
       </SubContainer>
       <SubContainer>
+        <PublishButton hasUnsavedChanges={hasUnsavedChanges} />
         {notificationsTooltip}
         <PinButton
           ref={notificationsTriggerRef as $IntentionalAny}

@@ -1,0 +1,297 @@
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import http from 'http'
+import type {AddressInfo} from 'net'
+import {createDevStateHandler} from './handler'
+import {createDevStateMiddleware} from './node'
+import type {NodeMiddleware} from './node'
+import {backstageDevServer} from './vite'
+
+const state = (revision: string) => ({
+  sheetsById: {},
+  revisionHistory: [revision],
+  definitionVersion: '0.4.0',
+})
+
+let root: string
+
+beforeEach(() => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'backstage-dev-server-'))
+  fs.writeFileSync(
+    path.join(root, 'backstage.config.json'),
+    JSON.stringify({projects: {home: 'src/state/home.json'}}),
+  )
+})
+
+afterEach(() => {
+  fs.rmSync(root, {recursive: true, force: true})
+})
+
+const req = (
+  route: string,
+  init: RequestInit & {headers?: Record<string, string>} = {},
+) =>
+  new Request(`http://localhost:5173/__backstage${route}`, {
+    ...init,
+    headers: {
+      host: 'localhost:5173',
+      origin: 'http://localhost:5173',
+      'x-backstage-dev': '1',
+      ...(init.headers ?? {}),
+    },
+  })
+
+const put = (body: unknown, headers: Record<string, string> = {}) =>
+  req('/state/home', {
+    method: 'PUT',
+    body: JSON.stringify(body),
+    headers: {'content-type': 'application/json', ...headers},
+  })
+
+const stateFile = () => path.join(root, 'src/state/home.json')
+
+describe('createDevStateHandler', () => {
+  it('reports configured projects on /health', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const res = await handle(req('/health'))
+    expect(res.status).toBe(200)
+    expect(res.headers.get('access-control-allow-origin')).toBe(
+      'http://localhost:5173',
+    )
+    expect(await res.json()).toMatchObject({
+      ok: true,
+      apiVersion: 1,
+      projects: ['home'],
+    })
+  })
+
+  it('finds the config in a parent folder', async () => {
+    const nested = path.join(root, 'apps/site')
+    fs.mkdirSync(nested, {recursive: true})
+    const handle = createDevStateHandler({cwd: nested})
+    await handle(put(state('r1')))
+    expect(fs.existsSync(stateFile())).toBe(true)
+  })
+
+  it('reports a missing config without failing /health', async () => {
+    fs.rmSync(path.join(root, 'backstage.config.json'))
+    const handle = createDevStateHandler({cwd: root})
+    const body = await (await handle(req('/health'))).json()
+    expect(body.projects).toEqual([])
+    expect(body.configError).toMatch(/backstage\.config\.json/)
+  })
+
+  it('writes the state file, pretty-printed, creating folders', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const res = await handle(put(state('r1')))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({
+      ok: true,
+      projectId: 'home',
+      path: 'src/state/home.json',
+      revision: 'r1',
+    })
+    expect(fs.readFileSync(stateFile(), 'utf8')).toBe(
+      JSON.stringify(state('r1'), null, 2) + '\n',
+    )
+  })
+
+  it('serves the file on GET, 404 before it exists', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    expect((await handle(req('/state/home'))).status).toBe(404)
+    await handle(put(state('r1')))
+    const res = await handle(req('/state/home'))
+    expect(res.status).toBe(200)
+    expect((await res.json()).revisionHistory).toEqual(['r1'])
+  })
+
+  it('answers 409 when the file changed on disk since it was loaded', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    await handle(put(state('r1')))
+    fs.writeFileSync(stateFile(), JSON.stringify(state('from-git')))
+
+    const conflict = await handle(
+      put(state('r2'), {'x-backstage-expect-revision': 'r1'}),
+    )
+    expect(conflict.status).toBe(409)
+    expect(await conflict.json()).toMatchObject({
+      error: 'changed-on-disk',
+      revision: 'from-git',
+    })
+
+    // Without the header it overwrites.
+    expect((await handle(put(state('r2')))).status).toBe(200)
+  })
+
+  it('accepts a matching expected revision', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    await handle(put(state('r1')))
+    const res = await handle(
+      put(state('r2'), {'x-backstage-expect-revision': 'r1'}),
+    )
+    expect(res.status).toBe(200)
+  })
+
+  it('refuses projects that are not configured', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const res = await handle(
+      req('/state/other', {method: 'PUT', body: JSON.stringify(state('r'))}),
+    )
+    expect(res.status).toBe(404)
+    expect((await res.json()).error).toBe('unknown-project')
+  })
+
+  it('never writes outside the config folder', async () => {
+    const handle = createDevStateHandler({
+      config: {projects: {home: '../escape.json'}},
+      root,
+    })
+    const res = await handle(put(state('r1')))
+    expect(res.status).toBe(500)
+    expect(fs.existsSync(path.join(root, '../escape.json'))).toBe(false)
+  })
+
+  it('rejects bodies that are not project state', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const res = await handle(put({hello: 'world'}))
+    expect(res.status).toBe(400)
+    expect(fs.existsSync(stateFile())).toBe(false)
+  })
+
+  it('rejects requests without the custom header', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const res = await handle(req('/health', {headers: {'x-backstage-dev': ''}}))
+    expect(res.status).toBe(400)
+  })
+
+  it('rejects other origins, with no CORS grant', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const res = await handle(put(state('r1'), {origin: 'https://evil.example'}))
+    expect(res.status).toBe(403)
+    expect(res.headers.get('access-control-allow-origin')).toBeNull()
+    expect(fs.existsSync(stateFile())).toBe(false)
+  })
+
+  it('allows extra origins when configured', async () => {
+    const handle = createDevStateHandler({
+      cwd: root,
+      allowedOrigins: ['https://my-app.test'],
+    })
+    const res = await handle(
+      req('/health', {headers: {origin: 'https://my-app.test'}}),
+    )
+    expect(res.status).toBe(200)
+  })
+
+  it('rejects foreign Host headers (DNS rebinding)', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const res = await handle(
+      req('/health', {headers: {host: 'evil.example:5173'}}),
+    )
+    expect(res.status).toBe(403)
+  })
+
+  it('answers preflights, including Private Network Access', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const res = await handle(
+      req('/state/home', {
+        method: 'OPTIONS',
+        headers: {
+          'x-backstage-dev': '',
+          'access-control-request-method': 'PUT',
+          'access-control-request-private-network': 'true',
+        },
+      }),
+    )
+    expect(res.status).toBe(204)
+    expect(res.headers.get('access-control-allow-methods')).toContain('PUT')
+    expect(res.headers.get('access-control-allow-headers')).toContain(
+      'x-backstage-dev',
+    )
+    expect(res.headers.get('access-control-allow-private-network')).toBe('true')
+  })
+
+  it('checks the token when one is set', async () => {
+    const handle = createDevStateHandler({cwd: root, token: 'secret'})
+    expect((await handle(req('/health'))).status).toBe(403)
+    const ok = await handle(
+      req('/health', {headers: {'x-backstage-token': 'secret'}}),
+    )
+    expect(ok.status).toBe(200)
+  })
+
+  it('refuses state larger than the limit', async () => {
+    const handle = createDevStateHandler({cwd: root, maxBodyBytes: 20})
+    const res = await handle(put(state('r1')))
+    expect(res.status).toBe(413)
+  })
+
+  it('calls onWrite with the absolute path', async () => {
+    const onWrite = jest.fn()
+    const handle = createDevStateHandler({cwd: root, onWrite})
+    await handle(put(state('r1')))
+    expect(onWrite).toHaveBeenCalledWith(stateFile(), 'home')
+  })
+})
+
+describe('createDevStateMiddleware', () => {
+  it('serves routes over HTTP and passes others to next()', async () => {
+    const middleware = createDevStateMiddleware({cwd: root})
+    const server = http.createServer(
+      (rq: http.IncomingMessage, rs: http.ServerResponse) =>
+        middleware(rq, rs, () => {
+          rs.statusCode = 418
+          rs.end('app')
+        }),
+    )
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const {port} = server.address() as AddressInfo
+    const base = `http://127.0.0.1:${port}`
+    try {
+      const write = await fetch(`${base}/__backstage/state/home`, {
+        method: 'PUT',
+        headers: {'x-backstage-dev': '1', 'content-type': 'application/json'},
+        body: JSON.stringify(state('r1')),
+      })
+      expect(write.status).toBe(200)
+      expect(fs.existsSync(stateFile())).toBe(true)
+
+      const other = await fetch(`${base}/index.html`)
+      expect(other.status).toBe(418)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+})
+
+describe('backstageDevServer (Vite)', () => {
+  it('suppresses the hot update for a file it just wrote', async () => {
+    const plugin = backstageDevServer()
+    let middleware!: NodeMiddleware
+    plugin.configureServer({
+      middlewares: {use: (fn) => (middleware = fn)},
+      config: {root},
+    })
+    expect(plugin.apply).toBe('serve')
+
+    const server = http.createServer(
+      (rq: http.IncomingMessage, rs: http.ServerResponse) => middleware(rq, rs),
+    )
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const {port} = server.address() as AddressInfo
+    try {
+      await fetch(`http://127.0.0.1:${port}/__backstage/state/home`, {
+        method: 'PUT',
+        headers: {'x-backstage-dev': '1'},
+        body: JSON.stringify(state('r1')),
+      })
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+
+    expect(plugin.handleHotUpdate({file: stateFile()})).toEqual([])
+    // Only once: a later edit by hand reloads as usual.
+    expect(plugin.handleHotUpdate({file: stateFile()})).toBeUndefined()
+  })
+})

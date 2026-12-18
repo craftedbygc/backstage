@@ -1,0 +1,239 @@
+import {Atom} from '@unseenco/backstage/dataverse'
+import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
+import {
+  DEV_SERVER_API_VERSION,
+  DEV_SERVER_BASE_PATH,
+  DEV_SERVER_DEFAULT_PORT,
+  DEV_SERVER_EXPECT_REVISION_HEADER,
+  DEV_SERVER_REQUEST_HEADER,
+  DEV_SERVER_TOKEN_HEADER,
+} from '@unseenco/backstage-shared/devServerProtocol'
+import type {
+  DevServerError,
+  DevServerHealth,
+  DevServerWriteResult,
+} from '@unseenco/backstage-shared/devServerProtocol'
+
+/**
+ * `studio.initialize({devServer})`:
+ * - omitted: look for a dev server only when the page is on localhost
+ * - `true`: always look for one
+ * - `false`: never (Publish and Save to project stay hidden)
+ * - `{url, token}`: use this dev server (url includes `/__backstage`)
+ */
+export type DevServerOption = boolean | {url?: string; token?: string}
+
+let option: DevServerOption | undefined
+
+export function setDevServerOption(value: DevServerOption | undefined) {
+  option = value
+  lastCheckAt = 0
+  if (started) void checkDevServer()
+}
+
+export type DevServerStatus =
+  | {state: 'disabled'}
+  | {state: 'checking'}
+  | {state: 'absent'}
+  | {
+      state: 'connected'
+      url: string
+      projects: string[]
+      configError?: string
+    }
+
+export const devServerStatus = new Atom<DevServerStatus>({state: 'disabled'})
+
+/** True when Studio was told about a dev server, rather than finding one. */
+export function devServerExplicitlyConfigured(): boolean {
+  return option === true || typeof option === 'object'
+}
+
+function isLocalPage(): boolean {
+  if (typeof location === 'undefined') return false
+  const h = location.hostname.toLowerCase()
+  return (
+    h === 'localhost' ||
+    h === '127.0.0.1' ||
+    h === '[::1]' ||
+    h === '::1' ||
+    h.endsWith('.localhost') ||
+    h.endsWith('.local')
+  )
+}
+
+function candidateUrls(): string[] {
+  if (option === false) return []
+  if (typeof option === 'object' && option.url) {
+    return [option.url.replace(/\/$/, '')]
+  }
+  if (option === undefined && !isLocalPage()) return []
+  const urls: string[] = []
+  if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol)) {
+    urls.push(location.origin + DEV_SERVER_BASE_PATH)
+  }
+  urls.push(
+    `http://127.0.0.1:${DEV_SERVER_DEFAULT_PORT}${DEV_SERVER_BASE_PATH}`,
+  )
+  return urls
+}
+
+function requestHeaders(extra: Record<string, string> = {}) {
+  const headers: Record<string, string> = {
+    [DEV_SERVER_REQUEST_HEADER]: '1',
+    ...extra,
+  }
+  if (typeof option === 'object' && option.token) {
+    headers[DEV_SERVER_TOKEN_HEADER] = option.token
+  }
+  return headers
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  ms: number,
+): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), ms)
+  try {
+    return await fetch(url, {...init, signal: controller.signal})
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function probe(url: string): Promise<DevServerHealth | undefined> {
+  try {
+    const res = await fetchWithTimeout(
+      `${url}/health`,
+      {headers: requestHeaders(), cache: 'no-store'},
+      1500,
+    )
+    if (!res.ok) return undefined
+    // An app's SPA fallback answers any path with HTML; only trust our JSON.
+    const body = (await res.json()) as Partial<DevServerHealth>
+    if (body?.name !== 'backstage-dev-server') return undefined
+    if (body.apiVersion !== DEV_SERVER_API_VERSION) {
+      console.warn(
+        `Backstage: the dev server at ${url} speaks API v${body.apiVersion}, Studio expects v${DEV_SERVER_API_VERSION}. Update @unseenco/backstage so both match.`,
+      )
+      return undefined
+    }
+    return body as DevServerHealth
+  } catch {
+    return undefined
+  }
+}
+
+let started = false
+let checking: Promise<DevServerStatus> | undefined
+let lastCheckAt = 0
+
+/** Looks for a dev server and updates {@link devServerStatus}. */
+export function checkDevServer(): Promise<DevServerStatus> {
+  if (checking) return checking
+  const urls = candidateUrls()
+  if (urls.length === 0) {
+    devServerStatus.set({state: 'disabled'})
+    return Promise.resolve(devServerStatus.get())
+  }
+  if (devServerStatus.get().state !== 'connected') {
+    devServerStatus.set({state: 'checking'})
+  }
+  checking = (async () => {
+    for (const url of urls) {
+      const health = await probe(url)
+      if (health) {
+        const status: DevServerStatus = {
+          state: 'connected',
+          url,
+          projects: health.projects,
+          configError: health.configError,
+        }
+        devServerStatus.set(status)
+        return status
+      }
+    }
+    const status: DevServerStatus = {state: 'absent'}
+    devServerStatus.set(status)
+    return status
+  })().finally(() => {
+    checking = undefined
+    lastCheckAt = Date.now()
+  })
+  return checking
+}
+
+/**
+ * Checks once now, then again when the window regains focus (at most every
+ * 5s when connected, every 30s when not, to keep connection errors out of the
+ * console). Returns a stop function.
+ */
+export function startDevServerDetection(): () => void {
+  started = true
+  void checkDevServer()
+  const onFocus = () => {
+    const connected = devServerStatus.get().state === 'connected'
+    if (Date.now() - lastCheckAt > (connected ? 5000 : 30000)) {
+      void checkDevServer()
+    }
+  }
+  window.addEventListener('focus', onFocus)
+  return () => {
+    started = false
+    window.removeEventListener('focus', onFocus)
+  }
+}
+
+export type WriteStateResult =
+  | {type: 'saved'; result: DevServerWriteResult}
+  | {type: 'changedOnDisk'; revisionOnDisk: string | undefined}
+  | {type: 'failed'; message: string}
+
+/** Writes a project's state file through the dev server at `url`. */
+export async function writeProjectStateFile(
+  url: string,
+  projectId: string,
+  state: OnDiskState,
+  opts: {expectRevision?: string} = {},
+): Promise<WriteStateResult> {
+  try {
+    const res = await fetchWithTimeout(
+      `${url}/state/${encodeURIComponent(projectId)}`,
+      {
+        method: 'PUT',
+        headers: requestHeaders({
+          'content-type': 'application/json',
+          ...(opts.expectRevision !== undefined
+            ? {[DEV_SERVER_EXPECT_REVISION_HEADER]: opts.expectRevision}
+            : {}),
+        }),
+        body: JSON.stringify(state),
+      },
+      15000,
+    )
+    const body = (await res.json().catch(() => undefined)) as
+      | DevServerWriteResult
+      | DevServerError
+      | undefined
+    if (res.ok && body?.ok) return {type: 'saved', result: body}
+    if (body && !body.ok && body.error === 'changed-on-disk') {
+      return {type: 'changedOnDisk', revisionOnDisk: body.revision}
+    }
+    return {
+      type: 'failed',
+      message:
+        body && !body.ok
+          ? body.message
+          : `The dev server answered ${res.status}.`,
+    }
+  } catch (e) {
+    return {
+      type: 'failed',
+      message: `Couldn't reach the dev server at ${url} (${
+        (e as Error).message
+      }).`,
+    }
+  }
+}

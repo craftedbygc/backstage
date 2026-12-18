@@ -25,6 +25,8 @@ import {useChordialCaptureEvents} from '@unseenco/backstage/studio/uiComponents/
 import {DomElementHighlightProvider} from '@unseenco/backstage/studio/gsap/DomElementHighlightOverlay'
 import {ChordialOverlay} from '@unseenco/backstage/studio/uiComponents/chordial/ChordialOverlay'
 import StateConflictDialog from './StateConflictDialog'
+import PublishConflictDialog from './PublishConflictDialog'
+import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 
 const MakeRootHostContainStatic =
   typeof window !== 'undefined'
@@ -86,6 +88,9 @@ export default function UIRoot(props: {
     return () => {}
   }, [visiblityState])
 
+  // Look for a local Backstage dev server (Publish, Save to project).
+  useEffect(() => startDevServerDetection(), [])
+
   const chordialRootRef = useChordialCaptureEvents()
 
   const inside = usePrism(() => {
@@ -136,6 +141,7 @@ export default function UIRoot(props: {
                       <Notifier />
                     </LayoutModeProvider>
                     <StateConflictDialog />
+                    <PublishConflictDialog />
                   </Container>
                 )}
               </DomElementHighlightProvider>

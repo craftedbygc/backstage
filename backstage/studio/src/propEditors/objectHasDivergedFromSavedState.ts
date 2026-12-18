@@ -6,6 +6,7 @@ import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
 import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
+import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
 /** Treat empty override objects as equivalent to missing entries. */
 function normalizeStaticOverrideEntry(
@@ -166,7 +167,7 @@ export function sheetObjectDivergesFromSavedState(
  * state loaded from on-disk JSON (`config.state` passed to `getProject()`).
  */
 export function objectHasDivergedFromSavedState(obj: SheetObject): boolean {
-  const loadedProjectHistoric = obj.template.project.config.state
+  const loadedProjectHistoric = getSavedProjectState(obj.template.project)
   if (!loadedProjectHistoric) {
     return false
   }
@@ -183,8 +184,7 @@ export function objectHasDivergedFromSavedState(obj: SheetObject): boolean {
 
   const currentSheet = currentProjectHistoric?.sheetsById[sheetId]
   const onDiskSheet = loadedProjectHistoric.sheetsById[sheetId]
-  const currentAhistoricSheet =
-    currentProjectAhistoric?.sheetsById?.[sheetId]
+  const currentAhistoricSheet = currentProjectAhistoric?.sheetsById?.[sheetId]
 
   return sheetObjectDivergesFromSavedState(
     currentSheet,

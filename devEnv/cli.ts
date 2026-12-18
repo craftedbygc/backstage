@@ -74,6 +74,7 @@ prog
       '@unseenco/backstage-browser-bundles',
       '@unseenco/backstage-threejs',
       '@unseenco/backstage-gsap',
+      '@unseenco/backstage-dev-server',
       '@unseenco/backstage',
     ]
 
@@ -90,6 +91,7 @@ prog.command('build', 'Builds all the main packages').action(async () => {
     '@unseenco/backstage-browser-bundles',
     '@unseenco/backstage-threejs',
     '@unseenco/backstage-gsap',
+    '@unseenco/backstage-dev-server',
   ]
   async function build() {
     await Promise.all([
@@ -121,6 +123,7 @@ prog
       '@unseenco/backstage-browser-bundles',
       '@unseenco/backstage-threejs',
       '@unseenco/backstage-gsap',
+      '@unseenco/backstage-dev-server',
     ]
 
     /**
@@ -138,6 +141,7 @@ prog
       'packages/browser-bundles',
       'packages/threejs',
       'packages/gsap',
+      'packages/dev-server',
       'packages/backstage',
     ]
 

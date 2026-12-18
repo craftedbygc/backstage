@@ -1,4 +1,5 @@
 import {defineConfig} from 'vite'
+import type {Plugin} from 'vite'
 
 import react from '@vitejs/plugin-react-swc'
 
@@ -11,6 +12,8 @@ import {getAliasesFromTsConfigForRollup} from '../../devEnv/getAliasesFromTsConf
 import {definedGlobals} from '../../backstage/devEnv/definedGlobals'
 
 import {backstageLiteThreePeersPlugin} from './devEnv/backstageLiteThreeVitePlugin'
+
+import {backstageDevServer} from '../dev-server/src/vite'
 
 import {
   getPlaygroundDistAliasesForRollup,
@@ -102,7 +105,12 @@ const config = defineConfig(async ({command, mode}) => {
 
     root: srcDir,
 
-    plugins: [backstageLiteThreePeersPlugin(), react()],
+    plugins: [
+      backstageLiteThreePeersPlugin(),
+      // Lets Studio's Publish button write state files (see backstage.config.json).
+      backstageDevServer({cwd: __dirname}) as Plugin,
+      react(),
+    ],
 
     appType: 'mpa',
 

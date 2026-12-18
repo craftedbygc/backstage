@@ -19,6 +19,9 @@
   - **GSAP:** Playhead sync precomputes clip groupings and skips unchanged same-target groups between frames; timeline child timing is applied only when timings or animation instances change.
   - **Studio:** Hiding Studio unmounts panels, toolbar, and sequencer (notifications, shortcuts, and remote DOM highlight stay active).
   - **Studio:** Replaced `blob-compare` asset deduplication and `@react-spring/web` chordial tooltips with lighter in-repo implementations.
+- New features
+  - **Dev server:** New `@unseenco/backstage/dev-server` (AGPL-3.0, dev only) writes project state files from Studio. Map project ids to files in `backstage.config.json`, then run `npx backstage dev`, add `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`, or mount `createDevStateHandler()` / `createDevStateMiddleware()` in your own dev server.
+  - **Studio:** When a dev server is found, a **Publish** toolbar button (and **Save … to project** in Project details) writes changed projects' state into their files and clears the unsaved-changes dots. Studio asks before overwriting a file that changed on disk, and downloads the file if the dev server can't be reached. New `studio.initialize({devServer})` option.
 - API / behaviour
   - **Studio:** The outline now sorts objects and folders alphabetically (case-insensitive, natural numbers; folders and objects mixed). New `outlineOrder` option on `sheet.object(key, props, {outlineOrder})` puts objects first by priority (lower first, ties alphabetical); a folder takes the lowest order inside it. New `studio.initialize({collapseOutlineFolders: true})` starts all folders collapsed; user, `collapsed` and `defaultCollapsed` state still win.
   - **Remote editor:** Canonical URL hash is `#backstage-editor` (legacy `#editor` still supported). `#editorial` and similar hashes are no longer treated as the remote editor. Opening the editor from a tab uses `#backstage-editor=<tabId>` so sync targets the correct window.

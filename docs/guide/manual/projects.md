@@ -43,7 +43,7 @@ When in-memory state diverges from the JSON you passed to `getProject({ state })
 - **Outline rows** — objects show a **dirty circle** (hollow when matching loaded JSON, filled when static overrides or sequence tracks diverge).
 - **Details Panel** — diverged props can be reverted via context menu (**Revert to saved value** / **Revert all to saved value** on compounds).
 
-Export again before deploying so production matches what you authored. Details: [Studio — saved vs in-memory state](./studio.md#saved-vs-in-memory-state).
+Export again before deploying so production matches what you authored, or run the [dev server](./dev-server.md) and press **Publish** to write the file in place. Details: [Studio — saved vs in-memory state](./studio.md#saved-vs-in-memory-state).
 
 ### Assets base URL
 

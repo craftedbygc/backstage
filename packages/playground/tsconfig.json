@@ -12,6 +12,7 @@
   "references": [
     {"path": "../../backstage"},
     {"path": "../dataverse"},
+    {"path": "../dev-server"},
     {"path": "../gsap"},
     {"path": "../threejs"}
   ],

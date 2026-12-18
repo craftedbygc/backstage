@@ -122,8 +122,19 @@
       "import": "./dist/gsap/index.mjs",
       "require": "./dist/gsap/index.js"
     },
+    "./dev-server": {
+      "types": "./dist/dev-server/index.d.ts",
+      "import": "./dist/dev-server/index.mjs",
+      "require": "./dist/dev-server/index.js"
+    },
+    "./dev-server/vite": {
+      "types": "./dist/dev-server/vite.d.ts",
+      "import": "./dist/dev-server/vite.mjs",
+      "require": "./dist/dev-server/vite.js"
+    },
     "./browser-bundles/*": "./dist/browser-bundles/*"
   },
+  "bin": "./dist/dev-server/cli.js",
   "dependencies": {
     "lodash-es": "^4.17.21"
   },

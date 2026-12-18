@@ -6,13 +6,14 @@ import {
   objectKeysReferencedInSheet,
   sheetObjectDivergesFromSavedState,
 } from './objectHasDivergedFromSavedState'
+import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
 /**
  * Returns true when any sheet in the project differs from the state loaded from
  * the on-disk JSON (`config.state` passed to `getProject()`).
  */
 export function projectHasDivergedFromSavedState(project: Project): boolean {
-  const onDiskProjectHistoric = project.config.state
+  const onDiskProjectHistoric = getSavedProjectState(project)
   if (!onDiskProjectHistoric) {
     return false
   }
@@ -35,8 +36,7 @@ export function projectHasDivergedFromSavedState(project: Project): boolean {
   for (const sheetId of sheetIds) {
     const currentSheet = currentProjectHistoric?.sheetsById[sheetId]
     const onDiskSheet = onDiskProjectHistoric.sheetsById[sheetId]
-    const currentAhistoricSheet =
-      currentProjectAhistoric?.sheetsById?.[sheetId]
+    const currentAhistoricSheet = currentProjectAhistoric?.sheetsById?.[sheetId]
 
     const objectKeys = new Set([
       ...objectKeysReferencedInSheet(currentSheet),

@@ -13,6 +13,7 @@ import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
 function staticOverrideAtPathDiffers(
   currentSheetState: Parameters<typeof getEffectiveStaticOverrideForObject>[0],
@@ -105,7 +106,7 @@ export function propHasDivergedFromSavedState(
     sequencePosition?: number
   },
 ): boolean {
-  const loadedProjectHistoric = obj.template.project.config.state
+  const loadedProjectHistoric = getSavedProjectState(obj.template.project)
   if (!loadedProjectHistoric) {
     return false
   }

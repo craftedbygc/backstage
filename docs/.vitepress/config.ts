@@ -41,6 +41,7 @@ const guideSidebar = [
       {text: 'Assets', link: '/guide/manual/assets'},
       {text: 'Audio', link: '/guide/manual/audio'},
       {text: 'Studio', link: '/guide/manual/studio'},
+      {text: 'Dev server', link: '/guide/manual/dev-server'},
       {
         text: 'Keyboard & mouse',
         link: '/guide/manual/keyboard-shortcuts',

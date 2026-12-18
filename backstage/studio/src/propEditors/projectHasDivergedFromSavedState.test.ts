@@ -1,7 +1,10 @@
 /*
  * @jest-environment jsdom
  */
-import type {ObjectAddressKey, SheetId} from '@unseenco/backstage-shared/utils/ids'
+import type {
+  ObjectAddressKey,
+  SheetId,
+} from '@unseenco/backstage-shared/utils/ids'
 import {
   setupTestProject,
   setupTestSheet,
@@ -12,6 +15,8 @@ import {
   projectHasDivergedFromSavedState,
   studioHasDivergedFromSavedState,
 } from './projectHasDivergedFromSavedState'
+import {setWrittenProjectState} from './savedProjectState'
+import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 
 const emptySheetState = {
   staticOverrides: {byObject: {}},
@@ -23,6 +28,19 @@ describe('projectHasDivergedFromSavedState', () => {
 
     expect(projectHasDivergedFromSavedState(obj.template.project)).toBe(false)
     expect(studioHasDivergedFromSavedState()).toBe(false)
+  })
+
+  test('treats state written by Publish as the new saved state', async () => {
+    const {obj, objPublicAPI, studio} = await setupTestSheet(emptySheetState)
+
+    studio.transaction(({set}) => {
+      set(objPublicAPI.props.position.x, 42)
+    })
+    expect(projectHasDivergedFromSavedState(obj.template.project)).toBe(true)
+
+    const projectId = obj.template.project.address.projectId as ProjectId
+    setWrittenProjectState(projectId, studio.createContentOfSaveFile(projectId))
+    expect(projectHasDivergedFromSavedState(obj.template.project)).toBe(false)
   })
 
   test('returns true when a prop is modified from the loaded json state', async () => {

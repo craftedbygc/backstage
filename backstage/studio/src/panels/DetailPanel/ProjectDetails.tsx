@@ -8,6 +8,17 @@ import DetailPanelButton from '@unseenco/backstage/studio/uiComponents/DetailPan
 import JSZip from 'jszip'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {getAllPossibleAssetIDs} from '@unseenco/backstage-shared/utils/assets'
+import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import {useVal} from '@unseenco/backstage/react'
+import {
+  downloadFile as saveFile,
+  projectStateFileName,
+} from '@unseenco/backstage/studio/utils/downloadFile'
+import {devServerStatus} from '@unseenco/backstage/studio/devServer/devServerClient'
+import {
+  publishPhase,
+  publishToProject,
+} from '@unseenco/backstage/studio/devServer/publish'
 
 const Container = styled.div``
 
@@ -16,6 +27,7 @@ const TheExportRow = styled.div`
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  gap: 6px;
 `
 
 const ExportTooltip = styled(BasicPopover)`
@@ -26,28 +38,6 @@ const ExportTooltip = styled(BasicPopover)`
   padding: 1em;
 `
 
-/**
- * Initiates a file download for the provided data with the provided file name
- *
- * @param content - The content to save
- * @param fileName - The name of the file to save
- */
-function saveFile(content: string | Blob, fileName: string) {
-  const file = new File([content], fileName)
-  const objUrl = URL.createObjectURL(file)
-  const a = Object.assign(document.createElement('a'), {
-    href: objUrl,
-    target: '_blank',
-    rel: 'noopener',
-  })
-  a.setAttribute('download', fileName)
-  a.click()
-
-  setTimeout(() => {
-    URL.revokeObjectURL(objUrl)
-  }, 40000)
-}
-
 const ProjectDetails: React.FC<{
   projects: Project[]
 }> = ({projects}) => {
@@ -55,9 +45,12 @@ const ProjectDetails: React.FC<{
 
   const projectId = project.address.projectId
   const slugifiedProjectId = projectId.replace(/[^\w\d'_\-]+/g, ' ').trim()
-  // const [dateString, _timeString] = new Date().toISOString().split('T')
-  // e.g. `Butterfly.backstage-project-state.json`
-  const suggestedFileName = `${slugifiedProjectId}.backstage-project-state.json`
+  const suggestedFileName = projectStateFileName(projectId)
+
+  const devServer = useVal(devServerStatus.pointer)
+  const publishing = useVal(publishPhase.pointer)
+  const canSaveToProject =
+    devServer.state === 'connected' && devServer.projects.includes(projectId)
 
   const [downloaded, setDownloaded] = useState(false)
 
@@ -144,6 +137,18 @@ const ProjectDetails: React.FC<{
       {exportTooltip.node}
       <Container>
         <TheExportRow>
+          {canSaveToProject && (
+            <DetailPanelButton
+              data-testid="ProjectDetails-SaveToProject"
+              onClick={() => void publishToProject([projectId as ProjectId])}
+              disabled={publishing.type !== 'idle'}
+              title="Write this project's state to its file through the Backstage dev server"
+            >
+              {publishing.type === 'saved'
+                ? 'Saved to project'
+                : `Save ${projectId} to project`}
+            </DetailPanelButton>
+          )}
           <DetailPanelButton
             onMouseEnter={(e) =>
               exportTooltip.open(e, e.target as unknown as HTMLButtonElement)

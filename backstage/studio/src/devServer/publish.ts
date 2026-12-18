@@ -1,0 +1,186 @@
+import {Atom, val} from '@unseenco/backstage/dataverse'
+import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
+import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import getStudio from '@unseenco/backstage/studio/getStudio'
+import {notify} from '@unseenco/backstage/studio/notify'
+import {projectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
+import {
+  getSavedProjectState,
+  setWrittenProjectState,
+} from '@unseenco/backstage/studio/propEditors/savedProjectState'
+import {
+  downloadFile,
+  projectStateFileName,
+} from '@unseenco/backstage/studio/utils/downloadFile'
+import {
+  checkDevServer,
+  devServerStatus,
+  writeProjectStateFile,
+} from './devServerClient'
+
+export type PublishPhase =
+  | {type: 'idle'}
+  | {type: 'saving'}
+  | {type: 'saved'; paths: string[]}
+
+/** What the Publish button shows. */
+export const publishPhase = new Atom<PublishPhase>({type: 'idle'})
+
+export type PublishConflict = {
+  projectId: ProjectId
+  /** The state that would have been written, kept so a retry writes the same thing. */
+  state: OnDiskState
+}
+
+/** Files that changed on disk since the page loaded them; drives the confirm dialog. */
+export const publishConflicts = new Atom<PublishConflict[]>([])
+
+let savedTimer: ReturnType<typeof setTimeout> | undefined
+
+function showSaved(paths: string[]) {
+  publishPhase.set({type: 'saved', paths})
+  if (savedTimer !== undefined) clearTimeout(savedTimer)
+  savedTimer = setTimeout(() => publishPhase.set({type: 'idle'}), 1800)
+}
+
+/** Projects with changes that aren't in their state file yet. */
+export function changedProjectIds(): ProjectId[] {
+  const projects = val(getStudio().projectsP)
+  return Object.values(projects)
+    .filter((p) => p && projectHasDivergedFromSavedState(p))
+    .map((p) => p!.address.projectId as ProjectId)
+}
+
+function download(projectIds: ProjectId[]) {
+  for (const projectId of projectIds) {
+    const state = getStudio().createContentOfSaveFile(projectId)
+    downloadFile(
+      JSON.stringify(state, null, 2),
+      projectStateFileName(projectId),
+    )
+  }
+  notify.info(
+    'Downloaded project state',
+    `No Backstage dev server was found, so the state was downloaded instead. Run \`npx backstage dev\` (or add the Vite plugin) to save straight into your project.`,
+    [
+      {
+        title: 'Dev server',
+        url: 'https://backstage.unseen.co/docs/guide/manual/dev-server',
+      },
+    ],
+    true,
+  )
+}
+
+async function writeAll(
+  url: string,
+  items: Array<{projectId: ProjectId; state: OnDiskState; expect?: string}>,
+): Promise<{paths: string[]; conflicts: PublishConflict[]}> {
+  const paths: string[] = []
+  const conflicts: PublishConflict[] = []
+  for (const {projectId, state, expect} of items) {
+    const res = await writeProjectStateFile(url, projectId, state, {
+      expectRevision: expect,
+    })
+    if (res.type === 'saved') {
+      setWrittenProjectState(projectId, state)
+      paths.push(res.result.path)
+    } else if (res.type === 'changedOnDisk') {
+      conflicts.push({projectId, state})
+    } else {
+      notify.error(`Couldn't save ${projectId}`, res.message, [], true)
+    }
+  }
+  return {paths, conflicts}
+}
+
+/**
+ * Writes each project's current state to its file through the dev server.
+ * Without a dev server, downloads the files instead.
+ *
+ * @param projectIds - default: every project with unsaved changes
+ */
+export async function publishToProject(projectIds?: ProjectId[]) {
+  if (publishPhase.get().type === 'saving') return
+  const ids = projectIds ?? changedProjectIds()
+  if (ids.length === 0) {
+    notify.info(
+      'Nothing to publish',
+      'Every project already matches its saved state.',
+      [],
+      true,
+    )
+    return
+  }
+
+  publishPhase.set({type: 'saving'})
+  try {
+    let status = devServerStatus.get()
+    if (status.state !== 'connected') status = await checkDevServer()
+    if (status.state !== 'connected') {
+      download(ids)
+      publishPhase.set({type: 'idle'})
+      return
+    }
+
+    const configured = ids.filter(
+      (id) => status.state === 'connected' && status.projects.includes(id),
+    )
+    const missing = ids.filter((id) => !configured.includes(id))
+    if (missing.length > 0) {
+      notify.warning(
+        `Not in backstage.config.json: ${missing.join(', ')}`,
+        status.configError ??
+          `Add ${missing
+            .map((id) => `\`"${id}": "path/to/${id}.json"\``)
+            .join(
+              ', ',
+            )} to \`projects\` in \`backstage.config.json\` so the dev server knows where to save it.`,
+        [],
+        true,
+      )
+    }
+
+    const projects = val(getStudio().projectsP)
+    const {paths, conflicts} = await writeAll(
+      status.url,
+      configured.map((projectId) => {
+        const project = projects[projectId]
+        return {
+          projectId,
+          state: getStudio().createContentOfSaveFile(projectId),
+          expect: project
+            ? getSavedProjectState(project)?.revisionHistory[0]
+            : undefined,
+        }
+      }),
+    )
+
+    if (conflicts.length > 0) publishConflicts.set(conflicts)
+    if (paths.length > 0) showSaved(paths)
+    else publishPhase.set({type: 'idle'})
+  } catch (e) {
+    publishPhase.set({type: 'idle'})
+    notify.error('Publish failed', (e as Error).message, [], true)
+  }
+}
+
+/** Answers the "changed on disk" dialog. */
+export async function resolvePublishConflicts(replace: boolean) {
+  const conflicts = publishConflicts.get()
+  publishConflicts.set([])
+  if (!replace || conflicts.length === 0) return
+
+  const status = devServerStatus.get()
+  if (status.state !== 'connected') {
+    download(conflicts.map((c) => c.projectId))
+    return
+  }
+  publishPhase.set({type: 'saving'})
+  const {paths} = await writeAll(
+    status.url,
+    conflicts.map(({projectId, state}) => ({projectId, state})),
+  )
+  if (paths.length > 0) showSaved(paths)
+  else publishPhase.set({type: 'idle'})
+}
