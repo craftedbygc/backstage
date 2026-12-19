@@ -3,9 +3,10 @@ import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import React, {useCallback, useState} from 'react'
 import styled, {css} from 'styled-components'
-import type {$IntentionalAny} from '@unseenco/backstage/dataverse/src/types'
-import useTooltip from '@unseenco/backstage/studio/uiComponents/Popover/useTooltip'
-import BasicTooltip from '@unseenco/backstage/studio/uiComponents/Popover/BasicTooltip'
+import {
+  Tooltip,
+  TooltipContent,
+} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import ExtensionToolbar from './ExtensionToolbar/ExtensionToolbar'
 import ExtensionFlyoutMenu from './ExtensionToolbar/tools/ExtensionFlyoutMenu'
 import PinButton from './PinButton'
@@ -26,10 +27,7 @@ import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageL
 import RemoteEditorIcon from '@unseenco/backstage/studio/uiComponents/icons/RemoteEditorIcon'
 import DockLayout from '@unseenco/backstage/studio/uiComponents/icons/DockLayout'
 import ToolbarIconButton from '@unseenco/backstage/studio/uiComponents/toolbar/ToolbarIconButton'
-import {
-  useNotifications,
-  useEmptyNotificationsTooltip,
-} from '@unseenco/backstage/studio/notify'
+import {useNotifications} from '@unseenco/backstage/studio/notify'
 import {
   isRemoteEditorWindow,
   openRemoteEditorWindow,
@@ -239,26 +237,6 @@ const GlobalToolbar: React.FC = () => {
     () => studioHasDivergedFromSavedState(),
     [],
   )
-  const [triggerTooltip, triggerButtonRef] = useTooltip(
-    {
-      enabled: hasUnsavedChanges,
-      enterDelay: hasUnsavedChanges ? 0 : 200,
-    },
-    () =>
-      hasUnsavedChanges ? (
-        <BasicTooltip>
-          <>
-            {DIVERGED_FROM_SAVED_STATE_TITLE}. Open the outline to see which
-            objects have unsaved changes.
-          </>
-        </BasicTooltip>
-      ) : (
-        <BasicTooltip>
-          <>Outline</>
-        </BasicTooltip>
-      ),
-  )
-
   const outlinePinned = useVal(getStudio().atomP.ahistoric.pinOutline) ?? true
   const detailsPinned = useVal(getStudio().atomP.ahistoric.pinDetails) ?? true
   const sequenceEditorPinned =
@@ -268,36 +246,45 @@ const GlobalToolbar: React.FC = () => {
 
   const {hasNotifications} = useNotifications()
 
-  const [notificationsTooltip, notificationsTriggerRef] =
-    useEmptyNotificationsTooltip()
-
   return (
     <Container $docked={isDocked}>
       <SubContainer>
-        {triggerTooltip}
-        <PinButton
-          ref={triggerButtonRef as $IntentionalAny}
-          data-testid="OutlinePanel-TriggerButton"
-          onClick={() => {
-            getStudio().transaction(({stateEditors, drafts}) => {
-              stateEditors.studio.ahistoric.setPinOutline(
-                !(drafts.ahistoric.pinOutline ?? true),
-              )
-            })
-          }}
-          icon={<Outline />}
-          pinHintIcon={<DoubleChevronRight />}
-          unpinHintIcon={<DoubleChevronLeft />}
-          pinned={outlinePinned}
+        <Tooltip
+          wrap={hasUnsavedChanges}
+          content={
+            hasUnsavedChanges ? (
+              <>
+                {DIVERGED_FROM_SAVED_STATE_TITLE}. Open the outline to see which
+                objects have unsaved changes.
+              </>
+            ) : (
+              'Outline'
+            )
+          }
         >
-          {hasUnsavedChanges ? (
-            <HasUpdatesBadge
-              type="warning"
-              $corner="top-left"
-              data-testid="OutlinePanel-UnsavedIndicator"
-            />
-          ) : null}
-        </PinButton>
+          <PinButton
+            data-testid="OutlinePanel-TriggerButton"
+            onClick={() => {
+              getStudio().transaction(({stateEditors, drafts}) => {
+                stateEditors.studio.ahistoric.setPinOutline(
+                  !(drafts.ahistoric.pinOutline ?? true),
+                )
+              })
+            }}
+            icon={<Outline />}
+            pinHintIcon={<DoubleChevronRight />}
+            unpinHintIcon={<DoubleChevronLeft />}
+            pinned={outlinePinned}
+          >
+            {hasUnsavedChanges ? (
+              <HasUpdatesBadge
+                type="warning"
+                $corner="top-left"
+                data-testid="OutlinePanel-UnsavedIndicator"
+              />
+            ) : null}
+          </PinButton>
+        </Tooltip>
         {!isBackstageLiteStudio() ? (
           <PinButton
             title="Toggle Timeline"
@@ -385,23 +372,33 @@ const GlobalToolbar: React.FC = () => {
           pane="details"
           active={detailsPinned && !versionsShown}
         />
-        {notificationsTooltip}
-        <PinButton
-          ref={notificationsTriggerRef as $IntentionalAny}
-          onClick={() => {
-            getStudio().transaction(({stateEditors, drafts}) => {
-              stateEditors.studio.ahistoric.setPinNotifications(
-                !(drafts.ahistoric.pinNotifications ?? false),
-              )
-            })
-          }}
-          icon={<Bell />}
-          pinHintIcon={<Bell />}
-          unpinHintIcon={<Bell />}
-          pinned={useVal(getStudio().atomP.ahistoric.pinNotifications) ?? false}
+        <Tooltip
+          disabled={hasNotifications}
+          wrap
+          content={
+            <TooltipContent title="No notifications">
+              Notifications will appear here when you get them.
+            </TooltipContent>
+          }
         >
-          {hasNotifications && <HasUpdatesBadge type="warning" />}
-        </PinButton>
+          <PinButton
+            onClick={() => {
+              getStudio().transaction(({stateEditors, drafts}) => {
+                stateEditors.studio.ahistoric.setPinNotifications(
+                  !(drafts.ahistoric.pinNotifications ?? false),
+                )
+              })
+            }}
+            icon={<Bell />}
+            pinHintIcon={<Bell />}
+            unpinHintIcon={<Bell />}
+            pinned={
+              useVal(getStudio().atomP.ahistoric.pinNotifications) ?? false
+            }
+          >
+            {hasNotifications && <HasUpdatesBadge type="warning" />}
+          </PinButton>
+        </Tooltip>
         <ToolbarIconButton
           data-testid="GlobalToolbar-RightAreaToggle"
           onClick={() => setRightAreaVisible(!detailsPinned)}

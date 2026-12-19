@@ -29,6 +29,7 @@ import {
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/KeyframeSnapTarget'
 import {generateSequenceMarkerId} from '@unseenco/backstage-shared/utils/ids'
 import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {mergeRefs} from 'react-merge-refs'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {syncPageScrollToSequencePosition} from '@unseenco/backstage/studio/sheets/syncPageScrollToSequencePosition'
@@ -209,9 +210,6 @@ const Playhead: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
 
   const c = useChordial(() => {
     return {
-      title: sequence.positionFormatter.formatForPlayhead(
-        sequence.closestGridPosition(posInUnitSpace),
-      ),
       menuTitle: 'Playhead',
       invoke: (e) => {
         if (e?.type === 'MouseEvent') {
@@ -291,8 +289,6 @@ const Playhead: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
     )
   })
 
-  c.useDisableTooltip(popover.isOpen)
-
   return (
     <>
       {popover.node}
@@ -305,13 +301,20 @@ const Playhead: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
         } ${isPlayheadAttachedToFocusRange && 'playheadattachedtofocusrange'}`}
         {...includeLockFrameStampAttrs('hide')}
       >
-        <Thumb
-          ref={mergeRefs([thumbRef, c.targetRef]) as $IntentionalAny}
-          {...DopeSnap.includePositionSnapAttrs(posInUnitSpace)}
+        <Tooltip
+          content={sequence.positionFormatter.formatForPlayhead(
+            sequence.closestGridPosition(posInUnitSpace),
+          )}
+          disabled={popover.isOpen || isDragging}
         >
-          <RoomToClick room={8} />
-          <Squinch />
-        </Thumb>
+          <Thumb
+            ref={mergeRefs([thumbRef, c.targetRef]) as $IntentionalAny}
+            {...DopeSnap.includePositionSnapAttrs(posInUnitSpace)}
+          >
+            <RoomToClick room={8} />
+            <Squinch />
+          </Thumb>
+        </Tooltip>
 
         <Rod
           {...DopeSnap.includePositionSnapAttrs(posInUnitSpace)}

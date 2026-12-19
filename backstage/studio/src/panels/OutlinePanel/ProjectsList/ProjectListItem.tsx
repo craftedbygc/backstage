@@ -25,7 +25,7 @@ const ProjectListItem: React.FC<{
 
   const {targetRef} = useChordial(() => {
     return {
-      title: `Project: ${project.address.projectId}`,
+      menuTitle: `Project: ${project.address.projectId}`,
       items: openInEditorMenuItems(project.address.projectId),
     }
   })
@@ -37,6 +37,7 @@ const ProjectListItem: React.FC<{
       setIsCollapsed={setCollapsed}
       collapsed={collapsed}
       headerRef={targetRef}
+      tooltip={`Project: ${project.address.projectId}`}
       children={<SheetsList project={project} depth={depth + 1} />}
       selectionStatus={
         selection.includes(project)

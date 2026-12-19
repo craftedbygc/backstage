@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import {useVal} from '@unseenco/backstage/react'
@@ -190,17 +191,18 @@ const MarkerDotVisible: React.VFC<IMarkerDotVisibleProps> = ({
     <>
       {contextMenu}
       {popoverNode}
-      <HitZone
-        title={marker.label ? `Marker: ${marker.label}` : 'Marker'}
-        ref={markRef}
-        onClick={(e) => {
-          togglePopover(e, markRef.current!)
-        }}
-        {...DopeSnapHitZoneUI.reactProps({
-          isDragging,
-          position: marker.position,
-        })}
-      />
+      <Tooltip content={marker.label ? `Marker: ${marker.label}` : 'Marker'}>
+        <HitZone
+          ref={markRef}
+          onClick={(e) => {
+            togglePopover(e, markRef.current!)
+          }}
+          {...DopeSnapHitZoneUI.reactProps({
+            isDragging,
+            position: marker.position,
+          })}
+        />
+      </Tooltip>
       <MarkerVisualDot />
     </>
   )

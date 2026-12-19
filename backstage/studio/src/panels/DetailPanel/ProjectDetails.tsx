@@ -1,7 +1,6 @@
 import type Project from '@unseenco/backstage/projects/Project'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import BasicPopover from '@unseenco/backstage/studio/uiComponents/Popover/BasicPopover'
-import usePopover from '@unseenco/backstage/studio/uiComponents/Popover/usePopover'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React, {useCallback, useState} from 'react'
 import styled from 'styled-components'
 import DetailPanelButton from '@unseenco/backstage/studio/uiComponents/DetailPanelButton'
@@ -30,13 +29,40 @@ const TheExportRow = styled.div`
   gap: 6px;
 `
 
-const ExportTooltip = styled(BasicPopover)`
-  display flex;
+const ExportTooltipBody = styled.span`
+  display: flex;
   flex-direction: column;
-  gap: 1em;
-  width: 280px;
-  padding: 1em;
+  gap: 8px;
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
 `
+
+const ExportTooltip = (
+  <ExportTooltipBody>
+    <p>
+      This will create a JSON file with the state of your project. You can
+      commit this file to your git repo and include it in your production
+      bundle.
+    </p>
+    <p>
+      If your project uses assets, this will also create a zip file with all the
+      assets that you can unpack in your public folder.
+    </p>
+    <a
+      href="https://backstage.unseen.co/docs/guide/manual/projects#state"
+      target="_blank"
+    >
+      Here is a quick guide on how to export to production.
+    </a>
+  </ExportTooltipBody>
+)
 
 const ProjectDetails: React.FC<{
   projects: Project[]
@@ -109,58 +135,35 @@ const ProjectDetails: React.FC<{
     }, 2000)
   }, [project, suggestedFileName])
 
-  const exportTooltip = usePopover(
-    {debugName: 'ProjectDetails', pointerDistanceThreshold: 50},
-    () => (
-      <ExportTooltip>
-        <p>
-          This will create a JSON file with the state of your project. You can
-          commit this file to your git repo and include it in your production
-          bundle.
-        </p>
-        <p>
-          If your project uses assets, this will also create a zip file with all
-          the assets that you can unpack in your public folder.
-        </p>
-        <a
-          href="https://backstage.unseen.co/docs/guide/manual/projects#state"
-          target="_blank"
-        >
-          Here is a quick guide on how to export to production.
-        </a>
-      </ExportTooltip>
-    ),
-  )
-
   return (
-    <>
-      {exportTooltip.node}
-      <Container>
-        <TheExportRow>
-          {canSaveToProject && (
+    <Container>
+      <TheExportRow>
+        {canSaveToProject && (
+          <Tooltip
+            content="Write this project's state to its file through the Backstage dev server"
+            wrap
+          >
             <DetailPanelButton
               data-testid="ProjectDetails-SaveToProject"
               onClick={() => void publishToProject([projectId as ProjectId])}
               disabled={publishing.type !== 'idle'}
-              title="Write this project's state to its file through the Backstage dev server"
             >
               {publishing.type === 'saved'
                 ? 'Saved to project'
                 : `Save ${projectId} to project`}
             </DetailPanelButton>
-          )}
+          </Tooltip>
+        )}
+        <Tooltip content={ExportTooltip} wrap>
           <DetailPanelButton
-            onMouseEnter={(e) =>
-              exportTooltip.open(e, e.target as unknown as HTMLButtonElement)
-            }
             onClick={!downloaded ? exportProject : undefined}
             disabled={downloaded}
           >
             {downloaded ? '(Exported)' : `Export ${projectId} to JSON`}
           </DetailPanelButton>
-        </TheExportRow>
-      </Container>
-    </>
+        </Tooltip>
+      </TheExportRow>
+    </Container>
   )
 }
 

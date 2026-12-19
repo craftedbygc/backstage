@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react'
@@ -752,50 +753,54 @@ const VersionRow: React.FC<{
           ) : null}
         </RowText>
         <RowActions>
-          <RowActionButton
-            type="button"
-            title={previewing ? 'Exit preview' : 'Preview'}
-            aria-label="Preview"
-            aria-pressed={previewing}
-            disabled={loading}
-            data-testid="VersionsPanel-Preview"
-            onClick={() =>
-              void togglePreview(version.projectId, version.id, version)
-            }
-          >
-            <Eye />
-          </RowActionButton>
-          <RowActionButton
-            type="button"
-            title="Rename"
-            aria-label="Rename"
-            onClick={() => setMode('renaming')}
-          >
-            <Pencil />
-          </RowActionButton>
-          <RowActionButton
-            type="button"
-            title="Delete"
-            aria-label="Delete"
-            onClick={() => setMode('deleting')}
-          >
-            <Trash />
-          </RowActionButton>
+          <Tooltip content={previewing ? 'Exit preview' : 'Preview'}>
+            <RowActionButton
+              type="button"
+              aria-label="Preview"
+              aria-pressed={previewing}
+              disabled={loading}
+              data-testid="VersionsPanel-Preview"
+              onClick={() =>
+                void togglePreview(version.projectId, version.id, version)
+              }
+            >
+              <Eye />
+            </RowActionButton>
+          </Tooltip>
+          <Tooltip content="Rename">
+            <RowActionButton
+              type="button"
+              aria-label="Rename"
+              onClick={() => setMode('renaming')}
+            >
+              <Pencil />
+            </RowActionButton>
+          </Tooltip>
+          <Tooltip content="Delete">
+            <RowActionButton
+              type="button"
+              aria-label="Delete"
+              onClick={() => setMode('deleting')}
+            >
+              <Trash />
+            </RowActionButton>
+          </Tooltip>
         </RowActions>
       </RowHead>
       {devMode ? (
         <RowActions style={{justifyContent: 'flex-end'}}>
-          <RowActionButton
-            type="button"
-            title="Download JSON"
-            aria-label="Download JSON"
-            onClick={() =>
-              void downloadVersionJson(version.projectId, version.id)
-            }
-          >
-            <Download />
-            &nbsp;JSON
-          </RowActionButton>
+          <Tooltip content="Download JSON">
+            <RowActionButton
+              type="button"
+              aria-label="Download JSON"
+              onClick={() =>
+                void downloadVersionJson(version.projectId, version.id)
+              }
+            >
+              <Download />
+              &nbsp;JSON
+            </RowActionButton>
+          </Tooltip>
           {version.status === 'merged' ? null : dismissed ? (
             <RowActionButton type="button" onClick={() => setStatus('open')}>
               Reopen

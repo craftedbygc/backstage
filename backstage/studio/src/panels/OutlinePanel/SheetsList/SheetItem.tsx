@@ -18,7 +18,6 @@ import {
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
 import {useOutlineSearchQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
-import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 
 const Body = styled.div``
 
@@ -48,13 +47,6 @@ const SheetItemContent: React.FC<{
   const searching = useOutlineSearchQuery() !== ''
   const collapsed = storedCollapsed && !searching
 
-  const {targetRef} = useChordial(() => {
-    return {
-      title: `Sheet: ${sheet.address.sheetId}`,
-      items: [],
-    }
-  })
-
   const setSelectedSheet = useCallback(() => {
     getStudio()!.transaction(({stateEditors}) => {
       stateEditors.studio.historic.panels.outline.selection.set([sheet])
@@ -70,7 +62,7 @@ const SheetItemContent: React.FC<{
         select={setSelectedSheet}
         setIsCollapsed={setCollapsed}
         collapsed={collapsed}
-        headerRef={targetRef}
+        tooltip={`Sheet: ${sheet.address.sheetId}`}
         selectionStatus={
           selection.some((s) => s === sheet)
             ? 'selected'

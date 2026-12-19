@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type {PropTypeConfig_Image} from '@unseenco/backstage/propTypes'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import {Trash} from '@unseenco/backstage/studio/uiComponents/icons'
@@ -155,27 +156,32 @@ function ImagePropEditor({
         autoFocus={autoFocus}
       />
       {!empty && (
-        <DeleteButton
-          title="Delete image"
-          onClick={(e) => {
-            e.stopPropagation()
-            editingTools.permanentlySetValue({type: 'image', id: undefined})
-          }}
-        >
-          <Trash />
-        </DeleteButton>
+        <Tooltip content="Delete image">
+          <DeleteButton
+            aria-label="Delete image"
+            onClick={(e) => {
+              e.stopPropagation()
+              editingTools.permanentlySetValue({type: 'image', id: undefined})
+            }}
+          >
+            <Trash />
+          </DeleteButton>
+        </Tooltip>
       )}
-      <PreviewBox
-        title={
+      <Tooltip
+        content={
           empty ? 'Upload image' : `"${value.id}" (Click to upload new image)`
         }
-        onClick={(e) => {
-          e.stopPropagation()
-          openFileDialog()
-        }}
       >
-        {previewUrl ? <Preview src={previewUrl} /> : <AddImage />}
-      </PreviewBox>
+        <PreviewBox
+          onClick={(e) => {
+            e.stopPropagation()
+            openFileDialog()
+          }}
+        >
+          {previewUrl ? <Preview src={previewUrl} /> : <AddImage />}
+        </PreviewBox>
+      </Tooltip>
     </Container>
   )
 }

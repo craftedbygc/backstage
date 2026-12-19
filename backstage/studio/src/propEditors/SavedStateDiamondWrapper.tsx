@@ -1,4 +1,5 @@
 import React from 'react'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {
   SequencedDiamondSvg,
   StaticDiamondSvg,
@@ -38,7 +39,11 @@ const SavedStateDiamondWrapper: React.FC<{
     return <>{diamond}</>
   }
 
-  return <span title={DIVERGED_FROM_SAVED_STATE_TITLE}>{diamond}</span>
+  return (
+    <Tooltip content={DIVERGED_FROM_SAVED_STATE_TITLE}>
+      <span>{diamond}</span>
+    </Tooltip>
+  )
 }
 
 export default SavedStateDiamondWrapper

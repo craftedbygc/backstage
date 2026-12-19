@@ -1,11 +1,9 @@
-import useTooltip from '@unseenco/backstage/studio/uiComponents/Popover/useTooltip'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React from 'react'
 import styled, {css} from 'styled-components'
 import {handlesFromCssCubicBezierArgs} from './shared'
 import SVGCurveSegment from './SVGCurveSegment'
-import {mergeRefs} from 'react-merge-refs'
 import {COLOR_BASE} from './colors'
-import BasicPopover from '@unseenco/backstage/studio/uiComponents/Popover/BasicPopover'
 
 const Wrapper = styled.div<{isSelected: boolean}>`
   position: relative;
@@ -36,16 +34,6 @@ const Wrapper = styled.div<{isSelected: boolean}>`
   }
 `
 
-const EasingTooltip = styled(BasicPopover)`
-  padding: 0.5em;
-  color: white;
-  max-width: 240px;
-  pointer-events: none !important;
-  --popover-bg: black;
-  --popover-outer-stroke: transparent;
-  --popover-inner-stroke: transparent;
-`
-
 type IProps = {
   easing: {
     label: string
@@ -56,26 +44,18 @@ type IProps = {
 } & Parameters<typeof Wrapper>[0]
 
 const EasingOption: React.FC<IProps> = React.forwardRef((props, ref) => {
-  const [tooltip, tooltipHostRef] = useTooltip(
-    {enabled: true, verticalPlacement: props.tooltipPlacement, verticalGap: 0},
-    () => (
-      <EasingTooltip showPopoverEdgeTriangle={false}>
-        {props.easing.label}
-      </EasingTooltip>
-    ),
-  )
-
   return (
-    <Wrapper ref={mergeRefs([tooltipHostRef, ref])} {...props}>
-      {tooltip}
-      <SVGCurveSegment
-        easing={handlesFromCssCubicBezierArgs(props.easing.value)}
-        isSelected={props.isSelected}
-      />
-      {/* In the past we used `dangerouslySetInnerHTML={{ _html: fuzzySort.highlight(presetSearchResults[index])}}` 
+    <Tooltip content={props.easing.label} side={props.tooltipPlacement} wrap>
+      <Wrapper ref={ref} {...props}>
+        <SVGCurveSegment
+          easing={handlesFromCssCubicBezierArgs(props.easing.value)}
+          isSelected={props.isSelected}
+        />
+        {/* In the past we used `dangerouslySetInnerHTML={{ _html: fuzzySort.highlight(presetSearchResults[index])}}` 
           to display the name of the easing option, including an underline for the parts of it matching the search
           query. */}
-    </Wrapper>
+      </Wrapper>
+    </Tooltip>
   )
 })
 

@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type {SequenceEditorTree_GsapScrollTriggerChild} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import React, {useState} from 'react'
 import styled from 'styled-components'
@@ -49,9 +50,9 @@ const GsapScrollTriggerChildLeftRow: React.VFC<{
         $depth={leaf.depth}
         style={{height: leaf.nodeHeight + 'px'}}
       >
-        <Label title={leaf.childId}>
-          {renderGsapListLabel('TW', leaf.displayLabel)}
-        </Label>
+        <Tooltip content={leaf.childId}>
+          <Label>{renderGsapListLabel('TW', leaf.displayLabel)}</Label>
+        </Tooltip>
       </Header>
     </LeftRowContainer>
   )

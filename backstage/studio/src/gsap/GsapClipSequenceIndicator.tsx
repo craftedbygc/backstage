@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import React from 'react'
 import styled from 'styled-components'
@@ -54,27 +55,28 @@ const GsapClipSequenceIndicator: React.FC<{sheetObject: SheetObject}> = ({
   const removeTitle = 'Remove this GSAP animation from the sequence'
 
   return (
-    <Container
-      title={onSequence ? removeTitle : addTitle}
-      onClick={() => {
-        if (onSequence) {
-          removeGsapClipFromSequence(sheetObject)
-        } else {
-          addGsapClipAtPlayhead(sheetObject)
-        }
-      }}
-    >
-      <SavedStateDiamondWrapper
-        hasDivergedFromSavedState={false}
-        layout={onSequence ? 'sequenced' : 'static'}
-        variant="filled"
-        title={
-          onSequence
-            ? removeTitle
-            : 'Add this GSAP animation to the sequence at the playhead'
-        }
-      />
-    </Container>
+    <Tooltip content={onSequence ? removeTitle : addTitle}>
+      <Container
+        onClick={() => {
+          if (onSequence) {
+            removeGsapClipFromSequence(sheetObject)
+          } else {
+            addGsapClipAtPlayhead(sheetObject)
+          }
+        }}
+      >
+        <SavedStateDiamondWrapper
+          hasDivergedFromSavedState={false}
+          layout={onSequence ? 'sequenced' : 'static'}
+          variant="filled"
+          title={
+            onSequence
+              ? removeTitle
+              : 'Add this GSAP animation to the sequence at the playhead'
+          }
+        />
+      </Container>
+    </Tooltip>
   )
 }
 

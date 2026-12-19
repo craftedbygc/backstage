@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import type {PaneInstance} from '@unseenco/backstage/studio/BackstageStudio'
@@ -164,9 +165,11 @@ const Content: React.FC<{paneInstance: PaneInstance<$FixMe>}> = ({
       <PanelDragZone>
         <TitleBar>
           <PaneTools>
-            <ClosePanelButton onClick={closePane} title={'Close Pane'}>
-              <IoClose />
-            </ClosePanelButton>
+            <Tooltip content="Close Pane">
+              <ClosePanelButton onClick={closePane} aria-label="Close Pane">
+                <IoClose />
+              </ClosePanelButton>
+            </Tooltip>
           </PaneTools>
           <Title>{paneInstance.instanceId}</Title>
         </TitleBar>

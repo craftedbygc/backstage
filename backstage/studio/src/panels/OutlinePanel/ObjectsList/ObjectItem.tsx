@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 // eslint-disable-next-line no-restricted-syntax
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/sequences/sequenceVariants'
@@ -15,8 +16,6 @@ import {getOutlineSelection} from '@unseenco/backstage/studio/selectors'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import type {IContextMenuItem} from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
-import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
-import {mergeRefs} from 'react-merge-refs'
 import {ObjectListObjectIcon} from '@unseenco/backstage/studio/uiComponents/icons'
 import {objectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/objectHasDivergedFromSavedState'
 import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/SavedStateDiamondWrapper'
@@ -160,13 +159,6 @@ export const ObjectItem: React.VFC<{
     disabled: contextMenuItems.length === 0,
   })
 
-  const {targetRef} = useChordial(() => {
-    return {
-      title: `Object: ${sheetObject.address.objectKey}`,
-      items: [],
-    }
-  })
-
   const displayName = overrideLabel ?? sheetObject.address.objectKey
   const searchQuery = useOutlineSearchQuery()
   const gsapKind = usePrism(() => {
@@ -190,18 +182,17 @@ export const ObjectItem: React.VFC<{
         )}
         depth={depth}
         selectionStatus={selectionStatus}
-        headerRef={mergeRefs([headerRef, targetRef])}
+        headerRef={headerRef}
+        tooltip={`Object: ${sheetObject.address.objectKey}`}
         leafIcon={
-          <span
-            title={
-              hasDivergedFromSavedState
-                ? DIVERGED_FROM_SAVED_STATE_TITLE
-                : undefined
-            }
-            style={{display: 'flex', lineHeight: 0}}
+          <Tooltip
+            content={DIVERGED_FROM_SAVED_STATE_TITLE}
+            disabled={!hasDivergedFromSavedState}
           >
-            <ObjectListObjectIcon unsaved={hasDivergedFromSavedState} />
-          </span>
+            <span style={{display: 'flex', lineHeight: 0}}>
+              <ObjectListObjectIcon unsaved={hasDivergedFromSavedState} />
+            </span>
+          </Tooltip>
         }
       />
     </>

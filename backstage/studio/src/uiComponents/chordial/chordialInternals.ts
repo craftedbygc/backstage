@@ -1,13 +1,10 @@
 import {Atom} from '@unseenco/backstage/dataverse'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
-import {useEffect} from 'react'
 import type {ElementType, MutableRefObject} from 'react'
 import type {DragOpts} from '@unseenco/backstage/studio/uiComponents/useDrag'
 import type React from 'react'
 
 export type ChordialOpts = {
-  // shown on the tooltip
-  title: string | React.ReactNode
   // shown as the top item in the menu
   menuTitle?: string | React.ReactNode
   items: Array<ContextMenuItem>
@@ -35,10 +32,9 @@ export type ChodrialElement = {
   id: string
   returnValue: {
     targetRef: MutableRefObject<$IntentionalAny>
-    useDisableTooltip: (disable: boolean) => void
   }
   target: HTMLElement | null | undefined
-  atom: Atom<{optsFn: ChordialOptsFn; tooltipDisabled: boolean}>
+  atom: Atom<{optsFn: ChordialOptsFn}>
 }
 
 export type MaybeChodrialEl = ChodrialElement | undefined
@@ -47,18 +43,12 @@ let lastId = 0
 
 export function createChordialElement(optsFn: ChordialOptsFn): ChodrialElement {
   const id = (lastId++).toString()
-  const atom = new Atom({optsFn, tooltipDisabled: false})
+  const atom = new Atom({optsFn})
   const chordialRef: ChodrialElement = {
     id,
     target: null,
     atom,
     returnValue: {
-      useDisableTooltip: (disable: boolean) => {
-        useEffect(() => {
-          atom.setByPointer((p) => p.tooltipDisabled, disable)
-          return () => atom.setByPointer((p) => p.tooltipDisabled, false)
-        }, [disable])
-      },
       targetRef: {
         get current() {
           return chordialRef.target

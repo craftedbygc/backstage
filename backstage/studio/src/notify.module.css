@@ -266,22 +266,6 @@
   background: var(--studio-press);
 }
 
-/* ---- Empty state tooltip ---- */
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px;
-  font-family: var(--studio-font);
-  font-size: var(--studio-fs);
-  line-height: var(--studio-lh);
-  color: var(--studio-text-2);
-}
-.empty .title {
-  flex: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .panel {
     transform: none;

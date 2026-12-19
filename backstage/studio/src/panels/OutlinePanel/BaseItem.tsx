@@ -1,6 +1,7 @@
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
 import React from 'react'
 import styled, {css} from 'styled-components'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import noop from '@unseenco/backstage-shared/utils/noop'
 import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import {
@@ -136,6 +137,8 @@ const BaseItem: React.FC<{
   collapsed?: boolean
   setIsCollapsed?: (v: boolean) => void
   headerRef?: React.Ref<HTMLDivElement>
+  /** Tooltip shown when hovering the item's header. */
+  tooltip?: React.ReactNode
   /** Replaces the default leaf Package icon when the item has no children. */
   leafIcon?: React.ReactNode
 }> = ({
@@ -148,6 +151,7 @@ const BaseItem: React.FC<{
   collapsed = false,
   setIsCollapsed,
   headerRef,
+  tooltip,
   leafIcon,
 }) => {
   const canContainChildren = children !== undefined
@@ -160,33 +164,35 @@ const BaseItem: React.FC<{
       }
       className={collapsed ? 'collapsed' : ''}
     >
-      <Header
-        ref={headerRef}
-        className={selectionStatus}
-        onClick={select ?? noop}
-        data-header
-      >
-        <Head_IconContainer>
-          {canContainChildren ? (
-            <Head_Icon_WithDescendants
-              onClick={(evt) => {
-                evt.stopPropagation()
-                evt.preventDefault()
-                setIsCollapsed?.(!collapsed)
-              }}
-            >
-              <ChevronDown />
-            </Head_Icon_WithDescendants>
-          ) : (
-            leafIcon ?? <Package />
-          )}
-        </Head_IconContainer>
+      <Tooltip content={tooltip} disabled={!tooltip} side="right">
+        <Header
+          ref={headerRef}
+          className={selectionStatus}
+          onClick={select ?? noop}
+          data-header
+        >
+          <Head_IconContainer>
+            {canContainChildren ? (
+              <Head_Icon_WithDescendants
+                onClick={(evt) => {
+                  evt.stopPropagation()
+                  evt.preventDefault()
+                  setIsCollapsed?.(!collapsed)
+                }}
+              >
+                <ChevronDown />
+              </Head_Icon_WithDescendants>
+            ) : (
+              leafIcon ?? <Package />
+            )}
+          </Head_IconContainer>
 
-        <Head_Label>
-          <span>{label}</span>
-        </Head_Label>
-        {labelDecoration}
-      </Header>
+          <Head_Label>
+            <span>{label}</span>
+          </Head_Label>
+          {labelDecoration}
+        </Header>
+      </Tooltip>
       {canContainChildren && <ChildrenContainer>{children}</ChildrenContainer>}
     </Container>
   )

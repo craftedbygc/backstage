@@ -31,7 +31,7 @@ export const ContextOverlay: React.FC<{}> = () => {
   return (
     <ContextMenu
       items={s.opts.items}
-      displayName={s.opts.menuTitle ?? s.opts.title}
+      displayName={s.opts.menuTitle}
       clickPoint={s.originalMoseEvent}
       onRequestClose={() => {
         contextActor.send({type: 'requestClose', element: s.element})

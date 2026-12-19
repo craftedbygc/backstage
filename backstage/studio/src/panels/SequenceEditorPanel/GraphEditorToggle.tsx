@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import {useVal} from '@unseenco/backstage/react'
@@ -60,14 +61,16 @@ const GraphEditorToggle: React.FC<{
     })
   }, [layoutP])
   return (
-    <Container
-      onClick={toggle}
-      title={'Toggle graph editor'}
-      className={isOpen ? 'open' : ''}
-      {...includeLockFrameStampAttrs('hide')}
-    >
-      <VscTriangleUp />
-    </Container>
+    <Tooltip content="Toggle graph editor">
+      <Container
+        onClick={toggle}
+        aria-label="Toggle graph editor"
+        className={isOpen ? 'open' : ''}
+        {...includeLockFrameStampAttrs('hide')}
+      >
+        <VscTriangleUp />
+      </Container>
+    </Tooltip>
   )
 }
 

@@ -1,19 +1,12 @@
-import React, {useContext} from 'react'
-import {TooltipOverlay} from './TooltipOverlay'
+import React from 'react'
 import {ContextOverlay} from './ContextOverlay'
 import {createPortal} from 'react-dom'
-import {PortalContext} from 'reakit'
+import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 
 export const ChordialOverlay = () => {
-  const portalLayer = useContext(PortalContext)
+  const portalLayer = useStudioPortalContainer()
 
   if (!portalLayer) return null
 
-  return createPortal(
-    <>
-      <TooltipOverlay />
-      <ContextOverlay />
-    </>,
-    portalLayer,
-  )
+  return createPortal(<ContextOverlay />, portalLayer)
 }

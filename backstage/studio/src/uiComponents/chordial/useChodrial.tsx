@@ -2,10 +2,8 @@ import {useEffect, useRef} from 'react'
 import type React from 'react'
 import type {ChordialOptsFn, ChodrialElement} from './chordialInternals'
 import {createChordialElement, findChodrialByDomNode} from './chordialInternals'
-import {hoverActor} from './hoverActor'
 import {contextActor} from './contextActor'
 import {gestureActor} from './gestureActor'
-import {mousedownActor} from './mousedownActor'
 
 export default function useChordial(
   optsFn: ChordialOptsFn,
@@ -31,7 +29,6 @@ export const useChordialCaptureEvents =
 
       window.addEventListener('mousemove', eventHandlers.windowMouseMove)
       root.addEventListener('contextmenu', eventHandlers.contextMenu)
-      root.addEventListener('mousemove', eventHandlers.mouseMove)
       root.addEventListener('mousedown', eventHandlers.mouseDown)
       root.addEventListener('mouseup', eventHandlers.mouseUp)
       root.addEventListener('click', eventHandlers.click)
@@ -39,7 +36,6 @@ export const useChordialCaptureEvents =
       return () => {
         root.removeEventListener('mousemove', eventHandlers.windowMouseMove)
         root.removeEventListener('contextmenu', eventHandlers.contextMenu)
-        root.removeEventListener('mousemove', eventHandlers.mouseMove)
         root.removeEventListener('mousedown', eventHandlers.mouseDown)
         root.removeEventListener('mouseup', eventHandlers.mouseUp)
         root.removeEventListener('click', eventHandlers.click)
@@ -51,19 +47,13 @@ export const useChordialCaptureEvents =
 const eventHandlers = {
   windowMouseMove: (mouseEvent: MouseEvent) => {
     gestureActor.send({type: 'mousemove', mouseEvent})
-    hoverActor.send({type: 'mousemove', mouseEvent, source: 'window'})
-  },
-  mouseMove: (mouseEvent: MouseEvent) => {
-    hoverActor.send({type: 'mousemove', mouseEvent, source: 'root'})
   },
   mouseDown: (e: MouseEvent) => {
-    mousedownActor.send([true])
     gestureActor.send({type: 'mousedown', mouseEvent: e})
     const el = findChodrialByDomNode(e.target)
     if (!el) return
   },
   mouseUp: (e: MouseEvent) => {
-    mousedownActor.send([false])
     gestureActor.send({type: 'mouseup', mouseEvent: e})
     const el = findChodrialByDomNode(e.target)
     if (!el) return

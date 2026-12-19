@@ -5,9 +5,8 @@ import type {
   $FixMe,
   $IntentionalAny,
 } from '@unseenco/backstage-shared/utils/types'
-import {mergeRefs} from 'react-merge-refs'
 import ToolbarSwitchSelectContainer from './ToolbarSwitchSelectContainer'
-import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 
 export const Container = styled.button`
   ${pointerEventsAutoInNormalMode};
@@ -74,18 +73,9 @@ export const Container = styled.button`
 
 const ToolbarIconButton: typeof Container = React.forwardRef(
   ({title, ...props}: $FixMe, ref: $FixMe) => {
-    const c = useChordial(() => {
-      return {
-        title,
-        items: [],
-      }
-    })
+    const button = <Container ref={ref} aria-label={title} {...props} />
 
-    return (
-      <>
-        <Container ref={mergeRefs([c.targetRef, ref])} {...props} />{' '}
-      </>
-    )
+    return title ? <Tooltip content={title}>{button}</Tooltip> : button
   },
 ) as $IntentionalAny
 

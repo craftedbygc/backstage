@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React from 'react'
 import styled from 'styled-components'
 import {val} from '@unseenco/backstage/dataverse'
@@ -105,13 +106,15 @@ export const OutlineSearchField: React.FC<{}> = () => {
         }}
       />
       {raw && (
-        <Clear
-          type="button"
-          title="Clear search"
-          onClick={() => setOutlineSearchQuery('')}
-        >
-          ×
-        </Clear>
+        <Tooltip content="Clear search">
+          <Clear
+            type="button"
+            aria-label="Clear search"
+            onClick={() => setOutlineSearchQuery('')}
+          >
+            ×
+          </Clear>
+        </Tooltip>
       )}
     </Wrapper>
   )

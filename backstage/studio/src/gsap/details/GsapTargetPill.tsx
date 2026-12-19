@@ -1,7 +1,7 @@
 import type {GsapTargetDescriptor} from '@unseenco/backstage-shared/gsap/introspectGsapTweenDetails'
 import {readGsapObjectPreviewEntries} from '@unseenco/backstage-shared/gsap/introspectGsapTweenDetails'
 import {useDomElementHighlight} from '@unseenco/backstage/studio/gsap/useDomElementHighlight'
-import useTooltip from '@unseenco/backstage/studio/uiComponents/Popover/useTooltip'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React from 'react'
 import styled from 'styled-components'
 
@@ -93,62 +93,43 @@ const GsapTargetPill: React.VFC<{target: GsapTargetDescriptor}> = ({
 
   if (target.kind === 'element') {
     return (
-      <Pill
-        type="button"
-        kind="element"
-        title={`Page element ${target.label}`}
-        onMouseEnter={() => {
-          showElementHighlight(target.element)
-        }}
-        onMouseLeave={() => {
-          hideElementHighlight()
-        }}
-        onClick={() => {
-          if (target.element.isConnected) {
-            target.element.scrollIntoView({
-              behavior: 'smooth',
-              block: 'center',
-            })
-          }
-        }}
-      >
-        <KindTag>Element</KindTag>
-        <span>{target.label}</span>
-      </Pill>
+      <Tooltip content={`Page element ${target.label}`}>
+        <Pill
+          type="button"
+          kind="element"
+          onMouseEnter={() => {
+            showElementHighlight(target.element)
+          }}
+          onMouseLeave={() => {
+            hideElementHighlight()
+          }}
+          onClick={() => {
+            if (target.element.isConnected) {
+              target.element.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+              })
+            }
+          }}
+        >
+          <KindTag>Element</KindTag>
+          <span>{target.label}</span>
+        </Pill>
+      </Tooltip>
     )
   }
 
-  const [tooltip, targetRef] = useTooltip<HTMLButtonElement>(
-    {enterDelay: 200, exitDelay: 100, verticalPlacement: 'bottom'},
-    () => (
-      <div
-        style={{
-          padding: '6px 8px',
-          background: '#2a2a2a',
-          border: '1px solid rgba(255,255,255,0.12)',
-          borderRadius: 4,
-          width: 'max-content',
-          maxWidth: 280,
-        }}
-      >
-        <GsapObjectPreviewPopover value={target.value} />
-      </div>
-    ),
-  )
-
   return (
-    <>
-      <Pill
-        ref={targetRef}
-        type="button"
-        kind="object"
-        title="GSAP target object"
-      >
+    <Tooltip
+      content={<GsapObjectPreviewPopover value={target.value} />}
+      delay={200}
+      wrap
+    >
+      <Pill type="button" kind="object">
         <KindTag>Object</KindTag>
         <span>{target.label}</span>
       </Pill>
-      {tooltip}
-    </>
+    </Tooltip>
   )
 }
 

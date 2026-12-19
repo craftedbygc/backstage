@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type {GsapClipTrack} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {SequenceEditorTree_GsapClipTrack} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
@@ -413,16 +414,17 @@ const GsapClipTrackBar: React.VFC<{
       {snapTargets}
       {additionalSnapTargets}
       {contextMenu}
-      <SequencerClipBar
-        ref={barRef}
-        style={{left: leftPx, width: widthPx}}
-        title={trackData.gsapAnimationId}
-        $colorScheme={isTimeline ? 'gsapTimeline' : 'gsap'}
-      >
-        <SequencerClipBarLabel>{displayLabel}</SequencerClipBarLabel>
-        <SequencerClipBarEdgeHandle ref={startHandleRef} $side="left" />
-        <SequencerClipBarEdgeHandle ref={endHandleRef} $side="right" />
-      </SequencerClipBar>
+      <Tooltip content={trackData.gsapAnimationId}>
+        <SequencerClipBar
+          ref={barRef}
+          style={{left: leftPx, width: widthPx}}
+          $colorScheme={isTimeline ? 'gsapTimeline' : 'gsap'}
+        >
+          <SequencerClipBarLabel>{displayLabel}</SequencerClipBarLabel>
+          <SequencerClipBarEdgeHandle ref={startHandleRef} $side="left" />
+          <SequencerClipBarEdgeHandle ref={endHandleRef} $side="right" />
+        </SequencerClipBar>
+      </Tooltip>
     </SequencerClipBarTrackContainer>
   )
 }

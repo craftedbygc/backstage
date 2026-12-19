@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React from 'react'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {Pointer} from '@unseenco/backstage/dataverse'
@@ -89,19 +90,20 @@ const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
   return (
     <ShowPropsOfSection>
       <ShowPropsOfLegend>
-        <ShowPropsOfLegendButton
-          type="button"
-          title={`Show ${objectKey} in the details pane`}
-          onClick={() => {
-            getStudio().transaction(({stateEditors}) => {
-              stateEditors.studio.historic.panels.outline.selection.set([
-                source,
-              ])
-            })
-          }}
-        >
-          {objectKey}
-        </ShowPropsOfLegendButton>
+        <Tooltip content={`Show ${objectKey} in the details pane`}>
+          <ShowPropsOfLegendButton
+            type="button"
+            onClick={() => {
+              getStudio().transaction(({stateEditors}) => {
+                stateEditors.studio.historic.panels.outline.selection.set([
+                  source,
+                ])
+              })
+            }}
+          >
+            {objectKey}
+          </ShowPropsOfLegendButton>
+        </Tooltip>
       </ShowPropsOfLegend>
       <DeterminePropEditorForDetail
         key={uniqueKeyForAnyObject(source)}

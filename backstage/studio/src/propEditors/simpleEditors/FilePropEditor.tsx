@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type {PropTypeConfig_File} from '@unseenco/backstage/propTypes'
 import {Package, Trash} from '@unseenco/backstage/studio/uiComponents/icons'
 import React, {useCallback, useEffect} from 'react'
@@ -128,25 +129,28 @@ function FilePropEditor({
 
   return (
     <Container empty={empty}>
-      <InputLabel
-        empty={empty}
-        title={
+      <Tooltip
+        content={
           empty ? 'Upload file' : `"${value.id}" (Click to upload new file)`
         }
       >
-        <Input type="file" onChange={onChange} autoFocus={autoFocus} />
-        {previewUrl ? <Package /> : <AddFile />}
-      </InputLabel>
+        <InputLabel empty={empty}>
+          <Input type="file" onChange={onChange} autoFocus={autoFocus} />
+          {previewUrl ? <Package /> : <AddFile />}
+        </InputLabel>
+      </Tooltip>
 
       {!empty && (
-        <DeleteButton
-          title="Delete file"
-          onClick={() => {
-            editingTools.permanentlySetValue({type: 'file', id: undefined})
-          }}
-        >
-          <Trash />
-        </DeleteButton>
+        <Tooltip content="Delete file">
+          <DeleteButton
+            aria-label="Delete file"
+            onClick={() => {
+              editingTools.permanentlySetValue({type: 'file', id: undefined})
+            }}
+          >
+            <Trash />
+          </DeleteButton>
+        </Tooltip>
       )}
     </Container>
   )

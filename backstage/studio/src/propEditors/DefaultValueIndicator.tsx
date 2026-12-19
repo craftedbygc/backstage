@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {transparentize} from 'polished'
 import React from 'react'
 import styled from 'styled-components'
@@ -121,39 +122,40 @@ const DefaultOrStaticValueIndicator: React.FC<{
     }
 
     return (
-      <Container
-        hasStaticOverride={showBlueOverride}
-        $isNonInteractive
-        title={title}
-      >
-        <SavedStateDiamondWrapper
-          hasDivergedFromSavedState={hasDivergedFromSavedState}
-          variant="outline"
-        />
-      </Container>
+      <Tooltip content={title}>
+        <Container hasStaticOverride={showBlueOverride} $isNonInteractive>
+          <SavedStateDiamondWrapper
+            hasDivergedFromSavedState={hasDivergedFromSavedState}
+            variant="outline"
+          />
+        </Container>
+      </Tooltip>
     )
   }
 
   return (
-    <Container
-      hasStaticOverride={hasStaticOverride}
-      onClick={() => sequenceProp(obj, propConfig, pathToProp)}
-      title={
+    <Tooltip
+      content={
         hasDivergedFromSavedState
           ? DIVERGED_FROM_SAVED_STATE_TITLE
           : 'Sequence this prop'
       }
     >
-      <SavedStateDiamondWrapper
-        hasDivergedFromSavedState={hasDivergedFromSavedState}
-        variant="filled"
-        title={
-          hasStaticOverride
-            ? 'The default value is overridden'
-            : 'This is the default value for this prop'
-        }
-      />
-    </Container>
+      <Container
+        hasStaticOverride={hasStaticOverride}
+        onClick={() => sequenceProp(obj, propConfig, pathToProp)}
+      >
+        <SavedStateDiamondWrapper
+          hasDivergedFromSavedState={hasDivergedFromSavedState}
+          variant="filled"
+          title={
+            hasStaticOverride
+              ? 'The default value is overridden'
+              : 'This is the default value for this prop'
+          }
+        />
+      </Container>
+    </Tooltip>
   )
 }
 

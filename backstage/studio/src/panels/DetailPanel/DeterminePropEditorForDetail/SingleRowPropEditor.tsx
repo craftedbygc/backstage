@@ -9,6 +9,7 @@ import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import type {PropHighlighted} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/whatPropIsHighlighted'
 import {rowIndentationFormulaCSS} from './rowIndentationFormulaCSS'
 import {useVal} from '@unseenco/backstage/react'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import {studioChipSurfaceCss} from '@unseenco/backstage/studio/uiComponents/studioTokens'
@@ -156,7 +157,7 @@ export function SingleRowPropEditor<T>({
 
   const {targetRef} = useChordial(() => {
     return {
-      title: chordialTitle,
+      menuTitle: chordialTitle,
       items: editingTools.contextMenuItems,
     }
   })
@@ -188,31 +189,33 @@ export function SingleRowPropEditor<T>({
   return (
     <Container isHighlighted={isHighlighted}>
       <Gutter>{editingTools.controlIndicators}</Gutter>
-      <Chip
-        data-detail-prop-chip=""
-        $ownsLabel={ownsLabel}
-        $interactive={interactive}
-        isHighlighted={isHighlighted}
-        ref={targetRef as $FixMe}
-        onClick={
-          interactive
-            ? (e) => {
-                hostClickRef.current?.(e)
-              }
-            : undefined
-        }
-      >
-        {!ownsLabel && (
-          <PropName
-            isHighlighted={isHighlighted}
-            $isTransient={isTransient}
-            $interactive={interactive}
-          >
-            {label}
-          </PropName>
-        )}
-        <InputSlot $fullBleed={ownsLabel}>{editor}</InputSlot>
-      </Chip>
+      <Tooltip content={chordialTitle}>
+        <Chip
+          data-detail-prop-chip=""
+          $ownsLabel={ownsLabel}
+          $interactive={interactive}
+          isHighlighted={isHighlighted}
+          ref={targetRef as $FixMe}
+          onClick={
+            interactive
+              ? (e) => {
+                  hostClickRef.current?.(e)
+                }
+              : undefined
+          }
+        >
+          {!ownsLabel && (
+            <PropName
+              isHighlighted={isHighlighted}
+              $isTransient={isTransient}
+              $interactive={interactive}
+            >
+              {label}
+            </PropName>
+          )}
+          <InputSlot $fullBleed={ownsLabel}>{editor}</InputSlot>
+        </Chip>
+      </Tooltip>
     </Container>
   )
 }

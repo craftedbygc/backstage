@@ -1,8 +1,6 @@
 import React, {useLayoutEffect, useRef, useState} from 'react'
 import styled from 'styled-components'
-import {mergeRefs} from 'react-merge-refs'
-import useTooltip from '@unseenco/backstage/studio/uiComponents/Popover/useTooltip'
-import MinimalTooltip from '@unseenco/backstage/studio/uiComponents/Popover/MinimalTooltip'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 
 const CONNECTOR_HEIGHT = 2
 const CONNECTOR_HEIGHT_HOVER = 4
@@ -122,52 +120,48 @@ export const ConnectorLine = React.forwardRef<
     isHovered,
   }
 
-  const [tooltipNode, tooltipTargetRef] = useTooltip(
-    {enabled: hasTweenLabel, enterDelay: 300},
-    () => <MinimalTooltip>{props.tweenLabel}</MinimalTooltip>,
-  )
-
   return (
     <>
-      <HitTarget
-        ref={mergeRefs([ref, tooltipTargetRef])}
-        style={{
-          width: `calc(var(--unitSpaceToScaledSpaceMultiplier) * ${props.connectorLengthInUnitSpace}px)`,
-        }}
-        onMouseEnter={() => {
-          if (ignoreNextMouseEnterRef.current) {
-            ignoreNextMouseEnterRef.current = false
-            return
-          }
-          setIsHovered(true)
-        }}
-        onMouseMove={() => {
-          if (ignoreNextMouseEnterRef.current) {
-            ignoreNextMouseEnterRef.current = false
-          }
-          if (!props.isPopoverOpen) {
+      <Tooltip content={props.tweenLabel} disabled={!hasTweenLabel} delay={300}>
+        <HitTarget
+          ref={ref}
+          style={{
+            width: `calc(var(--unitSpaceToScaledSpaceMultiplier) * ${props.connectorLengthInUnitSpace}px)`,
+          }}
+          onMouseEnter={() => {
+            if (ignoreNextMouseEnterRef.current) {
+              ignoreNextMouseEnterRef.current = false
+              return
+            }
             setIsHovered(true)
-          }
-        }}
-        onMouseLeave={() => {
-          setIsHovered(false)
-          ignoreNextMouseEnterRef.current = false
-        }}
-        onClick={(e) => {
-          setIsHovered(false)
-          props.openPopover?.(e)
-        }}
-      >
-        <VisualBar {...themeValues}>
-          {hasTweenLabel ? (
-            <Label>
-              <LabelText>{props.tweenLabel}</LabelText>
-            </Label>
-          ) : undefined}
-        </VisualBar>
-      </HitTarget>
+          }}
+          onMouseMove={() => {
+            if (ignoreNextMouseEnterRef.current) {
+              ignoreNextMouseEnterRef.current = false
+            }
+            if (!props.isPopoverOpen) {
+              setIsHovered(true)
+            }
+          }}
+          onMouseLeave={() => {
+            setIsHovered(false)
+            ignoreNextMouseEnterRef.current = false
+          }}
+          onClick={(e) => {
+            setIsHovered(false)
+            props.openPopover?.(e)
+          }}
+        >
+          <VisualBar {...themeValues}>
+            {hasTweenLabel ? (
+              <Label>
+                <LabelText>{props.tweenLabel}</LabelText>
+              </Label>
+            ) : undefined}
+          </VisualBar>
+        </HitTarget>
+      </Tooltip>
       {props.children}
-      {tooltipNode}
     </>
   )
 })

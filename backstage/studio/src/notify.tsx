@@ -1,4 +1,5 @@
 import React from 'react'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import styles from './notify.module.css'
 import type {
   NotificationType,
@@ -8,8 +9,6 @@ import type {
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from './getStudio'
 import {marked} from 'marked'
-import useTooltip from './uiComponents/Popover/useTooltip'
-import MinimalTooltip from './uiComponents/Popover/MinimalTooltip'
 import {useLayoutMode} from './UIRoot/LayoutModeContext'
 import {notificationsStore, useStudioNotifications} from './notificationsStore'
 
@@ -120,15 +119,16 @@ const NotificationItem: React.FC<{
           </div>
         )}
       </div>
-      <button
-        type="button"
-        className={styles.dismiss}
-        aria-label="Dismiss"
-        title="Dismiss"
-        onClick={onDismiss}
-      >
-        <DismissIcon />
-      </button>
+      <Tooltip content="Dismiss">
+        <button
+          type="button"
+          className={styles.dismiss}
+          aria-label="Dismiss"
+          onClick={onDismiss}
+        >
+          <DismissIcon />
+        </button>
+      </Tooltip>
     </div>
   )
 }
@@ -150,19 +150,6 @@ export const notify: Notifiers = {
   success: createHandler('success'),
   info: createHandler('info'),
   error: createHandler('error'),
-}
-
-export const useEmptyNotificationsTooltip = () => {
-  const {hasNotifications} = useNotifications()
-
-  return useTooltip({enabled: !hasNotifications}, () => (
-    <MinimalTooltip>
-      <div className={styles.empty}>
-        <span className={styles.title}>No notifications</span>
-        Notifications will appear here when you get them.
-      </div>
-    </MinimalTooltip>
-  ))
 }
 
 function useNow(enabled: boolean) {

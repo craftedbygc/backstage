@@ -5,7 +5,7 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
 import styled, {css} from 'styled-components'
-import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import getStudio from '@unseenco/backstage/studio/getStudio'
@@ -187,24 +187,20 @@ const IconButton: React.FC<{
   disabled?: boolean
   children: React.ReactNode
 }> = ({title, onClick, selected, disabled, children}) => {
-  const c = useChordial(() => ({
-    title,
-    items: [],
-  }))
-
   return (
-    <TransportButton
-      ref={c.targetRef}
-      type="button"
-      title={title}
-      className={selected ? 'selected' : undefined}
-      disabled={disabled}
-      onClick={disabled ? undefined : onClick}
-      onMouseDown={stopPanelDrag}
-      style={disabled ? {opacity: 0.35, cursor: 'not-allowed'} : undefined}
-    >
-      {children}
-    </TransportButton>
+    <Tooltip content={title}>
+      <TransportButton
+        type="button"
+        aria-label={title}
+        className={selected ? 'selected' : undefined}
+        disabled={disabled}
+        onClick={disabled ? undefined : onClick}
+        onMouseDown={stopPanelDrag}
+        style={disabled ? {opacity: 0.35, cursor: 'not-allowed'} : undefined}
+      >
+        {children}
+      </TransportButton>
+    </Tooltip>
   )
 }
 
@@ -293,26 +289,27 @@ const PlaybackControls: React.FC<{
           <Loop />
         </IconButton>
         <ZoomSlot onMouseDown={stopPanelDrag}>
-          <ZoomSlider
-            type="range"
-            min={0}
-            max={1}
-            step={0.001}
-            value={zoom}
-            title="Zoom"
-            aria-label="Zoom"
-            onChange={(e) => {
-              setClippedSpaceRange(
-                rangeFromZoomLevel(
-                  Number(e.target.value),
-                  val(layoutP.clippedSpace.range),
-                  sequence.length,
-                  sequence.subUnitsPerUnit,
-                  {pageMode},
-                ),
-              )
-            }}
-          />
+          <Tooltip content="Zoom">
+            <ZoomSlider
+              type="range"
+              min={0}
+              max={1}
+              step={0.001}
+              value={zoom}
+              aria-label="Zoom"
+              onChange={(e) => {
+                setClippedSpaceRange(
+                  rangeFromZoomLevel(
+                    Number(e.target.value),
+                    val(layoutP.clippedSpace.range),
+                    sequence.length,
+                    sequence.subUnitsPerUnit,
+                    {pageMode},
+                  ),
+                )
+              }}
+            />
+          </Tooltip>
         </ZoomSlot>
       </StripComponent>
     )

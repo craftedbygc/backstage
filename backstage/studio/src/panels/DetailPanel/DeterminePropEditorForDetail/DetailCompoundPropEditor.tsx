@@ -27,6 +27,7 @@ import {val} from '@unseenco/backstage/dataverse'
 import {HiOutlineChevronRight} from 'react-icons/all'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
 import {collapsedMap} from './collapsedMap'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {
@@ -276,17 +277,19 @@ function DetailCompoundPropEditor<
     ? visualIndentation
     : visualIndentation + 1
 
+  const propPath = [
+    sheetObjectPropsTooltipNamespace(
+      obj.address.objectKey,
+      obj.sheet.address.sheetId,
+    ),
+    'props',
+    ...getPointerParts(pointerToProp).path,
+  ].join('.')
+  const propTitle = isTransient ? `${propPath} (transient)` : propPath
+
   const {targetRef} = useChordial(() => {
-    const title = [
-      sheetObjectPropsTooltipNamespace(
-        obj.address.objectKey,
-        obj.sheet.address.sheetId,
-      ),
-      'props',
-      ...getPointerParts(pointerToProp).path,
-    ].join('.')
     return {
-      title: isTransient ? `${title} (transient)` : title,
+      menuTitle: propTitle,
       items: tools.contextMenuItems,
     }
   })
@@ -304,13 +307,15 @@ function DetailCompoundPropEditor<
           >
             <ControlIndicators>{tools.controlIndicators}</ControlIndicators>
 
-            <PropName
-              isHighlighted={isPropHighlightedD}
-              $isTransient={isTransient}
-              ref={targetRef}
-            >
-              <span>{label}</span>
-            </PropName>
+            <Tooltip content={propTitle}>
+              <PropName
+                isHighlighted={isPropHighlightedD}
+                $isTransient={isTransient}
+                ref={targetRef}
+              >
+                <span>{label}</span>
+              </PropName>
+            </Tooltip>
             {!isRootProps && (
               <CollapseIcon
                 isCollapsed={isCollapsed}

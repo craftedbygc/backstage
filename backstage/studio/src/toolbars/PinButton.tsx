@@ -1,9 +1,8 @@
 import styled from 'styled-components'
 import type {ComponentPropsWithRef, ReactNode} from 'react'
 import React, {forwardRef, useState} from 'react'
-import {mergeRefs} from 'react-merge-refs'
 import {Container as ToolbarIconButtonContainer} from '@unseenco/backstage/studio/uiComponents/toolbar/ToolbarIconButton'
-import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 
 const Container = styled(ToolbarIconButtonContainer)<{pinned?: boolean}>`
   color: ${({pinned}) => (pinned ? 'rgba(255, 255, 255, 0.8)' : '#A8A8A9')};
@@ -37,20 +36,22 @@ const PinButton = forwardRef<HTMLButtonElement, PinButtonProps>(
     ref,
   ) => {
     const [hovered, setHovered] = useState(false)
-    const c = useChordial(() => ({
-      title,
-      items: [],
-    }))
-
     const showHint = hovered || hint
 
-    return (
+    const button = (
       <Container
+        aria-label={title}
         {...props}
         pinned={pinned}
-        ref={mergeRefs([c.targetRef, ref])}
-        onMouseOver={() => setHovered(true)}
-        onMouseOut={() => setHovered(false)}
+        ref={ref}
+        onMouseOver={(e) => {
+          setHovered(true)
+          props.onMouseOver?.(e)
+        }}
+        onMouseOut={(e) => {
+          setHovered(false)
+          props.onMouseOut?.(e)
+        }}
       >
         {/* Necessary for hover to work properly. */}
         <div
@@ -70,6 +71,8 @@ const PinButton = forwardRef<HTMLButtonElement, PinButtonProps>(
         {children}
       </Container>
     )
+
+    return title ? <Tooltip content={title}>{button}</Tooltip> : button
   },
 )
 
