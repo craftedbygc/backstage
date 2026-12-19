@@ -3,10 +3,11 @@
 Status: all eight slices are built (1 to 6 on branch
 `worktree-remote-versions-f0b5f8`, 7 and 8 on
 `worktree-remote-versions-2-85812e` on top of it; not merged or pushed). Slice
-7, the Cloudflare backend, uses placeholder config and was tested locally only;
-deploying it needs the answers under "Open questions". Also left: publishing the
-versions server (see "Later") and the follow-ups in the handoff notes. Design
-sketch: the "Backstage remote versions & merge UI" canvas (claude.ai artifact
+7, the Cloudflare backend, was tested locally only; its deployment is decided
+(see "Deployment") and waits on the account and database ids and the Free/Paid
+check under "Open questions". Also left: publishing the versions server (see
+"Later") and the follow-ups in the handoff notes. Design sketch: the "Backstage
+remote versions & merge UI" canvas (claude.ai artifact
 `Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec), StagingVersions (remote
 panel and preview), Merge, VersionsPanel (dev table), SaveVersion, AccessKey and
 DevPublish.
@@ -116,7 +117,11 @@ Two seams for other backends:
   tests `require('miniflare')` untyped for the same reason). Inserts use
   `ON CONFLICT DO NOTHING` and check `changes` for conflicts; a version's row is
   written before its blob so a duplicate id never overwrites a body, and the row
-  is removed again if the blob write fails.
+  is removed again if the blob write fails. It implements the optional
+  `VersionStore.getBodyText`, so `GET …/versions/:id` splices the stored text
+  into the response instead of parsing and re-serializing the state. The Worker
+  var `BACKSTAGE_VERSIONS_MAX_BODY_BYTES` caps request size (see "Open
+  questions").
 
 ### Storage interfaces
 
@@ -272,7 +277,7 @@ type SaveVersionInput = {
     remoteVersions: {
       mode: import.meta.env.DEV ? 'dev' : 'remote',
       provider: httpVersionsProvider({
-        endpoint: 'https://versions.example/v1',
+        // endpoint: defaults to https://backstage-versions.unseen.co/v1
         site: 'acme-website',
         devKey: import.meta.env.VITE_BACKSTAGE_KEY,
       }),
@@ -441,29 +446,70 @@ manual page, changelog and compat coverage".
 
 ## Open questions
 
-Before a real deploy of the Worker (`packages/versions-server/wrangler.toml`,
-every `PLACEHOLDER`):
+- **Workers Free or Paid**: Free unless state sizes say otherwise (the user
+  would rather not pay). Measured on this machine (handler + Cloudflare code
+  path, warm): a save costs about 6.5 ms of CPU per MB of request (2 MB: 13 ms;
+  parse ~60%, re-serialize for R2 ~35%); fetching a version costs ~1 ms per MB
+  since it now splices the stored R2 text into the response. The request holds
+  both the edited state and the build's state, so Free's 10 ms covers saves up
+  to about 1.5 MB, roughly 700 KB per state. `wrangler.toml` therefore sets
+  `BACKSTAGE_VERSIONS_MAX_BODY_BYTES = "1500000"` so larger saves fail with a
+  clear `too-large` error rather than Cloudflare's CPU-limit error. Check real
+  project state file sizes; if any is near 700 KB, move to Paid ($5/month, 30 s
+  CPU) and remove that var. Cloudflare's CPUs may be slower than this machine,
+  so leave headroom.
 
-- **Cloudflare account**: which account owns the Worker, D1 and R2
-  (`account_id`)? Unseen's main account or a separate one?
-- **Worker name and URL**: the Worker name (placeholder `backstage-versions`)
-  and where the API lives: a `*.workers.dev` URL, a custom domain (e.g.
-  `versions.unseen.co`) or a route under an existing domain (then set
-  `BACKSTAGE_VERSIONS_BASE_PATH`).
-- **D1 database and R2 bucket names** (placeholders `backstage-versions` for
-  both); `wrangler d1 create` gives the `database_id` to paste in.
-- **Root key**: the code reads the Wrangler secret `BACKSTAGE_VERSIONS_ROOT_KEY`
-  (`wrangler secret put`). Who generates and holds it (a password manager
-  entry?), and should it be deleted once the first account exists? Then: which
-  account id and sites to create first.
-- **Rate limiting / WAF**: a Cloudflare rate-limiting rule per key or IP on the
-  Worker's route (the plan leaves it to the deployment).
+## Deployment (Unseen's hosted server)
 
-Deploy steps once answered: fill in `wrangler.toml`; `wrangler d1 create`,
-`wrangler r2 bucket create`; `wrangler d1 migrations apply DB --remote`;
-`wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY`; `wrangler deploy`; then
-`backstage-versions account create <id> --server <url>/v1` and the `site` /
-`key` commands.
+Agreed setup (2026-12-19). Studio's `httpVersionsProvider` defaults to
+`https://backstage-versions.unseen.co/v1` (`DEFAULT_VERSIONS_ENDPOINT`);
+self-hosters pass `endpoint`.
+
+| Item               | Value                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare account | Unseen's main account (owns the `unseen.co` DNS)                                                                       |
+| Plan               | Free, with the 1.5 MB request cap (see "Open questions")                                                               |
+| Worker             | `backstage-versions`, custom domain `backstage-versions.unseen.co`, `workers_dev = false`, no base path                |
+| D1                 | `backstage-versions`, location `weur`                                                                                  |
+| R2                 | `backstage-versions`, location `weur`                                                                                  |
+| Root key           | 32 random bytes in 1Password; Wrangler secret `BACKSTAGE_VERSIONS_ROOT_KEY` only while creating accounts, then deleted |
+| Account            | `unseen`                                                                                                               |
+| Sites              | One per client project (e.g. `acme-website`) with `--origins` set to its review domain                                 |
+| Keys               | One named key per reviewer group (e.g. "Acme reviewers"); admin and site keys saved in 1Password when printed          |
+| Rate limiting      | WAF rate-limiting rule on `backstage-versions.unseen.co`: 120 requests/min per IP, block 60 s                          |
+| Backups            | D1 Time Travel (30 days) for the index; R2 bodies are write-once                                                       |
+
+`wrangler.toml` holds all of this; only `account_id` and `database_id` are still
+placeholders. Runbook, from `packages/versions-server` (PowerShell):
+
+1. `yarn wrangler login` with the Unseen account; `yarn wrangler whoami` gives
+   the account id for `account_id`. (Wrangler now suggests Cloudflare's newer
+   `cf` CLI; Wrangler still does all of this.)
+2. `yarn wrangler d1 create backstage-versions --location weur` (paste the
+   printed `database_id`), and
+   `yarn wrangler r2 bucket create backstage-versions --location weur`.
+3. `yarn wrangler d1 migrations apply DB --remote`.
+4. Generate the root key
+   (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`),
+   save it in 1Password, `yarn wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY`.
+5. `yarn wrangler deploy`; check
+   `curl.exe https://backstage-versions.unseen.co/v1/health`.
+6. Bootstrap with the CLI from source (`node -r esbuild-register src/cli.ts …`):
+   set `$env:BACKSTAGE_VERSIONS_SERVER` to the URL above and
+   `$env:BACKSTAGE_VERSIONS_ROOT_KEY`; `account create unseen --name "Unseen"`
+   prints the admin key; set `$env:BACKSTAGE_VERSIONS_ADMIN_KEY` to it;
+   `site create <site> --name "…" --origins https://<review domain>`;
+   `key create <site> --name "<group> reviewers"`.
+7. `yarn wrangler secret delete BACKSTAGE_VERSIONS_ROOT_KEY` and
+   `Remove-Item Env:BACKSTAGE_VERSIONS_ROOT_KEY`.
+8. Dashboard: `unseen.co` → Security → WAF → Rate limiting rules, the rule in
+   the table.
+
+Per project:
+`remoteVersions: {mode, provider: httpVersionsProvider({site, devKey: import.meta.env.VITE_BACKSTAGE_KEY})}`;
+the review site sends `Referrer-Policy: no-referrer` and loads Studio only with
+`gui` in the URL; share keys as `#gui=bs_site_…`; developers keep
+`VITE_BACKSTAGE_KEY` in a git-ignored `.env.local`.
 
 Answered:
 
@@ -471,6 +517,15 @@ Answered:
   accounts, sites, keys) + R2 (`{state, baseState}` blobs)**, as the design
   assumed. Cloudflare Artifacts, a Git repo and Node + SQLite stay possible as
   later providers.
+- Deployment values and the default endpoint (2026-12-19): as in "Deployment"
+  above.
+- Direction for the remaining follow-ups (2026-12-19), in rough order: a daily
+  Cron Trigger on the Worker that purges versions deleted over 30 days ago; Save
+  version exits a preview first; **Accept theirs** only applies to conflicts and
+  remote-only changes (never reverts local-only ones); keep the versions server
+  private until a project or two has used the hosted Worker, then publish it
+  with `dist/worker.mjs` and the migrations; migrate `definitionVersion` before
+  diffing when the state format next changes; the unseen-versions dot last.
 
 ## Handoff notes
 

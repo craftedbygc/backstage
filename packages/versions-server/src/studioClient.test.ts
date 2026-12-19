@@ -1,6 +1,9 @@
 import {createVersionsHandler} from './handler'
 import {memoryStorage} from './storage/memory'
-import {httpVersionsProvider} from '@unseenco/backstage/studio/remoteVersions/httpVersionsProvider'
+import {
+  DEFAULT_VERSIONS_ENDPOINT,
+  httpVersionsProvider,
+} from '@unseenco/backstage/studio/remoteVersions/httpVersionsProvider'
 import {RemoteVersionsError} from '@unseenco/backstage/studio/remoteVersions/types'
 
 const ROOT = 'root-key-for-tests'
@@ -118,4 +121,24 @@ describe('httpVersionsProvider ↔ versions server', () => {
     })
     await expect(p.list('home')).rejects.toMatchObject({code: 'network'})
   })
+})
+
+test('httpVersionsProvider defaults to the hosted endpoint', async () => {
+  const fetchSpy = jest.fn(
+    async (..._args: unknown[]) =>
+      new Response(
+        JSON.stringify({ok: true, site: {id: 'web', name: 'Web'}, key: {}}),
+      ),
+  )
+  const p = httpVersionsProvider({
+    site: 'web',
+    fetch: fetchSpy as unknown as typeof fetch,
+  })
+  await p.checkAccess('bs_site_abcdefghij_secret')
+  expect(DEFAULT_VERSIONS_ENDPOINT).toBe(
+    'https://backstage-versions.unseen.co/v1',
+  )
+  expect(String(fetchSpy.mock.calls[0][0])).toBe(
+    `${DEFAULT_VERSIONS_ENDPOINT}/sites/web`,
+  )
 })

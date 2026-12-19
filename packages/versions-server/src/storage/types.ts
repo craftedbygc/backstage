@@ -120,6 +120,13 @@ export interface VersionStore {
   /** Soft-deleted versions included; the caller decides. */
   get(scope: VersionScope, id: string): Promise<VersionRecord | undefined>
   getBody(scope: VersionScope, id: string): Promise<VersionBody | undefined>
+  /**
+   * Optional: the body as stored, JSON text of exactly
+   * `{"state":…,"baseState":…}` (in that order, nothing else). When a backend
+   * has it, the handler serves a version without parsing and re-serializing
+   * its state, which keeps large versions cheap on CPU-limited hosts.
+   */
+  getBodyText?(scope: VersionScope, id: string): Promise<string | undefined>
   /** Throws {@link StorageConflictError} if the id is taken. */
   create(
     scope: VersionScope,

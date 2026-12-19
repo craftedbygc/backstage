@@ -6,9 +6,10 @@ saves it as a named **version**. Back on your machine you see that version in
 Studio, preview it, merge it with your own local changes and save the result
 into the project through the [dev server](./dev-server.md).
 
-Versions live on a **versions server**: a small HTTP service you run yourself
-(see [Run the versions server](#run-the-versions-server)). The live site never
-changes until you merge a version, commit and deploy.
+Versions live on a **versions server**. Unseen hosts one at
+`https://backstage-versions.unseen.co/v1`, which Studio uses by default; you can
+also [run your own](#run-the-versions-server). The live site never changes until
+you merge a version, commit and deploy.
 
 ## 1. Set it up in code
 
@@ -22,7 +23,6 @@ studio.initialize({
   remoteVersions: {
     mode: import.meta.env.DEV ? 'dev' : 'remote',
     provider: httpVersionsProvider({
-      endpoint: 'https://versions.example.com/v1',
       site: 'acme-website',
       devKey: import.meta.env.VITE_BACKSTAGE_KEY,
     }),
@@ -33,8 +33,10 @@ studio.initialize({
 - `mode` only decides which UI shows. `'remote'` (on the deployed site) gives
   reviewers **Save version**, the **Versions** panel and preview. `'dev'`
   (locally) adds the merge tools.
-- `endpoint` is the versions server's API root, ending in `/v1`.
 - `site` is the site id the server knows your site by.
+- `endpoint` (optional) is the versions server's API root, ending in `/v1`. It
+  defaults to Unseen's hosted server (`DEFAULT_VERSIONS_ENDPOINT`); set it when
+  you host your own, e.g. `endpoint: 'https://versions.example.com/v1'`.
 - `devKey` is an access key for local development only (see below).
 
 Whether Studio loads on the remote site at all is up to you. A common choice is
@@ -146,6 +148,8 @@ it reverts that change to the published value, so use it deliberately.
 
 ## Run the versions server
 
+You only need this to host your own server instead of Unseen's.
+
 The versions server is **AGPL-3.0**, like Studio. It lives in this repo at
 `packages/versions-server` and isn't published to npm yet, so for now you run it
 from a checkout. It's a single web-standard `Request` → `Response` handler with
@@ -212,6 +216,13 @@ a new one and revoke the old one with `key revoke <site> <keyId>`. You can
 restrict a site to certain page origins with `site update <id> --origins <a,b>`.
 Rate limiting is left to your deployment (a Cloudflare rate-limiting rule on the
 Worker's route works well).
+
+On the Workers Free plan each request gets 10 ms of CPU. Fetching a version is
+cheap at any size, but saving one costs roughly 6–7 ms per MB of request (the
+request carries the edited state and the build's state), so saves above about
+1.5 MB would hit the limit. Set the var `BACKSTAGE_VERSIONS_MAX_BODY_BYTES` to
+`1500000` on Free so those saves fail with a clear "too large" error, or use
+Workers Paid (30 s of CPU).
 
 To try the Worker locally, copy `.dev.vars.example` to `.dev.vars`, run
 `yarn cf:migrate:local`, then `yarn cf:dev` (port 8787).

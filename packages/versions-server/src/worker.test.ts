@@ -33,7 +33,10 @@ beforeAll(async () => {
       compatibilityDate: '2026-12-01',
       d1Databases: ['DB'],
       r2Buckets: ['VERSIONS_BUCKET'],
-      bindings: {BACKSTAGE_VERSIONS_ROOT_KEY: ROOT},
+      bindings: {
+        BACKSTAGE_VERSIONS_ROOT_KEY: ROOT,
+        BACKSTAGE_VERSIONS_MAX_BODY_BYTES: '20000',
+      },
     }),
   )
   const db = await mf.getD1Database('DB')
@@ -101,6 +104,20 @@ test('the Worker serves the API from D1 and R2', async () => {
   const full = await call('GET', `${versions}/${saved.version.id}`, siteKey)
   expect(full.version.state).toEqual(state('r2'))
   expect(full.version.baseState).toEqual(state('r1'))
+  // Served by splicing the stored body in: the meta must still be all there.
+  expect(full.version).toEqual({
+    ...saved.version,
+    state: state('r2'),
+    baseState: state('r1'),
+  })
+
+  const tooLarge = await call('POST', versions, siteKey, {
+    state: {...state('r3'), padding: 'x'.repeat(30000)},
+    baseState: state('r1'),
+    label: 'Big',
+    author: {name: 'Maya'},
+  })
+  expect(tooLarge).toMatchObject({status: 413, error: 'too-large'})
 
   expect((await call('GET', versions, 'bs_site_nope_nope')).status).toBe(401)
 })

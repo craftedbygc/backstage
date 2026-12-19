@@ -215,6 +215,16 @@ export function createVersionsHandler(
     return new Response(JSON.stringify(body), {status, headers})
   }
 
+  /** `json()` for a body that is already JSON text. */
+  function rawJson(request: Request, status: number, text: string): Response {
+    const headers = new Headers({
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    })
+    cors(request, headers)
+    return new Response(text, {status, headers})
+  }
+
   async function readBody(request: Request): Promise<Record<string, unknown>> {
     const declared = Number(request.headers.get('content-length'))
     if (declared > maxBodyBytes)
@@ -384,6 +394,21 @@ export function createVersionsHandler(
     if (!record || record.deletedAt) throw notFound('No such version.')
 
     if (method === 'GET') {
+      // Splice the stored text in rather than parse and re-serialize the
+      // state: on Workers that's most of the CPU time of a large version.
+      const text = await versions.getBodyText?.(scope, versionId)
+      if (
+        text !== undefined &&
+        text.startsWith('{"state":') &&
+        text.endsWith('}')
+      ) {
+        const metaJson = JSON.stringify(meta(record))
+        return rawJson(
+          request,
+          200,
+          `{"ok":true,"version":${metaJson.slice(0, -1)},${text.slice(1)}}`,
+        )
+      }
       const stored = await versions.getBody(scope, versionId)
       if (!stored) throw notFound('No such version.')
       const version: RemoteVersion = {...meta(record), ...stored}

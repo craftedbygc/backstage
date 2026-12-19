@@ -106,7 +106,10 @@ export {
 } from './propEditors/objectHasDivergedFromSavedState'
 
 /** Remote versions: see `studio.initialize({remoteVersions})`. */
-export {httpVersionsProvider} from './remoteVersions/httpVersionsProvider'
+export {
+  DEFAULT_VERSIONS_ENDPOINT,
+  httpVersionsProvider,
+} from './remoteVersions/httpVersionsProvider'
 export type {HttpVersionsProviderOptions} from './remoteVersions/httpVersionsProvider'
 export {RemoteVersionsError} from './remoteVersions/types'
 export type {

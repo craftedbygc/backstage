@@ -20,6 +20,13 @@ export interface VersionsWorkerEnv {
   BACKSTAGE_VERSIONS_ROOT_KEY?: string
   /** Path the Worker is mounted under, before `/v1`, e.g. `/versions`. */
   BACKSTAGE_VERSIONS_BASE_PATH?: string
+  /**
+   * Largest request body in bytes (default 32 MiB). On the Workers Free plan
+   * (10 ms CPU per request) keep saves under the CPU limit with about
+   * 1500000: larger saves then fail with a clear `too-large` error instead
+   * of Cloudflare's CPU-limit error.
+   */
+  BACKSTAGE_VERSIONS_MAX_BODY_BYTES?: string
 }
 
 let cached: {env: VersionsWorkerEnv; handler: VersionsHandler} | undefined
@@ -33,6 +40,8 @@ export function versionsWorkerHandler(env: VersionsWorkerEnv): VersionsHandler {
         storage: cloudflareStorage({db: env.DB, bucket: env.VERSIONS_BUCKET}),
         rootKey: env.BACKSTAGE_VERSIONS_ROOT_KEY || undefined,
         basePath: env.BACKSTAGE_VERSIONS_BASE_PATH || undefined,
+        maxBodyBytes:
+          Number(env.BACKSTAGE_VERSIONS_MAX_BODY_BYTES) || undefined,
       }),
     }
   return cached.handler

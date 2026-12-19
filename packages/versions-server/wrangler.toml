@@ -1,35 +1,45 @@
-# Backstage versions server on Cloudflare Workers + D1 + R2.
+# Backstage versions server on Cloudflare Workers + D1 + R2: Unseen's hosted
+# instance at https://backstage-versions.unseen.co/v1 (Studio's default
+# endpoint). The deploy runbook is in planning/remote-versions.md
+# ("Deployment"). Two values are still PLACEHOLDERs: the account id and the D1
+# database id, which `wrangler whoami` and `wrangler d1 create` print.
 #
-# Everything marked PLACEHOLDER must be filled in before a real deploy; see
-# planning/remote-versions.md ("Open questions"). Local runs need none of it:
+# Local runs need none of that:
 #   yarn workspace @unseenco/backstage-versions-server run cf:migrate:local
 #   yarn workspace @unseenco/backstage-versions-server run cf:dev
 # with the root key in .dev.vars (copy .dev.vars.example).
 
-name = "backstage-versions" # PLACEHOLDER: Worker name
+name = "backstage-versions"
 main = "src/worker.ts"
 compatibility_date = "2026-12-01"
-# PLACEHOLDER: the Cloudflare account that owns the Worker, D1 and R2.
+# PLACEHOLDER: Unseen's main Cloudflare account (the one with unseen.co DNS),
+# from `wrangler whoami`.
 # account_id = "<cloudflare-account-id>"
 
-# PLACEHOLDER: where the API is served. Leave workers_dev on for a
-# *.workers.dev URL, or add a custom domain / route:
-# routes = [{ pattern = "versions.example.com", custom_domain = true }]
-workers_dev = true
+# Served only on the custom domain; no second *.workers.dev URL.
+workers_dev = false
+routes = [{ pattern = "backstage-versions.unseen.co", custom_domain = true }]
 
 [vars]
-# Set when the Worker is mounted under a path, e.g. "/versions" for
-# example.com/versions/v1. Empty: the Worker owns the whole host.
+# Empty: the Worker owns the whole host (API at /v1).
 BACKSTAGE_VERSIONS_BASE_PATH = ""
-# Secret, not a var: wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY
+# Workers Free plan: 10 ms CPU per request, and a save costs ~6-7 ms per MB of
+# request, so cap requests at 1.5 MB to fail cleanly ("too large") instead of
+# hitting the CPU limit. Remove this line on Workers Paid (default 32 MiB).
+BACKSTAGE_VERSIONS_MAX_BODY_BYTES = "1500000"
+# Secret, not a var, and only while bootstrapping accounts:
+#   wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY
+#   wrangler secret delete BACKSTAGE_VERSIONS_ROOT_KEY
 
 [[d1_databases]]
 binding = "DB"
-database_name = "backstage-versions" # PLACEHOLDER: D1 database name
-# PLACEHOLDER: from `wrangler d1 create backstage-versions`.
+# Created with: wrangler d1 create backstage-versions --location weur
+database_name = "backstage-versions"
+# PLACEHOLDER: the database_id `wrangler d1 create` prints.
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
 binding = "VERSIONS_BUCKET"
-bucket_name = "backstage-versions" # PLACEHOLDER: R2 bucket name
+# Created with: wrangler r2 bucket create backstage-versions --location weur
+bucket_name = "backstage-versions"

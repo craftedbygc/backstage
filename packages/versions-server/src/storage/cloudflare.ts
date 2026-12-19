@@ -323,6 +323,11 @@ export function cloudflareStorage({
     return row ? versionFromRow(row) : undefined
   }
 
+  const getBodyText = async (scope: VersionScope, id: string) => {
+    const object = await bucket.get(versionBodyKey(scope, id))
+    return object ? object.text() : undefined
+  }
+
   const versions: VersionStore = {
     async list(scope, query) {
       const where = [SCOPE_WHERE]
@@ -353,11 +358,10 @@ export function cloudflareStorage({
     },
     get,
     async getBody(scope, id) {
-      const object = await bucket.get(versionBodyKey(scope, id))
-      return object
-        ? (JSON.parse(await object.text()) as VersionBody)
-        : undefined
+      const text = await getBodyText(scope, id)
+      return text === undefined ? undefined : (JSON.parse(text) as VersionBody)
     },
+    getBodyText,
     async create(scope, record: VersionRecord, body: VersionBody) {
       // The row first: a duplicate id must not overwrite the existing body.
       await insertOnce(
@@ -387,9 +391,10 @@ export function cloudflareStorage({
         `Version ${record.id}`,
       )
       try {
+        // Exactly `{"state":…,"baseState":…}`: see `getBodyText`.
         await bucket.put(
           versionBodyKey(scope, record.id),
-          JSON.stringify(body),
+          JSON.stringify({state: body.state, baseState: body.baseState}),
           {
             httpMetadata: {contentType: 'application/json'},
           },

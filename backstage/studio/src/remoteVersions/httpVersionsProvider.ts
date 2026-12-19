@@ -9,9 +9,18 @@ import {readStoredKey, writeStoredKey} from './accessKey'
 import type {RemoteVersionsProvider} from './types'
 import {RemoteVersionsError} from './types'
 
+/** Unseen's hosted versions server, used when no `endpoint` is given. */
+export const DEFAULT_VERSIONS_ENDPOINT =
+  'https://backstage-versions.unseen.co/v1'
+
 export type HttpVersionsProviderOptions = {
-  /** The versions server's API root, including `/v1`, e.g. `https://versions.example.com/v1`. */
-  endpoint: string
+  /**
+   * The versions server's API root, including `/v1`. Set it when you host
+   * the server yourself, e.g. `https://versions.example.com/v1`.
+   *
+   * Default: {@link DEFAULT_VERSIONS_ENDPOINT}
+   */
+  endpoint?: string
   /** Site id, as created with the admin API. */
   site: string
   /**
@@ -27,7 +36,10 @@ export type HttpVersionsProviderOptions = {
 export function httpVersionsProvider(
   options: HttpVersionsProviderOptions,
 ): RemoteVersionsProvider {
-  const endpoint = options.endpoint.replace(/\/+$/, '')
+  const endpoint = (options.endpoint ?? DEFAULT_VERSIONS_ENDPOINT).replace(
+    /\/+$/,
+    '',
+  )
   const site = options.site
   const storageId = `${endpoint}#${site}`
   const doFetch: typeof fetch =
