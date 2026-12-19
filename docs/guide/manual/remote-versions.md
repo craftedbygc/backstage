@@ -1,0 +1,227 @@
+# Remote versions: review on a deployed site
+
+Reviewers shouldn't need your repo. With **remote versions**, someone opens a
+deployed copy of your site (a "remote" site), tweaks the animation in Studio and
+saves it as a named **version**. Back on your machine you see that version in
+Studio, preview it, merge it with your own local changes and save the result
+into the project through the [dev server](./dev-server.md).
+
+Versions live on a **versions server**: a small HTTP service you run yourself
+(see [Run the versions server](#run-the-versions-server)). The live site never
+changes until you merge a version, commit and deploy.
+
+## 1. Set it up in code
+
+Add the `remoteVersions` option to `studio.initialize()`. Without it, none of
+the UI shows.
+
+```ts
+import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
+
+studio.initialize({
+  remoteVersions: {
+    mode: import.meta.env.DEV ? 'dev' : 'remote',
+    provider: httpVersionsProvider({
+      endpoint: 'https://versions.example.com/v1',
+      site: 'acme-website',
+      devKey: import.meta.env.VITE_BACKSTAGE_KEY,
+    }),
+  },
+})
+```
+
+- `mode` only decides which UI shows. `'remote'` (on the deployed site) gives
+  reviewers **Save version**, the **Versions** panel and preview. `'dev'`
+  (locally) adds the merge tools.
+- `endpoint` is the versions server's API root, ending in `/v1`.
+- `site` is the site id the server knows your site by.
+- `devKey` is an access key for local development only (see below).
+
+Whether Studio loads on the remote site at all is up to you. A common choice is
+to load it only when `gui` is in the URL, so ordinary visitors never download
+it. Studio itself opens without a key and only asks for one when it's needed.
+The projects involved are the ones you already pass to
+`getProject(id, {state})`: each project's id is its own bucket of versions, so
+there's no project picker.
+
+## 2. Access keys
+
+Anyone holding a site's **access key** (`bs_site_…`) can list, save, rename,
+delete and merge that site's versions. There are no per-person accounts. A
+reviewer types their name the first time they save, and it's remembered in their
+browser.
+
+Keys never go in a build. They arrive three ways:
+
+- **A link.** Share `https://review.example.com/?gui=bs_site_…`, or better
+  `https://review.example.com/#gui=bs_site_…`. The part after `#` never reaches
+  a server log. Studio stores the key in the browser's `localStorage` and
+  removes it from the address bar. (A plain `?gui` or `?gui=1` keeps its usual
+  meaning.)
+- **The dialog.** If Studio has no key when someone presses **Save version** or
+  **Versions**, it opens **Enter access key**, checks the key with the server
+  and stores it. If a stored key is later revoked, the dialog opens again. The
+  panel footer has a **Forget key** link.
+- **`.env.local`, for you.** In dev, put the key in a git-ignored file and pass
+  it as `devKey` (as above):
+
+  ```sh
+  # .env.local
+  VITE_BACKSTAGE_KEY=bs_site_…
+  ```
+
+  A `devKey` wins over a stored key.
+
+Because a link can carry a key, make your remote site send
+`Referrer-Policy: no-referrer` so the address never leaks to third parties. You
+can issue several named keys per site (one per reviewer, say) and revoke them
+one by one.
+
+## 3. What reviewers see
+
+On the remote site the toolbar has two extra buttons.
+
+**Save version** opens a popover: your name (asked once), a version name and an
+optional note. It tells you how many props changed and across how many objects,
+compared with this build. Saving makes the version visible to everyone with the
+site's key. If several projects changed, each gets its own version.
+
+**Versions** opens a panel in the details pane's slot, so the page doesn't
+resize. Each row shows the name, a **Merged** badge once a developer has taken
+it, who saved it, when, and how many changes it holds. Per row:
+
+- **Preview** loads the version into a read-only copy. Your own edits are kept
+  and come back when you press **Exit preview** in the bar at the top. **Edit
+  from this version** makes it your working state instead; save it again as a
+  new version when you're done.
+- **Rename** edits the name inline.
+- **Delete** asks inline, then shows a **Deleted…** toast with **Undo**. Deleted
+  versions can be restored for 30 days.
+
+The panel refreshes when it opens, when the window regains focus and every 30
+seconds while open.
+
+## 4. What developers see in dev mode
+
+In `'dev'` mode the same panel adds:
+
+- An **Open / Merged / Dismissed** filter.
+- **Based on**: the revision of the build the reviewer started from, and how far
+  your local state has moved on ("3 revs behind local", or "older build").
+- **Changes**: "9 props · 3 conflicts", or "merges cleanly", worked out against
+  your local state.
+- **JSON** to download the version's state, and **Merge…**.
+
+**Merge…** opens a full-screen dialog that compares three states, each with its
+own colour:
+
+- **Remote**: what the reviewer saved.
+- **Local**: your current state in this browser.
+- **Published**: the state the remote build was deployed with, the common
+  starting point of the other two.
+
+On the left is a tree of changed sheets, objects and props, with a dot on
+anything unresolved. The table lists each change in its Published, Remote and
+Local forms, and a **Use** column for your choice. Changes only one side made
+are picked for you. Where both sides changed the same thing differently you have
+a **conflict**, which starts unresolved. Use the **All / Conflicts /
+Unresolved** tabs to focus, and **Accept theirs**, **Accept mine** or **Restore
+auto-merge** to decide many rows at once. Select a row for detail: keyframes and
+tracks show as a timeline per side, other changes field by field.
+
+When nothing is unresolved the footer enables:
+
+- **Apply to browser state** puts the merged result into Studio in this browser
+  only. It is one undo step.
+- **Apply & save to project** applies it, then writes the project file through
+  the dev server, and marks the version **Merged** on the versions server so
+  reviewers can see it was taken. It needs a running dev server; if the file
+  can't be saved or downloaded the version isn't marked merged.
+- **Download merged JSON** gives you the result as a file.
+
+After saving, review the diff in git, commit and deploy as usual.
+
+A note on **Accept theirs**: for a change that exists only in your local state,
+it reverts that change to the published value, so use it deliberately.
+
+## Run the versions server
+
+The versions server is **AGPL-3.0**, like Studio. It lives in this repo at
+`packages/versions-server` and isn't published to npm yet, so for now you run it
+from a checkout. It's a single web-standard `Request` → `Response` handler with
+two ready-made hosts: a Node server and a Cloudflare Worker.
+
+### On Node
+
+Build the package in a checkout (`yarn cli build`); its `backstage-versions` bin
+(`dist/cli.js`) is the CLI used throughout this page. It keeps data as JSON
+files in a folder, which suits one server process:
+
+```sh
+# Serve on http://127.0.0.1:4719/v1 (default data folder: ./versions-data)
+backstage-versions serve --data ./versions-data --port 4719
+
+# In another terminal: create an account (prints its admin key once)
+backstage-versions account create acme --data ./versions-data
+```
+
+Put the printed `bs_admin_…` key in `BACKSTAGE_VERSIONS_ADMIN_KEY`, then create
+a site and an access key against the running server:
+
+```sh
+export BACKSTAGE_VERSIONS_ADMIN_KEY=bs_admin_…
+backstage-versions site create acme-website --name "Acme website" --server http://127.0.0.1:4719/v1
+backstage-versions key create acme-website --name "Reviewers" --server http://127.0.0.1:4719/v1
+```
+
+The last command prints the `bs_site_…` key once. Put it behind HTTPS before
+exposing the server (any reverse proxy will do).
+
+### On Cloudflare Workers
+
+The same server runs as a Worker, with a D1 database for accounts, sites, keys
+and the version index, and an R2 bucket for each version's state. The config is
+`packages/versions-server/wrangler.toml`; fill in every value marked
+`PLACEHOLDER` (Worker name, account id, route or custom domain, database and
+bucket names). Then, from `packages/versions-server`:
+
+```sh
+wrangler d1 create backstage-versions            # paste the database_id into wrangler.toml
+wrangler r2 bucket create backstage-versions
+wrangler d1 migrations apply DB --remote
+wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY  # a long random secret you keep
+wrangler deploy
+```
+
+The root key can only create accounts. Use it once to bootstrap, then keep the
+admin key it gives you:
+
+```sh
+export BACKSTAGE_VERSIONS_SERVER=https://<your-worker>/v1
+export BACKSTAGE_VERSIONS_ROOT_KEY=…
+backstage-versions account create acme              # prints the admin key
+
+export BACKSTAGE_VERSIONS_ADMIN_KEY=bs_admin_…
+backstage-versions site create acme-website --name "Acme website"
+backstage-versions key create acme-website --name "Reviewers"
+```
+
+Keys are read from environment variables, never flags, so they stay out of your
+shell history. Only hashes are stored, so a lost key can't be shown again; make
+a new one and revoke the old one with `key revoke <site> <keyId>`. You can
+restrict a site to certain page origins with `site update <id> --origins <a,b>`.
+Rate limiting is left to your deployment (a Cloudflare rate-limiting rule on the
+Worker's route works well).
+
+To try the Worker locally, copy `.dev.vars.example` to `.dev.vars`, run
+`yarn cf:migrate:local`, then `yarn cf:dev` (port 8787).
+
+## Use your own backend
+
+`httpVersionsProvider()` is one implementation of the `RemoteVersionsProvider`
+interface, which Studio uses for everything. To keep versions somewhere else (a
+CMS, Supabase, Firebase), implement it yourself and pass it as `provider`: it
+has `list`, `get`, `save`, `update`, `remove`, `restore` and `checkAccess`, plus
+an optional `accessKey` if it needs a key. The types (`RemoteVersionsProvider`,
+`RemoteVersionsOption` and friends) are exported from
+`@unseenco/backstage/studio`.

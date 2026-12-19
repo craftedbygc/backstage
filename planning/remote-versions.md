@@ -1,14 +1,15 @@
 # Remote versions
 
-Status: slices 1 to 7 are built (slices 1 to 6 on branch
-`worktree-remote-versions-f0b5f8`, slice 7 on
+Status: all eight slices are built (1 to 6 on branch
+`worktree-remote-versions-f0b5f8`, 7 and 8 on
 `worktree-remote-versions-2-85812e` on top of it; not merged or pushed). Slice
 7, the Cloudflare backend, uses placeholder config and was tested locally only;
-filling it in needs the answers under "Open questions". Next is slice 8, docs
-and release. Design sketch: the "Backstage remote versions & merge UI" canvas
-(claude.ai artifact `Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec),
-StagingVersions (remote panel and preview), Merge, VersionsPanel (dev table),
-SaveVersion, AccessKey and DevPublish.
+deploying it needs the answers under "Open questions". Also left: publishing the
+versions server (see "Later") and the follow-ups in the handoff notes. Design
+sketch: the "Backstage remote versions & merge UI" canvas (claude.ai artifact
+`Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec), StagingVersions (remote
+panel and preview), Merge, VersionsPanel (dev table), SaveVersion, AccessKey and
+DevPublish.
 
 A remote site (a deployed build with Studio loaded, for example a review site)
 saves named **versions** of a project's state to a **versions server**. Local
@@ -395,8 +396,8 @@ Each lands on its own, with tests, typecheck and lint passing.
 Commits (oldest first): plan `effa5181`; slice 1 `049379e1`; slice 2 `f1c0f0b9`,
 `41d51a98`; slice 3 `9cfa168a`; slice 5 `ced8b4f4`; slice 4 `21833232`; slice 6
 `0022fb3b`; review fixes from the user `f85b55fe`, `19cb68b7`, `f1fc5334`,
-`cb795d12`; slice 7 is the commit "feat(versions-server): Cloudflare Worker with
-D1 and R2 storage".
+`cb795d12`; slice 7 `79b3f721`; slice 8 is the commit "docs: remote versions
+manual page, changelog and compat coverage".
 
 1. [x] **Versions server core**: `packages/versions-server` with protocol (+
        shared copy and equality test), keys, handler (site + admin routes, auth,
@@ -429,9 +430,14 @@ D1 and R2 storage".
        CLI bootstrap (account, site, key), the playground's Studio saving a
        version (remote mode) and listing it with Merge… (dev mode), rename,
        status, delete, restore, 401 and CORS preflight with curl. Not deployed.
-8. **Docs + release**: `docs/guide/manual/remote-versions.md`, CHANGELOG, export
-   `httpVersionsProvider` docs, compat coverage for whatever ships in the
-   published package.
+8. [x] **Docs + release**: `docs/guide/manual/remote-versions.md` (setup, access
+       keys, reviewer and developer UI, running the server on Node and
+       Cloudflare, custom providers; in the VitePress sidebar after Dev server),
+       two CHANGELOG bullets under Unreleased, and the full-stack compat fixture
+       now imports `httpVersionsProvider` and passes `remoteVersions` to
+       `studio.initialize` (its production build fails if the export goes
+       missing). The versions server isn't published, so it has no compat
+       coverage; the docs say to run it from a checkout.
 
 ## Open questions
 
@@ -533,6 +539,10 @@ and open the page with `?gui=<the site key>`. Playwright: the toolbar buttons
 are found by `getByTestId('GlobalToolbar-SaveVersionButton')` /
 `'GlobalToolbar-VersionsButton'` (not by `title`); wait for
 `box.sheet.project.ready` before scripting edits.
+
+**CHANGELOG.md** is unwrapped (one line per bullet): don't run prettier on it,
+it rewraps the whole file. The compat install rewrites the fixtures'
+`package.json` versions: `git checkout` them afterwards.
 
 **Follow-ups noticed, not done:** Save version while previewing (above);
 `definitionVersion` migration before diffing; "Preview with this pick"; the

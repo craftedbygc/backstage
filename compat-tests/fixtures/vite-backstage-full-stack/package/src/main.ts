@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import studio from '@unseenco/backstage/studio'
+import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
 import {
   createRafDriver,
   getProject,
@@ -18,7 +18,18 @@ setCoreRafDriver(rafDriver)
 configureBackstageGsap({namespace: 'GSAP'})
 configureBackstageThreejs()
 
-studio.initialize({rafDriver: rafDriver})
+// Remote versions: the provider export and the initialize option (the
+// endpoint is never called unless Save version or Versions is used).
+studio.initialize({
+  rafDriver: rafDriver,
+  remoteVersions: {
+    mode: 'remote',
+    provider: httpVersionsProvider({
+      endpoint: 'https://versions.example.invalid/v1',
+      site: 'compat-full-stack',
+    }),
+  },
+})
 
 const project = getProject('Compat Full Stack')
 const sheet = project.sheet('Main')
