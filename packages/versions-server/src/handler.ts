@@ -77,12 +77,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
-function isOnDiskState(value: unknown): value is OnDiskStateLike {
+/** `allowEmptyHistory`: a project made in code with no state file has none. */
+function isOnDiskState(
+  value: unknown,
+  allowEmptyHistory = false,
+): value is OnDiskStateLike {
   return (
     isRecord(value) &&
     isRecord(value.sheetsById) &&
     Array.isArray(value.revisionHistory) &&
-    value.revisionHistory.length > 0 &&
+    (allowEmptyHistory || value.revisionHistory.length > 0) &&
     value.revisionHistory.every((r) => typeof r === 'string') &&
     typeof value.definitionVersion === 'string'
   )
@@ -443,7 +447,7 @@ export function createVersionsHandler(
     const body = await readBody(request)
     if (!isOnDiskState(body.state))
       throw badRequest('`state` must be a project state (OnDiskState).')
-    if (!isOnDiskState(body.baseState))
+    if (!isOnDiskState(body.baseState, true))
       throw badRequest('`baseState` must be a project state (OnDiskState).')
     if (!isRecord(body.author)) throw badRequest('`author` must be `{name}`.')
     const author: RemoteVersionMeta['author'] = {
@@ -467,13 +471,14 @@ export function createVersionsHandler(
       updatedAt: createdAt.toISOString(),
       source: source(body.source),
       revision: body.state.revisionHistory[0],
-      baseRevision: body.baseState.revisionHistory[0],
       definitionVersion: body.state.definitionVersion,
       summary: summary(body.summary, body.state),
       status: 'open',
     }
     const note = optionalText(body.note, 'note', VERSIONS_LIMITS.note)
     if (note) record.note = note
+    const baseRevision = body.baseState.revisionHistory[0]
+    if (baseRevision) record.baseRevision = baseRevision
 
     await versions.create(scope, record, {
       state: body.state,

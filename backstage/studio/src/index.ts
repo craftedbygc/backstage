@@ -105,6 +105,22 @@ export {
   sheetObjectDivergesFromSavedState,
 } from './propEditors/objectHasDivergedFromSavedState'
 
+/** Remote versions: see `studio.initialize({remoteVersions})`. */
+export {httpVersionsProvider} from './remoteVersions/httpVersionsProvider'
+export type {HttpVersionsProviderOptions} from './remoteVersions/httpVersionsProvider'
+export {RemoteVersionsError} from './remoteVersions/types'
+export type {
+  RemoteVersionsProvider,
+  RemoteVersionsOption,
+  RemoteVersionsAccess,
+  RemoteVersionsErrorCode,
+  RemoteVersion,
+  RemoteVersionMeta,
+  SaveVersionInput,
+  VersionPatch,
+  VersionStatus,
+} from './remoteVersions/types'
+
 export type {IScrub} from '@unseenco/backstage/studio/Scrub'
 export type {
   IStudio,

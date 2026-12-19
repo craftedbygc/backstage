@@ -419,6 +419,19 @@ describe('versions', () => {
     ).toBe(404)
   })
 
+  test('a base with no revisions (project made in code) is accepted', async () => {
+    const {siteKey} = await setup()
+    const saved = await save(siteKey, {
+      baseState: {
+        sheetsById: {},
+        revisionHistory: [],
+        definitionVersion: '0.4.0',
+      },
+    })
+    expect(saved.status).toBe(201)
+    expect('baseRevision' in saved.body.version).toBe(false)
+  })
+
   test('save validates its input', async () => {
     const {siteKey} = await setup()
     const bad = async (extra: Record<string, unknown>) =>
