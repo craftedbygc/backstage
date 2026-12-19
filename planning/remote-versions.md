@@ -1,10 +1,11 @@
 # Remote versions
 
-Status: slice 1 (versions server core) built; slice 2 (Studio client) in
-progress. Design sketch: the "Backstage remote versions & merge UI" canvas
-(claude.ai artifact `Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec),
-StagingVersions (remote panel and preview), Merge, VersionsPanel (dev table),
-SaveVersion, AccessKey and DevPublish.
+Status: slices 1 (versions server core) and 2 (Studio client, toolbar, access
+key, panel list) built; next is slice 3 (versions panel actions). Design sketch:
+the "Backstage remote versions & merge UI" canvas (claude.ai artifact
+`Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec), StagingVersions (remote
+panel and preview), Merge, VersionsPanel (dev table), SaveVersion, AccessKey and
+DevPublish.
 
 A remote site (a deployed build with Studio loaded, for example a review site)
 saves named **versions** of a project's state to a **versions server**. Local
@@ -361,12 +362,12 @@ Each lands on its own, with tests, typecheck and lint passing.
        CORS, limits, soft delete), memory and filesystem storage, conformance
        suite, handler tests, Node adapter and `backstage-versions` CLI (`serve`,
        `account create`).
-2. **Studio client + toolbar**: `RemoteVersionsProvider`,
-   `httpVersionsProvider`, `remoteVersions` initialize option, `gui` key
-   handling, access key dialog, Save version button + popover, Versions button
-   toggling the panel slot (list only), new tokens. Playground page
-   `src/shared/remote-versions/` with the server mounted in the playground's
-   Vite dev server (memory storage, a seeded site and key).
+2. [x] **Studio client + toolbar**: `RemoteVersionsProvider`,
+       `httpVersionsProvider`, `remoteVersions` initialize option, `gui` key
+       handling, access key dialog, Save version button + popover, Versions
+       button toggling the panel slot (list only), new tokens. Playground page
+       `src/shared/remote-versions/` with the server mounted in the playground's
+       Vite dev server (memory storage, a seeded site and key).
 3. **Versions panel**: rows, rename, delete + undo, refresh rules, Forget key,
    empty/error/loading states; dev-mode table columns and filters (changes
    column waits for slice 5).
