@@ -758,7 +758,9 @@ const VersionRow: React.FC<{
             aria-pressed={previewing}
             disabled={loading}
             data-testid="VersionsPanel-Preview"
-            onClick={() => void togglePreview(version.projectId, version.id)}
+            onClick={() =>
+              void togglePreview(version.projectId, version.id, version)
+            }
           >
             <Eye />
           </RowActionButton>
@@ -811,7 +813,9 @@ const VersionRow: React.FC<{
               $variant="primary"
               disabled={!!merging}
               data-testid="VersionsPanel-Merge"
-              onClick={() => void openMerge(version.projectId, version.id)}
+              onClick={() =>
+                void openMerge(version.projectId, version.id, version)
+              }
             >
               Merge…
             </CardButton>
@@ -847,6 +851,12 @@ const UndoNotice: React.FC<{
       </CardButton>
     </UndoBar>
   )
+}
+
+const EMPTY_TAB_MESSAGE: Record<VersionStatus, string> = {
+  open: 'No open versions.',
+  merged: 'Nothing merged yet.',
+  dismissed: 'Nothing dismissed.',
 }
 
 const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
@@ -986,7 +996,11 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
                   </TextButton>
                 </Message>
               ) : list.items.length === 0 ? (
-                <Message>No versions yet. Save one from the toolbar.</Message>
+                <Message>
+                  {devMode
+                    ? 'No versions yet. Versions saved on the remote site show up here.'
+                    : 'No versions yet. Save one from the toolbar.'}
+                </Message>
               ) : (
                 (devMode
                   ? list.items.filter((v) => v.status === tab)
@@ -1005,7 +1019,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
               list?.type === 'ready' &&
               list.items.length > 0 &&
               !list.items.some((v) => v.status === tab) ? (
-                <Message>Nothing here.</Message>
+                <Message>{EMPTY_TAB_MESSAGE[tab]}</Message>
               ) : null}
             </div>
           ))

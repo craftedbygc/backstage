@@ -620,8 +620,10 @@ can be made by POSTing a version with crafted `state` / `baseState` to
 `site create playground` and `key create playground --name dev` with the admin
 key. Point the playground at it with
 `VITE_BACKSTAGE_VERSIONS_ENDPOINT=http://127.0.0.1:8787/v1 yarn workspace playground run serve --port 8082 --strictPort`
-and open the page with `?gui=<the site key>`. Playwright: the toolbar buttons
-are found by `getByTestId('GlobalToolbar-SaveVersionButton')` /
+and open the page with `?gui=<the site key>`. For a site with another id (e.g.
+on the deployed Worker), also set `VITE_BACKSTAGE_VERSIONS_SITE=<site id>`.
+Playwright: the toolbar buttons are found by
+`getByTestId('GlobalToolbar-SaveVersionButton')` /
 `'GlobalToolbar-VersionsButton'` (not by `title`); wait for
 `box.sheet.project.ready` before scripting edits.
 

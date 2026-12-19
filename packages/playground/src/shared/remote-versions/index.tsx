@@ -66,18 +66,21 @@ const mode =
   new URLSearchParams(location.search).get('mode') === 'dev' ? 'dev' : 'remote'
 
 // The in-memory server the playground mounts, unless
-// VITE_BACKSTAGE_VERSIONS_ENDPOINT points elsewhere (e.g. the Cloudflare Worker
-// under `wrangler dev`: http://127.0.0.1:8787/v1).
-const endpoint: string =
-  import.meta.env.VITE_BACKSTAGE_VERSIONS_ENDPOINT ||
-  `${location.origin}/__versions/v1`
+// VITE_BACKSTAGE_VERSIONS_ENDPOINT points elsewhere (e.g. the Cloudflare Worker,
+// locally under `wrangler dev`: http://127.0.0.1:8787/v1). Set
+// VITE_BACKSTAGE_VERSIONS_SITE to the site id on that server.
+const externalEndpoint: string | undefined =
+  import.meta.env.VITE_BACKSTAGE_VERSIONS_ENDPOINT || undefined
+const endpoint = externalEndpoint ?? `${location.origin}/__versions/v1`
+const site: string =
+  import.meta.env.VITE_BACKSTAGE_VERSIONS_SITE || 'playground'
 
 studio.initialize({
   remoteVersions: {
     mode,
     provider: httpVersionsProvider({
       endpoint,
-      site: 'playground',
+      site,
     }),
   },
 })
@@ -161,11 +164,18 @@ const Scene: React.FC = () => {
           Studio is in <strong>{mode}</strong> mode. Move the box, then press
           Save version in the toolbar. Versions lists what's been saved.
         </p>
-        <p>
-          Demo access key: <code>{DEMO_KEY}</code>
-          <br />
-          Or open this page <a href={`?gui=${DEMO_KEY}`}>with the key</a>.
-        </p>
+        {externalEndpoint ? (
+          <p>
+            Versions server: <code>{endpoint}</code>, site <code>{site}</code>.
+            Enter that site's access key when Studio asks.
+          </p>
+        ) : (
+          <p>
+            Demo access key: <code>{DEMO_KEY}</code>
+            <br />
+            Or open this page <a href={`?gui=${DEMO_KEY}`}>with the key</a>.
+          </p>
+        )}
       </div>
       <div
         ref={overlayRef}

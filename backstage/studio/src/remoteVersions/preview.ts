@@ -4,8 +4,8 @@ import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import {notify} from '@unseenco/backstage/studio/notify'
-import {withAccess} from './remoteVersions'
-import type {RemoteVersion} from './types'
+import {getVersion} from './remoteVersions'
+import type {RemoteVersion, RemoteVersionMeta} from './types'
 
 /**
  * Previewing a remote version: its state is laid over the project with a
@@ -52,7 +52,11 @@ function setProjectState(
 }
 
 /** Previews the version, or ends the preview if it's the one showing. */
-export async function togglePreview(projectId: string, versionId: string) {
+export async function togglePreview(
+  projectId: string,
+  versionId: string,
+  latest?: RemoteVersionMeta,
+) {
   const current = previewState.get()
   if (current?.type === 'previewing' && current.version.id === versionId) {
     exitPreview()
@@ -60,7 +64,7 @@ export async function togglePreview(projectId: string, versionId: string) {
   }
   previewLoading.set(versionId)
   try {
-    const version = await withAccess('view', (p) => p.get(projectId, versionId))
+    const version = await getVersion(projectId, versionId, latest)
     if (!version) return
     dropOverlay()
     overlay = setProjectState(

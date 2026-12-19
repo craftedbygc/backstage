@@ -18,10 +18,15 @@ import {
 import {exitPreview, previewState} from './preview'
 import {
   currentProjectState,
+  fetchVersionOnce,
+  getVersion,
   setVersionStatus,
-  withAccess,
 } from './remoteVersions'
-import type {RemoteVersion, RemoteVersionsProvider} from './types'
+import type {
+  RemoteVersion,
+  RemoteVersionMeta,
+  RemoteVersionsProvider,
+} from './types'
 
 /**
  * The merge dialog's state: a remote version (theirs) merged into the local
@@ -46,7 +51,11 @@ export const mergeSession = new Atom<MergeSession | undefined>(undefined)
 const asState = (v: unknown) => v as OnDiskState
 
 /** Opens the merge dialog for a version. */
-export async function openMerge(projectId: string, versionId: string) {
+export async function openMerge(
+  projectId: string,
+  versionId: string,
+  latest?: RemoteVersionMeta,
+) {
   if (mergeSession.get()) return
   // Merge against the person's own state, not a previewed one.
   if (previewState.get()?.type === 'previewing') exitPreview()
@@ -62,7 +71,7 @@ export async function openMerge(projectId: string, versionId: string) {
   }
   mergeSession.set({type: 'loading', projectId, versionId})
   try {
-    const version = await withAccess('view', (p) => p.get(projectId, versionId))
+    const version = await getVersion(projectId, versionId, latest)
     if (!version) {
       mergeSession.set(undefined)
       return
@@ -207,27 +216,6 @@ const summaryCache = new WeakMap<
   OnDiskState,
   Map<string, Promise<VersionChangeSummary>>
 >()
-
-/**
- * Fetched versions. A version's states never change (only its label and
- * status do), so each is fetched once, not again after every local edit.
- */
-const versionCache = new Map<string, Promise<RemoteVersion>>()
-
-function fetchVersionOnce(
-  provider: RemoteVersionsProvider,
-  projectId: string,
-  versionId: string,
-): Promise<RemoteVersion> {
-  const key = `${projectId}/${versionId}`
-  let version = versionCache.get(key)
-  if (!version) {
-    version = provider.get(projectId, versionId)
-    version.catch(() => versionCache.delete(key))
-    versionCache.set(key, version)
-  }
-  return version
-}
 
 /**
  * How a version would merge into the local state, for the dev panel. Cached

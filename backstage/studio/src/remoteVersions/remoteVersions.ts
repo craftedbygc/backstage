@@ -8,6 +8,7 @@ import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/saved
 import {takeKeyFromUrl} from './accessKey'
 import {summarizeChanges} from './summarizeChanges'
 import type {
+  RemoteVersion,
   RemoteVersionMeta,
   RemoteVersionsAccess,
   RemoteVersionsOption,
@@ -137,6 +138,45 @@ export async function withAccess<T>(
   }
 }
 
+/**
+ * Fetched versions. A version's states never change (only its label and
+ * status do), so the row summary, preview, merge and download share one
+ * fetch per version.
+ */
+const versionCache = new Map<string, Promise<RemoteVersion>>()
+
+/** Fetches a version once; later calls reuse it. Doesn't ask for a key. */
+export function fetchVersionOnce(
+  p: RemoteVersionsProvider,
+  projectId: string,
+  id: string,
+): Promise<RemoteVersion> {
+  const key = `${projectId}/${id}`
+  let version = versionCache.get(key)
+  if (!version) {
+    version = p.get(projectId, id)
+    version.catch(() => versionCache.delete(key))
+    versionCache.set(key, version)
+  }
+  return version
+}
+
+/**
+ * A version's full record, fetched once (asking for a key if needed). Pass
+ * the row's `latest` metadata so a rename or status change since the fetch
+ * shows.
+ */
+export async function getVersion(
+  projectId: string,
+  id: string,
+  latest?: RemoteVersionMeta,
+): Promise<RemoteVersion | undefined> {
+  const version = await withAccess('view', (p) =>
+    fetchVersionOnce(p, projectId, id),
+  )
+  return version && latest ? {...version, ...latest} : version
+}
+
 /** False when the provider needs a key and has none (refreshes then wait). */
 export function hasAccessKey(): boolean {
   const accessKey = remoteVersionsConfig.get()?.provider.accessKey
@@ -242,7 +282,7 @@ export async function downloadVersionJson(
   id: string,
 ): Promise<void> {
   const r = await runVersionAction('download the version', (p) =>
-    p.get(projectId, id),
+    fetchVersionOnce(p, projectId, id),
   )
   if (!r.ok) return
   const {label, state} = r.value
