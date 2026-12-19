@@ -17,6 +17,8 @@ const PanelsRoot: React.FC = () => {
   const panelOpen = useVal(versionsPanelOpen.pointer)
   const remoteOn = useVal(remoteVersionsConfig.pointer) !== undefined
   const versionsOpen = panelOpen && remoteOn
+  const rightAreaVisible =
+    useVal(getStudio().atomP.ahistoric.pinDetails) !== false
   const panes = useVal(getStudio().paneManager.allPanesD)
   const pinSequenceEditorPinned = useVal(
     getStudio().atomP.ahistoric.pinSequenceEditor,
@@ -36,7 +38,14 @@ const PanelsRoot: React.FC = () => {
     <>
       {paneEls}
       <OutlinePanel />
-      {versionsOpen ? <VersionsPanel /> : <DetailPanel />}
+      {/* Hidden versions stay hidden: no hover hotspot, unlike details. */}
+      {versionsOpen ? (
+        rightAreaVisible ? (
+          <VersionsPanel />
+        ) : null
+      ) : (
+        <DetailPanel />
+      )}
       {pinSequenceEditor && <SequenceEditorPanel />}
     </>
   )

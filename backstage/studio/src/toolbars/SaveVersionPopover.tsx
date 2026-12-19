@@ -171,7 +171,7 @@ const SaveVersionPopover: React.FC<{onClose: () => void}> = ({onClose}) => {
     })
     if (saved) {
       onClose()
-      notify.success(`Saved version ${label.trim()}`, '', [], true)
+      notify.success(`Saved version “${label.trim()}”`, '', [], true)
     }
   }
 

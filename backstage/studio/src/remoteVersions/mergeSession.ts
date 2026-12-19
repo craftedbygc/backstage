@@ -163,7 +163,7 @@ export async function applyMergeSession({save}: {save: boolean}) {
   if (!save) {
     mergeSession.set(undefined)
     notify.success(
-      `Merged ${s.version.label}`,
+      `Merged “${s.version.label}”`,
       "Studio's state in this browser is updated. Publish to save it to the project.",
       [],
       true,
@@ -176,7 +176,7 @@ export async function applyMergeSession({save}: {save: boolean}) {
   if (outcome === 'saved' || outcome === 'downloaded') {
     await setVersionStatus(s.projectId, s.version.id, 'merged')
     notify.success(
-      `Merged ${s.version.label}`,
+      `Merged “${s.version.label}”`,
       outcome === 'saved'
         ? 'Saved to the project and marked merged.'
         : 'The project file was downloaded and the version marked merged.',
@@ -185,7 +185,7 @@ export async function applyMergeSession({save}: {save: boolean}) {
     )
   } else {
     notify.warning(
-      `Merged ${s.version.label} into Studio`,
+      `Merged “${s.version.label}” into Studio`,
       "The project file wasn't saved, so the version stays open. Publish when you're ready.",
       [],
       true,

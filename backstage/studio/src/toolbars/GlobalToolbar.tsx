@@ -1,4 +1,5 @@
 import {usePrism, useVal} from '@unseenco/backstage/react'
+import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import React, {useCallback, useState} from 'react'
 import styled, {css} from 'styled-components'
@@ -187,24 +188,53 @@ const SaveVersionButton: React.FC = () => {
   )
 }
 
-const VersionsButton: React.FC = () => {
-  const open = useVal(versionsPanelOpen.pointer)
-  return (
-    <ToolbarIconButton
-      data-testid="GlobalToolbar-VersionsButton"
-      className={open ? 'selected' : ''}
-      aria-pressed={open}
-      onClick={() => toggleVersionsPanel()}
-      title="Versions"
-    >
-      <History />
-    </ToolbarIconButton>
-  )
+/**
+ * The right-hand area shows one pane at a time: details or (with remote
+ * versions on) versions. Each pane's button shows it, or hides the area when
+ * it's already showing; the chevron button hides and shows whichever pane is
+ * selected.
+ */
+function showRightPane(pane: 'details' | 'versions') {
+  const pinned = getStudio().atomP.ahistoric.pinDetails
+  const visible = (val(pinned) ?? true) !== false
+  const current = versionsPanelOpen.get() ? 'versions' : 'details'
+  if (visible && current === pane) {
+    setRightAreaVisible(false)
+    return
+  }
+  toggleVersionsPanel(pane === 'versions')
+  if (!visible) setRightAreaVisible(true)
 }
+
+function setRightAreaVisible(visible: boolean) {
+  getStudio().transaction(({stateEditors}) => {
+    stateEditors.studio.ahistoric.setPinDetails(visible)
+  })
+}
+
+const RightPaneButton: React.FC<{
+  pane: 'details' | 'versions'
+  active: boolean
+}> = ({pane, active}) => (
+  <ToolbarIconButton
+    data-testid={
+      pane === 'versions'
+        ? 'GlobalToolbar-VersionsButton'
+        : 'GlobalToolbar-DetailsButton'
+    }
+    className={active ? 'selected' : ''}
+    aria-pressed={active}
+    onClick={() => showRightPane(pane)}
+    title={pane === 'versions' ? 'Versions' : 'Details'}
+  >
+    {pane === 'versions' ? <History /> : <Details />}
+  </ToolbarIconButton>
+)
 
 const GlobalToolbar: React.FC = () => {
   const remoteVersionsOn = useVal(remoteVersionsConfig.pointer) !== undefined
   const versionsOpen = useVal(versionsPanelOpen.pointer)
+  const versionsShown = versionsOpen && remoteVersionsOn
   const hasUnsavedChanges = usePrism(
     () => studioHasDivergedFromSavedState(),
     [],
@@ -344,11 +374,16 @@ const GlobalToolbar: React.FC = () => {
       </SubContainer>
       <SubContainer>
         <PublishButton hasUnsavedChanges={hasUnsavedChanges} />
+        {remoteVersionsOn ? <SaveVersionButton /> : null}
+        <RightPaneButton
+          pane="details"
+          active={detailsPinned && !versionsShown}
+        />
         {remoteVersionsOn ? (
-          <>
-            <SaveVersionButton />
-            <VersionsButton />
-          </>
+          <RightPaneButton
+            pane="versions"
+            active={detailsPinned && versionsShown}
+          />
         ) : null}
         {notificationsTooltip}
         <PinButton
@@ -367,25 +402,17 @@ const GlobalToolbar: React.FC = () => {
         >
           {hasNotifications && <HasUpdatesBadge type="warning" />}
         </PinButton>
-        <PinButton
-          ref={triggerButtonRef as $IntentionalAny}
-          onClick={() => {
-            if (versionsOpen) {
-              // The versions panel has the details slot: this brings it back.
-              toggleVersionsPanel(false)
-              return
-            }
-            getStudio().transaction(({stateEditors, drafts}) => {
-              stateEditors.studio.ahistoric.setPinDetails(
-                !(drafts.ahistoric.pinDetails ?? true),
-              )
-            })
-          }}
-          icon={<Details />}
-          pinHintIcon={<DoubleChevronLeft />}
-          unpinHintIcon={<DoubleChevronRight />}
-          pinned={detailsPinned}
-        />
+        <ToolbarIconButton
+          data-testid="GlobalToolbar-RightAreaToggle"
+          onClick={() => setRightAreaVisible(!detailsPinned)}
+          title={
+            detailsPinned
+              ? `Hide ${versionsShown ? 'versions' : 'details'}`
+              : `Show ${versionsShown ? 'versions' : 'details'}`
+          }
+        >
+          {detailsPinned ? <DoubleChevronRight /> : <DoubleChevronLeft />}
+        </ToolbarIconButton>
       </SubContainer>
     </Container>
   )

@@ -149,16 +149,16 @@ test('the same change on both sides is "same", not a conflict', () => {
 test('different changes to one value conflict until picked', () => {
   const b = baseState()
   const theirs = clone(b)
-  title(theirs).color.r = 0.2
+  title(theirs).opacity = 0.2
   const mine = clone(b)
-  title(mine).color.r = 0.8
+  title(mine).opacity = 0.8
 
   let p = plan(b, theirs, mine)
   expect(p.conflicts).toBe(1)
   expect(p.changes[0]).toMatchObject({
     side: 'conflict',
     pick: null,
-    path: {prop: ['color', 'r']},
+    path: {prop: ['opacity']},
     base: 1,
     theirs: 0.2,
     mine: 0.8,
@@ -167,11 +167,36 @@ test('different changes to one value conflict until picked', () => {
   expect(() => merged(p, b, theirs, mine)).toThrow('Resolve every conflict')
 
   p = setPick(p, p.changes[0].id, 'theirs')
-  expect(title(merged(p, b, theirs, mine)).color.r).toBe(0.2)
+  expect(title(merged(p, b, theirs, mine)).opacity).toBe(0.2)
   p = setPick(p, p.changes[0].id, 'base')
-  expect(title(merged(p, b, theirs, mine)).color.r).toBe(1)
+  expect(title(merged(p, b, theirs, mine)).opacity).toBe(1)
   p = setPick(p, p.changes[0].id, 'mine')
-  expect(title(merged(p, b, theirs, mine)).color.r).toBe(0.8)
+  expect(title(merged(p, b, theirs, mine)).opacity).toBe(0.8)
+})
+
+test('a colour is one value, not four channels', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  title(theirs).color.r = 0.2
+  const mine = clone(b)
+  title(mine).color.g = 0.5
+
+  let p = plan(b, theirs, mine)
+  expect(p.changes).toHaveLength(1)
+  expect(p.changes[0]).toMatchObject({
+    side: 'conflict',
+    path: {prop: ['color']},
+    base: {r: 1, g: 1, b: 1, a: 1},
+    theirs: {r: 0.2, g: 1, b: 1, a: 1},
+    mine: {r: 1, g: 0.5, b: 1, a: 1},
+  })
+  p = setPick(p, p.changes[0].id, 'theirs')
+  expect(title(merged(p, b, theirs, mine)).color).toEqual({
+    r: 0.2,
+    g: 1,
+    b: 1,
+    a: 1,
+  })
 })
 
 test('added and removed props', () => {

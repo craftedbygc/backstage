@@ -312,8 +312,8 @@ From the design; exact copy lives on the canvas.
   control). Non-conflicts auto-pick the changed side; conflicts start
   unresolved. Selected row detail: value cards, colour swatches, keyframe lanes,
   "Preview with this pick" (scratch copy, scrubs the sequence). Footer: counts;
-  Cancel, Download merged JSON, **Apply only** ("Updates Studio's state in this
-  browser only"), **Apply & save to project** (primary: apply,
+  Cancel, Download merged JSON, **Apply to browser state** (Studio's state
+  in this browser only), **Apply & save to project** (primary: apply,
   `publishToProject([projectId])`, then `PATCH {status: 'merged'}`). Both apply
   buttons stay disabled until nothing is unresolved.
 

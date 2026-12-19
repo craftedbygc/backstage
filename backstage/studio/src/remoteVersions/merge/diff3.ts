@@ -224,6 +224,19 @@ function unitId(a: UnitAddress): string {
   }
 }
 
+const COLOUR_CHANNELS = ['r', 'g', 'b', 'a']
+
+/** An rgba value (`types.rgba`): merged as one value, not per channel. */
+export function isColourValue(
+  v: unknown,
+): v is {r: number; g: number; b: number; a: number} {
+  if (!isObject(v)) return false
+  const keys = Object.keys(v)
+  return (
+    keys.length === 4 && COLOUR_CHANNELS.every((k) => typeof v[k] === 'number')
+  )
+}
+
 function collectStatic(
   units: Map<string, Unit>,
   sheetId: string,
@@ -233,7 +246,7 @@ function collectStatic(
   if (!isObject(byObject)) return
   for (const [objectKey, props] of Object.entries(byObject)) {
     const walk = (value: unknown, leaf: string[]) => {
-      if (isObject(value)) {
+      if (isObject(value) && !isColourValue(value)) {
         for (const [k, v] of Object.entries(value)) walk(v, [...leaf, k])
         return
       }

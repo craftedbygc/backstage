@@ -212,7 +212,7 @@ const Box = styled(DialogBox)`
 
 const Header = styled.div`
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   padding: 14px 16px;
   border-bottom: 1px solid var(--studio-border);
@@ -263,21 +263,19 @@ const Chip = styled.span<{$color: string}>`
   }
 `
 
-const Button = styled.button<{$primary?: boolean}>`
+const Button = styled.button<{$primary?: boolean; $tone?: string}>`
   padding: 6px 12px;
   border-radius: var(--studio-radius);
   border: 1px solid
     ${(p) =>
-      p.$primary ? 'var(--studio-accent)' : 'var(--studio-border-hover)'};
+      p.$tone ??
+      (p.$primary ? 'var(--studio-accent)' : 'var(--studio-border-hover)')};
   background: ${(p) =>
     p.$primary ? 'var(--studio-accent)' : 'var(--studio-surface)'};
-  color: ${(p) =>
-    p.$primary
-      ? 'var(--studio-panel-bg, #282b2f)'
-      : 'var(--studio-text-focus)'};
+  color: ${(p) => p.$tone ?? 'var(--studio-text-focus)'};
   font: inherit;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: ${(p) => (p.$primary ? 600 : 500)};
   cursor: pointer;
   appearance: none;
   white-space: nowrap;
@@ -288,7 +286,8 @@ const Button = styled.button<{$primary?: boolean}>`
         ? 'var(--studio-accent-hover)'
         : 'var(--studio-surface-hover)'};
     border-color: ${(p) =>
-      p.$primary ? 'var(--studio-accent-hover)' : 'var(--studio-focus-ring)'};
+      p.$tone ??
+      (p.$primary ? 'var(--studio-accent-hover)' : 'var(--studio-focus-ring)')};
   }
 
   &:focus-visible {
@@ -632,18 +631,6 @@ const Counts = styled.div`
   color: var(--studio-text-label);
 `
 
-const Helper = styled.span`
-  font-size: 11px;
-  color: var(--studio-text-muted);
-`
-
-const ApplyGroup = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-`
-
 const Empty = styled.div`
   padding: 32px 16px;
   text-align: center;
@@ -732,13 +719,15 @@ function DetailPane({change}: {change: MergeChange}) {
             <Card key={side} $color={SIDE_COLOR[side]}>
               <CardTitle>{title}</CardTitle>
               {change.kind === 'keyframe' && <KeyframeFacts value={value} />}
-              {isRgba(value) && (
+              {isRgba(value) ? (
+                // A colour reads as one hex value, not four channels.
                 <ValueCell>
                   <Swatch $color={rgbaToHex(value)} />
                   <span>{rgbaToHex(value)}</span>
                 </ValueCell>
+              ) : (
+                <Pre>{pretty(value)}</Pre>
               )}
-              <Pre>{pretty(value)}</Pre>
             </Card>
           )
         })}
@@ -860,6 +849,16 @@ function MergeReady({session}: {session: Ready}) {
   ].filter(Boolean)
 
   const blocked = unresolved > 0 || !!applying
+  // Each bulk action is off while the picks already match what it would do.
+  const bulkState = {
+    allTheirs: plan.changes.every((c) => c.pick === 'theirs'),
+    allMine: plan.changes.every((c) => c.pick === 'mine'),
+    auto: plan.changes.every(
+      (c) =>
+        c.pick ===
+        (c.side === 'conflict' ? null : c.side === 'mine' ? 'mine' : 'theirs'),
+    ),
+  }
 
   return (
     <DialogOverlay>
@@ -935,21 +934,23 @@ function MergeReady({session}: {session: Ready}) {
                 <Spacer />
                 <Button
                   type="button"
-                  disabled={!!applying}
+                  $tone={SIDE_COLOR.theirs}
+                  disabled={!!applying || bulkState.allTheirs}
                   onClick={() => pickAllChanges('theirs')}
                 >
                   Accept theirs
                 </Button>
                 <Button
                   type="button"
-                  disabled={!!applying}
+                  $tone={SIDE_COLOR.mine}
+                  disabled={!!applying || bulkState.allMine}
                   onClick={() => pickAllChanges('mine')}
                 >
                   Accept mine
                 </Button>
                 <Button
                   type="button"
-                  disabled={!!applying}
+                  disabled={!!applying || bulkState.auto}
                   onClick={restoreAutoMerge}
                 >
                   Restore auto-merge
@@ -1057,17 +1058,14 @@ function MergeReady({session}: {session: Ready}) {
           >
             Download merged JSON
           </Button>
-          <ApplyGroup>
-            <Button
-              type="button"
-              data-testid="MergeDialog-ApplyOnly"
-              disabled={blocked}
-              onClick={() => void applyMergeSession({save: false})}
-            >
-              Apply only
-            </Button>
-            <Helper>Updates Studio's state in this browser only</Helper>
-          </ApplyGroup>
+          <Button
+            type="button"
+            data-testid="MergeDialog-ApplyOnly"
+            disabled={blocked}
+            onClick={() => void applyMergeSession({save: false})}
+          >
+            Apply to browser state
+          </Button>
           <Button
             $primary
             type="button"
