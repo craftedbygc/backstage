@@ -27,6 +27,7 @@ import {ChordialOverlay} from '@unseenco/backstage/studio/uiComponents/chordial/
 import StateConflictDialog from './StateConflictDialog'
 import PublishConflictDialog from './PublishConflictDialog'
 import AccessKeyDialog from './AccessKeyDialog'
+import PreviewBar from './PreviewBar'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 
 const MakeRootHostContainStatic =
@@ -144,6 +145,7 @@ export default function UIRoot(props: {
                     <StateConflictDialog />
                     <PublishConflictDialog />
                     <AccessKeyDialog />
+                    <PreviewBar />
                   </Container>
                 )}
               </DomElementHighlightProvider>

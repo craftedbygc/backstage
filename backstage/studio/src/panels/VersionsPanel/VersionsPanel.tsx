@@ -20,6 +20,13 @@ import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/Do
 import Pencil from '@unseenco/backstage/studio/uiComponents/icons/Pencil'
 import Trash from '@unseenco/backstage/studio/uiComponents/icons/Trash'
 import Download from '@unseenco/backstage/studio/uiComponents/icons/Download'
+import Eye from '@unseenco/backstage/studio/uiComponents/icons/Eye'
+import {
+  notePreviewedVersionListed,
+  previewLoading,
+  previewState,
+  togglePreview,
+} from '@unseenco/backstage/studio/remoteVersions/preview'
 import {
   basedOn,
   shortRevision,
@@ -104,10 +111,12 @@ const List = styled.div`
   gap: var(--studio-row-gap, 3px);
 `
 
-const Row = styled.div`
+const Row = styled.div<{$previewing?: boolean}>`
   padding: 8px 8px;
   border-radius: var(--studio-radius);
   background: var(--studio-surface-subtle);
+  box-shadow: ${({$previewing}) =>
+    $previewing ? 'inset 2px 0 0 var(--studio-accent)' : 'none'};
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -238,6 +247,16 @@ const RowActionButton = styled.button`
   &:hover {
     background: var(--studio-surface-hover);
     color: var(--studio-text-focus);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--studio-accent);
+    color: var(--studio-text-root);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: progress;
   }
 
   &:focus-visible {
@@ -602,6 +621,10 @@ const VersionRow: React.FC<{
   onDeleted: (version: RemoteVersionMeta) => void
 }> = ({version, devMode, localRevisions, onDeleted}) => {
   const [mode, setMode] = useState<'idle' | 'renaming' | 'deleting'>('idle')
+  const preview = useVal(previewState.pointer)
+  const loading = useVal(previewLoading.pointer) === version.id
+  const previewing =
+    preview?.type === 'previewing' && preview.version.id === version.id
 
   if (mode === 'renaming') {
     return <RenameCard version={version} onDone={() => setMode('idle')} />
@@ -621,7 +644,7 @@ const VersionRow: React.FC<{
     void setVersionStatus(version.projectId, version.id, status)
 
   return (
-    <Row data-testid="VersionsPanel-Row">
+    <Row data-testid="VersionsPanel-Row" $previewing={previewing}>
       <RowHead>
         <RowText>
           <RowTitle>
@@ -641,7 +664,17 @@ const VersionRow: React.FC<{
           ) : null}
         </RowText>
         <RowActions>
-          {/* Slice 4: Preview button goes here, before Rename. */}
+          <RowActionButton
+            type="button"
+            title={previewing ? 'Exit preview' : 'Preview'}
+            aria-label="Preview"
+            aria-pressed={previewing}
+            disabled={loading}
+            data-testid="VersionsPanel-Preview"
+            onClick={() => void togglePreview(version.projectId, version.id)}
+          >
+            <Eye />
+          </RowActionButton>
           <RowActionButton
             type="button"
             title="Rename"
@@ -739,6 +772,18 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
     }
     return out
   }, [devMode, lists])
+
+  // A previewed version someone else deleted gets flagged in the preview bar.
+  useEffect(() => {
+    for (const [id, l] of Object.entries(lists)) {
+      if (l?.type === 'ready') {
+        notePreviewedVersionListed(
+          id,
+          l.items.map((v) => v.id),
+        )
+      }
+    }
+  }, [lists])
 
   const counts: Record<VersionStatus, number> = {
     open: 0,
