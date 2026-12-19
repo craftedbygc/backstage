@@ -23,6 +23,7 @@ import {registerStudioStyles} from '@unseenco/backstage/studio/styles/styleRegis
 import {
   deriveStudioTokens,
   studioTokensToCss,
+  studioReducedMotionTokens,
 } from '@unseenco/backstage/studio/styles/tokens'
 
 export const studioFontUi = `system-ui, -apple-system, 'SF Pro Display', sans-serif`
@@ -295,10 +296,12 @@ export function getStudioDesignTokens() {
  * legacy ones. `:root` covers the faux root used in visual regression tests.
  */
 export function refreshStudioTokenSheet() {
+  const tokens = getStudioDesignTokens()
   registerStudioStyles(
     'studio-tokens',
-    `:host,:root{${studioTokensToCss(
-      getStudioDesignTokens(),
-    )}${getStudioTokenCss()}}`,
+    `:host,:root{${studioTokensToCss(tokens)}${getStudioTokenCss()}}` +
+      `@media (prefers-reduced-motion: reduce){:host,:root{${studioTokensToCss(
+        studioReducedMotionTokens(tokens),
+      )}}}`,
   )
 }

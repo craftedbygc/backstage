@@ -1,0 +1,148 @@
+/* Buttons (tray.css `.btn`). Variants: data-variant; selected: data-selected.
+   data-pin="hover|active|focus" pins a state for the gallery. */
+
+.button {
+  height: var(--studio-ctl);
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  margin: 0;
+  border: 0;
+  border-radius: var(--studio-r-sm);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--studio-chip);
+  color: var(--studio-text);
+  box-shadow: var(--studio-chip-ring);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--studio-t-fast) var(--studio-ease),
+    color var(--studio-t-fast) var(--studio-ease),
+    filter var(--studio-t-fast) var(--studio-ease);
+}
+
+.button:focus-visible,
+.button[data-pin='focus'] {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 1px;
+}
+
+.button[data-has-icon] {
+  padding-left: 8px;
+}
+
+.icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.icon > svg {
+  display: block;
+}
+
+/* secondary (default) */
+.button:hover,
+.button[data-pin='hover'] {
+  background: var(--studio-chip-hover);
+}
+.button:active,
+.button[data-pin='active'] {
+  background: var(--studio-seg-on);
+}
+
+/* primary */
+.button[data-variant='primary'] {
+  background: var(--studio-act);
+  color: var(--studio-act-ink);
+  box-shadow: var(--studio-edge-strong);
+}
+.button[data-variant='primary']:hover,
+.button[data-variant='primary'][data-pin='hover'] {
+  background: var(--studio-act);
+  filter: brightness(1.08);
+}
+.button[data-variant='primary']:active,
+.button[data-variant='primary'][data-pin='active'] {
+  background: var(--studio-act);
+  filter: brightness(0.94);
+}
+
+/* ghost */
+.button[data-variant='ghost'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--studio-line);
+  color: var(--studio-text-2);
+}
+.button[data-variant='ghost']:hover,
+.button[data-variant='ghost'][data-pin='hover'] {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+.button[data-variant='ghost']:active,
+.button[data-variant='ghost'][data-pin='active'] {
+  background: var(--studio-press);
+  color: var(--studio-text);
+}
+
+/* quiet */
+.button[data-variant='quiet'] {
+  background: transparent;
+  box-shadow: none;
+  color: var(--studio-text-2);
+}
+.button[data-variant='quiet']:hover,
+.button[data-variant='quiet'][data-pin='hover'] {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+.button[data-variant='quiet']:active,
+.button[data-variant='quiet'][data-pin='active'] {
+  background: var(--studio-press);
+  color: var(--studio-text);
+}
+
+/* danger */
+.button[data-variant='danger'] {
+  background: var(--studio-danger-soft);
+  box-shadow: none;
+  color: var(--studio-danger);
+}
+.button[data-variant='danger']:hover,
+.button[data-variant='danger'][data-pin='hover'] {
+  background: color-mix(in srgb, var(--studio-danger) 20%, transparent);
+}
+.button[data-variant='danger']:active,
+.button[data-variant='danger'][data-pin='active'] {
+  background: color-mix(in srgb, var(--studio-danger) 26%, transparent);
+}
+
+/* selected (any variant; doubled class so it beats the variants' hover) */
+.button.button[data-selected] {
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent-text);
+  box-shadow: none;
+}
+
+/* disabled (doubled class so it beats every variant's hover) */
+.button.button:disabled,
+.button.button[data-disabled] {
+  background: var(--studio-chip);
+  color: var(--studio-text-4);
+  box-shadow: none;
+  filter: none;
+  cursor: default;
+}
+.button.button[data-variant='ghost']:disabled,
+.button.button[data-variant='ghost'][data-disabled],
+.button.button[data-variant='quiet']:disabled,
+.button.button[data-variant='quiet'][data-disabled] {
+  background: transparent;
+}

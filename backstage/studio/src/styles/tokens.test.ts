@@ -1,4 +1,9 @@
-import {deriveStudioRole, deriveStudioTokens, studioTokensToCss} from './tokens'
+import {
+  deriveStudioRole,
+  deriveStudioTokens,
+  studioReducedMotionTokens,
+  studioTokensToCss,
+} from './tokens'
 import {
   getStudioDesignTokens,
   setStudioAccentHex,
@@ -80,5 +85,16 @@ describe('accentHex and the design tokens', () => {
     expect(t['--studio-accent']).toBe('#c026d3')
     expect(t['--studio-kf']).toBe('#c026d3')
     expect(t['--studio-unsaved']).toBe('#f5d36b')
+  })
+
+  test('reduced motion stops movement and caps durations at 100ms', () => {
+    const r = studioReducedMotionTokens(deriveStudioTokens())
+    expect(r['--studio-rise']).toBe('none')
+    expect(r['--studio-t-fast']).toBe('100ms')
+    expect(r['--studio-t-slow']).toBe('100ms')
+    const fast = studioReducedMotionTokens(
+      deriveStudioTokens({durationScale: 0.5}),
+    )
+    expect(fast['--studio-t-fast']).toBe('70ms')
   })
 })

@@ -1,0 +1,97 @@
+/* Segmented control (tray.css `.seg`). Size: data-size (toolbar | row | bare);
+   the selected option is Base UI's [data-pressed].
+   data-pin="hover|active|focus" on an option pins a state for the gallery. */
+
+.root {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--studio-r-sm);
+  background: var(--studio-seg-bg);
+  box-shadow: inset 0 0 0 1px var(--studio-line-soft);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+}
+
+.option {
+  height: 24px;
+  min-width: 34px;
+  margin: 0;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: calc(var(--studio-r-sm) - 2px);
+  background: none;
+  color: var(--studio-text-3);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--studio-t-fast) var(--studio-ease),
+    color var(--studio-t-fast) var(--studio-ease);
+}
+
+.option > svg {
+  display: block;
+  pointer-events: none;
+}
+
+.option:hover,
+.option[data-pin='hover'] {
+  color: var(--studio-text);
+}
+
+.option:active,
+.option[data-pin='active'] {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+
+.option:focus-visible,
+.option[data-pin='focus'] {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 1px;
+}
+
+/* selected (doubled class so it beats hover and active) */
+.option.option[data-pressed] {
+  background: var(--studio-seg-on);
+  color: var(--studio-text);
+  box-shadow: var(--studio-chip-ring);
+}
+
+/* disabled (doubled class so it beats hover and active) */
+.option.option:disabled,
+.option.option[data-disabled] {
+  background: none;
+  color: var(--studio-text-4);
+  box-shadow: none;
+  cursor: default;
+}
+.option.option[data-pressed]:disabled,
+.option.option[data-pressed][data-disabled] {
+  background: var(--studio-seg-on);
+}
+
+/* row: the in-row size (tray `.seg.sm`) */
+.root[data-size='row'] {
+  border-radius: calc(var(--studio-radius) - 1px);
+  box-shadow: none;
+}
+.root[data-size='row'] > .option {
+  height: calc(var(--studio-row) - 10px);
+  border-radius: calc(var(--studio-radius) - 2px);
+}
+
+/* bare (tray `.seg.bare`) */
+.root[data-size='bare'] {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.root[data-size='bare'] > .option {
+  height: var(--studio-cap-ctl);
+}

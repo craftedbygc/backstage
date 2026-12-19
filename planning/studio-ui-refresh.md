@@ -494,6 +494,58 @@ Phase 1 (Foundation) is done on branch `worktree-studio-ui-phase1`.
 2. Phases 3–5 as planned. Keep the canvas for big explorations (new surfaces,
    direction changes), starting from the token module's values.
 
+### Phase 2 slice plan
+
+Branch `worktree-studio-ui-phase2`, stacked on phase 1. One commit per slice,
+and each slice passes typecheck, lint, tests and the build on its own.
+Primitives live in `backstage/studio/src/primitives/` (one folder per primitive: the
+component, its `.module.css`, a test where behaviour needs one). Styles port
+`tray.css` with `var(--x)` → `var(--studio-x)`; states are real pseudo-classes
+plus `data-*` attributes (`data-variant`, `data-size`, `data-selected`, Base
+UI's own `data-highlighted`, `data-popup-open`, `data-disabled`…).
+
+1. **Primitives: controls.** `Button` (primary, secondary, ghost, quiet,
+   danger; `selected`; `icon` slot), `IconButton` (default and `sm`,
+   `selected`, `play`, `badge`), `Kbd`, `SegmentedControl` (toolbar, row and
+   bare sizes, on Base UI `ToggleGroup`), `Field` / `TextInput` / `SearchInput`
+   and `Chip`. Shared motion in `ui/motion.module.css`: 140 / 180 / 240ms
+   (`--studio-t-fast/med/slow`), one curve (`--studio-ease`); reduced motion
+   stops movement and keeps opacity fades capped at 100ms.
+2. **Primitives: overlays.** `Tooltip` (Base UI, one shared delay group,
+   optional `Kbd` shortcut), `Popover` (shell with head, body and foot),
+   `Menu` and `ContextMenu` (items, header, separator, shortcut, selected,
+   danger, disabled), `Dialog` and `AlertDialog`. All portal into
+   `useStudioPortalContainer()` with `pointer-events: auto`. A shadow-DOM test
+   per overlay family, like `studioPortal.test.ts`.
+3. **Gallery.** `packages/playground/src/shared/studio-gallery/`: every
+   primitive and state side by side (states pinned with the same `data-*`
+   hooks the components use), inside its own shadow root with Studio's sheets
+   adopted, plus a live token panel (the Tray-Tokens knobs) that feeds
+   `deriveStudioTokens()`.
+4. **Notifications store.** A small external store in `notify.tsx` (list,
+   dedupe, dismiss, clear, `useSyncExternalStore`), so the panel no longer
+   needs `react-hot-toast`. Remove the dependency.
+5. **Tooltips.** Move the four systems (`useTooltip` + `BasicTooltip` /
+   `MinimalTooltip` / `ErrorTooltip` / `TooltipWithIcon`, chordial's
+   `TooltipOverlay`, popovers used as tooltips, and local styled tooltip divs)
+   onto `Tooltip`; keep native `title=` only where nothing else fits (e.g.
+   truncated text). Delete what they replace.
+6. **Buttons, segmented controls, selects.** `ToolbarIconButton`,
+   `DetailPanelButton`, the extension toolbar `IconButton`, `DialogButton`,
+   `ToolbarSwitchSelect` + `BasicSwitch` + MergeDialog's `Segmented` onto the
+   primitives; delete the unused `selects/BasicSelect` and `ProvideTheme`;
+   remove the `ToolbarDropdownSelect` stub and its `index.ts` export (approved
+   by the user on 2026-12-19).
+7. **Menus, popovers, dialogs, reakit.** `ContextMenu` and `StudioDialog` onto
+   the primitives' shells; `usePopover` and the remaining `PortalContext`
+   users onto `useStudioPortalContainer()`; remove `reakit`.
+8. **Icons.** Replace the `react-icons/all` imports (seven icons) with Studio's
+   own SVG icons; remove `react-icons` and `@types/react-icons`.
+
+Out of scope (later phases): restyling whole surfaces (phase 4), the
+sequencer's imperative popovers beyond their shell and portal (phase 4–5),
+React 19 (phase 3).
+
 ## How to work with the canvas
 
 - Use the Design type's `.dc.html` format. Tweaks are `data-props` editors

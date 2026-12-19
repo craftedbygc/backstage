@@ -367,10 +367,27 @@ export function deriveStudioTokens(
   s['t-med'] = `${Math.round(180 * k.durationScale)}ms`
   s['t-slow'] = `${Math.round(240 * k.durationScale)}ms`
   s['ease'] = 'cubic-bezier(.2,.8,.2,1)'
+  // where a popup enters from and leaves to (menus, popovers, tooltips, toasts)
+  s['rise'] = 'translateY(-4px) scale(.98)'
 
   const out: StudioTokens = {}
   for (const [name, value] of Object.entries(s)) out[`--studio-${name}`] = value
   return out
+}
+
+/**
+ * The overrides for `prefers-reduced-motion: reduce`: nothing moves (popups
+ * only fade), and every duration is capped at 100ms.
+ */
+export function studioReducedMotionTokens(tokens: StudioTokens): StudioTokens {
+  const cap = (name: `--studio-${string}`) =>
+    `${Math.min(parseFloat(tokens[name] ?? '0') || 0, 100)}ms`
+  return {
+    '--studio-t-fast': cap('--studio-t-fast'),
+    '--studio-t-med': cap('--studio-t-med'),
+    '--studio-t-slow': cap('--studio-t-slow'),
+    '--studio-rise': 'none',
+  }
 }
 
 /** Declarations (`--studio-x: y;`) for a rule body. */

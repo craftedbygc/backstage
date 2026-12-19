@@ -1,0 +1,118 @@
+/* Details-row value chip (tray.css `.chip`, `.lbl`, `.val`, `.fill`, `.caret`)
+   and its compact form (`.mini`, `.mini.kfd`).
+   State: data-state="editing|dragging"; selected: data-selected; disabled:
+   data-disabled; compact: data-compact; keyframed: data-keyframed.
+   data-pin="hover" pins a state for the gallery. */
+
+.chip {
+  flex: 1;
+  min-width: 0;
+  height: var(--studio-row);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: var(--studio-radius);
+  background: var(--studio-chip);
+  box-shadow: var(--studio-chip-ring);
+  position: relative;
+  overflow: hidden;
+  color: var(--studio-text);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  transition: background-color var(--studio-t-fast) var(--studio-ease),
+    box-shadow var(--studio-t-fast) var(--studio-ease);
+}
+
+.chip:hover,
+.chip[data-pin='hover'] {
+  background: var(--studio-chip-hover);
+  box-shadow: var(--studio-chip-ring-hover);
+}
+
+.chip[data-state='editing'] {
+  background: var(--studio-field);
+  box-shadow: inset 0 0 0 1px var(--studio-accent-line),
+    0 0 0 3px var(--studio-accent-soft);
+  outline: none;
+}
+
+.chip[data-state='dragging'] {
+  background: var(--studio-chip-hover);
+  box-shadow: inset 0 0 0 1px var(--studio-key-line);
+  cursor: ew-resize;
+}
+
+/* selected (doubled class so it beats hover) */
+.chip.chip[data-selected] {
+  box-shadow: inset 0 0 0 1px var(--studio-accent-line);
+}
+
+/* disabled (doubled class so it beats hover and state) */
+.chip.chip[data-disabled] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--studio-line-soft);
+  color: var(--studio-text-4);
+  cursor: default;
+}
+.chip[data-disabled] .lbl,
+.chip[data-disabled] .val {
+  color: var(--studio-text-4);
+}
+
+.lbl {
+  color: var(--studio-text-2);
+  flex: none;
+  position: relative;
+}
+
+.val {
+  margin-left: auto;
+  color: var(--studio-text);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.caret {
+  display: inline-block;
+  width: 1px;
+  height: 14px;
+  background: var(--studio-accent);
+  margin-left: 1px;
+  vertical-align: -3px;
+}
+
+.fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--studio-key-soft);
+  border-right: 1px solid var(--studio-key-line);
+  pointer-events: none;
+}
+
+/* compact (tray `.mini`) */
+.chip[data-compact] {
+  gap: 6px;
+  padding: 0 8px;
+  overflow: visible;
+}
+.chip[data-compact]:hover,
+.chip[data-compact][data-pin='hover'] {
+  background: var(--studio-chip);
+  box-shadow: var(--studio-chip-ring);
+}
+.chip[data-compact] .lbl {
+  color: var(--studio-text-3);
+}
+.chip[data-compact][data-keyframed] {
+  box-shadow: var(--studio-chip-ring), inset 0 -2px 0 var(--studio-key-line);
+}

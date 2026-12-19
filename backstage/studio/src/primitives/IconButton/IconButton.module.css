@@ -1,0 +1,99 @@
+/* Icon buttons (tray.css `.ib`). Size: data-size; selected: data-selected;
+   the accent "play" look: data-variant="play".
+   data-pin="hover|active|focus" pins a state for the gallery. */
+
+.button {
+  width: var(--studio-ctl);
+  height: var(--studio-ctl);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--studio-r-sm);
+  background: none;
+  color: var(--studio-text-2);
+  font-family: var(--studio-font);
+  cursor: pointer;
+  transition: background-color var(--studio-t-fast) var(--studio-ease),
+    color var(--studio-t-fast) var(--studio-ease),
+    filter var(--studio-t-fast) var(--studio-ease);
+}
+
+.button > svg {
+  display: block;
+  pointer-events: none;
+}
+
+.button[data-size='sm'] {
+  width: 26px;
+  height: 26px;
+}
+
+.button:focus-visible,
+.button[data-pin='focus'] {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 1px;
+}
+
+.button:hover,
+.button[data-pin='hover'] {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+
+.button:active,
+.button[data-pin='active'] {
+  background: var(--studio-press);
+  color: var(--studio-text);
+}
+
+.button.button[data-selected] {
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent-text);
+}
+
+.button[data-variant='play'],
+.button[data-variant='play']:hover,
+.button[data-variant='play'][data-pin='hover'],
+.button[data-variant='play']:active,
+.button[data-variant='play'][data-pin='active'] {
+  background: var(--studio-act);
+  color: var(--studio-act-ink);
+}
+.button[data-variant='play']:hover,
+.button[data-variant='play'][data-pin='hover'] {
+  filter: brightness(1.08);
+}
+.button[data-variant='play']:active,
+.button[data-variant='play'][data-pin='active'] {
+  filter: brightness(0.94);
+}
+
+.button.button:disabled,
+.button.button[data-disabled] {
+  background: none;
+  color: var(--studio-text-4);
+  filter: none;
+  cursor: default;
+}
+
+.badge {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: var(--studio-act);
+  color: var(--studio-act-ink);
+  font-size: 9.5px;
+  line-height: 14px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--studio-panel);
+  pointer-events: none;
+}
