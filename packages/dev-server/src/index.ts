@@ -7,6 +7,7 @@
  */
 export {createDevStateHandler, DEFAULT_MAX_BODY_BYTES} from './handler'
 export {DEFAULT_BACKUP_COUNT} from './backups'
+export type {LaunchEditor, EditorLaunch} from './openInEditor'
 export type {DevStateHandler, DevStateHandlerOptions} from './handler'
 export {toNodeMiddleware, createDevStateMiddleware} from './node'
 export type {NodeMiddleware} from './node'

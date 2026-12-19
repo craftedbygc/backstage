@@ -11,6 +11,8 @@ import {
 import type {
   DevServerError,
   DevServerHealth,
+  DevServerOpenRequest,
+  DevServerOpenResult,
   DevServerWriteResult,
 } from '@unseenco/backstage-shared/devServerProtocol'
 
@@ -309,6 +311,49 @@ export async function writeProjectStateFile(
   } catch (e) {
     return {
       type: 'failed',
+      message: `Couldn't reach the dev server at ${url} (${
+        (e as Error).message
+      }).`,
+    }
+  }
+}
+
+/**
+ * Asks the dev server at `url` to open a project's state file in the
+ * developer's editor, at an object's entry when one is given.
+ */
+export async function openStateFileInEditor(
+  url: string,
+  projectId: string,
+  target: DevServerOpenRequest = {},
+): Promise<
+  {ok: true; result: DevServerOpenResult} | {ok: false; message: string}
+> {
+  try {
+    const res = await fetchWithTimeout(
+      `${url}/open/${encodeURIComponent(projectId)}`,
+      {
+        method: 'POST',
+        headers: requestHeaders({'content-type': 'application/json'}),
+        body: JSON.stringify(target),
+      },
+      5000,
+    )
+    const body = (await res.json().catch(() => undefined)) as
+      | DevServerOpenResult
+      | DevServerError
+      | undefined
+    if (res.ok && body?.ok) return {ok: true, result: body}
+    return {
+      ok: false,
+      message:
+        body && !body.ok
+          ? body.message
+          : `The dev server answered ${res.status}.`,
+    }
+  } catch (e) {
+    return {
+      ok: false,
       message: `Couldn't reach the dev server at ${url} (${
         (e as Error).message
       }).`,

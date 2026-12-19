@@ -161,6 +161,19 @@ plugin and middleware options); `0` turns backups off.
 If the dev server can't be reached when you press Publish, Studio downloads the
 state file instead.
 
+### Open in editor
+
+Right-click a project in the outline and choose **Open state file**, or an
+object and choose **Open in state file** to jump to its entry. The dev server
+starts your editor, so this only appears while one is connected and the file
+exists.
+
+It uses, in order: `--editor <cmd>` (or `editor` in the Vite plugin and
+middleware options), the `BACKSTAGE_EDITOR`, `LAUNCH_EDITOR`, `VISUAL` or
+`EDITOR` variable (terminal editors such as vim are skipped), the editor whose
+terminal started the server, then the first of Cursor, VS Code, Windsurf,
+VSCodium, Zed, Sublime Text, WebStorm and IntelliJ found on your `PATH`.
+
 ## Studio options
 
 ```ts
@@ -228,3 +241,4 @@ All routes live under `/__backstage`:
 | `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file) |
 | `GET /state/:projectId` | the project's state file                                                                                                                                             |
 | `PUT /state/:projectId` | writes the body (pretty-printed) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                |
+| `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                   |

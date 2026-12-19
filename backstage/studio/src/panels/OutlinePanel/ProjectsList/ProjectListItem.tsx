@@ -7,6 +7,7 @@ import {usePrism} from '@unseenco/backstage/react'
 import {getOutlineSelection} from '@unseenco/backstage/studio/selectors'
 import {useCollapseStateInOutlinePanel} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
+import {openInEditorMenuItems} from '@unseenco/backstage/studio/devServer/openInEditor'
 
 const ProjectListItem: React.FC<{
   depth: number
@@ -25,7 +26,7 @@ const ProjectListItem: React.FC<{
   const {targetRef} = useChordial(() => {
     return {
       title: `Project: ${project.address.projectId}`,
-      items: [],
+      items: openInEditorMenuItems(project.address.projectId),
     }
   })
 

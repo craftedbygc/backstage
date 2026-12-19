@@ -140,6 +140,74 @@ describe('createDevStateHandler', () => {
     ).toMatch(/^\*$/m)
   })
 
+  it("opens the state file at an object's entry", async () => {
+    const opened: Array<[string, number, number]> = []
+    const handle = createDevStateHandler({
+      cwd: root,
+      launchEditor: (file, line, column) => {
+        opened.push([file, line, column])
+        return {ok: true, editor: 'code'}
+      },
+    })
+    const open = (body?: unknown) =>
+      handle(
+        req('/open/home', {
+          method: 'POST',
+          body: body === undefined ? undefined : JSON.stringify(body),
+        }),
+      )
+
+    expect((await open()).status).toBe(404) // no file yet
+    await handle(
+      put({
+        ...state('r1'),
+        sheetsById: {
+          Scene: {staticOverrides: {byObject: {Box: {x: 1}}}},
+        },
+      }),
+    )
+    const lines = fs.readFileSync(stateFile(), 'utf8').split('\n')
+
+    const res = await open({sheetId: 'Scene', objectKey: 'Box'})
+    expect(res.status).toBe(200)
+    const boxLine = lines.findIndex((l) => l.includes('"Box"')) + 1
+    expect(await res.json()).toEqual({
+      ok: true,
+      path: 'src/state/home.json',
+      line: boxLine,
+      editor: 'code',
+    })
+    expect(opened[0]).toEqual([
+      stateFile(),
+      boxLine,
+      lines[boxLine - 1].indexOf('"') + 1,
+    ])
+
+    // An object with no entry yet: its sheet.
+    await open({sheetId: 'Scene', objectKey: 'Nope'})
+    expect(opened[1][1]).toBe(lines.findIndex((l) => l.includes('"Scene"')) + 1)
+
+    // No object: the top of the file.
+    await open()
+    expect(opened[2].slice(1)).toEqual([1, 1])
+
+    expect((await handle(req('/open/home'))).status).toBe(405)
+  })
+
+  it('reports a missing editor, and can turn opening off', async () => {
+    await createDevStateHandler({cwd: root})(put(state('r1')))
+    const none = createDevStateHandler({
+      cwd: root,
+      launchEditor: () => ({ok: false, message: 'No editor found.'}),
+    })
+    const res = await none(req('/open/home', {method: 'POST'}))
+    expect(res.status).toBe(500)
+    expect(await res.json()).toMatchObject({error: 'no-editor'})
+
+    const off = createDevStateHandler({cwd: root, launchEditor: false})
+    expect((await off(req('/open/home', {method: 'POST'}))).status).toBe(404)
+  })
+
   it('makes no backups with backups: 0', async () => {
     const handle = createDevStateHandler({cwd: root, backups: 0})
     await handle(put(state('r1')))

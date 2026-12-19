@@ -63,6 +63,26 @@ export type DevServerWriteResult = {
   revision: string | undefined
 }
 
+/**
+ * Body of `POST /open/:projectId`, which opens the project's state file in the
+ * developer's editor. With an object, the editor jumps to that object's entry
+ * (its static overrides, else its tracks, else its sheet).
+ */
+export type DevServerOpenRequest = {
+  sheetId?: string
+  objectKey?: string
+}
+
+export type DevServerOpenResult = {
+  ok: true
+  /** Path of the opened file, relative to the config file's folder. */
+  path: string
+  /** 1-based line the editor was sent to. */
+  line: number
+  /** Command name of the editor that was started, e.g. `code`. */
+  editor: string
+}
+
 export type DevServerError = {
   ok: false
   error:
@@ -74,6 +94,7 @@ export type DevServerError = {
     | 'too-large'
     | 'config'
     | 'write-failed'
+    | 'no-editor'
   message: string
   /** For `changed-on-disk`: the latest revision in the file. */
   revision?: string

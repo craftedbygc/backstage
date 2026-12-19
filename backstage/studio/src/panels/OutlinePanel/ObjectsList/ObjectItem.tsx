@@ -21,6 +21,7 @@ import {ObjectListObjectIcon} from '@unseenco/backstage/studio/uiComponents/icon
 import {objectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/objectHasDivergedFromSavedState'
 import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/SavedStateDiamondWrapper'
 import {getObjectResetMenuItems} from '@unseenco/backstage/studio/propEditors/objectResetMenuItems'
+import {openInEditorMenuItems} from '@unseenco/backstage/studio/devServer/openInEditor'
 import {
   HighlightedText,
   useOutlineSearchQuery,
@@ -85,6 +86,10 @@ export const ObjectItem: React.VFC<{
     const gsapItems = [
       ...getGsapStudioOutlineMenuItems(sheetObject),
       ...getObjectResetMenuItems(sheetObject, variant),
+      ...openInEditorMenuItems(sheetAddress.projectId, {
+        sheetId: sheetAddress.sheetId,
+        objectKey,
+      }),
     ]
 
     if (variant === DEFAULT_SEQUENCE_VARIANT) {

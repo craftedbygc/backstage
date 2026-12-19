@@ -10,11 +10,16 @@ import {
 import type {
   DevServerError,
   DevServerHealth,
+  DevServerOpenRequest,
+  DevServerOpenResult,
   DevServerWriteResult,
 } from './protocol'
 import type {DevServerConfig} from './config'
 import {loadConfig, resolveStateFile} from './config'
 import {DEFAULT_BACKUP_COUNT, backupBeforeWrite} from './backups'
+import {locateJsonPath} from './jsonLocate'
+import {createEditorLauncher} from './openInEditor'
+import type {LaunchEditor} from './openInEditor'
 
 export interface DevStateHandlerOptions {
   /**
@@ -52,6 +57,14 @@ export interface DevStateHandlerOptions {
    * Default: 10.
    */
   backups?: number
+  /**
+   * Editor command for "Open in editor", e.g. `code` or `webstorm`. Default:
+   * `BACKSTAGE_EDITOR`, `LAUNCH_EDITOR`, `VISUAL` or `EDITOR`, else the editor
+   * whose terminal runs the server, else the first known one on PATH.
+   */
+  editor?: string
+  /** Replaces how editors are started; `false` turns "Open in editor" off. */
+  launchEditor?: LaunchEditor | false
 }
 
 /** A web-standard handler: works anywhere `Request`/`Response` exist (Node 18+). */
@@ -159,6 +172,7 @@ function writeFileAtomic(file: string, contents: string) {
  * - `GET /health`: which projects are configured
  * - `GET /state/:projectId`: the state file as it is on disk
  * - `PUT /state/:projectId`: replace the state file
+ * - `POST /open/:projectId`: open the state file in the developer's editor
  */
 export function createDevStateHandler(
   options: DevStateHandlerOptions = {},
@@ -171,6 +185,10 @@ export function createDevStateHandler(
   const extraHosts = new Set(
     (options.allowedHosts ?? []).map((h) => h.toLowerCase()),
   )
+  const launchEditor =
+    options.launchEditor === false
+      ? undefined
+      : options.launchEditor ?? createEditorLauncher(options.editor)
 
   const isAllowedOrigin = (origin: string): boolean => {
     if (extraOrigins.has(origin)) return true
@@ -248,7 +266,7 @@ export function createDevStateHandler(
     if (request.method === 'OPTIONS') {
       const headers: Record<string, string> = {
         ...corsHeaders(),
-        'access-control-allow-methods': 'GET, PUT, OPTIONS',
+        'access-control-allow-methods': 'GET, PUT, POST, OPTIONS',
         'access-control-allow-headers': [
           'content-type',
           DEV_SERVER_REQUEST_HEADER,
@@ -304,7 +322,7 @@ export function createDevStateHandler(
       return json(200, body)
     }
 
-    const stateMatch = /^\/state\/([^/]+)$/.exec(route)
+    const stateMatch = /^\/(state|open)\/([^/]+)$/.exec(route)
     if (!stateMatch) {
       return fail(404, 'not-found', `No route ${request.method} ${route}.`)
     }
@@ -313,7 +331,7 @@ export function createDevStateHandler(
 
     let projectId: string
     try {
-      projectId = decodeURIComponent(stateMatch[1])
+      projectId = decodeURIComponent(stateMatch[2])
     } catch {
       return fail(400, 'bad-request', 'Malformed project id.')
     }
@@ -342,6 +360,63 @@ export function createDevStateHandler(
       .relative(loaded.root, file)
       .split(path.sep)
       .join('/')
+
+    if (stateMatch[1] === 'open') {
+      if (request.method !== 'POST') {
+        return fail(
+          405,
+          'bad-request',
+          `${request.method} isn't supported here.`,
+        )
+      }
+      if (!launchEditor) {
+        return fail(404, 'not-found', 'Opening files is turned off.')
+      }
+      if (!fs.existsSync(file)) {
+        return fail(404, 'not-found', `${displayPath} doesn't exist yet.`)
+      }
+      let target: DevServerOpenRequest = {}
+      const raw = await request.text()
+      if (raw.length > 4096) {
+        return fail(413, 'too-large', 'The request is too large.')
+      }
+      if (raw.trim()) {
+        try {
+          target = JSON.parse(raw)
+        } catch {
+          return fail(400, 'bad-request', 'The body must be JSON.')
+        }
+      }
+      let position = {line: 1, column: 1}
+      if (typeof target.sheetId === 'string') {
+        const text = fs.readFileSync(file, 'utf8')
+        const sheet = ['sheetsById', target.sheetId]
+        const key = typeof target.objectKey === 'string' ? target.objectKey : ''
+        const candidates = key
+          ? [
+              [...sheet, 'staticOverrides', 'byObject', key],
+              [...sheet, 'sequence', 'tracksByObject', key],
+            ]
+          : []
+        const found =
+          candidates
+            .map((p) => {
+              const at = locateJsonPath(text, p)
+              return at && at.depth === p.length ? at : undefined
+            })
+            .find(Boolean) ?? locateJsonPath(text, sheet)
+        if (found) position = {line: found.line, column: found.column}
+      }
+      const launched = launchEditor(file, position.line, position.column)
+      if (!launched.ok) return fail(500, 'no-editor', launched.message)
+      const body: DevServerOpenResult = {
+        ok: true,
+        path: displayPath,
+        line: position.line,
+        editor: launched.editor,
+      }
+      return json(200, body)
+    }
 
     if (request.method === 'GET') {
       if (!fs.existsSync(file)) {

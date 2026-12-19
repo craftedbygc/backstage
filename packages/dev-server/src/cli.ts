@@ -22,6 +22,8 @@ Options:
                     (default ${DEFAULT_TOKEN_ENV_KEY})
   --backups <n>     Earlier copies of each state file to keep in
                     .backstage/backups/ (default ${DEFAULT_BACKUP_COUNT}, 0 = off)
+  --editor <cmd>    Editor for Studio's "Open in editor" (default: BACKSTAGE_EDITOR,
+                    EDITOR, the editor running this terminal, or one on PATH)
   -h, --help        Show this help
 `
 
@@ -35,6 +37,7 @@ type Args = {
   tokenFromEnvFile: boolean
   envKey: string
   backups: number
+  editor?: string
   help: boolean
 }
 
@@ -72,6 +75,8 @@ function parseArgs(argv: string[]): Args {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(args.envKey)) {
         throw new Error('--env-key must be a variable name')
       }
+    } else if (arg === '--editor') {
+      args.editor = value()
     } else if (arg === '--backups') {
       args.backups = Number(value())
       if (!Number.isInteger(args.backups) || args.backups < 0) {
@@ -128,6 +133,7 @@ function main() {
     allowedOrigins: args.origins,
     token: args.token,
     backups: args.backups,
+    editor: args.editor,
     onWrite(file, projectId) {
       console.log(`  saved ${projectId} → ${file}`)
     },

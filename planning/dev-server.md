@@ -39,5 +39,11 @@ Tracked here so they're not lost:
       (`backstage/studio/src/devServer/diskChanges.ts`,
       `UIRoot/DiskChangeDialog.tsx`). Pages that import the state through Vite
       reload instead.
-- [ ] **Open in editor**: jump from Studio to the state file or the code that
-      creates an object.
+- [x] **Open in editor (state file)**: outline right-click → Open state file /
+      Open in state file. `POST /open/:projectId` finds the object's line
+      (`jsonLocate.ts`) and starts the editor (`openInEditor.ts`: `--editor`,
+      `BACKSTAGE_EDITOR`/`EDITOR`, the terminal's editor, else one on PATH;
+      Windows `.cmd` files through quoted `cmd.exe`).
+- [ ] **Open in editor (code)**: jump to the code that creates an object. Needs
+      the `sheet.object()` call site recorded in dev builds (stack trace plus
+      source maps).
