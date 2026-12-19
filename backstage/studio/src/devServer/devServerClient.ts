@@ -40,6 +40,8 @@ export type DevServerStatus =
       url: string
       projects: string[]
       configError?: string
+      /** Each project's latest revision on disk; `null` when it has no file. */
+      revisions: Record<string, string | null>
     }
 
 export const devServerStatus = new Atom<DevServerStatus>({state: 'disabled'})
@@ -169,7 +171,11 @@ export function checkDevServer(): Promise<DevServerStatus> {
           url,
           projects: health.projects,
           configError: health.configError,
+          revisions: health.revisions ?? {},
         }
+        // Polling mostly finds nothing new; don't wake every subscriber.
+        const prev = devServerStatus.get()
+        if (JSON.stringify(prev) === JSON.stringify(status)) return prev
         devServerStatus.set(status)
         return status
       }
@@ -184,10 +190,14 @@ export function checkDevServer(): Promise<DevServerStatus> {
   return checking
 }
 
+/** How often a connected dev server is asked for its files' revisions. */
+const POLL_MS = 3000
+
 /**
  * Checks once now, then again when the window regains focus (at most every
  * 5s when connected, every 30s when not, to keep connection errors out of the
- * console). Returns a stop function.
+ * console). While connected and the page is visible, also checks every 3s, so
+ * Studio notices state files that change on disk. Returns a stop function.
  */
 export function startDevServerDetection(): () => void {
   started = true
@@ -198,10 +208,59 @@ export function startDevServerDetection(): () => void {
       void checkDevServer()
     }
   }
+  const poll = setInterval(() => {
+    if (
+      devServerStatus.get().state === 'connected' &&
+      document.visibilityState === 'visible' &&
+      Date.now() - lastCheckAt >= POLL_MS - 100
+    ) {
+      void checkDevServer()
+    }
+  }, POLL_MS)
   window.addEventListener('focus', onFocus)
   return () => {
     started = false
+    clearInterval(poll)
     window.removeEventListener('focus', onFocus)
+  }
+}
+
+/** Reads a project's state file through the dev server at `url`. */
+export async function readProjectStateFile(
+  url: string,
+  projectId: string,
+): Promise<{ok: true; state: OnDiskState} | {ok: false; message: string}> {
+  try {
+    const res = await fetchWithTimeout(
+      `${url}/state/${encodeURIComponent(projectId)}`,
+      {headers: requestHeaders(), cache: 'no-store'},
+      15000,
+    )
+    const body = (await res.json().catch(() => undefined)) as
+      | OnDiskState
+      | DevServerError
+      | undefined
+    if (
+      res.ok &&
+      body &&
+      Array.isArray((body as OnDiskState).revisionHistory)
+    ) {
+      return {ok: true, state: body as OnDiskState}
+    }
+    return {
+      ok: false,
+      message:
+        body && (body as DevServerError).ok === false
+          ? (body as DevServerError).message
+          : `The dev server answered ${res.status}.`,
+    }
+  } catch (e) {
+    return {
+      ok: false,
+      message: `Couldn't reach the dev server at ${url} (${
+        (e as Error).message
+      }).`,
+    }
   }
 }
 

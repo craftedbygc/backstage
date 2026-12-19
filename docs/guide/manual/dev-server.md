@@ -136,6 +136,28 @@ to write the file. The button shows a tick when it's done.
 If the file changed on disk since the page loaded it (a `git pull`, a branch
 switch, another tab), Studio asks before replacing it.
 
+### Files that change on disk
+
+Studio checks the dev server every few seconds while the page is visible. When a
+state file changes outside Studio, for example after a `git pull`, Studio asks
+whether to load it:
+
+- **Load file** replaces Studio's state with the file's, in one step you can
+  undo.
+- **Keep my changes** keeps what you have. The next Publish writes it over the
+  file.
+
+If your app imports the state file through Vite, Vite reloads the page when the
+file changes, so you won't see this question there.
+
+### Backups
+
+Before Publish replaces a state file, the dev server copies the old one to
+`.backstage/backups/<projectId>/`, next to `backstage.config.json`, and keeps
+the newest 10. The folder has its own `.gitignore`, so the backups are never
+committed. Change the number with `--backups <n>` (or `backups: n` in the Vite
+plugin and middleware options); `0` turns backups off.
+
 If the dev server can't be reached when you press Publish, Studio downloads the
 state file instead.
 
@@ -201,8 +223,8 @@ The standalone server only listens on `127.0.0.1`.
 
 All routes live under `/__backstage`:
 
-| Route                   | Does                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects}`                                                                            |
-| `GET /state/:projectId` | the project's state file                                                                                                              |
-| `PUT /state/:projectId` | writes the body (pretty-printed) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk |
+| Route                   | Does                                                                                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file) |
+| `GET /state/:projectId` | the project's state file                                                                                                                                             |
+| `PUT /state/:projectId` | writes the body (pretty-printed) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                |

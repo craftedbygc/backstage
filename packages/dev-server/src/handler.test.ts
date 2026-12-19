@@ -106,6 +106,47 @@ describe('createDevStateHandler', () => {
     expect((await res.json()).revisionHistory).toEqual(['r1'])
   })
 
+  it("reports each project's revision on disk in /health", async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const health = async () => await (await handle(req('/health'))).json()
+    expect((await health()).revisions).toEqual({home: null})
+    await handle(put(state('r1')))
+    expect((await health()).revisions).toEqual({home: 'r1'})
+    // Changed outside the dev server, e.g. by a git pull.
+    fs.writeFileSync(stateFile(), JSON.stringify(state('r2-longer')))
+    expect((await health()).revisions).toEqual({home: 'r2-longer'})
+  })
+
+  it('backs up the previous file before replacing it, keeping the newest N', async () => {
+    const handle = createDevStateHandler({cwd: root, backups: 2})
+    const dir = path.join(root, '.backstage/backups/home')
+    await handle(put(state('r1')))
+    expect(fs.existsSync(dir)).toBe(false)
+
+    await handle(put(state('r1'))) // same contents: nothing to back up
+    expect(fs.existsSync(dir)).toBe(false)
+
+    for (const r of ['r2', 'r3', 'r4']) await handle(put(state(r)))
+    const kept = fs.readdirSync(dir).sort()
+    expect(kept).toHaveLength(2)
+    const heads = kept.map(
+      (n) =>
+        JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8'))
+          .revisionHistory[0],
+    )
+    expect(heads).toEqual(['r2', 'r3'])
+    expect(
+      fs.readFileSync(path.join(root, '.backstage/.gitignore'), 'utf8'),
+    ).toMatch(/^\*$/m)
+  })
+
+  it('makes no backups with backups: 0', async () => {
+    const handle = createDevStateHandler({cwd: root, backups: 0})
+    await handle(put(state('r1')))
+    await handle(put(state('r2')))
+    expect(fs.existsSync(path.join(root, '.backstage'))).toBe(false)
+  })
+
   it('answers 409 when the file changed on disk since it was loaded', async () => {
     const handle = createDevStateHandler({cwd: root})
     await handle(put(state('r1')))

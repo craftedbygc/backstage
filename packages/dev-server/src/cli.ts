@@ -4,6 +4,7 @@ import {DEV_SERVER_BASE_PATH, DEV_SERVER_DEFAULT_PORT} from './protocol'
 import {loadConfig} from './config'
 import {createDevStateMiddleware} from './node'
 import {DEFAULT_TOKEN_ENV_KEY, ENV_FILE, ensureEnvToken} from './envFile'
+import {DEFAULT_BACKUP_COUNT} from './backups'
 
 const HELP = `Usage: backstage dev [options]
 
@@ -19,6 +20,8 @@ Options:
                     for Studio to read. Or set BACKSTAGE_DEV_TOKEN.
   --env-key <name>  Key the token is saved under in ${ENV_FILE}
                     (default ${DEFAULT_TOKEN_ENV_KEY})
+  --backups <n>     Earlier copies of each state file to keep in
+                    .backstage/backups/ (default ${DEFAULT_BACKUP_COUNT}, 0 = off)
   -h, --help        Show this help
 `
 
@@ -31,6 +34,7 @@ type Args = {
   /** `--token` without a value: keep the token in .env.local. */
   tokenFromEnvFile: boolean
   envKey: string
+  backups: number
   help: boolean
 }
 
@@ -42,6 +46,7 @@ function parseArgs(argv: string[]): Args {
     token: process.env.BACKSTAGE_DEV_TOKEN || undefined,
     tokenFromEnvFile: false,
     envKey: DEFAULT_TOKEN_ENV_KEY,
+    backups: DEFAULT_BACKUP_COUNT,
     help: false,
   }
   for (let i = 0; i < argv.length; i++) {
@@ -66,6 +71,11 @@ function parseArgs(argv: string[]): Args {
       args.envKey = value()
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(args.envKey)) {
         throw new Error('--env-key must be a variable name')
+      }
+    } else if (arg === '--backups') {
+      args.backups = Number(value())
+      if (!Number.isInteger(args.backups) || args.backups < 0) {
+        throw new Error('--backups must be 0 or more')
       }
     } else if (!arg.startsWith('-') && args.command === undefined)
       args.command = arg
@@ -117,6 +127,7 @@ function main() {
     cwd,
     allowedOrigins: args.origins,
     token: args.token,
+    backups: args.backups,
     onWrite(file, projectId) {
       console.log(`  saved ${projectId} → ${file}`)
     },

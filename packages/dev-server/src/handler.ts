@@ -14,6 +14,7 @@ import type {
 } from './protocol'
 import type {DevServerConfig} from './config'
 import {loadConfig, resolveStateFile} from './config'
+import {DEFAULT_BACKUP_COUNT, backupBeforeWrite} from './backups'
 
 export interface DevStateHandlerOptions {
   /**
@@ -45,6 +46,12 @@ export interface DevStateHandlerOptions {
   maxBodyBytes?: number
   /** Called after a state file is written, with its absolute path. */
   onWrite?: (absolutePath: string, projectId: string) => void
+  /**
+   * Earlier copies of each state file to keep in `.backstage/backups/`, next
+   * to the config file, whenever a write replaces it. `0` turns backups off.
+   * Default: 10.
+   */
+  backups?: number
 }
 
 /** A web-standard handler: works anywhere `Request`/`Response` exist (Node 18+). */
@@ -102,6 +109,33 @@ function readHeadRevision(file: string): string | undefined {
   } catch {
     return undefined
   }
+}
+
+/**
+ * Head revisions by file, re-read only when the file's size or modified time
+ * changes, so Studio can poll `/health` without the server parsing large state
+ * files every time.
+ */
+const revisionCache = new Map<
+  string,
+  {mtimeMs: number; size: number; revision: string | null}
+>()
+
+function headRevisionOnDisk(file: string): string | null {
+  let stat: fs.Stats
+  try {
+    stat = fs.statSync(file)
+  } catch {
+    revisionCache.delete(file)
+    return null
+  }
+  const cached = revisionCache.get(file)
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    return cached.revision
+  }
+  const revision = readHeadRevision(file) ?? null
+  revisionCache.set(file, {mtimeMs: stat.mtimeMs, size: stat.size, revision})
+  return revision
 }
 
 /** Writes via a temp file and a rename, so a reader never sees half a file. */
@@ -253,12 +287,19 @@ export function createDevStateHandler(
     })
 
     if (route === '/health' && request.method === 'GET') {
+      const revisions: Record<string, string | null> = {}
+      if (loaded.ok) {
+        for (const [id, rel] of Object.entries(loaded.config.projects)) {
+          const file = resolveStateFile(loaded.root, rel)
+          revisions[id] = file ? headRevisionOnDisk(file) : null
+        }
+      }
       const body: DevServerHealth = {
         ok: true,
         name: 'backstage-dev-server',
         apiVersion: DEV_SERVER_API_VERSION,
         projects: loaded.ok ? Object.keys(loaded.config.projects) : [],
-        ...(loaded.ok ? {} : {configError: loaded.error}),
+        ...(loaded.ok ? {revisions} : {configError: loaded.error}),
       }
       return json(200, body)
     }
@@ -369,6 +410,22 @@ export function createDevStateHandler(
     }
 
     const contents = JSON.stringify(state, null, 2) + '\n'
+    try {
+      backupBeforeWrite({
+        root: loaded.root,
+        projectId,
+        file,
+        nextContents: contents,
+        keep: options.backups ?? DEFAULT_BACKUP_COUNT,
+      })
+    } catch (e) {
+      // A failed backup shouldn't stop Studio saving; git still has history.
+      console.warn(
+        `Backstage dev server: couldn't back up ${displayPath} before writing it: ${
+          (e as Error).message
+        }`,
+      )
+    }
     try {
       writeFileAtomic(file, contents)
     } catch (e) {

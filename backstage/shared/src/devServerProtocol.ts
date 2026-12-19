@@ -42,6 +42,12 @@ export type DevServerHealth = {
   projects: string[]
   /** Set when the config file is missing or invalid. */
   configError?: string
+  /**
+   * Each configured project's latest revision on disk (`null` when the file
+   * doesn't exist or can't be read). Studio polls this to notice files that
+   * change outside it, such as after a git pull.
+   */
+  revisions?: Record<string, string | null>
 }
 
 export type DevServerWriteResult = {

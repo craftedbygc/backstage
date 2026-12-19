@@ -1,21 +1,43 @@
 # Local dev server (`@unseenco/backstage/dev-server`)
 
-Status: v1 built (handler, Vite plugin, `backstage dev` CLI, Studio Publish and Save to project). How to use it: [docs/guide/manual/dev-server.md](../docs/guide/manual/dev-server.md). Design sketch: the "Backstage remote versions & merge UI" canvas (Local dev server section).
+Status: v1 built (handler, Vite plugin, `backstage dev` CLI, Studio Publish and
+Save to project). How to use it:
+[docs/guide/manual/dev-server.md](../docs/guide/manual/dev-server.md). Design
+sketch: the "Backstage remote versions & merge UI" canvas (Local dev server
+section).
 
-The published package is checked by the `vite-backstage-full-stack` compat test: it mounts the Vite plugin, calls `/__backstage/health`, requires `@unseenco/backstage/dev-server` and runs the `backstage` bin.
+The published package is checked by the `vite-backstage-full-stack` compat test:
+it mounts the Vite plugin, calls `/__backstage/health`, requires
+`@unseenco/backstage/dev-server` and runs the `backstage` bin.
 
-This file tracks what's left. The docs and the code (`packages/dev-server`, `backstage/studio/src/devServer`) are the reference for what exists.
+This file tracks what's left. The docs and the code (`packages/dev-server`,
+`backstage/studio/src/devServer`) are the reference for what exists.
 
 ## Still to do for v1
 
-- [x] **Apply & save to project** (merge dialog): apply a merged remote version and write the file in one step, then mark the version merged. Built in the remote versions merge dialog (`backstage/studio/src/remoteVersions/mergeSession.ts`); `publishToProject()` now reports whether every file was saved.
+- [x] **Apply & save to project** (merge dialog): apply a merged remote version
+      and write the file in one step, then mark the version merged. Built in the
+      remote versions merge dialog
+      (`backstage/studio/src/remoteVersions/mergeSession.ts`);
+      `publishToProject()` now reports whether every file was saved.
 
 ## Later: other local jobs
 
 Tracked here so they're not lost:
 
-- [ ] **Offline version cache**: keep remote versions that have been fetched on disk, so they can be browsed and merged without network access.
-- [ ] **Write exported assets**: put image and other assets next to the state file, instead of downloading them with the export.
-- [ ] **Backups before overwrite**: keep the last N state files in `.backstage/backups/` (git-ignored) whenever Publish writes one.
-- [ ] **Watch the state file**: tell Studio when the file changes on disk (git pull, branch switch) so it can offer to reload, instead of finding out from the "changed on disk" dialog at Publish time.
-- [ ] **Open in editor**: jump from Studio to the state file or the code that creates an object.
+- [ ] **Offline version cache**: keep remote versions that have been fetched on
+      disk, so they can be browsed and merged without network access.
+- [ ] **Write exported assets**: put image and other assets next to the state
+      file, instead of downloading them with the export.
+- [x] **Backups before overwrite**: the dev server copies the old file to
+      `.backstage/backups/<projectId>/` (its own `.gitignore`) before each write
+      and keeps the newest 10 (`--backups <n>`, `backups` option; `0` = off).
+      `packages/dev-server/src/backups.ts`.
+- [x] **Watch the state file**: `/health` reports each file's head revision
+      (cached by mtime and size); Studio polls it every 3s while visible and
+      offers Load file / Keep my changes
+      (`backstage/studio/src/devServer/diskChanges.ts`,
+      `UIRoot/DiskChangeDialog.tsx`). Pages that import the state through Vite
+      reload instead.
+- [ ] **Open in editor**: jump from Studio to the state file or the code that
+      creates an object.

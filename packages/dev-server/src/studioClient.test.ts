@@ -8,6 +8,7 @@ import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import {
   checkDevServer,
   devServerStatus,
+  readProjectStateFile,
   setDevServerOption,
   writeProjectStateFile,
 } from '@unseenco/backstage/studio/devServer/devServerClient'
@@ -56,6 +57,7 @@ describe('Studio dev server client ↔ dev server', () => {
       url,
       projects: ['home'],
       configError: undefined,
+      revisions: {home: null},
     })
     expect(devServerStatus.get().state).toBe('connected')
   })
@@ -80,6 +82,24 @@ describe('Studio dev server client ↔ dev server', () => {
       expectRevision: 'r1',
     })
     expect(second).toEqual({type: 'changedOnDisk', revisionOnDisk: 'git'})
+  })
+
+  it('sees a file change on disk in the next check, and reads the file', async () => {
+    setDevServerOption({url})
+    await writeProjectStateFile(url, 'home', state('r1'))
+    await checkDevServer()
+    expect(devServerStatus.get()).toMatchObject({revisions: {home: 'r1'}})
+
+    fs.writeFileSync(
+      path.join(root, 'home.json'),
+      JSON.stringify(state('from-git')),
+    )
+    await checkDevServer()
+    expect(devServerStatus.get()).toMatchObject({
+      revisions: {home: 'from-git'},
+    })
+    const read = await readProjectStateFile(url, 'home')
+    expect(read.ok && read.state.revisionHistory).toEqual(['from-git'])
   })
 
   it('explains unknown projects', async () => {
