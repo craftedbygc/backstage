@@ -1,0 +1,32 @@
+/**
+ * Backstage versions server: stores named versions of project state that
+ * remote sites save, for local dev to preview and merge.
+ *
+ * Runtime-neutral (web `Request`/`Response` and Web Crypto): runs on Node 18+,
+ * Cloudflare Workers and Deno. Node helpers and filesystem storage are in
+ * `./node`.
+ *
+ * @packageDocumentation
+ */
+export {createVersionsHandler} from './handler'
+export type {VersionsHandler, VersionsHandlerOptions} from './handler'
+export {memoryStorage} from './storage/memory'
+export {
+  StorageConflictError,
+  applyVersionPatch,
+  pageVersions,
+} from './storage/types'
+export type {
+  AccountRecord,
+  Directory,
+  KeyRecord,
+  ListVersionsQuery,
+  SiteRecord,
+  VersionBody,
+  VersionPatchRecord,
+  VersionRecord,
+  VersionScope,
+  VersionStore,
+  VersionsStorage,
+} from './storage/types'
+export * from './protocol'

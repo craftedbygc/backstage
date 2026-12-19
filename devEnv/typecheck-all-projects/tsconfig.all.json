@@ -13,6 +13,7 @@
     {"path": "../../packages/threejs"},
     {"path": "../../packages/gsap"},
     {"path": "../../packages/dev-server"},
+    {"path": "../../packages/versions-server"},
     {"path": "../../compat-tests"},
     {"path": "../../devEnv"}
   ]
