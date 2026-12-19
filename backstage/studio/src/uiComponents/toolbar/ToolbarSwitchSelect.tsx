@@ -1,37 +1,6 @@
-import type {ReactElement} from 'react'
-import React from 'react'
-import type {IconType} from 'react-icons'
-import {Button} from 'reakit'
-import ButtonImpl from './ToolbarIconButton'
-import Container from './ToolbarSwitchSelectContainer'
-
-function OptionButton<T>({
-  value,
-  label,
-  icon,
-  onClick,
-  isSelected,
-}: {
-  value: T
-  label: string
-  icon: ReactElement<IconType>
-  onClick: () => void
-  isSelected: boolean
-}) {
-  return (
-    <>
-      <ButtonImpl
-        forwardedAs={Button}
-        className={isSelected ? 'selected' : undefined}
-        aria-label={label}
-        onClick={onClick}
-        title={label}
-      >
-        {icon}
-      </ButtonImpl>
-    </>
-  )
-}
+import type {ReactNode} from 'react'
+import React, {useMemo} from 'react'
+import {SegmentedControl} from '@unseenco/backstage/studio/primitives/SegmentedControl/SegmentedControl'
 
 interface Props<Option> {
   value: Option
@@ -39,28 +8,38 @@ interface Props<Option> {
   options: {
     value: Option
     label: string
-    icon: ReactElement<IconType>
+    icon: ReactNode
   }[]
 }
 
+/** An icon-only segmented control; each option's label is its tooltip. */
 const ToolbarSwitchSelect = <Option extends string | number>({
   value: valueOfSwitch,
   onChange,
   options,
 }: Props<Option>) => {
+  // The primitive works on strings; map back to the caller's values.
+  const byKey = useMemo(
+    () => new Map(options.map((o) => [String(o.value), o.value])),
+    [options],
+  )
+  const segmentedOptions = useMemo(
+    () =>
+      options.map(({value, label, icon}) => ({
+        value: String(value),
+        label,
+        icon,
+        iconOnly: true,
+      })),
+    [options],
+  )
   return (
-    <Container>
-      {options.map(({label, icon, value: optionValue}) => (
-        <OptionButton
-          key={optionValue}
-          value={optionValue}
-          isSelected={valueOfSwitch === optionValue}
-          label={label}
-          icon={icon}
-          onClick={() => onChange(optionValue)}
-        />
-      ))}
-    </Container>
+    <SegmentedControl
+      size="toolbar"
+      value={String(valueOfSwitch)}
+      onChange={(key) => onChange(byKey.get(key) as Option)}
+      options={segmentedOptions}
+    />
   )
 }
 

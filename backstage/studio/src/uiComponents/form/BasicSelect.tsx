@@ -8,7 +8,9 @@ import React, {
 } from 'react'
 import ReactDOM from 'react-dom'
 import styled from 'styled-components'
-import {CgSelect} from 'react-icons/all'
+import {menuClassNames} from '@unseenco/backstage/studio/primitives/Menu/Menu'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import {ChevronUpDown} from '@unseenco/backstage/studio/uiComponents/icons'
 import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 
 const Container = styled.div`
@@ -69,73 +71,6 @@ const IconContainer = styled.div`
   justify-content: center;
   color: var(--studio-text-muted);
   pointer-events: none;
-`
-
-const menuIn = `
-  @keyframes basicSelectMenuIn {
-    from {
-      opacity: 0;
-      transform: translateY(-6px) scale(0.96);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-`
-
-const Menu = styled.div`
-  ${menuIn};
-  position: fixed;
-  z-index: 10000;
-  min-width: 120px;
-  max-height: 240px;
-  overflow: auto;
-  padding: 4px;
-  box-sizing: border-box;
-  border-radius: var(--studio-legacy-radius, 4px);
-  background: var(--studio-dropdown-bg);
-  border: 1px solid var(--studio-border);
-  /* PortalLayer is pointer-events: none; re-enable hits like other popovers. */
-  pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  transform-origin: top center;
-  animation: basicSelectMenuIn 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`
-
-const OptionButton = styled.button<{
-  $active: boolean
-  $highlighted: boolean
-}>`
-  appearance: none;
-  border: none;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 32px;
-  padding: 0 10px;
-  box-sizing: border-box;
-  border-radius: var(--studio-radius-sm, 3px);
-  background: ${(p) =>
-    p.$highlighted || p.$active
-      ? 'var(--studio-surface-active)'
-      : 'transparent'};
-  color: ${(p) =>
-    p.$active ? 'var(--studio-text-focus)' : 'var(--studio-text-value)'};
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--studio-surface-hover);
-  }
 `
 
 const MENU_ATTR = 'data-basic-select-menu'
@@ -397,12 +332,21 @@ function BasicSelect<TLiteralOptions extends string>({
   const menu =
     open && portalLayer
       ? ReactDOM.createPortal(
-          <Menu
+          <div
             ref={menuRef}
+            className={cx(menuClassNames.menu, 'basic-select-menu')}
             {...{[MENU_ATTR]: ''}}
             role="listbox"
             tabIndex={-1}
             style={{
+              position: 'fixed',
+              zIndex: 10000,
+              minWidth: 0,
+              maxHeight: 240,
+              overflow: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
               top: menuPos.top,
               left: menuPos.left,
               width: menuPos.width,
@@ -410,21 +354,22 @@ function BasicSelect<TLiteralOptions extends string>({
             onKeyDown={onMenuKeyDown}
           >
             {keys.map((key, i) => (
-              <OptionButton
+              <button
                 key={key}
                 type="button"
                 role="option"
+                className={menuClassNames.item}
                 aria-selected={value === key}
                 data-basic-select-option={key}
-                $active={value === key}
-                $highlighted={highlightIndex === i}
+                data-selected={value === key ? '' : undefined}
+                data-highlighted={highlightIndex === i ? '' : undefined}
                 onMouseEnter={() => setHighlightIndex(i)}
                 onPointerDown={(e) => onOptionPointerDown(e, key)}
               >
-                {options[key]}
-              </OptionButton>
+                <span className={menuClassNames.label}>{options[key]}</span>
+              </button>
             ))}
-          </Menu>,
+          </div>,
           portalLayer,
         )
       : null
@@ -450,7 +395,7 @@ function BasicSelect<TLiteralOptions extends string>({
         {options[value]}
       </Trigger>
       <IconContainer>
-        <CgSelect />
+        <ChevronUpDown />
       </IconContainer>
       {menu}
     </Container>

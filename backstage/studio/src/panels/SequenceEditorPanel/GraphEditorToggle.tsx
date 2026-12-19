@@ -6,7 +6,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import React, {useCallback} from 'react'
 import styled from 'styled-components'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
-import {VscTriangleUp} from 'react-icons/all'
+import {TriangleUp} from '@unseenco/backstage/studio/uiComponents/icons'
 import {includeLockFrameStampAttrs} from './FrameStampPositionProvider'
 
 const Container = styled.button`
@@ -68,7 +68,7 @@ const GraphEditorToggle: React.FC<{
         className={isOpen ? 'open' : ''}
         {...includeLockFrameStampAttrs('hide')}
       >
-        <VscTriangleUp />
+        <TriangleUp />
       </Container>
     </Tooltip>
   )

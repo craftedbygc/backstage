@@ -24,7 +24,7 @@ import type {IDetailSimplePropEditorProps} from './DetailSimplePropEditor'
 import {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
 import {usePrism} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
-import {HiOutlineChevronRight} from 'react-icons/all'
+import {ChevronRightOutline} from '@unseenco/backstage/studio/uiComponents/icons'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
 import {collapsedMap} from './collapsedMap'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
@@ -324,7 +324,7 @@ function DetailCompoundPropEditor<
                   isCollapsedAtom.set(!isCollapsedAtom.get())
                 }}
               >
-                <HiOutlineChevronRight />
+                <ChevronRightOutline />
               </CollapseIcon>
             )}
           </Padding>

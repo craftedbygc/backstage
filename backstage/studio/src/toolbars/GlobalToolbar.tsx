@@ -220,8 +220,7 @@ const RightPaneButton: React.FC<{
         ? 'GlobalToolbar-VersionsButton'
         : 'GlobalToolbar-DetailsButton'
     }
-    className={active ? 'selected' : ''}
-    aria-pressed={active}
+    selected={active}
     onClick={() => showRightPane(pane)}
     title={pane === 'versions' ? 'Versions' : 'Details'}
   >
@@ -264,6 +263,7 @@ const GlobalToolbar: React.FC = () => {
         >
           <PinButton
             data-testid="OutlinePanel-TriggerButton"
+            aria-label="Outline"
             onClick={() => {
               getStudio().transaction(({stateEditors, drafts}) => {
                 stateEditors.studio.ahistoric.setPinOutline(
@@ -337,7 +337,7 @@ const GlobalToolbar: React.FC = () => {
         />
         <ToolbarIconButton
           data-testid="DockedLayout-ToggleButton"
-          className={dockedMode ? 'selected' : ''}
+          selected={dockedMode}
           onClick={() => {
             getStudio().transaction(({stateEditors, drafts}) => {
               stateEditors.studio.historic.setDockedMode(
@@ -382,6 +382,7 @@ const GlobalToolbar: React.FC = () => {
           }
         >
           <PinButton
+            aria-label="Notifications"
             onClick={() => {
               getStudio().transaction(({stateEditors, drafts}) => {
                 stateEditors.studio.ahistoric.setPinNotifications(

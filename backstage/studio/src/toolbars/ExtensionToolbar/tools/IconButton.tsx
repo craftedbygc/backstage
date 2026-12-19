@@ -6,7 +6,7 @@ import type {ToolConfigIcon} from '@unseenco/backstage/studio/BackstageStudio'
 
 const Container = styled(ToolbarIconButton)`
   ${pointerEventsAutoInNormalMode};
-  & > svg {
+  svg {
     width: 1em;
     height: 1em;
     pointer-events: none;

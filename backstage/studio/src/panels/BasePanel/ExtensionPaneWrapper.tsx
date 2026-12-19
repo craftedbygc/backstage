@@ -9,7 +9,7 @@ import BasePanel from './BasePanel'
 import PanelDragZone from './PanelDragZone'
 import PanelWrapper from './PanelWrapper'
 import {ErrorBoundary} from 'react-error-boundary'
-import {IoClose} from 'react-icons/all'
+import {CloseIcon} from '@unseenco/backstage/studio/primitives/Popover/Popover'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {panelZIndexes} from '@unseenco/backstage/studio/panels/BasePanel/common'
 import type {
@@ -167,7 +167,7 @@ const Content: React.FC<{paneInstance: PaneInstance<$FixMe>}> = ({
           <PaneTools>
             <Tooltip content="Close Pane">
               <ClosePanelButton onClick={closePane} aria-label="Close Pane">
-                <IoClose />
+                <CloseIcon />
               </ClosePanelButton>
             </Tooltip>
           </PaneTools>

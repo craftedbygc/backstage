@@ -3536,13 +3536,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@popperjs/core@npm:^2.5.4":
-  version: 2.9.2
-  resolution: "@popperjs/core@npm:2.9.2"
-  checksum: a5916302e706b7dfbbbcd8728bafc1682b450d5ec70dd10da84a07c89a419fa72f83cbf990798589e6e69e1b520d6768176ea4bd360d7450d08a2fbc25a14e1c
-  languageName: node
-  linkType: hard
-
 "@poppinss/colors@npm:^4.1.5":
   version: 4.1.6
   resolution: "@poppinss/colors@npm:4.1.6"
@@ -4556,15 +4549,6 @@ __metadata:
   dependencies:
     "@types/react": "*"
   checksum: e02ea908289a7ad26053308248d2b87f6aeafd73d0e2de2a3d435947bcea0422599016ffd1c3e38ff36c42f5e1c87c7417f05b0a157e48649e4a02f21727d54f
-  languageName: node
-  linkType: hard
-
-"@types/react-icons@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "@types/react-icons@npm:3.0.0"
-  dependencies:
-    react-icons: "*"
-  checksum: 885a9e9d43fd5543c3405b75b7d4f910492bd3bf2a2aa0a6784c6566fc3a9804bd0f6b0678779b4a15df642c35db0069a1d3f3f2c548bfc8414d5abe1fcc6469
   languageName: node
   linkType: hard
 
@@ -6266,7 +6250,6 @@ __metadata:
     "@types/prop-types": ^15.7.5
     "@types/react": ^18.2.18
     "@types/react-dom": ^18.2.7
-    "@types/react-icons": ^3.0.0
     "@types/redux-actions": ^2.6.1
     "@types/rollup": 0.54.0
     "@types/shallowequal": ^1.1.1
@@ -6297,13 +6280,11 @@ __metadata:
     react-colorful: ^5.5.1
     react-dom: ^18.2.0
     react-error-boundary: ^3.1.3
-    react-icons: ^4.2.0
     react-is: ^17.0.2
     react-merge-refs: ^2.0.2
     react-shadow: ^20.4.0
     react-use: ^17.2.4
     react-use-gesture: ^9.1.3
-    reakit: ^1.3.8
     redux: ^3.7.2
     redux-actions: ^2.6.5
     rimraf: ^3.0.2
@@ -6371,13 +6352,6 @@ __metadata:
     type-is: ~1.6.18
     unpipe: 1.0.0
   checksum: f1050dbac3bede6a78f0b87947a8d548ce43f91ccc718a50dd774f3c81f2d8b04693e52acf62659fad23101827dd318da1fb1363444ff9a8482b886a3e4a5266
-  languageName: node
-  linkType: hard
-
-"body-scroll-lock@npm:^3.1.5":
-  version: 3.1.5
-  resolution: "body-scroll-lock@npm:3.1.5"
-  checksum: 52c25b81d6e7a87cfbdd7870363c3e20a439dbc76535b735916e2df907abbce95c0da0d2c7a2cfe88f49775d53bbc4bd09445ffda2d61b999efa3f0b1dedfc5e
   languageName: node
   linkType: hard
 
@@ -13522,15 +13496,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-icons@npm:*, react-icons@npm:^4.2.0":
-  version: 4.2.0
-  resolution: "react-icons@npm:4.2.0"
-  peerDependencies:
-    react: "*"
-  checksum: 2b42d9b0ac85a57f8de28819b5f452b2c851f4caec09a855596d47557b775a434802fce1f3dc3811eebf46cf4d7c79fa4650330d5772345d6839f86c83afc01d
-  languageName: node
-  linkType: hard
-
 "react-is@npm:^16.13.1, react-is@npm:^16.7.0, react-is@npm:^16.8.1":
   version: 16.13.1
   resolution: "react-is@npm:16.13.1"
@@ -13686,55 +13651,6 @@ __metadata:
     process: ^0.11.10
     string_decoder: ^1.3.0
   checksum: 6f4063763dbdb52658d22d3f49ca976420e1fbe16bbd241f744383715845350b196a2f08b8d6330f8e219153dff34b140aeefd6296da828e1041a7eab1f20d5e
-  languageName: node
-  linkType: hard
-
-"reakit-system@npm:^0.15.1":
-  version: 0.15.1
-  resolution: "reakit-system@npm:0.15.1"
-  dependencies:
-    reakit-utils: ^0.15.1
-  peerDependencies:
-    react: ^16.8.0 || ^17.0.0
-    react-dom: ^16.8.0 || ^17.0.0
-  checksum: def415287872183df95cc23b08f7ce4882f129104758dd7e58bea875889444e19cf64fe4de574b61a8594cd2afd1c92d47d4b0d7b75eb79609944099025ca8f3
-  languageName: node
-  linkType: hard
-
-"reakit-utils@npm:^0.15.1":
-  version: 0.15.1
-  resolution: "reakit-utils@npm:0.15.1"
-  peerDependencies:
-    react: ^16.8.0 || ^17.0.0
-    react-dom: ^16.8.0 || ^17.0.0
-  checksum: 245a1997ac9370b779d502fabfc8add468ca3c2cc239183a60e6dacd923a5d1df64ff71d3c33dc6837acbc4b3eab975a595a6f923fe8709e9457578bc12ab234
-  languageName: node
-  linkType: hard
-
-"reakit-warning@npm:^0.6.1":
-  version: 0.6.1
-  resolution: "reakit-warning@npm:0.6.1"
-  dependencies:
-    reakit-utils: ^0.15.1
-  peerDependencies:
-    react: ^16.8.0 || ^17.0.0
-  checksum: 3fc527ec99cdbca54a081c118934407d606fd86f839a6059cc957f56fcd79bffc41439ad1d7a241e5cc810f2dbaff6cff9884e5027158fea81e9b3b03e970846
-  languageName: node
-  linkType: hard
-
-"reakit@npm:^1.3.8":
-  version: 1.3.8
-  resolution: "reakit@npm:1.3.8"
-  dependencies:
-    "@popperjs/core": ^2.5.4
-    body-scroll-lock: ^3.1.5
-    reakit-system: ^0.15.1
-    reakit-utils: ^0.15.1
-    reakit-warning: ^0.6.1
-  peerDependencies:
-    react: ^16.8.0 || ^17.0.0
-    react-dom: ^16.8.0 || ^17.0.0
-  checksum: 67d908d91b89cd6ca7731d4860a7a015054ab8d4e65f4dbe2c133f5ccf061cde2dcde2a81862911c2c0a9c886ff8a176965d3f93e33a08c07cd41ee0fa2ffd26
   languageName: node
   linkType: hard
 

@@ -16,7 +16,10 @@ import {
   includeLockFrameStampAttrs,
   useLockFrameStampPosition,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/FrameStampPositionProvider'
-import {GoChevronLeft, GoChevronRight} from 'react-icons/all'
+import {
+  ChevronLeftOutline,
+  ChevronRightOutline,
+} from '@unseenco/backstage/studio/uiComponents/icons'
 import LengthEditorPopover from './LengthEditorPopover'
 import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import BasicPopover from '@unseenco/backstage/studio/uiComponents/Popover/BasicPopover'
@@ -199,8 +202,8 @@ const LengthIndicator: React.FC<IProps> = ({layoutP}) => {
               }}
               {...includeLockFrameStampAttrs('hide')}
             >
-              <GoChevronLeft />
-              <GoChevronRight />
+              <ChevronLeftOutline />
+              <ChevronRightOutline />
             </Tumb>
             <Tooltip>
               Sequence length:{' '}

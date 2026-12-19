@@ -16,11 +16,13 @@ import UnsavedChangesDot, {
 
 const FlyoutTriggerButton = styled(ToolbarIconButton)`
   ${pointerEventsAutoInNormalMode};
-  position: relative;
-  min-width: 32px;
-  width: auto;
-  padding: 0 8px;
-  font-size: 11px;
+  && {
+    position: relative;
+    min-width: var(--studio-ctl);
+    width: auto;
+    padding: 0 8px;
+    font-size: 11px;
+  }
 `
 
 const FlyoutTriggerUnsavedDot = styled(UnsavedChangesDot)`

@@ -11,7 +11,7 @@ import type {
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
 import React, {useState} from 'react'
-import {HiOutlineChevronRight} from 'react-icons/all'
+import {ChevronRightOutline} from '@unseenco/backstage/studio/uiComponents/icons'
 import styled from 'styled-components'
 import {propNameTextCSS} from '@unseenco/backstage/studio/propEditors/utils/propNameTextCSS'
 import {usePropHighlightMouseEnter} from './usePropHighlightMouseEnter'
@@ -167,7 +167,7 @@ const AnyCompositeRow: React.FC<{
               toggleCollapsed()
             }}
           >
-            <HiOutlineChevronRight />
+            <ChevronRightOutline />
           </LeftRowHead_Icon>
         ) : (
           <span style={{width: 18, flex: '0 0 auto'}} />

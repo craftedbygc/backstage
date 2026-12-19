@@ -1,25 +1,7 @@
-import styled from 'styled-components'
 import type {ComponentPropsWithRef, ReactNode} from 'react'
 import React, {forwardRef, useState} from 'react'
-import {Container as ToolbarIconButtonContainer} from '@unseenco/backstage/studio/uiComponents/toolbar/ToolbarIconButton'
+import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
-
-const Container = styled(ToolbarIconButtonContainer)<{pinned?: boolean}>`
-  color: ${({pinned}) => (pinned ? 'rgba(255, 255, 255, 0.8)' : '#A8A8A9')};
-
-  background: ${({pinned}) =>
-    pinned ? 'var(--studio-legacy-accent)' : undefined};
-
-  &:hover {
-    background: ${({pinned}) =>
-      pinned ? 'var(--studio-accent-hover)' : undefined};
-  }
-
-  &:active {
-    background: ${({pinned}) =>
-      pinned ? 'var(--studio-accent-active)' : undefined};
-  }
-`
 
 interface PinButtonProps extends ComponentPropsWithRef<'button'> {
   icon: ReactNode
@@ -39,10 +21,12 @@ const PinButton = forwardRef<HTMLButtonElement, PinButtonProps>(
     const showHint = hovered || hint
 
     const button = (
-      <Container
-        aria-label={title}
+      <IconButton
+        // The accessible name: the title, or aria-label when an outer Tooltip
+        // shows something longer.
+        label={(title ?? props['aria-label']) as string}
         {...props}
-        pinned={pinned}
+        selected={pinned}
         ref={ref}
         onMouseOver={(e) => {
           setHovered(true)
@@ -69,7 +53,7 @@ const PinButton = forwardRef<HTMLButtonElement, PinButtonProps>(
             : icon}
         </div>
         {children}
-      </Container>
+      </IconButton>
     )
 
     return title ? <Tooltip content={title}>{button}</Tooltip> : button

@@ -1,6 +1,6 @@
 import type {PropTypeConfig_StringLiteral} from '@unseenco/backstage/propTypes'
-import React, {useCallback} from 'react'
-import BasicSwitch from '@unseenco/backstage/studio/uiComponents/form/BasicSwitch'
+import React, {useCallback, useMemo} from 'react'
+import {SegmentedControl} from '@unseenco/backstage/studio/primitives/SegmentedControl/SegmentedControl'
 import BasicSelect from '@unseenco/backstage/studio/uiComponents/form/BasicSelect'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 
@@ -17,6 +17,14 @@ function StringLiteralPropEditor<TLiteralOptions extends string>({
     [propConfig, editingTools],
   )
 
+  const segmentedOptions = useMemo(
+    () =>
+      (Object.keys(propConfig.valuesAndLabels) as TLiteralOptions[]).map(
+        (key) => ({value: key, label: propConfig.valuesAndLabels[key]}),
+      ),
+    [propConfig.valuesAndLabels],
+  )
+
   return propConfig.as === 'menu' ? (
     <BasicSelect
       value={value}
@@ -25,11 +33,11 @@ function StringLiteralPropEditor<TLiteralOptions extends string>({
       autoFocus={autoFocus}
     />
   ) : (
-    <BasicSwitch
+    <SegmentedControl
+      size="row"
       value={value}
       onChange={onChange}
-      options={propConfig.valuesAndLabels}
-      autoFocus={autoFocus}
+      options={segmentedOptions}
     />
   )
 }

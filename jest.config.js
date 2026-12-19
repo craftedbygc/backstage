@@ -21,7 +21,6 @@ module.exports = {
     uuid: '<rootDir>/node_modules/uuid/dist/index.js',
     nanoid: '<rootDir>/node_modules/nanoid/index.cjs',
     'nanoid/non-secure': '<rootDir>/node_modules/nanoid/non-secure/index.cjs',
-    'react-icons/(.*)': 'identity-obj-proxy',
     'react-merge-refs': 'identity-obj-proxy',
   },
   // `three/tsl` and `three/webgpu` ship ESM only; transform just those builds

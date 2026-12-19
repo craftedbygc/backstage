@@ -4,6 +4,7 @@ import {ToggleGroup} from '@base-ui/react/toggle-group'
 import styles from './SegmentedControl.module.css'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import type {PinnedState} from '@unseenco/backstage/studio/primitives/utils'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 
 export type SegmentedOption<T extends string> = {
   value: T
@@ -11,7 +12,7 @@ export type SegmentedOption<T extends string> = {
   label: string
   /** An icon before the label. */
   icon?: React.ReactNode
-  /** Shows only the icon; `label` becomes its `aria-label`. */
+  /** Shows only the icon; `label` becomes its `aria-label` and tooltip. */
   iconOnly?: boolean
   disabled?: boolean
   /** Pins a state for the gallery. */
@@ -63,19 +64,29 @@ export function SegmentedControl<T extends string>({
       className={cx(styles.root, className)}
       data-size={size}
     >
-      {options.map((option) => (
-        <Toggle
-          key={option.value}
-          value={option.value}
-          disabled={option.disabled}
-          aria-label={option.iconOnly ? option.label : undefined}
-          className={styles.option}
-          data-pin={option['data-pin']}
-        >
-          {option.icon}
-          {!option.iconOnly && option.label}
-        </Toggle>
-      ))}
+      {options.map((option) => {
+        const toggle = (
+          <Toggle
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+            aria-label={option.iconOnly ? option.label : undefined}
+            className={styles.option}
+            data-pin={option['data-pin']}
+          >
+            {option.icon}
+            {!option.iconOnly && option.label}
+          </Toggle>
+        )
+        // An icon-only option names itself in a tooltip.
+        return option.iconOnly ? (
+          <Tooltip key={option.value} content={option.label}>
+            {toggle}
+          </Tooltip>
+        ) : (
+          toggle
+        )
+      })}
     </ToggleGroup>
   )
 }

@@ -3,7 +3,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React, {useCallback, useState} from 'react'
 import styled from 'styled-components'
-import DetailPanelButton from '@unseenco/backstage/studio/uiComponents/DetailPanelButton'
+import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
 import JSZip from 'jszip'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {getAllPossibleAssetIDs} from '@unseenco/backstage-shared/utils/assets'
@@ -20,6 +20,10 @@ import {
 } from '@unseenco/backstage/studio/devServer/publish'
 
 const Container = styled.div``
+
+const ExportButton = styled(Button)`
+  flex-grow: 1;
+`
 
 const TheExportRow = styled.div`
   padding: 8px 10px;
@@ -143,7 +147,7 @@ const ProjectDetails: React.FC<{
             content="Write this project's state to its file through the Backstage dev server"
             wrap
           >
-            <DetailPanelButton
+            <ExportButton
               data-testid="ProjectDetails-SaveToProject"
               onClick={() => void publishToProject([projectId as ProjectId])}
               disabled={publishing.type !== 'idle'}
@@ -151,16 +155,16 @@ const ProjectDetails: React.FC<{
               {publishing.type === 'saved'
                 ? 'Saved to project'
                 : `Save ${projectId} to project`}
-            </DetailPanelButton>
+            </ExportButton>
           </Tooltip>
         )}
         <Tooltip content={ExportTooltip} wrap>
-          <DetailPanelButton
+          <ExportButton
             onClick={!downloaded ? exportProject : undefined}
             disabled={downloaded}
           >
             {downloaded ? '(Exported)' : `Export ${projectId} to JSON`}
-          </DetailPanelButton>
+          </ExportButton>
         </Tooltip>
       </TheExportRow>
     </Container>
