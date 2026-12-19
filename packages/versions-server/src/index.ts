@@ -18,18 +18,27 @@ export type {
   D1StatementLike,
   R2BucketLike,
 } from './storage/cloudflare'
-export {generateKey, keyKind, sha256Hex, ulid} from './crypto'
+export {
+  decryptKey,
+  encryptKey,
+  generateKey,
+  keyKind,
+  sha256Hex,
+  ulid,
+} from './crypto'
 export type {KeyKind} from './crypto'
 export {
   StorageConflictError,
   applyVersionPatch,
   pageVersions,
+  summarizeProject,
 } from './storage/types'
 export type {
   AccountRecord,
   Directory,
   KeyRecord,
   ListVersionsQuery,
+  ProjectSummary,
   SiteRecord,
   VersionBody,
   VersionPatchRecord,

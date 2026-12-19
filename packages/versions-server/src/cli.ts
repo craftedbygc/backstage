@@ -10,6 +10,8 @@ Usage:
   backstage-versions serve [--data <dir>] [--port <n>] [--host <host>]
       Serves the API with filesystem storage in <dir> (default ./versions-data).
       BACKSTAGE_VERSIONS_ROOT_KEY, when set, may create accounts over HTTP.
+      BACKSTAGE_VERSIONS_KEY_SECRET, when set, gives each new site a default
+      key the admin page (at the server's root) can show again.
 
   backstage-versions account create <id> [--name <name>] [--data <dir>]
       Creates an account directly in <dir> and prints its first admin key.
@@ -25,7 +27,10 @@ Against a running server (any deployment, e.g. the Cloudflare Worker):
   Needing an admin key in BACKSTAGE_VERSIONS_ADMIN_KEY:
   backstage-versions site list
   backstage-versions site create <id> [--name <name>] [--origins <a,b>]
+      Prints the site's default key when the server has a key secret.
   backstage-versions site update <id> [--name <name>] [--origins <a,b|none>]
+  backstage-versions key default <site> [--rotate]
+      Prints the site's default key (--rotate: replace it; the old one stops).
   backstage-versions key list <site>
   backstage-versions key create <site> --name <name>
       Prints the new site key (bs_site_…) once.
@@ -63,6 +68,7 @@ async function main(argv: string[]): Promise<number> {
     const server = createVersionsServer({
       storage: fileStorage(data),
       rootKey: process.env.BACKSTAGE_VERSIONS_ROOT_KEY || undefined,
+      keySecret: process.env.BACKSTAGE_VERSIONS_KEY_SECRET || undefined,
     })
     await new Promise<void>((resolve) => server.listen(port, host, resolve))
     process.stdout.write(
@@ -161,6 +167,13 @@ async function remote(server: string, args: string[]): Promise<number> {
       )
   }
   if (group === 'key') {
+    if (command === 'default' && first) {
+      const key = args.includes('--rotate')
+        ? await client.rotateDefaultKey(first)
+        : await client.defaultKey(first)
+      process.stdout.write(`${key.key}\n`)
+      return 0
+    }
     if (command === 'list' && first)
       return print(await client.listKeys(first)), 0
     if (command === 'create' && first) {

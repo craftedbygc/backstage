@@ -71,6 +71,8 @@ type KeyRow = {
   hash: string
   created_at: string
   revoked_at: string | null
+  is_default: number
+  encrypted_key: string | null
 }
 
 type VersionRow = {
@@ -118,6 +120,8 @@ function keyFromRow(row: KeyRow): KeyRecord {
   }
   if (row.site_id !== null) key.siteId = row.site_id
   if (row.revoked_at !== null) key.revokedAt = row.revoked_at
+  if (row.is_default) key.isDefault = true
+  if (row.encrypted_key !== null) key.encryptedKey = row.encrypted_key
   return key
 }
 
@@ -267,7 +271,7 @@ export function cloudflareStorage({
     },
     async createKey(key) {
       await insertOnce(
-        'INSERT INTO keys (id, kind, account_id, site_id, name, hash, created_at, revoked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO keys (id, kind, account_id, site_id, name, hash, created_at, revoked_at, is_default, encrypted_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [
           key.id,
           key.kind,
@@ -277,6 +281,8 @@ export function cloudflareStorage({
           key.hash,
           key.createdAt,
           key.revokedAt ?? null,
+          key.isDefault ? 1 : 0,
+          key.encryptedKey ?? null,
         ],
         `Key ${key.id}`,
       )
@@ -329,6 +335,30 @@ export function cloudflareStorage({
   }
 
   const versions: VersionStore = {
+    async listProjects({accountId, siteId}) {
+      const {results} = await db
+        .prepare(
+          `SELECT project_id,
+             SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS live,
+             SUM(CASE WHEN deleted_at IS NULL THEN 0 ELSE 1 END) AS deleted,
+             MAX(created_at) AS last_saved_at
+           FROM versions WHERE account_id = ? AND site_id = ?
+           GROUP BY project_id ORDER BY project_id`,
+        )
+        .bind(accountId, siteId)
+        .all<{
+          project_id: string
+          live: number
+          deleted: number
+          last_saved_at: string
+        }>()
+      return results.map((r) => ({
+        projectId: r.project_id,
+        versions: r.live,
+        deleted: r.deleted,
+        lastSavedAt: r.last_saved_at,
+      }))
+    },
     async list(scope, query) {
       const where = [SCOPE_WHERE]
       const values: D1Value[] = scopeValues(scope)

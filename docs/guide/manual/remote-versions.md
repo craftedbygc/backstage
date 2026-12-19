@@ -75,9 +75,12 @@ Keys never go in a build. They arrive three ways:
   A `devKey` wins over a stored key.
 
 Because a link can carry a key, make your remote site send
-`Referrer-Policy: no-referrer` so the address never leaks to third parties. You
-can issue several named keys per site (one per reviewer, say) and revoke them
-one by one.
+`Referrer-Policy: no-referrer` so the address never leaks to third parties.
+
+When the server has a key secret (see below), every new site gets a **default
+key** named "Everyone", which the admin page can show again and rotate. Teams
+that share one key per project need nothing else. You can also issue named keys
+per site (one per reviewer, say) and revoke them one by one.
 
 ## 3. What reviewers see
 
@@ -194,28 +197,47 @@ wrangler d1 create backstage-versions            # paste the database_id into wr
 wrangler r2 bucket create backstage-versions
 wrangler d1 migrations apply DB --remote
 wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY  # a long random secret you keep
+wrangler secret put BACKSTAGE_VERSIONS_KEY_SECRET  # another one, kept for good
 wrangler deploy
 ```
 
-The root key can only create accounts. Use it once to bootstrap, then keep the
-admin key it gives you:
+The root key can only create accounts. Use it once to create yours, then keep
+the admin key it gives you:
 
 ```sh
 export BACKSTAGE_VERSIONS_SERVER=https://<your-worker>/v1
 export BACKSTAGE_VERSIONS_ROOT_KEY=…
 backstage-versions account create acme              # prints the admin key
+```
 
+### The admin page
+
+Open the server's root URL (the Worker's URL, or `http://127.0.0.1:4719/` for
+`serve`) and sign in with the admin key. From there you can create sites, edit
+their allowed origins, show, copy or rotate each site's default key, copy the
+`studio.initialize` snippet, the `.env.local` line and the reviewer link, look
+through each site's projects and versions (delete and restore), and manage named
+keys. The key is kept for the browser tab only.
+
+`BACKSTAGE_VERSIONS_KEY_SECRET` encrypts the default keys so the page can show
+them again; only hashes of other keys are stored. Keep it for good: if it
+changes, rotate each site's default key to get a readable one.
+
+The CLI does the same from a terminal:
+
+```sh
 export BACKSTAGE_VERSIONS_ADMIN_KEY=bs_admin_…
-backstage-versions site create acme-website --name "Acme website"
+backstage-versions site create acme-website --name "Acme website"  # prints the default key
+backstage-versions key default acme-website [--rotate]
 backstage-versions key create acme-website --name "Reviewers"
 ```
 
 Keys are read from environment variables, never flags, so they stay out of your
-shell history. Only hashes are stored, so a lost key can't be shown again; make
-a new one and revoke the old one with `key revoke <site> <keyId>`. You can
-restrict a site to certain page origins with `site update <id> --origins <a,b>`.
-Rate limiting is left to your deployment (a Cloudflare rate-limiting rule on the
-Worker's route works well).
+shell history. Named keys are stored as hashes only, so a lost one can't be
+shown again; make a new one and revoke the old one with
+`key revoke <site> <keyId>`. You can restrict a site to certain page origins
+with `site update <id> --origins <a,b>`. Rate limiting is left to your
+deployment (a Cloudflare rate-limiting rule on the Worker's route works well).
 
 On the Workers Free plan each request gets 10 ms of CPU. Fetching a version is
 cheap at any size, but saving one costs roughly 6–7 ms per MB of request (the

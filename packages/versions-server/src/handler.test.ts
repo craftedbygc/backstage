@@ -533,3 +533,132 @@ test('runs behind a base path and in a Node http server', async () => {
     await new Promise((resolve) => server.close(resolve))
   }
 })
+
+describe('default keys, projects and the admin page', () => {
+  const withSecret = (keySecret: string) => {
+    handler = createVersionsHandler({
+      storage,
+      rootKey: ROOT,
+      keySecret,
+      now: () => clock,
+    })
+  }
+
+  test('without a key secret, sites get no default key', async () => {
+    const {admin} = await setup()
+    const site = await callJson('POST', '/v1/admin/sites', {
+      key: admin,
+      body: {id: 'app'},
+    })
+    expect(site.status).toBe(201)
+    expect(site.body.defaultKey).toBeUndefined()
+    const got = await callJson('GET', '/v1/admin/sites/app/default-key', {
+      key: admin,
+    })
+    expect(got.status).toBe(404)
+    const created = await callJson('POST', '/v1/admin/sites/app/default-key', {
+      key: admin,
+    })
+    expect(created.status).toBe(400)
+    expect(created.body.message).toContain('BACKSTAGE_VERSIONS_KEY_SECRET')
+  })
+
+  test('a new site gets a default key that works and can be shown again', async () => {
+    withSecret('secret-one')
+    const {admin} = await setup()
+    const site = await callJson('POST', '/v1/admin/sites', {
+      key: admin,
+      body: {id: 'app', name: 'App'},
+    })
+    const key: string = site.body.defaultKey.key
+    expect(site.body.defaultKey).toMatchObject({
+      name: 'Everyone',
+      isDefault: true,
+    })
+    const shown = await callJson('GET', '/v1/admin/sites/app/default-key', {
+      key: admin,
+    })
+    expect(shown.body.key).toMatchObject({key, isDefault: true})
+    expect(shown.body.key).not.toHaveProperty('encryptedKey')
+    expect(shown.body.key).not.toHaveProperty('hash')
+    expect((await callJson('GET', '/v1/sites/app', {key})).status).toBe(200)
+    // Site keys can't read it.
+    expect(
+      (await callJson('GET', '/v1/admin/sites/app/default-key', {key})).status,
+    ).toBe(403)
+
+    // Another server secret can't decrypt it: rotate to recover.
+    withSecret('secret-two')
+    const wrong = await callJson('GET', '/v1/admin/sites/app/default-key', {
+      key: admin,
+    })
+    expect(wrong.status).toBe(409)
+    const rotated = await callJson('POST', '/v1/admin/sites/app/default-key', {
+      key: admin,
+    })
+    expect(rotated.status).toBe(201)
+    expect((await callJson('GET', '/v1/sites/app', {key})).status).toBe(401)
+    expect(
+      (await callJson('GET', '/v1/sites/app', {key: rotated.body.key.key}))
+        .status,
+    ).toBe(200)
+  })
+
+  test('projects and lists with deleted versions', async () => {
+    const {admin, siteKey} = await setup()
+    const first = await save(siteKey)
+    clock = new Date('2026-12-19T11:00:00.000Z')
+    await save(siteKey)
+    const projects = await callJson('GET', '/v1/admin/sites/web/projects', {
+      key: admin,
+    })
+    expect(projects.body.projects).toEqual([
+      {
+        projectId: first.body.version.projectId,
+        versions: 2,
+        deleted: 0,
+        lastSavedAt: '2026-12-19T11:00:00.000Z',
+      },
+    ])
+    expect(
+      (await callJson('GET', '/v1/admin/sites/web/projects', {key: siteKey}))
+        .status,
+    ).toBe(403)
+
+    const base = `/v1/sites/web/projects/${encodeURIComponent(
+      first.body.version.projectId,
+    )}/versions`
+    await call('DELETE', `${base}/${first.body.version.id}`, {key: admin})
+    const plain = await callJson('GET', base, {key: admin})
+    expect(plain.body.items).toHaveLength(1)
+    expect(plain.body.items[0]).not.toHaveProperty('deletedAt')
+    const all = await callJson('GET', `${base}?deleted=include`, {key: admin})
+    expect(all.body.items).toHaveLength(2)
+    expect(all.body.items[1].deletedAt).toBeDefined()
+    expect(
+      (await callJson('GET', `${base}?deleted=yes`, {key: admin})).status,
+    ).toBe(400)
+  })
+
+  test('the admin page is served with a strict CSP', async () => {
+    const page = await call('GET', '/')
+    expect(page.status).toBe(200)
+    expect(page.headers.get('content-type')).toContain('text/html')
+    expect(page.headers.get('content-security-policy')).toContain(
+      "script-src 'self'",
+    )
+    expect(await page.text()).toContain('<div id="app">')
+    const js = await call('GET', '/admin.js')
+    expect(js.headers.get('content-type')).toContain('javascript')
+    expect((await call('GET', '/admin.css')).status).toBe(200)
+    expect((await call('GET', '/nope')).status).toBe(404)
+    expect((await call('POST', '/')).status).toBe(404)
+
+    handler = createVersionsHandler({storage, basePath: '/versions'})
+    const redirect = await call('GET', '/versions')
+    expect(redirect.status).toBe(308)
+    expect(redirect.headers.get('location')).toBe('/versions/')
+    expect((await call('GET', '/versions/')).status).toBe(200)
+    expect((await call('GET', '/')).status).toBe(404)
+  })
+})

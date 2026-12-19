@@ -5,13 +5,13 @@ import type {
   VersionList,
   VersionsError,
 } from '@unseenco/backstage-shared/versionsProtocol'
+import {DEFAULT_VERSIONS_ENDPOINT} from '@unseenco/backstage-shared/versionsProtocol'
 import {readStoredKey, writeStoredKey} from './accessKey'
 import type {RemoteVersionsProvider} from './types'
 import {RemoteVersionsError} from './types'
 
 /** Unseen's hosted versions server, used when no `endpoint` is given. */
-export const DEFAULT_VERSIONS_ENDPOINT =
-  'https://backstage-versions.unseen-studio.workers.dev/v1'
+export {DEFAULT_VERSIONS_ENDPOINT}
 
 export type HttpVersionsProviderOptions = {
   /**

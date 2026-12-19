@@ -1,4 +1,12 @@
-import {generateKey, keyKind, safeEqual, sha256Hex, ulid} from './crypto'
+import {
+  decryptKey,
+  encryptKey,
+  generateKey,
+  keyKind,
+  safeEqual,
+  sha256Hex,
+  ulid,
+} from './crypto'
 
 test('ulids sort in creation order, even within one millisecond', () => {
   const t = Date.parse('2026-12-19T10:00:00.000Z')
@@ -24,4 +32,16 @@ test('sha256Hex and safeEqual', async () => {
   expect(safeEqual('abc', 'abc')).toBe(true)
   expect(safeEqual('abc', 'abd')).toBe(false)
   expect(safeEqual('abc', 'ab')).toBe(false)
+})
+
+test('encrypted keys decrypt only with the same secret and key id', async () => {
+  const {id, key} = generateKey('site')
+  const sealed = await encryptKey(key, id, 'secret-one')
+  expect(sealed).toMatch(/^v1\.[\w-]+\.[\w-]+$/)
+  expect(sealed).not.toContain(key)
+  expect(await decryptKey(sealed, id, 'secret-one')).toBe(key)
+  await expect(decryptKey(sealed, id, 'secret-two')).rejects.toThrow()
+  await expect(decryptKey(sealed, 'otherkeyid', 'secret-one')).rejects.toThrow()
+  // A fresh IV each time.
+  expect(await encryptKey(key, id, 'secret-one')).not.toBe(sealed)
 })

@@ -35,6 +35,7 @@ beforeAll(async () => {
       r2Buckets: ['VERSIONS_BUCKET'],
       bindings: {
         BACKSTAGE_VERSIONS_ROOT_KEY: ROOT,
+        BACKSTAGE_VERSIONS_KEY_SECRET: 'key-secret-for-tests',
         BACKSTAGE_VERSIONS_MAX_BODY_BYTES: '20000',
       },
     }),
@@ -78,10 +79,15 @@ test('the Worker serves the API from D1 and R2', async () => {
   const account = await call('POST', '/admin/accounts', ROOT, {id: 'acme'})
   expect(account.status).toBe(201)
   const admin = account.adminKey.key
+  const site = await call('POST', '/admin/sites', admin, {
+    id: 'web',
+    name: 'Web',
+  })
+  expect(site.status).toBe(201)
+  // The default key, encrypted in D1, comes back the same.
   expect(
-    (await call('POST', '/admin/sites', admin, {id: 'web', name: 'Web'}))
-      .status,
-  ).toBe(201)
+    (await call('GET', '/admin/sites/web/default-key', admin)).key.key,
+  ).toBe(site.defaultKey.key)
   const siteKey = (
     await call('POST', '/admin/sites/web/keys', admin, {name: 'Reviewers'})
   ).key.key
@@ -101,6 +107,9 @@ test('the Worker serves the API from D1 and R2', async () => {
   expect(saved).toMatchObject({status: 201, ok: true})
   const list = await call('GET', versions, siteKey)
   expect(list.items.map((v: any) => v.label)).toEqual(['First'])
+  expect(
+    (await call('GET', '/admin/sites/web/projects', admin)).projects,
+  ).toMatchObject([{projectId: 'Home page', versions: 1, deleted: 0}])
   const full = await call('GET', `${versions}/${saved.version.id}`, siteKey)
   expect(full.version.state).toEqual(state('r2'))
   expect(full.version.baseState).toEqual(state('r1'))
@@ -120,4 +129,13 @@ test('the Worker serves the API from D1 and R2', async () => {
   expect(tooLarge).toMatchObject({status: 413, error: 'too-large'})
 
   expect((await call('GET', versions, 'bs_site_nope_nope')).status).toBe(401)
+})
+
+test('the Worker serves the admin page', async () => {
+  const page = await mf.dispatchFetch(BASE.replace(/v1$/, ''))
+  expect(page.status).toBe(200)
+  expect(page.headers.get('content-security-policy')).toContain(
+    "default-src 'none'",
+  )
+  expect(await page.text()).toContain('admin.js')
 })

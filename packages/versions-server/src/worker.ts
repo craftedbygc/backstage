@@ -18,6 +18,12 @@ export interface VersionsWorkerEnv {
    * secret; delete it once the accounts you need exist.
    */
   BACKSTAGE_VERSIONS_ROOT_KEY?: string
+  /**
+   * Encrypts each site's default key so the admin page can show it again. A
+   * Wrangler secret; keep it for good (changing it means rotating every
+   * site's default key).
+   */
+  BACKSTAGE_VERSIONS_KEY_SECRET?: string
   /** Path the Worker is mounted under, before `/v1`, e.g. `/versions`. */
   BACKSTAGE_VERSIONS_BASE_PATH?: string
   /**
@@ -39,6 +45,7 @@ export function versionsWorkerHandler(env: VersionsWorkerEnv): VersionsHandler {
       handler: createVersionsHandler({
         storage: cloudflareStorage({db: env.DB, bucket: env.VERSIONS_BUCKET}),
         rootKey: env.BACKSTAGE_VERSIONS_ROOT_KEY || undefined,
+        keySecret: env.BACKSTAGE_VERSIONS_KEY_SECRET || undefined,
         basePath: env.BACKSTAGE_VERSIONS_BASE_PATH || undefined,
         maxBodyBytes:
           Number(env.BACKSTAGE_VERSIONS_MAX_BODY_BYTES) || undefined,

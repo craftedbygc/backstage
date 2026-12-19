@@ -1,16 +1,15 @@
 # Remote versions
 
-Status: all eight slices are built (1 to 6 on branch
-`worktree-remote-versions-f0b5f8`, 7 and 8 on
-`worktree-remote-versions-2-85812e` on top of it; not merged or pushed). Slice
-7, the Cloudflare backend, was tested locally only; its deployment is decided
-(see "Deployment") and waits on the account and database ids and the Free/Paid
-check under "Open questions". Also left: publishing the versions server (see
-"Later") and the follow-ups in the handoff notes. Design sketch: the "Backstage
-remote versions & merge UI" canvas (claude.ai artifact
-`Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec), StagingVersions (remote
-panel and preview), Merge, VersionsPanel (dev table), SaveVersion, AccessKey and
-DevPublish.
+Status: all nine slices are built (1 to 6 on branch
+`worktree-remote-versions-f0b5f8`, 7 to 9 on `worktree-remote-versions-2-85812e`
+on top of it; not merged or pushed). The hosted Worker is deployed (see
+"Deployment"); slice 9 (admin page, default keys) needs a redeploy, the `0002`
+migration and the key secret. Still open: the Free/Paid check under "Open
+questions". Also left: publishing the versions server (see "Later") and the
+follow-ups in the handoff notes. Design sketch: the "Backstage remote versions &
+merge UI" canvas (claude.ai artifact `Sou6ka9jFcy94J4kkGSnZB`); its boards are
+Main (spec), StagingVersions (remote panel and preview), Merge, VersionsPanel
+(dev table), SaveVersion, AccessKey and DevPublish.
 
 A remote site (a deployed build with Studio loaded, for example a review site)
 saves named **versions** of a project's state to a **versions server**. Local
@@ -443,6 +442,22 @@ manual page, changelog and compat coverage".
        `studio.initialize` (its production build fails if the export goes
        missing). The versions server isn't published, so it has no compat
        coverage; the docs say to run it from a checkout.
+9. [x] **Admin page + default keys** (asked for 2026-12-19, so new internal
+       projects don't need the CLI): each new site gets a default key named
+       "Everyone", kept AES-GCM encrypted with the secret
+       `BACKSTAGE_VERSIONS_KEY_SECRET` (key id as associated data) so it can be
+       shown again; `GET|POST /v1/admin/sites/:id/default-key` (show / create or
+       rotate). `GET /v1/admin/sites/:id/projects` (`VersionStore.listProjects`,
+       in the conformance suite) and `?deleted=include` on version lists (items
+       then carry `deletedAt`). The server hosts an admin page at its root
+       (`src/adminUi/`: `assets.ts` serves `/`, `/admin.js`, `/admin.css` under
+       a strict CSP; `client.ts` is bundled into `client.generated.ts` by
+       `build:admin-ui`, and a test fails when that's stale): sign in with the
+       admin key (kept for the tab only), create and rename sites, edit allowed
+       origins, show / copy / rotate the default key, copy the Studio snippet,
+       `.env.local` line and reviewer link, browse projects and versions (delete
+       / restore), and named keys under "Other keys". D1 migration
+       `0002_default_keys.sql`. CLI: `key default <site> [--rotate]`.
 
 ## Open questions
 
@@ -481,8 +496,9 @@ the later option if the URL should be permanent; changing it then means changing
 | R2                 | `backstage-versions`, location `weur`                                                                                                |
 | Root key           | 32 random bytes in 1Password; Wrangler secret `BACKSTAGE_VERSIONS_ROOT_KEY` only while creating accounts, then deleted               |
 | Account            | `unseen`                                                                                                                             |
-| Sites              | One per client project (e.g. `acme-website`) with `--origins` set to its review domain                                               |
-| Keys               | One named key per reviewer group (e.g. "Acme reviewers"); admin and site keys saved in 1Password when printed                        |
+| Sites              | One per internal project (e.g. `acme-website`), made on the admin page, with allowed origins set to its review domain                |
+| Keys               | Each site's default key "Everyone", shown on the admin page (2026-12-19: everyone at Unseen shares it). Admin key in 1Password       |
+| Key secret         | `BACKSTAGE_VERSIONS_KEY_SECRET`, 32 random bytes in 1Password, kept for good (changing it means rotating every site's default key)   |
 | Rate limiting      | None yet: WAF rules need a zone, which workers.dev isn't. Follow-up: limit in the Worker (about 120 requests/min per IP)             |
 | Backups            | D1 Time Travel (30 days) for the index; R2 bodies are write-once                                                                     |
 
@@ -500,15 +516,17 @@ the later option if the URL should be permanent; changing it then means changing
 4. Generate the root key
    (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`),
    save it in 1Password, `yarn wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY`.
+   Also the key secret, the same way, kept for good:
+   `yarn wrangler secret put BACKSTAGE_VERSIONS_KEY_SECRET`.
 5. `yarn wrangler deploy` (the first time it may ask to register the account's
    workers.dev subdomain); it prints the URL. Check
    `curl.exe https://backstage-versions.<subdomain>.workers.dev/v1/health`.
-6. Bootstrap with the CLI from source (`node -r esbuild-register src/cli.ts …`):
-   set `$env:BACKSTAGE_VERSIONS_SERVER` to the URL above and
+6. Create the account once with the CLI from source
+   (`node -r esbuild-register src/cli.ts …`): set
+   `$env:BACKSTAGE_VERSIONS_SERVER` to the URL above and
    `$env:BACKSTAGE_VERSIONS_ROOT_KEY`; `account create unseen --name "Unseen"`
-   prints the admin key; set `$env:BACKSTAGE_VERSIONS_ADMIN_KEY` to it;
-   `site create <site> --name "…" --origins https://<review domain>`;
-   `key create <site> --name "<group> reviewers"`.
+   prints the admin key (1Password). From then on, sites and keys are made on
+   the admin page at the Worker's root URL, signed in with that admin key.
 7. `yarn wrangler secret delete BACKSTAGE_VERSIONS_ROOT_KEY` and
    `Remove-Item Env:BACKSTAGE_VERSIONS_ROOT_KEY`.
 
@@ -526,6 +544,11 @@ Answered:
   later providers.
 - Deployment values and the default endpoint (2026-12-19): as in "Deployment"
   above.
+- Admin page and default keys (2026-12-19): one site per internal project stays;
+  each site has a default key for everyone at Unseen, stored encrypted so it can
+  be shown again (chosen over show-once); managed on a page hosted at the
+  Worker's URL, signed in with the admin key. Cloudflare Access (Google sign-in
+  for @unseen.co) in front of the page is a later option.
 - Direction for the remaining follow-ups (2026-12-19), in rough order: a daily
   Cron Trigger on the Worker that purges versions deleted over 30 days ago; Save
   version exits a preview first; **Accept theirs** only applies to conflicts and

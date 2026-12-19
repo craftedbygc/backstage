@@ -1,4 +1,13 @@
-import {generateKey, keyKind, safeEqual, sha256Hex, ulid} from './crypto'
+import {
+  decryptKey,
+  encryptKey,
+  generateKey,
+  keyKind,
+  safeEqual,
+  sha256Hex,
+  ulid,
+} from './crypto'
+import {adminAsset} from './adminUi/assets'
 import {
   ID_PATTERN_SOURCE,
   VERSIONS_API_PREFIX,
@@ -38,6 +47,13 @@ export interface VersionsHandlerOptions {
    * unset once accounts exist.
    */
   rootKey?: string
+  /**
+   * Secret that encrypts each site's default key, so the admin page can show
+   * it again. When set, creating a site also issues its default key
+   * ("Everyone"). Keep it in the server's secrets; changing it makes the
+   * stored default keys unreadable (rotate them to get new ones).
+   */
+  keySecret?: string
   /**
    * Path the server is mounted under, before `/v1`. Default: `''` (the
    * server owns the whole origin).
@@ -317,6 +333,7 @@ export function createVersionsHandler(
     accountId: string,
     name: string,
     siteId?: string,
+    isDefault = false,
   ) {
     const {id: keyId, key} = generateKey(kind)
     const record: KeyRecord = {
@@ -328,11 +345,35 @@ export function createVersionsHandler(
       createdAt: now().toISOString(),
     }
     if (siteId) record.siteId = siteId
+    if (isDefault) {
+      record.isDefault = true
+      record.encryptedKey = await encryptKey(key, keyId, needKeySecret())
+    }
     await directory.createKey(record)
-    return {id: keyId, name, key}
+    return {id: keyId, name, key, ...(isDefault ? {isDefault: true} : {})}
   }
 
-  const publicKey = ({hash: _hash, ...rest}: KeyRecord) => rest
+  function needKeySecret(): string {
+    if (!options.keySecret)
+      throw badRequest(
+        'This server has no key secret, so sites have no default key. Set BACKSTAGE_VERSIONS_KEY_SECRET.',
+      )
+    return options.keySecret
+  }
+
+  const DEFAULT_KEY_NAME = 'Everyone'
+
+  /** The site's current (unrevoked) default key, if it has one. */
+  async function defaultKeyOf(siteId: string) {
+    const keys = await directory.listKeys({siteId})
+    return keys.filter((k) => k.isDefault && !k.revokedAt).pop()
+  }
+
+  const publicKey = ({
+    hash: _hash,
+    encryptedKey: _encrypted,
+    ...rest
+  }: KeyRecord) => rest
 
   async function siteRoute(
     request: Request,
@@ -455,12 +496,21 @@ export function createVersionsHandler(
     const cursor = params.get('cursor') ?? undefined
     if (cursor !== undefined && !VERSION_ID.test(cursor))
       throw badRequest('Bad cursor.')
+    const rawDeleted = params.get('deleted')
+    if (rawDeleted !== null && rawDeleted !== 'include')
+      throw badRequest('`deleted` can only be `include`.')
+    const includeDeleted = rawDeleted === 'include'
     const page = await versions.list(scope, {
       limit,
       cursor,
       status: rawStatus === null ? undefined : status(rawStatus),
+      includeDeleted,
     })
-    const body: VersionList = {ok: true, items: page.items.map(meta)}
+    const body: VersionList = {
+      ok: true,
+      // Deleted versions say so; otherwise `deletedAt` never shows.
+      items: page.items.map((v) => (includeDeleted ? v : meta(v))),
+    }
     if (page.cursor) body.cursor = page.cursor
     return json(request, 200, body)
   }
@@ -568,7 +618,10 @@ export function createVersionsHandler(
         const origins = allowedOrigins(body.allowedOrigins)
         if (origins) site.allowedOrigins = origins
         await directory.createSite(site)
-        return json(request, 201, {ok: true, site})
+        const defaultKey = options.keySecret
+          ? await issueKey('site', accountId, DEFAULT_KEY_NAME, site.id, true)
+          : undefined
+        return json(request, 201, {ok: true, site, defaultKey})
       }
       throw methodNotAllowed()
     }
@@ -588,6 +641,57 @@ export function createVersionsHandler(
           patch.allowedOrigins = allowedOrigins(body.allowedOrigins) ?? []
         const updated = await directory.updateSite(site.id, patch)
         return json(request, 200, {ok: true, site: updated})
+      }
+      throw methodNotAllowed()
+    }
+
+    if (parts[2] === 'projects' && parts.length === 3) {
+      if (method !== 'GET') throw methodNotAllowed()
+      return json(request, 200, {
+        ok: true,
+        projects: await versions.listProjects({accountId, siteId: site.id}),
+      })
+    }
+
+    if (parts[2] === 'default-key' && parts.length === 3) {
+      if (method === 'GET') {
+        const current = await defaultKeyOf(site.id)
+        if (!current?.encryptedKey)
+          throw notFound('This site has no default key yet.')
+        let key: string
+        try {
+          key = await decryptKey(
+            current.encryptedKey,
+            current.id,
+            needKeySecret(),
+          )
+        } catch (e) {
+          if (e instanceof HttpError) throw e
+          throw new HttpError(
+            409,
+            'conflict',
+            "The default key can't be decrypted with this server's key secret. Rotate it to make a new one.",
+          )
+        }
+        return json(request, 200, {
+          ok: true,
+          key: {...publicKey(current), key},
+        })
+      }
+      if (method === 'POST') {
+        // Rotate (or create): the old default key stops working.
+        needKeySecret()
+        const at = now().toISOString()
+        for (const k of await directory.listKeys({siteId: site.id}))
+          if (k.isDefault && !k.revokedAt) await directory.revokeKey(k.id, at)
+        const key = await issueKey(
+          'site',
+          accountId,
+          DEFAULT_KEY_NAME,
+          site.id,
+          true,
+        )
+        return json(request, 201, {ok: true, key})
       }
       throw methodNotAllowed()
     }
@@ -630,6 +734,20 @@ export function createVersionsHandler(
   return async function handle(request: Request): Promise<Response> {
     try {
       const url = new URL(request.url)
+      // The admin page: static files outside the API, same origin.
+      if (request.method === 'GET' || request.method === 'HEAD') {
+        if (basePath && url.pathname === basePath)
+          return new Response(null, {
+            status: 308,
+            headers: {location: `${basePath}/`},
+          })
+        const asset = adminAsset(url.pathname.slice(basePath.length))
+        if (asset && url.pathname.startsWith(basePath))
+          return new Response(request.method === 'HEAD' ? null : asset.body, {
+            status: 200,
+            headers: asset.headers,
+          })
+      }
       if (url.pathname !== prefix && !url.pathname.startsWith(prefix + '/'))
         throw notFound()
 

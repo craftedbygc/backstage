@@ -8,6 +8,7 @@ function setup() {
   const handler = createVersionsHandler({
     storage: memoryStorage(),
     rootKey: ROOT,
+    keySecret: 'key-secret-for-tests',
   })
   const fetch = (input: string, init?: RequestInit) =>
     handler(new Request(input, init))
@@ -23,11 +24,16 @@ test('admin client: account, sites and keys over HTTP', async () => {
   expect(adminKey.key).toMatch(/^bs_admin_/)
 
   const admin = client(adminKey.key)
-  const site = await admin.createSite('web', {
+  const {site, defaultKey} = await admin.createSite('web', {
     name: 'Website',
     allowedOrigins: ['https://review.example'],
   })
   expect(site).toMatchObject({id: 'web', accountId: 'acme', name: 'Website'})
+  expect(defaultKey).toMatchObject({name: 'Everyone', isDefault: true})
+  expect((await admin.defaultKey('web')).key).toBe(defaultKey!.key)
+  const rotated = await admin.rotateDefaultKey('web')
+  expect(rotated.key).not.toBe(defaultKey!.key)
+  expect((await admin.defaultKey('web')).key).toBe(rotated.key)
   expect((await admin.listSites()).map((s) => s.id)).toEqual(['web'])
   expect(
     await admin.updateSite('web', {name: 'Site', allowedOrigins: []}),
@@ -36,9 +42,16 @@ test('admin client: account, sites and keys over HTTP', async () => {
   const key = await admin.createKey('web', 'Reviewers')
   expect(key.key).toMatch(/^bs_site_/)
   const listed = await admin.listKeys('web')
-  expect(listed.map((k) => k.name)).toEqual(['Reviewers'])
-  expect(listed[0]).not.toHaveProperty('hash')
-  expect((await admin.revokeKey('web', key.id)).revokedAt).toBeDefined()
+  expect(listed.map((k) => [k.name, !!k.isDefault, !!k.revokedAt])).toEqual([
+    ['Everyone', true, true],
+    ['Everyone', true, false],
+    ['Reviewers', false, false],
+  ])
+  for (const k of listed) {
+    expect(k).not.toHaveProperty('hash')
+    expect(k).not.toHaveProperty('encryptedKey')
+  }
+  expect((await admin.revokeKey('web', listed[2].id)).revokedAt).toBeDefined()
 })
 
 test('admin client: API errors carry the code and message', async () => {

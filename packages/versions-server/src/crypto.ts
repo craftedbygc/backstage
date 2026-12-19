@@ -89,3 +89,66 @@ export function safeEqual(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
   return diff === 0
 }
+
+const b64url = (bytes: Uint8Array): string => {
+  let bin = ''
+  for (const b of bytes) bin += String.fromCharCode(b)
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+const fromB64url = (text: string): Uint8Array => {
+  const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0))
+}
+
+/** AES-256-GCM key from the server's key secret (SHA-256 of it). */
+async function aesKey(secret: string): Promise<CryptoKey> {
+  const raw = await webCrypto().subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`backstage-versions key secret\n${secret}`),
+  )
+  return webCrypto().subtle.importKey('raw', raw, 'AES-GCM', false, [
+    'encrypt',
+    'decrypt',
+  ])
+}
+
+/**
+ * Encrypts an access key so the admin page can show it again:
+ * `v1.<iv>.<ciphertext>` (base64url). `keyId` is bound in as associated
+ * data, so a stored value can't be moved to another key's record.
+ */
+export async function encryptKey(
+  key: string,
+  keyId: string,
+  secret: string,
+): Promise<string> {
+  const iv = webCrypto().getRandomValues(new Uint8Array(12))
+  const sealed = await webCrypto().subtle.encrypt(
+    {name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(keyId)},
+    await aesKey(secret),
+    new TextEncoder().encode(key),
+  )
+  return `v1.${b64url(iv)}.${b64url(new Uint8Array(sealed))}`
+}
+
+/** Reverses {@link encryptKey}; throws if the secret or key id don't match. */
+export async function decryptKey(
+  sealed: string,
+  keyId: string,
+  secret: string,
+): Promise<string> {
+  const [version, iv, data] = sealed.split('.')
+  if (version !== 'v1' || !iv || !data)
+    throw new Error('Unknown encrypted key format')
+  const plain = await webCrypto().subtle.decrypt(
+    {
+      name: 'AES-GCM',
+      iv: fromB64url(iv),
+      additionalData: new TextEncoder().encode(keyId),
+    },
+    await aesKey(secret),
+    fromB64url(data),
+  )
+  return new TextDecoder().decode(plain)
+}

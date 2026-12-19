@@ -29,6 +29,7 @@ export type AdminKey = {
   name: string
   createdAt: string
   revokedAt?: string
+  isDefault?: boolean
 }
 
 /** A key as issued: the only time its secret is shown. */
@@ -85,21 +86,24 @@ export function adminClient(options: AdminClientOptions) {
       ),
     listSites: async () =>
       (await call<{sites: AdminSite[]}>('GET', '/admin/sites')).sites,
-    createSite: async (
+    /** The site, and its default key when the server has a key secret. */
+    createSite: (
       id: string,
       opts: {name?: string; allowedOrigins?: string[]} = {},
     ) =>
-      (
-        await call<{site: AdminSite}>('POST', '/admin/sites', {
-          id,
-          name: opts.name,
-          allowedOrigins: opts.allowedOrigins,
-        })
-      ).site,
+      call<{site: AdminSite; defaultKey?: IssuedKey}>('POST', '/admin/sites', {
+        id,
+        name: opts.name,
+        allowedOrigins: opts.allowedOrigins,
+      }),
     updateSite: async (
       id: string,
       patch: {name?: string; allowedOrigins?: string[]},
     ) => (await call<{site: AdminSite}>('PATCH', site(id), patch)).site,
+    defaultKey: async (siteId: string) =>
+      (await call<{key: IssuedKey}>('GET', `${site(siteId)}/default-key`)).key,
+    rotateDefaultKey: async (siteId: string) =>
+      (await call<{key: IssuedKey}>('POST', `${site(siteId)}/default-key`)).key,
     listKeys: async (siteId: string) =>
       (await call<{keys: AdminKey[]}>('GET', `${site(siteId)}/keys`)).keys,
     createKey: async (siteId: string, name: string) =>

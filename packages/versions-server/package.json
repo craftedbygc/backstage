@@ -46,7 +46,8 @@
     "build:js": "node -r esbuild-register ./devEnv/build.ts",
     "clean": "rm -rf ./dist && rm -f tsconfig.tsbuildinfo",
     "cf:dev": "wrangler dev --port 8787",
-    "cf:migrate:local": "wrangler d1 migrations apply DB --local"
+    "cf:migrate:local": "wrangler d1 migrations apply DB --local",
+    "build:admin-ui": "node -r esbuild-register ./devEnv/buildAdminUi.ts"
   },
   "devDependencies": {
     "@types/node": "^15.6.2",

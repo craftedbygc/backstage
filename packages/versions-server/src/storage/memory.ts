@@ -9,7 +9,12 @@ import type {
   VersionStore,
   VersionsStorage,
 } from './types'
-import {StorageConflictError, applyVersionPatch, pageVersions} from './types'
+import {
+  StorageConflictError,
+  applyVersionPatch,
+  pageVersions,
+  summarizeProject,
+} from './types'
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 
@@ -100,6 +105,20 @@ export function memoryStorage(): VersionsStorage {
   }
 
   const versions: VersionStore = {
+    async listProjects({accountId, siteId}) {
+      const out = []
+      for (const [key, p] of projects) {
+        const [a, s, projectId] = JSON.parse(key) as string[]
+        if (a !== accountId || s !== siteId || p.size === 0) continue
+        out.push(
+          summarizeProject(
+            projectId,
+            [...p.values()].map((v) => v.record),
+          ),
+        )
+      }
+      return out.sort((x, y) => (x.projectId < y.projectId ? -1 : 1))
+    },
     async list(scope, query) {
       const all = [...project(scope).values()]
         .map((v) => v.record)

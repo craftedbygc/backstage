@@ -181,6 +181,30 @@ export function describeVersionsStorage(
         ).toBe(T0)
         expect(await d.revokeKey('k00000000x', T0)).toBeUndefined()
       })
+
+      test('keys: a default key keeps its encrypted copy', async () => {
+        const d = storage.directory
+        await d.createKey(
+          key('k000000004', hash('e'), {
+            isDefault: true,
+            encryptedKey: 'v1.aXY.Y2lwaGVy',
+          }),
+        )
+        await d.createKey(
+          key('k000000005', hash('f'), {createdAt: '2026-12-19T11:00:00.000Z'}),
+        )
+        const [def, plain] = await d.listKeys({siteId: 'web'})
+        expect(def).toMatchObject({
+          id: 'k000000004',
+          isDefault: true,
+          encryptedKey: 'v1.aXY.Y2lwaGVy',
+        })
+        expect(plain.isDefault).toBeUndefined()
+        expect(plain.encryptedKey).toBeUndefined()
+        expect((await d.revokeKey('k000000004', T0))?.encryptedKey).toBe(
+          'v1.aXY.Y2lwaGVy',
+        )
+      })
     })
 
     describe('versions', () => {
@@ -302,6 +326,57 @@ export function describeVersionsStorage(
             updatedAt: later,
           }),
         ).toBeUndefined()
+      })
+
+      test('listProjects: per project counts, by projectId', async () => {
+        const other = {...scope, projectId: 'Another'}
+        const a = version(scope, 'a')
+        const b = {
+          ...version(scope, 'b'),
+          createdAt: '2026-12-19T11:00:00.000Z',
+        }
+        const c = version(other, 'c')
+        await storage.versions.create(scope, a, body('a'))
+        await storage.versions.create(scope, b, body('b'))
+        await storage.versions.create(other, c, body('c'))
+        await storage.versions.create(
+          {...scope, siteId: 'app'},
+          version({...scope, siteId: 'app'}, 'x'),
+          body('x'),
+        )
+        await storage.versions.update(scope, a.id, {
+          deletedAt: T0,
+          updatedAt: T0,
+        })
+        expect(
+          await storage.versions.listProjects({
+            accountId: 'acme',
+            siteId: 'web',
+          }),
+        ).toEqual([
+          {projectId: 'Another', versions: 1, deleted: 0, lastSavedAt: T0},
+          {
+            projectId: scope.projectId,
+            versions: 1,
+            deleted: 1,
+            lastSavedAt: '2026-12-19T11:00:00.000Z',
+          },
+        ])
+        await storage.versions.purge(other, c.id)
+        expect(
+          (
+            await storage.versions.listProjects({
+              accountId: 'acme',
+              siteId: 'web',
+            })
+          ).map((p) => p.projectId),
+        ).toEqual([scope.projectId])
+        expect(
+          await storage.versions.listProjects({
+            accountId: 'beta',
+            siteId: 'web',
+          }),
+        ).toEqual([])
       })
 
       test('purge removes the version and its body', async () => {

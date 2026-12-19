@@ -45,6 +45,14 @@ export type KeyRecord = {
   hash: string
   createdAt: string
   revokedAt?: string
+  /** The site's default key, which the admin page can show again. */
+  isDefault?: boolean
+  /**
+   * Default keys only: the key encrypted with the server's key secret
+   * (`v1.<iv>.<ciphertext>`, base64url), so it can be shown again. Without
+   * the secret it can't be read; never sent to clients as is.
+   */
+  encryptedKey?: string
 }
 
 /** Accounts, sites and keys. */
@@ -110,8 +118,24 @@ export type VersionPatchRecord = {
   updatedAt: string
 }
 
+/** One project of a site, for the admin page. */
+export type ProjectSummary = {
+  projectId: string
+  /** Versions not soft-deleted. */
+  versions: number
+  /** Soft-deleted versions (restorable). */
+  deleted: number
+  /** `createdAt` of the newest version, deleted ones included. */
+  lastSavedAt: string
+}
+
 /** Versions and their state blobs, per account → site → project. */
 export interface VersionStore {
+  /** Projects with at least one version (deleted ones count), by projectId. */
+  listProjects(scope: {
+    accountId: string
+    siteId: string
+  }): Promise<ProjectSummary[]>
   /** Newest first (ids are ULIDs). */
   list(
     scope: VersionScope,
@@ -162,6 +186,20 @@ export function applyVersionPatch(
   if (patch.deletedAt === null) delete next.deletedAt
   else if (patch.deletedAt !== undefined) next.deletedAt = patch.deletedAt
   return next
+}
+
+/** Sums up one project's versions the way every backend must. */
+export function summarizeProject(
+  projectId: string,
+  records: VersionRecord[],
+): ProjectSummary {
+  let lastSavedAt = ''
+  let deleted = 0
+  for (const r of records) {
+    if (r.deletedAt) deleted++
+    if (r.createdAt > lastSavedAt) lastSavedAt = r.createdAt
+  }
+  return {projectId, versions: records.length - deleted, deleted, lastSavedAt}
 }
 
 /** Pages a newest-first list the way every backend must. */

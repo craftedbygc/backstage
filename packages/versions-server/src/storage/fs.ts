@@ -13,7 +13,12 @@ import type {
   VersionStore,
   VersionsStorage,
 } from './types'
-import {StorageConflictError, applyVersionPatch, pageVersions} from './types'
+import {
+  StorageConflictError,
+  applyVersionPatch,
+  pageVersions,
+  summarizeProject,
+} from './types'
 
 const ID = new RegExp(ID_PATTERN_SOURCE)
 const KEY_ID = /^[0-9a-z]{10}$/
@@ -189,6 +194,34 @@ export function fileStorage(root: string): VersionsStorage {
     )
 
   const versions: VersionStore = {
+    async listProjects({accountId, siteId}) {
+      const siteDir = path.join(
+        root,
+        'versions',
+        checked(accountId, ID, 'account id'),
+        checked(siteId, ID, 'site id'),
+      )
+      let dirs: string[]
+      try {
+        dirs = await fs.readdir(siteDir)
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []
+        throw e
+      }
+      const out = []
+      for (const d of dirs) {
+        const project = await readJson<{projectId: string}>(
+          path.join(siteDir, d, 'project.json'),
+        )
+        if (!project) continue
+        const {items} = await versions.list(
+          {accountId, siteId, projectId: project.projectId},
+          {limit: Number.MAX_SAFE_INTEGER, includeDeleted: true},
+        )
+        if (items.length) out.push(summarizeProject(project.projectId, items))
+      }
+      return out.sort((x, y) => (x.projectId < y.projectId ? -1 : 1))
+    },
     async list(scope, query) {
       const dir = projectDir(scope)
       let names: string[]

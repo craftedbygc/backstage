@@ -30,9 +30,13 @@ BACKSTAGE_VERSIONS_BASE_PATH = ""
 # request, so cap requests at 1.5 MB to fail cleanly ("too large") instead of
 # hitting the CPU limit. Remove this line on Workers Paid (default 32 MiB).
 BACKSTAGE_VERSIONS_MAX_BODY_BYTES = "1500000"
-# Secret, not a var, and only while bootstrapping accounts:
-#   wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY
-#   wrangler secret delete BACKSTAGE_VERSIONS_ROOT_KEY
+# Secrets, not vars:
+# - BACKSTAGE_VERSIONS_KEY_SECRET, for good: encrypts each site's default key
+#   so the admin page (at the Worker's root) can show it again.
+#     wrangler secret put BACKSTAGE_VERSIONS_KEY_SECRET
+# - BACKSTAGE_VERSIONS_ROOT_KEY, only while creating accounts:
+#     wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY
+#     wrangler secret delete BACKSTAGE_VERSIONS_ROOT_KEY
 
 [[d1_databases]]
 binding = "DB"
