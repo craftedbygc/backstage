@@ -1,16 +1,9 @@
 import {usePrism} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
-import React, {useEffect, useRef, useState} from 'react'
+import React, {useRef, useState} from 'react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {projectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
-import {
-  DialogActions,
-  DialogBox,
-  DialogButton,
-  DialogMessage,
-  DialogOverlay,
-  DialogTitle,
-} from '@unseenco/backstage/studio/uiComponents/StudioDialog'
+import {AlertDialog, Button} from '@unseenco/backstage/studio/primitives'
 import {
   pendingDiskChanges,
   resolveDiskChange,
@@ -50,73 +43,55 @@ const ChangeDialog: React.FC<{change: DiskChange; hasUnsaved: boolean}> = ({
   const keepRef = useRef<HTMLButtonElement>(null)
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    // With nothing to lose, loading is the likely answer.
-    ;(hasUnsaved ? keepRef : loadRef).current?.focus()
-  }, [])
-
   const answer = (choice: 'load' | 'keep') => {
     if (busy) return
     setBusy(true)
     void resolveDiskChange(change, choice)
   }
 
-  const stopKeys = (e: React.KeyboardEvent) => {
-    e.stopPropagation()
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      answer('keep')
-    }
-  }
-
   return (
-    <DialogOverlay
-      onKeyDown={stopKeys}
-      onKeyUp={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-      onWheel={(e) => e.stopPropagation()}
+    <AlertDialog
+      open
+      // Escape keeps the current state.
+      onOpenChange={(open) => !open && answer('keep')}
+      // With nothing to lose, loading is the likely answer.
+      initialFocus={hasUnsaved ? keepRef : loadRef}
+      width={360}
       data-testid="DiskChangeDialog"
-    >
-      <DialogBox
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="backstage-disk-change-title"
-        aria-describedby="backstage-disk-change-message"
-      >
-        <DialogTitle id="backstage-disk-change-title">
-          {change.projectId}'s state file changed
-        </DialogTitle>
-        <DialogMessage id="backstage-disk-change-message">
-          <p>
-            The saved state for <strong>{change.projectId}</strong> changed on
-            disk, from a git pull, a branch switch or an edit outside Studio.
-          </p>
-          <p>
-            {hasUnsaved
-              ? 'Loading it replaces your unpublished changes in this browser. Undo brings them back. Keeping yours means the next Publish writes them over the file.'
-              : 'You have no unpublished changes, so loading it loses nothing.'}
-          </p>
-        </DialogMessage>
-        <DialogActions>
-          <DialogButton
-            type="button"
+      title={`${change.projectId}'s state file changed`}
+      description={
+        <>
+          The saved state for <strong>{change.projectId}</strong> changed on
+          disk, from a git pull, a branch switch or an edit outside Studio.
+        </>
+      }
+      footer={
+        <>
+          <Button
             ref={keepRef}
+            variant="quiet"
             disabled={busy}
             onClick={() => answer('keep')}
           >
             {hasUnsaved ? 'Keep my changes' : 'Not now'}
-          </DialogButton>
-          <DialogButton
-            type="button"
+          </Button>
+          <Button
             ref={loadRef}
+            variant="primary"
             disabled={busy}
             onClick={() => answer('load')}
           >
             Load file
-          </DialogButton>
-        </DialogActions>
-      </DialogBox>
-    </DialogOverlay>
+          </Button>
+        </>
+      }
+    >
+      <p>
+        {hasUnsaved
+          ? 'Loading it replaces your unpublished changes in this browser. Undo brings them back. Keeping yours means the next Publish writes them over the file.'
+          : 'You have no unpublished changes, so loading it loses nothing.'}
+      </p>
+    </AlertDialog>
   )
 }
 

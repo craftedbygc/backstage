@@ -2,7 +2,7 @@ import {usePointerCapturing} from '@unseenco/backstage/studio/UIRoot/PointerCapt
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import React, {useCallback, useContext, useEffect, useRef} from 'react'
 import {createPortal} from 'react-dom'
-import {PortalContext} from 'reakit'
+import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 import type {AbsolutePlacementBoxConstraints} from './PopoverPositioner'
 import PopoverPositioner from './PopoverPositioner'
 import {contextMenuShownContext} from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
@@ -146,26 +146,27 @@ export default function usePopover(
     return () => removeContextMenu?.()
   }, [state.isOpen])
 
-  const portalLayer = useContext(PortalContext)
+  const portalLayer = useStudioPortalContainer()
 
-  const node = state.isOpen ? (
-    createPortal(
-      <PopoverAutoCloseLock.Provider value={lock.childPopoverLock}>
-        <PopoverPositioner
-          children={render}
-          target={state.target}
-          clickPoint={state.clickPoint}
-          onClickOutside={state.onClickOutside}
-          onPointerOutside={state.onPointerOutside}
-          constraints={state.opts.constraints}
-          verticalGap={state.opts.verticalGap}
-        />
-      </PopoverAutoCloseLock.Provider>,
-      portalLayer!,
+  const node =
+    state.isOpen && portalLayer ? (
+      createPortal(
+        <PopoverAutoCloseLock.Provider value={lock.childPopoverLock}>
+          <PopoverPositioner
+            children={render}
+            target={state.target}
+            clickPoint={state.clickPoint}
+            onClickOutside={state.onClickOutside}
+            onPointerOutside={state.onPointerOutside}
+            constraints={state.opts.constraints}
+            verticalGap={state.opts.verticalGap}
+          />
+        </PopoverAutoCloseLock.Provider>,
+        portalLayer,
+      )
+    ) : (
+      <></>
     )
-  ) : (
-    <></>
-  )
 
   return {node, open, close, toggle, isOpen: state.isOpen}
 }

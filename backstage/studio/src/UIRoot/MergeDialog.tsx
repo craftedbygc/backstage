@@ -1,5 +1,5 @@
 import {useVal} from '@unseenco/backstage/react'
-import React, {useEffect, useMemo, useState} from 'react'
+import React, {useMemo, useState} from 'react'
 import styled from 'styled-components'
 import {
   basedOn,
@@ -41,9 +41,11 @@ import {
 import type {MergeSession} from '@unseenco/backstage/studio/remoteVersions/mergeSession'
 import {relativeTime} from '@unseenco/backstage/studio/remoteVersions/relativeTime'
 import {
-  DialogBox,
-  DialogOverlay,
-} from '@unseenco/backstage/studio/uiComponents/StudioDialog'
+  Button as UIButton,
+  CloseIcon,
+  Dialog,
+  IconButton,
+} from '@unseenco/backstage/studio/primitives'
 
 type Ready = Extract<MergeSession, {type: 'ready'}>
 type Side = 'base' | 'theirs' | 'mine'
@@ -173,12 +175,10 @@ function buildTree(changes: MergeChange[]): TreeNode[] {
 // ---------------------------------------------------------------------------
 // Styled
 
-const Box = styled(DialogBox)`
+const Box = styled.div`
   display: flex;
   flex-direction: column;
-  max-width: 1200px;
   height: 100%;
-  padding: 0;
   overflow: hidden;
 `
 
@@ -706,13 +706,6 @@ const Empty = styled.div`
   color: var(--studio-text-label);
 `
 
-const LoadingBox = styled(DialogBox)`
-  max-width: 260px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--studio-text-label);
-`
-
 // ---------------------------------------------------------------------------
 // Pieces
 
@@ -720,20 +713,6 @@ const SIDE_COLOR: Record<Side, string> = {
   base: 'var(--studio-version-base)',
   theirs: 'var(--studio-version-theirs)',
   mine: 'var(--studio-version-mine)',
-}
-
-function useEscape(enabled: boolean) {
-  useEffect(() => {
-    if (!enabled) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        closeMerge()
-      }
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [enabled])
 }
 
 function Value({
@@ -1035,7 +1014,6 @@ function TreeItems({
 // Dialog
 
 function MergeReady({session}: {session: Ready}) {
-  useEscape(!session.applying)
   const {plan, version, mine, applying} = session
   const [tab, setTab] = useState<Tab>('all')
   const [filter, setFilter] = useState<string | null>(null)
@@ -1090,13 +1068,18 @@ function MergeReady({session}: {session: Ready}) {
   }
 
   return (
-    <DialogOverlay>
-      <Box
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="MergeDialog-Title"
-        data-testid="MergeDialog"
-      >
+    <Dialog
+      open
+      bare
+      // Escape closes it, unless it's applying; the backdrop doesn't.
+      onOpenChange={(open) => !open && !applying && closeMerge()}
+      disablePointerDismissal
+      width="1200px"
+      height="calc(100vh - 48px)"
+      aria-labelledby="MergeDialog-Title"
+      data-testid="MergeDialog"
+    >
+      <Box>
         <Header>
           <HeaderText>
             <Title id="MergeDialog-Title">Merge {version.label}</Title>
@@ -1107,14 +1090,9 @@ function MergeReady({session}: {session: Ready}) {
             <Chip $color={SIDE_COLOR.mine}>Local</Chip>
             <Chip $color={SIDE_COLOR.base}>Published</Chip>
           </Legend>
-          <Button
-            type="button"
-            aria-label="Close"
-            disabled={!!applying}
-            onClick={closeMerge}
-          >
-            ✕
-          </Button>
+          <IconButton label="Close" disabled={!!applying} onClick={closeMerge}>
+            <CloseIcon />
+          </IconButton>
         </Header>
 
         {plan.changes.length === 0 ? (
@@ -1276,58 +1254,51 @@ function MergeReady({session}: {session: Ready}) {
             {plan.conflicts === 1 ? 'conflict' : 'conflicts'} · {unresolved}{' '}
             unresolved
           </Counts>
-          <Button
-            type="button"
+          <UIButton
+            variant="quiet"
             data-testid="MergeDialog-Cancel"
             disabled={!!applying}
             onClick={closeMerge}
           >
             Cancel
-          </Button>
-          <Button
-            type="button"
+          </UIButton>
+          <UIButton
             data-testid="MergeDialog-Download"
             disabled={blocked}
             onClick={downloadMergedJson}
           >
             Download merged JSON
-          </Button>
-          <Button
-            type="button"
+          </UIButton>
+          <UIButton
             data-testid="MergeDialog-ApplyOnly"
             disabled={blocked}
             onClick={() => void applyMergeSession({save: false})}
           >
             Apply to browser state
-          </Button>
-          <Button
-            $primary
-            type="button"
+          </UIButton>
+          <UIButton
+            variant="primary"
             data-testid="MergeDialog-ApplySave"
             disabled={blocked}
             onClick={() => void applyMergeSession({save: true})}
           >
             {applying === 'save' ? 'Saving…' : 'Apply & save to project'}
-          </Button>
+          </UIButton>
         </Footer>
       </Box>
-    </DialogOverlay>
+    </Dialog>
   )
 }
 
 function MergeLoading() {
-  useEscape(true)
   return (
-    <DialogOverlay>
-      <LoadingBox
-        role="dialog"
-        aria-modal="true"
-        aria-label="Loading version"
-        data-testid="MergeDialog"
-      >
-        Loading version…
-      </LoadingBox>
-    </DialogOverlay>
+    <Dialog
+      open
+      onOpenChange={(open) => !open && closeMerge()}
+      title="Loading version…"
+      width={260}
+      data-testid="MergeDialog"
+    />
   )
 }
 

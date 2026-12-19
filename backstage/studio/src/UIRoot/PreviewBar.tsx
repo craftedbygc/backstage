@@ -2,7 +2,7 @@ import {useVal} from '@unseenco/backstage/react'
 import React from 'react'
 import styled from 'styled-components'
 import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
-import {DialogButton as Button} from '@unseenco/backstage/studio/uiComponents/StudioDialog'
+import {Button} from '@unseenco/backstage/studio/primitives'
 import {
   dismissEditingNotice,
   editFromPreviewedVersion,
@@ -53,17 +53,6 @@ const Warning = styled.span`
   color: var(--studio-conflict);
 `
 
-const PrimaryButton = styled(Button)`
-  background: var(--studio-legacy-accent);
-  border-color: transparent;
-  font-weight: 600;
-
-  &:hover:not(:disabled) {
-    background: var(--studio-accent-hover);
-    border-color: transparent;
-  }
-`
-
 /**
  * Shows while a remote version is previewed, and once after "Edit from this
  * version", so it's always clear whose animation is on screen.
@@ -80,9 +69,7 @@ const PreviewBar: React.FC = () => {
           Now editing from <strong>{version.label}</strong>. Save it as a new
           version when you're done.
         </Text>
-        <Button type="button" onClick={dismissEditingNotice}>
-          OK
-        </Button>
+        <Button onClick={dismissEditingNotice}>OK</Button>
       </Bar>
     )
   }
@@ -100,16 +87,14 @@ const PreviewBar: React.FC = () => {
           'read-only, your edits are kept'
         )}
       </Text>
-      <Button type="button" onClick={editFromPreviewedVersion}>
-        Edit from this version
-      </Button>
-      <PrimaryButton
-        type="button"
+      <Button onClick={editFromPreviewedVersion}>Edit from this version</Button>
+      <Button
+        variant="primary"
         data-testid="PreviewBar-Exit"
         onClick={exitPreview}
       >
         Exit preview
-      </PrimaryButton>
+      </Button>
     </Bar>
   )
 }

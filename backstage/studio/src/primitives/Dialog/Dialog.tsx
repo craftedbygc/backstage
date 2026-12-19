@@ -12,8 +12,11 @@ import {cx} from '@unseenco/backstage/studio/primitives/utils'
 export type DialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** The heading; also the dialog's accessible name. */
-  title: React.ReactNode
+  /**
+   * The heading; also the dialog's accessible name. With `bare`, label the
+   * dialog with `aria-labelledby` instead.
+   */
+  title?: React.ReactNode
   /** Text under the heading; also the dialog's accessible description. */
   description?: React.ReactNode
   /** Show a close button in the head. */
@@ -21,16 +24,39 @@ export type DialogProps = {
   /** Buttons along the bottom edge, right-aligned. */
   footer?: React.ReactNode
   children?: React.ReactNode
-  /** Width in px (318 by default, tray.css `.dlg`). */
-  width?: number
+  /** Width in px or a CSS length (318px by default, tray.css `.dlg`). */
+  width?: number | string
+  /** Height as a CSS length; by default it fits its content. */
+  height?: string
+  /**
+   * Render only `children` on the surface, without the head, body and
+   * footer, for dialogs with their own layout (the merge dialog).
+   */
+  bare?: boolean
   /** Where focus goes when it opens, e.g. the safe choice. */
   initialFocus?: React.RefObject<HTMLElement | null>
   /** Keep it open when the backdrop is pressed (Escape still closes it). */
   disablePointerDismissal?: boolean
   className?: string
+  'data-testid'?: string
+  /** For `bare` dialogs: the id of their own heading. */
+  'aria-labelledby'?: string
 }
 
 type Parts = typeof BaseDialog | typeof BaseAlertDialog
+
+/**
+ * A modal owns the keyboard and pointer: keys typed in it don't reach
+ * Studio's shortcuts (window listeners), and presses and wheel turns on it or
+ * its backdrop don't reach the host page. Base UI's own Escape and
+ * outside-press handling listen in the capture phase, so they still work.
+ */
+const keepEventsInside = {
+  onKeyDown: (e: React.SyntheticEvent) => e.stopPropagation(),
+  onKeyUp: (e: React.SyntheticEvent) => e.stopPropagation(),
+  onPointerDown: (e: React.SyntheticEvent) => e.stopPropagation(),
+  onWheel: (e: React.SyntheticEvent) => e.stopPropagation(),
+}
 
 function DialogShell({
   Parts,
@@ -42,9 +68,12 @@ function DialogShell({
   footer,
   children,
   width,
+  height,
+  bare,
   initialFocus,
   disablePointerDismissal,
   className,
+  ...rest
 }: DialogProps & {Parts: Parts}) {
   const container = useStudioPortalContainer()
   const Root = Parts.Root as typeof BaseDialog.Root
@@ -58,42 +87,52 @@ function DialogShell({
         : {disablePointerDismissal})}
     >
       <Parts.Portal container={container}>
-        <Parts.Backdrop className={styles.backdrop} />
+        <Parts.Backdrop className={styles.backdrop} {...keepEventsInside} />
         <Parts.Popup
           className={cx(styles.surface, styles.dialog, className)}
           style={
-            width
-              ? ({'--dialog-width': `${width}px`} as React.CSSProperties)
-              : undefined
+            {
+              '--dialog-width':
+                typeof width === 'number' ? `${width}px` : width,
+              height,
+            } as React.CSSProperties
           }
           initialFocus={initialFocus}
+          {...keepEventsInside}
+          {...rest}
         >
-          <div
-            className={styles.head}
-            data-has-close={closeButton ? '' : undefined}
-          >
-            <Parts.Title className={styles.title}>{title}</Parts.Title>
-            {closeButton && (
-              <Parts.Close
-                render={
-                  <IconButton label="Close" size="sm">
-                    <CloseIcon />
-                  </IconButton>
-                }
-              />
-            )}
-          </div>
-          {(description || children) && (
-            <div className={styles.body}>
-              {description && (
-                <Parts.Description render={<p />}>
-                  {description}
-                </Parts.Description>
+          {bare ? (
+            children
+          ) : (
+            <>
+              <div
+                className={styles.head}
+                data-has-close={closeButton ? '' : undefined}
+              >
+                <Parts.Title className={styles.title}>{title}</Parts.Title>
+                {closeButton && (
+                  <Parts.Close
+                    render={
+                      <IconButton label="Close" size="sm">
+                        <CloseIcon />
+                      </IconButton>
+                    }
+                  />
+                )}
+              </div>
+              {(description || children) && (
+                <div className={styles.body}>
+                  {description && (
+                    <Parts.Description render={<p />}>
+                      {description}
+                    </Parts.Description>
+                  )}
+                  {children}
+                </div>
               )}
-              {children}
-            </div>
+              {footer && <div className={styles.foot}>{footer}</div>}
+            </>
           )}
-          {footer && <div className={styles.foot}>{footer}</div>}
         </Parts.Popup>
       </Parts.Portal>
     </Root>

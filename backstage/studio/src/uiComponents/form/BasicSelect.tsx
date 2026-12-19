@@ -1,6 +1,5 @@
 import React, {
   useCallback,
-  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -10,7 +9,7 @@ import React, {
 import ReactDOM from 'react-dom'
 import styled from 'styled-components'
 import {CgSelect} from 'react-icons/all'
-import {PortalContext} from 'reakit'
+import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 
 const Container = styled.div`
   width: 100%;
@@ -229,7 +228,7 @@ function BasicSelect<TLiteralOptions extends string>({
   const menuRef = useRef<HTMLDivElement | null>(null)
   // Ignore the click that follows a menu selection (it can land on the trigger).
   const suppressTriggerClickRef = useRef(false)
-  const portalLayer = useContext(PortalContext)
+  const portalLayer = useStudioPortalContainer()
 
   const syncMenuPosition = useCallback(() => {
     const el = triggerRef.current

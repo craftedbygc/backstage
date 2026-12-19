@@ -4,7 +4,6 @@ import styled, {createGlobalStyle, StyleSheetManager} from 'styled-components'
 import React, {useLayoutEffect, useState} from 'react'
 import ReactDOM from 'react-dom'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
-import {PortalContext} from 'reakit'
 import useRefAndState from './utils/useRefAndState'
 import {refreshStudioTokenSheet} from './uiComponents/studioTokens'
 import {adoptStudioStyles} from './styles/styleRegistry'
@@ -166,11 +165,9 @@ const ProvideStyledShadow: React.FC<{
     <ProvideStyles target={shadowRoot as $IntentionalAny as HTMLElement}>
       <>
         <PortalLayer ref={portalLayerRef} />
-        <PortalContext.Provider value={portalLayer}>
-          <ProvideStudioPortalContainer container={portalLayer}>
-            <TooltipProvider>{props.children}</TooltipProvider>
-          </ProvideStudioPortalContainer>
-        </PortalContext.Provider>
+        <ProvideStudioPortalContainer container={portalLayer}>
+          <TooltipProvider>{props.children}</TooltipProvider>
+        </ProvideStudioPortalContainer>
       </>
     </ProvideStyles>,
     shadowRoot as $IntentionalAny as HTMLElement,

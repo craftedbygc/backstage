@@ -55,21 +55,25 @@ afterEach(() => {
 
 function press(el: Element) {
   const init = {bubbles: true, cancelable: true, composed: true, button: 0}
-  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
-    el.dispatchEvent(new MouseEvent(type, init))
-  }
-  el.dispatchEvent(new MouseEvent('click', init))
+  act(() => {
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+      el.dispatchEvent(new MouseEvent(type, init))
+    }
+    el.dispatchEvent(new MouseEvent('click', init))
+  })
 }
 
 function keydown(el: Element, key: string) {
-  el.dispatchEvent(
-    new KeyboardEvent('keydown', {
-      key,
-      bubbles: true,
-      cancelable: true,
-      composed: true,
-    }),
-  )
+  act(() => {
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      }),
+    )
+  })
 }
 
 async function settle() {

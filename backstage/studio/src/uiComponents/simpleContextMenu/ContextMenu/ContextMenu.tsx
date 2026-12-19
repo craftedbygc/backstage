@@ -1,11 +1,9 @@
 import useBoundingClientRect from '@unseenco/backstage/studio/uiComponents/useBoundingClientRect'
-import {useMemo} from 'react'
-import {useContext} from 'react'
-import React, {useLayoutEffect, useState} from 'react'
+import React, {useLayoutEffect, useMemo, useState} from 'react'
 import {createPortal} from 'react-dom'
 import useWindowSize from 'react-use/esm/useWindowSize'
 import {height as itemHeight} from './Item'
-import {PortalContext} from 'reakit'
+import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 import useOnKeyDown from '@unseenco/backstage/studio/uiComponents/useOnKeyDown'
 import BaseMenu from './BaseMenu'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
@@ -118,7 +116,7 @@ const ContextMenu: React.FC<ContextMenuProps> = (props) => {
     props.onRequestClose,
     props.closeOnPointerLeave,
   ])
-  const portalLayer = useContext(PortalContext)
+  const portalLayer = useStudioPortalContainer()
 
   useOnKeyDown((ev) => {
     if (ev.key === 'Escape') props.onRequestClose()
@@ -142,6 +140,8 @@ const ContextMenu: React.FC<ContextMenuProps> = (props) => {
       ]
   }, [props.items, props.displayName])
 
+  if (!portalLayer) return null
+
   return createPortal(
     <BaseMenu
       items={items}
@@ -149,7 +149,7 @@ const ContextMenu: React.FC<ContextMenuProps> = (props) => {
       displayName={props.displayName}
       ref={setContainer}
     />,
-    portalLayer!,
+    portalLayer,
   )
 }
 

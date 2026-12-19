@@ -1,0 +1,26 @@
+/* Access key dialog: the key field, its error and the link tip. */
+
+.form {
+  margin-top: 12px;
+}
+
+.key {
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+}
+
+.error {
+  margin-top: 6px;
+  font-size: var(--studio-fs-sm);
+  color: var(--studio-danger);
+}
+
+.tip {
+  margin-top: 12px;
+  font-size: var(--studio-fs-sm);
+  color: var(--studio-text-3);
+}
+
+.tip code {
+  font-family: var(--studio-mono);
+}

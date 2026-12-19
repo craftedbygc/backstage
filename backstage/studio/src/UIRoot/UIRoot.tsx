@@ -9,7 +9,6 @@ import DockedPanelsRoot from './DockedPanelsRoot'
 import GlobalToolbar from '@unseenco/backstage/studio/toolbars/GlobalToolbar'
 import {LayoutModeProvider} from './LayoutModeContext'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
-import {PortalContext} from 'reakit'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import useKeyboardShortcuts from './useKeyboardShortcuts'
 import PointerEventsHandler from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
@@ -110,58 +109,60 @@ export default function UIRoot(props: {
     return !initialised ? null : (
       <ProvideLogger logger={logger}>
         <MountExtensionComponents />
-        <PortalContext.Provider value={portalLayer}>
-          <ProvideStudioPortalContainer container={portalLayer}>
-            <TooltipProvider>
-              <ProvideStyles
-                target={
-                  window.__IS_VISUAL_REGRESSION_TESTING === true
-                    ? undefined
-                    : props.containerShadow
-                }
-              >
-                <>
-                  <MakeRootHostContainStatic />
-                  <DomElementHighlightProvider>
-                    {isStudioHidden ? (
+        <ProvideStudioPortalContainer container={portalLayer}>
+          <TooltipProvider>
+            <ProvideStyles
+              target={
+                window.__IS_VISUAL_REGRESSION_TESTING === true
+                  ? undefined
+                  : props.containerShadow
+              }
+            >
+              <>
+                <MakeRootHostContainStatic />
+                <DomElementHighlightProvider>
+                  {isStudioHidden ? (
+                    <>
                       <HiddenChrome aria-hidden>
                         <LayoutModeProvider>
                           <Notifier />
                         </LayoutModeProvider>
-                        <StateConflictDialog />
                       </HiddenChrome>
-                    ) : (
-                      <Container
-                        // @ts-ignore
-                        ref={chordialRootRef}
-                      >
-                        <PortalLayer ref={portalLayerRef} />
-                        <ChordialOverlay />
-                        <LayoutModeProvider>
-                          {dockedMode ? (
-                            <DockedPanelsRoot />
-                          ) : (
-                            <>
-                              <GlobalToolbar />
-                              <PanelsRoot />
-                            </>
-                          )}
-                          <Notifier />
-                        </LayoutModeProvider>
-                        <StateConflictDialog />
-                        <PublishConflictDialog />
-                        <DiskChangeDialog />
-                        <AccessKeyDialog />
-                        <PreviewBar />
-                        <MergeDialog />
-                      </Container>
-                    )}
-                  </DomElementHighlightProvider>
-                </>
-              </ProvideStyles>
-            </TooltipProvider>
-          </ProvideStudioPortalContainer>
-        </PortalContext.Provider>
+                      {/* Dialogs portal here, outside aria-hidden. */}
+                      <PortalLayer ref={portalLayerRef} />
+                      <StateConflictDialog />
+                    </>
+                  ) : (
+                    <Container
+                      // @ts-ignore
+                      ref={chordialRootRef}
+                    >
+                      <PortalLayer ref={portalLayerRef} />
+                      <ChordialOverlay />
+                      <LayoutModeProvider>
+                        {dockedMode ? (
+                          <DockedPanelsRoot />
+                        ) : (
+                          <>
+                            <GlobalToolbar />
+                            <PanelsRoot />
+                          </>
+                        )}
+                        <Notifier />
+                      </LayoutModeProvider>
+                      <StateConflictDialog />
+                      <PublishConflictDialog />
+                      <DiskChangeDialog />
+                      <AccessKeyDialog />
+                      <PreviewBar />
+                      <MergeDialog />
+                    </Container>
+                  )}
+                </DomElementHighlightProvider>
+              </>
+            </ProvideStyles>
+          </TooltipProvider>
+        </ProvideStudioPortalContainer>
       </ProvideLogger>
     )
   }, [studio, portalLayerRef, portalLayer])
