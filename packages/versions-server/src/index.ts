@@ -11,6 +11,13 @@
 export {createVersionsHandler} from './handler'
 export type {VersionsHandler, VersionsHandlerOptions} from './handler'
 export {memoryStorage} from './storage/memory'
+export {cloudflareStorage, versionBodyKey} from './storage/cloudflare'
+export type {
+  CloudflareStorageOptions,
+  D1DatabaseLike,
+  D1StatementLike,
+  R2BucketLike,
+} from './storage/cloudflare'
 export {generateKey, keyKind, sha256Hex, ulid} from './crypto'
 export type {KeyKind} from './crypto'
 export {

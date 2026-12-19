@@ -1,0 +1,35 @@
+# Backstage versions server on Cloudflare Workers + D1 + R2.
+#
+# Everything marked PLACEHOLDER must be filled in before a real deploy; see
+# planning/remote-versions.md ("Open questions"). Local runs need none of it:
+#   yarn workspace @unseenco/backstage-versions-server run cf:migrate:local
+#   yarn workspace @unseenco/backstage-versions-server run cf:dev
+# with the root key in .dev.vars (copy .dev.vars.example).
+
+name = "backstage-versions" # PLACEHOLDER: Worker name
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+# PLACEHOLDER: the Cloudflare account that owns the Worker, D1 and R2.
+# account_id = "<cloudflare-account-id>"
+
+# PLACEHOLDER: where the API is served. Leave workers_dev on for a
+# *.workers.dev URL, or add a custom domain / route:
+# routes = [{ pattern = "versions.example.com", custom_domain = true }]
+workers_dev = true
+
+[vars]
+# Set when the Worker is mounted under a path, e.g. "/versions" for
+# example.com/versions/v1. Empty: the Worker owns the whole host.
+BACKSTAGE_VERSIONS_BASE_PATH = ""
+# Secret, not a var: wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY
+
+[[d1_databases]]
+binding = "DB"
+database_name = "backstage-versions" # PLACEHOLDER: D1 database name
+# PLACEHOLDER: from `wrangler d1 create backstage-versions`.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "VERSIONS_BUCKET"
+bucket_name = "backstage-versions" # PLACEHOLDER: R2 bucket name

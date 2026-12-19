@@ -27,25 +27,35 @@
     "./node": {
       "types": "./dist/node.d.ts",
       "require": "./dist/node.js"
+    },
+    "./worker": {
+      "types": "./dist/worker.d.ts",
+      "import": "./dist/worker.mjs"
     }
   },
   "sideEffects": false,
   "files": [
-    "dist/**/*"
+    "dist/**/*",
+    "migrations/**/*",
+    "wrangler.toml"
   ],
   "scripts": {
     "typecheck": "yarn run build:ts",
     "build": "run-s build:ts build:js",
     "build:ts": "tsc --build ./tsconfig.json",
     "build:js": "node -r esbuild-register ./devEnv/build.ts",
-    "clean": "rm -rf ./dist && rm -f tsconfig.tsbuildinfo"
+    "clean": "rm -rf ./dist && rm -f tsconfig.tsbuildinfo",
+    "cf:dev": "wrangler dev --port 8787",
+    "cf:migrate:local": "wrangler d1 migrations apply DB --local"
   },
   "devDependencies": {
     "@types/node": "^15.6.2",
     "esbuild": "^0.18.18",
     "esbuild-register": "^2.5.0",
+    "miniflare": "^5.20261216.0",
     "npm-run-all": "^4.1.5",
-    "typescript": "5.1.6"
+    "typescript": "5.1.6",
+    "wrangler": "^4.176.0"
   },
   "private": true
 }

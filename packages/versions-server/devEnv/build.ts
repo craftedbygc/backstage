@@ -23,6 +23,14 @@ async function createBundles() {
       outfile: out('index.mjs'),
       format: 'esm',
     }),
+    // Cloudflare Worker entry (D1 + R2 storage).
+    build({
+      ...shared,
+      platform: 'neutral',
+      entryPoints: [src('worker.ts')],
+      outfile: out('worker.mjs'),
+      format: 'esm',
+    }),
     build({
       ...shared,
       platform: 'node',

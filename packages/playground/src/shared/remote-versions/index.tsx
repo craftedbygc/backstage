@@ -65,11 +65,18 @@ const overlay = project.sheet('Overlay').object('Vignette', {
 const mode =
   new URLSearchParams(location.search).get('mode') === 'dev' ? 'dev' : 'remote'
 
+// The in-memory server the playground mounts, unless
+// VITE_BACKSTAGE_VERSIONS_ENDPOINT points elsewhere (e.g. the Cloudflare Worker
+// under `wrangler dev`: http://127.0.0.1:8787/v1).
+const endpoint: string =
+  import.meta.env.VITE_BACKSTAGE_VERSIONS_ENDPOINT ||
+  `${location.origin}/__versions/v1`
+
 studio.initialize({
   remoteVersions: {
     mode,
     provider: httpVersionsProvider({
-      endpoint: `${location.origin}/__versions/v1`,
+      endpoint,
       site: 'playground',
     }),
   },

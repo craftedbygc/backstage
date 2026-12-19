@@ -1,12 +1,14 @@
 # Remote versions
 
-Status: slices 1 to 6 are built on branch `worktree-remote-versions-f0b5f8` (not
-merged or pushed). Next is slice 7, the Cloudflare backend, built with
-placeholder config and tested locally (see "Handoff" below). Design sketch: the
-"Backstage remote versions & merge UI" canvas (claude.ai artifact
-`Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec), StagingVersions (remote
-panel and preview), Merge, VersionsPanel (dev table), SaveVersion, AccessKey and
-DevPublish.
+Status: slices 1 to 7 are built (slices 1 to 6 on branch
+`worktree-remote-versions-f0b5f8`, slice 7 on
+`worktree-remote-versions-2-85812e` on top of it; not merged or pushed). Slice
+7, the Cloudflare backend, uses placeholder config and was tested locally only;
+filling it in needs the answers under "Open questions". Next is slice 8, docs
+and release. Design sketch: the "Backstage remote versions & merge UI" canvas
+(claude.ai artifact `Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec),
+StagingVersions (remote panel and preview), Merge, VersionsPanel (dev table),
+SaveVersion, AccessKey and DevPublish.
 
 A remote site (a deployed build with Studio loaded, for example a review site)
 saves named **versions** of a project's state to a **versions server**. Local
@@ -95,7 +97,25 @@ Two seams for other backends:
   `backstage-versions serve --data <dir> --port <n>`;
   `backstage-versions account create <id>` (prints the first admin key) works
   directly on a filesystem store for bootstrap. Site and key admin go through
-  the HTTP admin API so they work against any deployment.
+  the HTTP admin API so they work against any deployment: `--server <url>/v1`
+  (or `BACKSTAGE_VERSIONS_SERVER`) with `account create` (root key in
+  `BACKSTAGE_VERSIONS_ROOT_KEY`), `site list|create|update` and
+  `key list|create|revoke` (admin key in `BACKSTAGE_VERSIONS_ADMIN_KEY`). Keys
+  come from env vars, never flags, so they stay out of shell history.
+  `src/adminClient.ts` is the client behind them.
+- Cloudflare (slice 7): `src/storage/cloudflare.ts`
+  (`cloudflareStorage({db, bucket})`: D1 holds accounts, sites, keys and the
+  version index, R2 holds `{state, baseState}` at the blob layout below),
+  `src/worker.ts` (the Worker entry; bindings `DB`, `VERSIONS_BUCKET`, secret
+  `BACKSTAGE_VERSIONS_ROOT_KEY`, var `BACKSTAGE_VERSIONS_BASE_PATH`; also built
+  to `dist/worker.mjs`, export `./worker`), `migrations/0001_init.sql`,
+  `wrangler.toml` (placeholders marked `PLACEHOLDER`), `.dev.vars.example`.
+  Typed against the few D1/R2 methods it uses, so no `@cloudflare/workers-types`
+  (its `.ts` sources don't compile with this repo's TypeScript and DOM lib; the
+  tests `require('miniflare')` untyped for the same reason). Inserts use
+  `ON CONFLICT DO NOTHING` and check `changes` for conflicts; a version's row is
+  written before its blob so a duplicate id never overwrites a body, and the row
+  is removed again if the blob write fails.
 
 ### Storage interfaces
 
@@ -375,7 +395,8 @@ Each lands on its own, with tests, typecheck and lint passing.
 Commits (oldest first): plan `effa5181`; slice 1 `049379e1`; slice 2 `f1c0f0b9`,
 `41d51a98`; slice 3 `9cfa168a`; slice 5 `ced8b4f4`; slice 4 `21833232`; slice 6
 `0022fb3b`; review fixes from the user `f85b55fe`, `19cb68b7`, `f1fc5334`,
-`cb795d12`.
+`cb795d12`; slice 7 is the commit "feat(versions-server): Cloudflare Worker with
+D1 and R2 storage".
 
 1. [x] **Versions server core**: `packages/versions-server` with protocol (+
        shared copy and equality test), keys, handler (site + admin routes, auth,
@@ -400,22 +421,43 @@ Commits (oldest first): plan `effa5181`; slice 1 `049379e1`; slice 2 `f1c0f0b9`,
        only, **Apply & save to project** via `publishToProject()` + mark merged
        (only when every file was saved or downloaded); the dev panel's Changes
        line. Not built: "Preview with this pick" (the dialog covers the page).
-7. **Production backend**: Cloudflare Worker + D1 + R2 storage
-   (`src/storage/cloudflare.ts`, Wrangler config, D1 migrations), deployment
-   config, admin bootstrap; passes the conformance suite. Admin CLI commands for
-   sites and keys against a deployed server. The user chose: placeholder config
-   (account, Worker name, route, D1 and R2 names, root key secret), tested
-   locally (Miniflare / `wrangler dev`), no deploy.
+7. [x] **Production backend**: Cloudflare Worker + D1 + R2 storage, Wrangler
+       config with placeholders, D1 migrations, bootstrap through the root key
+       secret, admin CLI over HTTP. Tested locally only: the conformance suite
+       on D1 + R2 in Miniflare (`storage/cloudflare.test.ts`), the bundled
+       Worker in Miniflare (`worker.test.ts`), and by hand under `wrangler dev`:
+       CLI bootstrap (account, site, key), the playground's Studio saving a
+       version (remote mode) and listing it with Merge… (dev mode), rename,
+       status, delete, restore, 401 and CORS preflight with curl. Not deployed.
 8. **Docs + release**: `docs/guide/manual/remote-versions.md`, CHANGELOG, export
    `httpVersionsProvider` docs, compat coverage for whatever ships in the
    published package.
 
 ## Open questions
 
-- Cloudflare account, Worker name and route, D1 database and R2 bucket names,
-  and where the root key lives (a Wrangler secret such as
-  `BACKSTAGE_VERSIONS_ROOT_KEY`?). Slice 7 uses placeholders until the user
-  answers.
+Before a real deploy of the Worker (`packages/versions-server/wrangler.toml`,
+every `PLACEHOLDER`):
+
+- **Cloudflare account**: which account owns the Worker, D1 and R2
+  (`account_id`)? Unseen's main account or a separate one?
+- **Worker name and URL**: the Worker name (placeholder `backstage-versions`)
+  and where the API lives: a `*.workers.dev` URL, a custom domain (e.g.
+  `versions.unseen.co`) or a route under an existing domain (then set
+  `BACKSTAGE_VERSIONS_BASE_PATH`).
+- **D1 database and R2 bucket names** (placeholders `backstage-versions` for
+  both); `wrangler d1 create` gives the `database_id` to paste in.
+- **Root key**: the code reads the Wrangler secret `BACKSTAGE_VERSIONS_ROOT_KEY`
+  (`wrangler secret put`). Who generates and holds it (a password manager
+  entry?), and should it be deleted once the first account exists? Then: which
+  account id and sites to create first.
+- **Rate limiting / WAF**: a Cloudflare rate-limiting rule per key or IP on the
+  Worker's route (the plan leaves it to the deployment).
+
+Deploy steps once answered: fill in `wrangler.toml`; `wrangler d1 create`,
+`wrangler r2 bucket create`; `wrangler d1 migrations apply DB --remote`;
+`wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY`; `wrangler deploy`; then
+`backstage-versions account create <id> --server <url>/v1` and the `site` /
+`key` commands.
 
 Answered:
 
@@ -427,9 +469,10 @@ Answered:
 ## Handoff notes
 
 Worktree
-`E:\unseen-web-projects\backstage\.claude\worktrees\remote-versions-f0b5f8`,
-branch `worktree-remote-versions-f0b5f8`. Don't merge into main or push without
-the user asking.
+`E:\unseen-web-projects\backstage\.claude\worktrees\remote-versions-2-85812e`,
+branch `worktree-remote-versions-2-85812e` (slices 1 to 6 came from
+`worktree-remote-versions-f0b5f8`). Don't merge into main or push without the
+user asking.
 
 **Checks per slice:** `yarn typecheck`; `yarn test backstage/studio` and
 `yarn test packages/versions-server`; eslint on touched files only:
@@ -476,6 +519,20 @@ can be made by POSTing a version with crafted `state` / `baseState` to
   only on saved or downloaded.
 - Compat tests need Node 22: prefix PATH with
   `/c/Users/Ash/AppData/Local/nvm/v22.18.0` for that command only.
+
+**Cloudflare Worker locally** (from `packages/versions-server`; needs Node ≥
+22.19 for Wrangler/Miniflare, the machine default Node 26 works): copy
+`.dev.vars.example` to `.dev.vars`, `yarn cf:migrate:local`, then `yarn cf:dev`
+(port 8787, state in `.wrangler/`, both git-ignored). Bootstrap with
+`node -r esbuild-register src/cli.ts account create demo --server http://127.0.0.1:8787/v1`
+(root key from `.dev.vars` in `BACKSTAGE_VERSIONS_ROOT_KEY`), then
+`site create playground` and `key create playground --name dev` with the admin
+key. Point the playground at it with
+`VITE_BACKSTAGE_VERSIONS_ENDPOINT=http://127.0.0.1:8787/v1 yarn workspace playground run serve --port 8082 --strictPort`
+and open the page with `?gui=<the site key>`. Playwright: the toolbar buttons
+are found by `getByTestId('GlobalToolbar-SaveVersionButton')` /
+`'GlobalToolbar-VersionsButton'` (not by `title`); wait for
+`box.sheet.project.ready` before scripting edits.
 
 **Follow-ups noticed, not done:** Save version while previewing (above);
 `definitionVersion` migration before diffing; "Preview with this pick"; the

@@ -2,6 +2,7 @@ import path from 'path'
 import {createVersionsServer, fileStorage} from './node'
 import {generateKey, sha256Hex} from './crypto'
 import {ID_PATTERN_SOURCE} from './protocol'
+import {adminClient} from './adminClient'
 
 const HELP = `backstage-versions: the Backstage versions server
 
@@ -13,6 +14,22 @@ Usage:
   backstage-versions account create <id> [--name <name>] [--data <dir>]
       Creates an account directly in <dir> and prints its first admin key.
       Use the admin key with the /v1/admin API to create sites and keys.
+
+Against a running server (any deployment, e.g. the Cloudflare Worker):
+  --server <url>  the API base ending in /v1 (or BACKSTAGE_VERSIONS_SERVER)
+
+  backstage-versions account create <id> [--name <name>] --server <url>
+      Creates an account and prints its first admin key. Needs the root key
+      in BACKSTAGE_VERSIONS_ROOT_KEY.
+
+  Needing an admin key in BACKSTAGE_VERSIONS_ADMIN_KEY:
+  backstage-versions site list
+  backstage-versions site create <id> [--name <name>] [--origins <a,b>]
+  backstage-versions site update <id> [--name <name>] [--origins <a,b|none>]
+  backstage-versions key list <site>
+  backstage-versions key create <site> --name <name>
+      Prints the new site key (bs_site_…) once.
+  backstage-versions key revoke <site> <keyId>
 `
 
 function option(args: string[], name: string): string | undefined {
@@ -32,6 +49,12 @@ async function main(argv: string[]): Promise<number> {
     process.stdout.write(HELP)
     return args.length === 0 ? 1 : 0
   }
+  const server = option(args, 'server') ?? process.env.BACKSTAGE_VERSIONS_SERVER
+  if (server && args[0] !== 'serve') return remote(server, args)
+  if (args[0] === 'site' || args[0] === 'key')
+    throw new Error(
+      `\`${args[0]}\` commands need --server <url> (or BACKSTAGE_VERSIONS_SERVER).`,
+    )
   const data = path.resolve(option(args, 'data') ?? 'versions-data')
 
   if (args[0] === 'serve') {
@@ -75,6 +98,82 @@ async function main(argv: string[]): Promise<number> {
     return 0
   }
 
+  process.stderr.write(HELP)
+  return 1
+}
+
+const print = (value: unknown) =>
+  process.stdout.write(`${JSON.stringify(value, null, 2)}\n`)
+
+function origins(value: string | undefined): string[] | undefined {
+  if (value === undefined) return undefined
+  if (value === 'none') return []
+  return value
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean)
+}
+
+function secret(name: string): string {
+  const value = process.env[name]
+  if (!value) throw new Error(`Set ${name}.`)
+  return value
+}
+
+/** Admin commands over HTTP. */
+async function remote(server: string, args: string[]): Promise<number> {
+  const [group, command, ...rest] = args
+  const name = option(args, 'name')
+  const originList = origins(option(args, 'origins'))
+  const [first, second] = rest.filter((a) => !a.startsWith('--'))
+
+  if (group === 'account' && command === 'create' && first) {
+    const client = adminClient({
+      server,
+      key: secret('BACKSTAGE_VERSIONS_ROOT_KEY'),
+    })
+    const {account, adminKey} = await client.createAccount(first, name)
+    process.stdout.write(
+      `Created account ${account.id}. Admin key (shown once, keep it secret):\n${adminKey.key}\n`,
+    )
+    return 0
+  }
+
+  const client = adminClient({
+    server,
+    key: secret('BACKSTAGE_VERSIONS_ADMIN_KEY'),
+  })
+  if (group === 'site') {
+    if (command === 'list') return print(await client.listSites()), 0
+    if (command === 'create' && first)
+      return (
+        print(
+          await client.createSite(first, {name, allowedOrigins: originList}),
+        ),
+        0
+      )
+    if (command === 'update' && first)
+      return (
+        print(
+          await client.updateSite(first, {name, allowedOrigins: originList}),
+        ),
+        0
+      )
+  }
+  if (group === 'key') {
+    if (command === 'list' && first)
+      return print(await client.listKeys(first)), 0
+    if (command === 'create' && first) {
+      if (!name) throw new Error('Give the key a --name.')
+      const key = await client.createKey(first, name)
+      process.stdout.write(
+        `Created key ${key.id} (${key.name}) for site ${first}. Shown once:\n${key.key}\n`,
+      )
+      return 0
+    }
+    if (command === 'revoke' && first && second)
+      return print(await client.revokeKey(first, second)), 0
+  }
   process.stderr.write(HELP)
   return 1
 }
