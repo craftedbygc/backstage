@@ -1,0 +1,66 @@
+/* Tooltip (tray.css `.tip`). Base UI sets data-starting-style /
+   data-ending-style while it enters and leaves; --studio-rise is `none` under
+   reduced motion, so the tooltip only fades. */
+
+.positioner {
+  z-index: 3;
+}
+
+.tip {
+  pointer-events: auto;
+  max-width: 280px;
+  padding: 5px 6px 5px 8px;
+  border-radius: 6px;
+  background: var(--studio-tip);
+  color: var(--studio-tip-ink);
+  font-family: var(--studio-font);
+  font-size: 11px;
+  line-height: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  -webkit-font-smoothing: antialiased;
+  transform-origin: var(--transform-origin);
+  transition: opacity var(--studio-t-med) var(--studio-ease),
+    transform var(--studio-t-med) var(--studio-ease);
+}
+
+/* Moving between tooltips in one group swaps them without animating. */
+.tip[data-instant] {
+  transition: none;
+}
+
+.tip[data-starting-style],
+.tip[data-ending-style] {
+  opacity: 0;
+  transform: var(--studio-rise);
+}
+
+.tip[data-wrap] {
+  white-space: normal;
+}
+
+.tip:not([data-wrap]) {
+  white-space: nowrap;
+}
+
+.tip kbd {
+  color: var(--studio-tip-ink);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+/* Rich content: a title line above a muted description. */
+.title {
+  font-weight: 600;
+}
+
+.description {
+  opacity: 0.72;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

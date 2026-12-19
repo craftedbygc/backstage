@@ -9,6 +9,7 @@ import useRefAndState from './utils/useRefAndState'
 import {refreshStudioTokenSheet} from './uiComponents/studioTokens'
 import {adoptStudioStyles} from './styles/styleRegistry'
 import {ProvideStudioPortalContainer} from './uiComponents/studioPortal'
+import {TooltipProvider} from './primitives/Tooltip/Tooltip'
 
 /**
  * This CSS string is used to correctly set pointer-events on an element
@@ -167,7 +168,7 @@ const ProvideStyledShadow: React.FC<{
         <PortalLayer ref={portalLayerRef} />
         <PortalContext.Provider value={portalLayer}>
           <ProvideStudioPortalContainer container={portalLayer}>
-            {props.children}
+            <TooltipProvider>{props.children}</TooltipProvider>
           </ProvideStudioPortalContainer>
         </PortalContext.Provider>
       </>

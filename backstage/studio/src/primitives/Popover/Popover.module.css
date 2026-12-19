@@ -1,0 +1,150 @@
+/* Popovers and dialogs share one surface (tray.css `.pop`, `.pop-head`,
+   `.pop-foot`, `.arrow`, `.dlg`). Base UI sets data-starting-style and
+   data-ending-style while it enters and leaves. */
+
+.positioner {
+  z-index: 1;
+}
+
+.surface {
+  pointer-events: auto;
+  position: relative;
+  border-radius: var(--studio-r-menu);
+  background: var(--studio-pop);
+  box-shadow: inset 0 0 0 1px var(--studio-pop-line), var(--studio-pop-shadow);
+  color: var(--studio-text);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  -webkit-font-smoothing: antialiased;
+  outline: none;
+  transform-origin: var(--transform-origin, top center);
+  transition: opacity var(--studio-t-med) var(--studio-ease),
+    transform var(--studio-t-med) var(--studio-ease);
+}
+
+/* Popovers that aren't Base UI yet (usePopover) enter with CSS alone. */
+.surface:not([data-open]):not([data-closed]) {
+  @starting-style {
+    opacity: 0;
+    transform: var(--studio-rise);
+  }
+}
+
+.surface[data-starting-style],
+.surface[data-ending-style] {
+  opacity: 0;
+  transform: var(--studio-rise);
+}
+
+.surface[data-ending-style] {
+  transition-duration: var(--studio-t-fast);
+}
+
+/* The arrow sits on the edge facing the trigger. */
+.arrow {
+  width: 10px;
+  height: 10px;
+  background: var(--studio-pop);
+  transform: rotate(45deg);
+  border-radius: 2px;
+  box-shadow: -1px -1px 0 0 var(--studio-pop-line);
+}
+.arrow[data-side='bottom'] {
+  top: -5px;
+}
+.arrow[data-side='top'] {
+  bottom: -5px;
+  transform: rotate(225deg);
+}
+.arrow[data-side='left'] {
+  right: -5px;
+  transform: rotate(135deg);
+}
+.arrow[data-side='right'] {
+  left: -5px;
+  transform: rotate(-45deg);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 10px 14px;
+}
+
+/* A head with a close button keeps the button's hit area inside the padding. */
+.head[data-has-close] {
+  padding: 8px 8px 6px 14px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(var(--studio-fs) + 1px);
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.body {
+  padding: 0 14px 12px;
+  color: var(--studio-text-2);
+  line-height: 17px;
+}
+
+.body p {
+  margin: 0 0 9px;
+}
+.body p:last-child {
+  margin-bottom: 0;
+}
+.body strong {
+  color: var(--studio-text);
+  font-weight: 500;
+}
+.body a {
+  color: var(--studio-accent-text);
+  text-decoration: none;
+}
+.body a:hover {
+  text-decoration: underline;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--studio-line-soft);
+}
+
+/* Dialogs: centred on a dimmed backdrop. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.5);
+  transition: opacity var(--studio-t-med) var(--studio-ease);
+}
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(var(--dialog-width, 318px), calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  translate: -50% -50%;
+}
+
+.dialog > .body {
+  overflow: auto;
+}

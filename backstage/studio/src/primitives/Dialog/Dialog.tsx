@@ -1,0 +1,130 @@
+import React from 'react'
+import {Dialog as BaseDialog} from '@base-ui/react/dialog'
+import {AlertDialog as BaseAlertDialog} from '@base-ui/react/alert-dialog'
+import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
+import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
+import {
+  CloseIcon,
+  popoverClassNames as styles,
+} from '@unseenco/backstage/studio/primitives/Popover/Popover'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
+
+export type DialogProps = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** The heading; also the dialog's accessible name. */
+  title: React.ReactNode
+  /** Text under the heading; also the dialog's accessible description. */
+  description?: React.ReactNode
+  /** Show a close button in the head. */
+  closeButton?: boolean
+  /** Buttons along the bottom edge, right-aligned. */
+  footer?: React.ReactNode
+  children?: React.ReactNode
+  /** Width in px (318 by default, tray.css `.dlg`). */
+  width?: number
+  /** Where focus goes when it opens, e.g. the safe choice. */
+  initialFocus?: React.RefObject<HTMLElement | null>
+  /** Keep it open when the backdrop is pressed (Escape still closes it). */
+  disablePointerDismissal?: boolean
+  className?: string
+}
+
+type Parts = typeof BaseDialog | typeof BaseAlertDialog
+
+function DialogShell({
+  Parts,
+  open,
+  onOpenChange,
+  title,
+  description,
+  closeButton,
+  footer,
+  children,
+  width,
+  initialFocus,
+  disablePointerDismissal,
+  className,
+}: DialogProps & {Parts: Parts}) {
+  const container = useStudioPortalContainer()
+  const Root = Parts.Root as typeof BaseDialog.Root
+  return (
+    <Root
+      open={open}
+      onOpenChange={(o) => onOpenChange(o)}
+      // AlertDialog never dismisses on the backdrop; don't pass undefined over that.
+      {...(disablePointerDismissal === undefined
+        ? {}
+        : {disablePointerDismissal})}
+    >
+      <Parts.Portal container={container}>
+        <Parts.Backdrop className={styles.backdrop} />
+        <Parts.Popup
+          className={cx(styles.surface, styles.dialog, className)}
+          style={
+            width
+              ? ({'--dialog-width': `${width}px`} as React.CSSProperties)
+              : undefined
+          }
+          initialFocus={initialFocus}
+        >
+          <div
+            className={styles.head}
+            data-has-close={closeButton ? '' : undefined}
+          >
+            <Parts.Title className={styles.title}>{title}</Parts.Title>
+            {closeButton && (
+              <Parts.Close
+                render={
+                  <IconButton label="Close" size="sm">
+                    <CloseIcon />
+                  </IconButton>
+                }
+              />
+            )}
+          </div>
+          {(description || children) && (
+            <div className={styles.body}>
+              {description && (
+                <Parts.Description render={<p />}>
+                  {description}
+                </Parts.Description>
+              )}
+              {children}
+            </div>
+          )}
+          {footer && <div className={styles.foot}>{footer}</div>}
+        </Parts.Popup>
+      </Parts.Portal>
+    </Root>
+  )
+}
+
+/**
+ * A modal dialog (tray.css `.pop` + `.dlg`) on Base UI: centred on a dimmed
+ * backdrop, traps focus, closes on Escape and backdrop presses, returns focus.
+ *
+ * ```tsx
+ * <Dialog open={open} onOpenChange={setOpen} title="Access key" footer={…}>
+ *   <TextInput … />
+ * </Dialog>
+ * ```
+ */
+export function Dialog(props: DialogProps) {
+  return <DialogShell Parts={BaseDialog} {...props} />
+}
+
+/**
+ * A dialog that needs an answer (`role="alertdialog"`): pressing the backdrop
+ * doesn't close it. Use for confirmations and conflicts.
+ */
+export function AlertDialog(
+  props: Omit<DialogProps, 'disablePointerDismissal'>,
+) {
+  return <DialogShell Parts={BaseAlertDialog} {...props} />
+}
+
+/** Closes the enclosing `Dialog` or `AlertDialog` when pressed; render your own button. */
+export const DialogClose: React.FC<{children: React.ReactElement}> = ({
+  children,
+}) => <BaseDialog.Close render={children} />

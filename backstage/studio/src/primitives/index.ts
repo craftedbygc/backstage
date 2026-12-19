@@ -26,4 +26,27 @@ export type {
 } from './Field/Field'
 export {Chip, Caret} from './Chip/Chip'
 export type {ChipProps} from './Chip/Chip'
+export {Tooltip, TooltipContent, TooltipProvider} from './Tooltip/Tooltip'
+export type {TooltipProps} from './Tooltip/Tooltip'
+export {
+  Menu,
+  ContextMenu,
+  MenuItem,
+  MenuHeader,
+  MenuSeparator,
+  menuClassNames,
+} from './Menu/Menu'
+export type {MenuProps, ContextMenuProps, MenuItemProps} from './Menu/Menu'
+export {
+  Popover,
+  PopoverSurface,
+  PopoverHead,
+  PopoverBody,
+  PopoverFoot,
+  CloseIcon,
+  popoverClassNames,
+} from './Popover/Popover'
+export type {PopoverProps} from './Popover/Popover'
+export {Dialog, AlertDialog, DialogClose} from './Dialog/Dialog'
+export type {DialogProps} from './Dialog/Dialog'
 export type {PinnedState} from './utils'
