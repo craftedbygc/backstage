@@ -1,0 +1,466 @@
+# Studio UI refresh
+
+Handoff note for the Studio (`backstage/studio/src`) design system and UI refresh.
+Status: design signed off (2026-12-19). Rounds 1–3 and the round 3 review are done
+on the canvas (see "Round 3 review"); next is phase 1 in a new session. No Studio
+code has changed yet. A snapshot of the canvas CSS is in
+`planning/studio-ui-refresh/` (`tokens.css`, `tray.css`).
+
+## Recommendation
+
+- **Keep React.** Studio's slowness comes from how it renders, not from React.
+  The playhead re-renders every frame, each keyframe dot carries its own hooks,
+  and nothing is virtualised. Fix those in phase 5 rather than switching framework.
+- **Headless layer: Base UI** (`@base-ui/react`, React 17–19 peer). Portals go
+  to a node inside Studio's shadow root.
+- **Rejected options:**
+  - shadcn/ui and HeroUI: they need Tailwind v4, whose `@property` rules don't
+    work inside a shadow DOM.
+  - Mantine 9: needs React 19.2.
+  - Radix: has open shadow-DOM bugs.
+- **Styling:** move off styled-components, which has been in maintenance mode
+  since March 2025.
+  - Tokens are a TypeScript module, emitted as `--studio-*` CSS custom properties
+    on `:host`.
+  - Components use `.module.css` built by esbuild and adopted into the shadow root.
+  - Variants and states use `data-*` attribute selectors.
+  - The accent palette is still derived from one hex
+    (`studio.initialize({accentHex})`); the colour roles below extend this.
+- **Motion:** CSS only (`@starting-style`, `transition-behavior: allow-discrete`).
+  Keep it to two or three durations and one easing curve; today's code has 11
+  different durations.
+- **Audit findings that drive the work:**
+  - About 146 unique hex values.
+  - About 18 button looks, 4 tooltip systems (plus about 48 native `title=`)
+    and 3 popover shells.
+  - Duplicate segmented controls and a half-finished move from chordial to `useDrag`.
+  - Font sizes from 8 to 18px with no scale.
+  - Docked panes are `#121212` while floating ones are `#282b2f`.
+  - Clear state uses `window.confirm`.
+  - Dead code: `ProvideTheme`, the `ToolbarDropdownSelect` stub and a second
+    `BasicSelect`.
+
+## Phases
+
+1. **Foundation.** Tokens module, CSS pipeline, Base UI with portals inside the
+   shadow root, and a shadow-DOM focus test.
+2. **Primitives.** Build the shared components, then delete:
+   - the duplicates
+   - `reakit`
+   - `react-hot-toast`
+   - `react-icons/all`
+   - dead code, including the `ToolbarDropdownSelect` export in
+     `backstage/studio/src/index.ts`
+3. **React 19 upgrade, Studio only.** React is bundled into Studio, so host apps
+   are unaffected.
+   1. Check `react-use-gesture` v9, `react-shadow` and `react-error-boundary` v3
+      for React 19 support.
+   2. Do the typecheck sweep: `useRef` needs an argument, and the global `JSX`
+      namespace is gone.
+   3. Keep `@unseenco/backstage/react` accepting React 18 and 19, still covered
+      by the `vite-react18` compat fixture.
+   4. Use ref-as-prop and `<Activity>` while rebuilding the surfaces. React
+      Compiler is optional.
+4. **Surfaces.** Details, outline, toolbars, dialogs and notifications, and the
+   sequencer popovers.
+5. **Sequencer chrome and performance.**
+
+## Design canvas
+
+- Canvas: "Studio UI refresh",
+  https://claude.ai/artifact/7x48KYSrGihAJsWUe2rS81, slug
+  `3846aa78-6e00-4603-93f9-777254b03232`.
+- Files live under `project/`. The index is `project/canvas.json`.
+- Boards:
+
+  | File | Board |
+  |---|---|
+  | `Main.dc.html` | Current Studio, for reference |
+  | `Direction-A-Graphite.dc.html` | A |
+  | `Direction-B-Hairline.dc.html` | B |
+  | `Direction-C-Tray.dc.html` | C |
+  | `Direction-D-Float.dc.html` | D |
+  | `Direction-F-Compact.dc.html` | F |
+
+  E was dropped. Round 3's `Tray-*` boards are listed under "Round 3 result".
+
+### Chosen direction: C · Tray
+
+- Panes are rounded cards floating on a near-black tray.
+- **Toolbar:** split into floating capsules: panel toggles, breadcrumbs, Save
+  version, then bell + Details/Versions + hide. Publish is a separate full-height
+  accent button. Because the capsules are the same cards as the panes, the
+  toolbar should carry over to floating mode.
+- **Breadcrumbs:** the capsule fills the full toolbar height.
+- **Edges:** no 1px borders. Panes and capsules have only a raised top edge
+  (`box-shadow: inset 0 1px 0 rgba(255,255,255,.075)`); Publish uses `.28`.
+- **Details rows:** a fixed 32px height with a 4px gap (a 36px pitch). Group
+  headers are also 32px, so the spacing stays even when the canvas is scaled.
+
+### C's current values (live file, `/*VARS*/` block)
+
+- **Accent:** `#eaddcd`, the cream picked in Tweaks; C's only tweak is `accent`.
+  The block still holds the old lime `#c8f169`, but the accent script overrides it.
+- **Fonts:** Geist for the UI and Geist Mono for numbers, at 12px; small text is
+  11px and mono is 11.5px.
+- **Radii:**
+
+  | Token | Value |
+  |---|---|
+  | `--pane-r` (panes, capsules, Publish) | 12px |
+  | `--radius` (chips) | 8px |
+  | `--r-sm` (small controls) | 7px |
+  | `--r-menu` (menus) | 10px |
+
+- **Rows:**
+
+  | Token | Value |
+  |---|---|
+  | `--row` (details) | 32px |
+  | `--row-gap` | 4px |
+  | `--tree-row` (outline) | 28px |
+  | `--track-row` (sequencer) | 26px |
+
+- **Layout:**
+
+  | Token | Value |
+  |---|---|
+  | `--gap` (gutters) | 6px |
+  | `--tb-h` (toolbar) | 40px |
+  | `--cap-ctl` (controls inside capsules) | 28px |
+  | `--outline-w` | 248px |
+  | `--details-w` | 344px |
+  | Sequencer height | 300px |
+
+- **Backgrounds:**
+
+  | Token | Value |
+  |---|---|
+  | `--bg` (tray) | `#09090a` |
+  | `--panel` | `#161618` |
+  | `--chip` | `#1f1f22` |
+  | `--field` | `#101012` |
+  | `--pop` | `#1d1d20` |
+  | `--vp-bg` | `#000` |
+
+- **Other colours:** unsaved `#f5d36b`, danger `#ff8f86`.
+- **Motion:** 140ms and 180ms, with easing `cubic-bezier(.2,.8,.2,1)`.
+
+### F's tweak controls: the starting point for shared tokens
+
+F · Compact Tray is a condensed C. Its Tweaks panel is the model for the shared
+token set. C has only the single `accent` tweak, so these controls need to come
+across from F. Each colour control has a picker plus four presets. The values
+below are F's current defaults, which were set in Tweaks.
+
+| Section | Control | Default | Drives |
+|---|---|---|---|
+| Colour roles | action | `#695b6e` | Publish, Play, primary buttons |
+| Colour roles | selection | `#d3c4b1` | selected object, playhead, focused field, active toggles (the old accent family) |
+| Colour roles | keyframe | `#4ab0b0` | keyframes, curves, focus range, value fills |
+| Corner radius | paneRadius | 10 (0–20) | panes, capsules, Publish |
+| Corner radius | controlRadius | 6 (0–14) | chips; small radius = control − 1; tags and keys use half |
+| Corner radius | popoverRadius | 8 (0–16) | menus, popovers |
+| Type | uiFont | Geist | choices: Inter, DM Sans, Manrope, IBM Plex Sans, Instrument Sans, System UI |
+| Type | monoFont | Geist Mono | choices: JetBrains Mono, DM Mono, IBM Plex Mono, Fira Code, System mono |
+| Type | textSize | 12 (11–13) | small text = −1, mono = −0.5 |
+| Density | rowHeight | 28 (20–32) | details and outline rows; sequencer tracks are 2px shorter |
+| Backgrounds | trayBg, panelBg, controlBg, fieldBg, popoverBg, viewportBg | `#09090a`, `#161618`, `#1f1f22`, `#101012`, `#1d1d20`, `#000000` | hover and selected states come from controlBg |
+
+`renderVals()` derives each role's ink (dark or light, by luminance), text, soft
+(about .13 alpha) and line (.55 alpha) colours from the single hex. The real
+tokens module should keep that rule.
+
+## Round 3 plan
+
+1. **New page with a copy of C.** Bring across F's tweak controls, using C's
+   values as the defaults.
+2. **One shared tokens file that every artboard loads**, for example
+   `project/tokens.css` plus a small script that applies the tweaks. **Check
+   this works first**: that an artboard can load a sibling file from its
+   `<helmet>`, and that Tweaks still update it. If it doesn't, stop and tell the
+   user before going further.
+3. **Surfaces not drawn yet**, each as its own artboard in C's style:
+   - Versions pane
+   - Save version popover (fields: your name, version name, note; summary of
+     changed props; Cancel / Save version). See
+     `backstage/studio/src/toolbars/SaveVersionPopover.tsx`.
+   - notifications
+   - floating mode (panes undocked over the page, using the capsule toolbar)
+   - graph editor
+   - empty state (no project or no objects)
+4. **Components sheet showing every state:** default, hover, focus, active,
+   selected and disabled, for each of these:
+   - buttons (primary, secondary, ghost, icon)
+   - segmented controls
+   - chips and inputs
+   - menus and tooltips
+   - tree rows and keyframes
+5. **Motion notes:** durations, easing, what animates and what doesn't, and
+   reduced motion.
+
+## Round 3 result (2026-12-19)
+
+All five steps are on the canvas (live version `1797704878-1fd3`).
+
+- **Pages:** the canvas now has pages. Rounds 1–2 sit on "Rounds 1–2"; the new
+  work is on "Round 3 · C · Tray system", which the canvas opens on.
+- **Shared files:** `project/tokens.css` holds every `--*` value on `.studio`;
+  `project/tray.css` holds the components, with `.is-hover`, `.is-focus`,
+  `.is-active`, `.is-disabled` classes mirroring the real states. Resets use
+  `:where(.studio)` so component classes win. Every `Tray-*` artboard links
+  both from `<helmet>` as `./tokens.css` and `./tray.css`.
+- **Loading check:** the canvas runtime copies helmet `<link>` tags into the
+  artboard document, which is served at its real `project/<name>.dc.html` URL,
+  and both files are served as `text/css`. Checked locally, including a Tweaks
+  override. **Not yet seen in the live canvas** (the test browsers aren't
+  signed in to claude.ai); the user is to confirm Tray-Main looks like C. If
+  it's unstyled, inline both files into each artboard's `<helmet><style>`.
+- **Tweaks:** only `Tray-Main.dc.html` has F's controls, with C's values as
+  defaults. Row height sets details rows; outline rows are 4px shorter and
+  tracks 6px shorter (32/28/26 for C). `renderVals()` sends only variables that
+  differ from the defaults, so `tokens.css` stays in charge until a tweak
+  changes. Tweaks always apply to one artboard; to change a value everywhere,
+  edit `tokens.css`.
+- **Artboards:** `Tray-Main`, `Tray-Floating`, `Tray-Versions`,
+  `Tray-Save-Version`, `Tray-Notifications`, `Tray-Graph-Editor`,
+  `Tray-No-Project`, `Tray-Empty`, `Tray-Components`, `Tray-Motion`. Copy in
+  the Versions pane, Save version popover and notifications comes from the
+  current Studio source.
+- **New tokens beyond C:** `--act*` and `--key-*` roles, `--accent-ring`,
+  `--text-4` (disabled only), `--ok` #9fd3a6, `--danger-soft`, `--press`,
+  `--edge`, `--float-shadow`, `--t-slow` 240ms (layout changes).
+- **Design calls to review:**
+  - The selection outline and name tag on the page get a dark keyline so cream
+    reads on light pages.
+  - In floating mode, "unsaved changes" moves into the Save version capsule.
+  - The graph view is a Keyframes / Graph segmented control, with a value axis.
+  - Clear state uses a popover instead of `window.confirm`.
+- **Live token editor (`Tray-Tokens.dc.html`, left of Tray-Main):** its Tweaks
+  hold ~37 knobs (colour roles, status colours, backgrounds, text and line
+  opacities, radii, type, density, layout, duration scale), with C's values as
+  defaults. It shows every derived variable, a small Studio specimen, and a
+  "Changed from C" CSS block. Every `Tray-*` artboard has an inline helmet
+  script that reads the knobs saved in `Tray-Tokens.dc.html` on load and
+  follows live changes over `BroadcastChannel('studio-tokens')` (plus a
+  `postMessage` fallback to every frame). It writes only the variables that
+  differ from C, as `.studio.studio{…}`, so `tokens.css` stays the base and
+  Tray-Main's own Tweaks still win on Tray-Main. "Bake the tokens" means:
+  read the knobs from `Tray-Tokens.dc.html`, write the derived values into
+  `tokens.css`, and reset the knobs' defaults. Tested in a local two-frame
+  harness (live and saved-file paths); the live canvas was not tested.
+- **Motion:** 140 / 180 / 240 ms on one curve, `cubic-bezier(.2,.8,.2,1)`;
+  CSS only (`@starting-style`, `transition-behavior: allow-discrete`). The
+  playhead, scrubbing, values while dragging, and keyframe, handle and pane
+  drags never animate. Reduced motion stops all movement and keeps opacity
+  fades, capped at 100 ms.
+
+## Round 3 review (2026-12-19)
+
+The user reviewed round 3 through canvas comments and signed off ("happy with
+everything for now"). **Signed-off canvas version: `1797718780-4f71`.** Read any
+board at that state with `read_file` (slug `3846aa78-6e00-4603-93f9-777254b03232`).
+The boards themselves are not copied into the repo; the artifact keeps them and
+their history.
+
+### CSS snapshot in the repo
+
+`planning/studio-ui-refresh/tokens.css` and `tray.css` are byte-for-byte copies
+of the canvas's `project/tokens.css` and `project/tray.css` at the signed-off
+version. They hold the whole system:
+
+- After sign-off, every Studio component style that had lived in a board's own
+  `<style>` was moved into `tray.css`. The 21 component sections are: app
+  layout, details pane, sequencer, prop states, prop editors, variants,
+  dialogs, empty states, floating panels, notifications, save version,
+  versions panel, merge, graph editor, timeline (focus range, markers,
+  tweens), easing editor, keyframe value popover, selection, shared props,
+  GSAP and Three.js tools.
+- `tray.css` has no raw hex values; everything goes through `tokens.css`.
+- What stays on the boards is board scaffolding only: artboard grid areas,
+  captions and state labels.
+- The move was checked by a before/after pixel diff of every board. The
+  changes it shows are intended: the timecode no longer splits as
+  `00:03 .00`, and swatch, thumbnail and spinner rings are unified to
+  `--line-strong`.
+
+Until phase 1 lands, the canvas is still where design changes happen; re-copy
+both files after any further canvas edit. Once phase 1 has a TypeScript token
+module, that module is the source of truth and the canvas follows it, not the
+other way round.
+
+**Class names in `tray.css`** were prefixed during the move so they don't
+collide:
+
+| Area | Classes |
+|---|---|
+| Merge | `mg-*`, `side-pick`, `side-r` / `side-l` / `side-p` |
+| Graph editor | `ge-*` (`ge-key`, `is-active`) |
+| Timeline | `tween`, `kfv` |
+| Notifications | `ntf` |
+| Shared props | `sh-*` |
+| Save version | `sv-*` |
+| Versions | `v-item`, `v-*` |
+| GSAP | `gs-*` |
+| Empty states | `empty-card` |
+| Prop editors | `checker` |
+| Details pane | `grph-sum` |
+
+The hover-to-sequence diamond is `.dia.is-hover`. These names are for the
+canvas only; phase 1 picks its own names in CSS modules.
+
+### Fixes made in review (all in `tray.css` unless noted)
+
+- **Floating mode:** no shadows on panes, capsules or Publish. Only the raised
+  top edge stays. Resize handles are 1.5px quarter-arc lines inset 4px from
+  each corner, following the pane radius. The floating sequencer bar uses the
+  docked grid: a 180px left column, the transport centred, tools on the right.
+- **Sequencer parent rows** (Box / 0, pos…): solid `.pbar` bars from the first
+  key to the last, with 2px inset lines at each end and the name inside.
+  Coloured as a mix of `--kf` and `--panel`. Aggregate diamonds are gone from
+  parent rows.
+- **Hierarchy guides:** details-pane nest lines run down the centre of the
+  parent's chevron at every level. The outline tree has a 1px `--line` guide
+  under each ancestor's chevron (`.ti::before`, depths 1–4).
+- **Alignment:** the focus caret is centred in the field. `⌘` is an inline SVG
+  at cap height inside an inline-flex `.kbd`. Notification and toast icons are
+  centred on the title line. The unread dot sits 4px in from the item's
+  top-left. The zoom thumb sits at 50%.
+- **Graph editor icon:** a steeper S curve, `M2.5 13.5C10 13.5 6 2.5 13.5 2.5`,
+  used on every board.
+- **No-project snippet:** breaks only where JS allows (`import { getProject }
+  from` / `'@unseenco/backstage';` / `const sheet = getProject('hero-site')` /
+  `.sheet('main');`), with `white-space: pre`.
+- **Prop-row colour squares** on x / y are graph-editor markers (curve colour:
+  x orange, y blue; `PrimitivePropRow`, `graphEditorColors`). They were kept as
+  they are. The user didn't say whether to restyle them.
+
+### Surfaces added in review
+
+`Tray-Shared-Props`, `Tray-Selection`, `Tray-Timeline`, `Tray-Prop-Editing`,
+`Tray-GSAP`, `Tray-Threejs-Tools` and `Tray-Merge`, under "More Studio
+surfaces". Each one's copy and states come from the Studio source.
+
+- **Shared props** (three-vanilla-devtools shared meshes): a Shared Materials
+  folder in the outline and link icons on the meshes that use it. Each mesh's
+  details end with a section for the shared material. The "Used by" chips on a
+  selected material are new: Studio doesn't show this yet.
+- **Selection:** a shift-drag marquee with a count, a drag showing ghost copies
+  and the offset with snapping to the playhead, and a Copy / Delete menu.
+- **Timeline:** markers, the focus range, tween names, every right-click menu,
+  and the easing editor plus the other popovers.
+- **GSAP:** TW/TL/ST badges, clips with a row per child tween, a
+  ScrollTrigger row, and a read-only details panel.
+- **Three.js tools:** the scene picker, the camera switch, orbit modes, the
+  transform tools and the space toggle.
+- **Merge** (based on `UIRoot/MergeDialog.tsx`, with value formats from
+  `remoteVersions/merge/describe.ts`): the conflict table with a side picker
+  for each row, the keyframe conflict detail, the field-level colour diff, and
+  footer, loading and "Nothing to merge" states. The picked side shows only as
+  a colour fill plus outline, with no dot.
+- **Left out:** the clear state menu and debug helpers (dev-only), docked
+  resize handles, and multi-object details (Studio has only a TODO for it).
+
+### Prop-state marks (accepted; in `tray.css` and on every board)
+
+The old marks were all diamonds told apart by shade, so "changed" and "on a
+keyframe" were too hard to tell apart. The new system has two signals that never
+share a job:
+
+- **Shape is how the prop is driven:** a dot means static, a diamond means
+  sequenced.
+- **Yellow fill (`--unsaved`, #f5d36b) means changed from saved.** It applies to
+  both static and sequenced props.
+- **The ring means the playhead is on a keyframe.** It is independent of fill.
+- A default value has no mark. A transient value (set by code) is an outline
+  with an italic value.
+- The four sequenced states:
+  - cream outline: between keys
+  - cream fill with a cream ring: on a keyframe
+  - yellow fill: changed, not on a keyframe
+  - yellow fill with a yellow ring: changed, on a keyframe
+- **Hovering anywhere on a row** shows a filled diamond in the mark slot.
+  Clicking it sequences the prop. A default row gets a white diamond, and a
+  changed row's yellow dot becomes a yellow diamond.
+- These marks are in `tray.css` ("Prop states") and replace the old gutter
+  diamonds on Main, Floating, Shared-Props, Tokens and Prop-Editing.
+
+### Tokens added in review
+
+- `--side-remote` #7fb2f0, `--side-local` #f4b06a and `--side-published`
+  #868688, for merge and version sides. The Tokens editor has a "Version
+  sides" group.
+- Changed state reuses the existing `--unsaved` #f5d36b; there is no separate
+  `--changed`.
+- Added while moving the board styles: `--line-strong`, `--track-bg`,
+  `--grid-row`, `--chip-shadow`, `--unsaved-soft`, `--curve-a`, `--curve-b`,
+  `--handle-ring`, `--checker`, `--cp-sv-bg` and `--cp-hue-bg`.
+
+### Behaviour rules (not in CSS)
+
+These are shown on the boards but are behaviour, so phase 2 and later must
+implement them in components:
+
+- **Sequencing from a row:** hovering anywhere on a prop row shows the sequence
+  diamond in the mark slot, and clicking it sequences the prop.
+- **Keyframe arrows:** on a sequenced prop, the previous/next keyframe arrows
+  show on hover only.
+- **Keyframe ring:** the ring follows the playhead, so it shows only while the
+  playhead is on a keyframe.
+- **Changed state:** yellow shows only while a value differs from saved, and
+  clears on save or revert.
+- **Transient values:** a value set by code shows as an outline with italic
+  text, and is never saved.
+- **Never animated:** the playhead, scrubbing, values while dragging, and
+  keyframe, handle and pane drags.
+- **Image props:** upload on click or on drop.
+- **Merge:** a merge row needs a side picked before Apply is enabled.
+  "Restore auto-merge" brings back the computed picks.
+- **Not in Studio yet:** the "Used by" chips on shared materials are new and
+  need a who-uses-this lookup. Clear state uses a popover, not
+  `window.confirm`.
+
+## Next steps
+
+1. **Phase 1, Foundation, in a new session in its own worktree.** Port
+   `planning/studio-ui-refresh/tokens.css` to a TypeScript token module that
+   emits `--studio-*` vars. Add a `.module.css` build in esbuild. Move one
+   low-risk surface off styled-components. See "Phases" above.
+2. **Phase 2, Primitives,** includes a Studio gallery page in the playground
+   (`packages/playground/src/shared/studio-gallery/`). It renders every surface
+   and state side by side, with a live token panel like Tray-Tokens. It replaces
+   the canvas for everyday design tweaks once components exist, so design and
+   code don't drift.
+3. Phases 3–5 as planned. Keep the canvas for big explorations (new surfaces,
+   direction changes), starting from the repo's token values.
+
+## How to work with the canvas
+
+- Use the Design type's `.dc.html` format. Tweaks are `data-props` editors
+  (`color`, `range`, `enum`…), and `{{ hole }}` binds a value from
+  `renderVals()`. The colour roles return an object of CSS variables bound as
+  `style="{{ appStyle }}"`.
+- **Publish one artboard per `publish_files` call**, in patch mode, passing the
+  last result's version as `base_version`.
+- **Re-read the live file before changing it** (`read_file` with `paths`). The
+  user edits on the page and changes Tweaks defaults. Build each change from
+  the live copy, and keep edits made on the page.
+- If a publish is refused because it would undo page edits, re-read and merge.
+  Override with `!` only for text you wrote yourself and are deliberately
+  replacing, and say so.
+- Only change `canvas.json` when the layout changes, and read the live copy
+  first.
+
+## Screenshots
+
+- Reconnect veamos via `/mcp` and use it with the `desktop` preset (`overrides:
+  { maxFps: 10, animations: 'paused' }` for static checks). It dropped out
+  ("Session not found") after the worktree switch.
+- Fall back to Chrome DevTools only if veamos fails. Its background pages get
+  throttled, so the first `take_screenshot` times out. Run it so that the page
+  isn't paused: open the page in the foreground of a window that sits off-screen
+  or behind the user's work, not as a background tab.
+- To render an artboard outside the canvas, extract its `<helmet>` and body into
+  plain HTML. Run the component's `renderVals()` in Node to fill the
+  `{{ appStyle }}` hole. The previous session's `mkprev3.js` did this; it lived
+  in that session's scratchpad.

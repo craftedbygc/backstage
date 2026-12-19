@@ -1,0 +1,58 @@
+/* Studio · Tray tokens
+   One file, loaded by every artboard on the "C · Tray system" page. Values are C · Tray's.
+   The Tokens artboard (Tray-Tokens.dc.html) edits them live: its Tweaks are sent to every
+   Tray artboard, which layers the changed values over this file. Derived values (ink, text,
+   soft, line) follow the rule in that artboard, the same rule the real tokens module will use. */
+.studio{
+/* colour roles: action (Publish, Play, primary buttons, status dot) */
+--act:#eaddcd;--act-ink:rgb(33,31,29);
+/* colour roles: selection (selected object, playhead, focus, active toggles) */
+--accent:#eaddcd;--accent-ink:rgb(33,31,29);--accent-text:rgb(245,238,230);
+--accent-soft:rgba(234,221,205,.13);--accent-line:rgba(234,221,205,.55);--accent-ring:rgba(234,221,205,.75);
+--playhead:#eaddcd;--playhead-ink:rgb(33,31,29);
+/* colour roles: keyframe (keyframes, curves, focus range, value fills) */
+--kf:#eaddcd;--kf-agg:rgba(234,221,205,.75);--kf-span:rgba(234,221,205,.3);
+--key-soft:rgba(234,221,205,.14);--key-line:rgba(234,221,205,.55);--fill:rgba(234,221,205,.14);
+--kf-sel:#ffffff;--kf-sel-ring:rgba(234,221,205,.75);--kf-sel-span:rgba(255,255,255,.5);
+
+/* backgrounds; hover and selected states come from --chip */
+--bg:#09090a;--panel:#161618;--chip:#1f1f22;--chip-hover:rgb(38,38,41);--seg-on:rgb(44,44,47);
+--field:#101012;--seg-bg:#101012;--pop:#1d1d20;--vp-bg:#000000;
+
+/* text */
+--text:rgba(255,255,255,.93);--text-2:rgba(255,255,255,.63);--text-3:rgba(255,255,255,.47);--text-4:rgba(255,255,255,.28);
+
+/* lines, edges, overlays */
+--line:rgba(255,255,255,.09);--line-soft:rgba(255,255,255,.06);--field-line:rgba(255,255,255,.08);--field-line-hover:rgba(255,255,255,.14);
+--hover:rgba(255,255,255,.055);--press:rgba(255,255,255,.08);
+--chip-ring:inset 0 1px 0 rgba(255,255,255,.035);--chip-ring-hover:inset 0 0 0 1px rgba(255,255,255,.11);
+--edge:inset 0 1px 0 rgba(255,255,255,.075);--edge-strong:inset 0 1px 0 rgba(255,255,255,.28);
+--pop-line:rgba(255,255,255,.1);--pop-shadow:0 18px 44px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.4);--menu-hl:rgba(255,255,255,.07);
+--float-shadow:0 24px 60px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35);
+--tip:#f4f4f5;--tip-ink:#09090a;
+--grid:rgba(255,255,255,.04);--past-end:rgba(0,0,0,.3);
+
+/* status */
+--unsaved:#f5d36b;--danger:#ff8f86;--danger-soft:rgba(255,143,134,.13);--ok:#9fd3a6;--ok-soft:rgba(159,211,166,.13);
+/* version sides: Remote, Local and Published in the merge dialog and Versions */
+--side-remote:#7fb2f0;--side-local:#f4b06a;--side-published:#868688;
+
+/* corner radius */
+--pane-r:12px;--cap-r:12px;--radius:8px;--r-sm:7px;--r-xs:4px;--r-menu:10px;
+
+/* type */
+--font:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Consolas,monospace;
+--fs:12px;--fs-sm:11px;--fs-mono:11.5px;--lh:16px;
+
+/* density */
+--row:32px;--row-gap:4px;--tree-row:28px;--track-row:26px;--ctl:28px;--cap-ctl:28px;
+
+/* layout */
+--gap:6px;--tb-h:40px;--outline-w:248px;--details-w:344px;--sq-h:300px;
+
+/* motion: two durations for state changes, one for layout; one curve */
+--t-fast:140ms;--t-med:180ms;--t-slow:240ms;--ease:cubic-bezier(.2,.8,.2,1);
+}
+
+/* round 3: tokens for component styles moved out of the boards */
+.studio{--line-strong:rgba(255,255,255,.18);--track-bg:rgba(255,255,255,.03);--grid-row:rgba(255,255,255,.05);--chip-shadow:0 4px 12px rgba(0,0,0,.35);--unsaved-soft:rgba(245,211,107,.13);--curve-a:#e8846f;--curve-b:#6fc3e8;--handle-ring:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.4);--checker:linear-gradient(45deg,#555 25%,transparent 25%,transparent 75%,#555 75%),linear-gradient(45deg,#555 25%,#888 25%,#888 75%,#555 75%);--cp-sv-bg:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(218 100% 50%));--cp-hue-bg:linear-gradient(to right,red,#ff0,lime,cyan,blue,#f0f,red)}
