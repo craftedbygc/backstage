@@ -1,8 +1,6 @@
 # Backstage versions server on Cloudflare Workers + D1 + R2: Unseen's hosted
-# instance at https://backstage-versions.unseen.co/v1 (Studio's default
-# endpoint). The deploy runbook is in planning/remote-versions.md
-# ("Deployment"). Two values are still PLACEHOLDERs: the account id and the D1
-# database id, which `wrangler whoami` and `wrangler d1 create` print.
+# instance on its workers.dev URL (Studio's default endpoint). The deploy
+# runbook is in planning/remote-versions.md ("Deployment").
 #
 # Local runs need none of that:
 #   yarn workspace @unseenco/backstage-versions-server run cf:migrate:local
@@ -12,13 +10,15 @@
 name = "backstage-versions"
 main = "src/worker.ts"
 compatibility_date = "2026-12-01"
-# PLACEHOLDER: Unseen's main Cloudflare account (the one with unseen.co DNS),
-# from `wrangler whoami`.
-# account_id = "<cloudflare-account-id>"
+# developers@unseen.co's account (`wrangler whoami`).
+account_id = "c3610f8b7302b9bf9e9105d0d1f8ffc8"
 
-# Served only on the custom domain; no second *.workers.dev URL.
-workers_dev = false
-routes = [{ pattern = "backstage-versions.unseen.co", custom_domain = true }]
+# Served on backstage-versions.<account subdomain>.workers.dev. A custom
+# domain needs its zone in this account; unseen.co's DNS is at GoDaddy, so
+# that would mean moving the whole domain. A separate domain registered in
+# Cloudflare can come later:
+# routes = [{ pattern = "versions.<domain>", custom_domain = true }]
+workers_dev = true
 
 [vars]
 # Empty: the Worker owns the whole host (API at /v1).
@@ -35,8 +35,7 @@ BACKSTAGE_VERSIONS_MAX_BODY_BYTES = "1500000"
 binding = "DB"
 # Created with: wrangler d1 create backstage-versions --location weur
 database_name = "backstage-versions"
-# PLACEHOLDER: the database_id `wrangler d1 create` prints.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "ed61de0b-c057-4feb-9c78-9f2813b1353f"
 migrations_dir = "migrations"
 
 [[r2_buckets]]

@@ -277,7 +277,7 @@ type SaveVersionInput = {
     remoteVersions: {
       mode: import.meta.env.DEV ? 'dev' : 'remote',
       provider: httpVersionsProvider({
-        // endpoint: defaults to https://backstage-versions.unseen.co/v1
+        // endpoint: defaults to Unseen's hosted Worker
         site: 'acme-website',
         devKey: import.meta.env.VITE_BACKSTAGE_KEY,
       }),
@@ -461,26 +461,34 @@ manual page, changelog and compat coverage".
 
 ## Deployment (Unseen's hosted server)
 
-Agreed setup (2026-12-19). Studio's `httpVersionsProvider` defaults to
-`https://backstage-versions.unseen.co/v1` (`DEFAULT_VERSIONS_ENDPOINT`);
-self-hosters pass `endpoint`.
+Agreed setup (2026-12-19). Studio's `httpVersionsProvider` defaults to the
+Worker's URL (`DEFAULT_VERSIONS_ENDPOINT`); self-hosters pass `endpoint`.
 
-| Item               | Value                                                                                                                  |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare account | Unseen's main account (owns the `unseen.co` DNS)                                                                       |
-| Plan               | Free, with the 1.5 MB request cap (see "Open questions")                                                               |
-| Worker             | `backstage-versions`, custom domain `backstage-versions.unseen.co`, `workers_dev = false`, no base path                |
-| D1                 | `backstage-versions`, location `weur`                                                                                  |
-| R2                 | `backstage-versions`, location `weur`                                                                                  |
-| Root key           | 32 random bytes in 1Password; Wrangler secret `BACKSTAGE_VERSIONS_ROOT_KEY` only while creating accounts, then deleted |
-| Account            | `unseen`                                                                                                               |
-| Sites              | One per client project (e.g. `acme-website`) with `--origins` set to its review domain                                 |
-| Keys               | One named key per reviewer group (e.g. "Acme reviewers"); admin and site keys saved in 1Password when printed          |
-| Rate limiting      | WAF rate-limiting rule on `backstage-versions.unseen.co`: 120 requests/min per IP, block 60 s                          |
-| Backups            | D1 Time Travel (30 days) for the index; R2 bodies are write-once                                                       |
+Changed the same day: the Worker is served on its **workers.dev** URL, not
+`backstage-versions.unseen.co`. A Workers custom domain needs the domain's DNS
+zone in the same Cloudflare account, and `unseen.co`'s DNS is at GoDaddy
+(`ns15`/`ns16.domaincontrol.com`); moving it would mean moving the whole
+domain's DNS, so no. A separate domain registered in Cloudflare (~$10/year) is
+the later option if the URL should be permanent; changing it then means changing
+`DEFAULT_VERSIONS_ENDPOINT` in a release.
 
-`wrangler.toml` holds all of this; only `account_id` and `database_id` are still
-placeholders. Runbook, from `packages/versions-server` (PowerShell):
+| Item               | Value                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Cloudflare account | developers@unseen.co's account (`c3610f8b…`)                                                                             |
+| Plan               | Free, with the 1.5 MB request cap (see "Open questions")                                                                 |
+| Worker             | `backstage-versions` on `https://backstage-versions.<account subdomain>.workers.dev`, no base path                       |
+| D1                 | `backstage-versions`, location `weur`                                                                                    |
+| R2                 | `backstage-versions`, location `weur`                                                                                    |
+| Root key           | 32 random bytes in 1Password; Wrangler secret `BACKSTAGE_VERSIONS_ROOT_KEY` only while creating accounts, then deleted   |
+| Account            | `unseen`                                                                                                                 |
+| Sites              | One per client project (e.g. `acme-website`) with `--origins` set to its review domain                                   |
+| Keys               | One named key per reviewer group (e.g. "Acme reviewers"); admin and site keys saved in 1Password when printed            |
+| Rate limiting      | None yet: WAF rules need a zone, which workers.dev isn't. Follow-up: limit in the Worker (about 120 requests/min per IP) |
+| Backups            | D1 Time Travel (30 days) for the index; R2 bodies are write-once                                                         |
+
+`wrangler.toml` holds all of this, including the account and D1 ids (created
+2026-12-19, as were the D1 database and R2 bucket). Runbook, from
+`packages/versions-server` (PowerShell):
 
 1. `yarn wrangler login` with the Unseen account; `yarn wrangler whoami` gives
    the account id for `account_id`. (Wrangler now suggests Cloudflare's newer
@@ -492,8 +500,9 @@ placeholders. Runbook, from `packages/versions-server` (PowerShell):
 4. Generate the root key
    (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`),
    save it in 1Password, `yarn wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY`.
-5. `yarn wrangler deploy`; check
-   `curl.exe https://backstage-versions.unseen.co/v1/health`.
+5. `yarn wrangler deploy` (the first time it may ask to register the account's
+   workers.dev subdomain); it prints the URL. Check
+   `curl.exe https://backstage-versions.<subdomain>.workers.dev/v1/health`.
 6. Bootstrap with the CLI from source (`node -r esbuild-register src/cli.ts …`):
    set `$env:BACKSTAGE_VERSIONS_SERVER` to the URL above and
    `$env:BACKSTAGE_VERSIONS_ROOT_KEY`; `account create unseen --name "Unseen"`
@@ -502,8 +511,6 @@ placeholders. Runbook, from `packages/versions-server` (PowerShell):
    `key create <site> --name "<group> reviewers"`.
 7. `yarn wrangler secret delete BACKSTAGE_VERSIONS_ROOT_KEY` and
    `Remove-Item Env:BACKSTAGE_VERSIONS_ROOT_KEY`.
-8. Dashboard: `unseen.co` → Security → WAF → Rate limiting rules, the rule in
-   the table.
 
 Per project:
 `remoteVersions: {mode, provider: httpVersionsProvider({site, devKey: import.meta.env.VITE_BACKSTAGE_KEY})}`;
