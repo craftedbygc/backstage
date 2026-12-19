@@ -237,13 +237,15 @@ const Chip = styled.span<{$color: string}>`
 
 const Button = styled.button<{$primary?: boolean; $tone?: string}>`
   padding: 6px 12px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid
     ${(p) =>
       p.$tone ??
-      (p.$primary ? 'var(--studio-accent)' : 'var(--studio-border-hover)')};
+      (p.$primary
+        ? 'var(--studio-legacy-accent)'
+        : 'var(--studio-border-hover)')};
   background: ${(p) =>
-    p.$primary ? 'var(--studio-accent)' : 'var(--studio-surface)'};
+    p.$primary ? 'var(--studio-legacy-accent)' : 'var(--studio-surface)'};
   color: ${(p) => p.$tone ?? 'var(--studio-text-focus)'};
   font: inherit;
   font-size: 12px;
@@ -355,7 +357,7 @@ const Spacer = styled.div`
 
 const TabButton = styled.button<{$active: boolean}>`
   padding: 4px 10px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid transparent;
   background: ${(p) =>
     p.$active ? 'var(--studio-surface-active)' : 'transparent'};
@@ -515,7 +517,7 @@ const Swatch = styled.span<{$color: string}>`
 const Segmented = styled.div`
   display: inline-flex;
   border: 1px solid var(--studio-border-hover);
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   overflow: hidden;
 `
 

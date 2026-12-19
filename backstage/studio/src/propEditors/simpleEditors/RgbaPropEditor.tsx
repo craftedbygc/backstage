@@ -41,7 +41,7 @@ const ColorPreviewPuck = styled.div.attrs<ColorPreviewPuckProps>((props) => ({
   width: 18px;
   flex: 0 0 auto;
   aspect-ratio: 1;
-  border-radius: var(--studio-radius, 4px);
+  border-radius: var(--studio-legacy-radius, 4px);
   border: 1px solid var(--studio-border);
   cursor: pointer;
 `
@@ -59,7 +59,7 @@ const RgbaPopover = styled.div`
   color: white;
   margin: 0;
   cursor: default;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   z-index: 10000;
 
   padding: 4px;

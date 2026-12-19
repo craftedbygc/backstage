@@ -37,7 +37,7 @@ const Trigger = styled.button`
   width: 100%;
   height: 100%;
   min-height: 28px;
-  border-radius: var(--studio-radius, 4px);
+  border-radius: var(--studio-legacy-radius, 4px);
   cursor: pointer;
   position: relative;
 
@@ -94,7 +94,7 @@ const Menu = styled.div`
   overflow: auto;
   padding: 4px;
   box-sizing: border-box;
-  border-radius: var(--studio-radius, 4px);
+  border-radius: var(--studio-legacy-radius, 4px);
   background: var(--studio-dropdown-bg);
   border: 1px solid var(--studio-border);
   /* PortalLayer is pointer-events: none; re-enable hits like other popovers. */

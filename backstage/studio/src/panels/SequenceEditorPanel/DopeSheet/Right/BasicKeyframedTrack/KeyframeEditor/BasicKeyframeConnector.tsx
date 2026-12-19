@@ -27,7 +27,7 @@ const POPOVER_MARGIN = 5
 const EasingPopover = styled(BasicPopover)`
   --popover-outer-stroke: transparent;
   --popover-inner-stroke: ${COLOR_POPOVER_BACK};
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   padding: 0;
 `
 

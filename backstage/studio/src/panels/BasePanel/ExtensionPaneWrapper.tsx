@@ -66,7 +66,7 @@ const ClosePanelButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   font-size: 11px;
   height: 10px;
   width: 18px;
@@ -158,7 +158,9 @@ const Content: React.FC<{paneInstance: PaneInstance<$FixMe>}> = ({
   }, [paneInstance])
 
   return (
-    <Container data-testid={`backstage-pane-wrapper-${paneInstance.instanceId}`}>
+    <Container
+      data-testid={`backstage-pane-wrapper-${paneInstance.instanceId}`}
+    >
       <PanelDragZone>
         <TitleBar>
           <PaneTools>

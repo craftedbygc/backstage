@@ -14,7 +14,7 @@ const gsapTimelineBarColors = css`
 `
 
 const backstageBarColors = css`
-  background: var(--sequencer-clip-backstage-bg, var(--studio-accent));
+  background: var(--sequencer-clip-backstage-bg, var(--studio-legacy-accent));
   border: 1px solid
     var(--sequencer-clip-backstage-border, var(--studio-accent-hover));
 `

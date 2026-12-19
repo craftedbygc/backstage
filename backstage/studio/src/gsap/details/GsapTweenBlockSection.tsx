@@ -8,7 +8,7 @@ const Block = styled.fieldset`
   margin: 8px 6px 4px;
   padding: 4px 0 6px;
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   min-width: 0;
 `
 

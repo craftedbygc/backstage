@@ -42,7 +42,8 @@ export const DOT_SIZE_PX = 6
 const DOT_HOVER_SIZE_PX = DOT_SIZE_PX + 2
 
 const dotTheme = {
-  normalColor: 'var(--sequencer-kf-dot-normal, var(--studio-accent-soft))',
+  normalColor:
+    'var(--sequencer-kf-dot-normal, var(--studio-legacy-accent-soft))',
   selectedColor: 'var(--sequencer-kf-dot-selected, #F2C95C)',
   inlineEditorOpenColor: 'var(--sequencer-kf-dot-inline-open, #FCF3DC)',
   selectedAndInlineEditorOpenColor:

@@ -9,7 +9,7 @@ const Container = styled(ToolbarIconButtonContainer)<{pinned?: boolean}>`
   color: ${({pinned}) => (pinned ? 'rgba(255, 255, 255, 0.8)' : '#A8A8A9')};
 
   background: ${({pinned}) =>
-    pinned ? 'var(--studio-accent)' : undefined};
+    pinned ? 'var(--studio-legacy-accent)' : undefined};
 
   &:hover {
     background: ${({pinned}) =>

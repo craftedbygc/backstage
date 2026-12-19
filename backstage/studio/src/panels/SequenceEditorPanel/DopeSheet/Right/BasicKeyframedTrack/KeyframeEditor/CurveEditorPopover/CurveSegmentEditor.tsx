@@ -18,10 +18,10 @@ const PATTERN_DOT_COUNT = 8
 const PATTERN_GRID_SIZE = (1 - PATTERN_DOT_SIZE) / (PATTERN_DOT_COUNT - 1)
 
 // The curve supports a gradient but currently is solid accent-soft
-const CURVE_COLOR = 'var(--studio-accent-soft)'
+const CURVE_COLOR = 'var(--studio-legacy-accent-soft)'
 
 const CONTROL_COLOR = '#B3B3B3'
-const HANDLE_COLOR = 'var(--studio-accent-soft)'
+const HANDLE_COLOR = 'var(--studio-legacy-accent-soft)'
 const HANDLE_HOVER_COLOR = 'var(--studio-accent-soft-hover)'
 
 const BACKGROUND_CURVE_COLORS = [

@@ -26,7 +26,7 @@ const ActionButton = styled.button`
   align-items: center;
   justify-content: center;
   outline: none;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
 
   color: #a8a8a9;
   background: rgba(255, 255, 255, 0.1);
@@ -47,7 +47,7 @@ const ShowPropsOfSection = styled.fieldset`
   margin: 10px 6px 6px;
   padding: 4px 0 6px;
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   min-width: 0;
 `
 

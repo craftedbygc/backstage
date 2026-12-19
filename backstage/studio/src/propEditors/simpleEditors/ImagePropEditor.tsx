@@ -49,7 +49,7 @@ const PreviewBox = styled.div`
     color: white;
   }
 
-  border-radius: var(--studio-radius, 4px);
+  border-radius: var(--studio-legacy-radius, 4px);
   border: 1px solid var(--studio-border);
 `
 

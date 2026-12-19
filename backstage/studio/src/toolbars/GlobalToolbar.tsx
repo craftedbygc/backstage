@@ -98,7 +98,7 @@ const HasUpdatesBadge = styled.div<{
   position: absolute;
   background: ${({type}) =>
     type === 'info'
-      ? 'var(--studio-accent-soft)'
+      ? 'var(--studio-legacy-accent-soft)'
       : type === 'error'
       ? '#d00'
       : '#f59e0b'};

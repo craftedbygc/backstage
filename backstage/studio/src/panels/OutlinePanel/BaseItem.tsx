@@ -3,7 +3,10 @@ import React from 'react'
 import styled, {css} from 'styled-components'
 import noop from '@unseenco/backstage-shared/utils/noop'
 import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
-import {ChevronDown, Package} from '@unseenco/backstage/studio/uiComponents/icons'
+import {
+  ChevronDown,
+  Package,
+} from '@unseenco/backstage/studio/uiComponents/icons'
 
 export const Container = styled.li`
   margin: 0;
@@ -34,7 +37,7 @@ const Header = styled(BaseHeader)`
   pointer-events: none;
   white-space: nowrap;
 
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid var(--studio-border);
 
   color: rgba(255, 255, 255, 0.9);
@@ -56,7 +59,7 @@ const Header = styled(BaseHeader)`
   }
 
   &.selected {
-    background: var(--studio-accent);
+    background: var(--studio-legacy-accent);
     border-color: var(--studio-border);
   }
 `

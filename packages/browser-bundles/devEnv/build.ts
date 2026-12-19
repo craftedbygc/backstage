@@ -1,6 +1,7 @@
 import * as path from 'path'
 import {build} from 'esbuild'
 import type {BuildOptions} from 'esbuild'
+import {studioCssModulesEsbuildPlugin} from '../../../backstage/devEnv/cssModules'
 
 const definedGlobals = {
   global: 'window',
@@ -25,6 +26,7 @@ async function createBundles() {
     mainFields: ['browser', 'module', 'main'],
     target: 'es2020',
     conditions: ['browser', 'node'],
+    plugins: [studioCssModulesEsbuildPlugin()],
   }
 
   await Promise.all([

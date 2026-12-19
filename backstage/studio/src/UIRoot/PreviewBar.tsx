@@ -23,8 +23,8 @@ const Bar = styled.div`
   align-items: center;
   gap: 10px;
   padding: 6px 6px 6px 12px;
-  border: 1px solid var(--studio-accent);
-  border-radius: var(--studio-radius);
+  border: 1px solid var(--studio-legacy-accent);
+  border-radius: var(--studio-legacy-radius);
   background: var(--studio-panel-bg, #282b2f);
   box-shadow: var(--studio-shadow-dialog);
   font-family: var(--studio-font-ui);
@@ -54,7 +54,7 @@ const Warning = styled.span`
 `
 
 const PrimaryButton = styled(Button)`
-  background: var(--studio-accent);
+  background: var(--studio-legacy-accent);
   border-color: transparent;
   font-weight: 600;
 

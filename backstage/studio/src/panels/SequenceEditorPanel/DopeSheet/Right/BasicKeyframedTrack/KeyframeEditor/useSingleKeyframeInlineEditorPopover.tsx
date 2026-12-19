@@ -33,7 +33,7 @@ const KeyframeInlineEditorPopover = styled(BasicPopover)`
 
     background: var(--studio-chip-bg, #393c40);
     border: none;
-    border-radius: var(--studio-radius, 4px);
+    border-radius: var(--studio-legacy-radius, 4px);
     padding: 6px;
     overflow: hidden;
     min-width: 200px;

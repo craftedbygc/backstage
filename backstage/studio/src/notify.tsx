@@ -1,7 +1,6 @@
 import React, {Fragment} from 'react'
 import toast, {useToaster} from 'react-hot-toast/headless'
-import styled from 'styled-components'
-import {pointerEventsAutoInNormalMode} from './css'
+import styles from './notify.module.css'
 import type {
   Notification,
   NotificationType,
@@ -83,113 +82,125 @@ const notificationTypeChecker = (() => {
   }
 })()
 
-//region Styles
-const NotificationContainer = styled.div`
-  width: 100%;
-  border-radius: 4px;
-  display: flex;
-  gap: 12px;
-  ${pointerEventsAutoInNormalMode};
-  background-color: var(--studio-panel-bg, #282b2f);
-`
-
-const NotificationTitle = styled.div`
-  font-size: 14px;
-  font-weight: bold;
-  color: #fff;
-`
-
-const NotificationMain = styled.div`
-  flex: 1;
-  flex-direction: column;
-  width: 0;
-  display: flex;
-  padding: 16px 0;
-  gap: 12px;
-`
-
-const NotificationMessage = styled.div`
-  color: #b4b4b4;
-  font-size: 12px;
-  line-height: 1.4;
-
-  a {
-    color: rgba(255, 255, 255, 0.9);
-  }
-
-  em {
-    font-style: italic;
-  }
-
-  strong {
-    font-weight: bold;
-    color: #d5d5d5;
-  }
-
-  p {
-    margin-bottom: 8px;
-  }
-
-  code {
-    font-family: monospace;
-    background: rgba(0, 0, 0, 0.3);
-    padding: 1px 1px 2px;
-    border-radius: 4px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    white-space: pre-wrap;
-  }
-
-  pre > code {
-    white-space: pre;
-    display: block;
-    overflow: auto;
-    padding: 4px;
-  }
-
-  pre {
-    white-space: pre-wrap;
-    margin-bottom: 8px;
-  }
-`
-
-const DismissButton = styled.button`
-  color: rgba(255, 255, 255, 0.9);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  padding-left: 12px;
-  padding-right: 12px;
-  border-left: 1px solid rgba(255, 255, 255, 0.05);
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.05);
-  }
-`
-
-const COLORS = {
-  info: '#3b82f6',
-  success: '#10b981',
-  warning: '#f59e0b',
-  error: '#ef4444',
+//region Notification item
+const icons: Record<NotificationType, React.ReactNode> = {
+  success: <path d="m3.5 8.5 3 3 6-7" />,
+  error: (
+    <>
+      <circle cx="8" cy="8" r="5.5" />
+      <path d="m6 6 4 4" />
+      <path d="m10 6-4 4" />
+    </>
+  ),
+  warning: (
+    <>
+      <path d="M8 2.5 14 13H2L8 2.5Z" />
+      <path d="M8 6.5v3" />
+      <path d="M8 11.3v.1" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="8" cy="8" r="5.5" />
+      <path d="M8 7.2v3.6" />
+      <path d="M8 5.2v.1" />
+    </>
+  ),
 }
 
-const IndicatorDot = styled.div<{type: NotificationType}>`
-  display: flex;
-  justify-content: center;
-  margin-left: 12px;
-  padding-top: 21px;
+const Icon: React.FC<{type: NotificationType}> = ({type}) => (
+  <span className={styles.icon}>
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={type === 'success' ? 1.6 : 1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {icons[type]}
+    </svg>
+  </span>
+)
 
-  ::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 999999px;
-    background-color: ${({type}) => COLORS[type]};
-  }
-`
+const DismissIcon = () => (
+  <svg
+    width="12"
+    height="12"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M4 4l8 8" />
+    <path d="M12 4l-8 8" />
+  </svg>
+)
+
+/** `now`, `4 min`, `2 h`, `3 d` */
+export function formatNotificationAge(createdAt: number, now: number) {
+  const minutes = Math.floor(Math.max(0, now - createdAt) / 60000)
+  if (minutes < 1) return 'now'
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} h`
+  return `${Math.floor(hours / 24)} d`
+}
+
+/** Re-renders every 30s so notification ages stay current. */
+const NowContext = React.createContext<number>(0)
+
+const NotificationItem: React.FC<{
+  type: NotificationType
+  title: string
+  message: string
+  docs: Array<{url: string; title: string}>
+  createdAt: number
+  onDismiss: () => void
+}> = ({type, title, message, docs, createdAt, onDismiss}) => {
+  const now = React.useContext(NowContext) || Date.now()
+  return (
+    <div className={styles.item} data-type={type}>
+      <Icon type={type} />
+      <div className={styles.body}>
+        <div className={styles.top}>
+          <span className={styles.title}>{title}</span>
+          <span className={styles.time}>
+            {formatNotificationAge(createdAt, now)}
+          </span>
+        </div>
+        <div
+          className={styles.message}
+          dangerouslySetInnerHTML={{__html: marked.parse(message)}}
+        />
+        {docs.length > 0 && (
+          <div className={styles.links}>
+            {docs.map((doc, i) => (
+              <a key={i} target="_blank" href={doc.url}>
+                Docs: {doc.title}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        className={styles.dismiss}
+        aria-label="Dismiss"
+        title="Dismiss"
+        onClick={onDismiss}
+      >
+        <DismissIcon />
+      </button>
+    </div>
+  )
+}
 //endregion
 
 /**
@@ -210,41 +221,18 @@ const createHandler =
       notificationTypeChecker.add(type)
       toast.custom(
         (t) => (
-          <NotificationContainer>
-            <IndicatorDot type={type} />
-            <NotificationMain>
-              <NotificationTitle>{title}</NotificationTitle>
-              <NotificationMessage
-                dangerouslySetInnerHTML={{
-                  __html: marked.parse(message),
-                }}
-              />
-              {docs.length > 0 && (
-                <NotificationMessage>
-                  <span>
-                    Docs:{' '}
-                    {docs.map((doc, i) => (
-                      <Fragment key={i}>
-                        {i > 0 && ', '}
-                        <a target="_blank" href={doc.url}>
-                          {doc.title}
-                        </a>
-                      </Fragment>
-                    ))}
-                  </span>
-                </NotificationMessage>
-              )}
-            </NotificationMain>
-            <DismissButton
-              onClick={() => {
-                toast.remove(t.id)
-                notificationUniquenessChecker.delete({title, message})
-                notificationTypeChecker.delete(type)
-              }}
-            >
-              Close
-            </DismissButton>
-          </NotificationContainer>
+          <NotificationItem
+            type={type}
+            title={title}
+            message={message}
+            docs={docs}
+            createdAt={t.createdAt}
+            onDismiss={() => {
+              toast.remove(t.id)
+              notificationUniquenessChecker.delete({title, message})
+              notificationTypeChecker.delete(type)
+            }}
+          />
         ),
         {duration: Infinity},
       )
@@ -258,102 +246,33 @@ export const notify: Notifiers = {
   error: createHandler('error'),
 }
 
-//region Styles
-const ButtonContainer = styled.div<{
-  align: 'center' | 'side'
-  danger?: boolean
-}>`
-  display: flex;
-  justify-content: ${({align}) => (align === 'center' ? 'center' : 'flex-end')};
-  gap: 12px;
-`
-
-const Button = styled.button<{danger?: boolean}>`
-  position: relative;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  ${pointerEventsAutoInNormalMode};
-  background-color: var(--studio-panel-bg, #282b2f);
-  border: none;
-  padding: 12px;
-  color: #fff;
-  overflow: hidden;
-
-  ::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-
-  :hover::before {
-    background: ${({danger}) =>
-      danger ? 'rgba(255, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)'};
-  }
-`
-
-const NotifierContainer = styled.div<{
-  $docked: boolean
-  $toolbarHeight: number
-}>`
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  position: fixed;
-  right: ${({$docked}) => ($docked ? '16px' : '92px')};
-  top: ${({$docked, $toolbarHeight}) =>
-    $docked ? `${$toolbarHeight + 8}px` : '50px'};
-  width: 500px;
-  height: ${({$docked}) => ($docked ? 'auto' : '85vh')};
-  max-height: ${({$docked, $toolbarHeight}) =>
-    $docked ? `calc(100vh - ${$toolbarHeight + 16}px)` : 'none'};
-  min-height: ${({$docked}) => ($docked ? '0' : '400px')};
-`
-
-const NotificationScroller = styled.div`
-  overflow: hidden;
-  pointer-events: auto;
-  border-radius: 4px;
-
-  & > div {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 8px;
-    overflow: scroll;
-    height: 100%;
-  }
-`
-
-const EmptyState = styled.div`
-  width: fit-content;
-  padding: 8px;
-  border-radius: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  color: #b4b4b4;
-  font-size: 12px;
-  line-height: 1.4;
-`
-//endregion
-
 export const useEmptyNotificationsTooltip = () => {
   const {hasNotifications} = useNotifications()
 
   return useTooltip({enabled: !hasNotifications}, () => (
     <MinimalTooltip>
-      <EmptyState>
-        <NotificationTitle>No notifications</NotificationTitle>
+      <div className={styles.empty}>
+        <span className={styles.title}>No notifications</span>
         Notifications will appear here when you get them.
-      </EmptyState>
+      </div>
     </MinimalTooltip>
   ))
 }
 
+function useNow(enabled: boolean) {
+  const [now, setNow] = React.useState(() => Date.now())
+  React.useEffect(() => {
+    if (!enabled) return
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [enabled])
+  return now
+}
+
 /**
- * The component responsible for rendering the notifications.
+ * The notifications panel, shown while the toolbar's bell is on and there is
+ * something to show. Newest first; each stays until dismissed or cleared.
  */
 export const Notifier = () => {
   const {toasts, handlers} = useToaster()
@@ -362,44 +281,58 @@ export const Notifier = () => {
 
   const pinNotifications =
     useVal(getStudio().atomP.ahistoric.pinNotifications) ?? false
+  const open = pinNotifications && toasts.length > 0
+  const now = useNow(open)
+
+  if (!open) return null
 
   return (
-    <NotifierContainer $docked={isDocked} $toolbarHeight={toolbarHeight}>
-      {!pinNotifications
-        ? null
-        : toasts.length > 0 && (
-            <NotificationScroller
-              onMouseEnter={startPause}
-              onMouseLeave={endPause}
-            >
-              <div>
-                {toasts.map((toast) => {
-                  return (
-                    <div key={toast.id}>
-                      {/* message is always a function in our case */}
-                      {/* @ts-ignore */}
-                      {toast.message(toast)}
-                    </div>
-                  )
-                })}
-              </div>
-            </NotificationScroller>
-          )}
-      <ButtonContainer align="side">
-        {pinNotifications && toasts.length > 0 && (
-          <Button
-            onClick={() => {
-              notificationTypeChecker.clear()
-              notificationUniquenessChecker.clear()
-              toast.remove()
-            }}
-            danger
-          >
-            Clear
-          </Button>
-        )}
-      </ButtonContainer>
-    </NotifierContainer>
+    <section
+      className={styles.panel}
+      data-layout={isDocked ? 'docked' : 'floating'}
+      aria-label="Notifications"
+      style={
+        isDocked
+          ? ({
+              top: `${toolbarHeight + 8}px`,
+              '--max-height': `calc(100vh - ${toolbarHeight + 16}px)`,
+            } as React.CSSProperties)
+          : undefined
+      }
+      onMouseEnter={startPause}
+      onMouseLeave={endPause}
+    >
+      <div className={styles.head}>
+        <h2 className={styles.heading}>
+          Notifications <span className={styles.count}>{toasts.length}</span>
+        </h2>
+        <button
+          type="button"
+          className={styles.clear}
+          onClick={() => {
+            notificationTypeChecker.clear()
+            notificationUniquenessChecker.clear()
+            toast.remove()
+          }}
+        >
+          Clear
+        </button>
+      </div>
+      <NowContext.Provider value={now}>
+        <div className={styles.list}>
+          {toasts.map((toast) => (
+            <Fragment key={toast.id}>
+              {/* message is always a function in our case */}
+              {/* @ts-ignore */}
+              {toast.message(toast)}
+            </Fragment>
+          ))}
+        </div>
+      </NowContext.Provider>
+      <div className={styles.foot}>
+        Notifications stay until you dismiss or clear them.
+      </div>
+    </section>
   )
 }
 

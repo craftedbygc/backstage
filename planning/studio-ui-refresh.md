@@ -1,9 +1,8 @@
 # Studio UI refresh
 
 Handoff note for the Studio (`backstage/studio/src`) design system and UI refresh.
-Status: design signed off (2026-12-19). Rounds 1–3 and the round 3 review are done
-on the canvas (see "Round 3 review"); next is phase 1 in a new session. No Studio
-code has changed yet. A snapshot of the canvas CSS is in
+Status: design signed off (2026-12-19); phase 1 (Foundation) done (see "Next
+steps"). Next is phase 2, Primitives. A snapshot of the canvas CSS is in
 `planning/studio-ui-refresh/` (`tokens.css`, `tray.css`).
 
 ## Recommendation
@@ -422,17 +421,78 @@ implement them in components:
 
 ## Next steps
 
-1. **Phase 1, Foundation, in a new session in its own worktree.** Port
-   `planning/studio-ui-refresh/tokens.css` to a TypeScript token module that
-   emits `--studio-*` vars. Add a `.module.css` build in esbuild. Move one
-   low-risk surface off styled-components. See "Phases" above.
-2. **Phase 2, Primitives,** includes a Studio gallery page in the playground
-   (`packages/playground/src/shared/studio-gallery/`). It renders every surface
-   and state side by side, with a live token panel like Tray-Tokens. It replaces
-   the canvas for everyday design tweaks once components exist, so design and
-   code don't drift.
-3. Phases 3–5 as planned. Keep the canvas for big explorations (new surfaces,
-   direction changes), starting from the repo's token values.
+### Phase 1 result (2026-12-19)
+
+Phase 1 (Foundation) is done on branch `worktree-studio-ui-phase1`.
+
+- **Tokens:** `backstage/studio/src/styles/tokens.ts` is now the source of
+  truth. It ports `studioDerive()` from Tray-Tokens: the same knobs (with C's
+  values as defaults) derive every token, and each canvas `--x` is emitted as
+  `--studio-x` (so `var(--panel)` → `var(--studio-panel)`). All 96 values match
+  `planning/studio-ui-refresh/tokens.css`. The canvas follows this module from
+  now on.
+- **accentHex:** the default accent keeps C's roles (cream `#eaddcd`). Any
+  other `studio.initialize({accentHex})` drives the action, selection and
+  keyframe roles together. Unsaved, status and version-side roles are fixed.
+- **Legacy tokens:** `uiComponents/studioTokens.ts` still emits the old
+  `--studio-*` set for surfaces on styled-components, with its own default
+  accent `#617a8d`, so they look unchanged. Five legacy names clashed with the
+  new ones and were renamed: `--studio-legacy-accent`, `-accent-soft`,
+  `-danger`, `-radius`, `-row-gap`. Delete the file when the last surface moves.
+- **Sheets:** `styles/styleRegistry.ts` adopts every sheet (tokens first, then
+  CSS modules in import order) into each Studio shadow root through
+  `adoptedStyleSheets`, with a `<style>` fallback. `ProvideStyles` adopts on
+  mount; a new accent or an HMR update replaces a sheet in place. Nothing is
+  added to the host page's `<head>`.
+- **CSS modules:** `backstage/devEnv/cssModules.ts` compiles
+  `backstage/studio/src/**/*.module.css` with esbuild's `local-css`. Class
+  names are `<file>_<path hash>_<class>` (e.g. `notify_8d1941_item`), unminified
+  even in minified builds so separate modules can't collide. The same compiler
+  runs as an esbuild plugin (`createBundles.ts`, `browser-bundles`) and as a
+  Vite plugin (playground, with HMR). Jest maps `.css` to `identity-obj-proxy`.
+  Variants and states are `data-*` selectors; `:global(#pointer-root.normal)`
+  replaces `pointerEventsAutoInNormalMode`. Always use the imported class map
+  (Studio is `sideEffects: false`, so a bare `import './x.module.css'` is
+  dropped). Nesting and `@starting-style` pass through as written.
+- **Base UI:** `@base-ui/react` 1.10 (React 18 peer) is a bundled dev dependency
+  of the `backstage` workspace. `uiComponents/studioPortal.tsx` provides the
+  portal layer inside the shadow root; pass `useStudioPortalContainer()` as a
+  part's `container`. It is `null` until the layer mounts, and Base UI waits
+  rather than falling back to `document.body`.
+  `studioPortal.test.ts` (jsdom) covers a popover and a dialog in a shadow
+  root: they portal into it, take focus there, close on Escape and on presses
+  outside (in the shadow root and on the host page), stay open on presses
+  inside, and return focus to the trigger. No workarounds were needed.
+- **Proof surface:** the notifications panel (`notify.tsx` +
+  `notify.module.css`) is off styled-components and matches the
+  Tray-Notifications board (`.np` / `.ntf`): head with count and Clear, type
+  icons, age (`now`, `4 min`, `2 h`), docs links, dismiss on hover, footer,
+  newest first. Its empty-state tooltip text uses the module too; the tooltip
+  shell is still the old `MinimalTooltip`. Checked in the playground
+  (`/shared/dom/`) against a local render of the board.
+- **Not done in phase 1:** Geist isn't loaded, so `--studio-font` falls back to
+  `system-ui` (the canvas loads Geist from Google Fonts; decide whether to
+  bundle it). The unread dot and the action buttons on notifications (Reload
+  from disk / Keep mine) aren't wired, because notifications don't carry read
+  state or actions yet.
+
+### Then
+
+1. **Phase 2, Primitives.** Build the shared components on Base UI and CSS
+   modules (buttons, icon buttons, segmented controls, menus, popovers,
+   tooltips, dialogs, chips and inputs), porting their rules from `tray.css`
+   with `var(--x)` → `var(--studio-x)`. Every Base UI popup needs
+   `pointer-events: auto` (the portal layer has `none`) and
+   `container={useStudioPortalContainer()}`.
+   - Include a Studio gallery page in the playground
+     (`packages/playground/src/shared/studio-gallery/`). It renders every
+     surface and state side by side, with a live token panel like Tray-Tokens
+     driving `deriveStudioTokens()`. It replaces the canvas for everyday design
+     tweaks once components exist, so design and code don't drift.
+   - Then delete the duplicates, `reakit`, `react-hot-toast`,
+     `react-icons/all` and the dead code listed under "Phases".
+2. Phases 3–5 as planned. Keep the canvas for big explorations (new surfaces,
+   direction changes), starting from the token module's values.
 
 ## How to work with the canvas
 

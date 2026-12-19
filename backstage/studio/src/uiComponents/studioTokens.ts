@@ -1,7 +1,12 @@
 /**
- * Shared design tokens for Studio UI.
- * Injected as CSS custom properties on `:host` via css.tsx GlobalStyle.
- * Prefer `var(--studio-*)` in styled-components over hard-coded colors.
+ * Legacy Studio tokens, used by the surfaces still on styled-components.
+ *
+ * The design system's tokens live in `../styles/tokens.ts`; both sets are
+ * emitted on `:host` by {@link refreshStudioTokenSheet}. Legacy names that
+ * clash with the new ones carry `legacy-` (`--studio-legacy-accent`,
+ * `--studio-legacy-accent-soft`, `--studio-legacy-danger`,
+ * `--studio-legacy-radius`, `--studio-legacy-row-gap`). Delete this file once
+ * every surface uses the new tokens.
  */
 
 import {
@@ -14,6 +19,11 @@ import {
   transparentize,
 } from 'polished'
 import userReadableTypeOfValue from '@unseenco/backstage-shared/utils/userReadableTypeOfValue'
+import {registerStudioStyles} from '@unseenco/backstage/studio/styles/styleRegistry'
+import {
+  deriveStudioTokens,
+  studioTokensToCss,
+} from '@unseenco/backstage/studio/styles/tokens'
 
 export const studioFontUi = `system-ui, -apple-system, 'SF Pro Display', sans-serif`
 export const studioFontMono = `ui-monospace, 'SF Mono', Menlo, Consolas, monospace`
@@ -112,6 +122,7 @@ export function setStudioAccentHex(hex: unknown) {
 
   currentStudioAccentHex = hex
   cachedStudioAccent = undefined
+  refreshStudioTokenSheet()
 }
 
 /**
@@ -179,11 +190,11 @@ export const studioAccent: StudioAccentPalette = {
 export function getStudioAccentCss(base: string = getStudioAccentHex()) {
   const a = deriveStudioAccent(base)
   return `
-  --studio-accent: ${a.base};
+  --studio-legacy-accent: ${a.base};
   --studio-accent-hover: ${a.hover};
   --studio-accent-active: ${a.active};
   --studio-accent-muted: ${a.muted};
-  --studio-accent-soft: ${a.soft};
+  --studio-legacy-accent-soft: ${a.soft};
   --studio-accent-soft-hover: ${a.softHover};
   --studio-accent-soft-dark: ${a.softDark};
   --studio-accent-secondary: ${a.secondary};
@@ -233,7 +244,7 @@ export function getStudioTokenCss() {
 
   --studio-conflict: #f08a9a;
   --studio-conflict-tint: rgba(240, 138, 154, 0.14);
-  --studio-danger: #c8414f;
+  --studio-legacy-danger: #c8414f;
   --studio-version-mine: #f4b06a;
   --studio-version-theirs: #7fb2f0;
   --studio-version-base: #8a8f98;
@@ -244,10 +255,10 @@ export function getStudioTokenCss() {
 
   ${getStudioAccentCss()}
 
-  --studio-radius: 4px;
+  --studio-legacy-radius: 4px;
   --studio-radius-sm: 3px;
   --studio-row-height: 36px;
-  --studio-row-gap: 3px;
+  --studio-legacy-row-gap: 3px;
   --studio-panel-pad: 10px 12px;
 `
 }
@@ -255,7 +266,7 @@ export function getStudioTokenCss() {
 /** Shared chip / control surface for styled-components */
 export const studioChipSurfaceCss = `
   background: var(--studio-surface);
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   /* Outline keeps hover chrome from eating into the fixed row height. */
   outline: 1px solid transparent;
   outline-offset: -1px;
@@ -266,3 +277,28 @@ export const studioChipSurfaceCss = `
     outline-color: var(--studio-border-hover);
   }
 `
+
+/**
+ * The design-system tokens for the current accent. The default accent keeps
+ * C · Tray's colour roles; any other `accentHex` drives the action, selection
+ * and keyframe roles.
+ */
+export function getStudioDesignTokens() {
+  const hex = getStudioAccentHex()
+  return deriveStudioTokens(
+    hex === studioAccentHex ? {} : {action: hex, selection: hex, keyframe: hex},
+  )
+}
+
+/**
+ * (Re)register the `:host` token sheet: the design-system tokens plus the
+ * legacy ones. `:root` covers the faux root used in visual regression tests.
+ */
+export function refreshStudioTokenSheet() {
+  registerStudioStyles(
+    'studio-tokens',
+    `:host,:root{${studioTokensToCss(
+      getStudioDesignTokens(),
+    )}${getStudioTokenCss()}}`,
+  )
+}

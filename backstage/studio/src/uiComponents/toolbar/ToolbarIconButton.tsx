@@ -25,7 +25,7 @@ export const Container = styled.button`
 
   background: var(--studio-panel-bg, #282b2f);
   border: 1px solid var(--studio-border);
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
 
   svg {
     display: block;
@@ -43,7 +43,7 @@ export const Container = styled.button`
 
   &.selected {
     color: rgba(255, 255, 255, 0.8);
-    background: var(--studio-accent);
+    background: var(--studio-legacy-accent);
     border-color: var(--studio-border);
 
     &:hover {
@@ -61,13 +61,13 @@ export const Container = styled.button`
     border-radius: 0;
 
     &:first-child {
-      border-top-left-radius: var(--studio-radius);
-      border-bottom-left-radius: var(--studio-radius);
+      border-top-left-radius: var(--studio-legacy-radius);
+      border-bottom-left-radius: var(--studio-legacy-radius);
     }
 
     &:last-child {
-      border-bottom-right-radius: var(--studio-radius);
-      border-top-right-radius: var(--studio-radius);
+      border-bottom-right-radius: var(--studio-legacy-radius);
+      border-top-right-radius: var(--studio-legacy-radius);
     }
   }
 `

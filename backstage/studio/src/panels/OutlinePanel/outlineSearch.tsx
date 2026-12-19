@@ -61,7 +61,7 @@ const Input = styled.input`
   color: rgba(255, 255, 255, 0.9);
   background: var(--studio-panel-bg, #282b2f);
   border: 1px solid var(--studio-border);
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   outline: none;
   user-select: text;
 

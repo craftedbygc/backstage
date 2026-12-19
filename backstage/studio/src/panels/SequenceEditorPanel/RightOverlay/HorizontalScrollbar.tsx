@@ -73,7 +73,7 @@ const RangeHandle = styled.div`
     display: block;
     content: ' ';
     background: var(--bg-inactive);
-    border-radius: 0 var(--studio-radius) var(--studio-radius) 0;
+    border-radius: 0 var(--studio-legacy-radius) var(--studio-legacy-radius) 0;
   }
 
   &:after {
@@ -103,7 +103,7 @@ const Tooltip = styled.div<{active: boolean}>`
   padding: 0 4px;
   transform: translateX(-50%);
   background: #131d1f;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   color: #fff;
   font-size: 10px;
   line-height: 18px;

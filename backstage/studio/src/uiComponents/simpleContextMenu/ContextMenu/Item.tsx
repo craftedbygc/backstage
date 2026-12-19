@@ -23,7 +23,7 @@ const ItemContainer = styled.li<{enabled: boolean}>`
     content: ' ';
     pointer-events: none;
     z-index: -1;
-    border-radius: var(--studio-radius);
+    border-radius: var(--studio-legacy-radius);
   }
 
   &:hover:after {

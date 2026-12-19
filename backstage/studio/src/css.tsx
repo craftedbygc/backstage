@@ -6,7 +6,9 @@ import ReactDOM from 'react-dom'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import {PortalContext} from 'reakit'
 import useRefAndState from './utils/useRefAndState'
-import {getStudioTokenCss} from './uiComponents/studioTokens'
+import {refreshStudioTokenSheet} from './uiComponents/studioTokens'
+import {adoptStudioStyles} from './styles/styleRegistry'
+import {ProvideStudioPortalContainer} from './uiComponents/studioPortal'
 
 /**
  * This CSS string is used to correctly set pointer-events on an element
@@ -56,7 +58,6 @@ const GlobalStyle =
     ? createGlobalStyle`
   :host {
     all: initial;
-    ${() => getStudioTokenCss()}
     color: white;
     font-family: var(--studio-font-ui);
     font-size: 13px;
@@ -90,6 +91,16 @@ export const ProvideStyles: React.FC<{
   target: undefined | HTMLElement
   children: React.ReactNode
 }> = (props) => {
+  const {target} = props
+  // Tokens and CSS modules are adopted into the shadow root (or the document,
+  // for the visual regression tests' faux root).
+  useLayoutEffect(() => {
+    refreshStudioTokenSheet()
+    return adoptStudioStyles(
+      target ? (target as $IntentionalAny as ShadowRoot) : document,
+    )
+  }, [target])
+
   return (
     <StyleSheetManager disableVendorPrefixes target={props.target}>
       <>
@@ -155,7 +166,9 @@ const ProvideStyledShadow: React.FC<{
       <>
         <PortalLayer ref={portalLayerRef} />
         <PortalContext.Provider value={portalLayer}>
-          {props.children}
+          <ProvideStudioPortalContainer container={portalLayer}>
+            {props.children}
+          </ProvideStudioPortalContainer>
         </PortalContext.Provider>
       </>
     </ProvideStyles>,

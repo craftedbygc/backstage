@@ -22,7 +22,7 @@ const MenuContainer = styled.ul`
   margin: 0;
   cursor: default;
   ${pointerEventsAutoInNormalMode};
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
 `
 
 const MenuTitle = styled.div`

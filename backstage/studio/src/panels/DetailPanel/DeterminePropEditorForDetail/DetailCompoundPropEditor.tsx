@@ -47,7 +47,7 @@ const Header = styled.div<{isHighlighted: PropHighlighted}>`
   display: flex;
   align-items: stretch;
   position: relative;
-  margin: calc(var(--studio-row-gap, 3px) / 2) 0;
+  margin: calc(var(--studio-legacy-row-gap, 3px) / 2) 0;
 `
 
 const Padding = styled.div<{isVectorProp: boolean; $fullWidth?: boolean}>`
@@ -128,7 +128,7 @@ const color = transparentize(0.05, `#282b2f`)
 const SubProps = styled.div<{depth: number; lastSubIsComposite: boolean}>`
   display: flex;
   flex-direction: column;
-  gap: var(--studio-row-gap, 3px);
+  gap: var(--studio-legacy-row-gap, 3px);
 `
 
 const isVectorProp = memoizeFn((propConfig: PropTypeConfig_Compound<any>) => {

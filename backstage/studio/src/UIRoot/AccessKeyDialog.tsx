@@ -36,7 +36,7 @@ const KeyInput = styled.input<{$invalid: boolean}>`
   width: 100%;
   box-sizing: border-box;
   padding: 8px 10px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid
     ${({$invalid}) =>
       $invalid ? 'var(--studio-conflict)' : 'var(--studio-border-hover)'};
@@ -48,7 +48,7 @@ const KeyInput = styled.input<{$invalid: boolean}>`
 
   &:focus {
     border-color: ${({$invalid}) =>
-      $invalid ? 'var(--studio-conflict)' : 'var(--studio-accent)'};
+      $invalid ? 'var(--studio-conflict)' : 'var(--studio-legacy-accent)'};
   }
 `
 
@@ -59,7 +59,7 @@ const ErrorText = styled.div`
 `
 
 const PrimaryButton = styled(Button)`
-  background: var(--studio-accent);
+  background: var(--studio-legacy-accent);
   border-color: transparent;
   font-weight: 600;
 

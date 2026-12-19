@@ -15,6 +15,7 @@ import useKeyboardShortcuts from './useKeyboardShortcuts'
 import PointerEventsHandler from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import {MountAll} from '@unseenco/backstage/studio/utils/renderInPortalInContext'
 import {PortalLayer, ProvideStyles} from '@unseenco/backstage/studio/css'
+import {ProvideStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 import {
   createBackstageInternalLogger,
   BackstageLoggerLevel,
@@ -109,52 +110,54 @@ export default function UIRoot(props: {
       <ProvideLogger logger={logger}>
         <MountExtensionComponents />
         <PortalContext.Provider value={portalLayer}>
-          <ProvideStyles
-            target={
-              window.__IS_VISUAL_REGRESSION_TESTING === true
-                ? undefined
-                : props.containerShadow
-            }
-          >
-            <>
-              <MakeRootHostContainStatic />
-              <DomElementHighlightProvider>
-                {isStudioHidden ? (
-                  <HiddenChrome aria-hidden>
-                    <LayoutModeProvider>
-                      <Notifier />
-                    </LayoutModeProvider>
-                    <StateConflictDialog />
-                  </HiddenChrome>
-                ) : (
-                  <Container
-                    // @ts-ignore
-                    ref={chordialRootRef}
-                  >
-                    <PortalLayer ref={portalLayerRef} />
-                    <ChordialOverlay />
-                    <LayoutModeProvider>
-                      {dockedMode ? (
-                        <DockedPanelsRoot />
-                      ) : (
-                        <>
-                          <GlobalToolbar />
-                          <PanelsRoot />
-                        </>
-                      )}
-                      <Notifier />
-                    </LayoutModeProvider>
-                    <StateConflictDialog />
-                    <PublishConflictDialog />
-                    <DiskChangeDialog />
-                    <AccessKeyDialog />
-                    <PreviewBar />
-                    <MergeDialog />
-                  </Container>
-                )}
-              </DomElementHighlightProvider>
-            </>
-          </ProvideStyles>
+          <ProvideStudioPortalContainer container={portalLayer}>
+            <ProvideStyles
+              target={
+                window.__IS_VISUAL_REGRESSION_TESTING === true
+                  ? undefined
+                  : props.containerShadow
+              }
+            >
+              <>
+                <MakeRootHostContainStatic />
+                <DomElementHighlightProvider>
+                  {isStudioHidden ? (
+                    <HiddenChrome aria-hidden>
+                      <LayoutModeProvider>
+                        <Notifier />
+                      </LayoutModeProvider>
+                      <StateConflictDialog />
+                    </HiddenChrome>
+                  ) : (
+                    <Container
+                      // @ts-ignore
+                      ref={chordialRootRef}
+                    >
+                      <PortalLayer ref={portalLayerRef} />
+                      <ChordialOverlay />
+                      <LayoutModeProvider>
+                        {dockedMode ? (
+                          <DockedPanelsRoot />
+                        ) : (
+                          <>
+                            <GlobalToolbar />
+                            <PanelsRoot />
+                          </>
+                        )}
+                        <Notifier />
+                      </LayoutModeProvider>
+                      <StateConflictDialog />
+                      <PublishConflictDialog />
+                      <DiskChangeDialog />
+                      <AccessKeyDialog />
+                      <PreviewBar />
+                      <MergeDialog />
+                    </Container>
+                  )}
+                </DomElementHighlightProvider>
+              </>
+            </ProvideStyles>
+          </ProvideStudioPortalContainer>
         </PortalContext.Provider>
       </ProvideLogger>
     )

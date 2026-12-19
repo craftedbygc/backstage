@@ -27,7 +27,7 @@ describe('studio accent tokens', () => {
 
     expect(getStudioAccentHex()).toBe('#c026d3')
     expect(studioAccent.base).toBe('#c026d3')
-    expect(getStudioAccentCss()).toContain('--studio-accent: #c026d3;')
+    expect(getStudioAccentCss()).toContain('--studio-legacy-accent: #c026d3;')
   })
 
   test('setStudioAccentHex rejects non-hex values', () => {

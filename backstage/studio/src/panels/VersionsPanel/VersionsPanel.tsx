@@ -75,7 +75,8 @@ const Container = styled.div<{$docked: boolean; $visible: boolean}>`
   z-index: ${panelZIndexes.propsPanel};
   border: ${({$docked}) =>
     $docked ? 'none' : '1px solid var(--studio-border)'};
-  border-radius: ${({$docked}) => ($docked ? '0' : 'var(--studio-radius)')};
+  border-radius: ${({$docked}) =>
+    $docked ? '0' : 'var(--studio-legacy-radius)'};
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -124,15 +125,15 @@ const List = styled.div`
   padding: 0 6px;
   display: flex;
   flex-direction: column;
-  gap: var(--studio-row-gap, 3px);
+  gap: var(--studio-legacy-row-gap, 3px);
 `
 
 const Row = styled.div<{$previewing?: boolean}>`
   padding: 8px 8px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   background: var(--studio-surface-subtle);
   box-shadow: ${({$previewing}) =>
-    $previewing ? 'inset 2px 0 0 var(--studio-accent)' : 'none'};
+    $previewing ? 'inset 2px 0 0 var(--studio-legacy-accent)' : 'none'};
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -189,7 +190,7 @@ const TextButton = styled.button`
   margin-top: 8px;
   display: block;
   padding: 5px 10px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid var(--studio-border-hover);
   background: var(--studio-surface);
   color: var(--studio-text-focus);
@@ -266,7 +267,7 @@ const RowActionButton = styled.button`
   }
 
   &[aria-pressed='true'] {
-    background: var(--studio-accent);
+    background: var(--studio-legacy-accent);
     color: var(--studio-text-root);
   }
 
@@ -283,7 +284,7 @@ const RowActionButton = styled.button`
 
 const Card = styled.form<{$danger?: boolean}>`
   padding: 8px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   background: ${({$danger}) =>
     $danger ? 'var(--studio-conflict-tint)' : 'var(--studio-surface-subtle)'};
   border: 1px solid
@@ -310,7 +311,7 @@ const CardInput = styled.input`
   width: 100%;
   box-sizing: border-box;
   padding: 6px 8px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid var(--studio-border-hover);
   background: var(--studio-input-bg);
   color: var(--studio-text-focus);
@@ -319,7 +320,7 @@ const CardInput = styled.input`
   outline: none;
 
   &:focus {
-    border-color: var(--studio-accent);
+    border-color: var(--studio-legacy-accent);
   }
 `
 
@@ -331,14 +332,14 @@ const CardActions = styled.div`
 
 const CardButton = styled.button<{$variant?: 'primary' | 'danger'}>`
   padding: 5px 10px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid
     ${({$variant}) => ($variant ? 'transparent' : 'var(--studio-border-hover)')};
   background: ${({$variant}) =>
     $variant === 'danger'
-      ? 'var(--studio-danger)'
+      ? 'var(--studio-legacy-danger)'
       : $variant === 'primary'
-      ? 'var(--studio-accent)'
+      ? 'var(--studio-legacy-accent)'
       : 'var(--studio-surface)'};
   color: var(--studio-text-focus);
   font: inherit;
@@ -367,7 +368,7 @@ const UndoBar = styled.div`
   gap: 8px;
   margin: 0 0 3px;
   padding: 6px 8px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   background: var(--studio-surface);
   color: var(--studio-text-root);
 
@@ -388,7 +389,7 @@ const Tabs = styled.div`
 
 const Tab = styled.button<{$active: boolean}>`
   padding: 4px 8px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid
     ${({$active}) => ($active ? 'var(--studio-border-hover)' : 'transparent')};
   background: ${({$active}) =>

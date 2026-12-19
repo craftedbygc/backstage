@@ -29,14 +29,14 @@ export type SequencerTrackColorTokens = {
 }
 
 const EMPHASIZED: SequencerTrackColorTokens = {
-  keyframeDotNormal: 'var(--studio-accent-soft)',
+  keyframeDotNormal: 'var(--studio-legacy-accent-soft)',
   keyframeDotSelected: '#F2C95C',
   keyframeDotInlineEditorOpen: '#FCF3DC',
   keyframeDotSelectedInlineEditorOpen: 'var(--studio-accent-soft-tint)',
   connectorNormal: 'var(--studio-accent-soft-dark)',
   connectorHover: 'var(--studio-accent-soft-hover)',
   connectorSelected: 'var(--studio-accent-soft-dark)',
-  clipBackstageBg: 'var(--studio-accent)',
+  clipBackstageBg: 'var(--studio-legacy-accent)',
   clipBackstageBorder: 'var(--studio-accent-hover)',
   clipGsapBg: '#6b8f71',
   clipGsapBorder: '#8fb396',
@@ -44,7 +44,7 @@ const EMPHASIZED: SequencerTrackColorTokens = {
   clipGsapTimelineBorder: '#8fb396',
   clipGsapChildBg: '#4d6b52',
   clipGsapChildBorder: '#6b8f71',
-  aggregateKeyframePrimary: 'var(--studio-accent-soft)',
+  aggregateKeyframePrimary: 'var(--studio-legacy-accent-soft)',
   aggregateKeyframeSecondary: 'var(--studio-accent-secondary)',
   aggregateKeyframeSelected: '#F2C95C',
   scrollTriggerParentBg: '#4a5a8f',

@@ -3,6 +3,7 @@ import fs from 'fs'
 import * as esbuild from 'esbuild'
 import {definedGlobals} from './definedGlobals'
 import {createStudioLiteEsbuildStubsPlugin} from './studioLiteEsbuildStubs'
+import {studioCssModulesEsbuildPlugin} from './cssModules'
 
 function writeCoreLenisShim(pathToPackage: string) {
   const dist = path.join(pathToPackage, 'dist')
@@ -325,9 +326,16 @@ async function logBackstageLiteBundleSizesIfRequested() {
           },
         ]
       }
-    } else if (backstageLite) {
+    } else {
       sharedConfig.plugins = [
-        createStudioLiteEsbuildStubsPlugin(path.join(pathToPackage, 'src')),
+        ...(backstageLite
+          ? [
+              createStudioLiteEsbuildStubsPlugin(
+                path.join(pathToPackage, 'src'),
+              ),
+            ]
+          : []),
+        studioCssModulesEsbuildPlugin(),
       ]
     }
 
@@ -468,10 +476,14 @@ export async function createBundles(watch: boolean) {
 
       esbuildConfig.minify = true
 
-      if (target.backstageLite) {
-        const studioSrc = path.join(pathToPackage, 'src')
-        esbuildConfig.plugins = [createStudioLiteEsbuildStubsPlugin(studioSrc)]
-      }
+      const studioSrc = path.join(pathToPackage, 'src')
+      esbuildConfig.plugins = [
+        ...(target.backstageLite
+          ? [createStudioLiteEsbuildStubsPlugin(studioSrc)]
+          : []),
+        // `.module.css` → class map + a sheet adopted into Studio's shadow root.
+        studioCssModulesEsbuildPlugin(),
+      ]
     }
 
     const outputs: Array<{outfile: string; format: 'cjs' | 'esm'}> = [

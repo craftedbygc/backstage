@@ -27,9 +27,7 @@ const Input = styled.input.attrs({type: 'text'})<{
   /* Hug the value so the underline is only as wide as the text, right-aligned. */
   field-sizing: content;
   width: ${(p) =>
-    p.$fitContent
-      ? `calc(${Math.max(p.$charCount ?? 1, 1)} * 1ch)`
-      : 'auto'};
+    p.$fitContent ? `calc(${Math.max(p.$charCount ?? 1, 1)} * 1ch)` : 'auto'};
   max-width: 100%;
   /* Allow long values to shrink inside the chip; labels stay full-width. */
   min-width: ${(p) => (p.$fitContent ? '4ch' : '0')};

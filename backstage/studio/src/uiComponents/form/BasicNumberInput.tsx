@@ -25,7 +25,7 @@ const Container = styled.div<{
   box-sizing: border-box;
   display: flex;
   align-items: stretch;
-  border-radius: var(--studio-radius, 4px);
+  border-radius: var(--studio-legacy-radius, 4px);
   overflow: hidden;
   background: ${(p) =>
     p.$embedded
@@ -64,7 +64,8 @@ const FillIndicator = styled.div`
   background: var(--studio-surface-fill);
   z-index: 0;
   pointer-events: none;
-  border-radius: var(--studio-radius, 4px) 0 0 var(--studio-radius, 4px);
+  border-radius: var(--studio-legacy-radius, 4px) 0 0
+    var(--studio-legacy-radius, 4px);
 `
 
 const Hashmarks = styled.div<{

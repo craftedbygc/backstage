@@ -99,7 +99,7 @@ const Chip = styled.div<{
     props.$fullBleedRange ? '0' : `0 10px 0 ${props.$paddingLeftPx}px`};
   box-sizing: border-box;
   background: transparent;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   ${(props) => (props.$interactive ? 'cursor: pointer;' : '')}
 
   &:hover {

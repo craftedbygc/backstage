@@ -20,6 +20,15 @@ interface ProcessEnv {
 /** `true` in studio-lite / core-lite esbuild entries; `false` in full bundles. */
 declare const __BACKSTAGE_LITE__: boolean
 
+/**
+ * A Studio CSS module: its class map. The CSS itself is adopted into Studio's
+ * shadow root (see backstage/devEnv/cssModules.ts).
+ */
+declare module '*.module.css' {
+  const classes: {readonly [className: string]: string}
+  export default classes
+}
+
 declare module '*.svg' {
   var s: string
   export default s

@@ -60,7 +60,7 @@ type IDotThemeValues = {
 }
 const SELECTED_COLOR = 'var(--sequencer-agg-kf-selected, #F2C95C)'
 const DEFAULT_PRIMARY_COLOR =
-  'var(--sequencer-agg-kf-primary, var(--studio-accent-soft))'
+  'var(--sequencer-agg-kf-primary, var(--studio-legacy-accent-soft))'
 const DEFAULT_SECONDARY_COLOR =
   'var(--sequencer-agg-kf-secondary, var(--studio-accent-secondary))'
 const selectionColorAll = (theme: IDotThemeValues) =>

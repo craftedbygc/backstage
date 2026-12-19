@@ -87,7 +87,8 @@ const Container = styled.div<{pin: boolean; $docked: boolean}>`
 
   border: ${({$docked}) =>
     $docked ? 'none' : '1px solid var(--studio-border)'};
-  border-radius: ${({$docked}) => ($docked ? '0' : 'var(--studio-radius)')};
+  border-radius: ${({$docked}) =>
+    $docked ? '0' : 'var(--studio-legacy-radius)'};
   box-sizing: border-box;
 
   display: ${({pin}) => (pin ? 'block' : 'none')};
@@ -140,7 +141,7 @@ const Body = styled.div<{$docked: boolean; $noHeader?: boolean}>`
   padding: 6px 2px 10px 0;
   display: flex;
   flex-direction: column;
-  gap: var(--studio-row-gap, 3px);
+  gap: var(--studio-legacy-row-gap, 3px);
   user-select: none;
   font-family: var(--studio-font-ui);
   font-size: 13px;

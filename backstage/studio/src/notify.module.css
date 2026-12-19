@@ -1,0 +1,298 @@
+/* Notifications panel (Tray-Notifications board, `.np` / `.ntf`). */
+
+.panel {
+  position: fixed;
+  z-index: 10;
+  width: 380px;
+  max-height: var(--max-height, 85vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--studio-r-menu);
+  background: var(--studio-pop);
+  box-shadow: inset 0 0 0 1px var(--studio-pop-line), var(--studio-pop-shadow);
+  overflow: hidden;
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  color: var(--studio-text);
+  -webkit-font-smoothing: antialiased;
+  transition: opacity var(--studio-t-med) var(--studio-ease),
+    transform var(--studio-t-med) var(--studio-ease);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* No clicks while the pointer is dragging something (see PointerEventsHandler). */
+:global(#pointer-root) .panel {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .panel {
+  pointer-events: auto;
+}
+
+.panel[data-layout='docked'] {
+  right: 16px;
+}
+.panel[data-layout='floating'] {
+  right: 92px;
+  top: 50px;
+}
+
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 8px 14px;
+}
+
+.heading {
+  flex: 1;
+  margin: 0;
+  font-size: calc(var(--studio-fs) + 1px);
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.count {
+  font-weight: 400;
+  color: var(--studio-text-3);
+}
+
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 6px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.foot {
+  flex: none;
+  padding: 10px 12px;
+  border-top: 1px solid var(--studio-line-soft);
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+}
+
+/* ---- One notification ---- */
+
+.item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: var(--studio-radius);
+  transition: background-color var(--studio-t-fast) var(--studio-ease);
+}
+.item:hover,
+.item:focus-within {
+  background: var(--studio-hover);
+}
+
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -3px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--studio-hover);
+  color: var(--studio-text-2);
+}
+.icon svg {
+  display: block;
+}
+.item[data-type='success'] .icon {
+  background: var(--studio-ok-soft);
+  color: var(--studio-ok);
+}
+.item[data-type='error'] .icon {
+  background: var(--studio-danger-soft);
+  color: var(--studio-danger);
+}
+.item[data-type='warning'] .icon {
+  background: var(--studio-unsaved-soft);
+  color: var(--studio-unsaved);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--studio-text);
+}
+
+.time {
+  white-space: nowrap;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+}
+.item:hover .time,
+.item:focus-within .time {
+  visibility: hidden;
+}
+
+/* Message markdown, rendered by `marked`. */
+.message {
+  color: var(--studio-text-2);
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.message p + p,
+.message p + pre,
+.message pre + p {
+  margin-top: 6px;
+}
+.message strong {
+  font-weight: 600;
+  color: var(--studio-text);
+}
+.message em {
+  font-style: italic;
+}
+.message a,
+.links a {
+  color: var(--studio-text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--studio-line);
+  text-underline-offset: 2px;
+}
+.message a:hover,
+.links a:hover {
+  color: var(--studio-text);
+}
+.message code {
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+  padding: 0 3px;
+  border-radius: var(--studio-r-xs);
+  background: var(--studio-field);
+  box-shadow: inset 0 0 0 1px var(--studio-field-line);
+  white-space: pre-wrap;
+}
+.message pre > code {
+  display: block;
+  padding: 4px 6px;
+  overflow: auto;
+  white-space: pre;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 4px;
+  font-size: var(--studio-fs-sm);
+}
+
+/* ---- Buttons ---- */
+
+.clear,
+.dismiss {
+  font: inherit;
+  margin: 0;
+  border: 0;
+  cursor: pointer;
+  transition: background-color var(--studio-t-fast) var(--studio-ease),
+    color var(--studio-t-fast) var(--studio-ease);
+}
+.clear:focus-visible,
+.dismiss:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 1px;
+}
+
+/* `.btn.quiet.danger` */
+.clear {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--studio-r-sm);
+  background: transparent;
+  color: var(--studio-danger);
+  font-weight: 500;
+}
+.clear:hover {
+  background: var(--studio-danger-soft);
+}
+
+/* `.ib`, shown on hover in place of the time */
+.dismiss {
+  position: absolute;
+  right: 6px;
+  top: 7px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--studio-r-sm);
+  background: transparent;
+  color: var(--studio-text-2);
+  opacity: 0;
+}
+.dismiss svg {
+  display: block;
+}
+.item:hover .dismiss,
+.item:focus-within .dismiss {
+  opacity: 1;
+}
+.dismiss:hover {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+.dismiss:active {
+  background: var(--studio-press);
+}
+
+/* ---- Empty state tooltip ---- */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  color: var(--studio-text-2);
+}
+.empty .title {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transform: none;
+    transition-duration: 100ms;
+    @starting-style {
+      transform: none;
+    }
+  }
+  .item,
+  .clear,
+  .dismiss {
+    transition: none;
+  }
+}

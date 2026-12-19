@@ -85,7 +85,7 @@ const TheDiv = styled.div<{enabled: boolean; type: 'start' | 'end'}>`
 
   #pointer-root.draggingPositionInSequenceEditor &:hover {
     --bg: ${focusRangeStripTheme.dragging.backgroundColor};
-    stroke: var(--studio-accent-soft);
+    stroke: var(--studio-legacy-accent-soft);
   }
 
   background-color: var(--bg);

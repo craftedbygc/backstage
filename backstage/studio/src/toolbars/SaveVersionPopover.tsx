@@ -20,7 +20,7 @@ const Popover = styled.div`
   width: 320px;
   box-sizing: border-box;
   padding: 14px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid var(--studio-border-hover);
   background: var(--studio-popover-bg, #282b2f);
   box-shadow: var(--studio-shadow-dialog);
@@ -53,7 +53,7 @@ const inputCss = `
   width: 100%;
   box-sizing: border-box;
   padding: 7px 9px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid var(--studio-border-hover);
   background: var(--studio-input-bg);
   color: var(--studio-text-focus);
@@ -62,7 +62,7 @@ const inputCss = `
   outline: none;
 
   &:focus {
-    border-color: var(--studio-accent);
+    border-color: var(--studio-legacy-accent);
   }
 `
 
@@ -84,7 +84,7 @@ const Helper = styled.div`
 const Summary = styled.div`
   margin: 12px 0;
   padding: 8px 10px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   background: var(--studio-surface-subtle);
   line-height: 1.45;
   color: var(--studio-text-label);
@@ -103,7 +103,7 @@ const Actions = styled.div`
 
 const Button = styled.button`
   padding: 7px 12px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid var(--studio-border-hover);
   background: var(--studio-surface);
   color: var(--studio-text-focus);
@@ -122,7 +122,7 @@ const Button = styled.button`
 `
 
 const PrimaryButton = styled(Button)`
-  background: var(--studio-accent);
+  background: var(--studio-legacy-accent);
   border-color: transparent;
   font-weight: 600;
 

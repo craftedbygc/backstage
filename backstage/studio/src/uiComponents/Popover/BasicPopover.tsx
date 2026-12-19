@@ -12,7 +12,7 @@ const Container = styled.div`
   --popover-inner-stroke: #505159;
   --popover-outer-stroke: #565e66;
 
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 0.5px solid var(--popover-outer-stroke);
 
   background: var(--popover-bg);

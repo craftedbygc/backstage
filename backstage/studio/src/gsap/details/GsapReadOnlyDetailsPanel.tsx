@@ -28,7 +28,7 @@ const Section = styled.fieldset`
   margin: 10px 6px 6px;
   padding: 4px 0 6px;
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   min-width: 0;
 `
 

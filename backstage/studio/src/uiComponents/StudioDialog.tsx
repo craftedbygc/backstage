@@ -65,7 +65,7 @@ export const DialogActions = styled.div`
 export const DialogButton = styled.button`
   flex: 1;
   padding: 8px 12px;
-  border-radius: var(--studio-radius);
+  border-radius: var(--studio-legacy-radius);
   border: 1px solid var(--studio-border-hover);
   background: var(--studio-surface);
   color: var(--studio-text-focus);
