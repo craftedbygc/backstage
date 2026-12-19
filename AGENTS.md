@@ -42,7 +42,7 @@ Published packages → source location:
 
 Non-published: `packages/playground` (dev harness), `backstage/shared` (`private: true`), `backstage/devEnv`, `compat-tests`, `docs` (`@unseenco/backstage-docs`).
 
-TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@unseenco/backstage/*` subpaths to source under `backstage/` and `packages/` (legacy `@unseenco/theatre-*` aliases were removed). Jest uses the same aliases (see `devEnv/getAliasesFromTsConfig.ts`). Yarn workspace names use hyphenated scopes (e.g. `@unseenco/backstage-core`, `@unseenco/backstage-gsap`); do not use slashes in `package.json` `name` fields.
+TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@unseenco/backstage/*` subpaths to source under `backstage/` and `packages/`. Jest uses the same aliases (see `devEnv/getAliasesFromTsConfig.js`). Yarn workspace names use hyphenated scopes (e.g. `@unseenco/backstage-core`, `@unseenco/backstage-gsap`); do not use slashes in `package.json` `name` fields.
 
 ## Build / codegen quirks
 

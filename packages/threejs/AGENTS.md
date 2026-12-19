@@ -54,12 +54,12 @@ The main entry points are:
 
 | Task | Command |
 | --- | --- |
-| Build this package only | `yarn workspace @unseenco/backstage/threejs run build` |
-| Typecheck (via tsc project) | `yarn workspace @unseenco/backstage/threejs run typecheck` |
+| Build this package only | `yarn workspace @unseenco/backstage-threejs run build` |
+| Typecheck (via tsc project) | `yarn workspace @unseenco/backstage-threejs run typecheck` |
 | Full monorepo typecheck | `yarn typecheck` |
-| Manual test in browser | `yarn playground` → open `/shared/three-basic-vanilla-devtools/` |
+| Manual test in browser | `yarn playground` → open `/shared/three-vanilla-devtools/` |
 
-The playground demo lives at `packages/playground/src/shared/three-basic-vanilla-devtools/`. Vite resolves `@unseenco/backstage/threejs` and `@unseenco/backstage/threejs/extension` to source via `tsconfig.base.json` — no separate build step needed for playground dev.
+The playground demo lives at `packages/playground/src/shared/three-vanilla-devtools/`. Vite resolves `@unseenco/backstage/threejs` and `@unseenco/backstage/threejs/extension` to source via `tsconfig.base.json` — no separate build step needed for playground dev.
 
 ## Integration pattern
 

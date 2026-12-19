@@ -1,6 +1,6 @@
 # AGENTS.md — `@unseenco/backstage/gsap`
 
-Bridge GSAP tweens to Backstage.js **sequence time mode** (v1). ScrollTriggers / page scroll modes are planned for v2 — see notes at the end.
+Bridge GSAP tweens to Backstage.js **sequence time mode** and, for sheets with `sequenceMode: 'page'`, read-only ScrollTrigger bars. Route modes are still planned — see notes at the end.
 
 ## Package layout
 
@@ -45,11 +45,11 @@ User-facing docs: `docs/guide/extensions/gsap.md`.
 
 | Task | Command |
 | --- | --- |
-| Build package | `yarn workspace @unseenco/backstage/gsap run build` |
+| Build package | `yarn workspace @unseenco/backstage-gsap run build` |
 | Monorepo typecheck | `yarn typecheck` |
 | Unit tests | `yarn test packages/gsap backstage/shared/src/sequence/trackData.test.ts` |
 
-Register in root `devEnv/cli.ts`, `tsconfig.base.json`, and `devEnv/typecheck-all-projects/tsconfig.all.json` when adding exports (already done for this package).
+Register in root `devEnv/cli.ts`, `tsconfig.base.json`, and `devEnv/typecheck-all-projects/tsconfig.all.json` when adding exports.
 
 ## v2 notes (partial)
 
