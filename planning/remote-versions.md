@@ -1,9 +1,9 @@
 # Remote versions
 
-Status: slices 1 to 6 (server core, Studio client and toolbar, panel actions,
-preview, merge engine, merge dialog) built; next is slice 7 (Cloudflare
-backend), which needs account and deploy details. Design sketch: the "Backstage
-remote versions & merge UI" canvas (claude.ai artifact
+Status: slices 1 to 6 are built on branch `worktree-remote-versions-f0b5f8` (not
+merged or pushed). Next is slice 7, the Cloudflare backend, built with
+placeholder config and tested locally (see "Handoff" below). Design sketch: the
+"Backstage remote versions & merge UI" canvas (claude.ai artifact
 `Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec), StagingVersions (remote
 panel and preview), Merge, VersionsPanel (dev table), SaveVersion, AccessKey and
 DevPublish.
@@ -234,9 +234,16 @@ type SaveVersionInput = {
   localStorage scoped by endpoint + site, strips it from the URL. `devKey` wins
   in dev. A 401 clears the stored key and reopens the dialog. "Forget key" in
   the panel footer clears it.
-- `remoteVersionsState.ts`: dataverse atoms: access
-  (`unknown | needs-key | ok`), access dialog request, panel open, per-project
-  list cache, preview, merge session, author name.
+- `remoteVersions.ts`: config and access atoms, the access key dialog flow
+  (`withAccess` re-asks once on 401), panel open state, row actions (rename,
+  status, delete, restore, JSON), Save version, `currentProjectState()`
+  (read-only) and `pendingProjectChanges()`.
+- `preview.ts`: preview state and the temporary-transaction overlay.
+- `mergeSession.ts`: the merge dialog's state and actions, and the dev rows'
+  Changes summary (debounced in the panel, versions fetched once).
+- `merge/diff3.ts` (engine), `merge/describe.ts` (summaries, field and keyframe
+  comparisons for the dialog), `basedOn.ts`, `summarizeChanges.ts`,
+  `relativeTime.ts`.
 - Wiring:
 
   ```ts
@@ -262,11 +269,13 @@ type SaveVersionInput = {
 
 From the design; exact copy lives on the canvas.
 
-- **Toolbar** (right group, 32×32 `ToolbarIconButton`s): remote mode
-  `Save version, Versions, Notifications, Details`; dev mode puts Publish first.
-  Save version: floppy icon, opens a popover (`aria-expanded`). Versions:
-  history icon, toggles the versions panel; a dot when there are versions you
-  haven't seen. Selected buttons use `--studio-accent`.
+- **Toolbar** (right group, as built):
+  `Publish, Save version, Versions, Details, Notifications, »`. Versions and
+  Details pick which pane the right area shows (clicking the one showing hides
+  the area). The chevron button hides and shows whichever pane is selected;
+  while hidden, the right-edge hotspot shows it while hovered (floating layout),
+  for versions as for details. Save version opens a popover. The "unseen
+  versions" dot isn't built.
 - **Save version popover** (320px, under the button): Your name (asked once,
   remembered in this browser), Version name, Note (optional), a summary ("9
   changed props across 4 objects, compared with this build." + "Everyone on this
@@ -280,14 +289,15 @@ From the design; exact copy lives on the canvas.
   tip about `?gui=bs_site_…`. Validates with `GET /v1/sites/:siteId` before
   storing.
 - **Versions panel**: takes the details pane's slot (floating: right 12px,
-  320px; docked: the 350px right column), so the page never resizes; "Back to
-  details" in the header. Intro line, rows with label, "Merged" badge,
-  `{author} · {when} · {N} changes`, icon buttons Preview / Rename / Delete.
-  Inline rename card, inline delete confirm with `--studio-danger`, then a
-  "Deleted {label}" toast with Undo (`POST …/restore`). Footer: project (set in
-  code), "refreshes while open", Forget key. Re-lists on open, on window focus
-  and every 30s while open. Not designed yet: empty, error and loading states
-  (follow existing Studio empty-state style).
+  320px; docked: the 350px right column), so the page never resizes; a details
+  icon button in its header switches back to details. Intro line, rows with
+  label, "Merged" badge, `{author} · {when} · {N} changes`, icon buttons Preview
+  / Rename / Delete. Inline rename card, inline delete confirm with
+  `--studio-danger`, then a "Deleted {label}" toast with Undo
+  (`POST …/restore`). Footer: project (set in code), "refreshes while open",
+  Forget key. Re-lists on open, on window focus and every 30s while open. Not
+  designed yet: empty, error and loading states (follow existing Studio
+  empty-state style).
 - **Dev mode** adds to the same panel: Open / Merged / Dismissed filter, "Based
   on" (`r_…`, "3 revs behind local" / "older build"), Changes ("9 props · 3
   conflicts" / "merges cleanly", from running diff3 against local state), and
@@ -305,15 +315,18 @@ From the design; exact copy lives on the canvas.
 - **Merge dialog** (dev mode, full screen, StateConflictDialog shell): header
   with version, author, source host, time, base revision and how far local is
   past it; legend Remote (theirs, `--studio-version-theirs`) / Local (mine,
-  `--studio-version-mine`) / Base. Left: changed-objects tree (sheets → objects
-  → props, counts, unresolved-conflict dots). Toolbar: All / Conflicts /
-  Unresolved tabs, bulk Accept theirs / Accept mine / Restore auto-merge. Table:
-  Change | Base | Remote | Local | Use (Remote / Local / Base segmented
-  control). Non-conflicts auto-pick the changed side; conflicts start
-  unresolved. Selected row detail: value cards, colour swatches, keyframe lanes,
-  "Preview with this pick" (scratch copy, scrubs the sequence). Footer: counts;
-  Cancel, Download merged JSON, **Apply to browser state** (Studio's state
-  in this browser only), **Apply & save to project** (primary: apply,
+  `--studio-version-mine`) / Published (the base: the state the remote build was
+  deployed with; the UI never says "base"). Left: changed-objects tree (sheets →
+  objects → props, counts, unresolved-conflict dots). Toolbar: All / Conflicts /
+  Unresolved tabs, bulk Accept theirs / Accept mine / Restore auto-merge (each
+  disabled while already in effect). Table: Change | Published | Remote | Local
+  | Use, fixed column widths, one-line summaries (`describe.ts`). Non-conflicts
+  auto-pick the changed side; conflicts start unresolved. Selected row detail:
+  keyframe and track changes as per-side timeline lanes plus a time-aligned
+  table (a keyframe change shows its whole track); other changes field by field.
+  "Preview with this pick" isn't built (the dialog covers the page). Footer:
+  counts; Cancel, Download merged JSON, **Apply to browser state** (Studio's
+  state in this browser only), **Apply & save to project** (primary: apply,
   `publishToProject([projectId])`, then `PATCH {status: 'merged'}`). Both apply
   buttons stay disabled until nothing is unresolved.
 
@@ -338,14 +351,15 @@ applyMerge(plan, base, theirs, mine): OnDiskState
 ```
 
 - Units: static overrides per leaf prop path per variant (compound props split
-  into leaves); keyframes matched by id (different keyframes of one track merge
-  cleanly, the same id edited on both sides conflicts); a prop sequenced on both
-  sides with different track ids, or made static on one side, is one whole-track
-  conflict; GSAP clip start + duration is one unit; sequence length +
-  `subUnitsPerUnit` is one unit; object added/removed.
-- Before diffing, migrate all three states to the current `definitionVersion`
-  and fold the deprecated `sequence` into `sequencesById.default`. Outline
-  folders aren't merged.
+  into leaves, except `{r, g, b, a}` colours, which are one unit); keyframes
+  matched by id (different keyframes of one track merge cleanly, the same id
+  edited on both sides conflicts); a prop sequenced on both sides with different
+  track ids, or made static on one side, is one whole-track conflict; GSAP clip
+  start + duration is one unit; sequence length + `subUnitsPerUnit` is one unit;
+  object added/removed.
+- Before diffing, fold the deprecated `sequence` into `sequencesById.default`.
+  Not done yet: migrating all three states to the current `definitionVersion`.
+  Outline folders aren't merged.
 - `applyMerge` sets
   `revisionHistory = [newId, mine[0], theirs[0], ...mine.slice(1)]` so the
   version counts as an ancestor and the existing `initialiseProjectState`
@@ -357,6 +371,11 @@ applyMerge(plan, base, theirs, mine): OnDiskState
 ## Slices
 
 Each lands on its own, with tests, typecheck and lint passing.
+
+Commits (oldest first): plan `effa5181`; slice 1 `049379e1`; slice 2 `f1c0f0b9`,
+`41d51a98`; slice 3 `9cfa168a`; slice 5 `ced8b4f4`; slice 4 `21833232`; slice 6
+`0022fb3b`; review fixes from the user `f85b55fe`, `19cb68b7`, `f1fc5334`,
+`cb795d12`.
 
 1. [x] **Versions server core**: `packages/versions-server` with protocol (+
        shared copy and equality test), keys, handler (site + admin routes, auth,
@@ -384,14 +403,19 @@ Each lands on its own, with tests, typecheck and lint passing.
 7. **Production backend**: Cloudflare Worker + D1 + R2 storage
    (`src/storage/cloudflare.ts`, Wrangler config, D1 migrations), deployment
    config, admin bootstrap; passes the conformance suite. Admin CLI commands for
-   sites and keys against a deployed server.
+   sites and keys against a deployed server. The user chose: placeholder config
+   (account, Worker name, route, D1 and R2 names, root key secret), tested
+   locally (Miniflare / `wrangler dev`), no deploy.
 8. **Docs + release**: `docs/guide/manual/remote-versions.md`, CHANGELOG, export
    `httpVersionsProvider` docs, compat coverage for whatever ships in the
    published package.
 
 ## Open questions
 
-None right now.
+- Cloudflare account, Worker name and route, D1 database and R2 bucket names,
+  and where the root key lives (a Wrangler secret such as
+  `BACKSTAGE_VERSIONS_ROOT_KEY`?). Slice 7 uses placeholders until the user
+  answers.
 
 Answered:
 
@@ -399,6 +423,64 @@ Answered:
   accounts, sites, keys) + R2 (`{state, baseState}` blobs)**, as the design
   assumed. Cloudflare Artifacts, a Git repo and Node + SQLite stay possible as
   later providers.
+
+## Handoff notes
+
+Worktree
+`E:\unseen-web-projects\backstage\.claude\worktrees\remote-versions-f0b5f8`,
+branch `worktree-remote-versions-f0b5f8`. Don't merge into main or push without
+the user asking.
+
+**Checks per slice:** `yarn typecheck`; `yarn test backstage/studio` and
+`yarn test packages/versions-server`; eslint on touched files only:
+`yarn eslint --ext ts,tsx --rulesdir ./devEnv/eslint/rules --max-warnings 0 <files>`;
+`yarn prettier --write <files>` (touched files only: prettier on whole folders
+makes stat-only `M` noise under `core.autocrlf=true`; `git checkout -- .` clears
+it when there's no content diff; don't use `git add --renormalize`). Markdown
+uses `proseWrap: always`, except `planning/dev-server.md`, which is unwrapped:
+don't run prettier on it.
+
+**Playground:** `yarn workspace playground run serve --port 8082 --strictPort`
+(background; stop it with `taskkill /PID <pid> /T /F` when done). Page:
+`http://localhost:8082/shared/remote-versions/`; add `?mode=dev` for dev mode
+and `?gui=bs_site_playground_demokeydemokeydemokeydemokey0000` to store the demo
+key. The versions server is in memory
+(`packages/playground/devEnv/versionsServerPlugin.ts`, mounted at
+`/__versions/v1`, account `demo`, site `playground`), so versions vanish when
+the server restarts. The demo loads `state.json`, and Apply & save to project
+writes it through the dev server (`packages/playground/backstage.config.json`):
+revert it with git after testing. `window.remoteVersionsDemo = {studio, box}`
+lets a script drive edits.
+
+**Browser checks:** the veamos MCP was often unreachable ("Session not found"),
+so checks ran as headless Playwright scripts
+(`require('<repo>/node_modules/playwright')`) from the session's scratchpad.
+Studio renders in a shadow root: `document.querySelector` won't find its
+elements, Playwright locators and `locator.evaluate` do. A keyframe test setup
+can be made by POSTing a version with crafted `state` / `baseState` to
+`…/sites/playground/projects/Remote%20versions%20demo/versions`
+(`Authorization: Bearer <site key>`) and writing the local side into
+`state.json`.
+
+**Quirks:**
+
+- `createContentOfSaveFile()` adds a revision every call: never use it for
+  display. `currentProjectState()` reads `atomP.historic` without side effects.
+- `atomP.historic` includes temporary transactions, so during a preview it
+  returns the previewed state. Merge exits the preview first; Save version
+  during a preview saves what's shown (follow-up: exit preview first).
+- Version ids are ULIDs; account and site ids match `^[a-z0-9][a-z0-9-]{0,62}$`;
+  keys are `bs_site_…` / `bs_admin_…`, only their SHA-256 is stored.
+- `publishToProject()` returns
+  `'saved' | 'downloaded' | 'incomplete' | 'failed'`; a version is marked merged
+  only on saved or downloaded.
+- Compat tests need Node 22: prefix PATH with
+  `/c/Users/Ash/AppData/Local/nvm/v22.18.0` for that command only.
+
+**Follow-ups noticed, not done:** Save version while previewing (above);
+`definitionVersion` migration before diffing; "Preview with this pick"; the
+Versions button's unseen-versions dot; "Accept theirs" sets theirs for
+local-only changes too (reverting them), which may not be what people expect.
 
 ## Later
 
