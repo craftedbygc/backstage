@@ -1,8 +1,6 @@
-import React, {Fragment} from 'react'
-import toast, {useToaster} from 'react-hot-toast/headless'
+import React from 'react'
 import styles from './notify.module.css'
 import type {
-  Notification,
   NotificationType,
   Notify,
   Notifiers,
@@ -13,74 +11,7 @@ import {marked} from 'marked'
 import useTooltip from './uiComponents/Popover/useTooltip'
 import MinimalTooltip from './uiComponents/Popover/MinimalTooltip'
 import {useLayoutMode} from './UIRoot/LayoutModeContext'
-
-/**
- * Creates a string key unique to a notification with a certain title and message.
- */
-const hashNotification = ({title, message}: Notification) =>
-  `${title} ${message}`
-
-/**
- * Used to check if a notification with a certain title and message is already displayed.
- */
-const notificationUniquenessChecker = (() => {
-  const map = new Map<string, number>()
-  return {
-    add: (notification: Notification) => {
-      const key = hashNotification(notification)
-      if (map.has(key)) {
-        map.set(key, map.get(key)! + 1)
-      } else {
-        map.set(key, 1)
-      }
-    },
-    delete: (notification: Notification) => {
-      const key = hashNotification(notification)
-      if (map.has(key) && map.get(key)! > 1) {
-        map.set(key, map.get(key)! - 1)
-      } else {
-        map.delete(key)
-      }
-    },
-    clear: () => {
-      map.clear()
-    },
-    check: (notification: Notification) =>
-      map.has(hashNotification(notification)),
-  }
-})()
-
-/**
- * Used to check if a notification with a certain type is already displayed.
- *
- * Massive hack, we should be able to attach this info to toasts.
- */
-const notificationTypeChecker = (() => {
-  const map = new Map<NotificationType, number>()
-  return {
-    add: (type: NotificationType) => {
-      if (map.has(type)) {
-        map.set(type, map.get(type)! + 1)
-      } else {
-        map.set(type, 1)
-      }
-    },
-    delete: (type: NotificationType) => {
-      if (map.has(type) && map.get(type)! > 1) {
-        map.set(type, map.get(type)! - 1)
-      } else {
-        map.delete(type)
-      }
-    },
-    clear: () => {
-      map.clear()
-    },
-    check: (type: NotificationType) => map.has(type),
-    get types() {
-      return Array.of(...map.keys())
-    },
-  }
-})()
+import {notificationsStore, useStudioNotifications} from './notificationsStore'
 
 //region Notification item
 const icons: Record<NotificationType, React.ReactNode> = {
@@ -204,39 +135,14 @@ const NotificationItem: React.FC<{
 //endregion
 
 /**
- * Creates handlers for different types of notifications.
+ * Creates handlers for different types of notifications. A notification with
+ * the same title and message as one already shown is dropped unless
+ * `allowDuplicates`.
  */
 const createHandler =
   (type: NotificationType): Notify =>
   (title, message, docs = [], allowDuplicates = false) => {
-    // We can disallow duplicates. We do this through checking the notification contents
-    // against a registry of already displayed notifications.
-    if (
-      allowDuplicates ||
-      !notificationUniquenessChecker.check({title, message})
-    ) {
-      notificationUniquenessChecker.add({title, message})
-      // We have not way sadly to attach custom notification types to react-hot-toast toasts,
-      // so we use our own data structure for it.
-      notificationTypeChecker.add(type)
-      toast.custom(
-        (t) => (
-          <NotificationItem
-            type={type}
-            title={title}
-            message={message}
-            docs={docs}
-            createdAt={t.createdAt}
-            onDismiss={() => {
-              toast.remove(t.id)
-              notificationUniquenessChecker.delete({title, message})
-              notificationTypeChecker.delete(type)
-            }}
-          />
-        ),
-        {duration: Infinity},
-      )
-    }
+    notificationsStore.add({type, title, message, docs}, allowDuplicates)
   }
 
 export const notify: Notifiers = {
@@ -275,13 +181,12 @@ function useNow(enabled: boolean) {
  * something to show. Newest first; each stays until dismissed or cleared.
  */
 export const Notifier = () => {
-  const {toasts, handlers} = useToaster()
-  const {startPause, endPause} = handlers
+  const notifications = useStudioNotifications()
   const {isDocked, toolbarHeight} = useLayoutMode()
 
   const pinNotifications =
     useVal(getStudio().atomP.ahistoric.pinNotifications) ?? false
-  const open = pinNotifications && toasts.length > 0
+  const open = pinNotifications && notifications.length > 0
   const now = useNow(open)
 
   if (!open) return null
@@ -299,33 +204,32 @@ export const Notifier = () => {
             } as React.CSSProperties)
           : undefined
       }
-      onMouseEnter={startPause}
-      onMouseLeave={endPause}
     >
       <div className={styles.head}>
         <h2 className={styles.heading}>
-          Notifications <span className={styles.count}>{toasts.length}</span>
+          Notifications{' '}
+          <span className={styles.count}>{notifications.length}</span>
         </h2>
         <button
           type="button"
           className={styles.clear}
-          onClick={() => {
-            notificationTypeChecker.clear()
-            notificationUniquenessChecker.clear()
-            toast.remove()
-          }}
+          onClick={() => notificationsStore.clear()}
         >
           Clear
         </button>
       </div>
       <NowContext.Provider value={now}>
         <div className={styles.list}>
-          {toasts.map((toast) => (
-            <Fragment key={toast.id}>
-              {/* message is always a function in our case */}
-              {/* @ts-ignore */}
-              {toast.message(toast)}
-            </Fragment>
+          {notifications.map((n) => (
+            <NotificationItem
+              key={n.id}
+              type={n.type}
+              title={n.title}
+              message={n.message}
+              docs={n.docs}
+              createdAt={n.createdAt}
+              onDismiss={() => notificationsStore.dismiss(n.id)}
+            />
           ))}
         </div>
       </NowContext.Provider>
@@ -337,9 +241,9 @@ export const Notifier = () => {
 }
 
 export const useNotifications = () => {
-  const {toasts} = useToaster()
+  const notifications = useStudioNotifications()
 
   return {
-    hasNotifications: toasts.length > 0,
+    hasNotifications: notifications.length > 0,
   }
 }
