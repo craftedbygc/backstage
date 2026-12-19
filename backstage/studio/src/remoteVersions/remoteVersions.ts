@@ -2,6 +2,7 @@ import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 import getStudio from '@unseenco/backstage/studio/getStudio'
+import {downloadFile} from '@unseenco/backstage/studio/utils/downloadFile'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 import {takeKeyFromUrl} from './accessKey'
@@ -11,6 +12,7 @@ import type {
   RemoteVersionsAccess,
   RemoteVersionsOption,
   RemoteVersionsProvider,
+  VersionStatus,
 } from './types'
 import {RemoteVersionsError} from './types'
 
@@ -155,6 +157,100 @@ export function toggleVersionsPanel(open?: boolean) {
 }
 
 // ---------------------------------------------------------------------------
+// Row actions
+
+function bumpVersionsChanged() {
+  versionsChanged.set(versionsChanged.get() + 1)
+}
+
+/** Runs a panel action: bumps the lists on success, toasts on failure. */
+async function runVersionAction<T>(
+  what: string,
+  fn: (p: RemoteVersionsProvider) => Promise<T>,
+): Promise<{ok: true; value: T} | {ok: false}> {
+  try {
+    const value = await withAccess('view', fn)
+    if (value === undefined) return {ok: false} // cancelled the key dialog
+    return {ok: true, value}
+  } catch (e) {
+    notify.error(`Couldn't ${what}`, (e as Error).message, [], true)
+    return {ok: false}
+  }
+}
+
+export const MAX_LABEL_LENGTH = 120
+
+/** Trimmed, non-empty, at most 120 characters; `undefined` when invalid. */
+export function cleanVersionLabel(label: string): string | undefined {
+  const trimmed = label.trim()
+  if (!trimmed || trimmed.length > MAX_LABEL_LENGTH) return undefined
+  return trimmed
+}
+
+export async function renameVersion(
+  projectId: string,
+  id: string,
+  label: string,
+): Promise<boolean> {
+  const clean = cleanVersionLabel(label)
+  if (!clean) return false
+  const r = await runVersionAction('rename the version', (p) =>
+    p.update(projectId, id, {label: clean}),
+  )
+  if (r.ok) bumpVersionsChanged()
+  return r.ok
+}
+
+export async function setVersionStatus(
+  projectId: string,
+  id: string,
+  status: VersionStatus,
+): Promise<boolean> {
+  const r = await runVersionAction('update the version', (p) =>
+    p.update(projectId, id, {status}),
+  )
+  if (r.ok) bumpVersionsChanged()
+  return r.ok
+}
+
+export async function deleteVersion(
+  projectId: string,
+  id: string,
+): Promise<boolean> {
+  const r = await runVersionAction('delete the version', async (p) => {
+    await p.remove(projectId, id)
+    return true
+  })
+  if (r.ok) bumpVersionsChanged()
+  return r.ok
+}
+
+export async function restoreVersion(
+  projectId: string,
+  id: string,
+): Promise<boolean> {
+  const r = await runVersionAction('restore the version', (p) =>
+    p.restore(projectId, id),
+  )
+  if (r.ok) bumpVersionsChanged()
+  return r.ok
+}
+
+/** Dev mode's JSON button: downloads the version's saved state. */
+export async function downloadVersionJson(
+  projectId: string,
+  id: string,
+): Promise<void> {
+  const r = await runVersionAction('download the version', (p) =>
+    p.get(projectId, id),
+  )
+  if (!r.ok) return
+  const {label, state} = r.value
+  const safeLabel = label.replace(/[^\w\d'_\-]+/g, ' ').trim() || id
+  downloadFile(JSON.stringify(state, null, 2), `${projectId}-${safeLabel}.json`)
+}
+
+// ---------------------------------------------------------------------------
 // Save version
 
 const AUTHOR_STORAGE_KEY = 'backstage.remoteVersions.author'
@@ -200,13 +296,35 @@ export type PendingProjectChange = {
 }
 
 /** Each project's state against what this build shipped, changed ones first. */
-export function pendingProjectChanges(): PendingProjectChange[] {
+/**
+ * A project's current historic state, read without side effects. For display
+ * (counts, revision lookups): `createContentOfSaveFile()` adds a revision
+ * every time it runs, so it's only for what actually gets saved.
+ */
+export function currentProjectState(
+  projectId: string,
+): OnDiskState | undefined {
+  return val(
+    getStudio().atomP.historic.coreByProject[projectId as ProjectId],
+  ) as OnDiskState | undefined
+}
+
+/**
+ * @param forSave - build the states with `createContentOfSaveFile()` (adds a
+ * revision; call once, when saving). Default: read-only, for display.
+ */
+export function pendingProjectChanges({
+  forSave = false,
+}: {forSave?: boolean} = {}): PendingProjectChange[] {
   const projects = val(getStudio().projectsP)
   const out: PendingProjectChange[] = []
   for (const project of Object.values(projects)) {
     if (!project) continue
     const projectId = project.address.projectId as ProjectId
-    const state = getStudio().createContentOfSaveFile(projectId)
+    const state = forSave
+      ? getStudio().createContentOfSaveFile(projectId)
+      : currentProjectState(projectId)
+    if (!state) continue
     const baseState =
       getSavedProjectState(project) ?? EMPTY_BASE(state.definitionVersion)
     const summary = summarizeChanges(
@@ -235,7 +353,7 @@ export async function saveVersion(input: {
   if (!config) return undefined
   setAuthorName(input.authorName)
 
-  const pending = pendingProjectChanges()
+  const pending = pendingProjectChanges({forSave: true})
   const toSave = pending.filter((p) => p.changed > 0)
   if (toSave.length === 0 && pending.length === 1) toSave.push(pending[0])
   if (toSave.length === 0) {

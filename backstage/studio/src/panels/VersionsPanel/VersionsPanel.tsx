@@ -1,6 +1,6 @@
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import React, {useCallback, useEffect, useRef, useState} from 'react'
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import styled, {css} from 'styled-components'
 import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import {panelZIndexes} from '@unseenco/backstage/studio/panels/BasePanel/common'
@@ -17,15 +17,34 @@ import {
 } from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
 import ToolbarIconButton from '@unseenco/backstage/studio/uiComponents/toolbar/ToolbarIconButton'
 import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
+import Pencil from '@unseenco/backstage/studio/uiComponents/icons/Pencil'
+import Trash from '@unseenco/backstage/studio/uiComponents/icons/Trash'
+import Download from '@unseenco/backstage/studio/uiComponents/icons/Download'
 import {
+  basedOn,
+  shortRevision,
+} from '@unseenco/backstage/studio/remoteVersions/basedOn'
+import {
+  cleanVersionLabel,
+  currentProjectState,
+  deleteVersion,
+  downloadVersionJson,
   forgetAccessKey,
   hasAccessKey,
+  MAX_LABEL_LENGTH,
+  remoteVersionsConfig,
+  renameVersion,
+  restoreVersion,
+  setVersionStatus,
   toggleVersionsPanel,
   versionsChanged,
   withAccess,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {relativeTime} from '@unseenco/backstage/studio/remoteVersions/relativeTime'
-import type {RemoteVersionMeta} from '@unseenco/backstage/studio/remoteVersions/types'
+import type {
+  RemoteVersionMeta,
+  VersionStatus,
+} from '@unseenco/backstage/studio/remoteVersions/types'
 
 const REFRESH_MS = 30_000
 
@@ -179,6 +198,185 @@ const Footer = styled.div`
   }
 `
 
+const RowHead = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+`
+
+const RowText = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+`
+
+const RowActions = styled.div`
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+`
+
+const RowActionButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--studio-radius-sm);
+  background: transparent;
+  color: var(--studio-text-label);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--studio-surface-hover);
+    color: var(--studio-text-focus);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--studio-focus-ring);
+    outline-offset: 1px;
+  }
+`
+
+const Card = styled.form<{$danger?: boolean}>`
+  padding: 8px;
+  border-radius: var(--studio-radius);
+  background: ${({$danger}) =>
+    $danger ? 'var(--studio-conflict-tint)' : 'var(--studio-surface-subtle)'};
+  border: 1px solid
+    ${({$danger}) =>
+      $danger ? 'var(--studio-conflict)' : 'var(--studio-border-hover)'};
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+`
+
+const CardTitle = styled.div`
+  line-height: 1.45;
+  color: var(--studio-text-root);
+
+  & strong {
+    font-weight: 600;
+    word-break: break-word;
+  }
+`
+
+const CardInput = styled.input`
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: var(--studio-radius);
+  border: 1px solid var(--studio-border-hover);
+  background: var(--studio-input-bg);
+  color: var(--studio-text-focus);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+
+  &:focus {
+    border-color: var(--studio-accent);
+  }
+`
+
+const CardActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+`
+
+const CardButton = styled.button<{$variant?: 'primary' | 'danger'}>`
+  padding: 5px 10px;
+  border-radius: var(--studio-radius);
+  border: 1px solid
+    ${({$variant}) => ($variant ? 'transparent' : 'var(--studio-border-hover)')};
+  background: ${({$variant}) =>
+    $variant === 'danger'
+      ? 'var(--studio-danger)'
+      : $variant === 'primary'
+      ? 'var(--studio-accent)'
+      : 'var(--studio-surface)'};
+  color: var(--studio-text-focus);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--studio-focus-ring);
+    outline-offset: 2px;
+  }
+`
+
+const UndoBar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 3px;
+  padding: 6px 8px;
+  border-radius: var(--studio-radius);
+  background: var(--studio-surface);
+  color: var(--studio-text-root);
+
+  & > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`
+
+const Tabs = styled.div`
+  display: flex;
+  gap: 4px;
+  padding: 0 12px 8px;
+  flex-shrink: 0;
+`
+
+const Tab = styled.button<{$active: boolean}>`
+  padding: 4px 8px;
+  border-radius: var(--studio-radius);
+  border: 1px solid
+    ${({$active}) => ($active ? 'var(--studio-border-hover)' : 'transparent')};
+  background: ${({$active}) =>
+    $active ? 'var(--studio-surface-hover)' : 'transparent'};
+  color: ${({$active}) =>
+    $active ? 'var(--studio-text-focus)' : 'var(--studio-text-label)'};
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--studio-text-focus);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--studio-focus-ring);
+    outline-offset: 1px;
+  }
+`
+
+const Mono = styled.span`
+  font-family: var(--studio-font-mono, ui-monospace, monospace);
+`
+
 type ProjectList =
   | {type: 'loading'}
   | {type: 'ready'; items: RemoteVersionMeta[]}
@@ -255,25 +453,301 @@ function useVersionLists(projectIds: string[]) {
   return {lists, refresh, clear}
 }
 
-const VersionRow: React.FC<{version: RemoteVersionMeta}> = ({version}) => (
-  <Row data-testid="VersionsPanel-Row">
-    <RowTitle>
-      <span title={version.label}>{version.label}</span>
-      {version.status === 'merged' ? <MergedBadge>Merged</MergedBadge> : null}
-    </RowTitle>
-    <Subline>
-      {version.author.name} · {relativeTime(version.createdAt)} ·{' '}
-      {version.summary.changed}{' '}
-      {version.summary.changed === 1 ? 'change' : 'changes'}
+/** Keeps keys typed in a card away from Studio's shortcuts. */
+const stopKeys = (e: React.KeyboardEvent) => e.stopPropagation()
+
+const RenameCard: React.FC<{
+  version: RemoteVersionMeta
+  onDone: () => void
+}> = ({version, onDone}) => {
+  const [label, setLabel] = useState(version.label)
+  const [saving, setSaving] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    inputRef.current?.focus()
+    inputRef.current?.select()
+  }, [])
+
+  const clean = cleanVersionLabel(label)
+  const submit = async () => {
+    if (!clean || saving) return
+    if (clean === version.label) return onDone()
+    setSaving(true)
+    const ok = await renameVersion(version.projectId, version.id, clean)
+    setSaving(false)
+    if (ok) onDone()
+  }
+
+  return (
+    <Card
+      aria-label="Rename version"
+      data-testid="VersionsPanel-RenameCard"
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          onDone()
+        }
+      }}
+      onKeyUp={stopKeys}
+      onSubmit={(e) => {
+        e.preventDefault()
+        void submit()
+      }}
+    >
+      <CardTitle>Rename version</CardTitle>
+      <CardInput
+        ref={inputRef}
+        aria-label="Version name"
+        value={label}
+        maxLength={MAX_LABEL_LENGTH}
+        onChange={(e) => setLabel(e.target.value)}
+      />
+      <CardActions>
+        <CardButton type="button" onClick={onDone}>
+          Cancel
+        </CardButton>
+        <CardButton
+          type="submit"
+          $variant="primary"
+          disabled={!clean || saving}
+        >
+          Save
+        </CardButton>
+      </CardActions>
+    </Card>
+  )
+}
+
+const DeleteCard: React.FC<{
+  version: RemoteVersionMeta
+  onCancel: () => void
+  onDeleted: () => void
+}> = ({version, onCancel, onDeleted}) => {
+  const [deleting, setDeleting] = useState(false)
+  const deleteRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    deleteRef.current?.focus()
+  }, [])
+
+  return (
+    <Card
+      $danger
+      role="alertdialog"
+      aria-label="Delete version"
+      data-testid="VersionsPanel-DeleteCard"
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          onCancel()
+        }
+      }}
+      onKeyUp={stopKeys}
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (deleting) return
+        setDeleting(true)
+        const ok = await deleteVersion(version.projectId, version.id)
+        if (ok) onDeleted()
+        else setDeleting(false)
+      }}
+    >
+      <CardTitle>
+        Delete <strong>{version.label}</strong> for everyone on this site?
+      </CardTitle>
+      <CardActions>
+        <CardButton type="button" onClick={onCancel}>
+          Cancel
+        </CardButton>
+        <CardButton
+          ref={deleteRef}
+          type="submit"
+          $variant="danger"
+          disabled={deleting}
+        >
+          Delete
+        </CardButton>
+      </CardActions>
+    </Card>
+  )
+}
+
+const BasedOnLine: React.FC<{
+  version: RemoteVersionMeta
+  localRevisions: string[]
+}> = ({version, localRevisions}) => {
+  const based = basedOn(version.baseRevision, localRevisions)
+  if (based.kind === 'unknown') return null
+  return (
+    <Subline data-testid="VersionsPanel-BasedOn">
+      Based on <Mono>{shortRevision(based.revision)}</Mono> ·{' '}
+      {based.kind === 'same' ? (
+        'same as local'
+      ) : based.kind === 'behind' ? (
+        `${based.revisionsBehind} ${
+          based.revisionsBehind === 1 ? 'rev' : 'revs'
+        } behind local`
+      ) : (
+        <span style={{color: 'var(--studio-version-mine)'}}>older build</span>
+      )}
     </Subline>
-  </Row>
-)
+  )
+}
+
+const VersionRow: React.FC<{
+  version: RemoteVersionMeta
+  devMode: boolean
+  localRevisions: string[]
+  onDeleted: (version: RemoteVersionMeta) => void
+}> = ({version, devMode, localRevisions, onDeleted}) => {
+  const [mode, setMode] = useState<'idle' | 'renaming' | 'deleting'>('idle')
+
+  if (mode === 'renaming') {
+    return <RenameCard version={version} onDone={() => setMode('idle')} />
+  }
+  if (mode === 'deleting') {
+    return (
+      <DeleteCard
+        version={version}
+        onCancel={() => setMode('idle')}
+        onDeleted={() => onDeleted(version)}
+      />
+    )
+  }
+
+  const dismissed = version.status === 'dismissed'
+  const setStatus = (status: VersionStatus) =>
+    void setVersionStatus(version.projectId, version.id, status)
+
+  return (
+    <Row data-testid="VersionsPanel-Row">
+      <RowHead>
+        <RowText>
+          <RowTitle>
+            <span title={version.label}>{version.label}</span>
+            {version.status === 'merged' ? (
+              <MergedBadge>Merged</MergedBadge>
+            ) : null}
+            {devMode && dismissed ? <MergedBadge>Dismissed</MergedBadge> : null}
+          </RowTitle>
+          <Subline>
+            {version.author.name} · {relativeTime(version.createdAt)} ·{' '}
+            {version.summary.changed}{' '}
+            {version.summary.changed === 1 ? 'change' : 'changes'}
+          </Subline>
+          {devMode ? (
+            <BasedOnLine version={version} localRevisions={localRevisions} />
+          ) : null}
+        </RowText>
+        <RowActions>
+          {/* Slice 4: Preview button goes here, before Rename. */}
+          <RowActionButton
+            type="button"
+            title="Rename"
+            aria-label="Rename"
+            onClick={() => setMode('renaming')}
+          >
+            <Pencil />
+          </RowActionButton>
+          <RowActionButton
+            type="button"
+            title="Delete"
+            aria-label="Delete"
+            onClick={() => setMode('deleting')}
+          >
+            <Trash />
+          </RowActionButton>
+        </RowActions>
+      </RowHead>
+      {devMode ? (
+        <RowActions style={{justifyContent: 'flex-end'}}>
+          <RowActionButton
+            type="button"
+            title="Download JSON"
+            aria-label="Download JSON"
+            onClick={() =>
+              void downloadVersionJson(version.projectId, version.id)
+            }
+          >
+            <Download />
+            &nbsp;JSON
+          </RowActionButton>
+          {version.status === 'merged' ? null : dismissed ? (
+            <RowActionButton type="button" onClick={() => setStatus('open')}>
+              Reopen
+            </RowActionButton>
+          ) : (
+            <RowActionButton
+              type="button"
+              onClick={() => setStatus('dismissed')}
+            >
+              Dismiss
+            </RowActionButton>
+          )}
+          {/* Slice 6: the primary Merge… button goes here, at the end. */}
+        </RowActions>
+      ) : null}
+    </Row>
+  )
+}
+
+const UNDO_MS = 8000
+
+const UndoNotice: React.FC<{
+  version: RemoteVersionMeta
+  onClose: () => void
+}> = ({version, onClose}) => {
+  useEffect(() => {
+    const timer = setTimeout(onClose, UNDO_MS)
+    return () => clearTimeout(timer)
+  }, [onClose])
+  return (
+    <UndoBar role="status" data-testid="VersionsPanel-UndoBar">
+      <span>Deleted {version.label}</span>
+      <CardButton
+        type="button"
+        $variant="primary"
+        onClick={async () => {
+          onClose()
+          await restoreVersion(version.projectId, version.id)
+        }}
+      >
+        Undo
+      </CardButton>
+    </UndoBar>
+  )
+}
 
 const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const projects = useVal(getStudio().projectsP)
   const projectIds = Object.keys(projects).sort()
   const {lists, refresh, clear} = useVersionLists(projectIds)
   const {dims} = usePanel()
+  const devMode = useVal(remoteVersionsConfig.pointer)?.mode === 'dev'
+  const [tab, setTab] = useState<VersionStatus>('open')
+  const [undo, setUndo] = useState<RemoteVersionMeta | undefined>()
+  const closeUndo = useCallback(() => setUndo(undefined), [])
+
+  // Dev mode compares each version's base revision with the local history.
+  const localRevisions = useMemo(() => {
+    const out: Record<string, string[]> = {}
+    if (!devMode) return out
+    for (const id of projectIds) {
+      // Read-only: createContentOfSaveFile() would add a revision.
+      out[id] = currentProjectState(id)?.revisionHistory ?? []
+    }
+    return out
+  }, [devMode, lists])
+
+  const counts: Record<VersionStatus, number> = {
+    open: 0,
+    merged: 0,
+    dismissed: 0,
+  }
+  for (const l of Object.values(lists)) {
+    if (l?.type === 'ready') for (const v of l.items) counts[v.status]++
+  }
 
   const style = docked
     ? {width: '100%', height: '100%'}
@@ -305,6 +779,28 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
         Everyone who can open this site can see, preview, rename and delete
         these.
       </Intro>
+      {devMode ? (
+        <Tabs role="tablist" aria-label="Version status">
+          {(
+            [
+              ['open', 'Open'],
+              ['merged', 'Merged'],
+              ['dismissed', 'Dismissed'],
+            ] as const
+          ).map(([status, name]) => (
+            <Tab
+              key={status}
+              type="button"
+              role="tab"
+              aria-selected={tab === status}
+              $active={tab === status}
+              onClick={() => setTab(status)}
+            >
+              {name} · {counts[status]}
+            </Tab>
+          ))}
+        </Tabs>
+      ) : null}
       <List>
         {everyoneNeedsKey ? (
           <Message>
@@ -317,6 +813,9 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
           entries.map(([id, list]) => (
             <div key={id}>
               {entries.length > 1 ? <ProjectName>{id}</ProjectName> : null}
+              {undo?.projectId === id ? (
+                <UndoNotice key={undo.id} version={undo} onClose={closeUndo} />
+              ) : null}
               {!list || list.type === 'loading' ? (
                 <Message>Loading versions…</Message>
               ) : list.type === 'error' ? (
@@ -336,8 +835,25 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
               ) : list.items.length === 0 ? (
                 <Message>No versions yet. Save one from the toolbar.</Message>
               ) : (
-                list.items.map((v) => <VersionRow key={v.id} version={v} />)
+                (devMode
+                  ? list.items.filter((v) => v.status === tab)
+                  : list.items
+                ).map((v) => (
+                  <VersionRow
+                    key={v.id}
+                    version={v}
+                    devMode={devMode}
+                    localRevisions={localRevisions[id] ?? []}
+                    onDeleted={setUndo}
+                  />
+                ))
               )}
+              {devMode &&
+              list?.type === 'ready' &&
+              list.items.length > 0 &&
+              !list.items.some((v) => v.status === tab) ? (
+                <Message>Nothing here.</Message>
+              ) : null}
             </div>
           ))
         )}

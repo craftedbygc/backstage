@@ -232,6 +232,9 @@ export function getStudioTokenCss() {
   --studio-chip-bg-hover: #3e4248;
 
   --studio-conflict: #f08a9a;
+  --studio-conflict-tint: rgba(240, 138, 154, 0.14);
+  --studio-danger: #c8414f;
+  --studio-version-mine: #f4b06a;
   --studio-success: #86d3a4;
   --studio-input-bg: #1f2124;
   --studio-overlay: rgba(0, 0, 0, 0.6);
