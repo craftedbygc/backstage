@@ -655,12 +655,12 @@ const Lane = styled.div`
 const Diamond = styled.span<{$color: string; $differs: boolean}>`
   position: absolute;
   top: 50%;
-  width: 9px;
-  height: 9px;
+  width: 3px;
+  height: 3px;
   background: ${(p) => p.$color};
   opacity: ${(p) => (p.$differs ? 1 : 0.45)};
   outline: ${(p) =>
-    p.$differs ? '2px solid var(--studio-text-focus)' : 'none'};
+    p.$differs ? '1px solid var(--studio-text-focus)' : 'none'};
   outline-offset: 1px;
   transform: translate(-50%, -50%) rotate(45deg);
 `

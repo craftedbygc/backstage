@@ -209,6 +209,27 @@ const summaryCache = new WeakMap<
 >()
 
 /**
+ * Fetched versions. A version's states never change (only its label and
+ * status do), so each is fetched once, not again after every local edit.
+ */
+const versionCache = new Map<string, Promise<RemoteVersion>>()
+
+function fetchVersionOnce(
+  provider: RemoteVersionsProvider,
+  projectId: string,
+  versionId: string,
+): Promise<RemoteVersion> {
+  const key = `${projectId}/${versionId}`
+  let version = versionCache.get(key)
+  if (!version) {
+    version = provider.get(projectId, versionId)
+    version.catch(() => versionCache.delete(key))
+    versionCache.set(key, version)
+  }
+  return version
+}
+
+/**
  * How a version would merge into the local state, for the dev panel. Cached
  * per version and local state. Doesn't ask for a key: the panel only shows
  * rows once it has one.
@@ -226,19 +247,21 @@ export function versionChangeSummary(
   const key = `${projectId}/${versionId}`
   let summary = cache.get(key)
   if (!summary) {
-    summary = provider.get(projectId, versionId).then((version) => {
-      const plan = diff3(
-        asState(version.baseState),
-        asState(version.state),
-        mine,
-      )
-      return {
-        changed: plan.changes.filter(
-          (c) => c.side === 'theirs' || c.side === 'conflict',
-        ).length,
-        conflicts: plan.conflicts,
-      }
-    })
+    summary = fetchVersionOnce(provider, projectId, versionId).then(
+      (version) => {
+        const plan = diff3(
+          asState(version.baseState),
+          asState(version.state),
+          mine,
+        )
+        return {
+          changed: plan.changes.filter(
+            (c) => c.side === 'theirs' || c.side === 'conflict',
+          ).length,
+          conflicts: plan.conflicts,
+        }
+      },
+    )
     summary.catch(() => cache.delete(key))
     cache.set(key, summary)
   }

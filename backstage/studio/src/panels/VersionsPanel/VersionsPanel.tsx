@@ -116,6 +116,11 @@ const List = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Scrolls without a scrollbar, like the details panel. */
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
   padding: 0 6px;
   display: flex;
   flex-direction: column;
@@ -625,12 +630,28 @@ const BasedOnLine: React.FC<{
   )
 }
 
+const COMPARE_DEBOUNCE_MS = 600
+
+/** `value`, once it has stayed the same for `ms`. */
+function useDebounced<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    if (settled === value) return
+    const timer = setTimeout(() => setSettled(value), ms)
+    return () => clearTimeout(timer)
+  }, [value, ms, settled])
+  return settled
+}
+
 /** Dev mode: how the version would merge into the local state. */
 const ChangesLine: React.FC<{version: RemoteVersionMeta}> = ({version}) => {
   // Subscribing to the local state recomputes the line after every edit.
-  const local = useVal(
+  const liveLocal = useVal(
     getStudio().atomP.historic.coreByProject[version.projectId as ProjectId],
   )
+  // Edits (dragging keyframes, scrubbing values) change the state many times
+  // a second: compare once they settle.
+  const local = useDebounced(liveLocal, COMPARE_DEBOUNCE_MS)
   const provider = useVal(remoteVersionsConfig.pointer)?.provider
   const [summary, setSummary] = useState<
     VersionChangeSummary | 'error' | undefined
@@ -638,7 +659,6 @@ const ChangesLine: React.FC<{version: RemoteVersionMeta}> = ({version}) => {
   useEffect(() => {
     if (!provider || !local) return
     let live = true
-    setSummary(undefined)
     versionChangeSummary(provider, version.projectId, version.id)?.then(
       (s) => live && setSummary(s),
       () => live && setSummary('error'),
