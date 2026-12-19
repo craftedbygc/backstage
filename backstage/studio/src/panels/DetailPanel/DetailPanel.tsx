@@ -46,7 +46,7 @@ const defaultDetailPanelWidth = 350
 const defaultDetailPanelGutter = 8
 const defaultDetailPanelTop = 50
 
-const defaultPosition: PanelPosition = {
+export const defaultPosition: PanelPosition = {
   edges: {
     left: {
       from: 'screenRight',
@@ -75,7 +75,7 @@ const defaultPosition: PanelPosition = {
   },
 }
 
-const minDims = {width: 280, height: 200}
+export const minDims = {width: 280, height: 200}
 
 const Container = styled.div<{pin: boolean; $docked: boolean}>`
   ${pointerEventsAutoInNormalMode};

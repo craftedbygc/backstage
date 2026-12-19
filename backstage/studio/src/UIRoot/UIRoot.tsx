@@ -26,6 +26,7 @@ import {DomElementHighlightProvider} from '@unseenco/backstage/studio/gsap/DomEl
 import {ChordialOverlay} from '@unseenco/backstage/studio/uiComponents/chordial/ChordialOverlay'
 import StateConflictDialog from './StateConflictDialog'
 import PublishConflictDialog from './PublishConflictDialog'
+import AccessKeyDialog from './AccessKeyDialog'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 
 const MakeRootHostContainStatic =
@@ -142,6 +143,7 @@ export default function UIRoot(props: {
                     </LayoutModeProvider>
                     <StateConflictDialog />
                     <PublishConflictDialog />
+                    <AccessKeyDialog />
                   </Container>
                 )}
               </DomElementHighlightProvider>

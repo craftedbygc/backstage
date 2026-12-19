@@ -14,7 +14,8 @@
     {"path": "../dataverse"},
     {"path": "../dev-server"},
     {"path": "../gsap"},
-    {"path": "../threejs"}
+    {"path": "../threejs"},
+    {"path": "../versions-server"}
   ],
   "include": [
     "./src/**/*",

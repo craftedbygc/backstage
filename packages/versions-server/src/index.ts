@@ -11,6 +11,8 @@
 export {createVersionsHandler} from './handler'
 export type {VersionsHandler, VersionsHandlerOptions} from './handler'
 export {memoryStorage} from './storage/memory'
+export {generateKey, keyKind, sha256Hex, ulid} from './crypto'
+export type {KeyKind} from './crypto'
 export {
   StorageConflictError,
   applyVersionPatch,

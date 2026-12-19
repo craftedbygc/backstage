@@ -135,8 +135,17 @@ export async function withAccess<T>(
   }
 }
 
+/** False when the provider needs a key and has none (refreshes then wait). */
+export function hasAccessKey(): boolean {
+  const accessKey = remoteVersionsConfig.get()?.provider.accessKey
+  return !accessKey || accessKey.has()
+}
+
 // ---------------------------------------------------------------------------
 // Versions panel
+
+/** Bumped whenever this page saves or changes versions, so lists refresh. */
+export const versionsChanged = new Atom<number>(0)
 
 /** Whether the versions panel has the details pane's slot. */
 export const versionsPanelOpen = new Atom<boolean>(false)
@@ -266,6 +275,7 @@ export async function saveVersion(input: {
       return undefined
     }
     saveVersionPhase.set({type: 'saved', versions: saved})
+    versionsChanged.set(versionsChanged.get() + 1)
     if (savedTimer !== undefined) clearTimeout(savedTimer)
     savedTimer = setTimeout(() => saveVersionPhase.set({type: 'idle'}), 1800)
     return saved
