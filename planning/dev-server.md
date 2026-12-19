@@ -8,7 +8,7 @@ This file tracks what's left. The docs and the code (`packages/dev-server`, `bac
 
 ## Still to do for v1
 
-- [ ] **Apply & save to project** (merge dialog): apply a merged remote version and write the file in one step. Waits on the remote versions work; reuse `publishToProject()` from `backstage/studio/src/devServer/publish.ts`.
+- [x] **Apply & save to project** (merge dialog): apply a merged remote version and write the file in one step, then mark the version merged. Built in the remote versions merge dialog (`backstage/studio/src/remoteVersions/mergeSession.ts`); `publishToProject()` now reports whether every file was saved.
 
 ## Later: other local jobs
 

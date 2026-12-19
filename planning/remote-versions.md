@@ -1,8 +1,9 @@
 # Remote versions
 
-Status: slices 1 to 5 (server core, Studio client and toolbar, panel actions,
-preview, merge engine) built; next is slice 6 (merge dialog). Design sketch:
-the "Backstage remote versions & merge UI" canvas (claude.ai artifact
+Status: slices 1 to 6 (server core, Studio client and toolbar, panel actions,
+preview, merge engine, merge dialog) built; next is slice 7 (Cloudflare
+backend), which needs account and deploy details. Design sketch: the "Backstage
+remote versions & merge UI" canvas (claude.ai artifact
 `Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec), StagingVersions (remote
 panel and preview), Merge, VersionsPanel (dev table), SaveVersion, AccessKey and
 DevPublish.
@@ -368,17 +369,18 @@ Each lands on its own, with tests, typecheck and lint passing.
        button toggling the panel slot (list only), new tokens. Playground page
        `src/shared/remote-versions/` with the server mounted in the playground's
        Vite dev server (memory storage, a seeded site and key).
-3. [x] **Versions panel**: rows, rename, delete + undo, refresh rules, Forget key,
-   empty/error/loading states; dev-mode table columns and filters (changes
-   column waits for slice 5).
+3. [x] **Versions panel**: rows, rename, delete + undo, refresh rules, Forget
+       key, empty/error/loading states; dev-mode table columns and filters
+       (changes column waits for slice 5).
 4. [x] **Preview**: the version's state laid over the project with a temporary
-   transaction (nothing persisted; Exit preview discards it), preview bar, Edit
-   from this version as one undoable transaction.
+       transaction (nothing persisted; Exit preview discards it), preview bar,
+       Edit from this version as one undoable transaction.
 5. [x] **Merge engine**: `diff3` + `applyMerge` with fixtures. The panel's
-   Changes column is filled in slice 6.
-6. **Merge dialog**: tree, table, picks, detail, Download merged JSON, Apply
-   only, **Apply & save to project** via `publishToProject()` + mark merged.
-   Tick the item in `planning/dev-server.md`.
+       Changes column is filled in slice 6.
+6. [x] **Merge dialog**: tree, table, picks, detail, Download merged JSON, Apply
+       only, **Apply & save to project** via `publishToProject()` + mark merged
+       (only when every file was saved or downloaded); the dev panel's Changes
+       line. Not built: "Preview with this pick" (the dialog covers the page).
 7. **Production backend**: Cloudflare Worker + D1 + R2 storage
    (`src/storage/cloudflare.ts`, Wrangler config, D1 migrations), deployment
    config, admin bootstrap; passes the conformance suite. Admin CLI commands for

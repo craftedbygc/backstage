@@ -2,6 +2,7 @@ import React, {useEffect, useRef} from 'react'
 import ReactDOM from 'react-dom/client'
 import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
 import {getProject, types} from '@unseenco/backstage'
+import state from './state.json'
 
 /**
  * Remote versions against the playground's in-memory versions server
@@ -11,13 +12,14 @@ import {getProject, types} from '@unseenco/backstage'
  * Press Save version or Versions: Studio asks for the site's access key.
  * Paste the demo key shown on the page, or open the "with key" link, which
  * passes it as `?gui=…` (Studio stores it and strips it from the URL).
- * Add `?mode=dev` to see the dev-mode UI.
+ * Add `?mode=dev` to see the dev-mode UI. In dev mode, Merge… → Apply & save
+ * to project writes `./state.json` through the dev server (revert it with git).
  */
 
 // The playground's demo key. A real app never puts a key in its code.
 const DEMO_KEY = 'bs_site_playground_demokeydemokeydemokeydemokey0000'
 
-const project = getProject('Remote versions demo')
+const project = getProject('Remote versions demo', {state})
 const sheet = project.sheet('Scene')
 const box = sheet.object('Box', {
   x: types.number(0, {range: [0, 800]}),

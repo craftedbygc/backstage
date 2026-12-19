@@ -48,6 +48,13 @@ import {
   withAccess,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {relativeTime} from '@unseenco/backstage/studio/remoteVersions/relativeTime'
+import {
+  mergeSession,
+  openMerge,
+  versionChangeSummary,
+} from '@unseenco/backstage/studio/remoteVersions/mergeSession'
+import type {VersionChangeSummary} from '@unseenco/backstage/studio/remoteVersions/mergeSession'
+import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 import type {
   RemoteVersionMeta,
   VersionStatus,
@@ -614,6 +621,56 @@ const BasedOnLine: React.FC<{
   )
 }
 
+/** Dev mode: how the version would merge into the local state. */
+const ChangesLine: React.FC<{version: RemoteVersionMeta}> = ({version}) => {
+  // Subscribing to the local state recomputes the line after every edit.
+  const local = useVal(
+    getStudio().atomP.historic.coreByProject[version.projectId as ProjectId],
+  )
+  const provider = useVal(remoteVersionsConfig.pointer)?.provider
+  const [summary, setSummary] = useState<
+    VersionChangeSummary | 'error' | undefined
+  >()
+  useEffect(() => {
+    if (!provider || !local) return
+    let live = true
+    setSummary(undefined)
+    versionChangeSummary(provider, version.projectId, version.id)?.then(
+      (s) => live && setSummary(s),
+      () => live && setSummary('error'),
+    )
+    return () => {
+      live = false
+    }
+  }, [provider, local, version.projectId, version.id, version.updatedAt])
+
+  return (
+    <Subline data-testid="VersionsPanel-Changes">
+      Changes ·{' '}
+      {summary === undefined ? (
+        'comparing…'
+      ) : summary === 'error' ? (
+        "couldn't compare"
+      ) : summary.changed === 0 ? (
+        'nothing new'
+      ) : summary.conflicts === 0 ? (
+        <span style={{color: 'var(--studio-success)'}}>
+          {summary.changed} {summary.changed === 1 ? 'prop' : 'props'} · merges
+          cleanly
+        </span>
+      ) : (
+        <>
+          {summary.changed} {summary.changed === 1 ? 'prop' : 'props'} ·{' '}
+          <span style={{color: 'var(--studio-conflict)'}}>
+            {summary.conflicts}{' '}
+            {summary.conflicts === 1 ? 'conflict' : 'conflicts'}
+          </span>
+        </>
+      )}
+    </Subline>
+  )
+}
+
 const VersionRow: React.FC<{
   version: RemoteVersionMeta
   devMode: boolean
@@ -625,6 +682,7 @@ const VersionRow: React.FC<{
   const loading = useVal(previewLoading.pointer) === version.id
   const previewing =
     preview?.type === 'previewing' && preview.version.id === version.id
+  const merging = useVal(mergeSession.pointer)
 
   if (mode === 'renaming') {
     return <RenameCard version={version} onDone={() => setMode('idle')} />
@@ -660,7 +718,12 @@ const VersionRow: React.FC<{
             {version.summary.changed === 1 ? 'change' : 'changes'}
           </Subline>
           {devMode ? (
-            <BasedOnLine version={version} localRevisions={localRevisions} />
+            <>
+              <BasedOnLine version={version} localRevisions={localRevisions} />
+              {version.status === 'merged' ? null : (
+                <ChangesLine version={version} />
+              )}
+            </>
           ) : null}
         </RowText>
         <RowActions>
@@ -718,7 +781,17 @@ const VersionRow: React.FC<{
               Dismiss
             </RowActionButton>
           )}
-          {/* Slice 6: the primary Merge… button goes here, at the end. */}
+          {version.status === 'merged' ? null : (
+            <CardButton
+              type="button"
+              $variant="primary"
+              disabled={!!merging}
+              data-testid="VersionsPanel-Merge"
+              onClick={() => void openMerge(version.projectId, version.id)}
+            >
+              Merge…
+            </CardButton>
+          )}
         </RowActions>
       ) : null}
     </Row>

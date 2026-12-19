@@ -295,7 +295,6 @@ export type PendingProjectChange = {
   sheets: string[]
 }
 
-/** Each project's state against what this build shipped, changed ones first. */
 /**
  * A project's current historic state, read without side effects. For display
  * (counts, revision lookups): `createContentOfSaveFile()` adds a revision
@@ -310,6 +309,8 @@ export function currentProjectState(
 }
 
 /**
+ * Each project's state against what this build shipped, changed ones first.
+ *
  * @param forSave - build the states with `createContentOfSaveFile()` (adds a
  * revision; call once, when saving). Default: read-only, for display.
  */

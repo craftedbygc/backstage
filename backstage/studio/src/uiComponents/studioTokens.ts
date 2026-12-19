@@ -235,6 +235,8 @@ export function getStudioTokenCss() {
   --studio-conflict-tint: rgba(240, 138, 154, 0.14);
   --studio-danger: #c8414f;
   --studio-version-mine: #f4b06a;
+  --studio-version-theirs: #7fb2f0;
+  --studio-version-base: #8a8f98;
   --studio-success: #86d3a4;
   --studio-input-bg: #1f2124;
   --studio-overlay: rgba(0, 0, 0, 0.6);
