@@ -388,15 +388,25 @@ const Table = styled.div`
 
 const Grid = styled.div`
   display: grid;
-  /* minmax(0, …): long values ellipsize instead of widening their column. */
+  /* minmax(0, …): long values ellipsize instead of widening their column.
+     The pick column has a fixed width so every row (each its own grid) and
+     the header line up. */
+  --merge-use-column: 176px;
   grid-template-columns:
     minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr)
-    auto;
+    var(--merge-use-column);
   align-items: center;
   gap: 8px;
 `
 
 const HeadRow = styled(Grid)`
+  text-align: left;
+
+  /* Line up with the value cells' inner padding. */
+  & > span:not(:first-child):not(:last-child) {
+    padding-left: 6px;
+  }
+
   position: sticky;
   top: 0;
   z-index: 1;
@@ -558,6 +568,7 @@ const CompareGrid = styled.div`
 
 const CompareHead = styled.div`
   display: grid;
+  text-align: left;
   grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1.4fr));
   gap: 6px;
   padding: 0 0 4px;
@@ -1257,8 +1268,11 @@ function MergeReady({session}: {session: Ready}) {
 
         <Footer>
           <Counts>
-            {plan.changes.length} changes · {plan.autoMerged} auto-merged ·{' '}
-            {plan.conflicts} conflicts · {unresolved} unresolved
+            {plan.changes.length}{' '}
+            {plan.changes.length === 1 ? 'change' : 'changes'} ·{' '}
+            {plan.autoMerged} auto-merged · {plan.conflicts}{' '}
+            {plan.conflicts === 1 ? 'conflict' : 'conflicts'} · {unresolved}{' '}
+            unresolved
           </Counts>
           <Button
             type="button"
