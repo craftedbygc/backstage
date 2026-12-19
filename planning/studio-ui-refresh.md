@@ -476,22 +476,72 @@ Phase 1 (Foundation) is done on branch `worktree-studio-ui-phase1`.
   from disk / Keep mine) aren't wired, because notifications don't carry read
   state or actions yet.
 
+### Phase 2 result (2026-12-19)
+
+Phase 2 (Primitives) is done on branch `worktree-studio-ui-phase2`, stacked on
+phase 1 (not pushed). Slices 6 and 8 landed as one commit because they share
+`form/BasicSelect` and the dependency removals.
+
+- **Primitives** live in `backstage/studio/src/primitives/` (not `ui/`: the
+  existing `UI/` folder collides on case-insensitive file systems). Import from
+  `@unseenco/backstage/studio/primitives` or a component's own file. None of it
+  is published API.
+  - Controls: `Button` (secondary, primary, ghost, quiet, danger; `selected`;
+    `icon`), `IconButton` (md/sm, play, `selected`, `badge`; `label` is
+    required and becomes `aria-label`), `Kbd`, `SegmentedControl` (toolbar,
+    row, bare; icon-only options get a tooltip), `TextInput` / `TextArea` /
+    `SearchInput` / `FieldLabel`, `Chip` (numeric values use the mono face).
+  - Overlays: `Tooltip` (+ `TooltipContent`, one `TooltipProvider` delay
+    group mounted in `ProvideStyledShadow` and `UIRoot`), `Menu` /
+    `ContextMenu` / `MenuItem` / `MenuHeader` / `MenuSeparator`, `Popover`
+    (+ `PopoverSurface` and parts for hand-positioned popovers), `Dialog` and
+    `AlertDialog`. Popups portal into `useStudioPortalContainer()` and set
+    `pointer-events: auto`.
+  - States are pseudo-classes plus `data-*`; `data-pin="hover|active|focus"`
+    pins one for the gallery. Controls take `pointer-events` from
+    `:global(#pointer-root.normal)` like the rest of Studio.
+  - Motion: 140/180/240ms and one curve from the tokens; a new `--studio-rise`
+    token is where popups enter from. Reduced motion caps durations at 100ms
+    and sets `--studio-rise: none` (an `@media` block in the token sheet).
+- **Gallery:** `/shared/studio-gallery/` in the playground. Every primitive and
+  state side by side in its own shadow root with Studio's sheets adopted, plus
+  the Tray-Tokens knobs driving `deriveStudioTokens()` (saved in
+  `localStorage`). Checked against a local render of Tray-Components: buttons,
+  icon buttons, segmented controls, chips, fields, menu items and tooltips
+  match. The board's containers row (menu, popover, toast) needs the canvas
+  runtime, so those were compared against `tray.css` instead.
+- **Notifications** have their own store (`notificationsStore.ts`,
+  `useSyncExternalStore`, dedupe by title and message); `react-hot-toast` is
+  gone.
+- **Tooltips:** one system. `useTooltip`, `BasicTooltip`, `MinimalTooltip`,
+  `ErrorTooltip`, `TooltipWithIcon`, `TooltipContext` and chordial's tooltip
+  actor (with its hover and mousedown actors) are deleted. Native `title=`
+  stays only on truncated text, SVG `<title>`s and `LengthIndicator`'s
+  decorative cover.
+- **Dialogs, menus, popovers:** the UIRoot dialogs use `Dialog` /
+  `AlertDialog`; `StudioDialog` is deleted. The simple context menu and
+  `BasicPopover` use the menu and popover surfaces. `usePopover`,
+  `ChordialOverlay`, `form/BasicSelect` and the roots read the portal from
+  `useStudioPortalContainer()`.
+- **Buttons, switches, selects, icons:** `ToolbarIconButton`, `PinButton`,
+  `ToolbarSwitchSelect`, `DetailPanelButton`'s caller and the string-literal
+  switch use the primitives; `form/BasicSelect`'s popup uses the menu classes.
+  Deleted: `selects/BasicSelect`, `ProvideTheme`, `ToolbarDropdownSelect` (and
+  its `index.ts` export, approved), `ToolbarSwitchSelectContainer`,
+  `DetailPanelButton`, `BasicSwitch`, `BasicCheckbox`, `usePopoverPosition`.
+  The `react-icons` imports are Studio SVGs now. `reakit`, `react-icons`,
+  `@types/react-icons` and `react-hot-toast` are out of `backstage/package.json`.
+- **Left for phase 4 (surface restyles):** MergeDialog's side picker
+  (`PickControl`/`Segmented`, which allows no selection) and its `$tone` bulk
+  buttons; `BasicToggle` (BooleanPropEditor); `BasicNumberInput`; the rest of
+  each surface's styled-components. The string-literal segmented editor lost
+  `autoFocus` (SegmentedControl has none yet).
+- **Still open:** Geist isn't loaded (falls back to `system-ui`).
+
 ### Then
 
-1. **Phase 2, Primitives.** Build the shared components on Base UI and CSS
-   modules (buttons, icon buttons, segmented controls, menus, popovers,
-   tooltips, dialogs, chips and inputs), porting their rules from `tray.css`
-   with `var(--x)` → `var(--studio-x)`. Every Base UI popup needs
-   `pointer-events: auto` (the portal layer has `none`) and
-   `container={useStudioPortalContainer()}`.
-   - Include a Studio gallery page in the playground
-     (`packages/playground/src/shared/studio-gallery/`). It renders every
-     surface and state side by side, with a live token panel like Tray-Tokens
-     driving `deriveStudioTokens()`. It replaces the canvas for everyday design
-     tweaks once components exist, so design and code don't drift.
-   - Then delete the duplicates, `reakit`, `react-hot-toast`,
-     `react-icons/all` and the dead code listed under "Phases".
-2. Phases 3–5 as planned. Keep the canvas for big explorations (new surfaces,
+1. Phases 3–5 as planned. Build new surfaces from `primitives/` and check them
+   in the gallery first. Keep the canvas for big explorations (new surfaces,
    direction changes), starting from the token module's values.
 
 ### Phase 2 slice plan
@@ -508,7 +558,7 @@ UI's own `data-highlighted`, `data-popup-open`, `data-disabled`…).
    danger; `selected`; `icon` slot), `IconButton` (default and `sm`,
    `selected`, `play`, `badge`), `Kbd`, `SegmentedControl` (toolbar, row and
    bare sizes, on Base UI `ToggleGroup`), `Field` / `TextInput` / `SearchInput`
-   and `Chip`. Shared motion in `ui/motion.module.css`: 140 / 180 / 240ms
+   and `Chip`. Motion comes from the tokens: 140 / 180 / 240ms
    (`--studio-t-fast/med/slow`), one curve (`--studio-ease`); reduced motion
    stops movement and keeps opacity fades capped at 100ms.
 2. **Primitives: overlays.** `Tooltip` (Base UI, one shared delay group,
