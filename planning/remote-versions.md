@@ -3,13 +3,13 @@
 Status: all nine slices are built (1 to 6 on branch
 `worktree-remote-versions-f0b5f8`, 7 to 9 on `worktree-remote-versions-2-85812e`
 on top of it; not merged or pushed). The hosted Worker is deployed (see
-"Deployment"); slice 9 (admin page, default keys) needs a redeploy, the `0002`
-migration and the key secret. Still open: the Free/Paid check under "Open
-questions". Also left: publishing the versions server (see "Later") and the
-follow-ups in the handoff notes. Design sketch: the "Backstage remote versions &
-merge UI" canvas (claude.ai artifact `Sou6ka9jFcy94J4kkGSnZB`); its boards are
-Main (spec), StagingVersions (remote panel and preview), Merge, VersionsPanel
-(dev table), SaveVersion, AccessKey and DevPublish.
+"Deployment"); slice 9 (admin page, default keys) went live on 2026-12-19 with
+the `0002` migration and the key secret. Still open: the Free/Paid check under
+"Open questions". Also left: publishing the versions server (see "Later") and
+the follow-ups in the handoff notes. Design sketch: the "Backstage remote
+versions & merge UI" canvas (claude.ai artifact `Sou6ka9jFcy94J4kkGSnZB`); its
+boards are Main (spec), StagingVersions (remote panel and preview), Merge,
+VersionsPanel (dev table), SaveVersion, AccessKey and DevPublish.
 
 A remote site (a deployed build with Studio loaded, for example a review site)
 saves named **versions** of a project's state to a **versions server**. Local
