@@ -19,6 +19,9 @@ account_id = "c3610f8b7302b9bf9e9105d0d1f8ffc8"
 # Cloudflare can come later:
 # routes = [{ pattern = "versions.<domain>", custom_domain = true }]
 workers_dev = true
+# No per-version preview URLs: they'd be more public hosts with the same
+# D1 and R2 bindings.
+preview_urls = false
 
 [vars]
 # Empty: the Worker owns the whole host (API at /v1).

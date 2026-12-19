@@ -136,7 +136,7 @@ test('httpVersionsProvider defaults to the hosted endpoint', async () => {
   })
   await p.checkAccess('bs_site_abcdefghij_secret')
   expect(DEFAULT_VERSIONS_ENDPOINT).toBe(
-    'https://backstage-versions.unseen.co/v1',
+    'https://backstage-versions.unseen-studio.workers.dev/v1',
   )
   expect(String(fetchSpy.mock.calls[0][0])).toBe(
     `${DEFAULT_VERSIONS_ENDPOINT}/sites/web`,

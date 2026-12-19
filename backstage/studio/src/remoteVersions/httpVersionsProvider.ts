@@ -11,7 +11,7 @@ import {RemoteVersionsError} from './types'
 
 /** Unseen's hosted versions server, used when no `endpoint` is given. */
 export const DEFAULT_VERSIONS_ENDPOINT =
-  'https://backstage-versions.unseen.co/v1'
+  'https://backstage-versions.unseen-studio.workers.dev/v1'
 
 export type HttpVersionsProviderOptions = {
   /**

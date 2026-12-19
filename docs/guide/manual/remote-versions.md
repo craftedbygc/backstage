@@ -7,9 +7,9 @@ Studio, preview it, merge it with your own local changes and save the result
 into the project through the [dev server](./dev-server.md).
 
 Versions live on a **versions server**. Unseen hosts one at
-`https://backstage-versions.unseen.co/v1`, which Studio uses by default; you can
-also [run your own](#run-the-versions-server). The live site never changes until
-you merge a version, commit and deploy.
+`https://backstage-versions.unseen-studio.workers.dev/v1`, which Studio uses by
+default; you can also [run your own](#run-the-versions-server). The live site
+never changes until you merge a version, commit and deploy.
 
 ## 1. Set it up in code
 

@@ -472,19 +472,19 @@ domain's DNS, so no. A separate domain registered in Cloudflare (~$10/year) is
 the later option if the URL should be permanent; changing it then means changing
 `DEFAULT_VERSIONS_ENDPOINT` in a release.
 
-| Item               | Value                                                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Cloudflare account | developers@unseen.co's account (`c3610f8b…`)                                                                             |
-| Plan               | Free, with the 1.5 MB request cap (see "Open questions")                                                                 |
-| Worker             | `backstage-versions` on `https://backstage-versions.<account subdomain>.workers.dev`, no base path                       |
-| D1                 | `backstage-versions`, location `weur`                                                                                    |
-| R2                 | `backstage-versions`, location `weur`                                                                                    |
-| Root key           | 32 random bytes in 1Password; Wrangler secret `BACKSTAGE_VERSIONS_ROOT_KEY` only while creating accounts, then deleted   |
-| Account            | `unseen`                                                                                                                 |
-| Sites              | One per client project (e.g. `acme-website`) with `--origins` set to its review domain                                   |
-| Keys               | One named key per reviewer group (e.g. "Acme reviewers"); admin and site keys saved in 1Password when printed            |
-| Rate limiting      | None yet: WAF rules need a zone, which workers.dev isn't. Follow-up: limit in the Worker (about 120 requests/min per IP) |
-| Backups            | D1 Time Travel (30 days) for the index; R2 bodies are write-once                                                         |
+| Item               | Value                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Cloudflare account | developers@unseen.co's account (`c3610f8b…`)                                                                                         |
+| Plan               | Free, with the 1.5 MB request cap (see "Open questions")                                                                             |
+| Worker             | `backstage-versions` on `https://backstage-versions.unseen-studio.workers.dev` (deployed 2026-12-19), no base path, preview URLs off |
+| D1                 | `backstage-versions`, location `weur`                                                                                                |
+| R2                 | `backstage-versions`, location `weur`                                                                                                |
+| Root key           | 32 random bytes in 1Password; Wrangler secret `BACKSTAGE_VERSIONS_ROOT_KEY` only while creating accounts, then deleted               |
+| Account            | `unseen`                                                                                                                             |
+| Sites              | One per client project (e.g. `acme-website`) with `--origins` set to its review domain                                               |
+| Keys               | One named key per reviewer group (e.g. "Acme reviewers"); admin and site keys saved in 1Password when printed                        |
+| Rate limiting      | None yet: WAF rules need a zone, which workers.dev isn't. Follow-up: limit in the Worker (about 120 requests/min per IP)             |
+| Backups            | D1 Time Travel (30 days) for the index; R2 bodies are write-once                                                                     |
 
 `wrangler.toml` holds all of this, including the account and D1 ids (created
 2026-12-19, as were the D1 database and R2 bucket). Runbook, from
