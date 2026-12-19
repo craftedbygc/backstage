@@ -1,0 +1,406 @@
+import {Atom, val} from '@unseenco/backstage/dataverse'
+import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
+import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import getStudio from '@unseenco/backstage/studio/getStudio'
+import {downloadFile} from '@unseenco/backstage/studio/utils/downloadFile'
+import {notify} from '@unseenco/backstage/studio/notify'
+import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
+import {takeKeyFromUrl} from './accessKey'
+import {summarizeChanges} from './summarizeChanges'
+import type {
+  RemoteVersionMeta,
+  RemoteVersionsAccess,
+  RemoteVersionsOption,
+  RemoteVersionsProvider,
+  VersionStatus,
+} from './types'
+import {RemoteVersionsError} from './types'
+
+/** `studio.initialize({remoteVersions})`; `undefined` hides the remote UI. */
+export const remoteVersionsConfig = new Atom<RemoteVersionsOption | undefined>(
+  undefined,
+)
+
+export function setRemoteVersionsOption(
+  value: RemoteVersionsOption | undefined,
+) {
+  remoteVersionsConfig.set(value)
+  remoteAccess.set({state: 'unknown'})
+  if (!value) return
+  const fromUrl = takeKeyFromUrl()
+  if (fromUrl && value.provider.accessKey) value.provider.accessKey.set(fromUrl)
+}
+
+function provider(): RemoteVersionsProvider {
+  const config = remoteVersionsConfig.get()
+  if (!config) throw new Error('Remote versions are not configured.')
+  return config.provider
+}
+
+export type RemoteAccess =
+  | {state: 'unknown'}
+  | {state: 'ok'; access: RemoteVersionsAccess}
+
+/** What the last successful access check said; the panel footer shows it. */
+export const remoteAccess = new Atom<RemoteAccess>({state: 'unknown'})
+
+// ---------------------------------------------------------------------------
+// Enter access key dialog
+
+export type AccessKeyReason = 'save' | 'view'
+
+export type AccessKeyRequest = {
+  reason: AccessKeyReason
+  /** Set after a rejected key. */
+  error?: string
+  checking?: boolean
+}
+
+/** Drives the Enter access key dialog; `undefined` when it's closed. */
+export const accessKeyRequest = new Atom<AccessKeyRequest | undefined>(
+  undefined,
+)
+
+let settleAccessKeyRequest: ((ok: boolean) => void) | undefined
+
+/** Opens the dialog; resolves `true` once a key is accepted, `false` on cancel. */
+function askForAccessKey(reason: AccessKeyReason): Promise<boolean> {
+  settleAccessKeyRequest?.(false)
+  accessKeyRequest.set({reason})
+  return new Promise((resolve) => {
+    settleAccessKeyRequest = (ok) => {
+      settleAccessKeyRequest = undefined
+      accessKeyRequest.set(undefined)
+      resolve(ok)
+    }
+  })
+}
+
+/** The dialog's Continue: checks the key with the server before keeping it. */
+export async function submitAccessKey(key: string): Promise<void> {
+  const request = accessKeyRequest.get()
+  if (!request) return
+  const trimmed = key.trim()
+  accessKeyRequest.set({reason: request.reason, checking: true})
+  try {
+    const access = await provider().checkAccess(trimmed)
+    provider().accessKey?.set(trimmed)
+    remoteAccess.set({state: 'ok', access})
+    settleAccessKeyRequest?.(true)
+  } catch (e) {
+    const message =
+      e instanceof RemoteVersionsError &&
+      (e.code === 'unauthorized' || e.code === 'forbidden')
+        ? 'Key not recognised for this site.'
+        : (e as Error).message
+    accessKeyRequest.set({reason: request.reason, error: message})
+  }
+}
+
+export function cancelAccessKey() {
+  settleAccessKeyRequest?.(false)
+}
+
+/** The panel footer's "Forget key", for shared machines. */
+export function forgetAccessKey() {
+  remoteVersionsConfig.get()?.provider.accessKey?.set(undefined)
+  remoteAccess.set({state: 'unknown'})
+}
+
+/**
+ * Runs `fn` against the provider, asking for an access key first when there
+ * is none, and again (once) when the server rejects the stored one.
+ * Resolves `undefined` if the person cancels the dialog.
+ */
+export async function withAccess<T>(
+  reason: AccessKeyReason,
+  fn: (p: RemoteVersionsProvider) => Promise<T>,
+): Promise<T | undefined> {
+  const p = provider()
+  if (p.accessKey && !p.accessKey.has()) {
+    if (!(await askForAccessKey(reason))) return undefined
+  }
+  try {
+    return await fn(p)
+  } catch (e) {
+    if (
+      p.accessKey &&
+      e instanceof RemoteVersionsError &&
+      (e.code === 'unauthorized' || e.code === 'no-key')
+    ) {
+      // Revoked or wrong: forget it and ask again.
+      forgetAccessKey()
+      if (!(await askForAccessKey(reason))) return undefined
+      return await fn(p)
+    }
+    throw e
+  }
+}
+
+/** False when the provider needs a key and has none (refreshes then wait). */
+export function hasAccessKey(): boolean {
+  const accessKey = remoteVersionsConfig.get()?.provider.accessKey
+  return !accessKey || accessKey.has()
+}
+
+// ---------------------------------------------------------------------------
+// Versions panel
+
+/** Bumped whenever this page saves or changes versions, so lists refresh. */
+export const versionsChanged = new Atom<number>(0)
+
+/** Whether the versions panel has the details pane's slot. */
+export const versionsPanelOpen = new Atom<boolean>(false)
+
+export function toggleVersionsPanel(open?: boolean) {
+  versionsPanelOpen.set(open ?? !versionsPanelOpen.get())
+}
+
+// ---------------------------------------------------------------------------
+// Row actions
+
+function bumpVersionsChanged() {
+  versionsChanged.set(versionsChanged.get() + 1)
+}
+
+/** Runs a panel action: bumps the lists on success, toasts on failure. */
+async function runVersionAction<T>(
+  what: string,
+  fn: (p: RemoteVersionsProvider) => Promise<T>,
+): Promise<{ok: true; value: T} | {ok: false}> {
+  try {
+    const value = await withAccess('view', fn)
+    if (value === undefined) return {ok: false} // cancelled the key dialog
+    return {ok: true, value}
+  } catch (e) {
+    notify.error(`Couldn't ${what}`, (e as Error).message, [], true)
+    return {ok: false}
+  }
+}
+
+export const MAX_LABEL_LENGTH = 120
+
+/** Trimmed, non-empty, at most 120 characters; `undefined` when invalid. */
+export function cleanVersionLabel(label: string): string | undefined {
+  const trimmed = label.trim()
+  if (!trimmed || trimmed.length > MAX_LABEL_LENGTH) return undefined
+  return trimmed
+}
+
+export async function renameVersion(
+  projectId: string,
+  id: string,
+  label: string,
+): Promise<boolean> {
+  const clean = cleanVersionLabel(label)
+  if (!clean) return false
+  const r = await runVersionAction('rename the version', (p) =>
+    p.update(projectId, id, {label: clean}),
+  )
+  if (r.ok) bumpVersionsChanged()
+  return r.ok
+}
+
+export async function setVersionStatus(
+  projectId: string,
+  id: string,
+  status: VersionStatus,
+): Promise<boolean> {
+  const r = await runVersionAction('update the version', (p) =>
+    p.update(projectId, id, {status}),
+  )
+  if (r.ok) bumpVersionsChanged()
+  return r.ok
+}
+
+export async function deleteVersion(
+  projectId: string,
+  id: string,
+): Promise<boolean> {
+  const r = await runVersionAction('delete the version', async (p) => {
+    await p.remove(projectId, id)
+    return true
+  })
+  if (r.ok) bumpVersionsChanged()
+  return r.ok
+}
+
+export async function restoreVersion(
+  projectId: string,
+  id: string,
+): Promise<boolean> {
+  const r = await runVersionAction('restore the version', (p) =>
+    p.restore(projectId, id),
+  )
+  if (r.ok) bumpVersionsChanged()
+  return r.ok
+}
+
+/** Dev mode's JSON button: downloads the version's saved state. */
+export async function downloadVersionJson(
+  projectId: string,
+  id: string,
+): Promise<void> {
+  const r = await runVersionAction('download the version', (p) =>
+    p.get(projectId, id),
+  )
+  if (!r.ok) return
+  const {label, state} = r.value
+  const safeLabel = label.replace(/[^\w\d'_\-]+/g, ' ').trim() || id
+  downloadFile(JSON.stringify(state, null, 2), `${projectId}-${safeLabel}.json`)
+}
+
+// ---------------------------------------------------------------------------
+// Save version
+
+const AUTHOR_STORAGE_KEY = 'backstage.remoteVersions.author'
+
+/** "Your name", remembered in this browser. */
+export function getAuthorName(): string {
+  try {
+    return localStorage.getItem(AUTHOR_STORAGE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function setAuthorName(name: string) {
+  try {
+    localStorage.setItem(AUTHOR_STORAGE_KEY, name.trim())
+  } catch {
+    // Blocked storage: asked again next time.
+  }
+}
+
+export type SaveVersionPhase =
+  | {type: 'idle'}
+  | {type: 'saving'}
+  | {type: 'saved'; versions: RemoteVersionMeta[]}
+
+/** What the Save version button shows. */
+export const saveVersionPhase = new Atom<SaveVersionPhase>({type: 'idle'})
+
+const EMPTY_BASE = (definitionVersion: string): OnDiskState =>
+  ({
+    sheetsById: {},
+    revisionHistory: [],
+    definitionVersion,
+  } as unknown as OnDiskState)
+
+export type PendingProjectChange = {
+  projectId: ProjectId
+  state: OnDiskState
+  baseState: OnDiskState
+  changed: number
+  sheets: string[]
+}
+
+/**
+ * A project's current historic state, read without side effects. For display
+ * (counts, revision lookups): `createContentOfSaveFile()` adds a revision
+ * every time it runs, so it's only for what actually gets saved.
+ */
+export function currentProjectState(
+  projectId: string,
+): OnDiskState | undefined {
+  return val(
+    getStudio().atomP.historic.coreByProject[projectId as ProjectId],
+  ) as OnDiskState | undefined
+}
+
+/**
+ * Each project's state against what this build shipped, changed ones first.
+ *
+ * @param forSave - build the states with `createContentOfSaveFile()` (adds a
+ * revision; call once, when saving). Default: read-only, for display.
+ */
+export function pendingProjectChanges({
+  forSave = false,
+}: {forSave?: boolean} = {}): PendingProjectChange[] {
+  const projects = val(getStudio().projectsP)
+  const out: PendingProjectChange[] = []
+  for (const project of Object.values(projects)) {
+    if (!project) continue
+    const projectId = project.address.projectId as ProjectId
+    const state = forSave
+      ? getStudio().createContentOfSaveFile(projectId)
+      : currentProjectState(projectId)
+    if (!state) continue
+    const baseState =
+      getSavedProjectState(project) ?? EMPTY_BASE(state.definitionVersion)
+    const summary = summarizeChanges(
+      baseState as unknown as {sheetsById: Record<string, unknown>},
+      state as unknown as {sheetsById: Record<string, unknown>},
+    )
+    out.push({projectId, state, baseState, ...summary})
+  }
+  return out.sort((a, b) => b.changed - a.changed)
+}
+
+let savedTimer: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * Saves one version per project that differs from the build (or the only
+ * project, when nothing differs: saving a checkpoint is still useful).
+ * Resolves the saved versions, or `undefined` when cancelled or failed.
+ */
+export async function saveVersion(input: {
+  label: string
+  note?: string
+  authorName: string
+}): Promise<RemoteVersionMeta[] | undefined> {
+  if (saveVersionPhase.get().type === 'saving') return undefined
+  const config = remoteVersionsConfig.get()
+  if (!config) return undefined
+  setAuthorName(input.authorName)
+
+  const pending = pendingProjectChanges({forSave: true})
+  const toSave = pending.filter((p) => p.changed > 0)
+  if (toSave.length === 0 && pending.length === 1) toSave.push(pending[0])
+  if (toSave.length === 0) {
+    notify.info(
+      'Nothing to save',
+      "This page's state matches the build.",
+      [],
+      true,
+    )
+    return undefined
+  }
+
+  saveVersionPhase.set({type: 'saving'})
+  try {
+    const saved = await withAccess('save', async (p) => {
+      const out: RemoteVersionMeta[] = []
+      for (const change of toSave) {
+        out.push(
+          await p.save(change.projectId, {
+            state: change.state as never,
+            baseState: change.baseState as never,
+            label: input.label,
+            note: input.note || undefined,
+            author: {name: input.authorName},
+            source: {
+              env: config.mode,
+              url: typeof location === 'undefined' ? undefined : location.href,
+            },
+            summary: {changed: change.changed, sheets: change.sheets},
+          }),
+        )
+      }
+      return out
+    })
+    if (!saved) {
+      saveVersionPhase.set({type: 'idle'})
+      return undefined
+    }
+    saveVersionPhase.set({type: 'saved', versions: saved})
+    versionsChanged.set(versionsChanged.get() + 1)
+    if (savedTimer !== undefined) clearTimeout(savedTimer)
+    savedTimer = setTimeout(() => saveVersionPhase.set({type: 'idle'}), 1800)
+    return saved
+  } catch (e) {
+    saveVersionPhase.set({type: 'idle'})
+    notify.error("Couldn't save the version", (e as Error).message, [], true)
+    return undefined
+  }
+}

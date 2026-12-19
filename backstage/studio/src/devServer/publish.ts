@@ -95,13 +95,24 @@ async function writeAll(
 }
 
 /**
+ * How a publish ended:
+ * - `saved`: every project was written to its file (or already matched it)
+ * - `downloaded`: no dev server, so the files were downloaded instead
+ * - `incomplete`: some weren't written (not configured, changed on disk, busy)
+ * - `failed`: the request failed
+ */
+export type PublishOutcome = 'saved' | 'downloaded' | 'incomplete' | 'failed'
+
+/**
  * Writes each project's current state to its file through the dev server.
  * Without a dev server, downloads the files instead.
  *
  * @param projectIds - default: every project with unsaved changes
  */
-export async function publishToProject(projectIds?: ProjectId[]) {
-  if (publishPhase.get().type === 'saving') return
+export async function publishToProject(
+  projectIds?: ProjectId[],
+): Promise<PublishOutcome> {
+  if (publishPhase.get().type === 'saving') return 'incomplete'
   const ids = projectIds ?? changedProjectIds()
   if (ids.length === 0) {
     notify.info(
@@ -110,7 +121,7 @@ export async function publishToProject(projectIds?: ProjectId[]) {
       [],
       true,
     )
-    return
+    return 'saved'
   }
 
   publishPhase.set({type: 'saving'})
@@ -120,7 +131,7 @@ export async function publishToProject(projectIds?: ProjectId[]) {
     if (status.state !== 'connected') {
       download(ids)
       publishPhase.set({type: 'idle'})
-      return
+      return 'downloaded'
     }
 
     const configured = ids.filter(
@@ -159,9 +170,11 @@ export async function publishToProject(projectIds?: ProjectId[]) {
     if (conflicts.length > 0) publishConflicts.set(conflicts)
     if (paths.length > 0) showSaved(paths)
     else publishPhase.set({type: 'idle'})
+    return paths.length === ids.length ? 'saved' : 'incomplete'
   } catch (e) {
     publishPhase.set({type: 'idle'})
     notify.error('Publish failed', (e as Error).message, [], true)
+    return 'failed'
   }
 }
 

@@ -1,4 +1,9 @@
 import OutlinePanel from '@unseenco/backstage/studio/panels/OutlinePanel/OutlinePanel'
+import VersionsPanel from '@unseenco/backstage/studio/panels/VersionsPanel/VersionsPanel'
+import {
+  versionsPanelOpen,
+  remoteVersionsConfig,
+} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import DetailPanel from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
 import React from 'react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
@@ -16,6 +21,10 @@ import GlobalToolbar from '@unseenco/backstage/studio/toolbars/GlobalToolbar'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 const DockedPanelsRoot: React.FC = () => {
+  // Both hooks run on every render (no short-circuit).
+  const panelOpen = useVal(versionsPanelOpen.pointer)
+  const remoteOn = useVal(remoteVersionsConfig.pointer) !== undefined
+  const versionsOpen = panelOpen && remoteOn
   const panes = useVal(getStudio().paneManager.allPanesD)
   const pinSequenceEditorPinned = useVal(
     getStudio().atomP.ahistoric.pinSequenceEditor,
@@ -41,7 +50,7 @@ const DockedPanelsRoot: React.FC = () => {
       </DockedOutlineSlot>
       <DockedViewportSlot />
       <DockedDetailsSlot>
-        <DetailPanel />
+        {versionsOpen ? <VersionsPanel /> : <DetailPanel />}
       </DockedDetailsSlot>
       {pinSequenceEditor && (
         <DockedSequencerSlot>

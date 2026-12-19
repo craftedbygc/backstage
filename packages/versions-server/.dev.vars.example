@@ -1,0 +1,4 @@
+# Copy to .dev.vars (git-ignored) for `wrangler dev`. In production these are
+# secrets: wrangler secret put <NAME>
+BACKSTAGE_VERSIONS_ROOT_KEY=local-root-key-change-me
+BACKSTAGE_VERSIONS_KEY_SECRET=local-key-secret-change-me

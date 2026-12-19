@@ -33,6 +33,7 @@ import {
 import type BackstageSheetObject from '@unseenco/backstage/sheetObjects/BackstageSheetObject'
 import type BackstageSheet from '@unseenco/backstage/sheets/BackstageSheet'
 import type {__UNSTABLE_Project_OnDiskState} from '@unseenco/backstage'
+import type {RemoteVersionsOption} from '@unseenco/backstage/studio/remoteVersions/types'
 
 export interface ITransactionAPI {
   /**
@@ -341,6 +342,33 @@ export interface _StudioInitializeOpts {
    * ```
    */
   devServer?: boolean | {url?: string; token?: string}
+
+  /**
+   * Remote versions: named versions of project state, saved from a remote
+   * site and merged locally. Adds Save version and Versions to the toolbar.
+   * `mode` only decides which UI shows (`'dev'` adds Merge…).
+   *
+   * Never put an access key in a build: people pass it with
+   * `?gui=bs_site_…`, or Studio asks for it. `devKey` is for local dev only.
+   *
+   * Default: omitted (no remote versions UI)
+   *
+   * @example
+   * ```ts
+   * import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
+   * studio.initialize({
+   *   remoteVersions: {
+   *     mode: import.meta.env.DEV ? 'dev' : 'remote',
+   *     // Unseen's hosted server; pass `endpoint` to use your own.
+   *     provider: httpVersionsProvider({
+   *       site: 'acme-website',
+   *       devKey: import.meta.env.VITE_BACKSTAGE_KEY,
+   *     }),
+   *   },
+   * })
+   * ```
+   */
+  remoteVersions?: RemoteVersionsOption
 
   /**
    * `'lite'` disables sequencing UI and sequence state mutations (static authoring only).

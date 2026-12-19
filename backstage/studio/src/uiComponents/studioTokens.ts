@@ -231,6 +231,17 @@ export function getStudioTokenCss() {
   --studio-chip-bg: #393c40;
   --studio-chip-bg-hover: #3e4248;
 
+  --studio-conflict: #f08a9a;
+  --studio-conflict-tint: rgba(240, 138, 154, 0.14);
+  --studio-danger: #c8414f;
+  --studio-version-mine: #f4b06a;
+  --studio-version-theirs: #7fb2f0;
+  --studio-version-base: #8a8f98;
+  --studio-success: #86d3a4;
+  --studio-input-bg: #1f2124;
+  --studio-overlay: rgba(0, 0, 0, 0.6);
+  --studio-shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.5);
+
   ${getStudioAccentCss()}
 
   --studio-radius: 4px;

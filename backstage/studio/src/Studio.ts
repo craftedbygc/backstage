@@ -1,4 +1,5 @@
 import {setDevServerOption} from '@unseenco/backstage/studio/devServer/devServerClient'
+import {setRemoteVersionsOption} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {setCollapseOutlineFoldersByDefault} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSettings'
 import Scrub from '@unseenco/backstage/studio/Scrub'
 import type {StudioHistoricState} from '@unseenco/backstage/studio/store/types/historic'
@@ -172,6 +173,10 @@ export class Studio {
 
     if (opts?.devServer !== undefined) {
       setDevServerOption(opts.devServer)
+    }
+
+    if (opts?.remoteVersions !== undefined) {
+      setRemoteVersionsOption(opts.remoteVersions)
     }
 
     if (opts?.mode === 'full' && isBackstageLiteStudioLocked()) {

@@ -1,0 +1,480 @@
+import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
+import {
+  applyMerge,
+  diff3,
+  jsonEqual,
+  normalizeState,
+  pickAll,
+  resetPicks,
+  setPick,
+  unresolvedCount,
+} from './diff3'
+import type {MergeChange, MergePlan} from './diff3'
+
+type Json = Record<string, any>
+
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
+
+const kf = (
+  id: string,
+  position: number,
+  value: unknown,
+  extra: Json = {},
+) => ({
+  id,
+  position,
+  value,
+  handles: [0.5, 1, 0.5, 0],
+  connectedRight: true,
+  ...extra,
+})
+
+/** A state with one sheet `Home`: Title static props, a y track and a GSAP clip. */
+function baseState(): Json {
+  return {
+    definitionVersion: '0.4.0',
+    revisionHistory: ['r_base', 'r_older'],
+    sheetsById: {
+      Home: {
+        staticOverrides: {
+          byObject: {
+            'Hero / Title': {opacity: 1, color: {r: 1, g: 1, b: 1, a: 1}},
+            'Hero / Image': {scale: 1},
+            Nav: {blur: 0},
+          },
+        },
+        sequencesById: {
+          default: {
+            type: 'PositionalSequence',
+            length: 3,
+            subUnitsPerUnit: 30,
+            tracksByObject: {
+              'Hero / Title': {
+                trackIdByPropPath: {'["y"]': 'track_y'},
+                trackData: {
+                  track_y: {
+                    type: 'BasicKeyframedTrack',
+                    keyframes: [kf('k1', 0, 0), kf('k2', 0.4, 100)],
+                  },
+                },
+              },
+              GSAP: {
+                trackIdByPropPath: {'["panelShow"]': 'clip1'},
+                trackData: {
+                  clip1: {
+                    type: 'GsapClipTrack',
+                    gsapAnimationId: 'panel',
+                    start: 0.5,
+                    duration: 1,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  }
+}
+
+const s = (j: Json) => j as unknown as OnDiskState
+const sheet = (j: Json) => j.sheetsById.Home
+const title = (j: Json) => sheet(j).staticOverrides.byObject['Hero / Title']
+const yTrack = (j: Json) =>
+  sheet(j).sequencesById.default.tracksByObject['Hero / Title'].trackData
+    .track_y
+
+function plan(base: Json, theirs: Json, mine: Json): MergePlan {
+  return diff3(s(base), s(theirs), s(mine))
+}
+
+function merged(p: MergePlan, base: Json, theirs: Json, mine: Json): Json {
+  return applyMerge(p, s(base), s(theirs), s(mine), 'r_merged') as any
+}
+
+const byKind = (p: MergePlan, kind: MergeChange['kind']) =>
+  p.changes.filter((c) => c.kind === kind)
+
+test('no changes: empty plan, merge equals mine', () => {
+  const b = baseState()
+  const p = plan(b, clone(b), clone(b))
+  expect(p).toEqual({changes: [], autoMerged: 0, conflicts: 0})
+  const m = merged(p, b, b, b)
+  expect(m.sheetsById).toEqual(b.sheetsById)
+})
+
+test('one-sided static changes merge automatically, both ways', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  title(theirs).opacity = 0.5
+  const mine = clone(b)
+  sheet(mine).staticOverrides.byObject['Hero / Image'].scale = 1.2
+
+  const p = plan(b, theirs, mine)
+  expect(p.conflicts).toBe(0)
+  expect(p.autoMerged).toBe(2)
+  expect(p.changes.map((c) => [c.path.objectKey, c.path.prop, c.side])).toEqual(
+    [
+      ['Hero / Image', ['scale'], 'mine'],
+      ['Hero / Title', ['opacity'], 'theirs'],
+    ],
+  )
+  const opacity = p.changes.find((c) => c.path.prop?.[0] === 'opacity')!
+  expect(opacity).toMatchObject({
+    kind: 'static',
+    op: 'modify',
+    base: 1,
+    theirs: 0.5,
+    mine: 1,
+    pick: 'theirs',
+    path: {sheetId: 'Home', variant: 'default'},
+  })
+
+  const m = merged(p, b, theirs, mine)
+  expect(title(m).opacity).toBe(0.5)
+  expect(sheet(m).staticOverrides.byObject['Hero / Image'].scale).toBe(1.2)
+})
+
+test('the same change on both sides is "same", not a conflict', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  sheet(theirs).staticOverrides.byObject.Nav.blur = 4
+  const mine = clone(theirs)
+  const p = plan(b, theirs, mine)
+  expect(p.changes).toHaveLength(1)
+  expect(p.changes[0]).toMatchObject({side: 'same', pick: 'theirs'})
+  expect(p.conflicts).toBe(0)
+})
+
+test('different changes to one value conflict until picked', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  title(theirs).opacity = 0.2
+  const mine = clone(b)
+  title(mine).opacity = 0.8
+
+  let p = plan(b, theirs, mine)
+  expect(p.conflicts).toBe(1)
+  expect(p.changes[0]).toMatchObject({
+    side: 'conflict',
+    pick: null,
+    path: {prop: ['opacity']},
+    base: 1,
+    theirs: 0.2,
+    mine: 0.8,
+  })
+  expect(unresolvedCount(p)).toBe(1)
+  expect(() => merged(p, b, theirs, mine)).toThrow('Resolve every conflict')
+
+  p = setPick(p, p.changes[0].id, 'theirs')
+  expect(title(merged(p, b, theirs, mine)).opacity).toBe(0.2)
+  p = setPick(p, p.changes[0].id, 'base')
+  expect(title(merged(p, b, theirs, mine)).opacity).toBe(1)
+  p = setPick(p, p.changes[0].id, 'mine')
+  expect(title(merged(p, b, theirs, mine)).opacity).toBe(0.8)
+})
+
+test('a colour is one value, not four channels', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  title(theirs).color.r = 0.2
+  const mine = clone(b)
+  title(mine).color.g = 0.5
+
+  let p = plan(b, theirs, mine)
+  expect(p.changes).toHaveLength(1)
+  expect(p.changes[0]).toMatchObject({
+    side: 'conflict',
+    path: {prop: ['color']},
+    base: {r: 1, g: 1, b: 1, a: 1},
+    theirs: {r: 0.2, g: 1, b: 1, a: 1},
+    mine: {r: 1, g: 0.5, b: 1, a: 1},
+  })
+  p = setPick(p, p.changes[0].id, 'theirs')
+  expect(title(merged(p, b, theirs, mine)).color).toEqual({
+    r: 0.2,
+    g: 1,
+    b: 1,
+    a: 1,
+  })
+})
+
+test('added and removed props', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  title(theirs).letterSpacing = 2
+  delete sheet(theirs).staticOverrides.byObject.Nav
+  const mine = clone(b)
+
+  const p = plan(b, theirs, mine)
+  expect(p.changes.map((c) => [c.path.objectKey, c.op])).toEqual([
+    ['Hero / Title', 'add'],
+    ['Nav', 'remove'],
+  ])
+  const m = merged(p, b, theirs, mine)
+  expect(title(m).letterSpacing).toBe(2)
+  // The emptied object is pruned.
+  expect(sheet(m).staticOverrides.byObject.Nav).toBeUndefined()
+})
+
+test('a plain value made compound on one side', () => {
+  const b = baseState()
+  title(b).shadow = 'none'
+  const theirs = clone(b)
+  title(theirs).shadow = {x: 1, y: 2}
+  const mine = clone(b)
+  const p = plan(b, theirs, mine)
+  expect(p.conflicts).toBe(0)
+  expect(title(merged(p, b, theirs, mine)).shadow).toEqual({x: 1, y: 2})
+
+  // And back again.
+  const p2 = plan(theirs, b, clone(theirs))
+  expect(title(merged(p2, theirs, b, clone(theirs))).shadow).toBe('none')
+})
+
+test('keyframes merge by id; the same keyframe edited on both sides conflicts', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  yTrack(theirs).keyframes[1].value = 120 // k2 edited
+  yTrack(theirs).keyframes.push(kf('k3', 1.2, 0)) // k3 added
+  const mine = clone(b)
+  yTrack(mine).keyframes[1].value = 80 // k2 edited differently
+  yTrack(mine).keyframes[0].value = 10 // k1 edited, only here
+
+  let p = plan(b, theirs, mine)
+  const kfs = byKind(p, 'keyframe')
+  expect(kfs.map((c) => [c.path.keyframeId, c.side, c.op])).toEqual([
+    ['k1', 'mine', 'modify'],
+    ['k2', 'conflict', 'modify'],
+    ['k3', 'theirs', 'add'],
+  ])
+  expect(kfs[0].path).toMatchObject({
+    sheetId: 'Home',
+    variant: 'default',
+    objectKey: 'Hero / Title',
+    prop: ['y'],
+  })
+  p = setPick(p, kfs[1].id, 'theirs')
+  const m = merged(p, b, theirs, mine)
+  expect(yTrack(m).keyframes.map((k: Json) => [k.id, k.value])).toEqual([
+    ['k1', 10],
+    ['k2', 120],
+    ['k3', 0],
+  ])
+})
+
+test('a keyframe removed on one side and edited on the other conflicts', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  yTrack(theirs).keyframes[1].type = 'hold'
+  const mine = clone(b)
+  yTrack(mine).keyframes.splice(1, 1)
+  const p = plan(b, theirs, mine)
+  expect(p.changes).toHaveLength(1)
+  expect(p.changes[0]).toMatchObject({kind: 'keyframe', side: 'conflict'})
+  expect(p.changes[0].mine).toBeUndefined()
+  const keepMine = merged(setPick(p, p.changes[0].id, 'mine'), b, theirs, mine)
+  expect(yTrack(keepMine).keyframes.map((k: Json) => k.id)).toEqual(['k1'])
+  const takeTheirs = merged(
+    setPick(p, p.changes[0].id, 'theirs'),
+    b,
+    theirs,
+    mine,
+  )
+  expect(yTrack(takeTheirs).keyframes.map((k: Json) => k.id)).toEqual([
+    'k1',
+    'k2',
+  ])
+})
+
+test('a track replaced on one side is one whole-track change', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  const titleTracks =
+    sheet(theirs).sequencesById.default.tracksByObject['Hero / Title']
+  titleTracks.trackIdByPropPath['["y"]'] = 'track_y2'
+  titleTracks.trackData = {
+    track_y2: {type: 'BasicKeyframedTrack', keyframes: [kf('n1', 0, 5)]},
+  }
+  const mine = clone(b)
+  const p = plan(b, theirs, mine)
+  expect(p.changes).toHaveLength(1)
+  expect(p.changes[0]).toMatchObject({
+    kind: 'track',
+    side: 'theirs',
+    op: 'modify',
+  })
+  const m = merged(p, b, theirs, mine)
+  const tracks = sheet(m).sequencesById.default.tracksByObject['Hero / Title']
+  expect(tracks.trackIdByPropPath).toEqual({'["y"]': 'track_y2'})
+  expect(Object.keys(tracks.trackData)).toEqual(['track_y2'])
+})
+
+test('a prop sequenced on one side only is a track add', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  const t = sheet(theirs).sequencesById.default.tracksByObject['Hero / Title']
+  t.trackIdByPropPath['["opacity"]'] = 'track_o'
+  t.trackData.track_o = {
+    type: 'BasicKeyframedTrack',
+    keyframes: [kf('o1', 0, 0), kf('o2', 1, 1)],
+  }
+  const mine = clone(b)
+  const p = plan(b, theirs, mine)
+  expect(p.changes.map((c) => [c.kind, c.op, c.path.prop])).toEqual([
+    ['track', 'add', ['opacity']],
+  ])
+  const m = merged(p, b, theirs, mine)
+  expect(
+    sheet(m).sequencesById.default.tracksByObject['Hero / Title'].trackData
+      .track_o.keyframes,
+  ).toHaveLength(2)
+})
+
+test('GSAP clip timing and sequence length are single units', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  const clip =
+    sheet(theirs).sequencesById.default.tracksByObject.GSAP.trackData.clip1
+  clip.start = 0.75
+  clip.duration = 1.5
+  sheet(theirs).sequencesById.default.length = 4
+  const mine = clone(b)
+  sheet(mine).sequencesById.default.subUnitsPerUnit = 60
+
+  const p = plan(b, theirs, mine)
+  // Sequence-wide changes sort before object ones.
+  expect(p.changes.map((c) => [c.kind, c.side])).toEqual([
+    ['sequenceLength', 'conflict'],
+    ['gsapClip', 'theirs'],
+  ])
+  const m = merged(setPick(p, p.changes[0].id, 'theirs'), b, theirs, mine)
+  const seq = sheet(m).sequencesById.default
+  expect(seq.length).toBe(4)
+  expect(seq.subUnitsPerUnit).toBe(30)
+  expect(seq.tracksByObject.GSAP.trackData.clip1).toMatchObject({
+    start: 0.75,
+    duration: 1.5,
+  })
+})
+
+test('variant static overrides and variant membership', () => {
+  const b = baseState()
+  sheet(b).staticOverridesByVariant = {
+    mobile: {byObject: {Nav: {color: 'red'}}},
+  }
+  sheet(b).variantObjectOverrides = {mobile: ['Nav']}
+  const theirs = clone(b)
+  sheet(theirs).staticOverridesByVariant.mobile.byObject.Nav.color = 'blue'
+  sheet(theirs).variantObjectOverrides.mobile.push('Hero / Title')
+  const mine = clone(b)
+  sheet(mine).staticOverridesByVariant.mobile.byObject.Nav.color = 'green'
+
+  let p = plan(b, theirs, mine)
+  expect(p.changes.map((c) => [c.kind, c.path.variant, c.side])).toEqual([
+    ['object', 'mobile', 'theirs'],
+    ['static', 'mobile', 'conflict'],
+  ])
+  p = pickAll(p, 'theirs')
+  const m = merged(p, b, theirs, mine)
+  expect(sheet(m).staticOverridesByVariant.mobile.byObject.Nav.color).toBe(
+    'blue',
+  )
+  expect(sheet(m).variantObjectOverrides.mobile).toEqual([
+    'Nav',
+    'Hero / Title',
+  ])
+})
+
+test('the deprecated sheet.sequence is read as sequencesById.default', () => {
+  const b = baseState()
+  const legacy = clone(b)
+  sheet(legacy).sequence = sheet(legacy).sequencesById.default
+  delete sheet(legacy).sequencesById
+  expect(normalizeState(s(legacy))).toEqual(normalizeState(s(b)))
+
+  const theirs = clone(b)
+  yTrack(theirs).keyframes[0].value = 7
+  // Base and mine in the old shape, theirs in the new one.
+  const p = plan(legacy, theirs, legacy)
+  expect(p.changes).toHaveLength(1)
+  const m = merged(p, legacy, theirs, legacy)
+  expect(sheet(m).sequence).toBeUndefined()
+  expect(yTrack(m).keyframes[0].value).toBe(7)
+})
+
+test('sheets added on one side', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  theirs.sheetsById.About = {
+    staticOverrides: {byObject: {Copy: {opacity: 0.3}}},
+  }
+  const mine = clone(b)
+  const p = plan(b, theirs, mine)
+  expect(p.changes.map((c) => [c.path.sheetId, c.op])).toEqual([
+    ['About', 'add'],
+  ])
+  const m = merged(p, b, theirs, mine)
+  expect(m.sheetsById.About.staticOverrides.byObject.Copy.opacity).toBe(0.3)
+})
+
+test('unknown sheet fields are compared whole', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  sheet(theirs).futureThing = {a: 1}
+  const p = plan(b, theirs, clone(b))
+  expect(p.changes[0]).toMatchObject({
+    kind: 'other',
+    path: {field: 'futureThing'},
+  })
+  expect(sheet(merged(p, b, theirs, clone(b))).futureThing).toEqual({a: 1})
+})
+
+test('revision history: new head, mine, theirs, rest of mine', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  theirs.revisionHistory = ['r_theirs', 'r_base', 'r_older']
+  title(theirs).opacity = 0.5
+  const mine = clone(b)
+  mine.revisionHistory = ['r_mine', 'r_base', 'r_older']
+  const m = merged(plan(b, theirs, mine), b, theirs, mine)
+  expect(m.revisionHistory).toEqual([
+    'r_merged',
+    'r_mine',
+    'r_theirs',
+    'r_base',
+    'r_older',
+  ])
+  expect(m.definitionVersion).toBe('0.4.0')
+})
+
+test('pickAll, resetPicks', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  title(theirs).opacity = 0.5
+  title(theirs).color.r = 0
+  const mine = clone(b)
+  title(mine).color.r = 0.5
+  sheet(mine).staticOverrides.byObject.Nav.blur = 3
+  const p = plan(b, theirs, mine)
+  expect(unresolvedCount(p)).toBe(1)
+  const allMine = pickAll(p, 'mine')
+  expect(unresolvedCount(allMine)).toBe(0)
+  const m = merged(allMine, b, theirs, mine)
+  expect(jsonEqual(m.sheetsById, normalizeState(s(mine)).sheetsById)).toBe(true)
+  expect(resetPicks(allMine)).toEqual(p)
+})
+
+test('applying with every pick on theirs reproduces theirs', () => {
+  const b = baseState()
+  const theirs = clone(b)
+  title(theirs).opacity = 0.2
+  yTrack(theirs).keyframes.push(kf('k9', 2, 3))
+  delete sheet(theirs).staticOverrides.byObject.Nav
+  const mine = clone(b)
+  title(mine).opacity = 0.9
+  sheet(mine).staticOverrides.byObject['Hero / Image'].scale = 2
+  yTrack(mine).keyframes[0].value = 50
+  const m = merged(pickAll(plan(b, theirs, mine), 'theirs'), b, theirs, mine)
+  expect(jsonEqual(m.sheetsById, theirs.sheetsById)).toBe(true)
+})

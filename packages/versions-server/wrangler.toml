@@ -1,0 +1,51 @@
+# Backstage versions server on Cloudflare Workers + D1 + R2: Unseen's hosted
+# instance on its workers.dev URL (Studio's default endpoint). The deploy
+# runbook is in planning/remote-versions.md ("Deployment").
+#
+# Local runs need none of that:
+#   yarn workspace @unseenco/backstage-versions-server run cf:migrate:local
+#   yarn workspace @unseenco/backstage-versions-server run cf:dev
+# with the root key in .dev.vars (copy .dev.vars.example).
+
+name = "backstage-versions"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+# developers@unseen.co's account (`wrangler whoami`).
+account_id = "c3610f8b7302b9bf9e9105d0d1f8ffc8"
+
+# Served on backstage-versions.<account subdomain>.workers.dev. A custom
+# domain needs its zone in this account; unseen.co's DNS is at GoDaddy, so
+# that would mean moving the whole domain. A separate domain registered in
+# Cloudflare can come later:
+# routes = [{ pattern = "versions.<domain>", custom_domain = true }]
+workers_dev = true
+# No per-version preview URLs: they'd be more public hosts with the same
+# D1 and R2 bindings.
+preview_urls = false
+
+[vars]
+# Empty: the Worker owns the whole host (API at /v1).
+BACKSTAGE_VERSIONS_BASE_PATH = ""
+# Workers Free plan: 10 ms CPU per request, and a save costs ~6-7 ms per MB of
+# request, so cap requests at 1.5 MB to fail cleanly ("too large") instead of
+# hitting the CPU limit. Remove this line on Workers Paid (default 32 MiB).
+BACKSTAGE_VERSIONS_MAX_BODY_BYTES = "1500000"
+# Secrets, not vars:
+# - BACKSTAGE_VERSIONS_KEY_SECRET, for good: encrypts each site's default key
+#   so the admin page (at the Worker's root) can show it again.
+#     wrangler secret put BACKSTAGE_VERSIONS_KEY_SECRET
+# - BACKSTAGE_VERSIONS_ROOT_KEY, only while creating accounts:
+#     wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY
+#     wrangler secret delete BACKSTAGE_VERSIONS_ROOT_KEY
+
+[[d1_databases]]
+binding = "DB"
+# Created with: wrangler d1 create backstage-versions --location weur
+database_name = "backstage-versions"
+database_id = "ed61de0b-c057-4feb-9c78-9f2813b1353f"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "VERSIONS_BUCKET"
+# Created with: wrangler r2 bucket create backstage-versions --location weur
+bucket_name = "backstage-versions"

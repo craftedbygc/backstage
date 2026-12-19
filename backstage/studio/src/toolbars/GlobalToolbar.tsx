@@ -1,6 +1,7 @@
 import {usePrism, useVal} from '@unseenco/backstage/react'
+import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import React from 'react'
+import React, {useCallback, useState} from 'react'
 import styled, {css} from 'styled-components'
 import type {$IntentionalAny} from '@unseenco/backstage/dataverse/src/types'
 import useTooltip from '@unseenco/backstage/studio/uiComponents/Popover/useTooltip'
@@ -15,6 +16,8 @@ import {
   ArrowClockwise,
   Check,
   Publish,
+  SaveVersion,
+  History,
 } from '@unseenco/backstage/studio/uiComponents/icons'
 import DoubleChevronLeft from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronLeft'
 import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
@@ -52,6 +55,14 @@ import {
   publishPhase,
   publishToProject,
 } from '@unseenco/backstage/studio/devServer/publish'
+
+import SaveVersionPopover from './SaveVersionPopover'
+import {
+  remoteVersionsConfig,
+  saveVersionPhase,
+  toggleVersionsPanel,
+  versionsPanelOpen,
+} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 
 const Container = styled.div<{$docked: boolean}>`
   pointer-events: none;
@@ -149,7 +160,81 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
   )
 }
 
+const SaveVersionWrapper = styled.div`
+  position: relative;
+  display: flex;
+`
+
+/** Opens the Save version popover; shown when remote versions are on. */
+const SaveVersionButton: React.FC = () => {
+  const [open, setOpen] = useState(false)
+  const phase = useVal(saveVersionPhase.pointer)
+  const close = useCallback(() => setOpen(false), [])
+  return (
+    <SaveVersionWrapper>
+      <ToolbarIconButton
+        data-testid="GlobalToolbar-SaveVersionButton"
+        className={open || phase.type !== 'idle' ? 'selected' : ''}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-busy={phase.type === 'saving'}
+        onClick={() => setOpen((o) => !o)}
+        title="Save version"
+      >
+        {phase.type === 'saved' ? <Check /> : <SaveVersion />}
+      </ToolbarIconButton>
+      {open ? <SaveVersionPopover onClose={close} /> : null}
+    </SaveVersionWrapper>
+  )
+}
+
+/**
+ * The right-hand area shows one pane at a time: details or (with remote
+ * versions on) versions. Each pane's button shows it, or hides the area when
+ * it's already showing; the chevron button hides and shows whichever pane is
+ * selected.
+ */
+function showRightPane(pane: 'details' | 'versions') {
+  const pinned = getStudio().atomP.ahistoric.pinDetails
+  const visible = (val(pinned) ?? true) !== false
+  const current = versionsPanelOpen.get() ? 'versions' : 'details'
+  if (visible && current === pane) {
+    setRightAreaVisible(false)
+    return
+  }
+  toggleVersionsPanel(pane === 'versions')
+  if (!visible) setRightAreaVisible(true)
+}
+
+function setRightAreaVisible(visible: boolean) {
+  getStudio().transaction(({stateEditors}) => {
+    stateEditors.studio.ahistoric.setPinDetails(visible)
+  })
+}
+
+const RightPaneButton: React.FC<{
+  pane: 'details' | 'versions'
+  active: boolean
+}> = ({pane, active}) => (
+  <ToolbarIconButton
+    data-testid={
+      pane === 'versions'
+        ? 'GlobalToolbar-VersionsButton'
+        : 'GlobalToolbar-DetailsButton'
+    }
+    className={active ? 'selected' : ''}
+    aria-pressed={active}
+    onClick={() => showRightPane(pane)}
+    title={pane === 'versions' ? 'Versions' : 'Details'}
+  >
+    {pane === 'versions' ? <History /> : <Details />}
+  </ToolbarIconButton>
+)
+
 const GlobalToolbar: React.FC = () => {
+  const remoteVersionsOn = useVal(remoteVersionsConfig.pointer) !== undefined
+  const versionsOpen = useVal(versionsPanelOpen.pointer)
+  const versionsShown = versionsOpen && remoteVersionsOn
   const hasUnsavedChanges = usePrism(
     () => studioHasDivergedFromSavedState(),
     [],
@@ -289,6 +374,17 @@ const GlobalToolbar: React.FC = () => {
       </SubContainer>
       <SubContainer>
         <PublishButton hasUnsavedChanges={hasUnsavedChanges} />
+        {remoteVersionsOn ? <SaveVersionButton /> : null}
+        {remoteVersionsOn ? (
+          <RightPaneButton
+            pane="versions"
+            active={detailsPinned && versionsShown}
+          />
+        ) : null}
+        <RightPaneButton
+          pane="details"
+          active={detailsPinned && !versionsShown}
+        />
         {notificationsTooltip}
         <PinButton
           ref={notificationsTriggerRef as $IntentionalAny}
@@ -306,20 +402,17 @@ const GlobalToolbar: React.FC = () => {
         >
           {hasNotifications && <HasUpdatesBadge type="warning" />}
         </PinButton>
-        <PinButton
-          ref={triggerButtonRef as $IntentionalAny}
-          onClick={() => {
-            getStudio().transaction(({stateEditors, drafts}) => {
-              stateEditors.studio.ahistoric.setPinDetails(
-                !(drafts.ahistoric.pinDetails ?? true),
-              )
-            })
-          }}
-          icon={<Details />}
-          pinHintIcon={<DoubleChevronLeft />}
-          unpinHintIcon={<DoubleChevronRight />}
-          pinned={detailsPinned}
-        />
+        <ToolbarIconButton
+          data-testid="GlobalToolbar-RightAreaToggle"
+          onClick={() => setRightAreaVisible(!detailsPinned)}
+          title={
+            detailsPinned
+              ? `Hide ${versionsShown ? 'versions' : 'details'}`
+              : `Show ${versionsShown ? 'versions' : 'details'}`
+          }
+        >
+          {detailsPinned ? <DoubleChevronRight /> : <DoubleChevronLeft />}
+        </ToolbarIconButton>
       </SubContainer>
     </Container>
   )

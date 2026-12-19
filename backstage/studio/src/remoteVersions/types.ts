@@ -1,0 +1,90 @@
+import type {
+  RemoteVersion,
+  RemoteVersionMeta,
+  SaveVersionInput,
+  VersionPatch,
+  VersionStatus,
+  VersionsErrorCode,
+} from '@unseenco/backstage-shared/versionsProtocol'
+
+export type {
+  RemoteVersion,
+  RemoteVersionMeta,
+  SaveVersionInput,
+  VersionPatch,
+  VersionStatus,
+}
+
+/** What a provider learns when it checks its access. */
+export type RemoteVersionsAccess = {
+  site: {id: string; name: string}
+  /** Which key is in use, for the panel footer. */
+  key?: {id: string; name: string}
+}
+
+/**
+ * Where remote versions live. Studio fills in `projectId` from the project
+ * (`getProject(id)`), so there's no project picker.
+ *
+ * `httpVersionsProvider()` talks to the Backstage versions server; implement
+ * this interface to keep versions anywhere else.
+ */
+export interface RemoteVersionsProvider {
+  /** Site id, shown in the panel and used to scope stored keys. */
+  readonly site: string
+
+  /**
+   * Present when the provider needs a site access key (`bs_site_…`). Studio
+   * asks for one with the Enter access key dialog, and hands over keys from
+   * `?gui=bs_site_…`.
+   */
+  readonly accessKey?: {
+    has(): boolean
+    /** Stores the key (or forgets it, with `undefined`). */
+    set(key: string | undefined): void
+  }
+
+  /**
+   * Checks the current key, or `candidateKey` without storing it. Rejects
+   * with a {@link RemoteVersionsError} (`unauthorized`) when it isn't valid.
+   */
+  checkAccess(candidateKey?: string): Promise<RemoteVersionsAccess>
+
+  list(
+    projectId: string,
+    query?: {status?: VersionStatus; cursor?: string; limit?: number},
+  ): Promise<{items: RemoteVersionMeta[]; cursor?: string}>
+  get(projectId: string, id: string): Promise<RemoteVersion>
+  save(projectId: string, input: SaveVersionInput): Promise<RemoteVersionMeta>
+  update(
+    projectId: string,
+    id: string,
+    patch: VersionPatch,
+  ): Promise<RemoteVersionMeta>
+  /** Soft delete: {@link RemoteVersionsProvider.restore} undoes it. */
+  remove(projectId: string, id: string): Promise<void>
+  restore(projectId: string, id: string): Promise<RemoteVersionMeta>
+}
+
+/**
+ * `studio.initialize({remoteVersions})`. `mode` only decides which UI shows:
+ * `'remote'` on a deployed site (Save version, Versions, preview), `'dev'`
+ * locally (adds Merge…, JSON and the status filters).
+ */
+export type RemoteVersionsOption = {
+  mode: 'remote' | 'dev'
+  provider: RemoteVersionsProvider
+}
+
+export type RemoteVersionsErrorCode = VersionsErrorCode | 'network' | 'no-key'
+
+export class RemoteVersionsError extends Error {
+  constructor(
+    readonly code: RemoteVersionsErrorCode,
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message)
+    this.name = 'RemoteVersionsError'
+  }
+}
