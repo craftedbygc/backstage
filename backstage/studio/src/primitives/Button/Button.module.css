@@ -146,3 +146,12 @@
 .button.button[data-variant='quiet'][data-disabled] {
   background: transparent;
 }
+
+/* Inside Studio, no clicks while the pointer is dragging something (see
+   PointerEventsHandler); the shadow root is otherwise click-through. */
+:global(#pointer-root) .button {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .button {
+  pointer-events: auto;
+}

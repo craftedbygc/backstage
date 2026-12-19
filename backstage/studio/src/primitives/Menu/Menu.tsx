@@ -175,7 +175,7 @@ export type MenuItemProps = {
   icon?: React.ReactNode
   /** A keyboard shortcut at the end, e.g. `⌘C`. */
   shortcut?: string
-  /** The current choice among several (accent text). */
+  /** The current choice among several: accent text, with a check when there's no `icon`. */
   selected?: boolean
   variant?: 'default' | 'danger'
   disabled?: boolean
@@ -211,7 +211,9 @@ export function MenuItem({
       data-variant={variant}
       data-pin={rest['data-pin']}
     >
-      {icon && <span className={styles.icon}>{icon}</span>}
+      {(icon || selected) && (
+        <span className={styles.icon}>{icon ?? <CheckIcon />}</span>
+      )}
       <span className={styles.label}>{children}</span>
       {shortcut && (
         <span className={styles.shortcut}>
@@ -221,6 +223,22 @@ export function MenuItem({
     </BaseMenu.Item>
   )
 }
+
+const CheckIcon = () => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="m3.5 8.5 3 3 6-7" />
+  </svg>
+)
 
 /** A muted line above a group of items, with an optional note on the right (tray.css `.mh`). */
 export const MenuHeader: React.FC<{

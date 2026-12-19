@@ -11,6 +11,11 @@ export type ChipProps = Omit<
   label?: React.ReactNode
   /** The value, on the right. */
   value?: React.ReactNode
+  /**
+   * Sets the value in the mono face with tabular figures (tray `.val.mono`).
+   * Defaults to on when `value` is a number or a numeric string.
+   */
+  numeric?: boolean
   /** Draws a bar behind the content from the left edge, `0` to `1` wide. */
   fill?: number
   /** `editing` is the focused look (an input is open); `dragging` is a scrub in progress. */
@@ -39,6 +44,7 @@ export const Chip = React.forwardRef<HTMLDivElement, ChipProps>(function Chip(
   {
     label,
     value,
+    numeric,
     fill,
     state,
     selected,
@@ -52,6 +58,7 @@ export const Chip = React.forwardRef<HTMLDivElement, ChipProps>(function Chip(
   ref,
 ) {
   const hasValue = value !== undefined && value !== null && value !== false
+  const isNumeric = numeric ?? isNumberLike(value)
   return (
     <div
       ref={ref}
@@ -74,11 +81,21 @@ export const Chip = React.forwardRef<HTMLDivElement, ChipProps>(function Chip(
       {label !== undefined && label !== null && label !== false && (
         <span className={styles.lbl}>{label}</span>
       )}
-      {hasValue && <span className={styles.val}>{value}</span>}
+      {hasValue && (
+        <span className={cx(styles.val, isNumeric && styles.mono)}>
+          {value}
+        </span>
+      )}
       {children}
     </div>
   )
 })
+
+const isNumberLike = (value: React.ReactNode): boolean =>
+  typeof value === 'number' ||
+  (typeof value === 'string' &&
+    value.trim() !== '' &&
+    Number.isFinite(Number(value)))
 
 /** The text caret drawn in a chip's value while it is being edited. */
 export function Caret() {

@@ -140,3 +140,14 @@ textarea.input {
   font-size: var(--studio-fs-sm);
   line-height: var(--studio-lh);
 }
+
+/* Inside Studio, no clicks while the pointer is dragging something (see
+   PointerEventsHandler); the shadow root is otherwise click-through. */
+:global(#pointer-root) .field,
+:global(#pointer-root) .search {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .field,
+:global(#pointer-root.normal) .search {
+  pointer-events: auto;
+}

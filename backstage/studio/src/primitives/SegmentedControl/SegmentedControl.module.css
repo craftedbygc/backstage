@@ -95,3 +95,12 @@
 .root[data-size='bare'] > .option {
   height: var(--studio-cap-ctl);
 }
+
+/* Inside Studio, no clicks while the pointer is dragging something (see
+   PointerEventsHandler); the shadow root is otherwise click-through. */
+:global(#pointer-root) .root {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .root {
+  pointer-events: auto;
+}

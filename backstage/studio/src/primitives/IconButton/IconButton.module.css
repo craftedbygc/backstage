@@ -97,3 +97,12 @@
   box-shadow: 0 0 0 2px var(--studio-panel);
   pointer-events: none;
 }
+
+/* Inside Studio, no clicks while the pointer is dragging something (see
+   PointerEventsHandler); the shadow root is otherwise click-through. */
+:global(#pointer-root) .button {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .button {
+  pointer-events: auto;
+}

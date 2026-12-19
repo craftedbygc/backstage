@@ -80,6 +80,12 @@
   gap: 6px;
 }
 
+.mono {
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .caret {
   display: inline-block;
   width: 1px;
@@ -115,4 +121,13 @@
 }
 .chip[data-compact][data-keyframed] {
   box-shadow: var(--studio-chip-ring), inset 0 -2px 0 var(--studio-key-line);
+}
+
+/* Inside Studio, no clicks while the pointer is dragging something (see
+   PointerEventsHandler); the shadow root is otherwise click-through. */
+:global(#pointer-root) .chip {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .chip {
+  pointer-events: auto;
 }
