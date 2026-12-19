@@ -9,7 +9,26 @@ import type {
   MergeChange,
   MergePick,
 } from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
-import {unresolvedCount} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
+import {
+  isColourValue,
+  jsonEqual,
+  unresolvedCount,
+} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
+import {
+  colourToHex,
+  compareFields,
+  compareKeyframes,
+  formatTime,
+  formatValue,
+  keyframeShape,
+  keyframesOf,
+  summarizeSide,
+  trackKeyframes,
+} from '@unseenco/backstage/studio/remoteVersions/merge/describe'
+import type {
+  FieldRow,
+  KeyframeRow,
+} from '@unseenco/backstage/studio/remoteVersions/merge/describe'
 import {
   applyMergeSession,
   closeMerge,
@@ -31,62 +50,15 @@ type Side = 'base' | 'theirs' | 'mine'
 type Tab = 'all' | 'conflicts' | 'unresolved'
 
 // ---------------------------------------------------------------------------
-// Value formatting
+// Value formatting: see remoteVersions/merge/describe.ts
 
-type Rgba = {r: number; g: number; b: number; a?: number}
-
-const isRgba = (v: unknown): v is Rgba => {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return false
-  const o = v as Record<string, unknown>
-  const keys = Object.keys(o)
-  return (
-    typeof o.r === 'number' &&
-    typeof o.g === 'number' &&
-    typeof o.b === 'number' &&
-    (o.a === undefined || typeof o.a === 'number') &&
-    keys.every((k) => k === 'r' || k === 'g' || k === 'b' || k === 'a')
-  )
-}
-
-function rgbaToHex(c: Rgba): string {
-  const unit = c.r <= 1 && c.g <= 1 && c.b <= 1
-  const to = (n: number) =>
-    Math.max(0, Math.min(255, Math.round(unit ? n * 255 : n)))
-      .toString(16)
-      .padStart(2, '0')
-  const alpha = c.a === undefined || c.a === 1 ? '' : to(c.a <= 1 ? c.a : 1)
-  return `#${to(c.r)}${to(c.g)}${to(c.b)}${alpha}`
-}
-
-const round = (n: number) => String(Math.round(n * 1000) / 1000)
-
-function preview(v: unknown, depth = 0): string {
-  if (v === undefined) return '—'
-  if (v === null) return 'null'
-  if (typeof v === 'number') return round(v)
-  if (typeof v === 'string') return JSON.stringify(v)
-  if (typeof v === 'boolean') return String(v)
-  if (Array.isArray(v)) {
-    if (depth > 0 || v.length > 4) return `[${v.length} items]`
-    return `[${v.map((x) => preview(x, depth + 1)).join(', ')}]`
-  }
-  if (typeof v === 'object') {
-    const entries = Object.entries(v as Record<string, unknown>)
-    if (depth > 0 || entries.length > 3) return `{${entries.length} keys}`
-    return `{${entries
-      .map(([k, x]) => `${k}: ${preview(x, depth + 1)}`)
-      .join(', ')}}`
-  }
-  return String(v)
-}
-
-function pretty(v: unknown): string {
-  if (v === undefined) return '—'
-  return JSON.stringify(
-    v,
-    (_k, x) => (typeof x === 'number' ? Math.round(x * 1000) / 1000 : x),
-    2,
-  )
+/** The colour to swatch for this side, if its value is (or keys) a colour. */
+function sideColour(change: MergeChange, side: Side): string | undefined {
+  const v = change[side]
+  if (isColourValue(v)) return colourToHex(v)
+  const kfs = change.kind === 'keyframe' ? keyframesOf(v) : undefined
+  const kfValue = kfs?.[0]?.value
+  return isColourValue(kfValue) ? colourToHex(kfValue) : undefined
 }
 
 const asRecord = (v: unknown): Record<string, unknown> | undefined =>
@@ -118,7 +90,7 @@ function changeLabel(c: MergeChange): string {
 function keyframePosition(c: MergeChange): string {
   for (const v of [c.theirs, c.mine, c.base]) {
     const p = asRecord(v)?.position
-    if (typeof p === 'number') return round(p)
+    if (typeof p === 'number') return formatTime(p)
   }
   return '?'
 }
@@ -126,7 +98,7 @@ function keyframePosition(c: MergeChange): string {
 function kindTag(c: MergeChange): string {
   switch (c.kind) {
     case 'keyframe':
-      return `keyframe t=${keyframePosition(c)}`
+      return `keyframe at ${keyframePosition(c)}`
     case 'track':
       return 'track'
     case 'gsapClip':
@@ -416,7 +388,10 @@ const Table = styled.div`
 
 const Grid = styled.div`
   display: grid;
-  grid-template-columns: minmax(180px, 2fr) 1.2fr 1.2fr 1.2fr auto;
+  /* minmax(0, …): long values ellipsize instead of widening their column. */
+  grid-template-columns:
+    minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr)
+    auto;
   align-items: center;
   gap: 8px;
 `
@@ -470,9 +445,13 @@ const ChangeName = styled.span`
   display: flex;
   align-items: center;
   gap: 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+
+  & > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 `
 
 const KindTag = styled.span`
@@ -565,56 +544,133 @@ const Detail = styled.div`
   background: var(--studio-surface-subtle);
 `
 
-const Cards = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-`
-
-const Card = styled.div<{$color: string}>`
-  min-width: 0;
-  padding: 8px;
-  border-radius: var(--studio-radius);
-  border: 1px solid var(--studio-border);
-  border-top: 2px solid ${(p) => p.$color};
-  background: var(--studio-surface);
-`
-
-const CardTitle = styled.div`
-  margin-bottom: 6px;
-  font-size: 11px;
+const DetailTitle = styled.div`
+  margin-bottom: 8px;
   font-weight: 600;
-  color: var(--studio-text-label);
+  color: var(--studio-text-root);
 `
 
-const Pre = styled.pre`
-  margin: 0;
-  max-height: 160px;
-  overflow: auto;
-  font-family: var(--studio-font-mono);
+const CompareGrid = styled.div`
+  display: flex;
+  flex-direction: column;
   font-size: 11px;
-  line-height: 1.45;
-  color: var(--studio-text-value);
-  white-space: pre-wrap;
-  word-break: break-word;
 `
 
-const Facts = styled.dl`
+const CompareHead = styled.div`
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 10px;
-  margin: 0 0 6px;
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1.4fr));
+  gap: 6px;
+  padding: 0 0 4px;
+  color: var(--studio-text-muted);
+`
+
+const SideHead = styled.span<{$color: string}>`
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: ${(p) => p.$color};
+  }
+`
+
+const CompareRow = styled(CompareHead)<{$dim: boolean}>`
+  padding: 2px 0;
+  border-top: 1px solid var(--studio-border);
+  color: var(--studio-text-value);
+  opacity: ${(p) => (p.$dim ? 0.55 : 1)};
+`
+
+const FieldName = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--studio-font-mono);
+  color: var(--studio-text-label);
+  align-self: center;
+`
+
+const CompareTint = styled.div<{$tint?: string}>`
+  min-width: 0;
+  border-radius: var(--studio-radius-sm);
+  background: ${(p) =>
+    p.$tint
+      ? `color-mix(in srgb, ${p.$tint} 16%, transparent)`
+      : 'transparent'};
+`
+
+const CompareCell = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px;
+  font-family: var(--studio-font-mono);
+
+  & > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`
+
+const LinkButton = styled.button`
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--studio-text-label);
+  font: inherit;
   font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+`
 
-  & dt {
-    color: var(--studio-text-muted);
-  }
+const Lanes = styled.div`
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+  font-size: 11px;
+`
 
-  & dd {
-    margin: 0;
-    font-family: var(--studio-font-mono);
-    color: var(--studio-text-value);
-  }
+const LaneLabel = styled.span<{$color: string}>`
+  color: ${(p) => p.$color};
+`
+
+const Lane = styled.div`
+  position: relative;
+  height: 16px;
+  margin: 0 8px;
+  border-radius: 2px;
+  background: linear-gradient(var(--studio-border), var(--studio-border)) center /
+    100% 1px no-repeat;
+`
+
+const Diamond = styled.span<{$color: string; $differs: boolean}>`
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  background: ${(p) => p.$color};
+  opacity: ${(p) => (p.$differs ? 1 : 0.45)};
+  outline: ${(p) =>
+    p.$differs ? '2px solid var(--studio-text-focus)' : 'none'};
+  outline-offset: 1px;
+  transform: translate(-50%, -50%) rotate(45deg);
+`
+
+const Axis = styled.div`
+  display: flex;
+  justify-content: space-between;
+  margin: 0 8px;
+  color: var(--studio-text-muted);
+  font-family: var(--studio-font-mono);
 `
 
 const Footer = styled.div`
@@ -667,71 +723,231 @@ function useEscape(enabled: boolean) {
   }, [enabled])
 }
 
-function Value({value, tint}: {value: unknown; tint?: string}) {
-  const text = preview(value)
+function Value({
+  change,
+  side,
+  tint,
+}: {
+  change: MergeChange
+  side: Side
+  tint?: string
+}) {
+  const text = summarizeSide(change, side)
+  const swatch = sideColour(change, side)
   return (
     <ValueCell $tint={tint} title={text}>
-      {isRgba(value) ? (
-        <>
-          <Swatch $color={rgbaToHex(value)} />
-          <span>{rgbaToHex(value)}</span>
-        </>
-      ) : (
-        <span>{text}</span>
-      )}
+      {swatch && <Swatch $color={swatch} />}
+      <span>{text}</span>
     </ValueCell>
   )
 }
 
-function KeyframeFacts({value}: {value: unknown}) {
-  const kf = asRecord(value)
-  if (!kf) return null
+const SIDES: Array<[Side, string]> = [
+  ['base', 'Published'],
+  ['theirs', 'Remote'],
+  ['mine', 'Local'],
+]
+
+function CompareValue({value}: {value: unknown}) {
+  const text = formatValue(value)
   return (
-    <Facts>
-      <dt>position</dt>
-      <dd>{preview(kf.position)}</dd>
-      <dt>value</dt>
-      <dd>{preview(kf.value)}</dd>
-      <dt>connectedRight</dt>
-      <dd>{preview(kf.connectedRight)}</dd>
-      {kf.type !== undefined && (
-        <>
-          <dt>type</dt>
-          <dd>{preview(kf.type)}</dd>
-        </>
-      )}
-    </Facts>
+    <CompareCell title={text}>
+      {isColourValue(value) && <Swatch $color={colourToHex(value)} />}
+      <span>{text}</span>
+    </CompareCell>
   )
 }
 
-function DetailPane({change}: {change: MergeChange}) {
-  const sides: Array<[Side, string]> = [
-    ['base', 'Base'],
-    ['theirs', 'Remote'],
-    ['mine', 'Local'],
-  ]
+/** Field by field: what differs is lined up, the rest folds away. */
+function FieldCompare({rows}: {rows: FieldRow[]}) {
+  const [showSame, setShowSame] = useState(false)
+  const differing = rows.filter((r) => r.differs)
+  const same = rows.filter((r) => !r.differs)
+  const shown = showSame ? rows : differing
+  return (
+    <>
+      <CompareGrid role="table" aria-label="Fields">
+        <CompareHead role="row">
+          <span role="columnheader">Field</span>
+          {SIDES.map(([side, title]) => (
+            <SideHead key={side} role="columnheader" $color={SIDE_COLOR[side]}>
+              {title}
+            </SideHead>
+          ))}
+        </CompareHead>
+        {shown.map((r) => (
+          <CompareRow key={r.path} role="row" $dim={!r.differs}>
+            <FieldName role="cell" title={r.path}>
+              {r.path}
+            </FieldName>
+            {SIDES.map(([side]) => (
+              <CompareTint
+                key={side}
+                role="cell"
+                $tint={
+                  side !== 'base' && !jsonEqual(r[side], r.base)
+                    ? SIDE_COLOR[side]
+                    : undefined
+                }
+              >
+                <CompareValue value={r[side]} />
+              </CompareTint>
+            ))}
+          </CompareRow>
+        ))}
+      </CompareGrid>
+      {same.length > 0 && (
+        <LinkButton type="button" onClick={() => setShowSame((v) => !v)}>
+          {showSame
+            ? 'Hide unchanged fields'
+            : `Show ${same.length} unchanged ${
+                same.length === 1 ? 'field' : 'fields'
+              }`}
+        </LinkButton>
+      )}
+    </>
+  )
+}
+
+/**
+ * Keyframes on a shared timeline, one lane per side, then a table lined up by
+ * time. Differences are marked on the lane and tinted in the table.
+ */
+function KeyframeCompare({
+  rows,
+  focus,
+}: {
+  rows: KeyframeRow[]
+  /** A keyframe change: its time, shown against the rest of the track. */
+  focus?: number
+}) {
+  const isFocus = (r: KeyframeRow) =>
+    focus === undefined || formatTime(r.position) === formatTime(focus)
+  const end = Math.max(1e-6, ...rows.map((r) => r.position))
+  const pct = (t: number) => `${(t / end) * 100}%`
+  const cellNote = (r: KeyframeRow, side: Side) => {
+    const k = r[side]
+    if (!k) return undefined
+    const base = r.base
+    if (side === 'base' || !base) return undefined
+    if (
+      jsonEqual(k.value, base.value) &&
+      !jsonEqual(keyframeShape(k), keyframeShape(base))
+    )
+      return 'easing'
+    return undefined
+  }
+  return (
+    <>
+      <Lanes aria-hidden>
+        {SIDES.map(([side, title]) => (
+          <React.Fragment key={side}>
+            <LaneLabel $color={SIDE_COLOR[side]}>{title}</LaneLabel>
+            <Lane>
+              {rows.map((r) =>
+                r[side] ? (
+                  <Diamond
+                    key={r.position}
+                    style={{left: pct(r.position)}}
+                    $color={SIDE_COLOR[side]}
+                    $differs={r.differs && isFocus(r)}
+                    title={`${formatTime(r.position)} · ${formatValue(
+                      r[side]!.value,
+                    )}`}
+                  />
+                ) : null,
+              )}
+            </Lane>
+          </React.Fragment>
+        ))}
+        <span />
+        <Axis>
+          <span>0s</span>
+          <span>{formatTime(end)}</span>
+        </Axis>
+      </Lanes>
+      <CompareGrid role="table" aria-label="Keyframes">
+        <CompareHead role="row">
+          <span role="columnheader">Time</span>
+          {SIDES.map(([side, title]) => (
+            <SideHead key={side} role="columnheader" $color={SIDE_COLOR[side]}>
+              {title}
+            </SideHead>
+          ))}
+        </CompareHead>
+        {rows.map((r) => (
+          <CompareRow
+            key={r.position}
+            role="row"
+            $dim={!r.differs || !isFocus(r)}
+          >
+            <FieldName role="cell">{formatTime(r.position)}</FieldName>
+            {SIDES.map(([side]) => {
+              const k = r[side]
+              const note = cellNote(r, side)
+              const changed =
+                side !== 'base' && !jsonEqual(k ?? null, r.base ?? null)
+              return (
+                <CompareTint
+                  key={side}
+                  role="cell"
+                  $tint={changed ? SIDE_COLOR[side] : undefined}
+                >
+                  {k ? (
+                    <CompareCell title={formatValue(k.value)}>
+                      {isColourValue(k.value) && (
+                        <Swatch $color={colourToHex(k.value)} />
+                      )}
+                      <span>
+                        {formatValue(k.value)}
+                        {note ? ` · ${note}` : ''}
+                      </span>
+                    </CompareCell>
+                  ) : (
+                    <CompareCell>
+                      <span>{changed ? 'removed' : '—'}</span>
+                    </CompareCell>
+                  )}
+                </CompareTint>
+              )
+            })}
+          </CompareRow>
+        ))}
+      </CompareGrid>
+    </>
+  )
+}
+
+function DetailPane({change, session}: {change: MergeChange; session: Ready}) {
+  const values = {base: change.base, theirs: change.theirs, mine: change.mine}
+  // A keyframe is shown on its whole track, on every side.
+  const focus =
+    change.kind === 'keyframe'
+      ? keyframesOf(change.theirs ?? change.mine ?? change.base)?.[0]?.position
+      : undefined
+  const track = (state: Ready['base']) => ({
+    keyframes: trackKeyframes(state, change.path) ?? [],
+  })
+  const keyframeRows =
+    change.kind === 'keyframe'
+      ? compareKeyframes({
+          base: track(session.base),
+          theirs: track(session.theirs),
+          mine: track(session.mine),
+        })
+      : change.kind === 'track'
+      ? compareKeyframes(values)
+      : undefined
   return (
     <Detail data-testid="MergeDialog-Detail">
-      <Cards>
-        {sides.map(([side, title]) => {
-          const value = change[side]
-          return (
-            <Card key={side} $color={SIDE_COLOR[side]}>
-              <CardTitle>{title}</CardTitle>
-              {change.kind === 'keyframe' && <KeyframeFacts value={value} />}
-              {isRgba(value) ? (
-                // A colour reads as one hex value, not four channels.
-                <ValueCell>
-                  <Swatch $color={rgbaToHex(value)} />
-                  <span>{rgbaToHex(value)}</span>
-                </ValueCell>
-              ) : (
-                <Pre>{pretty(value)}</Pre>
-              )}
-            </Card>
-          )
-        })}
-      </Cards>
+      <DetailTitle>
+        {changeLabel(change)} <KindTag>{kindTag(change)}</KindTag>
+      </DetailTitle>
+      {keyframeRows ? (
+        <KeyframeCompare rows={keyframeRows} focus={focus} />
+      ) : (
+        <FieldCompare rows={compareFields(values)} />
+      )}
     </Detail>
   )
 }
@@ -740,7 +956,7 @@ function PickControl({change}: {change: MergeChange}) {
   const options: Array<[MergePick, string, string]> = [
     ['theirs', 'Remote', 'Use remote'],
     ['mine', 'Local', 'Use local'],
-    ['base', 'Base', 'Use base'],
+    ['base', 'Published', 'Use published'],
   ]
   return (
     <Segmented role="group" aria-label="Use value from">
@@ -876,7 +1092,7 @@ function MergeReady({session}: {session: Ready}) {
           <Legend aria-label="Legend">
             <Chip $color={SIDE_COLOR.theirs}>Remote</Chip>
             <Chip $color={SIDE_COLOR.mine}>Local</Chip>
-            <Chip $color={SIDE_COLOR.base}>Base</Chip>
+            <Chip $color={SIDE_COLOR.base}>Published</Chip>
           </Legend>
           <Button
             type="button"
@@ -960,7 +1176,7 @@ function MergeReady({session}: {session: Ready}) {
                 <Table role="table" aria-label="Changes">
                   <HeadRow role="row">
                     <span role="columnheader">Change</span>
-                    <span role="columnheader">Base</span>
+                    <span role="columnheader">Published</span>
                     <span role="columnheader">Remote</span>
                     <span role="columnheader">Local</span>
                     <span role="columnheader">Use</span>
@@ -991,16 +1207,17 @@ function MergeReady({session}: {session: Ready}) {
                           {c.side === 'conflict' && (
                             <ConflictMark>conflict</ConflictMark>
                           )}
-                          {changeLabel(c)}
+                          <span>{changeLabel(c)}</span>
                         </ChangeName>
                         <KindTag>{kindTag(c)}</KindTag>
                       </ChangeCell>
                       <div role="cell">
-                        <Value value={c.base} />
+                        <Value change={c} side="base" />
                       </div>
                       <div role="cell">
                         <Value
-                          value={c.theirs}
+                          change={c}
+                          side="theirs"
                           tint={
                             c.side === 'theirs' ||
                             c.side === 'conflict' ||
@@ -1012,7 +1229,8 @@ function MergeReady({session}: {session: Ready}) {
                       </div>
                       <div role="cell">
                         <Value
-                          value={c.mine}
+                          change={c}
+                          side="mine"
                           tint={
                             c.side === 'mine' ||
                             c.side === 'conflict' ||
@@ -1032,7 +1250,7 @@ function MergeReady({session}: {session: Ready}) {
                   )}
                 </Table>
               </TableWrap>
-              {selected && <DetailPane change={selected} />}
+              {selected && <DetailPane change={selected} session={session} />}
             </Main>
           </Body>
         )}

@@ -15,8 +15,9 @@ import {
   defaultPosition,
   minDims,
 } from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
+import useHotspot from '@unseenco/backstage/studio/uiComponents/useHotspot'
 import ToolbarIconButton from '@unseenco/backstage/studio/uiComponents/toolbar/ToolbarIconButton'
-import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
+import {Details} from '@unseenco/backstage/studio/uiComponents/icons'
 import Pencil from '@unseenco/backstage/studio/uiComponents/icons/Pencil'
 import Trash from '@unseenco/backstage/studio/uiComponents/icons/Trash'
 import Download from '@unseenco/backstage/studio/uiComponents/icons/Download'
@@ -62,8 +63,11 @@ import type {
 
 const REFRESH_MS = 30_000
 
-const Container = styled.div<{$docked: boolean}>`
+const Container = styled.div<{$docked: boolean; $visible: boolean}>`
   ${pointerEventsAutoInNormalMode};
+  /* Hidden from the toolbar: the right-edge hotspot shows it while the
+     pointer is there, as for the details panel. */
+  display: ${({$visible}) => ($visible ? 'flex' : 'none')} !important;
   background-color: ${({$docked}) =>
     $docked ? 'transparent' : 'var(--studio-panel-bg, #282b2f)'};
   position: ${({$docked}) => ($docked ? 'relative' : 'absolute')};
@@ -826,6 +830,10 @@ const UndoNotice: React.FC<{
 }
 
 const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
+  const pinned = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
+  const hotspotActive = useHotspot('right', {disabled: docked})
+  const [hovered, setHovered] = useState(false)
+  const visible = docked ? pinned : pinned || hotspotActive || hovered
   const projects = useVal(getStudio().projectsP)
   const projectIds = Object.keys(projects).sort()
   const {lists, refresh, clear} = useVersionLists(projectIds)
@@ -876,7 +884,14 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
     entries.length > 0 && entries.every(([, l]) => l?.type === 'needsKey')
 
   return (
-    <Container $docked={docked} style={style} data-testid="VersionsPanel">
+    <Container
+      $docked={docked}
+      $visible={visible}
+      style={style}
+      data-testid="VersionsPanel"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
       {docked ? (
         <DockResizeHandle edge="detailsLeft" />
       ) : (
@@ -885,12 +900,12 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
       <Header>
         <Title>Versions</Title>
         <ToolbarIconButton
-          title="Back to details"
-          aria-label="Back to details"
+          title="Show details"
+          aria-label="Show details"
           data-testid="VersionsPanel-BackButton"
           onClick={() => toggleVersionsPanel(false)}
         >
-          <DoubleChevronRight />
+          <Details />
         </ToolbarIconButton>
       </Header>
       <Intro>

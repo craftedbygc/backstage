@@ -375,16 +375,16 @@ const GlobalToolbar: React.FC = () => {
       <SubContainer>
         <PublishButton hasUnsavedChanges={hasUnsavedChanges} />
         {remoteVersionsOn ? <SaveVersionButton /> : null}
-        <RightPaneButton
-          pane="details"
-          active={detailsPinned && !versionsShown}
-        />
         {remoteVersionsOn ? (
           <RightPaneButton
             pane="versions"
             active={detailsPinned && versionsShown}
           />
         ) : null}
+        <RightPaneButton
+          pane="details"
+          active={detailsPinned && !versionsShown}
+        />
         {notificationsTooltip}
         <PinButton
           ref={notificationsTriggerRef as $IntentionalAny}
