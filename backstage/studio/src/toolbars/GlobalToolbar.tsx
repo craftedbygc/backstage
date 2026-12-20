@@ -21,6 +21,7 @@ import {
   History,
   CrumbChevron,
   Variant,
+  Close,
 } from '@unseenco/backstage/studio/uiComponents/icons'
 import DoubleChevronLeft from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronLeft'
 import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
@@ -53,9 +54,11 @@ import SaveVersionPopover from './SaveVersionPopover'
 import {
   remoteVersionsConfig,
   saveVersionPhase,
+  unsavedPropCount,
   toggleVersionsPanel,
   versionsPanelOpen,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
+import {closeStudio, visibilityShortcutLabel} from './StudioHiddenHint'
 import styles from './toolbar.module.css'
 import {studioLayers} from '@unseenco/backstage/studio/styles/layers'
 
@@ -128,27 +131,36 @@ const Breadcrumbs: React.FC = () => {
   )
 }
 
-/** "Unsaved changes": the state differs from the project's state file. */
-const UnsavedStatus: React.FC = () => (
-  <Tooltip
-    wrap
-    content={
-      <>
-        {DIVERGED_FROM_SAVED_STATE_TITLE}. Open the outline to see which objects
-        have unsaved changes.
-      </>
-    }
-  >
-    <span
-      className={styles.status}
-      tabIndex={0}
-      data-testid="OutlinePanel-UnsavedIndicator"
+/**
+ * "N unsaved changes": the state differs from the project's state file. The
+ * count is of changed props; without one (the props match but something else
+ * differs), it says "Unsaved changes".
+ */
+const UnsavedStatus: React.FC = () => {
+  const count = usePrism(() => unsavedPropCount(), [])
+  return (
+    <Tooltip
+      wrap
+      content={
+        <>
+          {DIVERGED_FROM_SAVED_STATE_TITLE}. Open the outline to see which
+          objects have unsaved changes.
+        </>
+      }
     >
-      <span className={styles.udot} />
-      Unsaved changes
-    </span>
-  </Tooltip>
-)
+      <span
+        className={styles.status}
+        tabIndex={0}
+        data-testid="OutlinePanel-UnsavedIndicator"
+      >
+        <span className={styles.udot} />
+        {count > 0
+          ? `${count} unsaved ${count === 1 ? 'change' : 'changes'}`
+          : 'Unsaved changes'}
+      </span>
+    </Tooltip>
+  )
+}
 
 /**
  * Writes every changed project's state to its file through the local dev
@@ -331,7 +343,6 @@ const GlobalToolbar: React.FC = () => {
           </ToolButton>
         )}
         <span className={styles.sep} />
-        <ClearStateButton />
         <ToolButton
           label={dockedMode ? 'Float panels' : 'Dock panels'}
           data-testid="DockedLayout-ToggleButton"
@@ -357,12 +368,14 @@ const GlobalToolbar: React.FC = () => {
       <ExtensionToolbar toolbarId="global" inToolbar />
       <Breadcrumbs />
       {statusOnTray && <UnsavedStatus />}
-      {(remoteVersionsOn || statusInCap) && (
-        <Cap wide={statusInCap}>
-          {statusInCap && <UnsavedStatus />}
-          {remoteVersionsOn && <SaveVersionButton />}
-        </Cap>
-      )}
+      <Cap wide={statusInCap}>
+        {statusInCap && <UnsavedStatus />}
+        {remoteVersionsOn && <SaveVersionButton />}
+        {(statusInCap || remoteVersionsOn) && (
+          <span className={styles.sep} data-testid="GlobalToolbar-ResetSep" />
+        )}
+        <ClearStateButton />
+      </Cap>
       <PublishButton hasUnsavedChanges={hasUnsavedChanges} />
       <Cap>
         <Tooltip
@@ -407,6 +420,17 @@ const GlobalToolbar: React.FC = () => {
         >
           {detailsPinned ? <DoubleChevronRight /> : <DoubleChevronLeft />}
         </ToolButton>
+        {!isRemoteEditorWindow() && (
+          <Tooltip content="Hide Studio" shortcut={visibilityShortcutLabel()}>
+            <IconButton
+              label="Hide Studio"
+              data-testid="GlobalToolbar-CloseButton"
+              onClick={closeStudio}
+            >
+              <Close />
+            </IconButton>
+          </Tooltip>
+        )}
       </Cap>
     </div>
   )

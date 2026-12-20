@@ -6,7 +6,9 @@ import {downloadFile} from '@unseenco/backstage/studio/utils/downloadFile'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 import {takeKeyFromUrl} from './accessKey'
-import {summarizeChanges} from './summarizeChanges'
+import {summarizeChangedProps} from './summarizeChanges'
+import {listChangedProps} from './changedProps'
+import type {ChangedProp} from './changedProps'
 import type {
   RemoteVersion,
   RemoteVersionMeta,
@@ -333,6 +335,10 @@ export type PendingProjectChange = {
   baseState: OnDiskState
   changed: number
   sheets: string[]
+  /** Each changed prop, sorted by sheet, object and path. */
+  props: ChangedProp[]
+  /** False when the project has no saved state, so `baseState` is empty. */
+  hasSavedState: boolean
 }
 
 /**
@@ -366,15 +372,33 @@ export function pendingProjectChanges({
       ? getStudio().createContentOfSaveFile(projectId)
       : currentProjectState(projectId)
     if (!state) continue
-    const baseState =
-      getSavedProjectState(project) ?? EMPTY_BASE(state.definitionVersion)
-    const summary = summarizeChanges(
+    const saved = getSavedProjectState(project)
+    const baseState = saved ?? EMPTY_BASE(state.definitionVersion)
+    const props = listChangedProps(
       baseState as unknown as {sheetsById: Record<string, unknown>},
       state as unknown as {sheetsById: Record<string, unknown>},
     )
-    out.push({projectId, state, baseState, ...summary})
+    out.push({
+      projectId,
+      state,
+      baseState,
+      props,
+      hasSavedState: saved !== undefined,
+      ...summarizeChangedProps(props),
+    })
   }
   return out.sort((a, b) => b.changed - a.changed)
+}
+
+/**
+ * How many props differ from the projects' saved state files: the count the
+ * "Unsaved changes" status shows. Projects without a saved state don't
+ * count, as they never show as unsaved.
+ */
+export function unsavedPropCount(): number {
+  return pendingProjectChanges()
+    .filter((p) => p.hasSavedState)
+    .reduce((n, p) => n + p.changed, 0)
 }
 
 let savedTimer: ReturnType<typeof setTimeout> | undefined
