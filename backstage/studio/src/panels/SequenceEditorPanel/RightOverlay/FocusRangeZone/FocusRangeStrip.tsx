@@ -2,80 +2,16 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {prism, val} from '@unseenco/backstage/dataverse'
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
-import {topStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/TopStrip'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import React, {useMemo} from 'react'
-import styled from 'styled-components'
+import styles from './FocusRange.module.css'
 import {useLockFrameStampPosition} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/FrameStampPositionProvider'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-
-export const focusRangeStripTheme = {
-  enabled: {
-    backgroundColor: '#2C2F34',
-    stroke: '#646568',
-  },
-  disabled: {
-    backgroundColor: '#282a2cc5',
-    stroke: '#595a5d',
-  },
-  hover: {
-    backgroundColor: '#34373D',
-    stroke: '#C8CAC0',
-  },
-  dragging: {
-    backgroundColor: '#3F444A',
-    stroke: '#C8CAC0',
-  },
-  thumbWidth: 9,
-  hitZoneWidth: 26,
-  rangeStripMinWidth: 30,
-}
-
-const stripWidth = 1000
-
-export const RangeStrip = styled.div<{enabled: boolean}>`
-  position: absolute;
-  height: ${() => topStripHeight - 1}px;
-  background-color: ${(props) =>
-    props.enabled
-      ? focusRangeStripTheme.enabled.backgroundColor
-      : focusRangeStripTheme.disabled.backgroundColor};
-  cursor: grab;
-  top: 0;
-  left: 0;
-  width: ${stripWidth}px;
-  transform-origin: left top;
-  &:hover {
-    background-color: ${focusRangeStripTheme.hover.backgroundColor};
-  }
-  &.dragging {
-    background-color: ${focusRangeStripTheme.dragging.backgroundColor};
-    cursor: grabbing !important;
-  }
-  ${pointerEventsAutoInNormalMode};
-
-  /* covers the one pixel space between the focus range strip and the top strip
-  of the sequence editor panel, which would have caused that one pixel to act
-  like a panel drag zone */
-  &:after {
-    display: block;
-    content: ' ';
-    position: absolute;
-    bottom: -1px;
-    height: 1px;
-    left: 0;
-    right: 0;
-    background: transparent;
-    pointer-events: normal;
-    z-index: -1;
-  }
-`
 
 /**
  * Clamps the lower and upper bounds of a range to the lower and upper bounds of the reference range, while maintaining the original width of the range. If the range to be clamped has a greater width than the reference range, then the reference range is returned.
@@ -261,7 +197,6 @@ const FocusRangeStrip: React.FC<{
     const range = existingRange?.range || {start: 0, end: 0}
     let startX = val(layoutP.clippedSpace.fromUnitSpace)(range.start)
     let endX = val(layoutP.clippedSpace.fromUnitSpace)(range.end)
-    let scaleX: number, translateX: number
 
     if (startX < 0) {
       startX = 0
@@ -271,28 +206,24 @@ const FocusRangeStrip: React.FC<{
       endX = val(layoutP.clippedSpace.width)
     }
 
-    if (startX > endX) {
-      translateX = 0
-      scaleX = 0
-    } else {
-      translateX = startX
-      scaleX = (endX - startX) / stripWidth
-    }
+    // Laid out by width rather than scaled, so the pill's rounded ends and
+    // outline keep their shape.
+    const width = Math.max(endX - startX, 0)
 
     if (!existingRange) return <></>
 
     return (
       <>
         {contextMenu}
-        <RangeStrip
+        <div
           id="range-strip"
-          enabled={existingRange.enabled}
-          className={`${isDragging ? 'dragging' : ''} ${
-            existingRange.enabled ? 'enabled' : ''
-          }`}
+          className={styles.strip}
+          data-off={existingRange.enabled ? undefined : ''}
+          data-dragging={isDragging ? '' : undefined}
           ref={rangeStripRef as $IntentionalAny}
           style={{
-            transform: `translateX(${translateX}px) scale(${scaleX}, 1)`,
+            transform: `translateX(${startX}px)`,
+            width: `${width}px`,
           }}
         />
       </>

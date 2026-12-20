@@ -1,0 +1,60 @@
+/* Markers (Tray-Timeline; tray.css `.mk`, `.mline`): a pentagon at the
+   ruler's bottom edge with the marker's name, and a dashed line down
+   through the tracks. */
+
+.marker {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+}
+
+.line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  border-left: 1px dashed var(--studio-line);
+  pointer-events: none;
+}
+
+.mk {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  transform: translateX(-5px);
+  pointer-events: none;
+}
+
+.icon {
+  display: block;
+  width: 10px;
+  height: 11px;
+  border-radius: 1px;
+  background: var(--studio-text-2);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+  transition: background var(--studio-t-fast) var(--studio-ease);
+}
+
+.label {
+  padding: 0 2px 1px 0;
+  background: var(--studio-panel);
+  color: var(--studio-text-2);
+  font-size: 10px;
+  line-height: 12px;
+  white-space: nowrap;
+  transition: color var(--studio-t-fast) var(--studio-ease);
+}
+
+/* Hovered or being dragged (`.mk.is-hover`). */
+.hit:hover ~ .mk .icon,
+.hit[data-dragged] ~ .mk .icon {
+  background: var(--studio-text);
+}
+
+.hit:hover ~ .mk .label,
+.hit[data-dragged] ~ .mk .label {
+  color: var(--studio-text);
+}

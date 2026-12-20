@@ -3,8 +3,7 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {Atom} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
-import styled from 'styled-components'
-import {DopeSnapHitZoneUI} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnapHitZoneUI'
+import {DopeSnapHitZone} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnapHitZoneUI'
 import type {
   ObjectAddressKey,
   SequenceTrackId,
@@ -19,21 +18,6 @@ import {isGsapClipTrack} from '@unseenco/backstage-shared/sequence/trackData'
 import {gsapTimelineChildClipInSequenceSpace} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/GsapClipTrack/gsapTimelineChildBarLayout'
 import {uniq} from 'lodash-es'
 
-const HitZone = styled.div`
-  z-index: 1;
-  cursor: ew-resize;
-
-  ${DopeSnapHitZoneUI.CSS}
-
-  #pointer-root.draggingPositionInSequenceEditor & {
-    ${DopeSnapHitZoneUI.CSS_WHEN_SOMETHING_DRAGGING}
-  }
-`
-
-const Container = styled.div`
-  position: absolute;
-`
-
 export type ISnapTargetPRops = {
   layoutP: Pointer<SequenceEditorPanelLayout>
   leaf: {nodeHeight: number}
@@ -42,8 +26,9 @@ export type ISnapTargetPRops = {
 
 const KeyframeSnapTarget: React.FC<ISnapTargetPRops> = (props) => {
   return (
-    <Container
+    <div
       style={{
+        position: 'absolute',
         top: `${props.leaf.nodeHeight / 2}px`,
         left: `calc(${val(
           props.layoutP.scaledSpace.leftPadding,
@@ -52,13 +37,8 @@ const KeyframeSnapTarget: React.FC<ISnapTargetPRops> = (props) => {
         }px))`,
       }}
     >
-      <HitZone
-        {...DopeSnapHitZoneUI.reactProps({
-          isDragging: false,
-          position: props.position,
-        })}
-      />
-    </Container>
+      <DopeSnapHitZone isDragging={false} position={props.position} />
+    </div>
   )
 }
 

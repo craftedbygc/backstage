@@ -1,0 +1,123 @@
+/* The focus range, in the ruler's top band (Tray-Timeline; tray.css `.fr`,
+   `.fth`). The elements are taller than they look, to be easy to grab. */
+
+.zone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 15px;
+  box-sizing: border-box;
+  cursor: default;
+}
+
+/* Shift-drag here makes a new range. */
+.zone[data-shift] {
+  cursor: ew-resize;
+}
+
+/* The bar: the hit area is the band; ::before is the drawn pill. */
+.strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 15px;
+  cursor: grab;
+}
+
+:global(#pointer-root) .strip {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .strip {
+  pointer-events: auto;
+}
+
+.strip::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--studio-kf) 24%, transparent);
+  box-shadow: inset 0 0 0 1px var(--studio-key-line);
+  transition: background var(--studio-t-fast) var(--studio-ease);
+}
+
+.strip:hover::before,
+.strip[data-dragging]::before {
+  background: color-mix(in srgb, var(--studio-kf) 30%, transparent);
+}
+
+.strip[data-dragging] {
+  cursor: grabbing !important;
+}
+
+/* Disabled: an outline only (`.fr.off`). */
+.strip[data-off]::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--studio-line);
+}
+
+/* A thumb at each end (`.fth`): 5×11, on a 13px-wide hit area. */
+.thumb {
+  position: absolute;
+  top: 0;
+  left: -6.5px;
+  width: 13px;
+  height: 15px;
+  z-index: 3;
+  user-select: none;
+}
+
+.thumb[data-side='start'] {
+  cursor: w-resize;
+}
+
+.thumb[data-side='end'] {
+  cursor: e-resize;
+}
+
+.thumb::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  width: 5px;
+  height: 11px;
+  border-radius: 2.5px;
+  background: var(--studio-kf);
+  box-shadow: 0 0 0 2px var(--studio-panel);
+  transition: transform var(--studio-t-fast) var(--studio-ease);
+}
+
+.thumb:hover::before,
+.thumb[data-dragging]::before,
+.strip:hover ~ .thumb::before,
+.strip[data-dragging] ~ .thumb::before {
+  transform: scaleY(1.18);
+}
+
+.thumb[data-off]::before {
+  background: var(--studio-text-4);
+}
+
+:global(#pointer-root) .thumb {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .thumb {
+  pointer-events: auto;
+}
+
+/* Other things being dragged snap to the range's ends. */
+:global(#pointer-root.draggingPositionInSequenceEditor) .thumb {
+  pointer-events: auto;
+  cursor: var(--lockedCursor);
+}
+
+.thumb[data-dragging] {
+  pointer-events: none !important;
+}

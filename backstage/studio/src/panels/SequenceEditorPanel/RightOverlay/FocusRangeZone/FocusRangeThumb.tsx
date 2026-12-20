@@ -7,141 +7,19 @@ import type {
 } from '@unseenco/backstage-shared/utils/types'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
-import {
-  topStripHeight,
-  topStripTheme,
-} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/TopStrip'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
-import {
-  lockedCursorCssVarName,
-  useCssCursorLock,
-} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
+import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import React, {useMemo} from 'react'
-import styled from 'styled-components'
+import styles from './FocusRange.module.css'
+import {focusRangeMinWidthPx} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/rulerConstants'
 import {
   includeLockFrameStampAttrs,
   useLockFrameStampPosition,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/FrameStampPositionProvider'
-import {focusRangeStripTheme, RangeStrip} from './FocusRangeStrip'
 import DopeSnap from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnap'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-
-const TheDiv = styled.div<{enabled: boolean; type: 'start' | 'end'}>`
-  position: absolute;
-  top: 0;
-  // the right handle has to be pulled back by its width since its right side indicates its position, not its left side
-  left: ${(props) =>
-    props.type === 'start' ? 0 : -focusRangeStripTheme.thumbWidth}px;
-  transform-origin: left top;
-  width: ${focusRangeStripTheme.thumbWidth}px;
-  height: ${() => topStripHeight - 1}px;
-  z-index: 3;
-
-  --bg: ${({enabled}) =>
-    enabled
-      ? focusRangeStripTheme.enabled.backgroundColor
-      : focusRangeStripTheme.disabled.backgroundColor};
-
-  stroke: ${focusRangeStripTheme.enabled.stroke};
-  user-select: none;
-
-  cursor: ${(props) => (props.type === 'start' ? 'w-resize' : 'e-resize')};
-
-  // no pointer events unless pointer-root is in normal mode _and_ the
-  // focus range is enabled
-  #pointer-root & {
-    pointer-events: none;
-  }
-
-  #pointer-root.normal & {
-    pointer-events: auto;
-  }
-
-  #pointer-root.draggingPositionInSequenceEditor & {
-    pointer-events: auto;
-    cursor: var(${lockedCursorCssVarName});
-  }
-
-  &.dragging {
-    pointer-events: none !important;
-  }
-
-  // highlight the handle if it's hovered, or the whole strip is hovverd
-  ${() => RangeStrip}:hover ~ &, &:hover {
-    --bg: ${focusRangeStripTheme.hover.backgroundColor};
-    stroke: ${focusRangeStripTheme.hover.stroke};
-  }
-
-  // highlight the handle when it's being dragged or the whole strip is being dragged.
-  // using dragging.dragging to give this selector priority, as it seems to be overridden
-  // by the hover selector above
-  &.dragging,
-  ${() => RangeStrip}.dragging.dragging ~ & {
-    --bg: ${focusRangeStripTheme.dragging.backgroundColor};
-    stroke: ${focusRangeStripTheme.dragging.stroke};
-  }
-
-  #pointer-root.draggingPositionInSequenceEditor &:hover {
-    --bg: ${focusRangeStripTheme.dragging.backgroundColor};
-    stroke: var(--studio-legacy-accent-soft);
-  }
-
-  background-color: var(--bg);
-
-  // a larger hit zone
-  &:before {
-    display: block;
-    content: ' ';
-    position: absolute;
-    inset: -8px;
-  }
-`
-
-/**
- * This acts as a bit of a horizontal shadow that covers the frame numbers that show up
- * right next to the thumb, making the appearance of the focus range more tidy.
- */
-const ColoredMargin = styled.div<{type: 'start' | 'end'; enabled: boolean}>`
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  pointer-events: none;
-
-  background: linear-gradient(
-    ${(props) => (props.type === 'start' ? 90 : -90)}deg,
-    var(--bg) 0%,
-    #ffffff00 100%
-  );
-
-  width: 12px;
-  left: ${(props) =>
-    props.type === 'start'
-      ? focusRangeStripTheme.thumbWidth
-      : // pushing the right-side thumb's margin 1px to the right to make sure there is no space
-        // between it and the thumb
-        -focusRangeStripTheme.thumbWidth + 1}px;
-`
-
-const OuterColoredMargin = styled.div<{
-  type: 'start' | 'end'
-}>`
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  pointer-events: none;
-
-  background: linear-gradient(
-    ${(props) => (props.type === 'start' ? -90 : 90)}deg,
-    ${() => topStripTheme.backgroundColor} 0%,
-    #ffffff00 100%
-  );
-
-  width: 12px;
-  left: ${(props) =>
-    props.type === 'start' ? -12 : focusRangeStripTheme.thumbWidth}px;
-`
 
 const FocusRangeThumb: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -180,9 +58,8 @@ const FocusRangeThumb: React.FC<{
 
         const posBeforeDrag = existingRange.range[thumbType]
         const scaledSpaceToUnitSpace = val(layoutP.scaledSpace.toUnitSpace)
-        const minFocusRangeStripWidth = scaledSpaceToUnitSpace(
-          focusRangeStripTheme.rangeStripMinWidth,
-        )
+        const minFocusRangeStripWidth =
+          scaledSpaceToUnitSpace(focusRangeMinWidthPx)
 
         return {
           onDrag(dx, _, event) {
@@ -273,24 +150,18 @@ const FocusRangeThumb: React.FC<{
     }
 
     return (
-      <TheDiv
+      <div
         ref={hitZoneRef as $IntentionalAny}
         {...DopeSnap.includePositionSnapAttrs(position)}
         {...includeLockFrameStampAttrs(position)}
-        className={`${isDragging && 'dragging'} ${enabled && 'enabled'}`}
-        enabled={enabled}
-        type={thumbType}
+        className={styles.thumb}
+        data-side={thumbType}
+        data-off={enabled ? undefined : ''}
+        data-dragging={isDragging ? '' : undefined}
         style={{
           transform: `translate3d(${posInClippedSpace}px, 0, 0)`,
         }}
-      >
-        <ColoredMargin type={thumbType} enabled={enabled} />
-        <OuterColoredMargin type={thumbType} />
-        <svg viewBox="0 0 9 18" xmlns="http://www.w3.org/2000/svg">
-          <line x1="4" y1="6" x2="4" y2="12" />
-          <line x1="6" y1="6" x2="6" y2="12" />
-        </svg>
-      </TheDiv>
+      />
     )
   }, [layoutP, hitZoneRef, existingRangeD, isDragging])
 }

@@ -3,14 +3,11 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import {
-  lockedCursorCssVarName,
-  useCssCursorLock,
-} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
+import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import React, {useMemo, useRef} from 'react'
-import styled from 'styled-components'
+import styles from './Markers.module.css'
 import {useLockFrameStampPosition} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/FrameStampPositionProvider'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {SequenceMarkerId} from '@unseenco/backstage-shared/utils/ids'
@@ -21,8 +18,7 @@ import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/Studi
 import type {StudioHistoricStateSequenceEditorMarker} from '@unseenco/backstage/studio/store/types'
 import {zIndexes} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/SequenceEditorPanel'
 import DopeSnap from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnap'
-import {absoluteDims} from '@unseenco/backstage/studio/utils/absoluteDims'
-import {DopeSnapHitZoneUI} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnapHitZoneUI'
+import {DopeSnapHitZone} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnapHitZoneUI'
 import {
   snapToAll,
   snapToNone,
@@ -31,76 +27,8 @@ import usePopover from '@unseenco/backstage/studio/uiComponents/Popover/usePopov
 import BasicPopover from '@unseenco/backstage/studio/uiComponents/Popover/BasicPopover'
 import MarkerEditorPopover from './MarkerEditorPopover'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-import {topStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/TopStrip'
+import {topStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/rulerConstants'
 import {transportStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/constants'
-
-const MARKER_SIZE_W_PX = 12
-const MARKER_SIZE_H_PX = 12
-const MARKER_HOVER_SIZE_W_PX = MARKER_SIZE_W_PX * 2
-const MARKER_HOVER_SIZE_H_PX = MARKER_SIZE_H_PX * 2
-
-const MarkerDotContainer = styled.div`
-  position: absolute;
-  // below the sequence ruler "top bar"
-  top: ${transportStripHeight + topStripHeight}px;
-  z-index: ${() => zIndexes.marker};
-`
-
-const MarkerVisualDotSVGContainer = styled.div`
-  position: absolute;
-  ${absoluteDims(MARKER_SIZE_W_PX, MARKER_SIZE_H_PX)}
-  pointer-events: none;
-`
-
-// Attempted to optimize via memo + inline svg rather than background-url
-const MarkerVisualDot = React.memo(() => (
-  <MarkerVisualDotSVGContainer
-    children={
-      <svg
-        width="100%"
-        height="100%"
-        viewBox="0 0 12 12"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          d="M12 5H0V7H2.71973L5.96237 10.2426L9.20501 7H12V5Z"
-          fill="var(--studio-legacy-accent-soft)"
-        />
-      </svg>
-    }
-  />
-))
-
-const HitZone = styled.div`
-  z-index: 1;
-  cursor: ew-resize;
-
-  ${DopeSnapHitZoneUI.CSS}
-
-  // :not dragging marker to ensure that markers don't snap to other markers
-  // this works because only one marker track (so this technique is not used by keyframes...)
-  #pointer-root.draggingPositionInSequenceEditor:not(.draggingMarker) & {
-    ${DopeSnapHitZoneUI.CSS_WHEN_SOMETHING_DRAGGING}
-  }
-
-  // "All instances of this component <Mark/> inside #pointer-root when it has the .draggingPositionInSequenceEditor class"
-  // ref: https://styled-components.com/docs/basics#pseudoelements-pseudoselectors-and-nesting
-  #pointer-root.draggingPositionInSequenceEditor:not(.draggingMarker) &,
-  #pointer-root.draggingPositionInSequenceEditor
-    &.${DopeSnapHitZoneUI.BEING_DRAGGED_CLASS} {
-    pointer-events: auto;
-    cursor: var(${lockedCursorCssVarName});
-  }
-
-  &:hover
-    + ${MarkerVisualDotSVGContainer},
-    // notice , "or" in CSS
-    &.${DopeSnapHitZoneUI.BEING_DRAGGED_CLASS}
-    + ${MarkerVisualDotSVGContainer} {
-    ${absoluteDims(MARKER_HOVER_SIZE_W_PX, MARKER_HOVER_SIZE_H_PX)}
-  }
-`
 
 type IMarkerDotProps = {
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -136,13 +64,17 @@ const MarkerDot: React.FC<IMarkerDotProps> = ({layoutP, markerId}) => {
   const scale = outsideClipDims ? 0 : 1
 
   return (
-    <MarkerDotContainer
+    <div
+      className={styles.marker}
       style={{
+        top: transportStripHeight,
+        zIndex: zIndexes.marker,
         transform: `translateX(${translateX}px) scale(${scale})`,
       }}
     >
+      <div className={styles.line} style={{top: topStripHeight}} />
       <MarkerDotVisible marker={marker} layoutP={layoutP} />
-    </MarkerDotContainer>
+    </div>
   )
 }
 
@@ -192,18 +124,24 @@ const MarkerDotVisible: React.FC<IMarkerDotVisibleProps> = ({
       {contextMenu}
       {popoverNode}
       <Tooltip content={marker.label ? `Marker: ${marker.label}` : 'Marker'}>
-        <HitZone
+        <DopeSnapHitZone
           ref={markRef}
+          className={styles.hit}
+          style={{top: topStripHeight - 12}}
           onClick={(e) => {
             togglePopover(e, markRef.current!)
           }}
-          {...DopeSnapHitZoneUI.reactProps({
-            isDragging,
-            position: marker.position,
-          })}
+          isDragging={isDragging}
+          position={marker.position}
+          snaps="except-markers"
         />
       </Tooltip>
-      <MarkerVisualDot />
+      <div className={styles.mk} style={{top: topStripHeight - 12}}>
+        <i className={styles.icon} />
+        {marker.label ? (
+          <span className={styles.label}>{marker.label}</span>
+        ) : null}
+      </div>
     </>
   )
 }

@@ -20,10 +20,7 @@ import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import PanelWrapper from '@unseenco/backstage/studio/panels/BasePanel/PanelWrapper'
 import FrameStampPositionProvider from './FrameStampPositionProvider'
 import GraphEditorToggle from './GraphEditorToggle'
-import {
-  panelZIndexes,
-  titleBarHeight,
-} from '@unseenco/backstage/studio/panels/BasePanel/common'
+import {panelZIndexes} from '@unseenco/backstage/studio/panels/BasePanel/common'
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {usePresenceListenersOnRootElement} from '@unseenco/backstage/studio/uiComponents/usePresence'
@@ -31,6 +28,7 @@ import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext
 import {DOCKED_PANE_BACKGROUND} from '@unseenco/backstage/studio/UIRoot/dockedLayoutConstants'
 import PlaybackControls from './PlaybackControls/PlaybackControls'
 import {transportStripHeight} from './PlaybackControls/constants'
+import {topStripHeight} from './RightOverlay/rulerConstants'
 import GsapClipPlayheadSync from '@unseenco/backstage/studio/gsap/GsapClipPlayheadSync'
 import GsapScrollTriggerLayoutSync from '@unseenco/backstage/studio/gsap/GsapScrollTriggerLayoutSync'
 
@@ -284,7 +282,7 @@ const Header: React.FC<{
         style={{
           width: val(layoutP.leftDims.width),
           top: transportStripHeight,
-          height: titleBarHeight,
+          height: topStripHeight,
         }}
       >
         <span className={styles.titlePiece}>{sheet.address.sheetId}</span>

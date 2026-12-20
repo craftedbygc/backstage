@@ -21,7 +21,7 @@ import type {
 } from '@unseenco/backstage-shared/utils/types'
 import {prism, val, pointerToPrism} from '@unseenco/backstage/dataverse'
 import logger from '@unseenco/backstage-shared/logger'
-import {titleBarHeight} from '@unseenco/backstage/studio/panels/BasePanel/common'
+import {topStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/rulerConstants'
 import {transportStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/constants'
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import type {UnknownValidCompoundProps} from '@unseenco/backstage/propTypes/internals'
@@ -253,7 +253,7 @@ export const calculateSequenceEditorTree = (
 
   let topSoFar =
     transportStripHeight +
-    titleBarHeight +
+    topStripHeight +
     (showSheetRow ? HEIGHT_OF_ANY_TITLE : 0)
   let nSoFar = 0
 
@@ -274,7 +274,7 @@ export const calculateSequenceEditorTree = (
     children: [],
     sheetItemKey: createStudioSheetItemKey.forSheet(),
     shouldRender: showSheetRow,
-    top: transportStripHeight + titleBarHeight,
+    top: transportStripHeight + topStripHeight,
     depth: 0,
     n: nSoFar,
     nodeHeight: showSheetRow ? HEIGHT_OF_ANY_TITLE : 0,

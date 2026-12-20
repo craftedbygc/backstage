@@ -4,7 +4,6 @@ import {usePrism} from '@unseenco/backstage/react'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
-import {topStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/TopStrip'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
@@ -12,19 +11,11 @@ import useKeyDown from '@unseenco/backstage/studio/uiComponents/useKeyDown'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {clamp} from 'lodash-es'
 import React, {useMemo, useState} from 'react'
-import styled from 'styled-components'
-import FocusRangeStrip, {focusRangeStripTheme} from './FocusRangeStrip'
+import styles from './FocusRange.module.css'
+import {focusRangeMinWidthPx} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/rulerConstants'
+import FocusRangeStrip from './FocusRangeStrip'
 import FocusRangeThumb from './FocusRangeThumb'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-
-const Container = styled.div<{isShiftDown: boolean}>`
-  position: absolute;
-  height: ${() => topStripHeight}px;
-  left: 0;
-  right: 0;
-  box-sizing: border-box;
-  cursor: ${(props) => (props.isShiftDown ? 'ew-resize' : 'default')};
-`
 
 const FocusRangeZone: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -50,14 +41,15 @@ const FocusRangeZone: React.FC<{
 
   return usePrism(() => {
     return (
-      <Container
+      <div
         ref={containerRef as $IntentionalAny}
-        isShiftDown={isShiftDown}
+        className={styles.zone}
+        data-shift={isShiftDown ? '' : undefined}
       >
         <FocusRangeStrip layoutP={layoutP} />
         <FocusRangeThumb thumbType="start" layoutP={layoutP} />
         <FocusRangeThumb thumbType="end" layoutP={layoutP} />
-      </Container>
+      </div>
     )
   }, [layoutP, existingRangeD, isShiftDown])
 }
@@ -91,9 +83,8 @@ function useFocusRangeCreationGestureHandlers(
         const startPosInUnitSpace = clippedSpaceToUnitSpace(
           event.clientX - rect.left,
         )
-        const minFocusRangeStripWidth = scaledSpaceToUnitSpace(
-          focusRangeStripTheme.rangeStripMinWidth,
-        )
+        const minFocusRangeStripWidth =
+          scaledSpaceToUnitSpace(focusRangeMinWidthPx)
 
         setIsCreating(true)
 

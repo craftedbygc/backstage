@@ -3,23 +3,10 @@ import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {prism, val} from '@unseenco/backstage/dataverse'
 import React, {useLayoutEffect, useMemo, useRef, useState} from 'react'
-import styled from 'styled-components'
+import styles from './FrameGrid.module.css'
 import createGrid from './createGrid'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-
-const Container = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  pointer-events: none;
-`
-
-const TheCanvas = styled.canvas`
-  position: relative;
-  left: 0;
-`
 
 /**
  * from https://github.com/jonobr1/two.js/blob/758672c280278da2980b57e42ecb96eab4fe7a95/src/utils/get-ratio.js#L20
@@ -81,7 +68,7 @@ const FrameGrid: React.FC<{
       (p) => {
         ctx.save()
         ctx.scale(ratio!, ratio!)
-        drawGrid(p)
+        drawGrid({...p, color: gridColor(canvas!)})
         ctx.restore()
       },
       true,
@@ -93,15 +80,20 @@ const FrameGrid: React.FC<{
   }, [ctx, width, height, layoutP])
 
   return (
-    <Container ref={containerRef} style={{width: width + 'px'}}>
-      <TheCanvas
+    <div
+      ref={containerRef}
+      className={styles.grid}
+      style={{width: width + 'px'}}
+    >
+      <canvas
         ref={canvasRef}
+        className={styles.canvas}
         style={{
           width: width + 'px',
           height: height + 'px',
         }}
       />
-    </Container>
+    </div>
   )
 }
 
@@ -115,6 +107,7 @@ function drawGrid(
     leftPadding: number
     unitSpaceToClippedSpace: SequenceEditorPanelLayout['clippedSpace']['fromUnitSpace']
     snapToGrid: (posInUnitSpace: number) => number
+    color: string
   } & Parameters<typeof createGrid>[0],
 ) {
   const {clippedSpaceWidth, height, ctx, unitSpaceToClippedSpace, snapToGrid} =
@@ -128,9 +121,9 @@ function drawGrid(
       unitSpaceToClippedSpace(posInUnitSpace),
     )
 
-    ctx.strokeStyle = isFullSecond
-      ? 'rgba(225, 225, 225, 0.04)'
-      : 'rgba(255, 255, 255, 0.01)'
+    ctx.strokeStyle = opts.color
+    // Frames between seconds are a quarter as strong.
+    ctx.globalAlpha = isFullSecond ? 1 : 0.25
 
     ctx.beginPath()
     ctx.moveTo(posInClippedSpace, 0)
@@ -138,4 +131,12 @@ function drawGrid(
     ctx.stroke()
     ctx.closePath()
   })
+}
+
+/** The board's `--grid` colour, read from the canvas's own styles. */
+function gridColor(canvas: HTMLCanvasElement): string {
+  return (
+    getComputedStyle(canvas).getPropertyValue('--studio-grid').trim() ||
+    'rgba(255, 255, 255, 0.04)'
+  )
 }

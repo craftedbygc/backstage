@@ -1,0 +1,234 @@
+/* The right overlay (Tray-Timeline): the time ruler, the hovered-time stamp,
+   the snap hit zones and the horizontal scrollbar. tray.css `.ruler`,
+   `.snap`, `.snap-tag`. */
+
+.overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The time ruler. Dragging it moves the playhead; Shift-dragging makes a
+   focus range. */
+.ruler {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  background: var(--studio-panel);
+  border-bottom: 1px solid var(--studio-line-soft);
+  cursor: ew-resize;
+}
+
+:global(#pointer-root) .ruler {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .ruler {
+  pointer-events: auto;
+}
+
+/* The time under the pointer, or of what is being dragged. */
+.stamp {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.stampLabel {
+  position: absolute;
+  top: 5px;
+  height: 18px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: var(--studio-r-xs);
+  background: var(--studio-panel);
+  box-shadow: inset 0 0 0 1px var(--studio-line);
+  color: var(--studio-text-2);
+  font-family: var(--studio-mono);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stampLine {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--studio-line);
+}
+
+/* Snapped to a keyframe, marker or range edge: the board's `.snap`. */
+.stamp[data-snapped] .stampLabel {
+  background: var(--studio-accent);
+  box-shadow: none;
+  color: var(--studio-accent-ink);
+}
+
+.stamp[data-snapped] .stampLine {
+  background: var(--studio-accent);
+  opacity: 0.9;
+}
+
+/* A snap target: a 12px square centred on its position. While something is
+   being dragged it takes the pointer and shows the ⸢⸤⸣⸥ corners. */
+.hitZone {
+  position: absolute;
+  z-index: 1;
+  cursor: ew-resize;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+}
+
+:global(#pointer-root) .hitZone {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .hitZone {
+  pointer-events: auto;
+}
+
+.hitZone[data-dragged] {
+  pointer-events: none !important;
+}
+
+:global(#pointer-root.draggingPositionInSequenceEditor) .hitZone[data-snaps] {
+  pointer-events: auto;
+  cursor: var(--lockedCursor);
+}
+
+:global(#pointer-root.draggingPositionInSequenceEditor)
+  .hitZone[data-snaps]:hover::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 8.5px);
+  left: calc(50% - 8.5px);
+  width: 17px;
+  height: 17px;
+  display: block;
+  background-color: var(--studio-accent);
+  -webkit-mask: var(--corners) no-repeat center / 100% 100%;
+  mask: var(--corners) no-repeat center / 100% 100%;
+  --corners: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' fill='none' stroke='%23fff' stroke-linecap='square'%3E%3Cpath d='M1 7V1H7M7 33H1V27M33 27V33H27M27 1H33V7'/%3E%3C/svg%3E");
+}
+
+/* Markers don't snap to other markers. */
+:global(#pointer-root.draggingMarker) .hitZone[data-snaps='except-markers'] {
+  pointer-events: none;
+}
+
+:global(#pointer-root.draggingMarker)
+  .hitZone[data-snaps='except-markers']:hover::after {
+  content: none;
+}
+
+/* The scrollbar under the tracks: the visible range of the sequence. */
+.scrollbar {
+  position: absolute;
+  left: 12px;
+  width: 100%;
+  height: 0;
+}
+
+:global(#pointer-root) .scrollbar {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .scrollbar {
+  pointer-events: auto;
+}
+
+.scrollThread {
+  position: relative;
+  width: 100%;
+  height: 6px;
+}
+
+.scrollBar,
+.scrollHandle::before {
+  background: var(--studio-line);
+  transition: background var(--studio-t-fast) var(--studio-ease);
+}
+
+.scrollBar {
+  position: absolute;
+  height: 5px;
+  cursor: ew-resize;
+  z-index: 2;
+}
+
+.scrollBar:hover,
+.scrollBar:active,
+.scrollHandle:hover::before {
+  background: var(--studio-line-strong);
+}
+
+/* Bigger hit areas than they look. */
+.scrollBar::after,
+.scrollHandle::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.scrollHandle {
+  position: absolute;
+  top: 0;
+  width: 7px;
+  height: 5px;
+  z-index: 2;
+}
+
+.scrollHandle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 0 var(--studio-r-xs) var(--studio-r-xs) 0;
+}
+
+.scrollHandle[data-side='start'] {
+  left: -7px;
+  cursor: w-resize;
+}
+
+.scrollHandle[data-side='start']::before {
+  transform: scaleX(-1);
+}
+
+.scrollHandle[data-side='end'] {
+  left: 0;
+  cursor: e-resize;
+}
+
+/* The range's start or end, while dragging or hovering. */
+.scrollTip {
+  display: none;
+  position: absolute;
+  top: -22px;
+  left: 4px;
+  transform: translateX(-50%);
+  padding: 0 5px;
+  border-radius: var(--studio-r-xs);
+  background: var(--studio-tip);
+  color: var(--studio-tip-ink);
+  font-family: var(--studio-mono);
+  font-size: 10px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.scrollTip[data-active],
+.scrollHandle:hover .scrollTip,
+.scrollBar:hover ~ .scrollHandle .scrollTip {
+  display: block;
+}

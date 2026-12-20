@@ -2,10 +2,10 @@ import {usePrism} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useMemo, useRef} from 'react'
-import styled from 'styled-components'
+import styles from './LengthIndicator.module.css'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import {zIndexes} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/SequenceEditorPanel'
-import {topStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/TopStrip'
+import {topStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/rulerConstants'
 import {transportStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/constants'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
@@ -21,115 +21,11 @@ import {
   ChevronRightOutline,
 } from '@unseenco/backstage/studio/uiComponents/icons'
 import LengthEditorPopover from './LengthEditorPopover'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import BasicPopover from '@unseenco/backstage/studio/uiComponents/Popover/BasicPopover'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 
 const coverWidth = 1000
-
-const colors = {
-  stripNormal: `#0000006c`,
-  stripActive: `#000000`,
-}
-
-const Strip = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 4px;
-  z-index: ${() => zIndexes.lengthIndicatorStrip};
-  pointer-events: none;
-
-  &:after {
-    display: block;
-    content: ' ';
-    position: absolute;
-    /* top: ${topStripHeight}px; */
-    top: 0;
-    bottom: 0;
-    left: -1px;
-    width: 1px;
-    background-color: ${colors.stripNormal};
-  }
-
-  &:hover:after,
-  &.dragging:after {
-    background-color: ${colors.stripActive};
-  }
-`
-
-const ThumbContainer = styled.div`
-  position: absolute;
-  top: ${transportStripHeight + topStripHeight - 15}px;
-  width: 100px;
-  left: -50px;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  z-index: 1;
-`
-
-const Tooltip = styled.div`
-  margin-top: 8px;
-  font-size: 10px;
-  white-space: nowrap;
-  padding: 2px 8px;
-  border-radius: var(--studio-legacy-radius);
-  ${pointerEventsAutoInNormalMode};
-  cursor: ew-resize;
-  color: #464646;
-  background-color: #0000004d;
-  display: none;
-
-  ${Strip}:hover &, ${Strip}.dragging & {
-    display: block;
-    color: white;
-    background-color: ${colors.stripActive};
-  }
-`
-
-const Tumb = styled.div`
-  font-size: 10px;
-  white-space: nowrap;
-  padding: 1px 2px;
-  border-radius: var(--studio-legacy-radius);
-  ${pointerEventsAutoInNormalMode};
-  justify-content: center;
-  align-items: center;
-  cursor: ew-resize;
-  color: #5d5d5d;
-  background-color: #191919;
-
-  ${Strip}:hover &, ${Strip}.dragging & {
-    color: white;
-    background-color: ${colors.stripActive};
-
-    & > svg:first-child {
-      margin-right: -1px;
-    }
-  }
-
-  & > svg:first-child {
-    margin-right: -4px;
-  }
-`
-
-const Cover = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  background-color: rgb(23 23 23 / 43%);
-  width: ${coverWidth}px;
-  z-index: ${() => zIndexes.lengthIndicatorCover};
-  transform-origin: left top;
-
-  ${Strip}.dragging ~ &, ${Strip}:hover ~ & {
-    background-color: rgb(23 23 23 / 60%);
-  }
-`
 
 type IProps = {
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -184,37 +80,47 @@ const LengthIndicator: React.FC<IProps> = ({layoutP}) => {
     return (
       <>
         {popoverNode}
-        <Strip
+        <div
+          className={styles.strip}
+          data-dragging={isDragging ? '' : undefined}
           style={{
             height: height + 'px',
+            zIndex: zIndexes.lengthIndicatorStrip,
             transform: `translateX(${
               translateX === 0 ? RENDER_OUT_OF_VIEW_X : translateX
             }px)`,
           }}
-          className={isDragging ? 'dragging' : ''}
         >
-          <ThumbContainer>
-            <Tumb
-              ref={nodeRef}
-              // title="Length of the sequence. Drag or click to change."
-              onClick={(e) => {
-                togglePopover(e, node!)
-              }}
-              {...includeLockFrameStampAttrs('hide')}
-            >
-              <ChevronLeftOutline />
-              <ChevronRightOutline />
-            </Tumb>
-            <Tooltip>
-              Sequence length:{' '}
-              {sequence.positionFormatter.formatBasic(sequenceLength)}
-            </Tooltip>
-          </ThumbContainer>
-        </Strip>
-        <Cover
+          <div
+            className={styles.line}
+            style={{top: transportStripHeight + topStripHeight}}
+          />
+          <div
+            ref={nodeRef}
+            className={styles.handle}
+            style={{top: transportStripHeight, height: topStripHeight}}
+            onClick={(e) => {
+              togglePopover(e, node!)
+            }}
+            {...includeLockFrameStampAttrs('hide')}
+          >
+            <ChevronLeftOutline />
+            <ChevronRightOutline />
+          </div>
+          <div
+            className={styles.tip}
+            style={{top: transportStripHeight + topStripHeight + 4}}
+          >
+            Sequence length:{' '}
+            {sequence.positionFormatter.formatBasic(sequenceLength)}
+          </div>
+        </div>
+        <div
+          className={styles.past}
           title="Length"
           style={{
             height: height + 'px',
+            zIndex: zIndexes.lengthIndicatorCover,
             transform: `translateX(${translateX}px) scale(${scaleX}, 1)`,
           }}
         />

@@ -4,118 +4,13 @@ import type {IRange} from '@unseenco/backstage-shared/utils/types'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {prism, val} from '@unseenco/backstage/dataverse'
 import mapValues from 'lodash-es/mapValues'
-import {position} from 'polished'
 import React, {useCallback, useMemo, useState} from 'react'
-import styled from 'styled-components'
+import styles from './RightOverlay.module.css'
 import {zIndexes} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/SequenceEditorPanel'
 import {includeLockFrameStampAttrs} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/FrameStampPositionProvider'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
-
-const Container = styled.div`
-  --threadHeight: 6px;
-  --bg-inactive: #32353b;
-  --bg-active: #5b5c5d;
-  position: absolute;
-  height: 0;
-  width: 100%;
-  left: 12px;
-  /* bottom: 8px; */
-  z-index: ${() => zIndexes.horizontalScrollbar};
-  ${pointerEventsAutoInNormalMode}
-`
-
-const TimeThread = styled.div`
-  position: relative;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: var(--threadHeight);
-`
-
-const RangeBar = styled.div`
-  position: absolute;
-  height: 5px;
-  background: var(--bg-inactive);
-  cursor: ew-resize;
-  z-index: 2;
-
-  &:hover,
-  &:active {
-    background: var(--bg-active);
-  }
-
-  &:after {
-    ${position('absolute', '-4px')};
-    display: block;
-    content: ' ';
-  }
-`
-
-const RangeHandle = styled.div`
-  position: absolute;
-  height: 5px;
-  width: 7px;
-  left: 0;
-  z-index: 2;
-  top: 0;
-  bottom: 0;
-  display: block;
-
-  &:hover:before {
-    background: var(--bg-active);
-  }
-
-  &:before {
-    ${position('absolute', '0')};
-    display: block;
-    content: ' ';
-    background: var(--bg-inactive);
-    border-radius: 0 var(--studio-legacy-radius) var(--studio-legacy-radius) 0;
-  }
-
-  &:after {
-    ${position('absolute', '-4px')};
-    display: block;
-    content: ' ';
-  }
-`
-
-const RangeStartHandle = styled(RangeHandle)`
-  left: calc(-1 * 7px);
-  cursor: w-resize;
-  &:before {
-    transform: scaleX(-1);
-  }
-`
-const RangeEndHandle = styled(RangeHandle)`
-  cursor: e-resize;
-  left: 0px;
-`
-
-const Tooltip = styled.div<{active: boolean}>`
-  display: ${(props) => (props.active ? 'block' : 'none')};
-  position: absolute;
-  top: -20px;
-  left: 4px;
-  padding: 0 4px;
-  transform: translateX(-50%);
-  background: #131d1f;
-  border-radius: var(--studio-legacy-radius);
-  color: #fff;
-  font-size: 10px;
-  line-height: 18px;
-  text-align: center;
-
-  ${RangeStartHandle}:hover &,
-  ${RangeEndHandle}:hover &,
-  ${RangeBar}:hover ~ ${RangeStartHandle} &,
-  ${RangeBar}:hover ~ ${RangeEndHandle} & {
-    display: block;
-  }
-`
 
 /**
  * The little scrollbar on the bottom of the Right side
@@ -286,36 +181,54 @@ const HorizontalScrollbar: React.FC<{
   })
 
   return (
-    <Container
-      style={{bottom: bottom + 8 + 'px'}}
+    <div
+      className={styles.scrollbar}
+      style={{bottom: bottom + 8 + 'px', zIndex: zIndexes.horizontalScrollbar}}
       {...includeLockFrameStampAttrs('hide')}
     >
-      <TimeThread>
-        <RangeBar
+      <div className={styles.scrollThread}>
+        <div
           ref={setRangeDragNode}
+          className={styles.scrollBar}
           style={{
             width: `${rangeEndX - rangeStartX}px`,
             transform: `translate3d(${rangeStartX}px, 0, 0)`,
           }}
         />
-        <RangeStartHandle
+        <div
           ref={setRangeStartDragNode}
+          className={styles.scrollHandle}
+          data-side="start"
           style={{transform: `translate3d(${rangeStartX}px, 0, 0)`}}
         >
-          <Tooltip active={beingDragged === 'both' || beingDragged === 'start'}>
+          <div
+            className={styles.scrollTip}
+            data-active={
+              beingDragged === 'both' || beingDragged === 'start'
+                ? ''
+                : undefined
+            }
+          >
             {unitPosToHumanReadablePos(clippedSpaceRange.start)}
-          </Tooltip>
-        </RangeStartHandle>
-        <RangeEndHandle
+          </div>
+        </div>
+        <div
           ref={setRangeEndDragNode}
+          className={styles.scrollHandle}
+          data-side="end"
           style={{transform: `translate3d(${rangeEndX}px, 0, 0)`}}
         >
-          <Tooltip active={beingDragged === 'both' || beingDragged === 'end'}>
+          <div
+            className={styles.scrollTip}
+            data-active={
+              beingDragged === 'both' || beingDragged === 'end' ? '' : undefined
+            }
+          >
             {unitPosToHumanReadablePos(clippedSpaceRange.end)}
-          </Tooltip>
-        </RangeEndHandle>
-      </TimeThread>
-    </Container>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 

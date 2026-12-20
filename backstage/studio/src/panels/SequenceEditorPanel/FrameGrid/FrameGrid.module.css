@@ -1,0 +1,48 @@
+/* The frame grid behind the tracks (tray.css `.tracks .lane`, drawn on a
+   canvas) and the ruler's seconds (`.tick`). */
+
+.grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+.canvas {
+  position: relative;
+  left: 0;
+}
+
+.stamps {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  overflow: hidden;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* `drawStamps` writes the ticks as HTML; it reads these class names. */
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  padding: 13px 0 0 5px;
+  border-left: 1px solid var(--studio-line);
+  color: var(--studio-text-3);
+  font-size: 10px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Frames between seconds, when zoomed in. */
+.tick[data-sub] {
+  top: 16px;
+  padding-top: 0;
+  border-left-color: var(--studio-line-soft);
+  color: var(--studio-text-4);
+}

@@ -969,6 +969,31 @@ was already two elements; what went is the ten hooks behind each one.
    `StampsGrid` (`.ruler`, `.tick`), `FrameStamp`, markers (`.mk`, `.mline`),
    the focus range (`.fr`, `.fth`), the length indicator (`.past`, `.lenh`),
    the snap hit zones and the horizontal scrollbar.
+   Done as: the ruler is 28px, as on the board, so rows start 10px lower
+   (`tree.ts` and the sequencer's title use it). Its sizes live in a leaf
+   module, `RightOverlay/rulerConstants.ts`, which ends the import cycle
+   between `TopStrip` and `FocusRangeStrip` behind the HMR "Cannot access
+   'focusRangeStripTheme' before initialization" error; `topStripTheme`,
+   `focusRangeStripTheme` and `stampsGridTheme` are gone. The ruler is on
+   `--studio-panel` (it was 92% opaque), with `.tick` seconds and fainter
+   sub-unit ticks; the canvas grid reads `--studio-grid`. The hovered-time
+   stamp is a mono pill that turns accent when it snaps (`.snap-tag`). The
+   focus range is the `.fr` pill drawn inside a taller hit band, laid out by
+   width instead of `scaleX` so its ends stay round, with `.fth` thumbs; the
+   gradient margins are gone, and Disable gives the `.off` outline. Markers
+   are the `.mk` pentagon with the label inline and a dashed `.mline` down
+   the tracks; the popover, menu, drag and tooltip are unchanged. The length
+   indicator is a chevron handle in the ruler, a dashed line, a tip-style
+   "Sequence length" pill and the `.past` shade. `DopeSnapHitZone` is now a
+   component on `RightOverlay.module.css` (corners as a data URI;
+   `SnapCursor.svg` deleted), used by keyframe snap targets and markers. The
+   scrollbar uses `--line`/`--line-strong` and tip-style labels. Z-indexes
+   still come from `zIndexes`, passed inline. Checked in the stress page:
+   Shift-drag creates a range, the strip and thumbs drag, the menu disables
+   it; markers place, drag with snapping to keyframes, take a label and are
+   removed; the length drags and undoes; the scrollbar handles drag; docked
+   layout; no console errors. The panel's bottom-right resize corner covers
+   the right 4px of the scrollbar's end handle, as before.
 8. **Perf: the playhead** (`.ph`, `.phh`). It subscribes to the sequence
    position and writes its transform and time label directly; React renders it
    only when visibility, seeking, the popover or focus-range attachment

@@ -2,66 +2,11 @@ import type {ISequencePositionFormatter} from '@unseenco/backstage/sequences/Seq
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {prism, val} from '@unseenco/backstage/dataverse'
-import {darken} from 'polished'
 import React, {useLayoutEffect, useRef, useState} from 'react'
-import styled from 'styled-components'
+import styles from './FrameGrid.module.css'
 import createGrid from './createGrid'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-
-const Container = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  pointer-events: none;
-`
-
-export const stampsGridTheme = {
-  fullUnitStampColor: `#6a6a6a`,
-  stampFontSize: '10px',
-  get subUnitStampColor(): string {
-    return darken(0.2, stampsGridTheme.fullUnitStampColor)
-  },
-}
-
-const TheStamps = styled.div`
-  position: absolute;
-  top: 0;
-  height: 100%;
-  left: 0;
-  overflow: hidden;
-  z-index: 2;
-  will-change: transform;
-  pointer-events: none;
-`
-
-const FullSecondStampsContainer = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-
-  & > span {
-    position: absolute;
-    display: block;
-    top: 9px;
-    left: -10px;
-    color: ${stampsGridTheme.fullUnitStampColor};
-    text-align: center;
-    font-size: ${stampsGridTheme.stampFontSize};
-    width: 20px;
-
-    &.full-unit {
-      color: ${stampsGridTheme.fullUnitStampColor};
-    }
-
-    &.sub-unit {
-      color: ${stampsGridTheme.subUnitStampColor};
-    }
-  }
-
-  pointer-events: none;
-`
 
 const StampsGrid: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -91,11 +36,18 @@ const StampsGrid: React.FC<{
   }, [fullSecondStampsContainer, width, layoutP])
 
   return (
-    <Container ref={containerRef} style={{width: width + 'px'}}>
-      <TheStamps style={{width: width + 'px'}}>
-        <FullSecondStampsContainer ref={fullSecondStampsContainerRef} />
-      </TheStamps>
-    </Container>
+    <div
+      ref={containerRef}
+      className={styles.grid}
+      style={{width: width + 'px'}}
+    >
+      <div className={styles.stamps} style={{width: width + 'px'}}>
+        <div
+          ref={fullSecondStampsContainerRef}
+          style={{position: 'absolute', inset: 0}}
+        />
+      </div>
+    </div>
   )
 }
 
@@ -144,7 +96,7 @@ function createStampClass(
   x: number,
   type: 'full-unit' | 'sub-unit',
 ) {
-  return `<span class="${type}" style="transform: translate3d(${x.toFixed(
-    1,
-  )}px, -50%, 0);">${pos}</span>`
+  return `<span class="${styles.tick}"${
+    type === 'sub-unit' ? ' data-sub' : ''
+  } style="transform: translate3d(${x.toFixed(1)}px, 0, 0);">${pos}</span>`
 }
