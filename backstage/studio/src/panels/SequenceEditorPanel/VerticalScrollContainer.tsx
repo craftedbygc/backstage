@@ -1,7 +1,18 @@
 import noop from '@unseenco/backstage-shared/utils/noop'
-import React, {createContext, useCallback, useContext, useRef} from 'react'
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import styled from 'styled-components'
 import {zIndexes} from './SequenceEditorPanel'
+import {
+  SequencerRowWindowProvider,
+  SequencerRowWindowState,
+} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
 
 const Container = styled.div`
   position: absolute;
@@ -46,8 +57,16 @@ export function useVerticalScrollContainerScrollBy(): (deltaY: number) => void {
  */
 const VerticalScrollContainer: React.FC<{
   children: React.ReactNode
+  /** The container's height, which decides which rows are virtualised away. */
+  viewportHeight: number
 }> = (props) => {
   const ref = useRef<HTMLDivElement | null>(null)
+  const [rowWindow] = useState(
+    () => new SequencerRowWindowState(props.viewportHeight),
+  )
+  useLayoutEffect(() => {
+    rowWindow.setHeight(props.viewportHeight)
+  }, [rowWindow, props.viewportHeight])
   const receiveVerticalWheelEvent = useCallback<ReceiveVerticalWheelEventFn>(
     (event) => {
       ref.current!.scrollBy(0, event.deltaY)
@@ -62,9 +81,17 @@ const VerticalScrollContainer: React.FC<{
       }}
     >
       <ctx.Provider value={receiveVerticalWheelEvent}>
-        <Container ref={ref} data-sequence-editor-vertical-scroll="">
-          {props.children}
-        </Container>
+        <SequencerRowWindowProvider value={rowWindow}>
+          <Container
+            ref={ref}
+            data-sequence-editor-vertical-scroll=""
+            onScroll={(event) => {
+              rowWindow.setScrollTop(event.currentTarget.scrollTop)
+            }}
+          >
+            {props.children}
+          </Container>
+        </SequencerRowWindowProvider>
       </ctx.Provider>
     </scrollByContext.Provider>
   )

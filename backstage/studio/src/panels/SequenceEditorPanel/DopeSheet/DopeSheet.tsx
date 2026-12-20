@@ -31,7 +31,7 @@ const DopeSheet: React.FC<{
     <Container $isDocked={isDocked} style={{height: height + 'px'}}>
       <DopeSheetBackground layoutP={layoutP} />
       <SequenceEditorPaneLayoutProvider isDocked={isDocked}>
-        <VerticalScrollContainer>
+        <VerticalScrollContainer viewportHeight={height}>
           <Left layoutP={layoutP} />
           <Right layoutP={layoutP} />
         </VerticalScrollContainer>

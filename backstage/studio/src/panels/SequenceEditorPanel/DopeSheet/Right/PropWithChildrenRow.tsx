@@ -24,6 +24,7 @@ import {
   ProvideLogger,
   useLogger,
 } from '@unseenco/backstage/studio/uiComponents/useLogger'
+import {virtualRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
 
 export const decideSheetObjectChildRow = (
   leaf:
@@ -36,43 +37,30 @@ export const decideSheetObjectChildRow = (
   layoutP: Pointer<SequenceEditorPanelLayout>,
 ): React.ReactElement => {
   if (leaf.type === 'gsapScrollTriggerChild') {
-    return (
-      <GsapScrollTriggerChildTrackRow
-        layoutP={layoutP}
-        leaf={leaf}
-        key={'st-child-' + leaf.childId}
-      />
-    )
+    return virtualRow('st-child-' + leaf.childId, leaf, () => (
+      <GsapScrollTriggerChildTrackRow layoutP={layoutP} leaf={leaf} />
+    ))
   }
   if (leaf.type === 'gsapScrollTriggerTrack') {
-    return (
-      <GsapScrollTriggerTrackRow
-        layoutP={layoutP}
-        leaf={leaf}
-        key={'st-' + leaf.scrollTriggerId}
-      />
-    )
+    return virtualRow('st-' + leaf.scrollTriggerId, leaf, () => (
+      <GsapScrollTriggerTrackRow layoutP={layoutP} leaf={leaf} />
+    ))
   }
   if (leaf.type === 'gsapChildClip') {
-    return (
+    return virtualRow('gsap-child-' + leaf.childId, leaf, () => (
       <GsapChildClipTrackRow
         layoutP={layoutP}
         leaf={leaf}
         sequenceVariant={
           getStudioActiveSequenceVariant(leaf.sheetObject.sheet.address) ?? ''
         }
-        key={'gsap-child-' + leaf.childId}
       />
-    )
+    ))
   }
   if (leaf.type === 'gsapClipTrack') {
-    return (
-      <GsapClipTrackRow
-        layoutP={layoutP}
-        leaf={leaf}
-        key={'gsap-' + leaf.trackId}
-      />
-    )
+    return virtualRow('gsap-' + leaf.trackId, leaf, () => (
+      <GsapClipTrackRow layoutP={layoutP} leaf={leaf} />
+    ))
   }
   return decideRowByPropType(leaf, layoutP)
 }
@@ -81,18 +69,12 @@ export const decideRowByPropType = (
   leaf: SequenceEditorTree_PropWithChildren | SequenceEditorTree_PrimitiveProp,
   layoutP: Pointer<SequenceEditorPanelLayout>,
 ): React.ReactElement =>
-  leaf.type === 'propWithChildren' ? (
-    <RightPropWithChildrenRow
-      layoutP={layoutP}
-      viewModel={leaf}
-      key={'prop' + leaf.pathToProp[leaf.pathToProp.length - 1]}
-    />
-  ) : (
-    <PrimitivePropRow
-      layoutP={layoutP}
-      leaf={leaf}
-      key={'prop' + leaf.pathToProp[leaf.pathToProp.length - 1]}
-    />
+  virtualRow('prop' + leaf.pathToProp[leaf.pathToProp.length - 1], leaf, () =>
+    leaf.type === 'propWithChildren' ? (
+      <RightPropWithChildrenRow layoutP={layoutP} viewModel={leaf} />
+    ) : (
+      <PrimitivePropRow layoutP={layoutP} leaf={leaf} />
+    ),
   )
 
 const RightPropWithChildrenRow: React.FC<{

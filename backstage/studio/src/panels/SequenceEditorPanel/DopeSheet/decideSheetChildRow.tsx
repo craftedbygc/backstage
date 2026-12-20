@@ -7,26 +7,23 @@ import LeftObjectNamespaceRow from './Left/ObjectNamespaceRow'
 import RightSheetObjectRow from './Right/SheetObjectRow'
 import RightObjectNamespaceRow from './Right/ObjectNamespaceRow'
 import uniqueKeyForAnyObject from '@unseenco/backstage-shared/utils/uniqueKeyForAnyObject'
+import {virtualRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
 
 export function decideLeftSheetChildRow(
   child: SequenceEditorTree_SheetChild,
   layoutP: Pointer<SequenceEditorPanelLayout>,
 ): React.ReactElement {
   if (child.type === 'objectNamespace') {
-    return (
-      <LeftObjectNamespaceRow
-        key={'objectNamespace-' + child.namespacePath.join('/')}
-        layoutP={layoutP}
-        leaf={child}
-      />
+    return virtualRow(
+      'objectNamespace-' + child.namespacePath.join('/'),
+      child,
+      () => <LeftObjectNamespaceRow layoutP={layoutP} leaf={child} />,
     )
   }
-  return (
-    <LeftSheetObjectRow
-      key={'sheetObject-' + uniqueKeyForAnyObject(child.sheetObject)}
-      layoutP={layoutP}
-      leaf={child}
-    />
+  return virtualRow(
+    'sheetObject-' + uniqueKeyForAnyObject(child.sheetObject),
+    child,
+    () => <LeftSheetObjectRow layoutP={layoutP} leaf={child} />,
   )
 }
 
@@ -35,19 +32,15 @@ export function decideRightSheetChildRow(
   layoutP: Pointer<SequenceEditorPanelLayout>,
 ): React.ReactElement {
   if (child.type === 'objectNamespace') {
-    return (
-      <RightObjectNamespaceRow
-        key={'objectNamespace-' + child.namespacePath.join('/')}
-        layoutP={layoutP}
-        leaf={child}
-      />
+    return virtualRow(
+      'objectNamespace-' + child.namespacePath.join('/'),
+      child,
+      () => <RightObjectNamespaceRow layoutP={layoutP} leaf={child} />,
     )
   }
-  return (
-    <RightSheetObjectRow
-      layoutP={layoutP}
-      key={'sheetObject-' + child.sheetObject.address.objectKey}
-      leaf={child}
-    />
+  return virtualRow(
+    'sheetObject-' + child.sheetObject.address.objectKey,
+    child,
+    () => <RightSheetObjectRow layoutP={layoutP} leaf={child} />,
   )
 }

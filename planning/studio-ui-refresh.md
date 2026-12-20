@@ -831,6 +831,7 @@ the scrub figures leave it out.)
 |---|---|---|---|---|---|
 | Baseline | 133,000 | 46.5 / 22.0 | 6.9 s of tasks | 10.3 s of long tasks; 197 frames over 2 vsyncs | 460 / 1,030 ms |
 | 2 · rows off the playhead | 2,424 | 93.8 / 40.2 | 6.1 s of tasks | 3.1 s of long tasks; 182 frames over 2 vsyncs | 480 / 1,030 ms |
+| 3 · virtualised rows | 1,387 | 118.8 / 58.3 (vsync) | 1.8 s of tasks | no long tasks; 2 frames over 2 vsyncs | 66 / 133 ms |
 
 After slice 2 the left rows render only when the playhead crosses one of
 their keyframes (about 200 times a second across all 240 rows during
@@ -841,6 +842,18 @@ dominated by the browser, not React: hit testing takes 2.8 s (7.8 ms per
 pointer move) and layerization 1.5 s, both proportional to the element count,
 which is what slice 3 cuts.
 
+After slice 3 the docked sequencer (300px tall) mounts about 30 rows
+instead of 264, and Studio's shadow root holds 2,141 elements instead of
+15,751. Docking takes 116 ms on desktop and 232 ms on the mid-range preset
+(was 784 / 1,534). Desktop playback holds the display's 120 Hz with 1.5 s of
+main-thread tasks in 4 s, most of it core's interpolation (0.8 s); paint is
+0.5 s (was 1.8 s). The JS heap peaks at 437 MB on desktop and 267 MB on the
+mid-range preset (was 1.2 GB and 1.0 GB). Scrubbing spends 0.4 s in hit
+testing (was 2.8 s) and 0.3 s in layerization (was 1.5 s); the mid-range
+preset keeps 60 fps through the scrub. What renders during playback is now
+mostly the playhead and its tooltip (about 600 of the 1,387 renders a
+second), which is slice 8.
+
 **5a · Rows, tracks, playhead, virtualisation**
 
 1. **Plan and baseline.** This section, and the stress page.
@@ -850,13 +863,17 @@ which is what slice 3 cuts.
    instead of the Details pane's editing tools, which also carry the live
    value. `usePrism` skips the render while the result is unchanged. Details
    keeps its own hook. Measure.
-3. **Perf: virtualised rows.** Left and right rows become flat lists placed
-   at each row's `top` from the layout tree (the nested `ul`/`li` DOM goes, as
-   `Row.tsx`'s old note suggests). Only rows in the scrolled view, plus an
-   overscan, are mounted. The scroll position is an atom that
-   `VerticalScrollContainer` updates. Written in-house: the tree already has
-   every row's top and height, so a library adds nothing. Done before the
-   restyles so they style the flat rows, not the nested ones. Measure.
+3. **Perf: virtualised rows.** A row whose whole subtree (its `top` and
+   `heightIncludingChildren` from the layout tree) lies outside the scrolled
+   view plus a 600px overscan renders an empty `li` of the same height
+   instead, so nothing it contains mounts. The nested `ul`/`li` DOM stays,
+   so the hierarchy guides, selection, keys and test ids are unchanged; a
+   flat list would have meant redrawing the guides per row for no further
+   gain. The scroll position and the pane's height live in an atom that
+   `VerticalScrollContainer` updates; the window snaps to 200px, so scrolling
+   re-renders only when it crosses an edge, and only the rows that flip.
+   Written in-house (`DopeSheet/rowWindow.tsx`): the tree already has every
+   row's top and height, so a library adds nothing. Measure.
 4. **Left rows** (Tray-Main, Tray-Timeline). `Left`, `AnyCompositeRow`,
    `PrimitivePropRow`, `sequencerLeftPanelLayout`, the sheet/object/
    namespace/compound rows and the sequencer title (`.sq-title`): `.tr` rows

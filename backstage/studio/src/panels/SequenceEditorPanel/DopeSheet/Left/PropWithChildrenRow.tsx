@@ -15,6 +15,7 @@ import AnyCompositeRow from './AnyCompositeRow'
 import PrimitivePropRow from './PrimitivePropRow'
 import {setCollapsedSheetItem} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/setCollapsedSheetObjectOrCompoundProp'
 import getStudio from '@unseenco/backstage/studio/getStudio'
+import {virtualRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
 
 export const decideSheetObjectChildRow = (
   leaf:
@@ -26,28 +27,24 @@ export const decideSheetObjectChildRow = (
     | SequenceEditorTree_GsapScrollTriggerChild,
 ): React.ReactElement => {
   if (leaf.type === 'gsapScrollTriggerTrack') {
-    return (
-      <GsapScrollTriggerTrackLeftRow
-        leaf={leaf}
-        key={'st-' + leaf.scrollTriggerId}
-      />
-    )
+    return virtualRow('st-' + leaf.scrollTriggerId, leaf, () => (
+      <GsapScrollTriggerTrackLeftRow leaf={leaf} />
+    ))
   }
   if (leaf.type === 'gsapScrollTriggerChild') {
-    return (
-      <GsapScrollTriggerChildLeftRow
-        leaf={leaf}
-        key={'st-child-' + leaf.childId}
-      />
-    )
+    return virtualRow('st-child-' + leaf.childId, leaf, () => (
+      <GsapScrollTriggerChildLeftRow leaf={leaf} />
+    ))
   }
   if (leaf.type === 'gsapChildClip') {
-    return (
-      <GsapChildClipLeftRow leaf={leaf} key={'gsap-child-' + leaf.childId} />
-    )
+    return virtualRow('gsap-child-' + leaf.childId, leaf, () => (
+      <GsapChildClipLeftRow leaf={leaf} />
+    ))
   }
   if (leaf.type === 'gsapClipTrack') {
-    return <GsapClipTrackRow leaf={leaf} key={'gsap-' + leaf.trackId} />
+    return virtualRow('gsap-' + leaf.trackId, leaf, () => (
+      <GsapClipTrackRow leaf={leaf} />
+    ))
   }
   return decideRowByPropType(leaf)
 }
@@ -56,14 +53,12 @@ export const decideRowByPropType = (
   leaf: SequenceEditorTree_PropWithChildren | SequenceEditorTree_PrimitiveProp,
 ): React.ReactElement => {
   const key = 'prop' + leaf.pathToProp[leaf.pathToProp.length - 1]
-  return leaf.shouldRender ? (
-    leaf.type === 'propWithChildren' ? (
-      <PropWithChildrenRow leaf={leaf} key={key} />
+  return virtualRow(key, leaf, () =>
+    !leaf.shouldRender ? null : leaf.type === 'propWithChildren' ? (
+      <PropWithChildrenRow leaf={leaf} />
     ) : (
-      <PrimitivePropRow leaf={leaf} key={key} />
-    )
-  ) : (
-    <React.Fragment key={key} />
+      <PrimitivePropRow leaf={leaf} />
+    ),
   )
 }
 
