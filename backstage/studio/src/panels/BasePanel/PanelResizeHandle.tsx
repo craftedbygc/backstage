@@ -2,6 +2,7 @@ import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
+import {usePaneDragActive} from '@unseenco/backstage/studio/utils/paneDragActive'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import React, {useMemo, useRef} from 'react'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
@@ -125,6 +126,7 @@ const PanelResizeHandle: React.FC<{
   }, [which])
 
   const [isDragging] = useDrag(node, dragOpts)
+  usePaneDragActive(isDragging)
   const isOnCorner = which.length > 6
 
   return (

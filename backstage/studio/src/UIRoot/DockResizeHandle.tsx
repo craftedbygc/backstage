@@ -1,5 +1,6 @@
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
+import {usePaneDragActive} from '@unseenco/backstage/studio/utils/paneDragActive'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
@@ -89,6 +90,7 @@ const DockResizeHandle: React.FC<{edge: DockResizeEdge}> = ({edge}) => {
   }, [edge, config, dockedSizes])
 
   const [isDragging] = useDrag(node, dragOpts)
+  usePaneDragActive(isDragging)
 
   return (
     <div

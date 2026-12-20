@@ -1,6 +1,7 @@
 import type {Prism, Pointer} from '@unseenco/backstage/dataverse'
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
 import mousePositionD from '@unseenco/backstage/studio/utils/mousePositionD'
+import {paneDragCountA} from '@unseenco/backstage/studio/utils/paneDragActive'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import {inRange, last} from 'lodash-es'
 import React, {
@@ -214,6 +215,10 @@ const pointerPositionInUnitSpace = (
   return prism(() => {
     const rightDims = val(layoutP.rightDims)
     const clippedSpaceToUnitSpace = val(layoutP.clippedSpace.toUnitSpace)
+
+    if (val(paneDragCountA.pointer) > 0) {
+      return [-1, FrameStampPositionType.hidden]
+    }
 
     const mousePos = val(mousePositionD)
     if (!mousePos) return [-1, FrameStampPositionType.hidden]
