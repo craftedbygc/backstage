@@ -31,6 +31,7 @@ export type ChipProps = Omit<
   'data-pin'?: PinnedState
   /** Rendered after the value, e.g. an input while editing. */
   children?: React.ReactNode
+  ref?: React.Ref<HTMLDivElement>
 }
 
 /**
@@ -40,23 +41,21 @@ export type ChipProps = Omit<
  * <Chip label="Opacity" value="0.8" fill={0.8} />
  * ```
  */
-export const Chip = React.forwardRef<HTMLDivElement, ChipProps>(function Chip(
-  {
-    label,
-    value,
-    numeric,
-    fill,
-    state,
-    selected,
-    disabled,
-    compact,
-    keyframed,
-    className,
-    children,
-    ...props
-  },
+export function Chip({
+  label,
+  value,
+  numeric,
+  fill,
+  state,
+  selected,
+  disabled,
+  compact,
+  keyframed,
+  className,
+  children,
   ref,
-) {
+  ...props
+}: ChipProps) {
   const hasValue = value !== undefined && value !== null && value !== false
   const isNumeric = numeric ?? isNumberLike(value)
   return (
@@ -89,7 +88,7 @@ export const Chip = React.forwardRef<HTMLDivElement, ChipProps>(function Chip(
       {children}
     </div>
   )
-})
+}
 
 const isNumberLike = (value: React.ReactNode): boolean =>
   typeof value === 'number' ||

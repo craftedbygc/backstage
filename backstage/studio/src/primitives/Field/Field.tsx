@@ -22,6 +22,7 @@ export type TextInputProps = Omit<
     icon?: React.ReactNode
     /** A trailing slot, e.g. a unit or a small button. */
     end?: React.ReactNode
+    ref?: React.Ref<HTMLInputElement>
   }
 
 /**
@@ -32,70 +33,71 @@ export type TextInputProps = Omit<
  * <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />
  * ```
  */
-export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
-  function TextInput(
-    {
-      error,
-      icon,
-      end,
-      wrapperClassName,
-      className,
-      disabled,
-      'data-pin': pin,
-      ...props
-    },
-    ref,
-  ) {
-    return (
-      <div
-        className={cx(styles.field, wrapperClassName)}
-        aria-disabled={disabled ? true : undefined}
-        data-error={error ? '' : undefined}
-        data-pin={pin}
-      >
-        {icon && <span className={styles.icon}>{icon}</span>}
-        <input
-          ref={ref}
-          type="text"
-          {...props}
-          disabled={disabled}
-          aria-invalid={error ? true : props['aria-invalid']}
-          className={cx(styles.input, className)}
-        />
-        {end && <span className={styles.end}>{end}</span>}
-      </div>
-    )
-  },
-)
+export function TextInput({
+  error,
+  icon,
+  end,
+  wrapperClassName,
+  className,
+  disabled,
+  'data-pin': pin,
+  ref,
+  ...props
+}: TextInputProps) {
+  return (
+    <div
+      className={cx(styles.field, wrapperClassName)}
+      aria-disabled={disabled ? true : undefined}
+      data-error={error ? '' : undefined}
+      data-pin={pin}
+    >
+      {icon && <span className={styles.icon}>{icon}</span>}
+      <input
+        ref={ref}
+        type="text"
+        {...props}
+        disabled={disabled}
+        aria-invalid={error ? true : props['aria-invalid']}
+        className={cx(styles.input, className)}
+      />
+      {end && <span className={styles.end}>{end}</span>}
+    </div>
+  )
+}
 
 export type TextAreaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> &
-  FieldChrome
+  FieldChrome & {
+    ref?: React.Ref<HTMLTextAreaElement>
+  }
 
 /** Studio's multi-line text field (tray.css `.field.area`). */
-export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
-  function TextArea(
-    {error, wrapperClassName, className, disabled, 'data-pin': pin, ...props},
-    ref,
-  ) {
-    return (
-      <div
-        className={cx(styles.field, styles.area, wrapperClassName)}
-        aria-disabled={disabled ? true : undefined}
-        data-error={error ? '' : undefined}
-        data-pin={pin}
-      >
-        <textarea
-          ref={ref}
-          rows={3}
-          {...props}
-          disabled={disabled}
-          aria-invalid={error ? true : props['aria-invalid']}
-          className={cx(styles.input, className)}
-        />
-      </div>
-    )
-  },
-)
+export function TextArea({
+  error,
+  wrapperClassName,
+  className,
+  disabled,
+  'data-pin': pin,
+  ref,
+  ...props
+}: TextAreaProps) {
+  return (
+    <div
+      className={cx(styles.field, styles.area, wrapperClassName)}
+      aria-disabled={disabled ? true : undefined}
+      data-error={error ? '' : undefined}
+      data-pin={pin}
+    >
+      <textarea
+        ref={ref}
+        rows={3}
+        {...props}
+        disabled={disabled}
+        aria-invalid={error ? true : props['aria-invalid']}
+        className={cx(styles.input, className)}
+      />
+    </div>
+  )
+}
 
 export type SearchInputProps = Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -107,74 +109,82 @@ export type SearchInputProps = Omit<
   'data-pin'?: PinnedState
   /** Class for the wrapper; `className` goes to the native element. */
   wrapperClassName?: string
+  ref?: React.Ref<HTMLInputElement>
 }
 
 /** Studio's search field (tray.css `.search`). */
-export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
-  function SearchInput(
-    {onClear, wrapperClassName, className, 'data-pin': pin, ...props},
-    ref,
-  ) {
-    const hasValue =
-      props.value !== undefined && props.value !== null && props.value !== ''
-    return (
-      <div className={cx(styles.search, wrapperClassName)} data-pin={pin}>
-        <svg
-          className={styles.searchIcon}
-          width="13"
-          height="13"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <circle cx="7" cy="7" r="4.75" />
-          <path d="m10.5 10.5 3.25 3.25" />
-        </svg>
-        <input
-          ref={ref}
-          {...props}
-          type="search"
-          className={cx(styles.input, className)}
-        />
-        {hasValue && onClear && (
-          <IconButton label="Clear search" size="sm" onClick={onClear}>
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="m4 4 8 8M12 4l-8 8" />
-            </svg>
-          </IconButton>
-        )}
-      </div>
-    )
-  },
-)
+export function SearchInput({
+  onClear,
+  wrapperClassName,
+  className,
+  'data-pin': pin,
+  ref,
+  ...props
+}: SearchInputProps) {
+  const hasValue =
+    props.value !== undefined && props.value !== null && props.value !== ''
+  return (
+    <div className={cx(styles.search, wrapperClassName)} data-pin={pin}>
+      <svg
+        className={styles.searchIcon}
+        width="13"
+        height="13"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="7" cy="7" r="4.75" />
+        <path d="m10.5 10.5 3.25 3.25" />
+      </svg>
+      <input
+        ref={ref}
+        {...props}
+        type="search"
+        className={cx(styles.input, className)}
+      />
+      {hasValue && onClear && (
+        <IconButton label="Clear search" size="sm" onClick={onClear}>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="m4 4 8 8M12 4l-8 8" />
+          </svg>
+        </IconButton>
+      )}
+    </div>
+  )
+}
 
 export type FieldLabelProps = React.LabelHTMLAttributes<HTMLLabelElement> & {
   /** Content at the right edge, e.g. a hint or a count. */
   aside?: React.ReactNode
+  ref?: React.Ref<HTMLLabelElement>
 }
 
 /** A label above a field (tray.css `.flabel`). */
-export const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
-  function FieldLabel({aside, className, children, ...props}, ref) {
-    return (
-      <label ref={ref} {...props} className={cx(styles.flabel, className)}>
-        <span>{children}</span>
-        {aside !== undefined && aside !== null && aside !== false && (
-          <span>{aside}</span>
-        )}
-      </label>
-    )
-  },
-)
+export function FieldLabel({
+  aside,
+  className,
+  children,
+  ref,
+  ...props
+}: FieldLabelProps) {
+  return (
+    <label ref={ref} {...props} className={cx(styles.flabel, className)}>
+      <span>{children}</span>
+      {aside !== undefined && aside !== null && aside !== false && (
+        <span>{aside}</span>
+      )}
+    </label>
+  )
+}

@@ -150,12 +150,15 @@ export function Popover({
  * The popover surface on its own, for popovers positioned by other code
  * (`usePopover`). Same look and entry motion as `Popover`.
  */
-export const PopoverSurface = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(function PopoverSurface({className, ...props}, ref) {
+export function PopoverSurface({
+  className,
+  ref,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & {
+  ref?: React.Ref<HTMLDivElement>
+}) {
   return <div ref={ref} {...props} className={cx(styles.surface, className)} />
-})
+}
 
 /** A popover's heading row, for `PopoverSurface`. */
 export const PopoverHead: React.FC<{

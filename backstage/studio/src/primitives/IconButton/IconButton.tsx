@@ -19,6 +19,7 @@ export type IconButtonProps = Omit<
   badge?: React.ReactNode
   /** Pins a state for the gallery. */
   'data-pin'?: PinnedState
+  ref?: React.Ref<HTMLButtonElement>
 }
 
 /**
@@ -30,39 +31,35 @@ export type IconButtonProps = Omit<
  * </Tooltip>
  * ```
  */
-export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
-  function IconButton(
-    {
-      label,
-      size = 'md',
-      variant = 'default',
-      selected,
-      badge,
-      className,
-      children,
-      ...props
-    },
-    ref,
-  ) {
-    return (
-      <button
-        ref={ref}
-        type="button"
-        {...props}
-        aria-label={label}
-        className={cx(styles.button, className)}
-        data-size={size}
-        data-variant={variant}
-        data-selected={selected ? '' : undefined}
-        aria-pressed={selected === undefined ? props['aria-pressed'] : selected}
-      >
-        {children}
-        {badge !== undefined && badge !== null && badge !== false && (
-          <span className={styles.badge} aria-hidden="true">
-            {badge}
-          </span>
-        )}
-      </button>
-    )
-  },
-)
+export function IconButton({
+  label,
+  size = 'md',
+  variant = 'default',
+  selected,
+  badge,
+  className,
+  children,
+  ref,
+  ...props
+}: IconButtonProps) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      {...props}
+      aria-label={label}
+      className={cx(styles.button, className)}
+      data-size={size}
+      data-variant={variant}
+      data-selected={selected ? '' : undefined}
+      aria-pressed={selected === undefined ? props['aria-pressed'] : selected}
+    >
+      {children}
+      {badge !== undefined && badge !== null && badge !== false && (
+        <span className={styles.badge} aria-hidden="true">
+          {badge}
+        </span>
+      )}
+    </button>
+  )
+}
