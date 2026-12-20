@@ -5,30 +5,14 @@ refresh. Read this before touching Studio's UI.
 
 ## Status (2026-12-20)
 
-All five phases are built and nothing is pushed. Each phase is a branch
-stacked on the one before:
-
-| Branch | Phase |
-|---|---|
-| `worktree-studio-ui-phase1` | Foundation: tokens, CSS pipeline, Base UI portals |
-| `worktree-studio-ui-phase2` | Primitives and the gallery |
-| `worktree-studio-ui-phase3` | React 19, Studio only |
-| `worktree-studio-ui-phase4` | 4a: app shell, toolbars, outline, details |
-| `worktree-studio-ui-phase4b` | 4b: merge dialog, popovers, menus, versions |
-| `worktree-studio-ui-phase5` | 5a + 5b: sequencer chrome and performance, then review fixes |
-
-Studio has no styled-components, no legacy tokens and no `forwardRef` left.
-Every surface is on CSS modules and the `--studio-*` tokens. Next steps and
-open decisions are under "Outstanding".
+All five phases are built and merged into `main` through
+`worktree-studio-ui-phase5` (the phase branches were stacked: 1 foundation,
+2 primitives and gallery, 3 React 19, 4a app shell, 4b dialogs and versions,
+5 sequencer chrome, performance and review fixes). Studio has no
+styled-components, no legacy tokens and no `forwardRef` left. Every surface is
+on CSS modules and the `--studio-*` tokens.
 
 ## Outstanding
-
-### Waiting on the user
-
-1. **Review phase 5b and the review fixes** (on `worktree-studio-ui-phase5`;
-   see "Phase 5").
-2. **How to land it:** rebase the stack onto `main`, then one PR per phase
-   branch or one PR for the lot. Nothing is pushed until the user says so.
 
 ### Gaps against the boards (not started)
 
@@ -44,15 +28,25 @@ open decisions are under "Outstanding".
 - Shared props: the "Used by" chips on a shared material need a
   who-uses-this lookup that Studio doesn't have.
 - Multi-object details: Studio has only a TODO; the boards leave it out too.
+- The floating Versions header is still 44px (no board for it).
+- Icons: Package and the old chevrons (`ChevronLeftOutline` etc.) are
+  deliberately still in the old style.
 
-### Small known issues (pre-existing)
+### Small known issues
 
-- The floating Details card has no grip (it was never draggable).
 - Escape in the marker popover's field only blurs it; the popover closes on
   an outside press.
 - The easing editor's one input is both search and `cubic-bezier(…)` entry.
-- One `prism.effect() does not run in cold prisms` warning can appear while
-  docking (`mousePositionD`, read by `FrameStampPositionProvider`).
+- One `prism.effect() does not run in cold prisms` warning could appear while
+  docking (`mousePositionD`, read by `FrameStampPositionProvider`). Not
+  re-checked since `mousePositionD` moved to `pointermove`.
+- The keyframe nav pill reopens only on a pointer re-enter after a scroll or
+  move closed it (accepted).
+- `withStyledShadow` (`css.tsx`, used for extension toolbars) doesn't adopt
+  Studio's styles eagerly the way `UI/UINonSSRBits.ts` does for the main
+  root, so those toolbars can flash unstyled.
+- `withStyledShadow`'s `hadShadowRoot` branch reads `parent.shadowRoot`, which
+  is `window.parent`, not `parentNode`; probably a bug.
 
 ### Possible cleanups
 
@@ -120,10 +114,14 @@ open decisions are under "Outstanding".
   Tooltip (one delay group), Menu / ContextMenu / PointerMenu, Popover,
   Dialog / AlertDialog. None of it is published API.
 - **Portals and stacking:** popups portal into `useStudioPortalContainer()`
-  (`uiComponents/studioPortal.tsx`), inside the shadow root. The portal layer
-  is z-index 1001, above the floating panes (`BasePanel`'s wrapper, 1000);
-  `BasicPopover` is z-index 1, so menus opened later draw on top. Don't raise
-  the sequencer's z-indexes past these.
+  (`uiComponents/studioPortal.tsx`), inside the shadow root. `styles/layers.ts`
+  (`studioLayers`) is the single floating stacking order, set inline from TS:
+  toolbar 9, floating panes 10–89 (default order plugin < sequencer < Outline /
+  Details; a pressed pane goes up from 20, capped at 89), portal layer 1001
+  (menus, popovers, tooltips, the keyframe pill). Panes draw above the toolbar
+  on purpose, so a pane dragged over it keeps its bar grabbable. Docked
+  panes' `.wrapper` is 1000. `BasicPopover` is z-index 1, so menus opened later
+  draw on top. Don't raise the sequencer's z-indexes past these.
 - **Menus and popovers:** right-click menus go through
   `uiComponents/simpleContextMenu` → `PointerMenu` (opens at the pointer).
   Sequencer popovers go through `usePopover` + `BasicPopover` / `PopoverForm`.
@@ -182,6 +180,24 @@ Studio.
   field, Escape clears the query, then leaves the field.
 - **Resize corners** show their arc only on hover or while dragging.
 - **Image and file props** upload on click or on drop.
+- **Floating panes:** Outline, Details/Versions, the sequencer and extension
+  panes drag by their bar, each with a grip (`PaneGrip`). Positions are
+  persisted; press-to-front order is not (`BasePanel/paneStack.ts`; panes start
+  in the default order after a reload). A pane can leave the window but keeps
+  80px of its bar on screen horizontally (`floatingPaneMinVisibleWidth`) and
+  its bar inside the window vertically. All floating panes and the toolbar
+  capsules share one shadow, the `pane-shadow` token (`0 4px 8px rgb(0 0 0 /
+  24%)`, single layer).
+- **Hidden Outline / Details** come back only through their toolbar buttons;
+  there is no edge-proximity reveal.
+- **Toolbar breadcrumb** hides by container query at 140px and below
+  (`toolbars/toolbar.module.css`).
+- **Keyframe nav pill** (in `PropStateMark`): 40×22, centred on the diamond,
+  portalled into the overlay layer so rows don't clip it. ArrowLeft/Right
+  move between its three buttons (not Tab).
+- **Sequencer frame stamp** is hidden while a pane drag, resize or dock
+  divider drag is running (`utils/paneDragActive.ts`). Those drags cancel
+  `pointerdown`, so `mousePositionD` listens to `pointermove`.
 
 Deliberate differences from the boards:
 
@@ -191,46 +207,33 @@ Deliberate differences from the boards:
 - Nested prop rows keep a mark gutter, because nested props can be sequenced.
 - Clicking the selected Off/On segment of a boolean does nothing.
 
-## Phase 5: sequencer chrome and performance
+## Phase 5 result: sequencer chrome and performance
 
-Built on `worktree-studio-ui-phase5`: 5a is commits `f5692991`…`6472b174`,
-5b is `55b97587`…`f8cb3423`. Every commit passed typecheck, lint, tests,
-`yarn cli build` and the playground build; the last of each half also passed
-both compat fixtures.
+Phase 5 was the sequencer chrome (26px rows, 28px ruler, playhead time in its
+head, `.pbar` parent bars, graph editor and GSAP clips in the boards' look)
+plus a performance pass. Where things live and what to keep:
 
-**Performance.** What was slow, and what fixed it:
+- Props rows read a small prism that changes only when the playhead crosses a
+  keyframe, not the Details pane's live editing tools; reading those again
+  re-renders all rows every frame.
+- Rows outside the view plus 600px overscan render an empty `li` of the same
+  height (`DopeSheet/rowWindow.tsx`, using the layout tree's tops and heights).
+- Keyframe dots are plain elements found by `data-kf-index` /
+  `data-conn-index`. One controller per track (`useKeyframeTrackGestures`)
+  handles drag, click, right-click and hover by delegation. Don't add hooks
+  per dot.
+- The playhead isn't a React render per frame: a prism on the Studio ticker
+  writes its transform and time label directly.
+- Sizes shared by `TopStrip` and `FocusRangeStrip` live in
+  `RightOverlay/rulerConstants.ts` (avoids an import cycle that broke HMR).
 
-- The 240 left prop rows re-rendered every frame because they read the
-  Details pane's editing tools (live value plus position). They now read a
-  small prism that only changes when the playhead crosses a keyframe.
-- Nothing was virtualised. Rows outside the view plus 600px overscan render
-  an empty `li` of the same height (`DopeSheet/rowWindow.tsx`, in-house; the
-  layout tree already has every row's top and height).
-- Each keyframe dot ran about ten hooks. One controller per track
-  (`useKeyframeTrackGestures`) handles drag, click, right-click and hover by
-  delegation; dots and connectors are plain elements found by
-  `data-kf-index` / `data-conn-index`.
-- The playhead rendered every frame. A prism on the Studio ticker now writes
-  its transform and time label directly.
-
-Measured on the production playground build (`/shared/sequencer-stress/`,
-240 tracks, 1,920 keyframes, panels docked):
-
-| | Before phase 5 | After |
-|---|---|---|
-| React renders / commits a second in playback | 133,000 / 85 | ~200 / ~2.5 |
-| Playback FPS, desktop / mid-range | 46.5 / 22.0 | 118 / 61 (the display's rate) |
-| Playback main thread per frame (p50), desktop / mid-range | saturated | 1.3 / 3.3 ms |
-| Scrub, desktop: main-thread tasks | 6.9 s | 1.8 s |
-| Scrub, mid-range | 10.3 s of long tasks, 197 slow frames | no long tasks, 3 slow frames |
-| Open the sequencer, desktop / mid-range | 460 / 1,030 ms | 37 / 71 ms |
-| Dock the panels, desktop / mid-range | 784 / 1,534 ms | 85 / 159 ms |
-| Elements in Studio's shadow root | 15,751 | ~2,230 |
-| JS heap peak in playback, desktop | 1.2 GB | ~350 MB |
-
-What's left in playback is core's own interpolation and the rows' keyframe
-navigation as the playhead crosses keys. 5b's visual slices left these
-numbers unchanged.
+Result on the production playground build (`/shared/sequencer-stress/`, 240
+tracks, 1,920 keyframes, panels docked): playback went from 46.5 / 22 FPS
+(desktop / mid-range) to 118 / 61 (the display's rate), React renders from
+133,000 to ~200 a second, scrub from 197 slow frames to 3 on mid-range, opening
+the sequencer from 460 / 1,030 ms to 37 / 71 ms, Studio's shadow-root elements
+from 15,751 to ~2,230. What's left in playback is core's interpolation and the
+rows' keyframe navigation as the playhead crosses keys.
 
 **How to measure again:** build the playground (`yarn workspace playground
 build`) and serve it with `vite preview`; the dev build is dominated by React
@@ -241,41 +244,6 @@ In veamos, desktop is the `desktop` preset (1440×900); mid-range is
 `laptop-budget` with `cpuRate: 2`. Use `metrics` for 6 s of playback and
 `trace` for scrubbing. Selecting an object makes Details follow the playhead
 and multiplies the render count, so measure with nothing selected.
-
-**Visible changes in phase 5:** 26px track rows; a 28px ruler; the playhead's
-time in its head (no hover tooltip); markers labelled inline with a dashed
-line down the tracks; the focus range as a pill with slim thumbs; the length
-handle in the ruler; parent rows as `.pbar` bars, without aggregate diamonds;
-the graph editor in the boards' curve colours, with a value axis for the first
-scalar track; GSAP clips with their duration after the label, 12px child
-bars and accent-tinted ScrollTrigger bars; round handles in the easing
-editor, drawn in pixel space; popover number fields left-aligned with an `s`
-suffix in time mode.
-
-**Fixes on the way:** the tween name popover leaked a temporary transaction
-per keystroke; `BasicStringInput`'s deferred focus threw after its popover
-closed; the `TopStrip` / `FocusRangeStrip` import cycle behind the HMR
-"Cannot access 'focusRangeStripTheme'" error is gone (sizes live in
-`RightOverlay/rulerConstants.ts`).
-
-**Review fixes (2026-12-20)**, commits `4f680efd`…`9941f064`:
-
-- Geist and Geist Mono bundled (see "Fonts").
-- Graph editor handles only on a hovered or selected segment (see
-  "Behaviour rules"). Keys without a type now get handles, and a curve's
-  right-click Delete works (the curve used to take no pointer events).
-- "/" focuses the outline filter, with a `/` hint in the field.
-- Resize corners show their arc only on hover, so the sequencer's arc no
-  longer sits over the scrollbar's end (its 14px hit area still does).
-- Pane cards' raised top edge shows over opaque heads and bars.
-- Details no longer freezes after switching to Versions (the `<Activity>`
-  resubscribe fix).
-- The playground dropped `styled-components` (home page: one `<style>`
-  string in `home/homeStyles.ts`), with its types and root `resolutions`.
-- Automatic JSX runtime; no React Compiler.
-
-All passed typecheck, lint, tests and `yarn cli build`; the compat fixtures
-passed after the JSX change, but weren't re-run for the last two fixes.
 
 ## Working on this
 

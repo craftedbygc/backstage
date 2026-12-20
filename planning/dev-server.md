@@ -13,7 +13,7 @@ it mounts the Vite plugin, calls `/__backstage/health`, requires
 This file tracks what's left. The docs and the code (`packages/dev-server`,
 `backstage/studio/src/devServer`) are the reference for what exists.
 
-## Still to do for v1
+## Done for v1
 
 - [x] **Apply & save to project** (merge dialog): apply a merged remote version
       and write the file in one step, then mark the version merged. Built in the

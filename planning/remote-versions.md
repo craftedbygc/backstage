@@ -559,11 +559,7 @@ Answered:
 
 ## Handoff notes
 
-Worktree
-`E:\unseen-web-projects\backstage\.claude\worktrees\remote-versions-2-85812e`,
-branch `worktree-remote-versions-2-85812e` (slices 1 to 6 came from
-`worktree-remote-versions-f0b5f8`). Don't merge into main or push without the
-user asking.
+Slices 1 to 8 are merged into `main`. Don't push without the user asking.
 
 **Checks per slice:** `yarn typecheck`; `yarn test backstage/studio` and
 `yarn test packages/versions-server`; eslint on touched files only:
