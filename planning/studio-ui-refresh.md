@@ -589,6 +589,97 @@ committed.
   runtime (`"jsx": "react"` in `tsconfig.base.json`), and the 12 `forwardRef`s
   outside the primitives (they go as each surface is rebuilt).
 
+### Phase 4 slice plan
+
+Branch `worktree-studio-ui-phase4`, stacked on phase 3. One commit per slice,
+and each slice passes typecheck, lint, tests, `yarn cli build` and the
+playground build on its own. Each surface gets a `.module.css` beside it,
+ported from `tray.css` (`var(--x)` → `var(--studio-x)`), with states as
+pseudo-classes plus `data-*`, and leaves styled-components. New shared parts are
+built in the gallery first and compared against the matching `Tray-*` board.
+
+**Where things stand:** 125 files still import styled-components. 61 are
+sequencer chrome (phase 5). About 65 belong to the phase 4 surfaces: Details
+with the prop editors, colour picker and GSAP details (~30), the pane shell
+(9), the outline (8), the toolbars (7), the sequencer popovers (~12),
+`MergeDialog` (1,310 lines) and `VersionsPanel` (1,072 lines).
+
+**4a · Main screen**
+
+1. **Plan.** This section.
+2. **App shell.** `DockedLayout` becomes the tray (`--studio-bg`) with pane
+   cards (`--studio-pane-r`, `--studio-edge`, `--studio-gap` gutters). Floating
+   panes too: `PanelWrapper` (its `forwardRef` becomes a `ref` prop),
+   `ExtensionPaneWrapper`, `PanelDragZone`, and `PanelResizeHandle` with the
+   quarter-arc corner handles. Also `DockResizeHandle`, `PreviewBar` and
+   `BasePanel/common`. The sequencer pane gets only its card; what's inside it
+   is phase 5.
+3. **Toolbars.** `GlobalToolbar` as capsules: panel toggles, then breadcrumbs
+   (new: project / sheet / object of the selection, in a full-height capsule),
+   then Save version, then bell + Details/Versions + hide, then Publish as a
+   full-height action button. In floating mode, "unsaved changes" moves into
+   the Save version capsule. Also `ExtensionToolbar` and its tools, and
+   `SaveVersionPopover` (`.sv-*`). Clear state's two items open a confirm
+   popover instead of `window.confirm`. The `PinButton` and
+   `ToolbarIconButton` `forwardRef`s become `ref` props.
+4. **Outline.** `OutlinePanel`, `BaseItem` (28px tree rows, depth guides,
+   hover, selected and disabled states, variants and the override dot), the
+   project, sheet and object lists, `outlineSearch` on `SearchInput`, and
+   `ObjectListObjectIcon`.
+5. **Prop editor controls** (gallery first): `BasicNumberInput` (chip with the
+   value fill and drag), `BasicStringInput`, `BasicToggle` (BooleanPropEditor),
+   `form/BasicSelect`'s trigger, the Rgba / Image / File editors (thumbnail,
+   upload on click or drop, `.cp` colour picker) and `colorPicker/*`.
+   `SegmentedControl` gets `autoFocus` back for the string-literal editor.
+6. **Details rows and prop-state marks** (gallery first, then Tray-Main and
+   Tray-Prop-Editing). `DetailPanel`, `ObjectDetails`, `ProjectDetails`,
+   `EmptyState`, `SingleRowPropEditor` and `DetailCompoundPropEditor`: 32px
+   rows with a 4px gap, 32px group headers, and nest guides through the
+   chevron. One `PropStateMark` replaces `DefaultValueIndicator`,
+   `propIndicatorIcons`, `NextPrevKeyframeCursors`' gutter and
+   `UnsavedChangesDot`, following "Prop-state marks". Hovering anywhere on a row
+   shows the filled diamond, and clicking it sequences the prop. Keyframe arrows
+   show on hover only. The GSAP read-only details (`gsap/details/*`) use the
+   same rows. `<Activity>` keeps Details and Versions mounted when you switch
+   between them. Details stops importing `studioTokens`.
+
+**4b · Dialogs, popovers, versions**
+
+7. **Merge dialog.** `MergeDialog` on module CSS (`.mg-*`). The side picker
+   becomes a `SegmentedControl` that allows no selection. The `$tone` bulk
+   buttons become `Button`s with a side tone. Also the keyframe conflict
+   detail, the colour diff, and the loading and "Nothing to merge" states.
+   Apply stays disabled until every row has a side, and "Restore auto-merge"
+   brings back the computed picks. The other UIRoot dialogs are checked
+   against `.dlg`.
+8. **Sequencer popovers.** `BasicPopover` and `PopoverArrow` move onto
+   `PopoverSurface` (both `forwardRef`s become props). Then the easing editor
+   (`CurveEditorPopover`, `CurveSegmentEditor`, `EasingOption` and its
+   `forwardRef`), the keyframe value, tween name, length, marker and playhead
+   popovers, and the right-click menus (`BaseMenu`'s `forwardRef`).
+   `<Activity>` goes where a popover should keep its state between openings.
+   Shells only: what they sit on is phase 5.
+9. **Versions pane.** `VersionsPanel` against Tray-Versions. It isn't on the
+   phase 4 list, but it shares the slot with Details.
+10. **Wrap-up.** The last non-sequencer `forwardRef`s (`PointerEventsHandler`,
+    `derive-utils`), small leftovers if they come free (`RoomToClick`,
+    `SVGIcon`, the GSAP badges), the React Compiler trial if approved, and the
+    result note.
+
+**Not in phase 4:** deleting `uiComponents/studioTokens.ts`. The sequencer
+chrome still reads the legacy names (`--studio-legacy-radius`,
+`--studio-legacy-accent-soft`, `--studio-chip-bg`…), so the file goes at the end
+of phase 5. The three sequencer `forwardRef`s (`AggregateKeyframeConnector`,
+`BasicKeyframeConnector`, `ConnectorLine`) are chrome too and go in phase 5.
+
+**Decisions (the user, 2026-12-20):**
+
+- Phase 4 is split: 4a (slices 1–6) first, 4b (slices 7–10) after review.
+- React Compiler is skipped for now. It would need `babel-plugin-react-compiler`
+  (a new dev dependency) and a Babel pass in esbuild and Vite, since neither
+  build runs Babel today.
+- The Versions pane is restyled in 4b.
+
 ### Phase 3 slice plan
 
 Branch `worktree-studio-ui-phase3`, stacked on phase 2. One commit per slice,
