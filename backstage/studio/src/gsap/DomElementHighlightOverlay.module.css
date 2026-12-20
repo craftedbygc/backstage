@@ -1,0 +1,46 @@
+/* Outlines the page element a GSAP row targets, with arrows at the viewport
+   edge when it is off screen. A sibling of `#pointer-root`, under it (50). */
+
+.highlight {
+  position: fixed;
+  box-sizing: border-box;
+  border: 2px solid rgba(0, 180, 255, 0.5);
+  background-color: rgba(0, 180, 255, 0.1);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 49;
+}
+
+.arrow {
+  position: fixed;
+  pointer-events: none;
+  z-index: 50;
+  color: rgba(0, 180, 255, 0.95);
+  font-size: 18px;
+  line-height: 1;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
+}
+
+.arrow[data-edge='top'] {
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.arrow[data-edge='bottom'] {
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.arrow[data-edge='left'] {
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.arrow[data-edge='right'] {
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}

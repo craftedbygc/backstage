@@ -62,15 +62,11 @@ export function deriver<Props extends {}>(
   Component: React.ComponentType<Props>,
 ): ReactDeriver<Omit<Props, keyof React.JSX.IntrinsicAttributes>> {
   const finalComp = React.memo(
-    React.forwardRef(function deriverRender(
-      props: Record<string, $IntentionalAny>,
-      ref,
-    ) {
+    // `ref` is an ordinary prop in React 19, so it passes through with the rest.
+    function deriverRender(props: Record<string, $IntentionalAny>) {
       let observableArr = []
       const observables: Record<string, Prism<$IntentionalAny>> = {}
-      const normalProps: Record<string, $IntentionalAny> = {
-        ref,
-      }
+      const normalProps: Record<string, $IntentionalAny> = {}
       for (const key in props) {
         const value = props[key]
         if (isPrism(value)) {
@@ -98,7 +94,7 @@ export function deriver<Props extends {}>(
           ...observedPropState,
         } as Props)
       )
-    }),
+    },
   )
 
   finalComp.displayName = `deriver(${Component.displayName})`

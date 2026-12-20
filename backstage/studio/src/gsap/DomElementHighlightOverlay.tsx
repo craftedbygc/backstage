@@ -14,11 +14,11 @@ import React, {
   useMemo,
   useState,
 } from 'react'
-import styled from 'styled-components'
 import {
   getOffViewportSides,
   intersectRectWithViewport,
 } from './domElementHighlightViewport'
+import styles from './DomElementHighlightOverlay.module.css'
 
 type DomElementHighlightContextValue = {
   showElementHighlight: (element: Element) => void
@@ -96,49 +96,6 @@ export function useDomElementHighlight(): DomElementHighlightContextValue {
   return ctx
 }
 
-/** Above `#pointer-root` shell (z-index 50) when highlight renders as its sibling. */
-const HIGHLIGHT_Z_INDEX = 49
-
-const EdgeArrow = styled.div<{
-  $edge: 'top' | 'bottom' | 'left' | 'right'
-}>`
-  position: fixed;
-  pointer-events: none;
-  z-index: ${HIGHLIGHT_Z_INDEX + 1};
-  color: rgba(0, 180, 255, 0.95);
-  font-size: 18px;
-  line-height: 1;
-  text-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
-  ${(p) => {
-    switch (p.$edge) {
-      case 'top':
-        return `
-          top: 10px;
-          left: 50%;
-          transform: translateX(-50%);
-        `
-      case 'bottom':
-        return `
-          bottom: 10px;
-          left: 50%;
-          transform: translateX(-50%);
-        `
-      case 'left':
-        return `
-          left: 10px;
-          top: 50%;
-          transform: translateY(-50%);
-        `
-      case 'right':
-        return `
-          right: 10px;
-          top: 50%;
-          transform: translateY(-50%);
-        `
-    }
-  }}
-`
-
 const ARROW_GLYPH = {
   top: '▲',
   bottom: '▼',
@@ -160,34 +117,36 @@ const DomElementHighlightOverlay: React.FC<{rect: DOMRect}> = ({rect}) => {
       {showHighlightOnScreen ? (
         <div
           data-backstage-gsap-target-highlight=""
+          className={styles.highlight}
           style={{
-            position: 'fixed',
             top: rect.top,
             left: rect.left,
             width: rect.width,
             height: rect.height,
-            boxSizing: 'border-box',
-            border: '2px solid rgba(0, 180, 255, 0.5)',
-            backgroundColor: 'rgba(0, 180, 255, 0.1)',
-            borderRadius: 2,
-            pointerEvents: 'none',
-            zIndex: HIGHLIGHT_Z_INDEX,
           }}
         />
       ) : null}
       {showArrows ? (
         <>
           {offViewport.top ? (
-            <EdgeArrow $edge="top">{ARROW_GLYPH.top}</EdgeArrow>
+            <span className={styles.arrow} data-edge="top">
+              {ARROW_GLYPH.top}
+            </span>
           ) : null}
           {offViewport.bottom ? (
-            <EdgeArrow $edge="bottom">{ARROW_GLYPH.bottom}</EdgeArrow>
+            <span className={styles.arrow} data-edge="bottom">
+              {ARROW_GLYPH.bottom}
+            </span>
           ) : null}
           {offViewport.left ? (
-            <EdgeArrow $edge="left">{ARROW_GLYPH.left}</EdgeArrow>
+            <span className={styles.arrow} data-edge="left">
+              {ARROW_GLYPH.left}
+            </span>
           ) : null}
           {offViewport.right ? (
-            <EdgeArrow $edge="right">{ARROW_GLYPH.right}</EdgeArrow>
+            <span className={styles.arrow} data-edge="right">
+              {ARROW_GLYPH.right}
+            </span>
           ) : null}
         </>
       ) : null}

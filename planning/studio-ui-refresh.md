@@ -663,6 +663,88 @@ slice plus a small follow-up fix to slice 6.
   `EasingOption` (slice 8), `derive-utils` (slice 10), and the three sequencer
   connectors (phase 5).
 
+### Phase 4b result (2026-12-20)
+
+Phase 4b (slices 7–10) is done on branch `worktree-studio-ui-phase4b`,
+stacked on phase 4a (not pushed). One commit per slice.
+
+- **Merge dialog (7):** `MergeDialog` on module CSS and the version-side
+  tokens. The side picker is a `SegmentedControl` with `allowEmpty`, so a row
+  starts with no side; Apply stays disabled until every row has one, and
+  "Restore auto-merge" brings the computed picks back. The bulk buttons are
+  `Button`s with `tone`. The other UIRoot dialogs lost their fixed 360px width
+  and follow `.dlg`.
+- **Sequencer popovers (8):** `BasicPopover` and `PopoverArrow` sit on
+  `PopoverSurface`, with `ref` as a prop. A `PopoverForm` (head, labelled
+  field, help line) carries the marker, tween name, playhead position and
+  length popovers; the marker and tween fields use `variant="field"`. The
+  keyframe value popover has a head (prop, "at 2s", dim path). The easing
+  editor follows Tray-Timeline: a mono range in the head, `SearchInput`, a
+  4-column grid that scrolls, and plain-circle handles. `EasingOption` and the
+  two connectors' curve popovers lost their `forwardRef`s.
+- **Right-click menus (8):** the simple context menu renders a new
+  `PointerMenu` primitive (a `Menu` opened by code, anchored to the pointer),
+  so every legacy menu (outline, props, keyframes, connectors, tracks,
+  playhead, markers) opens at the pointer. `BaseMenu` and `Item` are deleted.
+  The old 20px pointer-leave auto-close is gone: menus close on a pick,
+  Escape or an outside press. `ContextMenuItem` gained `danger`.
+- **Stacking fix (8):** the portal layer was under the floating panes (z 51
+  against `BasePanel`'s 1000), so popovers opened from the floating sequencer
+  were invisible. It is now 1001. `BasicPopover` dropped its z-index 10000 to
+  1, so a right-click menu opened over a popover draws on top.
+- **Versions pane (9):** `VersionsPanel` on module CSS against Tray-Versions:
+  a head with the count, Refresh and Show details; the tabs on
+  `SegmentedControl`; rows whose actions (Preview, Rename, Delete, and in dev
+  mode a More menu with Download JSON) show on hover or while previewing; the
+  previewing row in accent; the "Based on" line; the changes pill (comparing,
+  merges cleanly, conflicts); Merge… and Dismiss/Reopen; rename and delete
+  cards; the undo bar; the footer; and the empty, loading (skeleton), access
+  key and error states. Test ids are unchanged.
+- **Wrap-up (10):** `derive-utils` lost its `forwardRef` (`ref` passes through
+  as a prop). `RoomToClick`, the GSAP kind badges and
+  `DomElementHighlightOverlay` moved to module CSS; the badges now follow the
+  outline's `data-selected` (the old `.selected` class no longer existed).
+  `SVGIcon` was unused and is deleted. Studio's `:host` font reads
+  `--studio-font` instead of the legacy `--studio-font-ui`.
+- **`<Activity>`:** none of the popovers use it. They read live state when
+  they open, and a hidden easing editor would keep its temporary transaction
+  alive. `RightPanes` (4a) stays the only use.
+- **Checks:** each slice commit passed typecheck, `lint:all`, `yarn test`
+  (Node 26, 748 tests), `yarn cli build` and the playground build (no CSS
+  files). The full run, with both compat fixtures on Node 22.18, is at the end
+  of the branch. In the playground: `/shared/dom/` with the floating sequencer
+  (every popover above, the easing editor, right-click menus on the outline,
+  props, keyframes, connectors, playhead and markers, the select popup,
+  sequencing a prop and adding keyframes), `/shared/remote-versions/` in dev
+  and normal mode (the merge dialog, and the Versions pane: preview, rename,
+  delete and undo, the More menu, Forget key and the access key state, docked
+  and floating), `/shared/gsap-time-mode/` (badges, the target highlight) and
+  the gallery. No React warnings. The only console errors are Vite HMR's after
+  edits (`focusRangeStripTheme` in a circular import, or a stale module),
+  which a fresh load (or touching the file) clears.
+- **Left as they are:** number fields in popovers keep the standalone
+  right-aligned look and have no unit suffix, unlike the boards. The easing
+  editor's single input is still both search and `cubic-bezier(…)` entry, and
+  its handles stretch into ellipses with the curve's 0..1 viewBox (phase 5,
+  with the curve rendering). Escape in the marker field only blurs it; the
+  popover stays open until an outside press.
+- **Still on styled-components (54 Studio files):** 51 are sequencer chrome
+  (phase 5), plus `css.tsx` (the `:host` reset and `PortalLayer`),
+  `BasePanel/common.tsx` and `propEditors/utils/propNameTextCSS.tsx` (read
+  only by four sequencer rows now).
+- **Who still reads `uiComponents/studioTokens.ts`:** `css.tsx`
+  (`refreshStudioTokenSheet`, which also adopts the new token sheet),
+  `Studio.ts` (`setStudioAccentHex`), the gallery's `GalleryShadow`, and the
+  token tests. Legacy-only names are read by 15 sequencer files and nothing
+  else: `--studio-legacy-radius`, `--studio-legacy-accent(-soft)`,
+  `--studio-accent-{hover,secondary,soft-*,70,85,95,playhead*,sunblock*}`,
+  `--studio-chip-bg-hover`, `--studio-panel-bg`, `--studio-surface-active`,
+  `--studio-row-height` and `--studio-text-{label,muted}`. Deleting the file
+  means moving the sheet refresh and the accent setter onto `styles/tokens.ts`
+  once those names are gone.
+- **`forwardRef`s left (1):** `ConnectorLine` (phase 5). The connectors' other
+  two went with their popovers in slice 8.
+
 ### Phase 4 slice plan
 
 Branch `worktree-studio-ui-phase4`, stacked on phase 3. One commit per slice,
@@ -863,16 +945,16 @@ primitives.
 
 ### Then
 
-1. Review phase 4a, then phase 4b (slices 7–10 below): the merge dialog, the
-   sequencer popovers and right-click menus (which also fixes their
-   positioning), the Versions pane, and the wrap-up. 4b can also pass
-   `variant="field"` to `BasicStringInput` in `MarkerEditorPopover` and
-   `TweenNameEditorPopover`.
-2. Phase 5: the sequencer chrome and its performance, its three `forwardRef`s,
-   and deleting `uiComponents/studioTokens.ts` once the last legacy name is
-   gone. Build new surfaces from `primitives/` and check them in the gallery
-   first. Keep the canvas for big explorations, starting from the token
-   module's values.
+1. Review phase 4b (see "Phase 4b result").
+2. Phase 5: the sequencer chrome and its performance. That covers the 51
+   styled-components files, `ConnectorLine`'s `forwardRef` (the other two
+   connector `forwardRef`s went in 4b), `propNameTextCSS`, the easing editor's
+   curve (elliptical handles) and the popovers' number fields (alignment, unit
+   suffix). Then delete `uiComponents/studioTokens.ts` once the last legacy
+   name is gone, moving `refreshStudioTokenSheet` and `setStudioAccentHex`
+   onto `styles/tokens.ts`. Build new surfaces from `primitives/` and check
+   them in the gallery first. Keep the canvas for big explorations, starting
+   from the token module's values.
 3. React Compiler stays skipped until the user decides (it needs a new dev
    dependency and a Babel pass).
 

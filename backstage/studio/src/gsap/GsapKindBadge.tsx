@@ -5,56 +5,16 @@ import {
   isGsapSheetObjectKey,
 } from '@unseenco/backstage-shared/gsap/gsapSheetObjectKey'
 import React from 'react'
-import styled from 'styled-components'
+import styles from './GsapKindBadge.module.css'
 
 export type GsapKindBadgeKind = 'TW' | 'TL' | 'ST'
 
 const BADGE_WIDTH = 16
 const BADGE_HEIGHT = 14
 
-const BadgeSvg = styled.svg`
-  flex: 0 0 auto;
-  display: block;
-
-  /* Global studio reset sets * { font: inherit }, which wins over SVG attrs. */
-  text {
-    fill: #a8a8a8;
-    font-size: 8px;
-    font-weight: 600;
-    font-family: monospace;
-    letter-spacing: 0.02em;
-  }
-
-  rect {
-    stroke: #6a6a6a;
-  }
-
-  [data-header].selected & text {
-    fill: rgba(255, 255, 255, 0.9);
-  }
-
-  [data-header].selected & rect {
-    stroke: rgba(255, 255, 255, 0.55);
-  }
-`
-
-const LabelRow = styled.span`
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  max-width: 100%;
-  gap: 4px;
-
-  & > :last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-  }
-`
-
 export const GsapKindBadge: React.FC<{kind: GsapKindBadgeKind}> = ({kind}) => (
-  <BadgeSvg
+  <svg
+    className={styles.badge}
     width={BADGE_WIDTH}
     height={BADGE_HEIGHT}
     viewBox={`0 0 ${BADGE_WIDTH} ${BADGE_HEIGHT}`}
@@ -79,7 +39,7 @@ export const GsapKindBadge: React.FC<{kind: GsapKindBadgeKind}> = ({kind}) => (
     >
       {kind}
     </text>
-  </BadgeSvg>
+  </svg>
 )
 
 function gsapKindBadgeTitle(kind: GsapKindBadgeKind): string {
@@ -122,9 +82,9 @@ export function renderGsapListLabel(
 ): React.ReactNode {
   if (!kind) return text
   return (
-    <LabelRow>
+    <span className={styles.labelRow}>
       <GsapKindBadge kind={kind} />
       <span>{text}</span>
-    </LabelRow>
+    </span>
   )
 }

@@ -1,0 +1,42 @@
+/* The TW / TL / ST badge before a GSAP row's label (outline and sequencer). */
+
+.badge {
+  flex: 0 0 auto;
+  display: block;
+}
+
+/* Studio's reset sets `* { font: inherit }`, which beats SVG attributes. */
+.badge text {
+  fill: var(--studio-text-3);
+  font-size: 8px;
+  font-weight: 600;
+  font-family: var(--studio-mono);
+  letter-spacing: 0.02em;
+}
+
+.badge rect {
+  stroke: var(--studio-line-strong);
+}
+
+:global([data-header][data-selected]) .badge text {
+  fill: var(--studio-accent-text);
+}
+
+:global([data-header][data-selected]) .badge rect {
+  stroke: var(--studio-accent-line);
+}
+
+.labelRow {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 4px;
+}
+
+.labelRow > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

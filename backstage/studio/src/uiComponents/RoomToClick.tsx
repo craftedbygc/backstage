@@ -1,13 +1,9 @@
 import React from 'react'
-import styled from 'styled-components'
+import styles from './RoomToClick.module.css'
 
-const Container = styled.div<{room: number}>`
-  position: absolute;
-  inset: ${(props) => props.room * -1}px;
-`
-
-const RoomToClick: React.FC<{room: number}> = (props) => {
-  return <Container room={props.room} />
-}
+/** Widens its parent's hit area by `room` px on every side. */
+const RoomToClick: React.FC<{room: number}> = ({room}) => (
+  <div className={styles.room} style={{inset: -room}} />
+)
 
 export default RoomToClick
