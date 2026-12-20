@@ -1,8 +1,9 @@
 # Studio UI refresh
 
 Handoff note for the Studio (`backstage/studio/src`) design system and UI refresh.
-Status: design signed off (2026-12-19); phases 1–3 (Foundation, Primitives,
-React 19) done (see "Next steps"). Next is phase 4, Surfaces. A snapshot of the canvas CSS is in
+Status: design signed off (2026-12-19); phases 1–4 and 5a (sequencer rows,
+tracks, ruler, playhead and their performance) done (see "Next steps"). Next
+is the review of 5a, then phase 5b. A snapshot of the canvas CSS is in
 `planning/studio-ui-refresh/` (`tokens.css`, `tray.css`).
 
 ## Recommendation
@@ -745,6 +746,70 @@ stacked on phase 4a (not pushed). One commit per slice.
 - **`forwardRef`s left (1):** `ConnectorLine` (phase 5). The connectors' other
   two went with their popovers in slice 8.
 
+### Phase 5a result (2026-12-20)
+
+Branch `worktree-studio-ui-phase5`, stacked on phase 4b (`274f707b`). Ten
+commits: slices 1–8 of the "Phase 5 slice plan", a playhead fix and this
+wrap-up. Each slice passed typecheck, lint, tests, `yarn cli build` and the
+playground build on Node 22 on its own. Not pushed.
+
+- **Performance** (production build, `/shared/sequencer-stress/`, 240 tracks
+  and 1,920 keyframes, panels docked; details under "Phase 5 slice plan"):
+
+  | | Baseline | After 5a |
+  |---|---|---|
+  | React renders a second in playback | 133,000 | 199 |
+  | React commits a second in playback | 85 | 2.4 |
+  | Playback FPS, desktop / mid-range | 46.5 / 22.0 | 118 / 61 (the display's rate) |
+  | Scrub, desktop: main-thread tasks | 6.9 s | 1.8 s |
+  | Scrub, mid-range | 10.3 s of long tasks, 197 slow frames | 2.7 s of tasks, no long tasks, 3 slow frames |
+  | Open the sequencer, desktop / mid-range | 460 / 1,030 ms | 37 / 71 ms |
+  | Dock the panels, desktop / mid-range | 784 / 1,534 ms | 85 / 159 ms |
+  | Elements in Studio's shadow root | 15,751 | 2,225 |
+  | JS heap peak in playback, desktop | 1.2 GB | ~350 MB |
+
+  What made the difference: the left rows stopped following the playhead
+  (slice 2), rows are virtualised in-house (slice 3), each track has one
+  gesture controller instead of ten hooks per dot (slice 6), and the playhead
+  writes its position outside React (slice 8). What's left in playback is
+  core's own interpolation and the rows' keyframe navigation when the
+  playhead crosses a key.
+- **Surfaces on module CSS:** the left rows (`.tr`), the tracks, keyframes,
+  connectors, aggregates and clip bars, the time ruler, ticks and grid, the
+  hovered-time stamp, markers, the focus range, the length indicator, the snap
+  hit zones, the scrollbar and the playhead. `propNameTextCSS` and
+  `ConnectorLine`'s `forwardRef` are gone, and so are `SingleKeyframeDot`,
+  `BasicKeyframeConnector` and `SnapCursor.svg`.
+- **Behaviour changes, all from the boards or the plan:** 26px track rows; a
+  28px ruler, so rows start 10px lower; the playhead's time is in its head
+  (the hover tooltip went); markers show their name inline in the ruler with
+  a dashed line down the tracks; the focus range is a pill with slim thumbs
+  (the gradient margins went); the length handle sits in the ruler.
+- **Fixes on the way:** the tween name popover leaked a temporary transaction
+  per keystroke, so the label stuck and undo skipped it; `BasicStringInput`'s
+  deferred focus threw when its popover had closed; the
+  `TopStrip`/`FocusRangeStrip` import cycle behind the HMR "Cannot access
+  'focusRangeStripTheme' before initialization" error is gone.
+- **Checked in the playground** (veamos, CDP input only): the stress page
+  (every slice's surfaces, keyframe and connector drags, selection, menus,
+  popovers, markers, the focus range, length, scrollbar, snapping, playback),
+  `/shared/dom/` floating and docked (sequencing props, adding keyframes),
+  `/shared/gsap-time-mode/` (clip rows and a clip drag), `/shared/three-vanilla/`
+  (sequencing a prop) and the gallery. No React warnings or errors from these
+  changes; one `prism.effect() does not run in cold prisms` warning appeared
+  once while docking (`mousePositionD` read by `FrameStampPositionProvider`,
+  not touched here).
+- **Left for 5b:** 16 sequencer files still on styled-components (the panel
+  shell, `DopeSheet`, `HorizontallyScrollableArea`,
+  `VerticalScrollContainer`, playback controls, the graph editor and its
+  toggle, the GSAP child and ScrollTrigger track rows, and
+  `DeterminePropEditorForSingleKeyframe`), plus `css.tsx` and
+  `BasePanel/common.tsx`. Legacy token names are now read by four files
+  (`DopeSheet`, `DeterminePropEditorForSingleKeyframe`, `GraphEditorToggle`,
+  `PlaybackControls`). `LeftRow` (in `AnyCompositeRow.tsx`) has a
+  `forwardRef` that React 19 doesn't need. The panel's bottom-right resize
+  corner covers the scrollbar's end handle by 4px, as before.
+
 ### Phase 5 slice plan
 
 Branch `worktree-studio-ui-phase5`, stacked on phase 4b. One commit per
@@ -1272,18 +1337,17 @@ primitives.
 
 ### Then
 
-1. Review phase 4b (see "Phase 4b result").
-2. Phase 5: the sequencer chrome and its performance. That covers the 51
-   styled-components files, `ConnectorLine`'s `forwardRef` (the other two
-   connector `forwardRef`s went in 4b), `propNameTextCSS`, the easing editor's
-   curve (elliptical handles) and the popovers' number fields (alignment, unit
-   suffix). Then delete `uiComponents/studioTokens.ts` once the last legacy
-   name is gone, moving `refreshStudioTokenSheet` and `setStudioAccentHex`
-   onto `styles/tokens.ts`. Build new surfaces from `primitives/` and check
-   them in the gallery first. Keep the canvas for big explorations, starting
-   from the token module's values.
-3. React Compiler stays skipped until the user decides (it needs a new dev
-   dependency and a Babel pass).
+1. Review phase 5a (see "Phase 5a result").
+2. Phase 5b, slices 10–15 of the "Phase 5 slice plan": playback controls and
+   the panel shell, the graph editor, the GSAP rows, the easing editor's curve
+   (round handles) and the popovers' number fields (left-aligned, with a unit
+   suffix), then the tokens: move `refreshStudioTokenSheet` and
+   `setStudioAccentHex` onto `styles/tokens.ts` and delete
+   `uiComponents/studioTokens.ts` once the four files above stop reading
+   legacy names. Drop `LeftRow`'s `forwardRef` on the way. Measure the panel
+   shell and graph editor slices on the stress page as in 5a.
+3. React Compiler stays skipped and Geist stays unloaded until the user
+   decides.
 
 ### Phase 2 slice plan
 
