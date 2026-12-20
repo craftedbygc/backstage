@@ -589,6 +589,80 @@ committed.
   runtime (`"jsx": "react"` in `tsconfig.base.json`), and the 12 `forwardRef`s
   outside the primitives (they go as each surface is rebuilt).
 
+### Phase 4a result (2026-12-20)
+
+Phase 4a (slices 1–6 of the plan below) is done on branch
+`worktree-studio-ui-phase4`, stacked on phase 3 (not pushed). One commit per
+slice plus a small follow-up fix to slice 6.
+
+- **App shell:** `DockedLayout` and `BasePanel` on module CSS, with pane cards,
+  resize handles in the gutters, the floating `PaneBar`, and the `PreviewBar`
+  capsule. `PointerEventsHandler` takes `ref` as a prop.
+- **Toolbars:** the C · Tray capsules, breadcrumbs (project › sheet plus the
+  variant pill), the unsaved status (on the tray when docked, in the Save
+  capsule when floating), Save version (`SaveVersionPopover` on `Popover`),
+  Publish, notifications, and the Details/Versions switch. Extension toolsets
+  and flyouts sit on the primitives. Clear state is a menu whose two items
+  open a confirm popover, not `window.confirm`. `Menu` gained `tooltip`;
+  `Popover` gained `anchor` and `finalFocus`, and its trigger is optional.
+  `PinButton` and `ToolbarIconButton` (two `forwardRef`s) are gone.
+- **Outline:** 28px tree rows with depth guides, folder/sheet/variant/object
+  icons, the active variant tag, the override and unsaved dots, and the filter
+  on `SearchInput`. `ObjectListObjectIcon` is gone.
+- **Prop editor controls:** `BasicNumberInput` (value fill whose edge is the
+  handle, drag and edit rings, a field look when standalone),
+  `BasicStringInput` (with a `field` variant), `BasicToggle` on
+  `SegmentedControl`, the `BasicSelect` trigger, and the Rgba (picker in a
+  `Popover`), Image and File editors (upload on click or drop, thumbnail,
+  delete on hover) and the colour picker. `SegmentedControl` has `autoFocus`
+  again, for the string-literal editor. Clicking the selected Off/On segment
+  now does nothing (the old toggle flipped on any click).
+- **Details:** 32px rows with a 4px gap, group headers with a count, nest
+  guides through the chevron, and x/y/z vectors as a label plus mini chips
+  (underlined on a keyframe). The head shows the object's path, its mark and
+  an Object actions menu (and a close button when floating). Empty state,
+  project details, props shown from other objects (`.sh-*`) and the GSAP
+  read-only details are restyled too. Details no longer imports
+  `studioTokens`.
+- **Prop-state marks:** `PropStateMark` (in `propEditors/`) draws every mark
+  from "Prop-state marks". `DefaultValueIndicator` and
+  `NextPrevKeyframeCursors` keep their props but render it, so the compound
+  rows and the GSAP indicator follow. Hovering a row shows the diamond that
+  sequences it; on sequenced props the keyframe arrows grow into a pill on
+  hover only. `SavedStateDiamondWrapper` and `propIndicatorIcons` are gone. A
+  saved variant override has no mark, as the boards say (the old blue mark is
+  gone).
+- **`<Activity>`:** `UIRoot/RightPanes` keeps Details and Versions mounted
+  when you switch between them; Versions mounts on its first opening, and
+  only while remote versions are configured.
+- **Checks:** on Node 22.18, typecheck, `lint:all`, `yarn cli build`, the
+  playground build (no Studio CSS in a document stylesheet) and both compat
+  fixtures pass. `yarn test` passes on Node 26 (745 tests); on 22.18 the two
+  `packages/versions-server` Worker suites fail because `undici` 8 needs Node
+  ≥ 22.19 (`removeAbortListener is not a function`). Phase 4 doesn't touch
+  that package, and CI's `22.x` is newer. In the playground: the gallery,
+  `/shared/dom/` docked and floating (toolbar tooltips, the outline and prop
+  context menus, the select popup, the colour picker, sequencing a prop and
+  adding a keyframe from its mark), `/shared/remote-versions/` (Save version,
+  the Details/Versions switch) and `/shared/gsap-time-mode/`. No React
+  warnings.
+- **Left as they are:** the floating Details card has no grip (it was never
+  draggable). Nested prop rows keep a mark gutter, which the board leaves
+  out, because nested props can be sequenced. There's no unsaved-change count
+  for the status, and the Save version summary has no per-prop list
+  (`pendingProjectChanges` only gives counts). The "/" filter shortcut isn't
+  wired. A translucent colour shows `#rrggbbaa` instead of `#rrggbb` plus a
+  dim alpha, and the picker has no hex/alpha row (`.cp-row`). The legacy
+  right-click menus still open at the row's left edge (slice 8).
+- **Still on legacy tokens and styled-components:** 72 Studio files still
+  import styled-components: the sequencer chrome (phase 5), `MergeDialog`,
+  `VersionsPanel`, `uiComponents/Popover/*`, the simple context menu and a
+  few leftovers. `uiComponents/studioTokens.ts` is still read by the
+  sequencer, `MergeDialog` and `VersionsPanel`, so it stays.
+- **`forwardRef`s left (8):** `BasicPopover`, `PopoverArrow`, `BaseMenu`,
+  `EasingOption` (slice 8), `derive-utils` (slice 10), and the three sequencer
+  connectors (phase 5).
+
 ### Phase 4 slice plan
 
 Branch `worktree-studio-ui-phase4`, stacked on phase 3. One commit per slice,
@@ -772,12 +846,18 @@ primitives.
 
 ### Then
 
-1. Phases 4–5 as planned. Build new surfaces from `primitives/` and check them
-   in the gallery first. Keep the canvas for big explorations (new surfaces,
-   direction changes), starting from the token module's values.
-2. In phase 4, use ref-as-prop and `<Activity>` (hidden panes and popovers that
-   keep their state) while rebuilding each surface; try React Compiler once
-   styled-components is gone from a surface.
+1. Review phase 4a, then phase 4b (slices 7–10 below): the merge dialog, the
+   sequencer popovers and right-click menus (which also fixes their
+   positioning), the Versions pane, and the wrap-up. 4b can also pass
+   `variant="field"` to `BasicStringInput` in `MarkerEditorPopover` and
+   `TweenNameEditorPopover`.
+2. Phase 5: the sequencer chrome and its performance, its three `forwardRef`s,
+   and deleting `uiComponents/studioTokens.ts` once the last legacy name is
+   gone. Build new surfaces from `primitives/` and check them in the gallery
+   first. Keep the canvas for big explorations, starting from the token
+   module's values.
+3. React Compiler stays skipped until the user decides (it needs a new dev
+   dependency and a Babel pass).
 
 ### Phase 2 slice plan
 
