@@ -1,6 +1,6 @@
 ---
 name: backstage-setup
-description: Add @unseenco/backstage (a Theatre.js fork) to a web project - install, Studio in development only, the dev server that saves Studio's state to JSON files, a first animated object and sequence, and the agent docs pointer. Use when a project has no Backstage yet, or when Backstage is installed but Studio, the dev server or saved state is not wired up.
+description: Add @unseenco/backstage (a Theatre.js fork) to a web project - install, Studio in development only, the optional dev server that saves Studio's state to JSON files, a first animated object and sequence, and the agent docs pointer. Use when a project has no Backstage yet, or when Backstage is installed but Studio, the dev server or saved state is not wired up.
 ---
 
 # Set up Backstage in a project
@@ -15,19 +15,21 @@ Reference lives in the installed package. Read `node_modules/@unseenco/backstage
 
 3. **Create the project, a sheet and an object.** `getProject(id, {state})` → `project.sheet('Main')` → `sheet.object('Key', props)`; apply values in `onValuesChange`. Use shorthand props or `types.*` (`dist/docs/guide/manual/prop-types.md`). Keep the project id, sheet ids and object keys stable: saved values are matched by them.
 
-4. **Map the project to a state file.** Create `backstage.config.json` at the project root: `{"projects": {"<project id>": "src/backstage/<name>.json"}}`.
+4. **Decide whether to use the dev server.** It is optional: it only lets Studio's Publish write the state file into the project. Ask the user unless they already said. Skip it when they want a light setup (for example Backstage Lite) or will export state by hand: then pass `studio.initialize({devServer: false})`, skip steps 5 and 6, and tell them to export the JSON from Project details. See `dist/docs/guide/manual/dev-server.md#without-a-dev-server`.
 
-5. **Run the dev server** so Studio's Publish writes that file:
+5. **Map the project to a state file** (dev server only). Create `backstage.config.json` at the project root: `{"projects": {"<project id>": "src/backstage/<name>.json"}}`.
+
+6. **Run the dev server** (dev server only) so Studio's Publish writes that file:
    - Vite (and Vite-based frameworks): add `backstageDevServer()` from `@unseenco/backstage/dev-server/vite` to `plugins` in `vite.config.*`.
    - Otherwise: run `npx backstage dev` next to the app's dev server.
 
    See `dist/docs/guide/manual/dev-server.md`.
 
-6. **Load the saved state.** After the first Publish, import the JSON file and pass it as `getProject(id, {state})`. Until then, omit `state`.
+7. **Load the saved state.** After the first Publish (or export), import the JSON file and pass it as `getProject(id, {state})`. Until then, omit `state`.
 
-7. **Add a sequence if the page animates over time.** Keyframes are made in Studio, not in code. In code, only play it: `project.ready.then(() => sheet.sequence.play())`. For scroll-driven pages, see `dist/docs/guide/manual/sheet-modes.md`.
+8. **Add a sequence if the page animates over time.** Keyframes are made in Studio, not in code. In code, only play it: `project.ready.then(() => sheet.sequence.play())`. For scroll-driven pages, see `dist/docs/guide/manual/sheet-modes.md`. Backstage Lite has no sequences; skip this step there.
 
-8. **Point coding agents at the docs.** Run `npx backstage agents`. It writes a marked block into `AGENTS.md` (and `@AGENTS.md` into an existing `CLAUDE.md`).
+9. **Point coding agents at the docs.** Run `npx backstage agents`. It writes a marked block into `AGENTS.md` (and `@AGENTS.md` into an existing `CLAUDE.md`).
 
 ## Check
 

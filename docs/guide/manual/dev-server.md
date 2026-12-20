@@ -12,6 +12,26 @@ button.
 The dev server only runs on your machine, while you develop. It is never part of
 a production build.
 
+## Without a dev server
+
+The dev server is optional. If you'd rather export state files by hand (say
+with Backstage Lite, or a quick prototype), skip it and tell Studio not to look
+for one:
+
+```ts
+studio.initialize({devServer: false})
+```
+
+Studio then makes no requests to `/__backstage` or port 4718, and hides
+Publish, **Save … to project**, **Open state file** and the files-changed-on-disk
+prompt. Export the JSON from Project details (or the outline in Backstage Lite)
+and load it with `getProject(id, {state})`. You don't need
+`backstage.config.json` either.
+
+Leaving `devServer` out also works: Studio looks for a dev server on localhost
+pages and shows nothing when it finds none. `false` just stops it looking.
+Remote versions are separate and stay off unless you pass `remoteVersions`.
+
 ## 1. Map projects to files
 
 Add `backstage.config.json` at the root of your app (the dev server looks for it
