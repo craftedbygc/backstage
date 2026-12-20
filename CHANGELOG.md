@@ -1,41 +1,27 @@
 # Backstage.js changelog
 
-## Unreleased
+## 0.8.0-dev.0
 
-- Bug fixes
-  - **Core:** Default core `requestAnimationFrame` driver no longer leaks callbacks after the ticker goes dormant; `stop()` clears pending frames and `start()` is idempotent.
-  - **Core:** Page scroll and GSAP sequence bridges follow the effective active sequence variant (including Studio preview overrides).
-  - **Core:** Remote sync `BroadcastChannel` is created only after a project attaches to Studio (no channel in Node or before Studio loads). Pre-attach sheet objects register for editor broadcast once Studio attaches.
-  - **GSAP:** Ticker warning checks use `peekBackstageCoreRafDriver()` so registering GSAP animations does not create the default core driver before `setCoreRafDriver()`.
-  - **Studio:** Migrates Theatre.js `theatre-0.4` localStorage and `theatrejs-` IndexedDB asset stores to Backstage `backstage-0.4` / `backstagejs-` prefixes.
-  - **GSAP / core:** Shared runtime state (page scroll context, GSAP registries, remote editor metrics/highlight, Studio GSAP registry revision) is stored on `globalThis` so separate published bundles see one instance in production.
-  - **Core:** Remote editor sync routes messages by browser tab id so only the opener tab bootstraps project state when the editor connects.
-  - **GSAP:** `sheet.unload()` and `sheet.detachObject()` clear GSAP animation and ScrollTrigger registry entries for that sheet or object.
-  - **Three.js:** Objects added with `autoAddObject()`, `autoAddCamera()` and `autoAddMaterial()` stop driving their Three.js targets and leave the selection and material registries when detached (`sheet.detachObject()`, `sheet.unload()`, `project.unloadSheet()`). Re-adding after an unload no longer reuses a detached shared material object.
-  - **Studio:** Global uncaught error notifications are installed once from Studio init; error text is HTML-escaped before rendering.
-  - **Core:** Lenis scroll drivers suppress echo scroll events after programmatic `setProgress`, matching native scroll drivers.
-- Performance
-  - **GSAP / Studio:** Runtime GSAP sequence bridge is the single playhead sync when enabled; Studio no longer double-syncs clips on sheets with `gsap: true`.
-  - **GSAP:** Playhead sync precomputes clip groupings and skips unchanged same-target groups between frames; timeline child timing is applied only when timings or animation instances change.
-  - **Studio:** Hiding Studio unmounts panels, toolbar, and sequencer (notifications, shortcuts, and remote DOM highlight stay active).
-  - **Studio:** Replaced `blob-compare` asset deduplication and `@react-spring/web` chordial tooltips with lighter in-repo implementations.
-  - **Studio:** Large sequences stay responsive: rows outside the view are not rendered, keyframe dots share one gesture handler per track, and the playhead updates without React renders (a 240-track, 1,920-key sheet plays at the display rate instead of about 22 to 46 FPS).
 - New features
-  - **Dev server:** New `@unseenco/backstage/dev-server` (AGPL-3.0, dev only) writes project state files from Studio. Map project ids to files in `backstage.config.json`, then run `npx backstage dev`, add `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`, or mount `createDevStateHandler()` / `createDevStateMiddleware()` in your own dev server.
-  - **Studio:** When a dev server is found, a **Publish** toolbar button (and **Save … to project** in Project details) writes changed projects' state into their files and clears the unsaved-changes dots. Studio asks before overwriting a file that changed on disk, and downloads the file if the dev server can't be reached. New `studio.initialize({devServer})` option.
-  - **Studio:** Remote versions. Reviewers on a deployed site save named versions (**Save version**, **Versions** panel, preview); in dev, **Merge…** three-way merges a version into local state and **Apply & save to project** writes it through the dev server. New `studio.initialize({remoteVersions})` option and `httpVersionsProvider` from `@unseenco/backstage/studio`.
-  - **Versions server:** New AGPL-3.0 server in `packages/versions-server` that stores remote versions, running on Node or as a Cloudflare Worker with D1 and R2. It lives in the repo and is not published yet.
-  - **Studio:** New look (the "Tray" design): rounded pane cards on a dark tray, floating toolbar capsules, Geist fonts and a new icon set, with `studio.initialize({accentHex})` setting the accent colour. Floating Outline, Details, Versions and sequencer panes can be dragged by their bar (positions are remembered, the last pane pressed draws on top), the toolbar breadcrumb hides when it has no room, and the keyframe previous/next pill opens over the row and works with the arrow keys. Studio's styles are applied before the first render, so there is no unstyled flash on refresh.
+  - **Studio:** Complete UI Refresh.
+  - **Dev server:** New `@unseenco/backstage/dev-server` (AGPL-3.0, dev only) saves Studio state straight into your project's files. Run `npx backstage dev`, add `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`, or mount the handler in your own server. Studio gets a **Publish** button, asks before overwriting files changed on disk, keeps backups, and can open state files in your editor. State files have a JSON Schema and `backstage validate`.
+  - **Studio:** Remote versions. Reviewers on a deployed site save named versions; in dev you can preview them and three-way merge them into local state. Uses a hosted endpoint by default; new `studio.initialize({remoteVersions})` option and `httpVersionsProvider`.
+  - **Versions server:** New AGPL-3.0 server (Node or Cloudflare Worker) that stores remote versions. In the repo, not published yet.
+  - **Coding agents:** The package ships version-matched docs and an `AGENTS.md` in `dist/docs`, workflow skills, and a `backstage agents` command; the docs site publishes `llms.txt` / `llms-full.txt`.
+  - **Studio:** Outline sorts alphabetically, with fuzzy search, an `outlineOrder` priority option and `studio.initialize({collapseOutlineFolders})`.
+  - **Three.js:** TSL uniform nodes are driven without a shim (`autoAddUniforms`, `uniforms` on `autoAddObject` / `autoAddMaterial`), plus `detachAutoAdded()`.
+- Performance
+  - **Studio:** Large sequences stay responsive (virtualised rows, playhead outside React); hidden Studio unmounts its UI; smaller bundle.
+  - **GSAP:** One playhead sync per sheet with cheaper per-frame updates.
+- Bug fixes
+  - **Stability:** Leak and lifecycle fixes across core, GSAP and Three.js (detach / unload clean up properly), and shared runtime state works across separate bundles.
+  - **Studio:** Migrates old Theatre.js local storage to Backstage keys.
+  - **Types:** Published declarations resolve against the package's exports.
 - API / behaviour
-  - **Studio:** The outline now sorts objects and folders alphabetically (case-insensitive, natural numbers; folders and objects mixed). New `outlineOrder` option on `sheet.object(key, props, {outlineOrder})` puts objects first by priority (lower first, ties alphabetical); a folder takes the lowest order inside it. New `studio.initialize({collapseOutlineFolders: true})` starts all folders collapsed; user, `collapsed` and `defaultCollapsed` state still win.
-  - **Remote editor:** Canonical URL hash is `#backstage-editor` (legacy `#editor` still supported). `#editorial` and similar hashes are no longer treated as the remote editor. Opening the editor from a tab uses `#backstage-editor=<tabId>` so sync targets the correct window.
-  - **GSAP:** `unregisterGsapAnimation()` and `unregisterGsapScrollTrigger()` remove registry entries explicitly.
-  - **Studio / core (breaking, no aliases):** Promoted experimental APIs to stable names: `studio.initialize({rafDriver})`, `studio.extend(ext, {reconfigure})`, `studio.enablePlayPauseKeyboardShortcut()` / `disablePlayPauseKeyboardShortcut()` (typo fixed), `studio.clearPersistentStorage()`, `studio.createContentOfSaveFileTyped()` (the `studio.__experimental` namespace is gone), `transaction(({forgetObject, forgetSheet}) => …)`, and `sequence.getKeyframes()`. `sequence.__experimental_getGsapClips()` is now `sequence.getGsapClips()`; `__experimental_getGsapScrollTriggers()` was removed.
-  - **Lite:** The "Sequence all" context-menu item is hidden in Backstage lite Studio.
-  - **Repo:** Removed `examples/basic-dom`.
-  - **Core:** `sheetObject.onDetach(fn)` runs `fn` once when the object is detached or its sheet is unloaded.
-  - **Three.js:** TSL uniform support: `autoAddUniforms(map, sheet)` drives `uniform()` / `texture()` nodes (or classic `{value}` uniforms) without a shim, and `autoAddObject` / `autoAddMaterial` take `uniforms` + `uniformsGui` for node materials. `Vector4` and int uniforms are supported. No `three/tsl` / `three/webgpu` import is added to the runtime bundle.
-  - **Three.js:** `detachAutoAdded(root | sheetObject)` removes auto-added objects for a subtree (auto-split shared material objects go with their last mesh).
+  - **Studio:** Studio now bundles React 19 (host apps keep their own React). **Breaking:** toolbar flyout `label` must be a string.
+  - **Studio / core (breaking, no aliases):** Experimental APIs promoted to stable names (`studio.__experimental` is gone; `sequence.getGsapClips()`, `sequence.getKeyframes()`, etc.).
+  - **Remote editor:** URL hash is now `#backstage-editor` (`#editor` still works).
+  - **Core / GSAP:** New `sheetObject.onDetach()`, `unregisterGsapAnimation()` and `unregisterGsapScrollTrigger()`.
 
 ## 0.7.6
 
