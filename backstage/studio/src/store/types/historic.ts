@@ -23,6 +23,12 @@ import type {
 import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
 
 export type PanelPosition = {
+  /**
+   * `'px'`: each distance is in CSS pixels from its window edge, so the pane
+   * keeps its size when the window resizes. Absent: distances are fractions
+   * of the window's size, and the pane scales with the window.
+   */
+  unit?: 'px'
   edges: {
     left: {
       from: 'screenLeft' | 'screenRight'

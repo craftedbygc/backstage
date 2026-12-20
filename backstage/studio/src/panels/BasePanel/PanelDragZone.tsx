@@ -81,10 +81,14 @@ export function usePaneDrag(
                 barHeight,
               ),
             }
-            const position = panelDimsToPanelPosition(newDims, {
-              width: window.innerWidth,
-              height: window.innerHeight,
-            })
+            const position = panelDimsToPanelPosition(
+              newDims,
+              {
+                width: window.innerWidth,
+                height: window.innerHeight,
+              },
+              stuffBeforeDrag.positionUnit,
+            )
 
             tempTransaction?.discard()
             tempTransaction = getStudio()!.tempTransaction(({stateEditors}) => {

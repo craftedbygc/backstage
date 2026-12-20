@@ -70,12 +70,20 @@ export function clampFloatingPanePosition(
   }
 }
 
-/** A floating card's inline placement, at its dims. */
+/** A floating card's inline placement and size, at its dims. */
 export function floatingCardStyle(dims: {
   left: number
   top: number
+  width: number
+  height: number
 }): React.CSSProperties {
-  return {left: dims.left, top: dims.top, right: 'auto'}
+  return {
+    left: dims.left,
+    top: dims.top,
+    right: 'auto',
+    width: dims.width,
+    height: dims.height,
+  }
 }
 
 // the minimum visible width or height when the panel is partially offscreen

@@ -26,7 +26,7 @@ import {usePresenceListenersOnRootElement} from '@unseenco/backstage/studio/uiCo
 import BasePanel, {
   usePanel,
 } from '@unseenco/backstage/studio/panels/BasePanel/BasePanel'
-import PanelResizeHandle from '@unseenco/backstage/studio/panels/BasePanel/PanelResizeHandle'
+import PanelResizers from '@unseenco/backstage/studio/panels/BasePanel/PanelResizers'
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
@@ -41,31 +41,21 @@ const defaultDetailPanelGutter = 10
 // Clear of the toolbar's capsules, as the floating board places it.
 const defaultDetailPanelTop = 10 + studioTokenDefaults.toolbarHeight + 10
 
+const defaultDetailPanelHeight = 560
+
+/** Top right, a fixed size (see `positionUnit` on `BasePanel`). */
 export const defaultPosition: PanelPosition = {
+  unit: 'px',
   edges: {
     left: {
       from: 'screenRight',
-      distance:
-        (defaultDetailPanelGutter + defaultDetailPanelWidth) /
-        (typeof window !== 'undefined' ? window.innerWidth : 1920),
+      distance: defaultDetailPanelGutter + defaultDetailPanelWidth,
     },
-    right: {
-      from: 'screenRight',
-      distance:
-        defaultDetailPanelGutter /
-        (typeof window !== 'undefined' ? window.innerWidth : 1920),
-    },
-    top: {
-      from: 'screenTop',
-      distance:
-        defaultDetailPanelTop /
-        (typeof window !== 'undefined' ? window.innerHeight : 1080),
-    },
+    right: {from: 'screenRight', distance: defaultDetailPanelGutter},
+    top: {from: 'screenTop', distance: defaultDetailPanelTop},
     bottom: {
       from: 'screenTop',
-      distance:
-        (defaultDetailPanelTop + 350) /
-        (typeof window !== 'undefined' ? window.innerHeight : 1080),
+      distance: defaultDetailPanelTop + defaultDetailPanelHeight,
     },
   },
 }
@@ -88,10 +78,8 @@ const DetailPanelContent: React.FC<{}> = () => {
   const [containerElt, setContainerElt] = useState<null | HTMLElement>(null)
   usePresenceListenersOnRootElement(containerElt)
 
-  const panelWidth = isDocked ? detailsWidth : dims.width
-
   // Docked, the slot around the pane holds the resize handle.
-  const resizeHandle = isDocked ? null : <PanelResizeHandle which="Left" />
+  const resizeHandles = isDocked ? null : <PanelResizers />
 
   const layer = useFloatingPaneLayer(
     floatingPaneBaseZIndex.propsPanel,
@@ -145,13 +133,12 @@ const DetailPanelContent: React.FC<{}> = () => {
             ? {zIndex: panelZIndexes.propsPanel}
             : {
                 zIndex: layer.zIndex,
-                width: panelWidth,
                 ...floatingCardStyle(dims),
               }),
         }}
         onPointerDownCapture={layer.onPointerDownCapture}
       >
-        {resizeHandle}
+        {resizeHandles}
         <div className={styles.body}>{content}</div>
       </aside>
     )
@@ -187,6 +174,7 @@ export default () => {
         defaultPosition={defaultPosition}
         minDims={minDims}
         overrideDims={overrideDims}
+        positionUnit="px"
       >
         <DetailPanelContent />
       </BasePanel>

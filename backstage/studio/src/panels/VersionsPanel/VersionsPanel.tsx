@@ -9,7 +9,7 @@ import {
 import BasePanel, {
   usePanel,
 } from '@unseenco/backstage/studio/panels/BasePanel/BasePanel'
-import PanelResizeHandle from '@unseenco/backstage/studio/panels/BasePanel/PanelResizeHandle'
+import PanelResizers from '@unseenco/backstage/studio/panels/BasePanel/PanelResizers'
 import {
   PaneGrip,
   dragZoneClassName,
@@ -761,13 +761,12 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
           ? {zIndex: panelZIndexes.propsPanel}
           : {
               zIndex: layer.zIndex,
-              width: dims.width,
               ...floatingCardStyle(dims),
             }),
       }}
       onPointerDownCapture={layer.onPointerDownCapture}
     >
-      {docked ? null : <PanelResizeHandle which="Left" />}
+      {docked ? null : <PanelResizers />}
       <div
         className={cx(styles.head, !docked && dragZoneClassName)}
         data-pane-bar={docked ? undefined : ''}
@@ -913,6 +912,7 @@ const VersionsPanel: React.FC = () => {
       defaultPosition={defaultPosition}
       minDims={minDims}
       overrideDims={overrideDims}
+      positionUnit="px"
     >
       <VersionsPanelBody docked={isDocked} />
     </BasePanel>
