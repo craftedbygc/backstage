@@ -40,11 +40,12 @@ button.mark {
 
 .dia {
   display: block;
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: transparent;
-  opacity: 0;
+  /* Static and unchanged: a faint dot. */
+  background: color-mix(in srgb, var(--studio-text) 22%, transparent);
+  opacity: 1;
   transition: background-color var(--studio-t-fast) var(--studio-ease),
     box-shadow var(--studio-t-fast) var(--studio-ease),
     opacity var(--studio-t-fast) var(--studio-ease);
@@ -151,6 +152,12 @@ button.mark {
 .nav > .mark {
   width: 10px;
   height: 18px;
+}
+
+/* Swapping between the resting mark and the pill must not fade, or the mark
+   dips for a frame as the pill goes. */
+.navSlot .mark .dia {
+  transition-property: background-color, box-shadow;
 }
 
 /* The resting mark is covered by the pill; its copy shows the state. */
