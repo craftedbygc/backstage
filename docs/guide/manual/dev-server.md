@@ -232,6 +232,28 @@ The dev server writes files, so it only accepts requests that:
 
 The standalone server only listens on `127.0.0.1`.
 
+## Coding agents
+
+Run this once from your project root, and again after upgrading:
+
+```sh
+npx backstage agents
+```
+
+It adds a marked block to `AGENTS.md` (creating the file if needed) that tells
+coding agents such as Claude Code, Codex and Cursor to read
+`node_modules/@unseenco/backstage/dist/docs/AGENTS.md` before writing Backstage
+code. That file and the docs next to it match the installed version. If a
+`CLAUDE.md` exists, it also adds `@AGENTS.md` to it. Rerunning replaces only
+the block.
+
+- `--check` exits non-zero if the block is missing or names another version,
+  for CI.
+- `--print` prints the block without writing anything.
+
+Installing the package never writes these files; `backstage dev` prints a
+reminder while the block is missing.
+
 ## Protocol
 
 All routes live under `/__backstage`:

@@ -5,12 +5,20 @@ import {loadConfig} from './config'
 import {createDevStateMiddleware} from './node'
 import {DEFAULT_TOKEN_ENV_KEY, ENV_FILE, ensureEnvToken} from './envFile'
 import {DEFAULT_BACKUP_COUNT} from './backups'
+import {agentsHint, findInstalledPackage, runAgents} from './agents'
 
-const HELP = `Usage: backstage dev [options]
+const HELP = `Usage: backstage <command> [options]
 
-Runs the Backstage dev server, so Studio can save project state files.
+Commands:
+  backstage dev     Run the dev server, so Studio can save project state files
+  backstage agents  Point coding agents at the docs for the installed version:
+                    adds a marked block to AGENTS.md (and @AGENTS.md to CLAUDE.md)
 
-Options:
+backstage agents options:
+  --check           Exit non-zero if the block is missing or names another version
+  --print           Print the block instead of writing files
+
+backstage dev options:
   --port <n>        Port to listen on (default ${DEV_SERVER_DEFAULT_PORT})
   --config <file>   Config file (default: nearest backstage.config.json)
   --origin <url>    Extra origin allowed to call the server (repeatable).
@@ -39,6 +47,8 @@ type Args = {
   backups: number
   editor?: string
   help: boolean
+  check: boolean
+  print: boolean
 }
 
 function parseArgs(argv: string[]): Args {
@@ -51,6 +61,8 @@ function parseArgs(argv: string[]): Args {
     envKey: DEFAULT_TOKEN_ENV_KEY,
     backups: DEFAULT_BACKUP_COUNT,
     help: false,
+    check: false,
+    print: false,
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
@@ -60,6 +72,8 @@ function parseArgs(argv: string[]): Args {
       return v
     }
     if (arg === '-h' || arg === '--help') args.help = true
+    else if (arg === '--check') args.check = true
+    else if (arg === '--print') args.print = true
     else if (arg === '--port') args.port = Number(value())
     else if (arg === '--config') args.config = value()
     else if (arg === '--origin') args.origins.push(value())
@@ -100,11 +114,48 @@ function main() {
     console.error(`backstage: ${(e as Error).message}\n\n${HELP}`)
     process.exit(1)
   }
-  if (args.help || args.command !== 'dev') {
+  if (args.help || (args.command !== 'dev' && args.command !== 'agents')) {
     console.log(HELP)
     process.exit(args.help ? 0 : 1)
   }
+  if ((args.check || args.print) && args.command !== 'agents') {
+    console.error(
+      `backstage: --check and --print are for backstage agents\n\n${HELP}`,
+    )
+    process.exit(1)
+  }
+  if (args.command === 'agents') agents(args)
+  else dev(args)
+}
 
+function agents(args: Args) {
+  if (args.check && args.print) {
+    console.error('backstage agents: use --check or --print, not both')
+    process.exit(1)
+  }
+  const installed = findInstalledPackage(__dirname)
+  if (!installed) {
+    console.error(
+      'backstage agents: cannot find the installed @unseenco/backstage package.json',
+    )
+    process.exit(1)
+  }
+  const result = runAgents({
+    projectDir: process.cwd(),
+    version: installed.version,
+    packageDir: installed.dir,
+    mode: args.check ? 'check' : args.print ? 'print' : 'write',
+  })
+  if (result.stdout) process.stdout.write(result.stdout)
+  for (const message of result.messages) {
+    ;(result.exitCode === 0 ? console.log : console.error)(
+      `backstage agents: ${message}`,
+    )
+  }
+  process.exit(result.exitCode)
+}
+
+function dev(args: Args) {
   const cwd = process.cwd()
   const loaded = loadConfig({configFile: args.config, cwd})
   if (!loaded.ok) {
@@ -150,6 +201,8 @@ function main() {
         console.log(`  ${id} → ${file}`)
       }
     }
+    const hint = agentsHint(loaded.file ? path.dirname(loaded.file) : cwd)
+    if (hint) console.log(hint)
   })
   server.on('error', (err: NodeJS.ErrnoException) => {
     if (err.code === 'EADDRINUSE') {
