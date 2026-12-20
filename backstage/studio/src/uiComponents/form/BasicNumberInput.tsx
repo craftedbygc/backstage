@@ -542,8 +542,9 @@ const BasicNumberInput: React.FC<{
     debugName: 'form/BasicNumberInput',
     onDragStart: callbacks.transitionToDraggingMode,
     lockCSSCursorTo: 'ew-resize',
-    // Pointer-lock relative scrub for unbounded / open-ended ranges.
-    shouldPointerLock: !hasBoundedRange,
+    // No pointer lock: it triggers Chrome's "press Esc to show your cursor"
+    // banner and can report spurious movement when the lock engages.
+    shouldPointerLock: false,
     disabled: stateRef.current.mode === 'editingViaKeyboard',
   })
 
