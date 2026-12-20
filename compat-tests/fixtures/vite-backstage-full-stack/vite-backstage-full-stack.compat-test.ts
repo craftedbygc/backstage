@@ -15,6 +15,12 @@ describe(`vite-backstage-full-stack`, () => {
     expect(exitCode).toEqual(0)
   })
 
+  test(`published declarations type-check with skipLibCheck: false`, async () => {
+    cd(PATH_TO_PACKAGE)
+    const {exitCode} = await $`npx --no-install tsc -p tsconfig.typecheck.json`
+    expect(exitCode).toEqual(0)
+  })
+
   test(`dev server entry points and the backstage bin resolve`, async () => {
     cd(PATH_TO_PACKAGE)
     const cjs =

@@ -1,23 +1,83 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import {bundleDeclarations} from '../../../backstage/devEnv/declarations-bundler/bundleDeclarations'
 
 const packageRoot = path.join(__dirname, '..')
 const monorepoRoot = path.join(packageRoot, '../..')
 
-const distCopies: Array<{from: string; to: string}> = [
+type DistCopy = {
+  from: string
+  to: string
+  /**
+   * For packages whose `tsc` output is one `.d.ts` per source file: the
+   * published entry points (output name → emitted declaration, relative to
+   * `from`) and the specifiers they provide. Their declarations are bundled
+   * instead of copied, so deep monorepo imports are inlined and test
+   * declarations don't ship.
+   */
+  declarations?: {entries: Record<string, string>; provides: string[]}
+}
+
+const distCopies: DistCopy[] = [
+  // Declarations already bundled by `backstage` build:ts.
   {from: 'backstage/core/dist', to: 'dist/core'},
   {from: 'backstage/core-lite/dist', to: 'dist/core-lite'},
   {from: 'backstage/studio/dist', to: 'dist/studio'},
   {from: 'backstage/studio-lite/dist', to: 'dist/studio-lite'},
-  {from: 'packages/dataverse/dist', to: 'dist/dataverse'},
-  {from: 'packages/react/dist', to: 'dist/react'},
-  {from: 'packages/threejs/dist', to: 'dist/threejs'},
-  {from: 'packages/gsap/dist', to: 'dist/gsap'},
-  {from: 'packages/dev-server/dist', to: 'dist/dev-server'},
+  {
+    from: 'packages/dataverse/dist',
+    to: 'dist/dataverse',
+    declarations: {
+      entries: {index: 'index.d.ts'},
+      provides: ['@unseenco/backstage/dataverse'],
+    },
+  },
+  {
+    from: 'packages/react/dist',
+    to: 'dist/react',
+    declarations: {
+      entries: {index: 'index.d.ts'},
+      provides: ['@unseenco/backstage/react'],
+    },
+  },
+  {
+    from: 'packages/threejs/dist',
+    to: 'dist/threejs',
+    declarations: {
+      entries: {index: 'index.d.ts', extension: 'extension.d.ts'},
+      provides: [
+        '@unseenco/backstage/threejs',
+        '@unseenco/backstage/threejs/extension',
+      ],
+    },
+  },
+  {
+    from: 'packages/gsap/dist',
+    to: 'dist/gsap',
+    declarations: {
+      entries: {index: 'index.d.ts'},
+      provides: ['@unseenco/backstage/gsap'],
+    },
+  },
+  {
+    from: 'packages/dev-server/dist',
+    to: 'dist/dev-server',
+    declarations: {
+      entries: {index: 'index.d.ts', vite: 'vite.d.ts'},
+      provides: [
+        '@unseenco/backstage/dev-server',
+        '@unseenco/backstage/dev-server/vite',
+      ],
+    },
+  },
   {from: 'packages/browser-bundles/dist', to: 'dist/browser-bundles'},
 ]
 
-function copyDir(from: string, to: string) {
+const isDeclarationFile = (file: string) => /\.d\.(m|c)?ts(\.map)?$/.test(file)
+const isTestDeclaration = (file: string) =>
+  /\.test\.d\.(m|c)?ts(\.map)?$/.test(file)
+
+async function copyDist({from, to, declarations}: DistCopy) {
   const absFrom = path.join(monorepoRoot, from)
   const absTo = path.join(packageRoot, to)
   if (!fs.existsSync(absFrom)) {
@@ -26,8 +86,28 @@ function copyDir(from: string, to: string) {
     )
   }
   fs.rmSync(absTo, {recursive: true, force: true})
-  fs.cpSync(absFrom, absTo, {recursive: true})
-  console.log(`  copied ${from} → ${to}`)
+  fs.cpSync(absFrom, absTo, {
+    recursive: true,
+    filter: (src) => {
+      if (isTestDeclaration(src)) return false
+      return !(declarations && isDeclarationFile(src))
+    },
+  })
+  if (declarations) {
+    await bundleDeclarations({
+      input: Object.fromEntries(
+        Object.entries(declarations.entries).map(([name, file]) => [
+          name,
+          path.join(absFrom, file),
+        ]),
+      ),
+      provides: declarations.provides,
+      outDir: absTo,
+    })
+  }
+  console.log(
+    `  copied ${from} → ${to}${declarations ? ' (declarations bundled)' : ''}`,
+  )
 }
 
 function copyLicenseFiles() {
@@ -67,10 +147,17 @@ function copyRootReadme() {
   console.log('  copied README.md from monorepo root')
 }
 
-console.log('Assembling @unseenco/backstage dist…')
-for (const {from, to} of distCopies) {
-  copyDir(from, to)
+async function main() {
+  console.log('Assembling @unseenco/backstage dist…')
+  for (const copy of distCopies) {
+    await copyDist(copy)
+  }
+  copyLicenseFiles()
+  copyRootReadme()
+  console.log('Backstage assemble complete.')
 }
-copyLicenseFiles()
-copyRootReadme()
-console.log('Backstage assemble complete.')
+
+main().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})

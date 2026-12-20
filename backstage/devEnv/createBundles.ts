@@ -9,19 +9,13 @@ function writeCoreLenisShim(pathToPackage: string) {
   const dist = path.join(pathToPackage, 'dist')
   fs.writeFileSync(
     path.join(dist, 'lenis.mjs'),
-    `export { createLenisScrollDriver } from './lenis-entry.mjs';\nexport type { LenisScrollDriverSource } from './lenis-entry.mjs';\n`,
+    `export { createLenisScrollDriver } from './lenis-entry.mjs';\n`,
   )
   fs.writeFileSync(
     path.join(dist, 'lenis.js'),
     `'use strict';\nconst lenisEntry = require('./lenis-entry.js');\nexports.createLenisScrollDriver = lenisEntry.createLenisScrollDriver;\n`,
   )
-  const lenisDts = path.join(
-    __dirname,
-    '../.temp/declarations/core/src/lenis.d.ts',
-  )
-  if (fs.existsSync(lenisDts)) {
-    fs.copyFileSync(lenisDts, path.join(dist, 'lenis-entry.d.ts'))
-  }
+  // `lenis-entry.d.ts` is emitted by the declarations bundler (build:ts).
   fs.writeFileSync(
     path.join(dist, 'lenis.d.ts'),
     `export { createLenisScrollDriver } from './lenis-entry';\nexport type { LenisScrollDriverSource } from './lenis-entry';\n`,
@@ -38,10 +32,8 @@ function writeCorePrivateAPIsShim(pathToPackage: string) {
     path.join(dist, 'privateAPIs.js'),
     `'use strict';\nconst index = require('./index.js');\nexports.privateAPI = index.privateAPI;\nexports.setPrivateAPI = index.setPrivateAPI;\nexports.getBackstageCoreRafDriver = index.getBackstageCoreRafDriver;\nexports.peekBackstageCoreRafDriver = index.peekBackstageCoreRafDriver;\n`,
   )
-  fs.writeFileSync(
-    path.join(dist, 'privateAPIs.d.ts'),
-    `export { privateAPI, setPrivateAPI, getBackstageCoreRafDriver, peekBackstageCoreRafDriver } from './index';\n`,
-  )
+  // `privateAPIs.d.ts` is emitted by the declarations bundler (build:ts):
+  // these exports are `@internal`, so `index.d.ts` doesn't declare them.
 }
 
 /** Re-export shims so deep imports (e.g. from published `@unseenco/backstage/threejs`) resolve to the main bundle singleton. */
@@ -140,17 +132,9 @@ function copyCoreLitePackageArtifacts(coreDist: string, coreLiteDist: string) {
       copyRenamedLiteIndexArtifact(from, path.join(coreLiteDist, toName))
     }
   }
-  const indexDts = path.join(coreDist, 'index-lite.d.ts')
-  if (fs.existsSync(indexDts)) {
-    fs.copyFileSync(indexDts, path.join(coreLiteDist, 'index.d.ts'))
-  } else if (fs.existsSync(path.join(coreDist, 'index.d.ts'))) {
-    fs.copyFileSync(
-      path.join(coreDist, 'index.d.ts'),
-      path.join(coreLiteDist, 'index.d.ts'),
-    )
-  }
+  // `index.d.ts` is emitted by the declarations bundler (build:ts).
 
-  const privateApis = ['privateAPIs.js', 'privateAPIs.mjs', 'privateAPIs.d.ts']
+  const privateApis = ['privateAPIs.js', 'privateAPIs.mjs']
   for (const file of privateApis) {
     const from = path.join(coreDist, file)
     if (fs.existsSync(from)) {
@@ -177,15 +161,7 @@ function copyStudioLitePackageArtifacts(
       copyRenamedLiteIndexArtifact(from, path.join(studioLiteDist, toName))
     }
   }
-  const indexDts = path.join(studioDist, 'index-lite.d.ts')
-  if (fs.existsSync(indexDts)) {
-    fs.copyFileSync(indexDts, path.join(studioLiteDist, 'index.d.ts'))
-  } else if (fs.existsSync(path.join(studioDist, 'index.d.ts'))) {
-    fs.copyFileSync(
-      path.join(studioDist, 'index.d.ts'),
-      path.join(studioLiteDist, 'index.d.ts'),
-    )
-  }
+  // `index.d.ts` is emitted by the declarations bundler (build:ts).
 
   for (const sub of ['getStudio', 'propEditors']) {
     const subSrc = path.join(studioDist, sub)
@@ -518,12 +494,6 @@ export async function createBundles(watch: boolean) {
     writeCorePrivateAPIsShim(corePackage)
     writeCoreLenisShim(corePackage)
 
-    const coreIndexDts = path.join(coreDist, 'index.d.ts')
-    const coreIndexLiteDts = path.join(coreDist, 'index-lite.d.ts')
-    if (fs.existsSync(coreIndexDts) && !fs.existsSync(coreIndexLiteDts)) {
-      fs.copyFileSync(coreIndexDts, coreIndexLiteDts)
-    }
-
     const coreLiteDist = path.join(__dirname, '../core-lite/dist')
     copyCoreLitePackageArtifacts(coreDist, coreLiteDist)
     writeCorePrivateAPIsShim(path.join(__dirname, '../core-lite'))
@@ -535,12 +505,6 @@ export async function createBundles(watch: boolean) {
     const studioLiteDist = path.join(__dirname, '../studio-lite/dist')
     copyStudioLitePackageArtifacts(studioDist, studioLiteDist)
     writeStudioSubpathShims(studioLiteDist, 'index')
-
-    const indexDts = path.join(studioDist, 'index.d.ts')
-    const indexLiteDts = path.join(studioDist, 'index-lite.d.ts')
-    if (fs.existsSync(indexDts) && !fs.existsSync(indexLiteDts)) {
-      fs.copyFileSync(indexDts, indexLiteDts)
-    }
 
     const lenisOutputs: Array<{outfile: string; format: 'cjs' | 'esm'}> = [
       {

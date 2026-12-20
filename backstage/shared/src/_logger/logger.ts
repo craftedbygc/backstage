@@ -105,7 +105,9 @@ export type IBackstageLoggerConfig =
       ): IBackstageLogger
     }
 
-export type IBackstageLogSource = {names: {name: string; key?: number | string}[]}
+export type IBackstageLogSource = {
+  names: {name: string; key?: number | string}[]
+}
 
 export type IBackstageLogIncludes = {
   /**
@@ -175,7 +177,9 @@ export enum _LoggerLevel {
     _Category.TROUBLESHOOTING,
   _TODO = BackstageLoggerLevel.ERROR | _Audience.INTERNAL | _Category.TODO,
   _ERROR = BackstageLoggerLevel.ERROR | _Audience.INTERNAL | _Category.GENERAL,
-  WARN_PUBLIC = BackstageLoggerLevel.WARN | _Audience.PUBLIC | _Category.GENERAL,
+  WARN_PUBLIC = BackstageLoggerLevel.WARN |
+    _Audience.PUBLIC |
+    _Category.GENERAL,
   WARN_DEV = BackstageLoggerLevel.WARN | _Audience.DEV | _Category.GENERAL,
   /** @internal surface this in this moment, but it probably shouldn't be left in the code after debugging. */
   _KAPOW = BackstageLoggerLevel.WARN |
@@ -254,7 +258,8 @@ function hasFlag(level: _LoggerLevel, flag: number): boolean {
 }
 
 /**
- * @internal
+ * Deliberately not tagged internal: `stripInternal` would drop the declaration but keep
+ * the `_loggerShouldLog` re-export below, leaving an invalid `.d.ts`.
  *
  * You'd think max, means number "max", but since we use this system of bit flags,
  * we actually need to go the other way, with comparisons being math less than.
