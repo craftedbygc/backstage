@@ -55,8 +55,8 @@ button.mark {
 .mark[data-seq] .dia,
 :global([data-prop-row]:hover) .mark[data-action='sequence'] .dia,
 .mark[data-action='sequence']:focus-visible .dia {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 1.5px;
   transform: rotate(45deg);
 }
