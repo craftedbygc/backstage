@@ -84,7 +84,6 @@
   z-index: 0;
   width: calc(var(--percentage) * 100%);
   background: var(--studio-key-soft);
-  border-right: 1px solid var(--studio-key-line);
   pointer-events: none;
 }
 

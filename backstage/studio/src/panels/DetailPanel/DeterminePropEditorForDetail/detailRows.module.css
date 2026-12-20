@@ -6,17 +6,19 @@
 
 .props,
 .list {
-  --gut-x: 0px;
+  /* `.list` sits 2px inside the pane, so its marks line up with `.props`' */
+  --gut-x: 4px;
+  /* mark centre to guide line = guide line to nested chip (16px) */
   --gut-w: 20px;
   position: relative;
-  padding-left: var(--gut-w);
+  padding-left: calc(var(--gut-x) + var(--gut-w));
   display: flex;
   flex-direction: column;
   gap: var(--studio-row-gap);
 }
 
 .props {
-  --gut-x: 2px;
+  --gut-x: 6px;
   padding: 10px 10px 12px calc(var(--gut-x) + var(--gut-w));
 }
 
@@ -44,8 +46,10 @@
   left: var(--gut-x);
   width: var(--gut-w);
   height: var(--studio-row);
-  display: grid;
-  place-items: center;
+  /* flex, not grid: a mark button wider than the gutter overhangs it evenly */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .chip {
@@ -213,7 +217,7 @@
   flex-direction: column;
   gap: var(--studio-row-gap);
   margin-left: 5.5px;
-  padding-left: 12px;
+  padding-left: 15.5px;
   border-left: 1px solid var(--studio-line-soft);
 }
 
