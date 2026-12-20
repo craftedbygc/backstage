@@ -10,7 +10,11 @@
  *
  * Where constructable style sheets aren't supported, each sheet is a `<style>`
  * element in the root instead.
+ *
+ * Adopting also adds Studio's bundled fonts to the document (`./fonts`).
  */
+
+import {loadStudioFonts} from './fonts'
 
 type StyleRoot = ShadowRoot | Document
 
@@ -97,6 +101,7 @@ export function registerStudioStyles(id: string, css: string): void {
  * function that takes them out again.
  */
 export function adoptStudioStyles(root: StyleRoot): () => void {
+  loadStudioFonts()
   if (!roots.has(root)) roots.set(root, new Map())
   rootUsers.set(root, (rootUsers.get(root) ?? 0) + 1)
   sync(root)

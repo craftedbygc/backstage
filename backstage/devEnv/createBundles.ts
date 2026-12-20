@@ -278,7 +278,7 @@ async function logBackstageLiteBundleSizesIfRequested() {
     const sharedConfig: Parameters<typeof esbuild.build>[0] = {
       entryPoints: [path.join(pathToPackage, 'src', entry)],
       target: 'es2020',
-      loader: {'.png': 'dataurl', '.svg': 'dataurl'},
+      loader: {'.png': 'dataurl', '.svg': 'dataurl', '.woff2': 'dataurl'},
       bundle: true,
       write: false,
       supported: {'template-literal': false},
@@ -403,7 +403,7 @@ export async function createBundles(watch: boolean) {
     const esbuildConfig: Parameters<typeof esbuild.context>[0] = {
       entryPoints: [path.join(pathToPackage, 'src', target.entry)],
       target: 'es2020',
-      loader: {'.png': 'file', '.svg': 'dataurl'},
+      loader: {'.png': 'file', '.svg': 'dataurl', '.woff2': 'dataurl'},
       bundle: true,
       sourcemap: true,
       supported: {
@@ -433,7 +433,6 @@ export async function createBundles(watch: boolean) {
          */
         // 'react',
         // 'react-dom',
-        // 'styled-components',
       ],
     }
 

@@ -22,6 +22,7 @@ async function createBundles() {
       '.glb': 'dataurl',
       '.gltf': 'dataurl',
       '.svg': 'dataurl',
+      '.woff2': 'dataurl',
     },
     mainFields: ['browser', 'module', 'main'],
     target: 'es2020',
