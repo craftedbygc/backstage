@@ -221,6 +221,7 @@ function useMarkerContextMenu(
         {
           type: 'normal',
           label: 'Remove marker',
+          danger: true,
           callback: () => {
             getStudio().transaction(({stateEditors}) => {
               stateEditors.studio.historic.projects.stateByProjectId.stateBySheetId.sequenceEditor.removeMarker(

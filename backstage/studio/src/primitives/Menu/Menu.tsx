@@ -57,9 +57,12 @@ function MenuPopup({
   className,
   children,
   Positioner,
+  anchor,
 }: PopupOptions & {
   children: React.ReactNode
   Positioner: typeof BaseMenu.Positioner | typeof BaseContextMenu.Positioner
+  /** What the popup sits next to, when it isn't the trigger. */
+  anchor?: {getBoundingClientRect: () => DOMRect}
 }) {
   const container = useStudioPortalContainer()
   return (
@@ -70,6 +73,7 @@ function MenuPopup({
         align={align}
         sideOffset={sideOffset}
         collisionPadding={8}
+        anchor={anchor}
       >
         <BaseMenu.Popup className={cx(styles.menu, className)}>
           {children}
@@ -175,6 +179,68 @@ export function ContextMenu({
         {content}
       </MenuPopup>
     </BaseContextMenu.Root>
+  )
+}
+
+export type PointerMenuProps = PopupOptions & {
+  /** Where to open, in viewport px: the right-click's `clientX`/`clientY`. */
+  point: {clientX: number; clientY: number}
+  /** Called when the menu closes: an item was picked, Escape, or a press outside. */
+  onClose: () => void
+  children: React.ReactNode
+}
+
+/**
+ * A menu opened by code at a point, for right-click menus whose opening is
+ * handled elsewhere (the simple context menu). Render it while open; it calls
+ * `onClose` when it should go. Use `ContextMenu` where you own the area.
+ */
+export function PointerMenu({
+  point,
+  onClose,
+  children,
+  side = 'right',
+  align = 'start',
+  sideOffset = 2,
+  className,
+}: PointerMenuProps) {
+  const {clientX, clientY} = point
+  const anchor = React.useMemo(
+    () => ({
+      getBoundingClientRect: () =>
+        ({
+          x: clientX,
+          y: clientY,
+          left: clientX,
+          top: clientY,
+          right: clientX,
+          bottom: clientY,
+          width: 0,
+          height: 0,
+          toJSON: () => ({}),
+        } as DOMRect),
+    }),
+    [clientX, clientY],
+  )
+  return (
+    <BaseMenu.Root
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose()
+      }}
+      modal={false}
+    >
+      <MenuPopup
+        Positioner={BaseMenu.Positioner}
+        anchor={anchor}
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        className={className}
+      >
+        {children}
+      </MenuPopup>
+    </BaseMenu.Root>
   )
 }
 

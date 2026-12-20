@@ -11,25 +11,16 @@ import CurveEditorPopover from './CurveEditorPopover/CurveEditorPopover'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {ISingleKeyframeEditorProps} from './SingleKeyframeEditor'
 import {ConnectorLine} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/ConnectorLine'
-import {COLOR_POPOVER_BACK} from './CurveEditorPopover/colors'
 import {usePrism} from '@unseenco/backstage/react'
 import type {KeyframeConnectionWithAddress} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selections'
 import {copyableKeyframesFromSelection} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selections'
 import {selectedKeyframeConnections} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selections'
 import TweenNameEditorPopover from './TweenNameEditorPopover'
-import styled from 'styled-components'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {shouldDeferToDopeSheetMarqueeSelection} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/shouldDeferToDopeSheetMarqueeSelection'
 
 const POPOVER_MARGIN = 5
-
-const EasingPopover = styled(BasicPopover)`
-  --popover-outer-stroke: transparent;
-  --popover-inner-stroke: ${COLOR_POPOVER_BACK};
-  border-radius: var(--studio-legacy-radius);
-  padding: 0;
-`
 
 type IBasicKeyframeConnectorProps = ISingleKeyframeEditorProps
 
@@ -125,8 +116,13 @@ const BasicKeyframeConnector: React.FC<IBasicKeyframeConnectorProps> = (
 export default BasicKeyframeConnector
 
 const SingleCurveEditorPopover: React.FC<
-  IBasicKeyframeConnectorProps & {closePopover: (reason: string) => void}
-> = React.forwardRef((props, ref) => {
+  IBasicKeyframeConnectorProps & {
+    closePopover: (reason: string) => void
+    /** Set by `PopoverPositioner`, which places the popover. */
+    ref?: React.Ref<HTMLDivElement>
+    style?: React.CSSProperties
+  }
+> = ({ref, style, ...props}) => {
   const {
     index,
     track: {data: trackData},
@@ -156,19 +152,15 @@ const SingleCurveEditorPopover: React.FC<
   }
 
   return (
-    <EasingPopover
-      showPopoverEdgeTriangle={false}
-      // @ts-ignore @todo
-      ref={ref}
-    >
+    <BasicPopover ref={ref} style={style}>
       <CurveEditorPopover
         curveConnection={curveConnection}
         additionalConnections={selectedConnections}
         onRequestClose={props.closePopover}
       />
-    </EasingPopover>
+    </BasicPopover>
   )
-})
+}
 
 function useDragKeyframe(
   node: HTMLDivElement | null,

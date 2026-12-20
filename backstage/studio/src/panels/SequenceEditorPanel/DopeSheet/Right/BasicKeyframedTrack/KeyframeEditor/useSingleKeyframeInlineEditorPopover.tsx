@@ -1,5 +1,4 @@
 import React, {useCallback, useEffect} from 'react'
-import styled from 'styled-components'
 import usePopover from '@unseenco/backstage/studio/uiComponents/Popover/usePopover'
 import type {
   CloseFn,
@@ -7,6 +6,7 @@ import type {
 } from '@unseenco/backstage/studio/uiComponents/Popover/usePopover'
 import BasicPopover from '@unseenco/backstage/studio/uiComponents/Popover/BasicPopover'
 import {DeterminePropEditorForKeyframeTree} from './DeterminePropEditorForSingleKeyframe'
+import styles from './KeyframeValuePopover.module.css'
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
@@ -18,28 +18,44 @@ import type {
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import type {UnknownValidCompoundProps} from '@unseenco/backstage/propTypes/internals'
 
-/**
- * The popover *is* the edit chip: same fill as the chip, arrow in that color,
- * no outer chrome around a nested chip.
- *
- * `&&` raises specificity so these vars beat BasicPopover’s defaults on the
- * same node (otherwise the arrow tip keeps the gray outer-stroke).
- */
-const KeyframeInlineEditorPopover = styled(BasicPopover)`
-  && {
-    --popover-bg: var(--studio-chip-bg, #393c40);
-    --popover-outer-stroke: var(--studio-chip-bg, #393c40);
-    --popover-inner-stroke: var(--studio-chip-bg, #393c40);
-
-    background: var(--studio-chip-bg, #393c40);
-    border: none;
-    border-radius: var(--studio-legacy-radius, 4px);
-    padding: 6px;
-    overflow: hidden;
-    min-width: 200px;
-    box-sizing: border-box;
+function firstPrimitive(
+  trees: EditingOptionsTree[],
+): PrimitivePropEditingOptions | undefined {
+  for (const tree of trees) {
+    if (tree.type === 'primitiveProp') return tree
+    const found = firstPrimitive(tree.children)
+    if (found) return found
   }
-`
+  return undefined
+}
+
+/**
+ * The head of the keyframe value popover (tray.css `.kfv-head`): the prop's
+ * name, the key's time, and where the prop lives.
+ */
+const KeyframeValueHead: React.FC<{trees: EditingOptionsTree[]}> = ({
+  trees,
+}) => {
+  const first = firstPrimitive(trees)
+  if (!first) return null
+  const single = trees.length === 1 && trees[0] === first
+  const path = first.pathToProp.map(String)
+  const objectKey = first.sheetObject.address.objectKey
+  return (
+    <div className={styles.head}>
+      <b className={styles.name}>
+        {single ? path[path.length - 1] : objectKey}
+      </b>
+      <span>at {Number(first.keyframe.position.toFixed(2))}s</span>
+      {single ? (
+        <span className={styles.path}>
+          {objectKey}
+          {path.length > 1 ? ` · ${path.slice(0, -1).join('.')}` : ''}
+        </span>
+      ) : null}
+    </div>
+  )
+}
 
 let openKeyframeInlineEditorPopoverClose: CloseFn | null = null
 
@@ -88,19 +104,24 @@ export function useKeyframeInlineEditorPopover(
       debugName: 'useKeyframeInlineEditorPopover',
     },
     () => (
-      <KeyframeInlineEditorPopover showPopoverEdgeTriangle>
-        {!Array.isArray(props)
-          ? undefined
-          : props.map((prop, i) => (
-              <DeterminePropEditorForKeyframeTree
-                key={i}
-                {...prop}
-                // Don't autofocus the value — leave the popover ready for scrub
-                // or a deliberate click-to-type on the value.
-                indent={0}
-              />
-            ))}
-      </KeyframeInlineEditorPopover>
+      <BasicPopover showPopoverEdgeTriangle className={styles.popover}>
+        {!Array.isArray(props) ? undefined : (
+          <>
+            <KeyframeValueHead trees={props} />
+            <div className={styles.body}>
+              {props.map((prop, i) => (
+                <DeterminePropEditorForKeyframeTree
+                  key={i}
+                  {...prop}
+                  // Don't autofocus the value — leave the popover ready for
+                  // scrub or a deliberate click-to-type on the value.
+                  indent={0}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </BasicPopover>
     ),
   )
 

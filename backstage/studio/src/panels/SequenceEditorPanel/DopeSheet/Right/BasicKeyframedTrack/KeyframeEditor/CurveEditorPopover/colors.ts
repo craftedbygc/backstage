@@ -1,5 +1,2 @@
-export const COLOR_POPOVER_BACK = 'rgba(26, 28, 30, 0.97);'
-
-export const COLOR_BASE = '#272B2F'
-
-export const COLOR_FOCUS_OUTLINE = 'var(--studio-accent-focus-outline)'
+// SVG fill for the curve end-points, matching the canvas background.
+export const COLOR_BASE = 'var(--studio-field)'

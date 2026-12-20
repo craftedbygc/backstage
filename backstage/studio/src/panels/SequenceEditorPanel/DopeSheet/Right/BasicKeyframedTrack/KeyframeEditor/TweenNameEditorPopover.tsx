@@ -1,24 +1,11 @@
 import React, {useLayoutEffect, useMemo, useRef} from 'react'
-import styled from 'styled-components'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
-import {propNameTextCSS} from '@unseenco/backstage/studio/propEditors/utils/propNameTextCSS'
 import BasicStringInput from '@unseenco/backstage/studio/uiComponents/form/BasicStringInput'
+import PopoverForm from '@unseenco/backstage/studio/uiComponents/Popover/PopoverForm'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
-
-const Container = styled.div`
-  display: flex;
-  gap: 8px;
-  height: 28px;
-  align-items: center;
-`
-
-const Label = styled.div`
-  ${propNameTextCSS};
-  white-space: nowrap;
-`
 
 export type TweenNameEditorTarget = {
   sheetObject: SheetObject
@@ -102,16 +89,23 @@ const TweenNameEditorPopover: React.FC<{
   }, [])
 
   return (
-    <Container>
-      <Label>Tween</Label>
-      <BasicStringInput
-        value={initialLabel}
-        {...fns}
-        isValid={() => true}
-        inputRef={inputRef}
-        onBlur={() => onRequestClose('blur')}
-      />
-    </Container>
+    <PopoverForm
+      title="Tween"
+      label="Name"
+      help="Shows on the connector. Shared by every key in an aggregate."
+    >
+      {(id) => (
+        <BasicStringInput
+          id={id}
+          variant="field"
+          value={initialLabel}
+          {...fns}
+          isValid={() => true}
+          inputRef={inputRef}
+          onBlur={() => onRequestClose('blur')}
+        />
+      )}
+    </PopoverForm>
   )
 }
 

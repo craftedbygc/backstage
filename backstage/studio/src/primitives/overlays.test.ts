@@ -15,7 +15,13 @@ import {ProvideStudioPortalContainer} from '@unseenco/backstage/studio/uiCompone
 import {Button} from './Button/Button'
 import {IconButton} from './IconButton/IconButton'
 import {Tooltip} from './Tooltip/Tooltip'
-import {Menu, MenuItem, MenuSeparator} from './Menu/Menu'
+import {
+  Menu,
+  MenuHeader,
+  MenuItem,
+  MenuSeparator,
+  PointerMenu,
+} from './Menu/Menu'
 import {Popover} from './Popover/Popover'
 import {AlertDialog, Dialog} from './Dialog/Dialog'
 
@@ -171,6 +177,44 @@ describe('Menu', () => {
     await settle()
     expect(inLayer('.menu')).toBeNull()
     expect(shadow.activeElement).toBe(trigger())
+  })
+})
+
+describe('PointerMenu', () => {
+  function renderAt(onClose: () => void, onCopy: () => void) {
+    return render(
+      h(
+        PointerMenu,
+        {point: {clientX: 120, clientY: 80}, onClose},
+        h(MenuHeader, null, 'Keyframe'),
+        h(MenuItem, {onClick: onCopy}, 'Copy'),
+        h(MenuItem, {disabled: true}, 'Paste'),
+      ),
+    )
+  }
+
+  test('opens without a trigger and asks to close once an item runs', async () => {
+    const onClose = jest.fn()
+    const onCopy = jest.fn()
+    await renderAt(onClose, onCopy)
+    const menu = inLayer('.menu')
+    expect(menu).not.toBeNull()
+    expect(menu!.textContent).toContain('Keyframe')
+    const items = Array.from(menu!.querySelectorAll<HTMLElement>('.item'))
+    expect(items.map((i) => i.textContent)).toEqual(['Copy', 'Paste'])
+
+    press(items[0])
+    await settle()
+    expect(onCopy).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  test('asks to close on Escape', async () => {
+    const onClose = jest.fn()
+    await renderAt(onClose, jest.fn())
+    keydown(inLayer('.menu')!, 'Escape')
+    await settle()
+    expect(onClose).toHaveBeenCalled()
   })
 })
 

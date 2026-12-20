@@ -12,7 +12,6 @@ import type {IAggregateKeyframeEditorUtils} from './useAggregateKeyframeEditorUt
 import CurveEditorPopover from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/BasicKeyframedTrack/KeyframeEditor/CurveEditorPopover/CurveEditorPopover'
 import {useAggregateKeyframeEditorUtils} from './useAggregateKeyframeEditorUtils'
 import type {IAggregateKeyframeEditorProps} from './AggregateKeyframeEditor'
-import styled from 'styled-components'
 import BasicPopover from '@unseenco/backstage/studio/uiComponents/Popover/BasicPopover'
 import {
   copyableKeyframesFromSelection,
@@ -31,29 +30,26 @@ import TweenNameEditorPopover, {
 import type {TweenNameEditorTarget} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/BasicKeyframedTrack/KeyframeEditor/TweenNameEditorPopover'
 
 const POPOVER_MARGIN_PX = 5
-const EasingPopoverWrapper = styled(BasicPopover)`
-  --popover-outer-stroke: transparent;
-  --popover-inner-stroke: rgba(26, 28, 30, 0.97);
-`
 export const AggregateCurveEditorPopover: React.FC<
-  IAggregateKeyframeEditorProps & {closePopover: (reason: string) => void}
-> = React.forwardRef((props, ref) => {
+  IAggregateKeyframeEditorProps & {
+    closePopover: (reason: string) => void
+    /** Set by `PopoverPositioner`, which places the popover. */
+    ref?: React.Ref<HTMLDivElement>
+    style?: React.CSSProperties
+  }
+> = ({ref, style, ...props}) => {
   const {allConnections} = useAggregateKeyframeEditorUtils(props)
 
   return (
-    <EasingPopoverWrapper
-      showPopoverEdgeTriangle={false}
-      // @ts-ignore @todo
-      ref={ref}
-    >
+    <BasicPopover ref={ref} style={style}>
       <CurveEditorPopover
         curveConnection={allConnections[0]}
         additionalConnections={allConnections}
         onRequestClose={props.closePopover}
       />
-    </EasingPopoverWrapper>
+    </BasicPopover>
   )
-})
+}
 
 export const AggregateKeyframeConnector: React.FC<IAggregateKeyframeConnectorProps> =
   (props) => {

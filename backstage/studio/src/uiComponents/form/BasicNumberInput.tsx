@@ -160,6 +160,8 @@ const BasicNumberInput: React.FC<{
   embedded?: boolean
   /** Inner row padding; default `0 10px` embedded, `0 8px` standalone. Pass `0` when the parent already insets horizontally. */
   contentPadding?: string
+  /** The input's id, for a `FieldLabel`'s `htmlFor`. */
+  id?: string
 }> = (propsA) => {
   const [stateRef] = useRefAndState<IState>({mode: 'noFocus'})
   const isValid = propsA.isValid ?? alwaysValid
@@ -446,6 +448,7 @@ const BasicNumberInput: React.FC<{
     <input
       key="input"
       type="text"
+      id={propsA.id}
       className={styles.input}
       data-editing={isEditing ? '' : undefined}
       data-invalid={isEditing && !valueIsValid ? '' : undefined}

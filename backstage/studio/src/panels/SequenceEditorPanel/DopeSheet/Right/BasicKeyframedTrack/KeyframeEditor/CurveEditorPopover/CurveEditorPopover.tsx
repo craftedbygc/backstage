@@ -7,7 +7,6 @@ import React, {
   useRef,
   useState,
 } from 'react'
-import styled from 'styled-components'
 import fuzzy from 'fuzzy'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
@@ -20,88 +19,22 @@ import {
   EASING_PRESETS,
   areEasingsSimilar,
 } from './shared'
-import {COLOR_BASE, COLOR_POPOVER_BACK} from './colors'
+import styles from './CurveEditorPopover.module.css'
+import {
+  PopoverHead,
+  PopoverBody,
+  SearchInput,
+} from '@unseenco/backstage/studio/primitives'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {useUIOptionGrid, Outcome} from './useUIOptionGrid'
 import type {KeyframeConnectionWithAddress} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selections'
 
-const PRESET_COLUMNS = 3
-const PRESET_SIZE = 60
-const GRID_HEIGHT = 240
-const CURVE_EDITOR_WIDTH = 120
+const PRESET_COLUMNS = 4
+const PRESET_SIZE = 58
 
 const APPROX_TOOLTIP_HEIGHT = 25
 
-const Grid = styled.div`
-  background: ${COLOR_POPOVER_BACK};
-  display: grid;
-  grid-template-areas:
-    'search  tween'
-    'presets tween';
-  grid-template-rows: 32px 1fr;
-  grid-template-columns: ${PRESET_COLUMNS * PRESET_SIZE}px ${CURVE_EDITOR_WIDTH}px;
-  gap: 1px;
-  height: ${GRID_HEIGHT}px;
-`
-
-const OptionsContainer = styled.div`
-  overflow: auto;
-  grid-area: presets;
-
-  display: grid;
-  grid-template-columns: repeat(${PRESET_COLUMNS}, 1fr);
-  grid-auto-rows: min-content;
-  gap: 1px;
-
-  overflow-y: scroll;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* Internet Explorer 10+ */
-  &::-webkit-scrollbar {
-    /* WebKit */
-    width: 0;
-    height: 0;
-  }
-`
-
-const SearchBox = styled.input.attrs({type: 'text'})`
-  background-color: ${COLOR_BASE};
-  border: none;
-  border-radius: var(--studio-legacy-radius);
-  color: rgba(255, 255, 255, 0.8);
-  padding: 6px;
-  font-size: 12px;
-  outline: none;
-  cursor: text;
-  text-align: left;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-
-  grid-area: search;
-
-  &:hover {
-    background-color: #212121;
-  }
-
-  &:focus {
-    background-color: rgba(16, 16, 16, 0.26);
-    outline: 1px solid rgba(0, 0, 0, 0.35);
-  }
-`
-
-const CurveEditorContainer = styled.div`
-  grid-area: tween;
-  background: ${COLOR_BASE};
-  height: ${CURVE_EDITOR_WIDTH}px;
-  align-self: start;
-`
-
-const NoResultsFoundContainer = styled.div`
-  grid-column: 1 / ${PRESET_COLUMNS + 1};
-  padding: 6px;
-  color: #888888;
-`
 /**
  * Tracking for what kinds of events are allowed to change the input's value.
  */
@@ -322,7 +255,7 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
 
   const grid = useUIOptionGrid({
     items: displayedPresets,
-    uiColumns: 3,
+    uiColumns: PRESET_COLUMNS,
     onSelectItem: onSelectEasingOption,
     canVerticleExit(exitSide) {
       if (exitSide === 'top') {
@@ -376,37 +309,55 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
   }, [grid.currentSelection])
 
   return (
-    <Grid>
-      <SearchBox
-        value={inputValue}
-        placeholder={
-          textInputMode === TextInputMode.multipleValues
-            ? 'Multiple easings selected'
-            : 'Search presets...'
-        }
-        onPaste={setTimeoutFunction(onInputChange)}
-        onChange={onInputChange}
-        ref={inputRef}
-        onKeyDown={onSearchKeyDown}
-      />
-      <OptionsContainer
-        ref={optionsContainerRef}
-        onKeyDown={(evt) => grid.onParentEltKeyDown(evt)}
-      >
-        {grid.gridItems}
-        {grid.gridItems.length === 0 ? (
-          <NoResultsFoundContainer>No results found</NoResultsFoundContainer>
-        ) : undefined}
-      </OptionsContainer>
-      <CurveEditorContainer onClick={() => inputRef.current?.focus()}>
-        <CurveSegmentEditor
-          curveConnection={props.curveConnection}
-          backgroundConnections={props.additionalConnections}
-          onCurveChange={onCurveChange}
-          onCancelCurveChange={onCancelCurveChange}
+    <div className={styles.root}>
+      <div className={styles.head}>
+        <PopoverHead
+          aside={
+            <span className={styles.range}>
+              {props.curveConnection.left.position.toFixed(2)} →{' '}
+              {props.curveConnection.right.position.toFixed(2)}s
+            </span>
+          }
+        >
+          Easing
+        </PopoverHead>
+      </div>
+      <PopoverBody className={styles.body}>
+        <SearchInput
+          value={inputValue}
+          placeholder={
+            textInputMode === TextInputMode.multipleValues
+              ? 'Multiple easings selected'
+              : 'Search presets...'
+          }
+          onPaste={setTimeoutFunction(onInputChange)}
+          onChange={onInputChange}
+          ref={inputRef}
+          onKeyDown={onSearchKeyDown}
         />
-      </CurveEditorContainer>
-    </Grid>
+        <div
+          className={styles.grid}
+          ref={optionsContainerRef}
+          onKeyDown={(evt) => grid.onParentEltKeyDown(evt)}
+        >
+          {grid.gridItems}
+          {grid.gridItems.length === 0 ? (
+            <div className={styles.noResults}>No results found</div>
+          ) : undefined}
+        </div>
+        <div
+          className={styles.canvas}
+          onClick={() => inputRef.current?.focus()}
+        >
+          <CurveSegmentEditor
+            curveConnection={props.curveConnection}
+            backgroundConnections={props.additionalConnections}
+            onCurveChange={onCurveChange}
+            onCancelCurveChange={onCancelCurveChange}
+          />
+        </div>
+      </PopoverBody>
+    </div>
   )
 }
 

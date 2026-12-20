@@ -31,12 +31,18 @@ export type {TooltipProps} from './Tooltip/Tooltip'
 export {
   Menu,
   ContextMenu,
+  PointerMenu,
   MenuItem,
   MenuHeader,
   MenuSeparator,
   menuClassNames,
 } from './Menu/Menu'
-export type {MenuProps, ContextMenuProps, MenuItemProps} from './Menu/Menu'
+export type {
+  MenuProps,
+  ContextMenuProps,
+  PointerMenuProps,
+  MenuItemProps,
+} from './Menu/Menu'
 export {
   Popover,
   PopoverSurface,

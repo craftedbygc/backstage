@@ -1,0 +1,35 @@
+/* The keyframe value popover (tray.css `.kfv` on the Tray-Timeline board):
+   a head naming the prop, its time and object, over the value's chip. */
+
+.popover {
+  min-width: 236px;
+  max-width: 320px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 8px;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  white-space: nowrap;
+}
+
+.name {
+  color: var(--studio-text);
+  font-weight: 500;
+  font-size: var(--studio-fs);
+}
+
+.path {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--studio-text-4);
+}
+
+.body {
+  padding: 0 10px 10px;
+}

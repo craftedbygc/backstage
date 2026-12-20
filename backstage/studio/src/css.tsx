@@ -77,8 +77,10 @@ const GlobalStyle =
 `
     : ({} as ReturnType<typeof createGlobalStyle>)
 
+// Above the floating panes (BasePanel's .wrapper, z-index 1000), which share
+// its parent: menus and popovers opened from a floating pane draw over it.
 export const PortalLayer = styled.div`
-  z-index: 51;
+  z-index: 1001;
   position: fixed;
   top: 0px;
   right: 0px;

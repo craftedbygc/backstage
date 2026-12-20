@@ -5,10 +5,12 @@ const VIEWBOX_PADDING = 0.75
 const SVG_CIRCLE_RADIUS = 0.1
 const VIEWBOX_SIZE = 1 + VIEWBOX_PADDING * 2
 
-const SELECTED_CURVE_COLOR = '#F5F5F5'
-const CURVE_COLOR = '#888888'
-const CONTROL_COLOR = '#4f4f4f'
-const CONTROL_HITZONE_COLOR = 'rgba(255, 255, 255, 0.1)'
+// The icon takes its colour from the parent (`color`), so a selected option
+// can switch it with CSS.
+const CURVE_COLOR = 'currentColor'
+const CONTROL_COLOR = 'currentColor'
+const CONTROL_OPACITY = 0.45
+const CONTROL_HITZONE_OPACITY = 0.12
 
 // SVG's y coordinates go from top to bottom, e.g. 1 is vertically lower than 0,
 // but easing points go from bottom to top.
@@ -16,12 +18,12 @@ const toVerticalSVGSpace = (y: number) => 1 - y
 
 type IProps = {
   easing: CubicBezierHandles | null
-  isSelected: boolean
+  className?: string
 }
 
 const SVGCurveSegment: React.FC<IProps> = (props) => {
-  const {easing, isSelected} = props
-  const curveColor = isSelected ? SELECTED_CURVE_COLOR : CURVE_COLOR
+  const {easing, className} = props
+  const curveColor = CURVE_COLOR
   // With a padding of 0, this results in a "unit viewbox" i.e. `0 0 1 1`.
   // With padding e.g. VIEWBOX_PADDING=0.1, this results in a viewbox of `-0.1 -0,1 1.2 1.2`,
   // i.e. a viewbox with a top left coordinate of -0.1,-0.1 and a width and height of 1.2,
@@ -34,6 +36,7 @@ const SVGCurveSegment: React.FC<IProps> = (props) => {
     const rightControlPoint = [easing[2], toVerticalSVGSpace(easing[3])]
     return (
       <svg
+        className={className}
         height="100%"
         width="100%"
         viewBox={SVG_VIEWBOX_ATTR}
@@ -47,6 +50,7 @@ const SVGCurveSegment: React.FC<IProps> = (props) => {
           x2={leftControlPoint[0]}
           y2={leftControlPoint[1]}
           stroke={CONTROL_COLOR}
+          strokeOpacity={CONTROL_OPACITY}
           strokeWidth="0.1"
         />
         <line
@@ -55,6 +59,7 @@ const SVGCurveSegment: React.FC<IProps> = (props) => {
           x2={rightControlPoint[0]}
           y2={rightControlPoint[1]}
           stroke={CONTROL_COLOR}
+          strokeOpacity={CONTROL_OPACITY}
           strokeWidth="0.1"
         />
 
@@ -63,13 +68,15 @@ const SVGCurveSegment: React.FC<IProps> = (props) => {
           cx={leftControlPoint[0]}
           cy={leftControlPoint[1]}
           r={0.1}
-          fill={CONTROL_HITZONE_COLOR}
+          fill={CONTROL_COLOR}
+          fillOpacity={CONTROL_HITZONE_OPACITY}
         />
         <circle
           cx={rightControlPoint[0]}
           cy={rightControlPoint[1]}
           r={0.1}
-          fill={CONTROL_HITZONE_COLOR}
+          fill={CONTROL_COLOR}
+          fillOpacity={CONTROL_HITZONE_OPACITY}
         />
 
         {/* Control point circles */}
@@ -78,12 +85,14 @@ const SVGCurveSegment: React.FC<IProps> = (props) => {
           cy={leftControlPoint[1]}
           r={SVG_CIRCLE_RADIUS}
           fill={CONTROL_COLOR}
+          fillOpacity={CONTROL_OPACITY}
         />
         <circle
           cx={rightControlPoint[0]}
           cy={rightControlPoint[1]}
           r={SVG_CIRCLE_RADIUS}
           fill={CONTROL_COLOR}
+          fillOpacity={CONTROL_OPACITY}
         />
 
         {/* Bezier curve */}
@@ -102,6 +111,7 @@ const SVGCurveSegment: React.FC<IProps> = (props) => {
   // "Hold" SVG
   return (
     <svg
+      className={className}
       height="100%"
       width="100%"
       viewBox={SVG_VIEWBOX_ATTR}

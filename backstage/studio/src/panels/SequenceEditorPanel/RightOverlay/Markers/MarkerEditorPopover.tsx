@@ -1,28 +1,12 @@
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import React, {useLayoutEffect, useMemo, useRef} from 'react'
-import styled from 'styled-components'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import type {BasicNumberInputNudgeFn} from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
-import {propNameTextCSS} from '@unseenco/backstage/studio/propEditors/utils/propNameTextCSS'
 import type {StudioHistoricStateSequenceEditorMarker} from '@unseenco/backstage/studio/store/types/historic'
 import BasicStringInput from '@unseenco/backstage/studio/uiComponents/form/BasicStringInput'
-
-const Container = styled.div`
-  display: flex;
-  gap: 8px;
-  height: 28px;
-  align-items: center;
-`
-
-const Label = styled.div`
-  ${propNameTextCSS};
-  white-space: nowrap;
-`
-
-const nudge: BasicNumberInputNudgeFn = ({deltaX}) => deltaX * 0.25
+import PopoverForm from '@unseenco/backstage/studio/uiComponents/Popover/PopoverForm'
 
 const MarkerEditorPopover: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -83,15 +67,18 @@ const MarkerEditorPopover: React.FC<{
   }, [])
 
   return (
-    <Container>
-      <Label>Marker</Label>
-      <BasicStringInput
-        value={marker.label ?? ''}
-        {...fns}
-        isValid={() => true}
-        inputRef={inputRef}
-      />
-    </Container>
+    <PopoverForm title="Marker" label="Label">
+      {(id) => (
+        <BasicStringInput
+          id={id}
+          variant="field"
+          value={marker.label ?? ''}
+          {...fns}
+          isValid={() => true}
+          inputRef={inputRef}
+        />
+      )}
+    </PopoverForm>
   )
 }
 

@@ -1,9 +1,8 @@
-import styled from 'styled-components'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import {usePrism} from '@unseenco/backstage/react'
 import type {BasicNumberInputNudgeFn} from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
 import BasicNumberInput from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
-import {propNameTextCSS} from '@unseenco/backstage/studio/propEditors/utils/propNameTextCSS'
+import PopoverForm from '@unseenco/backstage/studio/uiComponents/Popover/PopoverForm'
 import {useLayoutEffect, useMemo, useRef} from 'react'
 import React from 'react'
 import {val} from '@unseenco/backstage/dataverse'
@@ -13,18 +12,6 @@ import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequence
 import {syncPageScrollToSequencePosition} from '@unseenco/backstage/studio/sheets/syncPageScrollToSequencePosition'
 
 const greaterThanOrEqualToZero = (v: number) => isFinite(v) && v >= 0
-
-const Container = styled.div`
-  display: flex;
-  gap: 8px;
-  height: 28px;
-  align-items: center;
-`
-
-const Label = styled.div`
-  ${propNameTextCSS};
-  white-space: nowrap;
-`
 
 const nudge: BasicNumberInputNudgeFn = ({deltaX}) => deltaX * 0.25
 
@@ -80,16 +67,18 @@ const PlayheadPositionPopover: React.FC<{
     const value = Number(val(sequence.pointer.position).toFixed(3))
 
     return (
-      <Container>
-        <Label>Sequence position</Label>
-        <BasicNumberInput
-          value={value}
-          {...fns}
-          isValid={greaterThanOrEqualToZero}
-          inputRef={inputRef}
-          nudge={nudge}
-        />
-      </Container>
+      <PopoverForm title="Sequence position" label="Time">
+        {(id) => (
+          <BasicNumberInput
+            id={id}
+            value={value}
+            {...fns}
+            isValid={greaterThanOrEqualToZero}
+            inputRef={inputRef}
+            nudge={nudge}
+          />
+        )}
+      </PopoverForm>
     )
   }, [sheet, fns, inputRef])
 }

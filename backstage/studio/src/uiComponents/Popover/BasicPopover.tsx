@@ -1,59 +1,29 @@
-import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import React from 'react'
-import styled from 'styled-components'
+import {PopoverSurface} from '@unseenco/backstage/studio/primitives'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import PopoverArrow from './PopoverArrow'
+import styles from './BasicPopover.module.css'
 
-export const popoverBackgroundColor = `var(--studio-pop, #282b2f)`
-
-// Same surface as the Popover primitive (tray.css `.pop`). Callers can still
-// override --popover-bg and the stroke variables.
-const Container = styled.div`
-  position: absolute;
-  --popover-bg: ${popoverBackgroundColor};
-  --popover-inner-stroke: var(--studio-pop-line);
-  --popover-outer-stroke: var(--studio-pop-line);
-
-  border-radius: var(--studio-r-menu);
-  background: var(--popover-bg);
-  box-shadow: inset 0 0 0 1px var(--popover-outer-stroke),
-    var(--studio-pop-shadow);
-
-  color: var(--studio-text);
-  font-family: var(--studio-font);
-  font-size: var(--studio-fs);
-  line-height: var(--studio-lh);
-  padding: 4px 8px;
-  margin: 0;
-  cursor: default;
-  ${pointerEventsAutoInNormalMode};
-  z-index: 10000;
-
-  & a {
-    color: inherit;
-  }
-`
-
+/**
+ * A popover placed by `usePopover`, on the Popover primitive's surface
+ * (tray.css `.pop`). Its content brings its own padding: `PopoverHead` and
+ * `PopoverBody`, or a padded wrapper.
+ */
 const BasicPopover: React.FC<{
   className?: string
   showPopoverEdgeTriangle?: boolean
   children: React.ReactNode
-}> = React.forwardRef(
-  (
-    {
-      children,
-      className,
-      showPopoverEdgeTriangle: showPopoverEdgeTriangle = false,
-    },
-    ref,
-  ) => {
-    return (
-      <Container className={className} ref={ref as $IntentionalAny}>
-        {showPopoverEdgeTriangle ? <PopoverArrow /> : undefined}
-        {children}
-      </Container>
-    )
-  },
+  style?: React.CSSProperties
+  ref?: React.Ref<HTMLDivElement>
+}> = ({children, className, showPopoverEdgeTriangle = false, style, ref}) => (
+  <PopoverSurface
+    ref={ref}
+    style={style}
+    className={cx(styles.popover, className)}
+  >
+    {showPopoverEdgeTriangle ? <PopoverArrow /> : undefined}
+    {children}
+  </PopoverSurface>
 )
 
 export default BasicPopover

@@ -1,22 +1,10 @@
-import useBoundingClientRect from '@unseenco/backstage/studio/uiComponents/useBoundingClientRect'
-import React, {useLayoutEffect, useMemo, useState} from 'react'
-import {createPortal} from 'react-dom'
-import useWindowSize from '@unseenco/backstage/studio/utils/useWindowSize'
-import {height as itemHeight} from './Item'
-import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
-import useOnKeyDown from '@unseenco/backstage/studio/uiComponents/useOnKeyDown'
-import BaseMenu from './BaseMenu'
-import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import React, {useMemo} from 'react'
+import {
+  MenuHeader,
+  MenuItem,
+  PointerMenu,
+} from '@unseenco/backstage/studio/primitives'
 import type {ContextMenuItem} from '@unseenco/backstage/studio/uiComponents/chordial/chordialInternals'
-
-/**
- * How far from the menu should the pointer travel to auto close the menu
- */
-const pointerDistanceThreshold = 20
-
-export type IContextMenuItemCustomNodeRenderFn = (controls: {
-  closeMenu(): void
-}) => React.ReactElement
 
 export type IContextMenuItemsValue =
   | ContextMenuItem[]
@@ -30,126 +18,45 @@ export type ContextMenuProps = {
     clientY: number
   }
   onRequestClose: () => void
-  // default: true
-  closeOnPointerLeave?: boolean
+}
+
+function itemLabel(label: ContextMenuItem['label']): React.ReactNode {
+  return typeof label === 'string' ? label : React.createElement(label)
 }
 
 /**
- * Useful helper in development to prevent the context menu from auto-closing,
- * so its easier to inspect the DOM / change the styles, etc.
- *
- * Call window.$disableAutoCloseContextMenu() in the console to disable auto-close
- */
-const shouldAutoCloseByDefault =
-  process.env.NODE_ENV === 'development'
-    ? (): boolean =>
-        (window as $IntentionalAny).__autoCloseContextMenuByDefault ?? true
-    : (): boolean => true
-
-if (process.env.NODE_ENV === 'development') {
-  ;(window as $IntentionalAny).$disableAutoCloseContextMenu = () => {
-    ;(window as $IntentionalAny).__autoCloseContextMenuByDefault = false
-  }
-}
-
-/**
- * TODO let's make sure that triggering a context menu would close
- * the other open context menu (if one _is_ open).
+ * A right-click menu at the pointer, on the menu primitive (`PointerMenu`):
+ * keyboard navigation, Escape and outside-press dismissal come from Base UI.
+ * Rendered while open by `useContextMenu` and chordial's `ContextOverlay`.
  */
 const ContextMenu: React.FC<ContextMenuProps> = (props) => {
-  const [container, setContainer] = useState<HTMLElement | null>(null)
-  const rect = useBoundingClientRect(container)
-  const windowSize = useWindowSize()
+  const items = useMemo(
+    () => (Array.isArray(props.items) ? props.items : props.items()),
+    [props.items],
+  )
 
-  useLayoutEffect(() => {
-    if (!rect || !container) return
-
-    const preferredAnchorPoint = {
-      left: rect.width / 2,
-      // if there is a displayName, make sure to move the context menu up by one item,
-      // so that the first active item is the one the mouse is hovering over
-      top: itemHeight / 2 + (props.displayName ? itemHeight : 0),
-    }
-
-    const pos = {
-      left: props.clickPoint.clientX - preferredAnchorPoint.left,
-      top: props.clickPoint.clientY - preferredAnchorPoint.top,
-    }
-
-    if (pos.left < 0) {
-      pos.left = 0
-    } else if (pos.left + rect.width > windowSize.width) {
-      pos.left = windowSize.width - rect.width
-    }
-
-    if (pos.top < 0) {
-      pos.top = 0
-    } else if (pos.top + rect.height > windowSize.height) {
-      pos.top = windowSize.height - rect.height
-    }
-
-    container.style.left = pos.left + 'px'
-    container.style.top = pos.top + 'px'
-
-    const onMouseMove = (e: MouseEvent) => {
-      if (
-        e.clientX < pos.left - pointerDistanceThreshold ||
-        e.clientX > pos.left + rect.width + pointerDistanceThreshold ||
-        e.clientY < pos.top - pointerDistanceThreshold ||
-        e.clientY > pos.top + rect.height + pointerDistanceThreshold
-      ) {
-        if (props.closeOnPointerLeave !== false && shouldAutoCloseByDefault())
-          props.onRequestClose()
-      }
-    }
-
-    window.addEventListener('mousemove', onMouseMove)
-
-    return () => {
-      window.removeEventListener('mousemove', onMouseMove)
-    }
-  }, [
-    rect,
-    container,
-    props.clickPoint,
-    windowSize,
-    props.onRequestClose,
-    props.closeOnPointerLeave,
-  ])
-  const portalLayer = useStudioPortalContainer()
-
-  useOnKeyDown((ev) => {
-    if (ev.key === 'Escape') props.onRequestClose()
-  })
-
-  const items = useMemo(() => {
-    const itemsArr = Array.isArray(props.items) ? props.items : props.items()
-    if (itemsArr.length > 0) return itemsArr
-    else
-      return [
-        {
-          type: 'normal' as const,
-          /**
-           * TODO Need design for this
-           */
-          label: props.displayName
+  return (
+    <PointerMenu point={props.clickPoint} onClose={props.onRequestClose}>
+      {props.displayName ? <MenuHeader>{props.displayName}</MenuHeader> : null}
+      {items.length === 0 ? (
+        <MenuItem disabled>
+          {props.displayName
             ? `No actions for ${props.displayName}`
-            : `No actions found`,
-          enabled: false,
-        },
-      ]
-  }, [props.items, props.displayName])
-
-  if (!portalLayer) return null
-
-  return createPortal(
-    <BaseMenu
-      items={items}
-      onRequestClose={props.onRequestClose}
-      displayName={props.displayName}
-      ref={setContainer}
-    />,
-    portalLayer,
+            : 'No actions found'}
+        </MenuItem>
+      ) : (
+        items.map((item, i) => (
+          <MenuItem
+            key={item.key ?? `item-${i}`}
+            disabled={item.enabled === false}
+            variant={item.danger ? 'danger' : 'default'}
+            onClick={(e) => item.callback?.(e)}
+          >
+            {itemLabel(item.label)}
+          </MenuItem>
+        ))
+      )}
+    </PointerMenu>
   )
 }
 

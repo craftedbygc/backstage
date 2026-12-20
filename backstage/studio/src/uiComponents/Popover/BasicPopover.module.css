@@ -1,0 +1,64 @@
+/* A hand-positioned popover (usePopover) on the Popover primitive's surface
+   (tray.css `.pop`). The surface is position: relative; doubling the class
+   makes this one win whichever module loads first. */
+
+.popover.popover {
+  position: absolute;
+  margin: 0;
+  cursor: default;
+  /* Same layer as Base UI's popups (the Popover primitive's .positioner):
+     whichever opened last draws on top, e.g. a right-click menu over it. */
+  z-index: 1;
+}
+
+:global(#pointer-root) .popover {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .popover {
+  pointer-events: auto;
+}
+
+.popover a {
+  color: inherit;
+}
+
+/* The arrow (tray.css `.arrow`). PopoverPositioner puts its anchor on the
+   edge facing the target and turns it over when the popover sits above. */
+.arrowAnchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.arrow {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  background: var(--studio-pop);
+  transform: rotate(45deg);
+  border-radius: 2px;
+  box-shadow: -1px -1px 0 0 var(--studio-pop-line);
+}
+
+/* PopoverForm: a titled popover with one field (tray.css `.pop` with
+   `.pop-head`, `.bd`, `.flabel`, `.help`), e.g. Marker or Sequence length. */
+.form {
+  width: 232px;
+}
+
+.formBody.formBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+
+.help {
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+}

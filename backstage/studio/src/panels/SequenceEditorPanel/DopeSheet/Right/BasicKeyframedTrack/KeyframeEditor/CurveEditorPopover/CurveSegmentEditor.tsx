@@ -2,11 +2,10 @@ import React from 'react'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import clamp from 'lodash-es/clamp'
-import styled from 'styled-components'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import type {CubicBezierHandles} from './shared'
 import {useFreezableMemo} from './useFreezableMemo'
 import {COLOR_BASE} from './colors'
+import styles from './CurveEditorPopover.module.css'
 import type {KeyframeConnectionWithAddress} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selections'
 
 // Defines the dimensions of the SVG viewbox space
@@ -17,12 +16,10 @@ const PATTERN_DOT_SIZE = 0.01
 const PATTERN_DOT_COUNT = 8
 const PATTERN_GRID_SIZE = (1 - PATTERN_DOT_SIZE) / (PATTERN_DOT_COUNT - 1)
 
-// The curve supports a gradient but currently is solid accent-soft
-const CURVE_COLOR = 'var(--studio-legacy-accent-soft)'
+// The curve supports a gradient but currently is solid accent
+const CURVE_COLOR = 'var(--studio-accent-text)'
 
-const CONTROL_COLOR = '#B3B3B3'
-const HANDLE_COLOR = 'var(--studio-legacy-accent-soft)'
-const HANDLE_HOVER_COLOR = 'var(--studio-accent-soft-hover)'
+const CONTROL_COLOR = 'var(--studio-text-3)'
 
 const BACKGROUND_CURVE_COLORS = [
   'goldenrod',
@@ -30,29 +27,6 @@ const BACKGROUND_CURVE_COLORS = [
   'dodgerblue',
   'lawngreen',
 ]
-
-const Circle = styled.circle`
-  stroke-width: 0.1px;
-  vector-effect: non-scaling-stroke;
-  r: 0.04px;
-  pointer-events: none;
-  transition: r 0.15s;
-  fill: ${HANDLE_COLOR};
-`
-
-const HitZone = styled.circle`
-  stroke-width: 0.1px;
-  vector-effect: non-scaling-stroke;
-  r: 0.09px;
-  cursor: move;
-  ${pointerEventsAutoInNormalMode};
-  &:hover {
-    opacity: 0.4;
-  }
-  &:hover + ${Circle} {
-    fill: ${HANDLE_HOVER_COLOR};
-  }
-`
 
 type ICurveSegmentEditorProps = {
   onCurveChange: (newHandles: CubicBezierHandles) => void
@@ -109,6 +83,7 @@ const CurveSegmentEditor: React.FC<ICurveSegmentEditorProps> = (props) => {
 
   return (
     <svg
+      className={styles.curve}
       height="100%"
       width="100%"
       ref={refSVG}
@@ -233,26 +208,30 @@ const CurveSegmentEditor: React.FC<ICurveSegmentEditorProps> = (props) => {
           />
 
           {/* Right handle and hit zone */}
-          <HitZone
+          <circle
+            className={styles.hit}
             ref={refLeft}
             cx={left.handles[2]}
             cy={toExtremumSpace(1 - left.handles[3])}
             fill={CURVE_COLOR}
             opacity={0.2}
           />
-          <Circle
+          <circle
+            className={styles.handle}
             cx={left.handles[2]}
             cy={toExtremumSpace(1 - left.handles[3])}
           />
           {/* Left handle and hit zone */}
-          <HitZone
+          <circle
+            className={styles.hit}
             ref={refRight}
             cx={right.handles[0]}
             cy={toExtremumSpace(1 - right.handles[1])}
             fill={CURVE_COLOR}
             opacity={0.2}
           />
-          <Circle
+          <circle
+            className={styles.handle}
             cx={right.handles[0]}
             cy={toExtremumSpace(1 - right.handles[1])}
           />

@@ -24,6 +24,8 @@ export type ContextMenuItem = {
   focus?: () => void
   enabled?: boolean
   key?: string
+  /** A destructive action, drawn in the danger colour (tray.css `.mi.danger`). */
+  danger?: boolean
 }
 
 export type ChordialOptsFn = () => ChordialOpts

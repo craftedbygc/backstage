@@ -46,6 +46,8 @@ const BasicStringInput: React.FC<{
    * popovers and forms.
    */
   variant?: 'embedded' | 'field'
+  /** The input's id, for a `FieldLabel`'s `htmlFor`. */
+  id?: string
 }> = (props) => {
   const [stateRef] = useRefAndState<IState>({mode: 'noFocus'})
   const isValid = props.isValid ?? alwaysValid
@@ -169,6 +171,7 @@ const BasicStringInput: React.FC<{
     <input
       key="input"
       type="text"
+      id={props.id}
       className={cx(styles.input, props.className)}
       data-variant={props.variant === 'field' ? 'field' : undefined}
       data-fit={props.fitContent ? '' : undefined}

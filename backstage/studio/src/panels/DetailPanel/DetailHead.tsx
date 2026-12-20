@@ -109,6 +109,7 @@ const DetailHead: React.FC<{
                 item.key ?? (typeof item.label === 'string' ? item.label : i)
               }
               onClick={(e) => item.callback?.(e)}
+              variant={item.danger ? 'danger' : 'default'}
             >
               {itemLabel(item.label)}
             </MenuItem>
