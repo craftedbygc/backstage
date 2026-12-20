@@ -4,110 +4,12 @@ import type {Pointer, Prism} from '@unseenco/backstage/dataverse'
 import {last} from 'lodash-es'
 import React, {useRef} from 'react'
 import type {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
-import styled from 'styled-components'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import type {PropHighlighted} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/whatPropIsHighlighted'
-import {rowIndentationFormulaCSS} from './rowIndentationFormulaCSS'
 import {useVal} from '@unseenco/backstage/react'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
-import {studioChipSurfaceCss} from '@unseenco/backstage/studio/uiComponents/studioTokens'
-
-const Container = styled.div<{
-  isHighlighted: PropHighlighted
-}>`
-  display: flex;
-  min-height: var(--studio-row-height);
-  justify-content: flex-start;
-  align-items: stretch;
-  gap: 6px;
-  padding: 0 8px 0 0;
-  position: relative;
-  box-sizing: border-box;
-  ${pointerEventsAutoInNormalMode};
-`
-
-const Gutter = styled.div`
-  box-sizing: border-box;
-  padding-left: ${rowIndentationFormulaCSS};
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
-  align-items: center;
-  flex: 0 0 auto;
-  min-width: 18px;
-  line-height: 0;
-`
-
-const Chip = styled.div<{
-  $ownsLabel: boolean
-  $interactive: boolean
-  isHighlighted: PropHighlighted
-}>`
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: var(--studio-row-height);
-  height: var(--studio-row-height);
-  display: flex;
-  align-items: stretch;
-  gap: 12px;
-  padding: ${(props) => (props.$ownsLabel ? '0' : '0 10px')};
-  box-sizing: border-box;
-  ${(props) => (props.$interactive ? 'cursor: pointer;' : '')}
-  ${studioChipSurfaceCss};
-  ${(props) =>
-    props.isHighlighted === 'self'
-      ? 'background: var(--studio-surface-active);'
-      : props.isHighlighted === 'descendent'
-      ? 'background: var(--studio-surface-hover);'
-      : ''}
-`
-
-const PropName = styled.div<{
-  isHighlighted: PropHighlighted
-  $isTransient?: boolean
-  $interactive?: boolean
-}>`
-  /* Labels keep full natural width; only the value slot may shrink. */
-  flex: 0 0 auto;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  user-select: none;
-  cursor: ${(props) => (props.$interactive ? 'pointer' : 'default')};
-  font-size: 13px;
-  font-weight: 500;
-  color: ${(props) =>
-    props.isHighlighted === 'self'
-      ? 'var(--studio-text-focus)'
-      : 'var(--studio-text-label)'};
-  ${(props) => (props.$isTransient ? 'font-style: italic;' : '')}
-`
-
-const InputSlot = styled.div<{
-  $fullBleed: boolean
-}>`
-  display: flex;
-  align-items: center;
-  align-self: stretch;
-  box-sizing: border-box;
-  min-height: var(--studio-row-height);
-  height: 100%;
-  min-width: 0;
-  overflow: hidden;
-  ${(props) =>
-    props.$fullBleed
-      ? `
-    flex: 1 1 auto;
-    width: 100%;
-    justify-content: stretch;
-  `
-      : `
-    flex: 1 1 auto;
-    justify-content: flex-end;
-  `}
-`
+import styles from './detailRows.module.css'
 
 type ISingleRowPropEditorProps<T> = {
   propConfig: propTypes.PropTypeConfig
@@ -187,14 +89,19 @@ export function SingleRowPropEditor<T>({
   })
 
   return (
-    <Container isHighlighted={isHighlighted}>
-      <Gutter>{editingTools.controlIndicators}</Gutter>
+    <div
+      className={styles.row}
+      data-prop-row=""
+      data-transient={isTransient ? '' : undefined}
+    >
+      <span className={styles.gut}>{editingTools.controlIndicators}</span>
       <Tooltip content={chordialTitle}>
-        <Chip
+        <div
+          className={styles.chip}
           data-detail-prop-chip=""
-          $ownsLabel={ownsLabel}
-          $interactive={interactive}
-          isHighlighted={isHighlighted}
+          data-owns-label={ownsLabel ? '' : undefined}
+          data-interactive={interactive ? '' : undefined}
+          data-highlighted={isHighlighted || undefined}
           ref={targetRef as $FixMe}
           onClick={
             interactive
@@ -204,18 +111,10 @@ export function SingleRowPropEditor<T>({
               : undefined
           }
         >
-          {!ownsLabel && (
-            <PropName
-              isHighlighted={isHighlighted}
-              $isTransient={isTransient}
-              $interactive={interactive}
-            >
-              {label}
-            </PropName>
-          )}
-          <InputSlot $fullBleed={ownsLabel}>{editor}</InputSlot>
-        </Chip>
+          {!ownsLabel && <span className={styles.lbl}>{label}</span>}
+          <div className={styles.slot}>{editor}</div>
+        </div>
       </Tooltip>
-    </Container>
+    </div>
   )
 }

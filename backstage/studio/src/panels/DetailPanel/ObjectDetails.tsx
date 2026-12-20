@@ -6,7 +6,10 @@ import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import DeterminePropEditorForDetail from './DeterminePropEditorForDetail'
 import {useVal, usePrism} from '@unseenco/backstage/react'
 import uniqueKeyForAnyObject from '@unseenco/backstage-shared/utils/uniqueKeyForAnyObject'
-import styled from 'styled-components'
+import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
+import styles from './DetailPanel.module.css'
+import DetailHead, {detailPathOf} from './DetailHead'
+import GsapClipSequenceIndicator from '@unseenco/backstage/studio/gsap/GsapClipSequenceIndicator'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
 import {isGsapScrollTriggerSheetObjectKey} from '@unseenco/backstage-shared/gsap/gsapSheetObjectKey'
@@ -15,66 +18,25 @@ import GsapReadOnlyDetailsPanel from '@unseenco/backstage/studio/gsap/details/Gs
 import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap/gsapStudioRegistryRevision'
 import {val} from '@unseenco/backstage/dataverse'
 
-const ActionButtonContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px;
-`
+const LinkIcon: React.FC = () => (
+  <svg
+    width="12"
+    height="12"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M6.5 9.5 9.5 6.5" />
+    <path d="M7 4.5 8.2 3.3a2.5 2.5 0 0 1 3.5 3.5L10.5 8" />
+    <path d="M9 11.5 7.8 12.7a2.5 2.5 0 0 1-3.5-3.5L5.5 8" />
+  </svg>
+)
 
-const ActionButton = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  outline: none;
-  border-radius: var(--studio-legacy-radius);
-
-  color: #a8a8a9;
-  background: rgba(255, 255, 255, 0.1);
-
-  border: none;
-  height: 28px;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.15);
-  }
-
-  &:active {
-    background: rgba(255, 255, 255, 0.2);
-  }
-`
-
-const ShowPropsOfSection = styled.fieldset`
-  margin: 10px 6px 6px;
-  padding: 4px 0 6px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: var(--studio-legacy-radius);
-  min-width: 0;
-`
-
-const ShowPropsOfLegend = styled.legend`
-  margin-left: 8px;
-  padding: 0 6px;
-`
-
-const ShowPropsOfLegendButton = styled.button`
-  appearance: none;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: #a9a9a9;
-  font: inherit;
-  font-size: 10px;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--studio-text-focus);
-  }
-`
-
+/** Props shown from another object (`showPropsOf`), e.g. a shared material. */
 const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
   source,
 }) => {
@@ -88,23 +50,28 @@ const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
   const objectKey = source.address.objectKey
 
   return (
-    <ShowPropsOfSection>
-      <ShowPropsOfLegend>
-        <Tooltip content={`Show ${objectKey} in the details pane`}>
-          <ShowPropsOfLegendButton
-            type="button"
-            onClick={() => {
-              getStudio().transaction(({stateEditors}) => {
-                stateEditors.studio.historic.panels.outline.selection.set([
-                  source,
-                ])
-              })
-            }}
-          >
-            {objectKey}
-          </ShowPropsOfLegendButton>
-        </Tooltip>
-      </ShowPropsOfLegend>
+    <section className={styles.sh}>
+      <Tooltip content={`Show ${objectKey} in the details pane`}>
+        <button
+          type="button"
+          className={styles.shHead}
+          onClick={() => {
+            getStudio().transaction(({stateEditors}) => {
+              stateEditors.studio.historic.panels.outline.selection.set([
+                source,
+              ])
+            })
+          }}
+        >
+          <span className={styles.shIc}>
+            <LinkIcon />
+          </span>
+          <span className={styles.shName}>
+            <b>{objectKey}</b>
+            <span>props</span>
+          </span>
+        </button>
+      </Tooltip>
       <DeterminePropEditorForDetail
         key={uniqueKeyForAnyObject(source)}
         obj={source}
@@ -113,7 +80,7 @@ const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
         visualIndentation={1}
         hideRootHeader
       />
-    </ShowPropsOfSection>
+    </section>
   )
 }
 
@@ -149,7 +116,13 @@ const ObjectDetails: React.FC<{
   return (
     <>
       {showGsapReadOnlyDetails ? (
-        <GsapReadOnlyDetailsPanel sheetObject={obj} />
+        <>
+          <DetailHead
+            path={detailPathOf(obj)}
+            mark={<GsapClipSequenceIndicator sheetObject={obj} />}
+          />
+          <GsapReadOnlyDetailsPanel sheetObject={obj} />
+        </>
       ) : (
         <DeterminePropEditorForDetail
           // we don't use the object's address as the key because if a user calls `sheet.detachObject(key)` and later
@@ -168,33 +141,29 @@ const ObjectDetails: React.FC<{
         />
       ))}
       {gsapActions.length > 0 && !isGsapScrollTriggerProxy ? (
-        <ActionButtonContainer>
+        <div className={styles.pd}>
           {gsapActions.map((item) => (
-            <ActionButton
-              key={item.label}
-              type="button"
-              onClick={item.callback}
-            >
+            <Button key={item.label} onClick={item.callback}>
               {item.label}
-            </ActionButton>
+            </Button>
           ))}
-        </ActionButtonContainer>
+        </div>
       ) : null}
       {actions && Object.keys(actions).length > 0 ? (
-        <ActionButtonContainer>
+        <div className={styles.pd}>
           {Object.entries(actions).map(([actionName, action]) => {
             return (
-              <ActionButton
+              <Button
                 key={actionName}
                 onClick={() => {
                   action(obj.publicApi)
                 }}
               >
                 {actionName}
-              </ActionButton>
+              </Button>
             )
           })}
-        </ActionButtonContainer>
+        </div>
       ) : null}
     </>
   )

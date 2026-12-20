@@ -1,0 +1,250 @@
+/* Details prop rows (tray.css `.props`, `.row`, `.gut`, `.chip`, `.grph`,
+   `.nest`, `.plbl`, `.vec`, `.mini`): 32px rows with a 4px gap, a 20px mark
+   gutter, and nest guides that run through the group's chevron. */
+
+.props,
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--studio-row-gap);
+}
+
+.props {
+  padding: 10px 10px 12px 2px;
+}
+
+:global(#pointer-root) .props,
+:global(#pointer-root) .list {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .props,
+:global(#pointer-root.normal) .list {
+  pointer-events: auto;
+}
+
+/* ---- Row ---- */
+
+.row {
+  position: relative;
+  min-height: var(--studio-row);
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.gut {
+  position: relative;
+  width: 20px;
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+}
+
+.chip {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: var(--studio-row);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  overflow: hidden;
+  border-radius: var(--studio-radius);
+  background: var(--studio-chip);
+  box-shadow: var(--studio-chip-ring);
+  transition: background-color var(--studio-t-fast) var(--studio-ease),
+    box-shadow var(--studio-t-fast) var(--studio-ease);
+}
+
+.chip:hover {
+  background: var(--studio-chip-hover);
+  box-shadow: var(--studio-chip-ring-hover);
+}
+
+.chip[data-interactive] {
+  cursor: pointer;
+}
+
+/* Number editors draw their own label and fill edge to edge. */
+.chip[data-owns-label] {
+  padding: 0;
+}
+
+/* Editing text in the chip (`.chip.is-focus`). */
+.chip:has(input[type='text']:focus, input:not([type]):focus, textarea:focus) {
+  background: var(--studio-field);
+  box-shadow: inset 0 0 0 1px var(--studio-accent-line),
+    0 0 0 3px var(--studio-accent-soft);
+}
+
+/* Highlighted from the sequencer (`.chip.sel`). */
+.chip[data-highlighted='self'] {
+  box-shadow: inset 0 0 0 1px var(--studio-accent-line);
+}
+
+.chip[data-highlighted='descendent'] {
+  background: var(--studio-chip-hover);
+}
+
+.lbl {
+  position: relative;
+  flex: none;
+  color: var(--studio-text-2);
+  white-space: nowrap;
+}
+
+.slot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  color: var(--studio-text);
+}
+
+.chip[data-owns-label] > .slot {
+  justify-content: stretch;
+}
+
+/* Changed rows lift their label; transient values are italic. */
+.row:has(> .gut [data-prop-mark][data-changed]) .lbl,
+.grph:has(> .gut [data-prop-mark][data-changed]) .name {
+  color: var(--studio-text);
+}
+
+.row[data-transient] .slot,
+.grph[data-transient] .name {
+  font-style: italic;
+}
+
+/* ---- Group header (`.grph`) and its nest ---- */
+
+.grph {
+  height: var(--studio-row);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--studio-text);
+  font-weight: 500;
+}
+
+.tw {
+  width: 16px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--studio-r-xs);
+  background: none;
+  color: var(--studio-text-3);
+  cursor: pointer;
+}
+
+.tw:hover {
+  color: var(--studio-text);
+}
+
+.tw:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 0;
+}
+
+.tw > svg {
+  display: block;
+  transition: transform var(--studio-t-fast) var(--studio-ease);
+}
+
+.tw[data-collapsed] > svg {
+  transform: rotate(-90deg);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.name[data-highlighted='self'] {
+  color: var(--studio-accent-text);
+}
+
+.count {
+  margin-left: 2px;
+  color: var(--studio-text-3);
+  font-weight: 400;
+}
+
+/* The guide sits under the chevron: gutter 20 + gap 4 + half the chevron. */
+.nest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--studio-row-gap);
+  margin-left: 31.5px;
+  padding-left: 8px;
+  border-left: 1px solid var(--studio-line-soft);
+}
+
+/* ---- Vector (`.plbl` + `.vec` of `.mini` chips) ---- */
+
+.plbl {
+  min-width: 76px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+  box-sizing: border-box;
+  color: var(--studio-text-2);
+  white-space: nowrap;
+}
+
+.row:has(> .gut [data-prop-mark][data-changed]) .plbl {
+  color: var(--studio-text);
+}
+
+.vec {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.mini {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: var(--studio-row);
+  overflow: hidden;
+  border-radius: var(--studio-radius);
+  background: var(--studio-chip);
+  box-shadow: var(--studio-chip-ring);
+  transition: background-color var(--studio-t-fast) var(--studio-ease),
+    box-shadow var(--studio-t-fast) var(--studio-ease);
+}
+
+.mini:hover {
+  background: var(--studio-chip-hover);
+  box-shadow: var(--studio-chip-ring-hover);
+}
+
+.mini [data-number-label] {
+  color: var(--studio-text-3);
+}
+
+/* On a keyframe at the playhead (`.mini.kfd`). */
+.mini[data-kfd] {
+  box-shadow: var(--studio-chip-ring), inset 0 -2px 0 var(--studio-key-line);
+}

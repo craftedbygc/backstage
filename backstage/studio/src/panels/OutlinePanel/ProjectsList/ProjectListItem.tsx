@@ -5,7 +5,7 @@ import BaseItem, {
 } from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
 import {FolderIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
 import {projectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
-import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/SavedStateDiamondWrapper'
+import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/savedStateTitles'
 import SheetsList from '@unseenco/backstage/studio/panels/OutlinePanel/SheetsList/SheetsList'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {usePrism} from '@unseenco/backstage/react'

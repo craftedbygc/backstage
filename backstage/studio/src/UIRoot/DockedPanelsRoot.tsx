@@ -1,10 +1,9 @@
 import OutlinePanel from '@unseenco/backstage/studio/panels/OutlinePanel/OutlinePanel'
-import VersionsPanel from '@unseenco/backstage/studio/panels/VersionsPanel/VersionsPanel'
+import RightPanes from './RightPanes'
 import {
   versionsPanelOpen,
   remoteVersionsConfig,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
-import DetailPanel from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
 import React from 'react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {useVal} from '@unseenco/backstage/react'
@@ -50,7 +49,7 @@ const DockedPanelsRoot: React.FC = () => {
       </DockedOutlineSlot>
       <DockedViewportSlot />
       <DockedDetailsSlot>
-        {versionsOpen ? <VersionsPanel /> : <DetailPanel />}
+        <RightPanes versionsOpen={versionsOpen} remoteOn={remoteOn} />
       </DockedDetailsSlot>
       {pinSequenceEditor && (
         <DockedSequencerSlot>

@@ -7,26 +7,22 @@ import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import {Atom, getPointerParts} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import last from 'lodash-es/last'
-import {transparentize} from 'polished'
 import React, {useMemo} from 'react'
-import styled from 'styled-components'
-import {rowIndentationFormulaCSS} from '@unseenco/backstage/studio/panels/DetailPanel/DeterminePropEditorForDetail/rowIndentationFormulaCSS'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import DeterminePropEditorForDetail from '@unseenco/backstage/studio/panels/DetailPanel/DeterminePropEditorForDetail'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {useEditingToolsForCompoundProp} from '@unseenco/backstage/studio/propEditors/useEditingToolsForCompoundProp'
-import type {PropHighlighted} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/whatPropIsHighlighted'
 import {whatPropIsHighlighted} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/whatPropIsHighlighted'
-import {deriver} from '@unseenco/backstage/studio/utils/derive-utils'
 import NumberPropEditor from '@unseenco/backstage/studio/propEditors/simpleEditors/NumberPropEditor'
-import {studioChipSurfaceCss} from '@unseenco/backstage/studio/uiComponents/studioTokens'
 import type {IDetailSimplePropEditorProps} from './DetailSimplePropEditor'
 import {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
-import {usePrism} from '@unseenco/backstage/react'
+import {usePrism, useVal} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
-import {ChevronRightOutline} from '@unseenco/backstage/studio/uiComponents/icons'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
 import {collapsedMap} from './collapsedMap'
+import styles from './detailRows.module.css'
+import DetailHead, {
+  detailPathOf,
+} from '@unseenco/backstage/studio/panels/DetailPanel/DetailHead'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
@@ -34,103 +30,6 @@ import {
   isSheetPropsObjectKey,
   sheetObjectPropsTooltipNamespace,
 } from '@unseenco/backstage-shared/utils/sheetProps'
-
-const Container = styled.div`
-  --step: 12px;
-  /* Align first-level rows with the root folder title (margin 10px). */
-  --left-pad: 5px;
-  ${pointerEventsAutoInNormalMode};
-  --right-width: 58%;
-`
-
-const Header = styled.div<{isHighlighted: PropHighlighted}>`
-  min-height: var(--studio-row-height);
-  display: flex;
-  align-items: stretch;
-  position: relative;
-  margin: calc(var(--studio-legacy-row-gap, 3px) / 2) 0;
-`
-
-const Padding = styled.div<{isVectorProp: boolean; $fullWidth?: boolean}>`
-  padding-left: ${rowIndentationFormulaCSS};
-  display: flex;
-  align-items: center;
-  /* Allow keyframe-cursor hover bg to paint; text ellipsis lives on PropName */
-  overflow: visible;
-  ${({isVectorProp, $fullWidth}) =>
-    isVectorProp && !$fullWidth
-      ? 'width: calc(100% - var(--right-width))'
-      : ''};
-`
-
-const ControlIndicators = styled.div`
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  line-height: 0;
-`
-
-const PropName = deriver(styled.div<{
-  isHighlighted: PropHighlighted
-  $isTransient?: boolean
-}>`
-  margin-left: 4px;
-  cursor: default;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  user-select: none;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 500;
-  color: ${(props) =>
-    props.isHighlighted === 'self'
-      ? 'var(--studio-text-focus)'
-      : 'var(--studio-text-label)'};
-  ${(props) => (props.$isTransient ? 'font-style: italic;' : '')}
-`)
-
-const CollapseIcon = styled.span<{isCollapsed: boolean; isVector: boolean}>`
-  width: 28px;
-  height: 28px;
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    color 0.12s ease-out, opacity 0.12s ease-out;
-  transform: rotateZ(${(props) => (props.isCollapsed ? 0 : 90)}deg);
-  color: var(--studio-text-muted);
-
-  /* Always visible so Dialkit-style folders remain discoverable. */
-  visibility: visible;
-  opacity: ${(props) =>
-    (!props.isVector && props.isCollapsed) ||
-    (props.isVector && !props.isCollapsed)
-      ? 1
-      : 0.55};
-
-  ${Header}:hover & {
-    opacity: 1;
-  }
-
-  &:hover {
-    color: var(--studio-text-focus);
-  }
-`
-
-const color = transparentize(0.05, `#282b2f`)
-
-const SubProps = styled.div<{depth: number; lastSubIsComposite: boolean}>`
-  display: flex;
-  flex-direction: column;
-  gap: var(--studio-legacy-row-gap, 3px);
-`
 
 const isVectorProp = memoizeFn((propConfig: PropTypeConfig_Compound<any>) => {
   const props = Object.entries(propConfig.props)
@@ -157,8 +56,15 @@ function VectorComponentEditor<TPropTypeConfig extends PropTypeConfig_Number>({
     propConfig,
   )
 
+  const onKeyframe =
+    editingTools.type === 'Sequenced' && !!editingTools.nearbyKeyframes.cur
+
   return (
-    <MiniChip data-detail-prop-chip="">
+    <div
+      className={styles.mini}
+      data-detail-prop-chip=""
+      data-kfd={onKeyframe ? '' : undefined}
+    >
       <NumberPropEditor
         editingTools={editingTools}
         propConfig={propConfig}
@@ -166,31 +72,9 @@ function VectorComponentEditor<TPropTypeConfig extends PropTypeConfig_Number>({
         label={label}
         embedded
       />
-    </MiniChip>
+    </div>
   )
 }
-
-const MiniChip = styled.div`
-  flex: 1 1 0;
-  min-width: 0;
-  height: var(--studio-row-height);
-  align-self: center;
-  overflow: hidden;
-  ${studioChipSurfaceCss};
-`
-
-const InputContainer = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: stretch;
-  gap: 4px;
-  padding: 0 8px 0 4px;
-  box-sizing: border-box;
-  height: 100%;
-  width: var(--right-width);
-  flex-shrink: 0;
-  flex-grow: 0;
-`
 
 export type ICompoundPropDetailEditorProps<
   TPropTypeConfig extends PropTypeConfig_Compound<any>,
@@ -234,14 +118,10 @@ function DetailCompoundPropEditor<
     () => getStudioActiveSequenceVariant(obj.sheet.address),
     [obj.sheet.address],
   )
-  // Root folder shows the object path (was the detail panel title bar).
-  const label: string = isRootProps
-    ? isSheetPropsObjectKey(obj.address.objectKey)
-      ? obj.sheet.address.sheetId
-      : `${obj.sheet.address.sheetId} : ${activeVariant} → ${obj.address.objectKey}`
-    : propName || 'Props'
-
-  const lastSubPropIsComposite = compositeSubs.length > 0
+  const label: string = propName || 'Props'
+  const rootTitle = isSheetPropsObjectKey(obj.address.objectKey)
+    ? obj.sheet.address.sheetId
+    : `${obj.sheet.address.sheetId} : ${activeVariant} → ${obj.address.objectKey}`
 
   const isPropHighlightedD = useMemo(
     () =>
@@ -294,84 +174,129 @@ function DetailCompoundPropEditor<
     }
   })
 
+  const isHighlighted = useVal(isPropHighlightedD)
+  const toggleCollapsed = () => {
+    isCollapsedAtom.set(!isCollapsedAtom.get())
+  }
+
+  const children = [...nonCompositeSubs, ...compositeSubs].map(
+    ([subPropKey, subPropConfig]) => (
+      <DeterminePropEditorForDetail
+        key={'prop-' + subPropKey}
+        propConfig={subPropConfig}
+        pointerToProp={pointerToProp[subPropKey] as Pointer<$FixMe>}
+        obj={obj}
+        visualIndentation={childIndentation}
+      />
+    ),
+  )
+
+  // showPropsOf: the children stand in for this compound's own row.
+  if (hideRootHeader) {
+    return <div className={styles.list}>{children}</div>
+  }
+
+  if (isRootProps) {
+    return (
+      <>
+        <DetailHead
+          path={detailPathOf(obj)}
+          title={rootTitle}
+          mark={tools.controlIndicators}
+          actions={tools.contextMenuItems}
+          ref={targetRef}
+        />
+        <div className={styles.props}>{children}</div>
+      </>
+    )
+  }
+
+  const twist = (
+    <button
+      type="button"
+      className={styles.tw}
+      data-collapsed={isCollapsed ? '' : undefined}
+      aria-expanded={!isCollapsed}
+      aria-label={isCollapsed ? `Expand ${label}` : `Collapse ${label}`}
+      onClick={toggleCollapsed}
+    >
+      <TwistIcon />
+    </button>
+  )
+
+  const name = (
+    <Tooltip content={propTitle}>
+      <span
+        className={styles.name}
+        data-highlighted={isHighlighted || undefined}
+        ref={targetRef}
+        onDoubleClick={toggleCollapsed}
+      >
+        {label}
+      </span>
+    </Tooltip>
+  )
+
+  // A collapsed x/y/z vector edits its parts inline.
+  if (isVector && showCollapsed) {
+    return (
+      <div
+        className={styles.row}
+        data-prop-row=""
+        data-transient={isTransient ? '' : undefined}
+      >
+        <span className={styles.gut}>{tools.controlIndicators}</span>
+        <span className={styles.plbl}>
+          {twist}
+          {name}
+        </span>
+        <div className={styles.vec}>
+          {allSubs.map(([subPropKey, subPropConfig]) => (
+            <VectorComponentEditor
+              key={'prop-' + subPropKey}
+              // @ts-ignore
+              propConfig={subPropConfig}
+              pointerToProp={pointerToProp[subPropKey] as Pointer<$FixMe>}
+              obj={obj}
+              label={subPropKey}
+            />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <Container>
-      {!hideRootHeader && (
-        <Header
-          // @ts-ignore
-          style={{'--depth': visualIndentation - 1}}
-        >
-          <Padding
-            isVectorProp={isVector}
-            $fullWidth={isRootProps || !(isVector && showCollapsed)}
-          >
-            <ControlIndicators>{tools.controlIndicators}</ControlIndicators>
-
-            <Tooltip content={propTitle}>
-              <PropName
-                isHighlighted={isPropHighlightedD}
-                $isTransient={isTransient}
-                ref={targetRef}
-              >
-                <span>{label}</span>
-              </PropName>
-            </Tooltip>
-            {!isRootProps && (
-              <CollapseIcon
-                isCollapsed={isCollapsed}
-                isVector={isVector}
-                onClick={() => {
-                  isCollapsedAtom.set(!isCollapsedAtom.get())
-                }}
-              >
-                <ChevronRightOutline />
-              </CollapseIcon>
-            )}
-          </Padding>
-          {isVector && showCollapsed && (
-            <InputContainer>
-              {[...allSubs].map(([subPropKey, subPropConfig]) => {
-                return (
-                  <VectorComponentEditor
-                    key={'prop-' + subPropKey}
-                    // @ts-ignore
-                    propConfig={subPropConfig}
-                    pointerToProp={pointerToProp[subPropKey] as Pointer<$FixMe>}
-                    obj={obj}
-                    label={subPropKey}
-                  />
-                )
-              })}
-            </InputContainer>
-          )}
-        </Header>
-      )}
-
-      {!showCollapsed && (
-        <SubProps
-          // @ts-ignore
-          // Match folder title indent so the first level lines up with the root title.
-          style={{'--depth': Math.max(0, visualIndentation - 1)}}
-          depth={visualIndentation}
-          lastSubIsComposite={lastSubPropIsComposite}
-        >
-          {[...nonCompositeSubs, ...compositeSubs].map(
-            ([subPropKey, subPropConfig]) => {
-              return (
-                <DeterminePropEditorForDetail
-                  key={'prop-' + subPropKey}
-                  propConfig={subPropConfig}
-                  pointerToProp={pointerToProp[subPropKey] as Pointer<$FixMe>}
-                  obj={obj}
-                  visualIndentation={childIndentation}
-                />
-              )
-            },
-          )}
-        </SubProps>
-      )}
-    </Container>
+    <>
+      <div
+        className={styles.grph}
+        data-prop-row=""
+        data-transient={isTransient ? '' : undefined}
+      >
+        <span className={styles.gut}>{tools.controlIndicators}</span>
+        {twist}
+        {name}
+        <span className={styles.count}>{allSubs.length}</span>
+      </div>
+      {!showCollapsed && <div className={styles.nest}>{children}</div>}
+    </>
   )
 }
+
+const TwistIcon: React.FC = () => (
+  <svg
+    width="12"
+    height="12"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.7"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="m4 6 4 4 4-4" />
+  </svg>
+)
 
 export default React.memo(DetailCompoundPropEditor)

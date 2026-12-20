@@ -3,69 +3,7 @@ import {readGsapObjectPreviewEntries} from '@unseenco/backstage-shared/gsap/intr
 import {useDomElementHighlight} from '@unseenco/backstage/studio/gsap/useDomElementHighlight'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React from 'react'
-import styled from 'styled-components'
-
-const Pill = styled.button<{kind: 'element' | 'object'}>`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  margin: 0 4px 0 0;
-  padding: 2px 6px;
-  border-radius: 999px;
-  border: 1px solid
-    ${(p) =>
-      p.kind === 'element'
-        ? 'rgba(0, 160, 220, 0.45)'
-        : 'rgba(160, 160, 160, 0.35)'};
-  background: rgba(255, 255, 255, 0.06);
-  color: #c8c8c8;
-  font-size: 10px;
-  line-height: 1.3;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--studio-text-focus);
-  }
-`
-
-const KindTag = styled.span`
-  flex: 0 0 auto;
-  font-size: 8px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #888;
-`
-
-const PreviewList = styled.dl`
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 2px 10px;
-  font-size: 10px;
-  width: max-content;
-  max-width: 280px;
-`
-
-const PreviewKey = styled.dt`
-  margin: 0;
-  color: #999;
-`
-
-const PreviewValue = styled.dd`
-  margin: 0;
-  color: #ddd;
-  font-family: monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`
+import styles from './GsapDetails.module.css'
 
 const GsapObjectPreviewPopover: React.FC<{value: unknown}> = ({value}) => {
   const entries = readGsapObjectPreviewEntries(value)
@@ -73,16 +11,14 @@ const GsapObjectPreviewPopover: React.FC<{value: unknown}> = ({value}) => {
     return <span>(no enumerable keys)</span>
   }
   return (
-    <PreviewList>
+    <dl className={styles.preview}>
       {entries.map((row) => (
         <React.Fragment key={row.key}>
-          <PreviewKey>{row.key}</PreviewKey>
-          <PreviewValue title={row.displayValue}>
-            {row.displayValue}
-          </PreviewValue>
+          <dt>{row.key}</dt>
+          <dd title={row.displayValue}>{row.displayValue}</dd>
         </React.Fragment>
       ))}
-    </PreviewList>
+    </dl>
   )
 }
 
@@ -92,9 +28,10 @@ const GsapTargetPill: React.FC<{target: GsapTargetDescriptor}> = ({target}) => {
   if (target.kind === 'element') {
     return (
       <Tooltip content={`Page element ${target.label}`}>
-        <Pill
+        <button
           type="button"
-          kind="element"
+          className={styles.tp}
+          data-kind="element"
           onMouseEnter={() => {
             showElementHighlight(target.element)
           }}
@@ -110,9 +47,9 @@ const GsapTargetPill: React.FC<{target: GsapTargetDescriptor}> = ({target}) => {
             }
           }}
         >
-          <KindTag>Element</KindTag>
+          <span className={styles.tpKind}>Element</span>
           <span>{target.label}</span>
-        </Pill>
+        </button>
       </Tooltip>
     )
   }
@@ -123,10 +60,10 @@ const GsapTargetPill: React.FC<{target: GsapTargetDescriptor}> = ({target}) => {
       delay={200}
       wrap
     >
-      <Pill type="button" kind="object">
-        <KindTag>Object</KindTag>
+      <button type="button" className={styles.tp} data-kind="object">
+        <span className={styles.tpKind}>Object</span>
         <span>{target.label}</span>
-      </Pill>
+      </button>
     </Tooltip>
   )
 }

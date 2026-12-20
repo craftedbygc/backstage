@@ -1,14 +1,15 @@
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {StudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
-import {transparentize} from 'polished'
 import React from 'react'
-import styled, {css} from 'styled-components'
 import {PresenceFlag} from '@unseenco/backstage/studio/uiComponents/usePresence'
 import usePresence from '@unseenco/backstage/studio/uiComponents/usePresence'
-import SavedStateDiamondWrapper from './SavedStateDiamondWrapper'
-import {ChevronNextSvg, ChevronPrevSvg} from './propIndicatorIcons'
+import {
+  DIVERGED_FROM_SAVED_STATE_TITLE,
+  KeyframeNav,
+  KeyframeNavButton,
+  PropStateMark,
+} from './PropStateMark'
 
 export type NearbyKeyframesControls = {
   prev?: Pick<Keyframe, 'position'> & {
@@ -24,176 +25,18 @@ export type NearbyKeyframesControls = {
   }
 }
 
-const Container = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  /* Keep the same footprint as DefaultValueIndicator so sequenced chips
-     don't steal width from the prop chip when prev/next chevrons are present. */
-  width: 16px;
-  min-width: 16px;
-  max-width: 16px;
-  flex: 0 0 16px;
-  height: 12px;
-  margin: 0 0 0 2px;
-  position: relative;
-  /* Chevrons extend past the 16px layout slot on hover; clip at row/gutter ancestors. */
-  overflow: visible;
-  z-index: 0;
-
-  &:after {
-    position: absolute;
-    /* Keep horizontal overflow tight so hover chrome clears the pane’s left edge. */
-    left: -8px;
-    right: -8px;
-    /* Optical icon center is ~1px below geometric mid (SVG content at y=7/12) */
-    top: -3px;
-    height: 20px;
-    border-radius: 2px;
-    content: ' ';
-    display: none;
-    z-index: -1;
-    background: ${transparentize(0.2, 'black')};
-    pointer-events: none;
-  }
-
-  &:hover {
-    &:after {
-      display: block;
-    }
-  }
-`
-
-/** Prev/next only show while the diamond control is hovered. */
-const hideWhenIdle = css`
-  opacity: 0;
-  ${Container}:not(:hover) & {
-    pointer-events: none !important;
-  }
-  ${Container}:hover & {
-    opacity: 1;
-  }
-`
-
-const Button = styled.div`
-  background: none;
-  position: relative;
-  border: 0;
-  transition: transform 0.1s ease-out, opacity 0.1s ease-out;
-  z-index: 0;
-  outline: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 0;
-
-  &:after {
-    display: none;
-    ${Container}:hover & {
-      display: block;
-    }
-    position: absolute;
-    left: -4px;
-    right: -4px;
-    top: -4px;
-    bottom: -4px;
-    content: ' ';
-    z-index: -1;
-  }
-`
-
+/** Legacy keyframe colours, still used by the sequencer's left column (phase 5). */
 export const nextPrevCursorsTheme = {
   offColor: '#555',
-  /** Visible even on the dark detail pane when there is no keyframe yet */
   offDiamondColor: '#8a8a8a',
   offDiamondHoverColor: '#b0b0b0',
   onColor: '#e0c917',
 }
 
-const CurButton = styled(Button)<{
-  isOn: boolean
-  presence: PresenceFlag | undefined
-}>`
-  width: 8px;
-  height: 12px;
-  flex-shrink: 0;
-
-  &:hover {
-    color: ${(props) =>
-      props.isOn
-        ? nextPrevCursorsTheme.onColor
-        : nextPrevCursorsTheme.offDiamondHoverColor};
-  }
-
-  color: ${(props) =>
-    props.presence === PresenceFlag.Primary
-      ? 'white'
-      : props.isOn
-      ? nextPrevCursorsTheme.onColor
-      : nextPrevCursorsTheme.offDiamondColor};
-
-  /* Dim only the inner diamond so the saved-state outline stays full strength */
-  ${Container}:not(:hover) & [data-diamond-inner] {
-    opacity: 0.7;
-  }
-`
-
-const pointerEventsNone = css`
-  pointer-events: none !important;
-`
-
-const PrevOrNextButton = styled(Button)<{
-  available: boolean
-  flag: PresenceFlag | undefined
-}>`
-  color: ${(props) =>
-    props.flag === PresenceFlag.Primary
-      ? 'white'
-      : props.available
-      ? nextPrevCursorsTheme.onColor
-      : nextPrevCursorsTheme.offColor};
-
-  ${(props) =>
-    props.available ? pointerEventsAutoInNormalMode : pointerEventsNone};
-
-  &:hover svg path {
-    stroke-width: 3;
-  }
-`
-
-/** Push chevrons to the hover-chip edges (clear the 8px center diamond). */
-const prevHoverTranslateX = () => -11
-const nextHoverTranslateX = () => 11
-
-const Prev = styled(PrevOrNextButton)<{
-  available: boolean
-  flag: PresenceFlag | undefined
-}>`
-  ${hideWhenIdle};
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translate(-2px, -50%);
-  ${Container}:hover & {
-    /* Clear the diamond tip; may sit slightly past the tight hover chrome. */
-    transform: translate(${prevHoverTranslateX()}px, -50%);
-  }
-`
-const Next = styled(PrevOrNextButton)<{
-  available: boolean
-  flag: PresenceFlag | undefined
-}>`
-  ${hideWhenIdle};
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translate(2px, -50%);
-  ${Container}:hover & {
-    transform: translate(${nextHoverTranslateX()}px, -50%);
-  }
-`
-
+/**
+ * A sequenced prop's mark: the diamond (toggles a keyframe at the playhead),
+ * with previous/next keyframe arrows that show while the row is hovered.
+ */
 const NextPrevKeyframeCursors: React.FC<
   NearbyKeyframesControls & {
     hasDivergedFromSavedState?: boolean
@@ -204,37 +47,38 @@ const NextPrevKeyframeCursors: React.FC<
     props.cur?.type === 'on' ? props.cur.itemKey : undefined,
   )
   const nextPresence = usePresence(props.next?.itemKey)
+  const isOn = props.cur.type === 'on'
 
   return (
-    <Container>
-      <Prev
-        available={!!props.prev}
+    <KeyframeNav>
+      <KeyframeNavButton
+        dir="prev"
         onClick={props.prev?.jump}
-        flag={prevPresence.flag}
-        {...prevPresence.attrs}
-      >
-        <ChevronPrevSvg />
-      </Prev>
-      <CurButton
-        isOn={props.cur.type === 'on'}
+        presencePrimary={prevPresence.flag === PresenceFlag.Primary}
+        attrs={prevPresence.attrs}
+      />
+      <PropStateMark
+        sequenced
+        onKeyframe={isOn}
+        changed={props.hasDivergedFromSavedState}
+        action="toggle"
         onClick={props.cur.toggle}
-        presence={curPresence.flag}
-        {...curPresence.attrs}
-      >
-        <SavedStateDiamondWrapper
-          hasDivergedFromSavedState={props.hasDivergedFromSavedState ?? false}
-          layout="sequenced"
-        />
-      </CurButton>
-      <Next
-        available={!!props.next}
+        label={isOn ? 'Remove keyframe' : 'Add keyframe at playhead'}
+        tooltip={
+          props.hasDivergedFromSavedState
+            ? DIVERGED_FROM_SAVED_STATE_TITLE
+            : undefined
+        }
+        presencePrimary={curPresence.flag === PresenceFlag.Primary}
+        attrs={curPresence.attrs}
+      />
+      <KeyframeNavButton
+        dir="next"
         onClick={props.next?.jump}
-        flag={nextPresence.flag}
-        {...nextPresence.attrs}
-      >
-        <ChevronNextSvg />
-      </Next>
-    </Container>
+        presencePrimary={nextPresence.flag === PresenceFlag.Primary}
+        attrs={nextPresence.attrs}
+      />
+    </KeyframeNav>
   )
 }
 

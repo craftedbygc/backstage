@@ -1,0 +1,276 @@
+/* The Details pane (Tray-Main `.dt`, Tray-Floating `.fp.dt`). Docked, it
+   fills its pane card; floating, it is a card of its own under the toolbar on
+   the right. The prop rows live in DeterminePropEditorForDetail/. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  color: var(--studio-text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+:global(#pointer-root) .panel {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .panel {
+  pointer-events: auto;
+}
+
+.panel[data-docked] {
+  position: relative;
+  height: 100%;
+}
+
+.panel:not([data-docked]) {
+  position: absolute;
+  top: calc(10px + var(--studio-tb-h) + 10px);
+  right: 10px;
+  max-height: calc(100% - var(--studio-tb-h) - 40px);
+  border-radius: var(--studio-pane-r);
+  background: var(--studio-panel);
+  box-shadow: var(--studio-edge);
+  overflow: hidden;
+}
+
+.panel[data-hidden] {
+  display: none;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.body::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---- Head (`.dt-head`; floating, `.fp-bar`) ---- */
+
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 14px;
+  border-bottom: 1px solid var(--studio-line-soft);
+  background: var(--studio-panel);
+}
+
+.head[data-has-mark] {
+  padding-left: 4px;
+}
+
+.panel:not([data-docked]) .head {
+  height: 34px;
+  padding-right: 6px;
+}
+
+.path {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--studio-text-3);
+  white-space: nowrap;
+}
+
+.path > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.path > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--studio-text);
+  font-weight: 600;
+}
+
+.path > svg {
+  flex: none;
+  color: var(--studio-text-4);
+}
+
+/* ---- Empty state (`.empty`) ---- */
+
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 24px;
+  text-align: center;
+  color: var(--studio-text-2);
+}
+
+.emptyIcon {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--studio-chip);
+  box-shadow: var(--studio-chip-ring);
+  color: var(--studio-text-3);
+}
+
+.empty b {
+  color: var(--studio-text);
+  font-weight: 500;
+}
+
+.empty p {
+  max-width: 240px;
+  margin: 0;
+  color: var(--studio-text-3);
+  line-height: 17px;
+}
+
+.empty a {
+  margin-top: 4px;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  text-decoration-color: var(--studio-line-strong);
+  text-underline-offset: 3px;
+}
+
+.empty a:hover {
+  color: var(--studio-text);
+}
+
+/* ---- Project details and object actions (`.pd`) ---- */
+
+.pd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.pd > button {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.help {
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+}
+
+.tipBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tipBody p {
+  margin: 0;
+}
+
+.tipBody a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.foot {
+  margin-top: auto;
+  padding: 10px 12px;
+  border-top: 1px solid var(--studio-line-soft);
+  display: flex;
+  gap: 6px;
+}
+
+.foot > button {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+/* ---- Props shown from another object (`.sh-*`) ---- */
+
+.sh {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 10px 12px 2px;
+  border-top: 1px solid var(--studio-line-soft);
+}
+
+.shHead {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px 4px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--studio-radius);
+  background: none;
+  color: var(--studio-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shHead:hover {
+  background: var(--studio-hover);
+}
+
+.shHead:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 0;
+}
+
+.shIc {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent-text);
+}
+
+.shName {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.shName b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--studio-text);
+  font-weight: 500;
+}
+
+.shName span {
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+}

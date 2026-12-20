@@ -1,54 +1,25 @@
 import type {FC} from 'react'
 import React from 'react'
-import styled from 'styled-components'
 import {Outline} from '@unseenco/backstage/studio/uiComponents/icons'
-
-const Container = styled.div`
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-`
-
-const Message = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  color: rgba(255, 255, 255, 0.9);
-`
-
-const Icon = styled.div`
-  color: rgba(145, 145, 145, 0.8);
-`
-
-const LinkToDoc = styled.a`
-  color: #919191;
-  font-size: 10px;
-  text-decoration-color: #40434a;
-  text-underline-offset: 3px;
-`
+import styles from './DetailPanel.module.css'
 
 const EmptyState: FC = () => {
   return (
-    <Container>
-      <Message>
-        <Icon>
-          <Outline />
-        </Icon>
-        <div>
-          Please select an object from the <u>Outline Menu</u> to see its
-          properties.
-        </div>
-      </Message>
+    <div className={styles.empty}>
+      <span className={styles.emptyIcon}>
+        <Outline />
+      </span>
+      <b>Nothing selected</b>
+      <p>Select an object in the outline to see its props.</p>
       {/* Links like this should probably be managed centrally so that we can
       have a process for updating them when the docs change. */}
-      <LinkToDoc
+      <a
         href="https://backstage.unseen.co/docs/guide/manual/objects"
         target="_blank"
       >
-        Learn more about Objects
-      </LinkToDoc>
-    </Container>
+        Learn more about objects
+      </a>
+    </div>
   )
 }
 

@@ -2,7 +2,6 @@ import type Project from '@unseenco/backstage/projects/Project'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React, {useCallback, useState} from 'react'
-import styled from 'styled-components'
 import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
 import JSZip from 'jszip'
 import {notify} from '@unseenco/backstage/studio/notify'
@@ -18,38 +17,10 @@ import {
   publishPhase,
   publishToProject,
 } from '@unseenco/backstage/studio/devServer/publish'
-
-const Container = styled.div``
-
-const ExportButton = styled(Button)`
-  flex-grow: 1;
-`
-
-const TheExportRow = styled.div`
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-`
-
-const ExportTooltipBody = styled.span`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  p {
-    margin: 0;
-  }
-
-  a {
-    color: inherit;
-    text-decoration: underline;
-  }
-`
+import styles from './DetailPanel.module.css'
 
 const ExportTooltip = (
-  <ExportTooltipBody>
+  <span className={styles.tipBody}>
     <p>
       This will create a JSON file with the state of your project. You can
       commit this file to your git repo and include it in your production
@@ -65,7 +36,7 @@ const ExportTooltip = (
     >
       Here is a quick guide on how to export to production.
     </a>
-  </ExportTooltipBody>
+  </span>
 )
 
 const ProjectDetails: React.FC<{
@@ -140,34 +111,32 @@ const ProjectDetails: React.FC<{
   }, [project, suggestedFileName])
 
   return (
-    <Container>
-      <TheExportRow>
-        {canSaveToProject && (
-          <Tooltip
-            content="Write this project's state to its file through the Backstage dev server"
-            wrap
+    <div className={styles.pd}>
+      {canSaveToProject && (
+        <Tooltip
+          content="Write this project's state to its file through the Backstage dev server"
+          wrap
+        >
+          <Button
+            data-testid="ProjectDetails-SaveToProject"
+            onClick={() => void publishToProject([projectId as ProjectId])}
+            disabled={publishing.type !== 'idle'}
           >
-            <ExportButton
-              data-testid="ProjectDetails-SaveToProject"
-              onClick={() => void publishToProject([projectId as ProjectId])}
-              disabled={publishing.type !== 'idle'}
-            >
-              {publishing.type === 'saved'
-                ? 'Saved to project'
-                : `Save ${projectId} to project`}
-            </ExportButton>
-          </Tooltip>
-        )}
-        <Tooltip content={ExportTooltip} wrap>
-          <ExportButton
-            onClick={!downloaded ? exportProject : undefined}
-            disabled={downloaded}
-          >
-            {downloaded ? '(Exported)' : `Export ${projectId} to JSON`}
-          </ExportButton>
+            {publishing.type === 'saved'
+              ? 'Saved to project'
+              : `Save ${projectId} to project`}
+          </Button>
         </Tooltip>
-      </TheExportRow>
-    </Container>
+      )}
+      <Tooltip content={ExportTooltip} wrap>
+        <Button
+          onClick={!downloaded ? exportProject : undefined}
+          disabled={downloaded}
+        >
+          {downloaded ? '(Exported)' : `Export ${projectId} to JSON`}
+        </Button>
+      </Tooltip>
+    </div>
   )
 }
 

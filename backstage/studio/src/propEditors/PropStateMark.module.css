@@ -1,0 +1,202 @@
+/* Prop-state marks ("Prop states" in tray.css, `.dia` / `.navk`).
+   Shape says how a prop is driven (dot = static, diamond = sequenced), the
+   yellow fill says it's changed from saved, and the ring says the playhead is
+   on a keyframe. A row marks itself with `data-prop-row`; hovering anywhere on
+   it reveals the sequence diamond and the keyframe arrows. */
+
+.mark {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--studio-r-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+:global(#pointer-root) .mark,
+:global(#pointer-root) .nav {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .mark,
+:global(#pointer-root.normal) .nav {
+  pointer-events: auto;
+}
+
+button.mark {
+  cursor: pointer;
+}
+
+.mark:focus-visible,
+.navBtn:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 0;
+}
+
+.dia {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+  opacity: 0;
+  transition: background-color var(--studio-t-fast) var(--studio-ease),
+    box-shadow var(--studio-t-fast) var(--studio-ease),
+    opacity var(--studio-t-fast) var(--studio-ease);
+}
+
+/* Diamonds: sequenced, and the hover state of anything sequencable. */
+.mark[data-seq] .dia,
+:global([data-prop-row]:hover) .mark[data-action='sequence'] .dia,
+.mark[data-action='sequence']:focus-visible .dia {
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  transform: rotate(45deg);
+}
+
+/* Static */
+.mark[data-changed] .dia {
+  opacity: 1;
+  background: var(--studio-unsaved);
+}
+
+.mark[data-transient] .dia {
+  opacity: 1;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--studio-text-2);
+}
+
+:global([data-prop-row]:hover) .mark[data-action='sequence'] .dia,
+.mark[data-action='sequence']:focus-visible .dia {
+  opacity: 1;
+  background: var(--studio-text);
+  box-shadow: 0 0 0 3px var(--studio-hover);
+}
+
+:global([data-prop-row]:hover) .mark[data-action='sequence'][data-changed] .dia,
+.mark[data-action='sequence'][data-changed]:focus-visible .dia {
+  background: var(--studio-unsaved);
+}
+
+/* Sequenced: outline between keys, filled with a ring on a key. */
+.mark[data-seq] .dia {
+  opacity: 1;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--studio-kf);
+}
+
+.mark[data-seq][data-on] .dia {
+  background: var(--studio-kf);
+  box-shadow: 0 0 0 2.5px var(--studio-kf-span);
+}
+
+.mark[data-seq][data-changed] .dia {
+  background: var(--studio-unsaved);
+  box-shadow: none;
+}
+
+.mark[data-seq][data-on][data-changed] .dia {
+  box-shadow: 0 0 0 2.5px
+    color-mix(in srgb, var(--studio-unsaved) 30%, transparent);
+}
+
+/* The sequencer is hovering this prop's keyframe. */
+.mark[data-presence='primary'] .dia,
+.navBtn[data-presence='primary'] {
+  color: var(--studio-text);
+}
+
+.mark[data-seq][data-presence='primary'] .dia {
+  box-shadow: inset 0 0 0 1.5px var(--studio-text);
+}
+
+.mark[data-seq][data-on][data-presence='primary'] .dia {
+  background: var(--studio-text);
+}
+
+/* ---- Keyframe arrows (`.navk`) ----
+   Idle, only the diamond shows, centred in the gutter. Hovering the row grows
+   a pill around it with the previous/next arrows. */
+
+.navSlot {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.nav {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  height: 20px;
+  display: flex;
+  align-items: center;
+  padding: 0 1px;
+  border-radius: 11px;
+}
+
+.nav > .mark {
+  width: 10px;
+  height: 18px;
+}
+
+/* Grown, the pill sits a little right of centre so it clears the pane's
+   edge (as `.navk` does on the boards). */
+:global([data-prop-row]:hover) .nav,
+.nav:has(:focus-visible) {
+  left: calc(50% + 3px);
+}
+
+.navBtn {
+  display: none;
+  width: 9px;
+  height: 18px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--studio-r-xs);
+  background: none;
+  color: var(--studio-text-2);
+  cursor: pointer;
+}
+
+.navBtn:hover {
+  color: var(--studio-text);
+}
+
+.navBtn[data-off] {
+  color: var(--studio-text-4);
+  cursor: default;
+}
+
+.navBtn > svg {
+  display: block;
+}
+
+.navBtn[data-dir='prev'] > svg {
+  transform: scaleX(-1);
+}
+
+:global([data-prop-row]:hover) .nav,
+.nav:has(:focus-visible) {
+  background: var(--studio-pop);
+  box-shadow: inset 0 0 0 1px var(--studio-pop-line),
+    var(--studio-chip-shadow);
+}
+
+:global([data-prop-row]:hover) .navBtn,
+.nav:has(:focus-visible) .navBtn {
+  display: grid;
+}

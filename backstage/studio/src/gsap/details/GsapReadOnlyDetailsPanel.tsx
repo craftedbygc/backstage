@@ -13,37 +13,10 @@ import {
 import {usePrism} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
-import styled from 'styled-components'
 import GsapInlineTargetRow from './GsapInlineTargetRow'
 import GsapTweenBlockSection from './GsapTweenBlockSection'
 import GsapVarsList from './GsapVarsList'
-
-const Message = styled.p`
-  margin: 10px 8px;
-  font-size: 11px;
-  color: #888;
-`
-
-const Section = styled.fieldset`
-  margin: 10px 6px 6px;
-  padding: 4px 0 6px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: var(--studio-legacy-radius);
-  min-width: 0;
-`
-
-const Legend = styled.legend`
-  margin-left: 8px;
-  padding: 0 6px;
-  font-size: 10px;
-  color: #a9a9a9;
-`
-
-const SubHeading = styled.div`
-  padding: 4px 8px 2px;
-  font-size: 10px;
-  color: #8a8a8a;
-`
+import styles from './GsapDetails.module.css'
 
 const GsapScrollTriggerDetailsView: React.FC<{
   sheetObject: SheetObject
@@ -62,25 +35,27 @@ const GsapScrollTriggerDetailsView: React.FC<{
 
   if (!details) {
     return (
-      <Message>
-        No ScrollTrigger registry entry for this object. Register it with
-        backstage-gsap first.
-      </Message>
+      <div className={styles.ro}>
+        <p className={styles.message}>
+          No ScrollTrigger registry entry for this object. Register it with
+          backstage-gsap first.
+        </p>
+      </div>
     )
   }
 
   return (
-    <>
-      <Section>
-        <Legend>{details.label}</Legend>
+    <div className={styles.ro}>
+      <section className={styles.blk}>
+        <h3>{details.label}</h3>
         <GsapInlineTargetRow label="trigger" targets={details.triggerTargets} />
-        <SubHeading>vars</SubHeading>
+        <div className={styles.sub}>vars</div>
         <GsapVarsList rows={details.vars} />
-      </Section>
+      </section>
       {details.linkedAnimationBlocks.map((block) => (
         <GsapTweenBlockSection key={block.name} block={block} />
       ))}
-    </>
+    </div>
   )
 }
 
@@ -103,19 +78,21 @@ const GsapAnimationDetailsView: React.FC<{sheetObject: SheetObject}> = ({
 
   if (!blocks) {
     return (
-      <Message>
-        No GSAP animation registry entry for this object. Register it with
-        backstage-gsap first.
-      </Message>
+      <div className={styles.ro}>
+        <p className={styles.message}>
+          No GSAP animation registry entry for this object. Register it with
+          backstage-gsap first.
+        </p>
+      </div>
     )
   }
 
   return (
-    <>
+    <div className={styles.ro}>
       {blocks.map((block) => (
         <GsapTweenBlockSection key={block.name} block={block} />
       ))}
-    </>
+    </div>
   )
 }
 
