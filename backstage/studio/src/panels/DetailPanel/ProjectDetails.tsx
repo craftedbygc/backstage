@@ -3,7 +3,6 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React, {useCallback, useState} from 'react'
 import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
-import JSZip from 'jszip'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {getAllPossibleAssetIDs} from '@unseenco/backstage-shared/utils/assets'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
@@ -86,6 +85,9 @@ const ProjectDetails: React.FC<{
     }
 
     if (blobs.size > 0) {
+      // Loaded on demand: jszip installs a global setImmediate polyfill when
+      // it evaluates, which React's scheduler would otherwise pick up.
+      const {default: JSZip} = await import('jszip')
       const zip = new JSZip()
 
       for (const [assetID, blob] of blobs) {
