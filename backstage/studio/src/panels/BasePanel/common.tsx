@@ -26,8 +26,8 @@ export const panelZIndexes = {
  * How far a floating pane may leave the window: at least this much of its
  * bar stays on screen sideways (the grip when it's off the right, the bar's
  * end when it's off the left), so it can always be grabbed back. Vertically
- * the bar stays wholly inside the window (it may sit under the toolbar,
- * which draws above it).
+ * the bar stays wholly inside the window (it may sit over the toolbar,
+ * which draws below it).
  */
 export const floatingPaneMinVisibleWidth = 80
 

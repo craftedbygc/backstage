@@ -9,8 +9,8 @@ import {studioLayers} from '@unseenco/backstage/studio/styles/layers'
  * (on top). Not persisted: after a reload the panes start in their default
  * order.
  *
- * The layer numbers, and where the toolbar and portal layer sit above the
- * panes, are in styles/layers.ts.
+ * The layer numbers, and where the toolbar (below the panes) and portal
+ * layer (above them) sit, are in styles/layers.ts.
  */
 const paneStackA = new Atom<string[]>([])
 
@@ -49,7 +49,7 @@ export function useFloatingPaneLayer(
     [panelId],
   )
   return {
-    // Capped below the toolbar, however long the stack gets.
+    // Capped below the portal layer, however long the stack gets.
     zIndex:
       index < 0
         ? baseZIndex

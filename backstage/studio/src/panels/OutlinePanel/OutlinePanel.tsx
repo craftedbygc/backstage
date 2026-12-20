@@ -30,7 +30,7 @@ import {
 import styles from './OutlinePanel.module.css'
 
 const defaultOutlineGutter = 10
-// Under the toolbar's capsules, as the floating board places it.
+// Clear of the toolbar's capsules, as the floating board places it.
 const defaultOutlineTop = 10 + studioTokenDefaults.toolbarHeight + 10
 const defaultOutlineHeight = 300
 

@@ -38,7 +38,7 @@ import {
 
 const defaultDetailPanelWidth = studioTokenDefaults.detailsWidth
 const defaultDetailPanelGutter = 10
-// Under the toolbar's capsules, as the floating board places it.
+// Clear of the toolbar's capsules, as the floating board places it.
 const defaultDetailPanelTop = 10 + studioTokenDefaults.toolbarHeight + 10
 
 export const defaultPosition: PanelPosition = {

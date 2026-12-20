@@ -4,10 +4,13 @@
  * these numbers compare directly. Set inline from TS (not in CSS modules),
  * so panes and the toolbar always come from the same build.
  *
- * Nothing in a pane may create a layer above `toolbar`: pressed panes are
- * capped at `floatingPaneMax` however many presses there have been.
+ * Floating panes draw above the toolbar, so a pane dragged over it keeps its
+ * bar grabbable. Pressed panes are capped at `floatingPaneMax` however many
+ * presses there have been, so they never reach `portal` (menus stay on top).
  */
 export const studioLayers = {
+  /** The floating toolbar's capsules: below every pane. */
+  toolbar: 9,
   /** Extension panes, until pressed. */
   floatingPluginPane: 10,
   /** The sequencer, until pressed. */
@@ -18,8 +21,6 @@ export const studioLayers = {
   floatingPaneRaised: 20,
   /** …up to here. */
   floatingPaneMax: 89,
-  /** The floating toolbar's capsules: above every pane. */
-  toolbar: 90,
   /**
    * Menus, popovers, tooltips and the keyframe pill (the portal layer,
    * `PortalLayer` in css.tsx). Also above docked panes' `.wrapper` (1000).
