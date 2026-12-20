@@ -57,7 +57,7 @@ button.mark {
 .mark[data-action='sequence']:focus-visible .dia {
   width: 6px;
   height: 6px;
-  border-radius: 1.5px;
+  border-radius: 1px;
   transform: rotate(45deg);
 }
 
