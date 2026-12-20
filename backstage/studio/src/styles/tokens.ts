@@ -263,6 +263,11 @@ export function deriveStudioTokens(
   const ctl = parseHex(k.controlBg)!
   s['bg'] = hexOf(parseHex(k.trayBg)!)
   s['panel'] = hexOf(parseHex(k.panelBg)!)
+  // The panel's channels (0-255), for flattening translucent ink (see ICON_INK_RULE)
+  const panelRgb = parseHex(k.panelBg)!
+  s['panel-r'] = String(panelRgb[0])
+  s['panel-g'] = String(panelRgb[1])
+  s['panel-b'] = String(panelRgb[2])
   s['chip'] = hexOf(ctl)
   s['chip-hover'] = lift(ctl, 0.03)
   s['seg-on'] = lift(ctl, 0.06)
@@ -440,6 +445,17 @@ export function getStudioDesignTokens(): StudioTokens {
 }
 
 /**
+ * Icons draw with `currentColor`, which is a translucent white. Where two
+ * strokes of an icon meet or cross, the translucent colour is painted twice,
+ * leaving a brighter joint. Flatten the SVG's colour onto the panel colour
+ * so it's opaque and looks the same as the translucent one over the panel.
+ * Opaque colours (alpha 1) pass through unchanged.
+ */
+const ICON_INK_RULE = `svg{color:rgb(from currentColor ${['r', 'g', 'b']
+  .map((c) => `calc(${c}*alpha + var(--studio-panel-${c})*(1 - alpha))`)
+  .join(' ')} / 1)}`
+
+/**
  * (Re)register the `:host` token sheet. `:root` covers the faux root used in
  * visual regression tests.
  */
@@ -450,6 +466,7 @@ export function refreshStudioTokenSheet(): void {
     `:host,:root{${studioTokensToCss(tokens)}}` +
       `@media (prefers-reduced-motion: reduce){:host,:root{${studioTokensToCss(
         studioReducedMotionTokens(tokens),
-      )}}}`,
+      )}}}` +
+      ICON_INK_RULE,
   )
 }

@@ -28,6 +28,15 @@ describe('studio design tokens', () => {
     expect(t['--studio-t-slow']).toBe('240ms')
   })
 
+  test('exposes the panel channels so translucent icon ink can be flattened', () => {
+    const t = deriveStudioTokens()
+    expect([
+      t['--studio-panel-r'],
+      t['--studio-panel-g'],
+      t['--studio-panel-b'],
+    ]).toEqual(['22', '22', '24'])
+  })
+
   test('a role gets dark ink when light and white ink when dark', () => {
     expect(deriveStudioRole('#eaddcd').ink).toBe('rgb(33,31,29)')
     expect(deriveStudioRole('#695b6e').ink).toBe('#ffffff')
