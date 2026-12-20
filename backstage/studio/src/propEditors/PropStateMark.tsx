@@ -126,7 +126,7 @@ const PILL_H = 22
 
 /**
  * The gutter slot for a sequenced prop. Resting, it's the mark alone. While
- * the row is hovered (or the mark has keyboard focus) a single pill with the
+ * the mark is hovered (or the mark has keyboard focus) a single pill with the
  * previous/next arrows is portalled into Studio's overlay layer, centred on
  * the mark, so it can extend past the pane's edge. Arrow keys move focus
  * between the mark and the arrows.
@@ -169,7 +169,8 @@ export const KeyframeNav: React.FC<{
   }, [forceClose])
 
   React.useEffect(() => {
-    const row = slotRef.current?.closest('[data-prop-row]')
+    // Only the mark itself opens the pill, not the whole row.
+    const row = slotRef.current
     if (!row) return
     const on = () => {
       held.current.row = true

@@ -1,16 +1,23 @@
 /* Details prop rows (tray.css `.props`, `.row`, `.gut`, `.chip`, `.grph`,
    `.nest`, `.plbl`, `.vec`, `.mini`): 32px rows with a 4px gap, a 20px mark
-   gutter, and nest guides that run through the group's chevron. */
+   gutter, and nest guides that run through the group's chevron. The mark
+   gutter is one column at the left of the pane (`.gut` is positioned against
+   the root list, not its row), so nests only indent for the chevron guide. */
 
 .props,
 .list {
+  --gut-x: 0px;
+  --gut-w: 20px;
+  position: relative;
+  padding-left: var(--gut-w);
   display: flex;
   flex-direction: column;
   gap: var(--studio-row-gap);
 }
 
 .props {
-  padding: 10px 10px 12px 2px;
+  --gut-x: 2px;
+  padding: 10px 10px 12px calc(var(--gut-x) + var(--gut-w));
 }
 
 :global(#pointer-root) .props,
@@ -26,7 +33,6 @@
 /* ---- Row ---- */
 
 .row {
-  position: relative;
   min-height: var(--studio-row);
   flex: none;
   display: flex;
@@ -34,10 +40,10 @@
 }
 
 .gut {
-  position: relative;
-  width: 20px;
-  flex: none;
-  align-self: stretch;
+  position: absolute;
+  left: var(--gut-x);
+  width: var(--gut-w);
+  height: var(--studio-row);
   display: grid;
   place-items: center;
 }
@@ -146,10 +152,11 @@
   gap: 4px;
   color: var(--studio-text);
   font-weight: 500;
+  cursor: pointer;
 }
 
 .tw {
-  width: 16px;
+  width: 12px;
   height: 20px;
   flex: none;
   display: grid;
@@ -186,7 +193,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: default;
+  cursor: inherit;
 }
 
 .name[data-highlighted='self'] {
@@ -199,19 +206,21 @@
   font-weight: 400;
 }
 
-/* The guide sits under the chevron: gutter 20 + gap 4 + half the chevron. */
+/* The guide sits under the chevron (half its 12px width, less half the 1px line); the gutter is no
+   longer in the row, so each level only indents by guide offset + padding. */
 .nest {
   display: flex;
   flex-direction: column;
   gap: var(--studio-row-gap);
-  margin-left: 31.5px;
-  padding-left: 8px;
+  margin-left: 5.5px;
+  padding-left: 12px;
   border-left: 1px solid var(--studio-line-soft);
 }
 
 /* ---- Vector (`.plbl` + `.vec` of `.mini` chips) ---- */
 
 .plbl {
+  cursor: pointer;
   min-width: 76px;
   flex: none;
   display: flex;
