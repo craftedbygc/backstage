@@ -168,3 +168,25 @@ test('formats values for display', () => {
     '{"from":0,"to":1,"ease"…',
   )
 })
+
+test('an untouched default sequence left by a reset is not a change', () => {
+  const base = {sheetsById: {Home: {staticOverrides: {byObject: {}}}}}
+  const state = {
+    sheetsById: {
+      Home: {
+        staticOverrides: {byObject: {}},
+        sequencesById: {
+          default: {
+            type: 'PositionalSequence',
+            length: 10,
+            subUnitsPerUnit: 30,
+            tracksByObject: {
+              'Box / 0': {trackData: {}, trackIdByPropPath: {}},
+            },
+          },
+        },
+      },
+    },
+  }
+  expect(listChangedProps(base, state)).toEqual([])
+})

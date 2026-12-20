@@ -1,3 +1,4 @@
+import {isUntouchedDefaultSequence} from '@unseenco/backstage/studio/propEditors/untouchedSequence'
 import {isColourValue} from './merge/diff3'
 import {colourToHex, formatNumber} from './merge/describe'
 
@@ -117,6 +118,9 @@ function diffSequence(
   push: (p: Omit<ChangedProp, 'sheetId'>) => void,
 ) {
   if (a === b) return
+  // An untouched default sequence is what a reset leaves behind: not a change.
+  if (isUntouchedDefaultSequence(a)) a = undefined
+  if (isUntouchedDefaultSequence(b)) b = undefined
   const sa = isObject(a) ? a : {}
   const sb = isObject(b) ? b : {}
   for (const key of keysOf(sa, sb)) {

@@ -10,6 +10,10 @@ import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
 import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
+import {
+  DEFAULT_SEQUENCE_LENGTH,
+  DEFAULT_SEQUENCE_SUB_UNITS,
+} from '@unseenco/backstage/studio/propEditors/untouchedSequence'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
 /** Treat empty override objects as equivalent to missing entries. */
@@ -225,14 +229,7 @@ export function objectHasDivergedFromSavedState(obj: SheetObject): boolean {
   )
 }
 
-// Keep in sync with `defaultEmptySequence` in core's sequenceVariants.ts.
-const DEFAULT_SEQUENCE_LENGTH = 10
-const DEFAULT_SEQUENCE_SUB_UNITS = 30
-
-/**
- * Core creates a default empty sequence as a side effect of touching tracks,
- * so a missing sequence and an untouched default one are equivalent.
- */
+/** A missing sequence equals one at the default length and sub-units. */
 const sequenceLevelProps = (
   sequence: HistoricPositionalSequence | undefined,
 ) => {
@@ -243,10 +240,10 @@ const sequenceLevelProps = (
     length: sequence.length,
     subUnitsPerUnit: sequence.subUnitsPerUnit,
   }
-  const isDefault =
-    props.length === DEFAULT_SEQUENCE_LENGTH &&
+  return props.length === DEFAULT_SEQUENCE_LENGTH &&
     props.subUnitsPerUnit === DEFAULT_SEQUENCE_SUB_UNITS
-  return isDefault ? undefined : props
+    ? undefined
+    : props
 }
 
 /**
