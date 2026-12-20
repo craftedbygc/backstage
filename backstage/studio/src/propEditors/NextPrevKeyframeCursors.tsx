@@ -50,35 +50,41 @@ const NextPrevKeyframeCursors: React.FC<
   const isOn = props.cur.type === 'on'
 
   return (
-    <KeyframeNav>
-      <KeyframeNavButton
-        dir="prev"
-        onClick={props.prev?.jump}
-        presencePrimary={prevPresence.flag === PresenceFlag.Primary}
-        attrs={prevPresence.attrs}
-      />
-      <PropStateMark
-        sequenced
-        onKeyframe={isOn}
-        changed={props.hasDivergedFromSavedState}
-        action="toggle"
-        onClick={props.cur.toggle}
-        label={isOn ? 'Remove keyframe' : 'Add keyframe at playhead'}
-        tooltip={
-          props.hasDivergedFromSavedState
-            ? DIVERGED_FROM_SAVED_STATE_TITLE
-            : undefined
-        }
-        presencePrimary={curPresence.flag === PresenceFlag.Primary}
-        attrs={curPresence.attrs}
-      />
-      <KeyframeNavButton
-        dir="next"
-        onClick={props.next?.jump}
-        presencePrimary={nextPresence.flag === PresenceFlag.Primary}
-        attrs={nextPresence.attrs}
-      />
-    </KeyframeNav>
+    <KeyframeNav
+      prev={
+        <KeyframeNavButton
+          dir="prev"
+          onClick={props.prev?.jump}
+          presencePrimary={prevPresence.flag === PresenceFlag.Primary}
+          attrs={prevPresence.attrs}
+        />
+      }
+      mark={
+        <PropStateMark
+          sequenced
+          onKeyframe={isOn}
+          changed={props.hasDivergedFromSavedState}
+          action="toggle"
+          onClick={props.cur.toggle}
+          label={isOn ? 'Remove keyframe' : 'Add keyframe at playhead'}
+          tooltip={
+            props.hasDivergedFromSavedState
+              ? DIVERGED_FROM_SAVED_STATE_TITLE
+              : undefined
+          }
+          presencePrimary={curPresence.flag === PresenceFlag.Primary}
+          attrs={curPresence.attrs}
+        />
+      }
+      next={
+        <KeyframeNavButton
+          dir="next"
+          onClick={props.next?.jump}
+          presencePrimary={nextPresence.flag === PresenceFlag.Primary}
+          attrs={nextPresence.attrs}
+        />
+      }
+    />
   )
 }
 
