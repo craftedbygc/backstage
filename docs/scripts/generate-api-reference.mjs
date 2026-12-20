@@ -3,8 +3,9 @@
  * @microsoft/api-documenter to emit Markdown under docs/api/ (served at /docs/api/).
  */
 import {execSync} from 'node:child_process'
+import fs from 'node:fs'
 import path from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {fileURLToPath, pathToFileURL} from 'node:url'
 import {fixApiDocumenterMarkdownFiles} from './fix-api-documenter-markdown.mjs'
 
 const docsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -18,33 +19,49 @@ function run(command, options = {}) {
   })
 }
 
-console.log('Building TypeScript declarations for @unseenco/backstage and studio…')
-run('yarn workspace backstage run build:ts')
+/**
+ * Runs api-documenter over the doc models in `.temp/api` and post-processes
+ * the Markdown into `outputDir`. The models must already exist: the docs
+ * build makes them below, and `yarn cli build` makes them as part of each
+ * package's `build`. Also used by `packages/backstage/devEnv/packageDocs.ts`.
+ */
+export function renderApiMarkdown(outputDir) {
+  const apiJsonDir = path.join(root, '.temp', 'api')
+  fs.rmSync(outputDir, {recursive: true, force: true})
+  console.log(`Running api-documenter → ${outputDir}`)
+  run(
+    `yarn api-documenter markdown --input-folder "${apiJsonDir}" --output-folder "${outputDir}"`,
+  )
+  console.log('Post-processing api-documenter Markdown (table + fence fixes)…')
+  fixApiDocumenterMarkdownFiles(outputDir)
+}
 
-console.log('Generating api-extractor doc models (core, studio)…')
-run('yarn workspace backstage run build:api-json')
+function buildDocModels() {
+  console.log('Building TypeScript declarations for @unseenco/backstage and studio…')
+  run('yarn workspace backstage run build:ts')
 
-console.log('Building @unseenco/backstage/threejs (types + api model)…')
-run('yarn workspace @unseenco/backstage-threejs run build:ts')
-run('yarn workspace @unseenco/backstage-threejs run build:api-json')
+  console.log('Generating api-extractor doc models (core, studio)…')
+  run('yarn workspace backstage run build:api-json')
 
-console.log('Building @unseenco/backstage/dataverse (types + api model)…')
-run('yarn workspace @unseenco/backstage-dataverse run build:ts')
-run('yarn workspace @unseenco/backstage-dataverse run build:api-json')
+  for (const workspace of [
+    '@unseenco/backstage-threejs',
+    '@unseenco/backstage-dataverse',
+    '@unseenco/backstage-gsap',
+    '@unseenco/backstage-react',
+  ]) {
+    console.log(`Building ${workspace} (types + api model)…`)
+    run(`yarn workspace ${workspace} run build:ts`)
+    run(`yarn workspace ${workspace} run build:api-json`)
+  }
+}
 
-console.log('Building @unseenco/backstage/gsap (types + api model)…')
-run('yarn workspace @unseenco/backstage-gsap run build:ts')
-run('yarn workspace @unseenco/backstage-gsap run build:api-json')
-
-const apiJsonDir = path.join(root, '.temp', 'api')
-const outputDir = path.join(docsDir, 'api')
-
-console.log(`Running api-documenter → ${outputDir}`)
-run(
-  `yarn api-documenter markdown --input-folder "${apiJsonDir}" --output-folder "${outputDir}"`,
-)
-
-console.log('Post-processing api-documenter Markdown (table + fence fixes)…')
-fixApiDocumenterMarkdownFiles(outputDir)
-
-console.log('API reference Markdown generated.')
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // `--render-only <dir>`: models already built (e.g. by `yarn cli build`).
+  if (process.argv[2] === '--render-only') {
+    renderApiMarkdown(path.resolve(process.argv[3]))
+  } else {
+    buildDocModels()
+    renderApiMarkdown(path.join(docsDir, 'api'))
+    console.log('API reference Markdown generated.')
+  }
+}

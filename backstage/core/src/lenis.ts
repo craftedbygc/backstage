@@ -21,7 +21,8 @@ export type LenisScrollDriverSource = {
  * @example
  * ```ts
  * import Lenis from 'lenis'
- * import {createLenisScrollDriver, getProject} from '@unseenco/backstage'
+ * import {getProject} from '@unseenco/backstage'
+ * import {createLenisScrollDriver} from '@unseenco/backstage/lenis'
  *
  * const lenis = new Lenis()
  * const sheet = getProject('My project').sheet('Main', {

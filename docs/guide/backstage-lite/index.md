@@ -6,10 +6,10 @@ Use it when you author layout and design tokens in Studio, export JSON, and driv
 
 ## Packages
 
-| Package | License | Role |
+| Entry point (in `@unseenco/backstage`) | License | Role |
 | --- | --- | --- |
-| [`@unseenco/backstage/core-lite`](https://www.npmjs.com/package/@unseenco/backstage/core-lite) | Apache-2.0 | Production runtime: projects, sheets, objects, prop types, static + variant value resolution, `onValuesChange` / `val`. |
-| [`@unseenco/backstage/studio-lite`](https://www.npmjs.com/package/@unseenco/backstage/studio-lite) | AGPL-3.0-only | Dev-time editor: outline, details, variants, export. Peers `core-lite`. |
+| [`@unseenco/backstage/core-lite`](https://www.npmjs.com/package/@unseenco/backstage) | Apache-2.0 | Production runtime: projects, sheets, objects, prop types, static + variant value resolution, `onValuesChange` / `val`. |
+| [`@unseenco/backstage/studio-lite`](https://www.npmjs.com/package/@unseenco/backstage) | AGPL-3.0-only | Dev-time editor: outline, details, variants, export. Peers `core-lite`. |
 
 [`@unseenco/backstage/threejs`](/guide/extensions/threejs.md) stays one package: runtime helpers work with either core; the `/extension` entry peers full Studio or studio-lite.
 

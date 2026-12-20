@@ -109,7 +109,30 @@ const PACKAGE_INDEX_FILES = new Set([
   'backstage-studio.md',
   'backstage-threejs.md',
   'backstage-gsap.md',
+  'backstage-react.md',
+  'backstage-threejs-extension.md',
 ])
+
+/**
+ * api-documenter names packages after their workspace (`@unseenco/backstage-core`),
+ * which is not something a consumer can import. Show the published specifier.
+ */
+const PUBLISHED_SPECIFIERS = {
+  'threejs-extension': '@unseenco/backstage/threejs/extension',
+  core: '@unseenco/backstage',
+  studio: '@unseenco/backstage/studio',
+  threejs: '@unseenco/backstage/threejs',
+  gsap: '@unseenco/backstage/gsap',
+  dataverse: '@unseenco/backstage/dataverse',
+  react: '@unseenco/backstage/react',
+}
+
+export function usePublishedSpecifiers(content) {
+  return content.replace(
+    /@unseenco\/backstage-(threejs-extension|core|studio|threejs|gsap|dataverse|react)\b/g,
+    (_match, name) => PUBLISHED_SPECIFIERS[name],
+  )
+}
 
 /**
  * api-documenter parameter tables put raw TS object types in cells, e.g.
@@ -197,6 +220,7 @@ export function fixApiDocumenterMarkdownFiles(outputDir) {
     }
     next = fixParameterTableTypeCells(next)
     next = fixReturnsTypeLines(next)
+    next = usePublishedSpecifiers(next)
 
     if (next !== content) {
       fs.writeFileSync(filePath, next)

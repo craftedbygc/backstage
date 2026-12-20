@@ -7,7 +7,7 @@ Studio support for GSAP clips is **built into** `@unseenco/backstage/studio`. Yo
 ## Install
 
 ```bash
-yarn add @unseenco/backstage @unseenco/backstage/studio gsap @unseenco/backstage/gsap
+yarn add @unseenco/backstage gsap
 ```
 
 Peer dependencies: `gsap` (≥3), `@unseenco/backstage`. `@unseenco/backstage/studio` is optional at runtime but required for authoring.

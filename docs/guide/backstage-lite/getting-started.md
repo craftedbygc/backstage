@@ -5,10 +5,10 @@ Backstage Lite splits **authoring** (AGPL studio-lite, dev only) from **runtime*
 ## Install
 
 ```bash
-yarn add @unseenco/backstage/core-lite @unseenco/backstage/studio-lite
+yarn add @unseenco/backstage
 ```
 
-Use the same version number for both packages (and for `@unseenco/backstage/threejs` if you use Three.js).
+Everything ships in the one `@unseenco/backstage` package: `core-lite` and `studio-lite` are subpath exports of it, so there is nothing else to install (add `three` if you use Three.js).
 
 ## Development: studio-lite + initialize
 

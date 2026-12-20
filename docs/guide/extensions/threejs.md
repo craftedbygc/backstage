@@ -5,7 +5,7 @@
 ## Install
 
 ```bash
-yarn add @unseenco/backstage @unseenco/backstage/studio @unseenco/backstage/threejs three
+yarn add @unseenco/backstage three
 ```
 
 > **Backstage Lite:** Peer `@unseenco/backstage/core-lite` and `@unseenco/backstage/studio-lite` instead for static + variant workflows. Runtime helpers and `/extension` work the same; see [Three.js with Backstage Lite](../backstage-lite/three-js.md).
@@ -16,10 +16,19 @@ Import the extension from the **`/extension`** subpath so production bundles do 
 
 ```ts
 import studio from '@unseenco/backstage/studio'
-import extension from '@unseenco/backstage/threejs/extension'
+import {buildExtension} from '@unseenco/backstage/threejs/extension'
 
 studio.initialize()
-studio.extend(extension({renderer, studio, scenes: [{name: 'Main', scene, camera}]}))
+const devtools = buildExtension({
+  renderer,
+  studio,
+  scenes: [{name: 'Main', scene, camera}],
+})
+studio.extend(devtools.extension)
+
+// In your render loop:
+devtools.update()
+renderer.render(scene, devtools.getCamera())
 ```
 
 Breaking change from upstream Backstage: **`buildExtension()` lives on `/extension`**, not the package root ([0.1.8 changelog](https://github.com/craftedbygc/backstage/blob/main/CHANGELOG.md)).
@@ -40,7 +49,7 @@ configureBackstageThreejs({
 })
 
 const sheetObject = autoAddObject(mesh, sheet, {
-  name: 'Hero mesh',
+  objectKey: 'Hero mesh',
   // Merged with configureBackstageThreejs() defaults (dot or array paths)
   transient: ['someSessionFlag'],
   static: ['renderOrder'],
@@ -57,7 +66,7 @@ Track a shared `Material` on its own sheet object (material props only—no mesh
 ```ts
 import {autoAddMaterial} from '@unseenco/backstage/threejs'
 
-autoAddMaterial(material, sheet, {name: 'Glass'})
+autoAddMaterial(material, sheet, {objectKey: 'Glass'})
 ```
 
 Call this before `autoAddObject()` when you want explicit control over the material object key.
@@ -143,21 +152,20 @@ Detaching drops each object's value subscription and selection-registry entry. A
 `buildExtension()` config can register callbacks before persisted state restores:
 
 ```ts
-studio.extend(
-  extension({
-    renderer,
-    studio,
-    scenes: [{name: 'Main', scene, camera}],
-    onSceneSwitch: (name) => console.log('active scene', name),
-    onOrbitModeSwitch: (orbit) => console.log('orbit mode', orbit),
-  }),
-)
+const devtools = buildExtension({
+  renderer,
+  studio,
+  scenes: [{name: 'Main', scene, camera}],
+  onSceneSwitch: (name) => console.log('active scene', name),
+  onOrbitModeSwitch: (orbit) => console.log('orbit mode', orbit),
+})
+studio.extend(devtools.extension)
 
 // Later, from the returned API:
-api.switchScene('Main') // or index
-api.getActiveSceneName()
-api.isOrbitMode()
-const off = api.onSceneSwitch((name) => {})
+devtools.switchScene('Main') // or index
+devtools.getActiveSceneName()
+devtools.isOrbitMode()
+const off = devtools.onSceneSwitch((name) => {})
 off() // unsubscribe
 ```
 

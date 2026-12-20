@@ -93,7 +93,7 @@ export default defineConfig({
   /** Production and preview deploys live under /docs/ on the unified Netlify site. */
   base: '/docs/',
   cleanUrls: true,
-  srcExclude: ['README.md'],
+  srcExclude: ['README.md', 'agents/**'],
   themeConfig: {
     nav: [
       {text: 'Home', link: '/'},
@@ -120,12 +120,20 @@ export default defineConfig({
               link: '/api/backstage-threejs',
             },
             {
+              text: '@unseenco/backstage/threejs/extension',
+              link: '/api/backstage-threejs-extension',
+            },
+            {
               text: '@unseenco/backstage/dataverse',
               link: '/api/backstage-dataverse',
             },
             {
               text: '@unseenco/backstage/gsap',
               link: '/api/backstage-gsap',
+            },
+            {
+              text: '@unseenco/backstage/react',
+              link: '/api/backstage-react',
             },
           ],
         },

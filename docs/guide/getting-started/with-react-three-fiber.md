@@ -7,18 +7,21 @@ The upstream Backstage project shipped **`@backstage/r3f`**, a dedicated React T
 1. Install:
 
 ```bash
-yarn add @unseenco/backstage @unseenco/backstage/studio @unseenco/backstage/threejs three @react-three/fiber react react-dom
+yarn add @unseenco/backstage three @react-three/fiber react react-dom
 ```
 
 2. Initialize Studio once (development only):
 
 ```ts
 import studio from '@unseenco/backstage/studio'
-import extension from '@unseenco/backstage/threejs/extension'
+import {buildExtension} from '@unseenco/backstage/threejs/extension'
 
 if (import.meta.env.DEV) {
   studio.initialize()
-  studio.extend(extension)
+  // renderer, scene and camera come from your R3F canvas (e.g. useThree())
+  const devtools = buildExtension({renderer, studio, scenes: [{scene, camera}]})
+  studio.extend(devtools.extension)
+  // Each frame: devtools.update(); gl.render(scene, devtools.getCamera())
 }
 ```
 
@@ -37,7 +40,7 @@ function Box() {
   const ref = useRef<THREE.Mesh>(null)
   useFrame(() => {
     if (ref.current && !ref.current.userData.backstageRegistered) {
-      autoAddObject(ref.current, sheet, {name: 'Box'})
+      autoAddObject(ref.current, sheet, {objectKey: 'Box'})
       ref.current.userData.backstageRegistered = true
     }
   })

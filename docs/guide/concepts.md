@@ -53,7 +53,7 @@ Each sheet’s **sequence** holds keyframes for all sequenced props on that shee
 
 ## Extensions
 
-**Extensions** add Studio UI and workflows: toolbar buttons, panes, viewport gizmos. `@unseenco/backstage/threejs/extension` and built-in GSAP clip authoring in Studio are the main extension-style workflows in this monorepo; you can author your own via the Studio API. See [GSAP](./extensions/gsap.md) and [Three.js](./extensions/threejs.md).
+**Extensions** add Studio UI and workflows: toolbar buttons, panes, viewport gizmos. `@unseenco/backstage/threejs/extension` (`buildExtension`) and built-in GSAP clip authoring in Studio are the main extension-style workflows in this monorepo; you can author your own via the Studio API. See [GSAP](./extensions/gsap.md) and [Three.js](./extensions/threejs.md).
 
 ## What we skip here
 

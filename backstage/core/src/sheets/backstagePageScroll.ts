@@ -133,7 +133,8 @@ export type AttachBackstagePageScrollOptions = {
  *
  * @example
  * ```ts
- * import {attachBackstagePageScroll, createLenisScrollDriver, getProject} from '@unseenco/backstage'
+ * import {attachBackstagePageScroll, getProject} from '@unseenco/backstage'
+ * import {createLenisScrollDriver} from '@unseenco/backstage/lenis'
  *
  * const sheet = getProject('My project').sheet('Main', {sequenceMode: 'page'})
  * const detach = attachBackstagePageScroll(sheet, {driver: createLenisScrollDriver(lenis)})

@@ -4,12 +4,7 @@ Backstage Lite is designed so you can ship static JSON first and adopt timelines
 
 ## 1. Swap dependencies
 
-At the same monorepo version line:
-
-```bash
-yarn remove @unseenco/backstage/core-lite @unseenco/backstage/studio-lite
-yarn add @unseenco/backstage @unseenco/backstage/studio
-```
+`core-lite` and `studio-lite` are subpaths of the same `@unseenco/backstage` package, so there is nothing to install or remove; only change your imports.
 
 Update imports:
 

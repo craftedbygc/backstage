@@ -16,10 +16,10 @@ yarn dev
 ## Install Backstage
 
 ```bash
-yarn add @unseenco/backstage @unseenco/backstage/studio
+yarn add @unseenco/backstage
 ```
 
-Optional: add **`@unseenco/backstage/threejs`** if you want `autoAddObject()` and the Studio Three.js extension (see [Three.js extension](../extensions/threejs.md)).
+Optional: `@unseenco/backstage/threejs` (already part of `@unseenco/backstage`; also `yarn add three`) provides `autoAddObject()` and the Studio Three.js extension (see [Three.js extension](../extensions/threejs.md)).
 
 ## Initialize Studio
 
@@ -99,10 +99,16 @@ Instead of hand-written `sheet.object` + `onValuesChange`, you can register mesh
 
 ```ts
 import {autoAddObject} from '@unseenco/backstage/threejs'
-import extension from '@unseenco/backstage/threejs/extension'
+import {buildExtension} from '@unseenco/backstage/threejs/extension'
 
-studio.extend(extension)
+const devtools = buildExtension({
+  renderer,
+  studio,
+  scenes: [{scene, camera}],
+})
+studio.extend(devtools.extension)
 autoAddObject(mesh, sheet)
+// In your render loop: devtools.update(); renderer.render(scene, devtools.getCamera())
 ```
 
 Use `transient` / `static` prop paths when you need session-only or non-sequenced props (see [Three.js extension](../extensions/threejs.md)).

@@ -19,16 +19,15 @@ Import the extension from **`/extension`** so production does not pull Studio:
 
 ```ts
 import studio from '@unseenco/backstage/studio-lite'
-import extension from '@unseenco/backstage/threejs/extension'
+import {buildExtension} from '@unseenco/backstage/threejs/extension'
 
 studio.initialize()
-studio.extend(
-  extension({
-    renderer,
-    studio,
-    scenes: [{name: 'Main', scene, camera}],
-  }),
-)
+const devtools = buildExtension({
+  renderer,
+  studio,
+  scenes: [{name: 'Main', scene, camera}],
+})
+studio.extend(devtools.extension)
 ```
 
 Runtime in production:
@@ -56,7 +55,7 @@ import {autoAddObject} from '@unseenco/backstage/threejs?backstage-lite-peers'
 import {buildExtension} from '@unseenco/backstage/threejs/extension?backstage-lite-peers'
 ```
 
-That query suffix is resolved by a **Vite plugin** in `packages/playground` so the demo graph aliases threejs peers to lite packages. **Do not use `?backstage-lite-peers` in published apps**—install and import `@unseenco/backstage/core-lite`, `@unseenco/backstage/studio-lite`, and normal `@unseenco/backstage/threejs` paths instead.
+That query suffix is resolved by a **Vite plugin** in `packages/playground` so the demo graph aliases threejs peers to lite packages. **Do not use `?backstage-lite-peers` in published apps**—install `@unseenco/backstage` and import `@unseenco/backstage/core-lite`, `@unseenco/backstage/studio-lite`, and normal `@unseenco/backstage/threejs` paths instead.
 
 ## Related
 

@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {bundleDeclarations} from '../../../backstage/devEnv/declarations-bundler/bundleDeclarations'
+import {buildPackageDocs} from './packageDocs'
 
 const packageRoot = path.join(__dirname, '..')
 const monorepoRoot = path.join(packageRoot, '../..')
@@ -163,6 +164,13 @@ async function main() {
   }
   copyLicenseFiles()
   copyRootReadme()
+  buildPackageDocs({
+    monorepoRoot,
+    packageRoot,
+    version: JSON.parse(
+      fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'),
+    ).version,
+  })
   console.log('Backstage assemble complete.')
 }
 
