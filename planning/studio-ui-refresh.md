@@ -538,6 +538,96 @@ phase 1 (not pushed). Slices 6 and 8 landed as one commit because they share
   `autoFocus` (SegmentedControl has none yet).
 - **Still open:** Geist isn't loaded (falls back to `system-ui`).
 
+### Phase 3 slice plan
+
+Branch `worktree-studio-ui-phase3`, stacked on phase 2. One commit per slice,
+and each slice passes typecheck, lint, tests and the build on its own.
+
+**How React gets into each build today:**
+
+| Build | React | Where it comes from |
+| --- | --- | --- |
+| Studio esbuild bundles (`backstage/devEnv/createBundles.ts`) | bundled | `react` / `react-dom` are not in `external` (commented out), so `studio/dist` carries its own copy. Core is React-free. |
+| `browser-bundles` (`core-and-studio.js`) | bundled | bundles Studio from source, so the same copy. |
+| `@unseenco/backstage/react` (`packages/react`) | external | esbuild marks every bare import external; peer `react: *`; typed against its own nested `@types/react` 17. |
+| Playground (Vite) | shared | Studio, the bindings and every demo resolve the playground's single `react` (hoisted to the root). |
+| Jest | shared | one hoisted `react` for every test. |
+| Compat fixtures | the fixture's | `vite-react18` installs React 18 and the published dist; `vite-backstage-full-stack` has no React of its own (Studio's copy is bundled). |
+
+Host apps never share React with Studio: the extension API is
+framework-agnostic (`mount(node)`, toolset configs). The one React type in it
+is `ToolConfigFlyoutMenu.label: string | React.ReactElement`; Studio's own
+toolbar uses the element form, the threejs extension passes a string.
+
+**Decision: one React 19 for all dev-time builds; published code stays
+version-agnostic.** Bump `react`, `react-dom` and `react-is` to 19 in the
+`backstage` workspace and the playground. Studio, browser-bundles, the
+playground and Jest then all run 19. Host apps keep whatever React they have:
+
+- Studio's dist bundles its React, so a host on 18 gets two Reacts on the page,
+  as it already does today (18 + 18). They never exchange elements, except a
+  host-made `label` element, which React 19 refuses ("A React Element from an
+  older version of React was rendered"). Studio will guard that: it renders
+  strings and its own elements, and falls back to the flyout's `title` (with a
+  one-time warning) for anything else. Narrowing the type to `string` is a
+  published-API change, so it's a question for the user, not part of this
+  phase.
+- `@unseenco/backstage/react` keeps `react: *`, stays typed against
+  `@types/react` 17 and only uses hooks plus `unstable_batchedUpdates` (still
+  exported by React 19). The `vite-react18` fixture builds it against React 18;
+  slice 5 makes that fixture actually import it.
+- Rejected: installing React 19 under an alias for Studio alone. Every React
+  dependency (Base UI, styled-components, react-dom) resolves `react` itself,
+  so the alias would have to be repeated in esbuild, Vite (per importer) and
+  Jest, and the playground would load two Reacts into Studio's tree.
+
+**Types:** TypeScript stays 5.3.3. `@types/react` 19.2.17 and
+`@types/react-dom` 19.2.3 are the newest that support it (later ones need 5.6),
+so they're pinned exactly. `@types/styled-components` moves to 5.1.36 (uses
+`React.JSX`), and root `resolutions` point its and
+`@types/hoist-non-react-statics`'s nested `@types/react` at the same 19.2.17
+so there's one copy.
+
+**Dependencies (backstage workspace):**
+
+| Package | React 19 | Action |
+| --- | --- | --- |
+| `@base-ui/react` 1.10 | peer `^17 \|\| ^18 \|\| ^19` | keep |
+| `styled-components` 5.3.11 | peer `>= 16.8` | keep; check for warnings in the playground |
+| `react-is` 17 | must match React (styled-components peer) | bump to 19 |
+| `react-error-boundary` 3.1.3 | peer `>= 16.13.1`, class component | keep (one use) |
+| `react-merge-refs` 2.0.2 | no peer, callback ref | keep |
+| `react-use` 17.2.4 | peer stops at 17 | replace: only `useWindowSize` is used (4 files); Studio gets its own hook |
+| `react-use-gesture` 9, `react-shadow` 20, `react-colorful` 5 | peers stop at 18 / unmaintained | remove: nothing imports them (the colour picker is a vendored copy) |
+| `prop-types`, `@types/prop-types` | — | remove: nothing imports them |
+
+**Slices:**
+
+1. **Plan.** This section.
+2. **Dependency cleanup (on React 18).** Remove the unused packages above;
+   replace `react-use`'s `useWindowSize` with
+   `utils/useWindowSize.ts` and drop `react-use` (and its Jest mapping); move
+   `@types/styled-components` to 5.1.36.
+3. **React-19-ready types (on React 18).** The sweep, written so it compiles
+   against both type versions: `React.VFC` → `React.FC` (52 files), the global
+   `JSX` → `React.JSX` (5), `useRef()` gets an argument (4), ref callbacks
+   return nothing, `ReactElement` props typed where they're read
+   (`PopoverPositioner`), `EasingOption`'s `forwardRef` typed (it also stops
+   spreading `easing` onto the DOM).
+4. **React 19.** Bump `react`, `react-dom`, `react-is` and the pinned types
+   (backstage workspace and playground), add the root `resolutions`, move
+   tests' `act` to `react`, guard the flyout `label`. Check the playground for
+   warnings.
+5. **Compat.** `vite-react18` imports `@unseenco/backstage/react` so its build
+   covers the bindings on React 18; run both compat fixtures, and load the
+   `vite-react18` build once to see Studio (React 19) mount in a React 18 host.
+6. **Ref as a prop (optional).** The primitives' `forwardRef`s (8 in 5 files)
+   become plain `ref` props, if that stays free.
+
+Deferred to phase 4: `<Activity>`, React Compiler, the JSX automatic runtime
+(`tsconfig.base.json` still uses `"jsx": "react"`), and `forwardRef` outside the
+primitives.
+
 ### Then
 
 1. Phases 3–5 as planned. Build new surfaces from `primitives/` and check them
