@@ -156,7 +156,7 @@
 }
 
 .tw {
-  width: 16px;
+  width: 12px;
   height: 20px;
   flex: none;
   display: grid;
@@ -206,13 +206,13 @@
   font-weight: 400;
 }
 
-/* The guide sits under the chevron (half its 16px width); the gutter is no
+/* The guide sits under the chevron (half its 12px width, less half the 1px line); the gutter is no
    longer in the row, so each level only indents by guide offset + padding. */
 .nest {
   display: flex;
   flex-direction: column;
   gap: var(--studio-row-gap);
-  margin-left: 7.5px;
+  margin-left: 5.5px;
   padding-left: 12px;
   border-left: 1px solid var(--studio-line-soft);
 }
