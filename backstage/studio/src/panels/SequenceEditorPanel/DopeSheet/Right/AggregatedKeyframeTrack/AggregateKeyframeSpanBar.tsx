@@ -10,7 +10,7 @@ import {
   SequencerClipBar,
   SequencerClipBarEdgeHandle,
   SequencerClipBarLabel,
-} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/sequencerClipBarStyles'
+} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/sequencerClipBar'
 import {
   aggregateKeyframeSpanBarLayoutInScaledSpace,
   aggregateKeyframeSpanInUnitSpace,

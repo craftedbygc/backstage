@@ -1,89 +1,6 @@
 import React, {useLayoutEffect, useRef, useState} from 'react'
-import styled from 'styled-components'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
-
-const CONNECTOR_HEIGHT = 2
-const CONNECTOR_HEIGHT_HOVER = 4
-const CONNECTOR_HEIGHT_WITH_LABEL = 12
-
-export type IConnectorThemeValues = {
-  isPopoverOpen: boolean
-  isSelected: boolean
-  hasTweenLabel: boolean
-  isHovered: boolean
-}
-
-function connectorVisualBackground(values: IConnectorThemeValues): string {
-  if (values.isPopoverOpen) {
-    return 'var(--sequencer-connector-hover)'
-  }
-  if (values.isHovered) {
-    return 'var(--sequencer-connector-hover)'
-  }
-  if (values.isSelected) {
-    return 'var(--sequencer-connector-selected)'
-  }
-  return 'var(--sequencer-connector-normal)'
-}
-
-function connectorVisualHeight(values: IConnectorThemeValues): number {
-  if (values.hasTweenLabel) {
-    return CONNECTOR_HEIGHT_WITH_LABEL
-  }
-  if (values.isHovered && !values.isPopoverOpen) {
-    return CONNECTOR_HEIGHT_HOVER
-  }
-  return CONNECTOR_HEIGHT
-}
-
-const HitTarget = styled.div`
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: var(--sequencer-track-row-height, 28px);
-  transform: translateY(calc(-1 * var(--sequencer-track-row-height, 28px) / 2));
-  z-index: 0;
-  cursor: ew-resize;
-`
-
-const VisualBar = styled.div<IConnectorThemeValues>`
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  background: ${(props) => connectorVisualBackground(props)};
-  height: ${(props) => connectorVisualHeight(props)}px;
-  width: 100%;
-  transform-origin: center center;
-  transition: height 0.08s ease-out, background 0.08s ease-out;
-  overflow: hidden;
-  pointer-events: none;
-`
-
-const Label = styled.div`
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  padding: 0 6px;
-  box-sizing: border-box;
-  pointer-events: none;
-  overflow: hidden;
-  min-width: 0;
-`
-
-const LabelText = styled.span`
-  display: block;
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 9px;
-  line-height: 1;
-`
+import styles from './KeyframeRowUI.module.css'
 
 type IConnectorLineProps = React.PropsWithChildren<{
   isPopoverOpen: boolean
@@ -91,12 +8,11 @@ type IConnectorLineProps = React.PropsWithChildren<{
   isSelected: boolean
   connectorLengthInUnitSpace: number
   tweenLabel?: string
+  ref?: React.Ref<HTMLDivElement>
 }>
 
-export const ConnectorLine = React.forwardRef<
-  HTMLDivElement,
-  IConnectorLineProps
->((props, ref) => {
+/** The line between two keyframes (`.span` on the boards). */
+export function ConnectorLine(props: IConnectorLineProps) {
   const hasTweenLabel = !!props.tweenLabel
   const [isHovered, setIsHovered] = useState(false)
   const wasPopoverOpenRef = useRef(props.isPopoverOpen)
@@ -113,18 +29,12 @@ export const ConnectorLine = React.forwardRef<
     wasPopoverOpenRef.current = props.isPopoverOpen
   }, [props.isPopoverOpen])
 
-  const themeValues: IConnectorThemeValues = {
-    isPopoverOpen: props.isPopoverOpen,
-    isSelected: props.isSelected,
-    hasTweenLabel,
-    isHovered,
-  }
-
   return (
     <>
       <Tooltip content={props.tweenLabel} disabled={!hasTweenLabel} delay={300}>
-        <HitTarget
-          ref={ref}
+        <div
+          ref={props.ref}
+          className={styles.spanHit}
           style={{
             width: `calc(var(--unitSpaceToScaledSpaceMultiplier) * ${props.connectorLengthInUnitSpace}px)`,
           }}
@@ -152,16 +62,18 @@ export const ConnectorLine = React.forwardRef<
             props.openPopover?.(e)
           }}
         >
-          <VisualBar {...themeValues}>
-            {hasTweenLabel ? (
-              <Label>
-                <LabelText>{props.tweenLabel}</LabelText>
-              </Label>
-            ) : undefined}
-          </VisualBar>
-        </HitTarget>
+          <div
+            className={styles.span}
+            data-sel={props.isSelected ? '' : undefined}
+            data-hover={isHovered && !props.isPopoverOpen ? '' : undefined}
+            data-open={props.isPopoverOpen ? '' : undefined}
+          />
+          {hasTweenLabel ? (
+            <div className={styles.tween}>{props.tweenLabel}</div>
+          ) : undefined}
+        </div>
       </Tooltip>
       {props.children}
     </>
   )
-})
+}

@@ -15,6 +15,8 @@
   color: var(--studio-text-3);
   font-size: var(--studio-fs-sm);
   white-space: nowrap;
+  /* Rows scroll under it. */
+  background: var(--studio-panel);
 }
 
 .title b {

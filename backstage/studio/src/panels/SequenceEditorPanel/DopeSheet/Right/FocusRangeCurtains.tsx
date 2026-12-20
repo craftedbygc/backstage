@@ -6,20 +6,9 @@ import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/
 import {topStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/TopStrip'
 import {transportStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/constants'
 import React, {useMemo} from 'react'
-import styled from 'styled-components'
+import styles from './Track.module.css'
 
 const divWidth = 1000
-
-const Curtain = styled.div<{enabled: boolean}>`
-  position: absolute;
-  top: ${transportStripHeight + topStripHeight}px;
-  left: 0;
-  opacity: 0.15;
-  width: ${divWidth}px;
-  transform-origin: top left;
-  pointer-events: none;
-  background-color: ${(props) => (props.enabled ? '#000000' : 'transparent')};
-`
 
 const FocusRangeCurtains: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -106,10 +95,12 @@ const FocusRangeCurtains: React.FC<{
     return (
       <>
         {els.map(({translateX, scaleX}, i) => (
-          <Curtain
+          <div
             key={`curtain-${i}`}
-            enabled={true}
+            className={styles.curtain}
             style={{
+              top: transportStripHeight + topStripHeight,
+              width: divWidth,
               height: `${height}px`,
               transform: `translateX(${translateX}px) scaleX(${scaleX})`,
             }}

@@ -1,5 +1,4 @@
 import React, {useMemo, useRef} from 'react'
-import styled from 'styled-components'
 
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
@@ -13,11 +12,9 @@ import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerE
 import DopeSnap from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnap'
 
 import type {ISingleKeyframeEditorProps} from './singleKeyframeEditorTypes'
-import {absoluteDims} from '@unseenco/backstage/studio/utils/absoluteDims'
 import {useLogger} from '@unseenco/backstage/studio/uiComponents/useLogger'
 import type {ILogger} from '@unseenco/backstage-shared/logger'
 import {copyableKeyframesFromSelection} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selections'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import {
   collectSequenceEditorSnapPositions,
   snapToNone,
@@ -37,96 +34,7 @@ import {valTracksByObjectForSheetVariant} from '@unseenco/backstage/studio/utils
 import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {shouldDeferToDopeSheetMarqueeSelection} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/shouldDeferToDopeSheetMarqueeSelection'
 import {singleKeyframeEditorPropsAreEqual} from './keyframeDopeSheetVisualEqual'
-
-export const DOT_SIZE_PX = 6
-const DOT_HOVER_SIZE_PX = DOT_SIZE_PX + 2
-
-const dotTheme = {
-  normalColor:
-    'var(--sequencer-kf-dot-normal, var(--studio-legacy-accent-soft))',
-  selectedColor: 'var(--sequencer-kf-dot-selected, #F2C95C)',
-  inlineEditorOpenColor: 'var(--sequencer-kf-dot-inline-open, #FCF3DC)',
-  selectedAndInlineEditorOpenColor:
-    'var(--sequencer-kf-dot-selected-inline-open, var(--studio-accent-soft-tint))',
-}
-
-const selectBackgroundForDiamond = ({
-  isSelected,
-  isInlineEditorPopoverOpen,
-}: IDiamond) => {
-  if (isSelected && isInlineEditorPopoverOpen) {
-    return dotTheme.inlineEditorOpenColor
-  } else if (isSelected) {
-    return dotTheme.selectedColor
-  } else if (isInlineEditorPopoverOpen) {
-    return dotTheme.selectedAndInlineEditorOpenColor
-  } else {
-    return dotTheme.normalColor
-  }
-}
-
-type IDiamond = {
-  isSelected: boolean
-  isInlineEditorPopoverOpen: boolean
-  flag: PresenceFlag | undefined
-}
-
-function diamondVisualStyle({
-  isSelected,
-  isInlineEditorPopoverOpen,
-  flag,
-}: IDiamond): React.CSSProperties {
-  return {
-    background: selectBackgroundForDiamond({
-      isSelected,
-      isInlineEditorPopoverOpen,
-      flag,
-    }),
-    ...(flag === PresenceFlag.Primary
-      ? {outline: '2px solid white'}
-      : undefined),
-  }
-}
-
-/** The keyframe diamond ◆ */
-const Diamond = styled.div`
-  position: absolute;
-  ${absoluteDims(DOT_SIZE_PX)}
-
-  transform: rotateZ(45deg);
-
-  z-index: 1;
-  pointer-events: none;
-`
-
-const Square = styled.div`
-  position: absolute;
-  ${absoluteDims(DOT_SIZE_PX * 1.5)}
-
-  z-index: 1;
-  pointer-events: none;
-`
-
-const HitZone = styled.div`
-  z-index: 1;
-  cursor: ew-resize;
-
-  position: absolute;
-  ${absoluteDims(12)};
-  ${pointerEventsAutoInNormalMode};
-
-  & + ${Diamond} {
-    ${absoluteDims(DOT_SIZE_PX)}
-  }
-
-  &:hover + ${Diamond} {
-    ${absoluteDims(DOT_HOVER_SIZE_PX)}
-  }
-
-  &[data-inline-editor-open=''] + ${Diamond} {
-    ${absoluteDims(DOT_HOVER_SIZE_PX)}
-  }
-`
+import styles from './Keyframe.module.css'
 
 type ISingleKeyframeDotProps = ISingleKeyframeEditorProps
 
@@ -163,28 +71,18 @@ const SingleKeyframeDot: React.FC<ISingleKeyframeDotProps> = React.memo(
 
     return (
       <>
-        <HitZone
+        <div
           ref={ref}
-          data-inline-editor-open={isInlineEditorPopoverOpen ? '' : undefined}
+          className={styles.hit}
+          data-active={isInlineEditorPopoverOpen ? '' : undefined}
           {...presence.attrs}
         />
-        {showDiamond ? (
-          <Diamond
-            style={diamondVisualStyle({
-              isSelected: !!props.selection,
-              isInlineEditorPopoverOpen,
-              flag: presence.flag,
-            })}
-          />
-        ) : (
-          <Square
-            style={diamondVisualStyle({
-              isSelected: !!props.selection,
-              isInlineEditorPopoverOpen,
-              flag: presence.flag,
-            })}
-          />
-        )}
+        <div
+          className={styles.kf}
+          data-shape={showDiamond ? undefined : 'square'}
+          data-sel={props.selection ? '' : undefined}
+          data-focus={presence.flag === PresenceFlag.Primary ? '' : undefined}
+        />
         {inlineEditorPopover}
         {contextMenu}
       </>

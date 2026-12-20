@@ -14,7 +14,7 @@ import {usePrism, useVal} from '@unseenco/backstage/react'
 import type {Prism, Pointer} from '@unseenco/backstage/dataverse'
 import {prism, val, pointerToPrism} from '@unseenco/backstage/dataverse'
 import React, {useMemo} from 'react'
-import styled from 'styled-components'
+import styles from './AggregatedKeyframeTrack.module.css'
 import type {IContextMenuItem} from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
@@ -52,12 +52,6 @@ import {emptyObject} from '@unseenco/backstage-shared/utils'
 import type {KeyframeWithPathToPropFromCommonRoot} from '@unseenco/backstage/studio/store/types'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import AggregateKeyframeSpanBar from './AggregateKeyframeSpanBar'
-
-const AggregatedKeyframeTrackContainer = styled.div`
-  position: relative;
-  height: 100%;
-  width: 100%;
-`
 
 type IAggregatedKeyframeTracksProps = {
   viewModel:
@@ -135,10 +129,11 @@ function AggregatedKeyframeTrack_memo(props: IAggregatedKeyframeTracksProps) {
     : null
 
   return (
-    <AggregatedKeyframeTrackContainer
+    <div
       ref={containerRef}
+      className={styles.track}
+      data-hl={isOpen ? '' : undefined}
       style={{
-        background: isOpen ? '#444850 ' : 'unset',
         ['--sequencer-track-row-height' as string]: `${viewModel.nodeHeight}px`,
       }}
     >
@@ -150,7 +145,7 @@ function AggregatedKeyframeTrack_memo(props: IAggregatedKeyframeTracksProps) {
       {snapToAllTargets}
       {snapTargets}
       {contextMenu}
-    </AggregatedKeyframeTrackContainer>
+    </div>
   )
 }
 

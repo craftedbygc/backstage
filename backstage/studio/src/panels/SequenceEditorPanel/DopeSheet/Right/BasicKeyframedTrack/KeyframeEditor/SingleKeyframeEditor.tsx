@@ -1,17 +1,13 @@
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
-import styled from 'styled-components'
+import styles from './Keyframe.module.css'
 import SingleKeyframeConnector from './BasicKeyframeConnector'
 import SingleKeyframeDot from './SingleKeyframeDot'
 import {singleKeyframeEditorPropsAreEqual} from './keyframeDopeSheetVisualEqual'
 import type {ISingleKeyframeEditorProps} from './singleKeyframeEditorTypes'
 
 export type {ISingleKeyframeEditorProps} from './singleKeyframeEditorTypes'
-
-const SingleKeyframeEditorContainer = styled.div`
-  position: absolute;
-`
 
 const noConnector = <></>
 
@@ -27,7 +23,8 @@ const SingleKeyframeEditor: React.FC<ISingleKeyframeEditorProps> = React.memo(
     const connected = cur.connectedRight && !!next
 
     return (
-      <SingleKeyframeEditorContainer
+      <div
+        className={styles.editor}
         style={{
           top: `${props.leaf.nodeHeight / 2}px`,
           left: `calc(${val(
@@ -39,7 +36,7 @@ const SingleKeyframeEditor: React.FC<ISingleKeyframeEditorProps> = React.memo(
       >
         <SingleKeyframeDot {...props} itemKey={props.itemKey} />
         {connected ? <SingleKeyframeConnector {...props} /> : noConnector}
-      </SingleKeyframeEditorContainer>
+      </div>
     )
   },
   singleKeyframeEditorPropsAreEqual,

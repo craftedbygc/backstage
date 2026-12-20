@@ -7,7 +7,7 @@ import {usePrism, useVal} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useMemo} from 'react'
-import styled from 'styled-components'
+import styles from './BasicKeyframedTrack.module.css'
 import SingleKeyframeEditor from './KeyframeEditor/SingleKeyframeEditor'
 import type {IContextMenuItem} from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
@@ -25,12 +25,6 @@ import {
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 
 import {basicKeyframedTracksEqualForDopeSheetChrome} from './KeyframeEditor/keyframeDopeSheetVisualEqual'
-
-const Container = styled.div`
-  position: relative;
-  height: 100%;
-  width: 100%;
-`
 
 type BasicKeyframedTracksProps = {
   leaf: SequenceEditorTree_PrimitiveProp
@@ -114,6 +108,10 @@ const BasicKeyframedTrack: React.FC<BasicKeyframedTracksProps> = React.memo(
         layoutP={layoutP}
         leaf={leaf}
         selection={selectedKeyframeIds[kf.id] === true ? selection : undefined}
+        nextIsSelected={
+          index + 1 < trackData.keyframes.length &&
+          selectedKeyframeIds[trackData.keyframes[index + 1].id] === true
+        }
       />
     ))
 
@@ -138,10 +136,11 @@ const BasicKeyframedTrack: React.FC<BasicKeyframedTracksProps> = React.memo(
         ))
 
     return (
-      <Container
+      <div
         ref={containerRef}
+        className={styles.track}
+        data-hl={isOpen ? '' : undefined}
         style={{
-          background: isOpen ? '#444850 ' : 'unset',
           ['--sequencer-track-row-height' as string]: `${leaf.nodeHeight}px`,
         }}
       >
@@ -149,7 +148,7 @@ const BasicKeyframedTrack: React.FC<BasicKeyframedTracksProps> = React.memo(
         {snapTargets}
         <>{additionalSnapTargets}</>
         {contextMenu}
-      </Container>
+      </div>
     )
   },
   basicKeyframedTrackPropsAreEqual,

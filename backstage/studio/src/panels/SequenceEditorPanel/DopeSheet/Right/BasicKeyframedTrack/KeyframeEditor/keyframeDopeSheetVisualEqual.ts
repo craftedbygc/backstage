@@ -42,7 +42,8 @@ export function singleKeyframeEditorPropsAreEqual(
     prev.layoutP !== next.layoutP ||
     prev.leaf !== next.leaf ||
     prev.itemKey !== next.itemKey ||
-    prev.selection !== next.selection
+    prev.selection !== next.selection ||
+    prev.nextIsSelected !== next.nextIsSelected
   ) {
     return false
   }

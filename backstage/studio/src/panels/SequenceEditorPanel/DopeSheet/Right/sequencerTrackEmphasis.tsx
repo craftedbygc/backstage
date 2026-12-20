@@ -2,7 +2,6 @@ import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {usePrism} from '@unseenco/backstage/react'
 import {isSheet, isProject} from '@unseenco/backstage-shared/instanceTypes'
 import React, {createContext, useContext} from 'react'
-import styled from 'styled-components'
 import {getOutlineSelection} from '@unseenco/backstage/studio/selectors'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import type {
@@ -19,10 +18,8 @@ import {
   objectHasDopeSheetKeyframeSelection,
   outlineSelectedSheetObjects,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/dopeSheetSelectionHighlight'
-import {sequencerTrackEmphasisCssVariables} from './sequencerTrackColors'
-import type {SequencerTrackEmphasis} from './sequencerTrackColors'
-
-export type {SequencerTrackEmphasis}
+/** Tracks of objects other than the selected one are drawn quieter. */
+export type SequencerTrackEmphasis = 'emphasized' | 'deemphasized'
 
 const SequencerTrackEmphasisContext =
   createContext<SequencerTrackEmphasis>('emphasized')
@@ -127,14 +124,14 @@ export function getSequencerTrackEmphasisForRow(
   const descendantSheetObjects =
     collectSheetObjectsInSequenceEditorRowSubtree(leaf)
   if (descendantSheetObjects.length === 0) {
-    return getSequencerTrackEmphasisForSheetObject(undefined, dopeSheetSelection)
+    return getSequencerTrackEmphasisForSheetObject(
+      undefined,
+      dopeSheetSelection,
+    )
   }
 
   const descendantEmphasis = descendantSheetObjects.map((sheetObject) =>
-    getSequencerTrackEmphasisForSheetObject(
-      sheetObject,
-      dopeSheetSelection,
-    ),
+    getSequencerTrackEmphasisForSheetObject(sheetObject, dopeSheetSelection),
   )
   return descendantEmphasis.some((emphasis) => emphasis === 'emphasized')
     ? 'emphasized'
@@ -179,12 +176,3 @@ export function SequencerTrackEmphasisProvider(props: {
     </SequencerTrackEmphasisContext.Provider>
   )
 }
-
-export const SequencerTrackVisuals = styled.div<{
-  $emphasis: SequencerTrackEmphasis
-}>`
-  position: relative;
-  width: 100%;
-  height: 100%;
-  ${(props) => sequencerTrackEmphasisCssVariables(props.$emphasis)}
-`

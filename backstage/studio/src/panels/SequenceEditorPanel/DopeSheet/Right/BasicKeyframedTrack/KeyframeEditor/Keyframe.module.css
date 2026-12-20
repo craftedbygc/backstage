@@ -1,0 +1,75 @@
+/* A keyframe on a track: `.kf` on Tray-Main, Tray-Timeline and
+   Tray-Selection. Colours come from the track (`--sequencer-kf*`, set on the
+   row in Track.module.css). */
+
+.editor {
+  position: absolute;
+}
+
+/* The grab area, wider than the diamond. */
+.hit {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  z-index: 1;
+  cursor: ew-resize;
+}
+
+:global(#pointer-root) .hit {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .hit {
+  pointer-events: auto;
+}
+
+.kf {
+  position: absolute;
+  left: -4.5px;
+  top: -4.5px;
+  width: 9px;
+  height: 9px;
+  z-index: 1;
+  box-sizing: border-box;
+  border-radius: 2px;
+  background: var(--sequencer-kf);
+  box-shadow: 0 0 0 2px var(--studio-panel);
+  transform: rotate(45deg);
+  transition: transform var(--studio-t-fast) var(--studio-ease);
+  pointer-events: none;
+}
+
+/* Hold and other non-bezier keyframes are squares. */
+.kf[data-shape='square'] {
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 1.5px;
+  transform: none;
+}
+
+.hit:hover + .kf,
+.hit[data-active] + .kf {
+  transform: rotate(45deg) scale(1.25);
+}
+
+.hit:hover + .kf[data-shape='square'],
+.hit[data-active] + .kf[data-shape='square'] {
+  transform: scale(1.25);
+}
+
+.kf[data-sel],
+.hit[data-active] + .kf {
+  background: var(--sequencer-kf-sel);
+  box-shadow: 0 0 0 2px var(--studio-panel),
+    0 0 0 3.5px var(--sequencer-kf-sel-ring);
+}
+
+/* Another view (the Details pane, a popover) points at this keyframe. */
+.kf[data-focus] {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 2.5px;
+}

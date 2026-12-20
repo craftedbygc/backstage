@@ -899,6 +899,27 @@ second), which is slice 8.
    and the aggregate tracks, `sequencerTrackColors` and
    `sequencerTrackEmphasis`, `KeyframeSnapTarget`, the marquee
    (`.marq`) and `FocusRangeCurtains` (`.curtain`).
+   Done as: `Track.module.css` holds the rows, the marquee, the curtains and
+   the keyframe colours each track hands down (`--sequencer-kf*`, quieter
+   under `[data-emphasis='deemphasized']`), which replace
+   `sequencerTrackColors`. The dot is the board's 9px `.kf` on
+   `Keyframe.module.css` (hold keyframes stay squares; another view
+   pointing at a keyframe draws `.kf.is-focus`). `ConnectorLine` takes `ref`
+   as a prop and draws `.span` and `.tween`; a connector between two
+   selected keyframes is now `.span.sel` (it never showed as selected).
+   `sequencerClipBar.tsx` replaces `sequencerClipBarStyles` with the same
+   component names: parent bars are `.pbar`, GSAP clips keep their colours
+   until slice 12. A track whose menu is open is `.trk.hl`. Rows lose the
+   zebra stripes and separators (the boards have neither).
+   Also in this slice: `AggregateKeyframeEditor/` (six files) was unused
+   since the bars replaced aggregate diamonds and is deleted; parent bars
+   were missing for projects saved before sequence variants (tracks in
+   `sequence`, not `sequencesById`), which the stress page is, so the
+   aggregate tracks now read the legacy field as the rest of Studio does;
+   and the sequencer title gets the panel background so rows don't show
+   through it when scrolled (a slice 4 regression). `KeyframeSnapTarget`
+   moves to slice 7, with the markers' snap hit zones it shares
+   `DopeSnapHitZoneUI` with.
 6. **Perf: keyframe dots without per-dot hooks.** Today each dot runs about
    ten hooks (drag, context menu, inline popover, presence, logger, frame
    stamp and cursor locks). The dot becomes a plain element with `data-*`

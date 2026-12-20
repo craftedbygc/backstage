@@ -1,4 +1,5 @@
-import {pointerToActiveSheetSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/sequences/sequenceVariants'
 import {val} from '@unseenco/backstage/dataverse'
 import type {
   SequenceEditorTree_ObjectNamespace,
@@ -148,11 +149,7 @@ function collectAggregateKeyframesPrimitiveProp(
 ): TrackWithId[] {
   const sheetObject = leaf.sheetObject
 
-  const sheetObjectTracksP = pointerToActiveSheetSequence(
-    sheetObject.template.project,
-    sheetObject.address.sheetId,
-    sheetObject.sheet.address,
-  ).tracksByObject[sheetObject.address.objectKey]
+  const sheetObjectTracksP = pointerToObjectTracks(sheetObject)
   const trackId = val(
     sheetObjectTracksP.trackIdByPropPath[encodePathToProp(leaf.pathToProp)],
   )
@@ -239,15 +236,30 @@ function collectAggregateSnapPositionsPrimitiveProp(
   snapTargetPositions: {[key: string]: {[key: string]: number[]}},
 ): number[] {
   const sheetObject = leaf.sheetObject
-  const sheetObjectTracksP = pointerToActiveSheetSequence(
-    sheetObject.template.project,
-    sheetObject.address.sheetId,
-    sheetObject.sheet.address,
-  ).tracksByObject[sheetObject.address.objectKey]
+  const sheetObjectTracksP = pointerToObjectTracks(sheetObject)
   const trackId = val(
     sheetObjectTracksP.trackIdByPropPath[encodePathToProp(leaf.pathToProp)],
   )
   if (!trackId) return []
 
   return snapTargetPositions[sheetObject.address.objectKey]?.[trackId] ?? []
+}
+
+/**
+ * The active variant's tracks for an object. A project saved before sequence
+ * variants keeps its tracks in `sequence`, which is the default variant (see
+ * `getSequenceStateFromSheet`).
+ */
+function pointerToObjectTracks(sheetObject: SheetObject) {
+  const sheetStateP =
+    sheetObject.template.project.pointers.historic.sheetsById[
+      sheetObject.address.sheetId
+    ]
+  const variant = getStudioActiveSequenceVariant(sheetObject.sheet.address)
+  const sequenceP =
+    val(sheetStateP.sequencesById[variant].type) === undefined &&
+    variant === DEFAULT_SEQUENCE_VARIANT
+      ? sheetStateP.sequence
+      : sheetStateP.sequencesById[variant]
+  return sequenceP.tracksByObject[sheetObject.address.objectKey]
 }

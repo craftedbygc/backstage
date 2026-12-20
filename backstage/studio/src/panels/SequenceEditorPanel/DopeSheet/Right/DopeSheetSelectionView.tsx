@@ -16,7 +16,7 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useEffect, useMemo, useRef} from 'react'
 import {isTextEditableTarget} from '@unseenco/backstage/studio/UIRoot/useKeyboardShortcuts'
-import styled from 'styled-components'
+import styles from './Track.module.css'
 import type {
   DopeSheetSelection,
   SequenceEditorPanelLayout,
@@ -45,10 +45,6 @@ import {
 import {useVerticalScrollContainerScrollBy} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/VerticalScrollContainer'
 
 const HITBOX_SIZE_PX = 5
-
-const Container = styled.div<{isShiftDown: boolean}>`
-  cursor: ${(props) => (props.isShiftDown ? 'cell' : 'default')};
-`
 
 const DopeSheetSelectionView: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -85,17 +81,17 @@ const DopeSheetSelectionView: React.FC<{
   }, [layoutP])
 
   return (
-    <Container
+    <div
       style={{height: height + 'px'}}
       ref={containerRef}
-      isShiftDown={isShiftDown}
-      className="selectionview"
+      data-shift={isShiftDown ? '' : undefined}
+      className={styles.selectionView}
     >
       {selectionBounds && (
         <SelectionRectangle state={selectionBounds} layoutP={layoutP} />
       )}
       {children}
-    </Container>
+    </div>
   )
 }
 
@@ -540,13 +536,6 @@ namespace utils {
   }
 }
 
-const SelectionRectangleDiv = styled.div`
-  position: absolute;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px dashed rgba(255, 255, 255, 0.4);
-  box-sizing: border-box;
-`
-
 const sortBounds = (b: SelectionBounds): SelectionBounds => {
   return {
     h: [...b.h].sort((a, b) => a - b) as SelectionBounds['h'],
@@ -579,14 +568,15 @@ const SelectionRectangle: React.FC<{
     const width = positionsInScaledSpace[1] - positionsInScaledSpace[0]
 
     return (
-      <SelectionRectangleDiv
+      <div
+        className={styles.marquee}
         style={{
           top: top + 'px',
           height: height + 'px',
           left: left + 'px',
           width: width + 'px',
         }}
-      ></SelectionRectangleDiv>
+      />
     )
   }, [layoutP, atom])
 }

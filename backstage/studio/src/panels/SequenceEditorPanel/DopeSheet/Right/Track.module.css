@@ -1,0 +1,164 @@
+/* The sequencer's right column: track rows (`.trk` on Tray-Main and
+   Tray-Timeline), the keyframe colours they hand down, the marquee and the
+   focus range curtains. */
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.content {
+  position: absolute;
+  left: 0;
+}
+
+.row {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  position: relative;
+}
+
+.node {
+  position: relative;
+  width: 100%;
+}
+
+/* Keyframe colours for everything drawn in a track. A track that belongs to
+   an object other than the selected one is drawn quieter. */
+.visuals {
+  position: relative;
+  width: 100%;
+  height: 100%;
+
+  --sequencer-kf: var(--studio-kf);
+  --sequencer-kf-sel: var(--studio-kf-sel);
+  --sequencer-kf-sel-ring: var(--studio-kf-sel-ring);
+  --sequencer-kf-span: var(--studio-kf-span);
+  --sequencer-kf-span-hover: color-mix(
+    in srgb,
+    var(--studio-kf-span) 70%,
+    var(--studio-text)
+  );
+  --sequencer-kf-sel-span: var(--studio-kf-sel-span);
+  --sequencer-kf-agg: var(--studio-kf-agg);
+  --sequencer-pbar: color-mix(
+    in srgb,
+    var(--studio-kf) 20%,
+    var(--studio-panel)
+  );
+  --sequencer-pbar-hover: color-mix(
+    in srgb,
+    var(--studio-kf) 24%,
+    var(--studio-panel)
+  );
+  --sequencer-pbar-active: color-mix(
+    in srgb,
+    var(--studio-kf) 30%,
+    var(--studio-panel)
+  );
+  --sequencer-pbar-ink: var(--studio-text);
+
+  /* GSAP clip bars keep their colours until the GSAP rows are restyled. */
+  --sequencer-clip-gsap-bg: #6b8f71;
+  --sequencer-clip-gsap-border: #8fb396;
+  --sequencer-clip-gsap-timeline-bg: #5a735e;
+  --sequencer-clip-gsap-timeline-border: #8fb396;
+  --sequencer-clip-gsap-child-bg: #4d6b52;
+  --sequencer-clip-gsap-child-border: #6b8f71;
+  --sequencer-st-parent-bg: #4a5a8f;
+  --sequencer-st-parent-border: #7a8fc4;
+  --sequencer-st-child-bg: #3d4d72;
+  --sequencer-st-child-border: #5a6a94;
+}
+
+.visuals[data-emphasis='deemphasized'] {
+  --sequencer-kf: color-mix(in srgb, var(--studio-kf) 40%, var(--studio-panel));
+  --sequencer-kf-sel: color-mix(
+    in srgb,
+    var(--studio-kf-sel) 45%,
+    var(--studio-panel)
+  );
+  --sequencer-kf-sel-ring: transparent;
+  --sequencer-kf-span: color-mix(
+    in srgb,
+    var(--studio-kf-span) 45%,
+    var(--studio-panel)
+  );
+  --sequencer-kf-span-hover: var(--studio-kf-span);
+  --sequencer-kf-sel-span: color-mix(
+    in srgb,
+    var(--studio-kf-sel-span) 45%,
+    var(--studio-panel)
+  );
+  --sequencer-kf-agg: color-mix(
+    in srgb,
+    var(--studio-kf-agg) 45%,
+    var(--studio-panel)
+  );
+  --sequencer-pbar: color-mix(
+    in srgb,
+    var(--studio-kf) 9%,
+    var(--studio-panel)
+  );
+  --sequencer-pbar-hover: color-mix(
+    in srgb,
+    var(--studio-kf) 13%,
+    var(--studio-panel)
+  );
+  --sequencer-pbar-active: color-mix(
+    in srgb,
+    var(--studio-kf) 18%,
+    var(--studio-panel)
+  );
+  --sequencer-pbar-ink: var(--studio-text-3);
+
+  --sequencer-clip-gsap-bg: #3d463f;
+  --sequencer-clip-gsap-border: #4f5a52;
+  --sequencer-clip-gsap-timeline-bg: #363e38;
+  --sequencer-clip-gsap-timeline-border: #4f5a52;
+  --sequencer-clip-gsap-child-bg: #38403a;
+  --sequencer-clip-gsap-child-border: #4a554d;
+  --sequencer-st-parent-bg: #353b4a;
+  --sequencer-st-parent-border: #4a5268;
+  --sequencer-st-child-bg: #2f3542;
+  --sequencer-st-child-border: #424a5c;
+}
+
+/* The track area's background layer, under the rows. */
+.background {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The marquee (`.marq` on Tray-Selection). */
+.marquee {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 3px;
+  background: var(--studio-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--studio-accent-ring);
+  pointer-events: none;
+}
+
+.selectionView {
+  cursor: default;
+}
+
+.selectionView[data-shift] {
+  cursor: cell;
+}
+
+/* Outside the focus range (`.curtain` on Tray-Timeline). */
+.curtain {
+  position: absolute;
+  left: 0;
+  transform-origin: top left;
+  pointer-events: none;
+  background: var(--studio-past-end);
+}

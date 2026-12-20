@@ -49,7 +49,7 @@ import {
   SequencerClipBarEdgeHandle,
   SequencerClipBarLabel,
   SequencerClipBarTrackContainer,
-} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/sequencerClipBarStyles'
+} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/sequencerClipBar'
 
 export const GsapClipTrackBarForTreeLeaf: React.FC<{
   leaf: SequenceEditorTree_GsapClipTrack

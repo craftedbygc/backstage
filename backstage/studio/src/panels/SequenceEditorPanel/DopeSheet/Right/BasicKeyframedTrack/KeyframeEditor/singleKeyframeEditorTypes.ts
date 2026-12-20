@@ -16,4 +16,6 @@ export type ISingleKeyframeEditorProps = {
   layoutP: Pointer<SequenceEditorPanelLayout>
   leaf: SequenceEditorTree_PrimitiveProp
   selection: undefined | DopeSheetSelection
+  /** The next keyframe is selected too, so the connector between them is. */
+  nextIsSelected?: boolean
 }

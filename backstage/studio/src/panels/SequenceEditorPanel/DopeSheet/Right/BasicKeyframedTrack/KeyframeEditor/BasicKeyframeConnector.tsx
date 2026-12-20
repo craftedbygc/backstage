@@ -99,7 +99,7 @@ const BasicKeyframeConnector: React.FC<IBasicKeyframeConnectorProps> = (
         connectorLengthInUnitSpace={connectorLengthInUnitSpace}
         tweenLabel={cur.tweenLabel}
         isPopoverOpen={isEasingPopoverOpen}
-        isSelected={false}
+        isSelected={!!props.selection && !!props.nextIsSelected}
         openPopover={(e) => {
           selectSheetObjectInOutline(props.leaf.sheetObject)
           if (node) togglePopover(e, node)

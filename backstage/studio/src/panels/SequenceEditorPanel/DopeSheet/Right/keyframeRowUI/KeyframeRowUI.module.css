@@ -1,0 +1,185 @@
+/* Pieces shared by keyframe tracks and clip tracks: the connector between two
+   keyframes (`.span`, with its tween name `.tween`) and the bars on parent and
+   clip rows (`.pbar`). Colours come from the track (Track.module.css). */
+
+/* --- connector --- */
+
+.spanHit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: var(--sequencer-track-row-height, 26px);
+  transform: translateY(calc(-1 * var(--sequencer-track-row-height, 26px) / 2));
+  z-index: 0;
+  cursor: ew-resize;
+}
+
+.span {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--sequencer-kf-span);
+  transition: height var(--studio-t-fast) var(--studio-ease),
+    margin-top var(--studio-t-fast) var(--studio-ease),
+    background-color var(--studio-t-fast) var(--studio-ease);
+  pointer-events: none;
+}
+
+.span[data-sel] {
+  background: var(--sequencer-kf-sel-span);
+}
+
+.span[data-hover] {
+  height: 4px;
+  margin-top: -2px;
+  background: var(--sequencer-kf-span-hover);
+}
+
+.span[data-open] {
+  background: var(--sequencer-kf-span-hover);
+}
+
+/* The tween's name, a pill on the middle of the connector. */
+.tween {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--studio-panel);
+  box-shadow: inset 0 0 0 1px var(--sequencer-kf-span);
+  color: var(--studio-text-2);
+  font-size: 10px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* --- bars --- */
+
+.barTrack {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+
+.bar {
+  position: absolute;
+  top: 50%;
+  height: 18px;
+  margin-top: -9px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  overflow: hidden;
+  z-index: 3;
+  transition: background-color var(--studio-t-fast) var(--studio-ease);
+}
+
+:global(#pointer-root) .bar {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .bar {
+  pointer-events: auto;
+}
+
+.bar[data-interactive] {
+  cursor: grab;
+}
+
+/* Parent rows (`.pbar`): the label sits at the start. */
+.bar[data-scheme='backstage'] {
+  justify-content: flex-start;
+  background: var(--sequencer-pbar);
+  color: var(--sequencer-pbar-ink);
+}
+
+.bar[data-scheme='backstage']:hover {
+  background: var(--sequencer-pbar-hover);
+}
+
+.bar[data-scheme='backstage']:active {
+  background: var(--sequencer-pbar-active);
+}
+
+/* GSAP clips keep their colours until the GSAP rows are restyled. */
+.bar[data-scheme='gsap'] {
+  background: var(--sequencer-clip-gsap-bg);
+  box-shadow: inset 0 0 0 1px var(--sequencer-clip-gsap-border);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.bar[data-scheme='gsapTimeline'] {
+  background: var(--sequencer-clip-gsap-timeline-bg);
+  box-shadow: inset 0 0 0 1px var(--sequencer-clip-gsap-timeline-border);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.barLabel {
+  padding: 0 10px;
+  font-size: var(--studio-fs-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The ends of a bar: drag to move one end. The visible tick is the board's
+   `.pbar::before` / `::after`. */
+.barEdge {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 12px;
+  cursor: ew-resize;
+  z-index: 1;
+}
+
+.barEdge[data-side='left'] {
+  left: 0;
+}
+
+.barEdge[data-side='right'] {
+  right: 0;
+}
+
+.barEdge::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--sequencer-kf-agg);
+}
+
+.bar:not([data-scheme='backstage']) .barEdge::after {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.barEdge[data-side='left']::after {
+  left: 3px;
+}
+
+.barEdge[data-side='right']::after {
+  right: 3px;
+}
