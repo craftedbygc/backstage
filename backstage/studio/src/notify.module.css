@@ -191,11 +191,17 @@
   box-shadow: inset 0 0 0 1px var(--studio-field-line);
   white-space: pre-wrap;
 }
+/* Wrap rather than scroll sideways: the panel is narrow, and uncaught-error
+   notifications put the raw error message in a bare `<pre>`. */
+.message pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .message pre > code {
   display: block;
   padding: 4px 6px;
-  overflow: auto;
-  white-space: pre;
+  white-space: pre-wrap;
 }
 
 .links {
