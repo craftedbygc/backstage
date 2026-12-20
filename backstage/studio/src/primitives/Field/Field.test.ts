@@ -4,7 +4,7 @@
 import React from 'react'
 import {createRoot} from 'react-dom/client'
 import type {Root} from 'react-dom/client'
-import {act} from 'react-dom/test-utils'
+import {act} from 'react'
 import {SearchInput, TextInput} from './Field'
 
 const h = React.createElement

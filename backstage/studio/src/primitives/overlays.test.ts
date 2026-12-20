@@ -10,7 +10,7 @@
 import React from 'react'
 import {createRoot} from 'react-dom/client'
 import type {Root} from 'react-dom/client'
-import {act} from 'react-dom/test-utils'
+import {act} from 'react'
 import {ProvideStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 import {Button} from './Button/Button'
 import {IconButton} from './IconButton/IconButton'

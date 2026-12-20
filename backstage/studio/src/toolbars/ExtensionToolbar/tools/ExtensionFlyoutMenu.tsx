@@ -1,4 +1,4 @@
-import React, {useRef} from 'react'
+import React, {isValidElement, useRef} from 'react'
 import styled from 'styled-components'
 import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import type {
@@ -28,6 +28,25 @@ const FlyoutTriggerButton = styled(ToolbarIconButton)`
 const FlyoutTriggerUnsavedDot = styled(UnsavedChangesDot)`
   ${statusDotTopLeft}
 `
+
+let didWarnAboutForeignLabel = false
+
+/**
+ * Studio bundles its own React, so it can only render strings and its own
+ * elements. An element made by the host app's React (another copy, maybe
+ * another major) would throw, so it falls back to the title.
+ */
+export function renderableLabel(config: ToolConfigFlyoutMenu): React.ReactNode {
+  const {label} = config
+  if (typeof label === 'string' || isValidElement(label)) return label
+  if (!didWarnAboutForeignLabel) {
+    didWarnAboutForeignLabel = true
+    console.warn(
+      `Backstage Studio: a toolbar flyout's \`label\` is a React element from another copy of React, which Studio can't render. Pass a string instead.`,
+    )
+  }
+  return config.title ?? '…'
+}
 
 const ExtensionFlyoutMenu: React.FC<{
   config: ToolConfigFlyoutMenu
@@ -90,7 +109,7 @@ const ExtensionFlyoutMenu: React.FC<{
         }}
       >
         {config.showUnsavedIndicator ? <FlyoutTriggerUnsavedDot /> : null}
-        {typeof config.label === 'string' ? config.label : config.label}
+        {renderableLabel(config)}
       </FlyoutTriggerButton>
     </>
   )
