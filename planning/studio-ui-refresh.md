@@ -832,6 +832,7 @@ the scrub figures leave it out.)
 | Baseline | 133,000 | 46.5 / 22.0 | 6.9 s of tasks | 10.3 s of long tasks; 197 frames over 2 vsyncs | 460 / 1,030 ms |
 | 2 · rows off the playhead | 2,424 | 93.8 / 40.2 | 6.1 s of tasks | 3.1 s of long tasks; 182 frames over 2 vsyncs | 480 / 1,030 ms |
 | 3 · virtualised rows | 1,387 | 118.8 / 58.3 (vsync) | 1.8 s of tasks | no long tasks; 2 frames over 2 vsyncs | 66 / 133 ms |
+| 8 · playhead off React | 199 | 118.3 / 61.2 (vsync) | 1.8 s of tasks | 2.7 s of tasks, no long tasks; 3 frames over 2 vsyncs | — |
 
 After slice 2 the left rows render only when the playhead crosses one of
 their keyframes (about 200 times a second across all 240 rows during
@@ -869,6 +870,27 @@ drag moves one keyframe 59px in 14 pointer moves):
 
 The element count is unchanged (2,225 with 216 keyframes mounted): the dot
 was already two elements; what went is the ten hooks behind each one.
+
+Slice 8, against slice 7's build (same setup; playback is 6 s of `metrics`
+with `?play`, the scrub is the 96-step drag along the ruler, started below
+the playhead's new head, which is wider than the old 5px thumb):
+
+| Slice 8 | Desktop, before / after | Mid-range, before / after |
+|---|---|---|
+| Renders a second in playback | 1,363 / 199 | 799 / 200 |
+| React commits a second in playback | 240 / 2.4 | 120 / 2.4 |
+| Playback FPS | 123.9 / 118.3 (vsync either way) | 61.2 / 61.2 (vsync) |
+| Playback main thread per frame (p50) | 1.6 / 1.4 ms | 3.5 / 2.7 ms |
+| Scrub: main-thread tasks | 1.87 / 1.80 s | 2.86 / 2.67 s |
+| Scrub: renders / commits | 5,883 / 4,613; 253 / 48 | — |
+
+The playhead rendered on every frame, with five tooltip components around
+it; now it renders when seeking starts or stops, and what's left in playback
+is the left rows' keyframe navigation when the playhead crosses a key. The
+frame rate was already at the display's rate, so this shows as main-thread
+time per frame (a fifth less on the mid-range preset) and as React work that
+no longer competes with input. Scrubbing barely moves: its cost is core's
+interpolation and the rows, not the playhead.
 
 **5a · Rows, tracks, playhead, virtualisation**
 
@@ -999,6 +1021,15 @@ was already two elements; what went is the ten hooks behind each one.
    only when visibility, seeking, the popover or focus-range attachment
    change. The head shows the time, as on the boards, so the hover tooltip
    goes. Measure.
+   Done as: `Playhead` renders only for seeking, the popover and focus-range
+   attachment; a prism on the sequence position and the clipped space writes
+   the transform, visibility, `data-pos` (for snapping) and the time (one
+   text node, only what changed) on the Studio ticker. The head is the
+   board's `.phh` pill with the time in it, on `Playhead.module.css`; the
+   hover tooltip, `RoomToClick` and the squinch are gone, and attachment to
+   the focus range shows as a key-coloured ring. Dragging the head, clicking
+   it for the position popover, its right-click "Place marker" and snapping
+   other drags to it are unchanged. Numbers above.
 9. **Wrap-up.** "Phase 5a result", with the numbers after each slice.
 
 **5b · Controls, graph editor, GSAP, popovers, tokens**
