@@ -38,6 +38,14 @@ describe('panel positions', () => {
     expect(edges.bottom - edges.top).toBe(290)
   })
 
+  it('px autoHeight: measured from the top, and marked', () => {
+    const dims = {left: 10, top: 700, width: 248, height: 290}
+    const position = panelDimsToPanelPosition(dims, big, 'px', true)
+    expect(position.autoHeight).toBe(true)
+    expect(position.edges.top).toEqual({from: 'screenTop', distance: 700})
+    expect(panelDimsToPanelPosition(dims, big, 'px').autoHeight).toBe(undefined)
+  })
+
   it('fraction: the pane scales with the window', () => {
     const dims = {left: 800, top: 0, width: 400, height: 500}
     expect(roundTrip(dims, big, small, 'fraction')).toEqual({
@@ -60,5 +68,18 @@ describe('panel positions', () => {
       top: 64,
       bottom: 624,
     })
+  })
+})
+
+describe('panel positions, tall panes', () => {
+  it('px: anchors vertically by the bar', () => {
+    // Stored 532px tall at top 80 in a 400px window: it runs past the
+    // window, but its bar is in the top half, so it stays top-anchored.
+    const position = panelDimsToPanelPosition(
+      {left: 526, top: 80, width: 344, height: 532},
+      {width: 900, height: 400},
+      'px',
+    )
+    expect(position.edges.top).toEqual({from: 'screenTop', distance: 80})
   })
 })

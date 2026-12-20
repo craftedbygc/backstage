@@ -679,7 +679,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const projects = useVal(getStudio().projectsP)
   const projectIds = Object.keys(projects).sort()
   const {lists, refresh, clear} = useVersionLists(projectIds)
-  const {dims} = usePanel()
+  const panel = usePanel()
   const [headNode, setHeadNode] = useState<HTMLDivElement | null>(null)
   const isDraggingPane = usePaneDrag(headNode, !docked)
   const layer = useFloatingPaneLayer(floatingPaneBaseZIndex.propsPanel, !docked)
@@ -761,7 +761,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
           ? {zIndex: panelZIndexes.propsPanel}
           : {
               zIndex: layer.zIndex,
-              ...floatingCardStyle(dims),
+              ...floatingCardStyle(panel),
             }),
       }}
       onPointerDownCapture={layer.onPointerDownCapture}

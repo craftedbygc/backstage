@@ -29,6 +29,11 @@ export type PanelPosition = {
    * of the window's size, and the pane scales with the window.
    */
   unit?: 'px'
+  /**
+   * With `unit: 'px'`: the pane is as tall as its content (never taller than
+   * the window) and `bottom` is ignored. Cleared once its height is resized.
+   */
+  autoHeight?: true
   edges: {
     left: {
       from: 'screenLeft' | 'screenRight'

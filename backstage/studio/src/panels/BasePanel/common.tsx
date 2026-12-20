@@ -70,19 +70,26 @@ export function clampFloatingPanePosition(
   }
 }
 
-/** A floating card's inline placement and size, at its dims. */
-export function floatingCardStyle(dims: {
-  left: number
-  top: number
-  width: number
-  height: number
+/** The space floating panes keep from the window's edges by default. */
+export const floatingPaneGutter = 10
+
+/**
+ * A floating card's inline placement and size, from its panel. A content-
+ * sized pane (`autoHeight`) gets only a max height.
+ */
+export function floatingCardStyle(panel: {
+  dims: {left: number; top: number; width: number; height: number}
+  autoHeight?: boolean
+  maxHeight?: number
 }): React.CSSProperties {
+  const {dims, autoHeight = false, maxHeight = Infinity} = panel
   return {
     left: dims.left,
     top: dims.top,
     right: 'auto',
     width: dims.width,
-    height: dims.height,
+    height: autoHeight ? undefined : dims.height,
+    maxHeight: Number.isFinite(maxHeight) ? maxHeight : undefined,
   }
 }
 

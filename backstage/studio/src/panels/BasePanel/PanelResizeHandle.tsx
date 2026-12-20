@@ -48,13 +48,20 @@ const PanelResizeHandle: React.FC<{
         let tempTransaction: CommitOrDiscard | undefined
 
         const stuffBeforeDrag = panelStuffRef.current
+        // A content-sized pane starts from the height it's drawn at.
+        const drawnHeight = node?.parentElement?.getBoundingClientRect().height
+        const dimsBeforeDrag = {
+          ...stuffBeforeDrag.dims,
+          ...(stuffBeforeDrag.autoHeight && drawnHeight
+            ? {height: drawnHeight}
+            : {}),
+        }
+        const resizesHeight = which !== 'Left' && which !== 'Right'
         const unlock = panelStuff.addBoundsHighlightLock()
 
         return {
           onDrag(dx, dy) {
-            const newDims: typeof panelStuff['dims'] = {
-              ...stuffBeforeDrag.dims,
-            }
+            const newDims: typeof panelStuff['dims'] = {...dimsBeforeDrag}
 
             if (which.startsWith('Bottom')) {
               newDims.height = Math.max(
@@ -94,7 +101,7 @@ const PanelResizeHandle: React.FC<{
                 newDims.width + dx,
                 Math.max(
                   stuffBeforeDrag.minDims.width,
-                  minVisibleSize - stuffBeforeDrag.dims.left,
+                  minVisibleSize - dimsBeforeDrag.left,
                 ),
               )
             }
@@ -106,6 +113,8 @@ const PanelResizeHandle: React.FC<{
                 height: window.innerHeight,
               },
               stuffBeforeDrag.positionUnit,
+              // Resizing the height fixes it; until then it follows content.
+              stuffBeforeDrag.autoHeight && !(resizesHeight && dy !== 0),
             )
 
             tempTransaction?.discard()
@@ -127,7 +136,7 @@ const PanelResizeHandle: React.FC<{
         }
       },
     }
-  }, [which])
+  }, [which, node])
 
   const [isDragging] = useDrag(node, dragOpts)
   usePaneDragActive(isDragging)

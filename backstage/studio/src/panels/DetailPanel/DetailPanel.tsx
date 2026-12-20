@@ -46,6 +46,7 @@ const defaultDetailPanelHeight = 560
 /** Top right, a fixed size (see `positionUnit` on `BasePanel`). */
 export const defaultPosition: PanelPosition = {
   unit: 'px',
+  autoHeight: true,
   edges: {
     left: {
       from: 'screenRight',
@@ -67,7 +68,7 @@ export const contextMenuShownContext = createContext<
 >([false, () => () => {}])
 
 const DetailPanelContent: React.FC<{}> = () => {
-  const {dims} = usePanel()
+  const panel = usePanel()
   const {isDocked, detailsWidth, viewportHeight} = useLayoutMode()
   const pin = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
 
@@ -133,7 +134,7 @@ const DetailPanelContent: React.FC<{}> = () => {
             ? {zIndex: panelZIndexes.propsPanel}
             : {
                 zIndex: layer.zIndex,
-                ...floatingCardStyle(dims),
+                ...floatingCardStyle(panel),
               }),
         }}
         onPointerDownCapture={layer.onPointerDownCapture}
@@ -144,7 +145,7 @@ const DetailPanelContent: React.FC<{}> = () => {
     )
   }, [
     showDetailsPanel,
-    dims,
+    panel,
     isDocked,
     detailsWidth,
     viewportHeight,

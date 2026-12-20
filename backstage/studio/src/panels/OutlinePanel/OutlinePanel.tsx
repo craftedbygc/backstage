@@ -41,6 +41,7 @@ const defaultOutlineHeight = 300
  */
 const defaultPosition: PanelPosition = {
   unit: 'px',
+  autoHeight: true,
   edges: {
     left: {from: 'screenLeft', distance: defaultOutlineGutter},
     right: {
@@ -71,7 +72,7 @@ const OutlinePanelContent: React.FC<{}> = () => {
   const pin = useVal(getStudio().atomP.ahistoric.pinOutline) ?? true
   const {isDocked} = useLayoutMode()
   const visible = pin
-  const {dims} = usePanel()
+  const panel = usePanel()
   const [barNode, setBarNode] = useState<HTMLDivElement | null>(null)
   const isDragging = usePaneDrag(barNode, !isDocked)
   const layer = useFloatingPaneLayer(
@@ -88,7 +89,7 @@ const OutlinePanelContent: React.FC<{}> = () => {
       style={
         isDocked
           ? {zIndex: panelZIndexes.outlinePanel}
-          : {zIndex: layer.zIndex, ...floatingCardStyle(dims)}
+          : {zIndex: layer.zIndex, ...floatingCardStyle(panel)}
       }
       onPointerDownCapture={layer.onPointerDownCapture}
     >
