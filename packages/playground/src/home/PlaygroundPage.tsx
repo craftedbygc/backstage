@@ -1,30 +1,9 @@
 import React from 'react'
-import styled, {StyleSheetManager} from 'styled-components'
 import {ItemSectionWithPreviews} from './ItemSectionWithPreviews'
 import {PlaygroundHeader} from './PlaygroundHeader'
+import {homeCss} from './homeStyles'
 // @ts-ignore
 import {version} from '../../../../backstage/studio/package.json'
-
-const HomeContainer = styled.div`
-  position: fixed;
-  inset: 0;
-  background: #1b1c1e;
-  overflow: auto;
-  font-family: ui-sans-serif, sans-serif;
-`
-const ContentContainer = styled.div`
-  padding: 0 5rem;
-
-  @media screen and (max-width: 920px) {
-    padding: 0 2rem;
-  }
-`
-
-// const {version} = require('')
-
-const PageTitleH1 = styled.h1`
-  padding: 1rem 0;
-`
 
 export const PlaygroundPage = ({
   groups,
@@ -32,36 +11,35 @@ export const PlaygroundPage = ({
   groups: {[groupName: string]: string[]}
 }) => {
   return (
-    <StyleSheetManager disableVendorPrefixes>
-      <HomeContainer>
-        <PlaygroundHeader
-          version={{
-            displayText: version,
-          }}
-          links={[
-            {
-              label: 'Docs',
-              href: 'https://backstage.unseen.co/docs/',
-            },
-            {
-              label: 'Github',
-              href: 'https://github.com/craftedbygc/backstage',
-            },
-          ]}
-        />
-        <ContentContainer>
-          <PageTitleH1>Playground</PageTitleH1>
-          {Object.entries(groups).map(([groupName, modules]) => (
-            <ItemSectionWithPreviews
-              key={`group-${groupName}`}
-              groupName={groupName}
-              modules={modules}
-              collapsedByDefault={groupName === 'tests'}
-              collapsible={groupName === 'tests'}
-            />
-          ))}
-        </ContentContainer>
-      </HomeContainer>
-    </StyleSheetManager>
+    <div className="pg-home">
+      <style>{homeCss}</style>
+      <PlaygroundHeader
+        version={{
+          displayText: version,
+        }}
+        links={[
+          {
+            label: 'Docs',
+            href: 'https://backstage.unseen.co/docs/',
+          },
+          {
+            label: 'Github',
+            href: 'https://github.com/craftedbygc/backstage',
+          },
+        ]}
+      />
+      <div className="pg-content">
+        <h1 className="pg-title">Playground</h1>
+        {Object.entries(groups).map(([groupName, modules]) => (
+          <ItemSectionWithPreviews
+            key={`group-${groupName}`}
+            groupName={groupName}
+            modules={modules}
+            collapsedByDefault={groupName === 'tests'}
+            collapsible={groupName === 'tests'}
+          />
+        ))}
+      </div>
+    </div>
   )
 }

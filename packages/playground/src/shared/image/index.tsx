@@ -2,7 +2,6 @@ import {getProject, types} from '@unseenco/backstage'
 import studio from '@unseenco/backstage/studio'
 import React, {useEffect, useState} from 'react'
 import ReactDom from 'react-dom/client'
-import styled from 'styled-components'
 
 const project = getProject('Image type playground', {
   assets: {
@@ -12,13 +11,13 @@ const project = getProject('Image type playground', {
 studio.initialize()
 const sheet = project.sheet('Image type')
 
-const Wrapper = styled.div`
-  position: absolute;
-  inset: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-`
+const wrapperStyle: React.CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+}
 
 const ImageTypeExample: React.FC<{}> = (props) => {
   const [imageUrl, setImageUrl] = useState<string>()
@@ -45,7 +44,8 @@ const ImageTypeExample: React.FC<{}> = (props) => {
   }, [])
 
   return (
-    <Wrapper
+    <div
+      style={wrapperStyle}
       onClick={() => {
         if (sheet.sequence.position === 0) {
           sheet.sequence.position = 0
@@ -56,7 +56,7 @@ const ImageTypeExample: React.FC<{}> = (props) => {
       }}
     >
       <img src={imageUrl} />
-    </Wrapper>
+    </div>
   )
 }
 
