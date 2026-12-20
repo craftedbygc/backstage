@@ -2,6 +2,7 @@ import type {IScrub} from '@unseenco/backstage/studio'
 import studio from '@unseenco/backstage/studio'
 import React, {useLayoutEffect, useMemo, useState} from 'react'
 import type {ISheet, ISheetObject, IProject} from '@unseenco/backstage'
+import {useVal} from '@unseenco/backstage/react'
 import type {UseDragOpts} from './useDrag'
 import useDrag from './useDrag'
 
@@ -87,6 +88,12 @@ const Box: React.FC<{
 
 let lastBoxId = 1
 
+/** Uses `@unseenco/backstage/react` so this React 18 build covers the bindings. */
+const Playhead: React.FC<{sheet: ISheet}> = ({sheet}) => {
+  const position = useVal(sheet.sequence.pointer.position)
+  return <span data-testid="playhead">{position.toFixed(2)}s</span>
+}
+
 export const Scene: React.FC<{project: IProject}> = ({project}) => {
   const [boxes, setBoxes] = useState<Array<string>>(['0', '1'])
 
@@ -98,11 +105,12 @@ export const Scene: React.FC<{project: IProject}> = ({project}) => {
     return studio.onSelectionChange((newSelection) => {
       _setSelection(
         newSelection.filter(
-          (s): s is ISheetObject => s.type === 'Backstage_SheetObject_PublicAPI',
+          (s): s is ISheetObject =>
+            s.type === 'Backstage_SheetObject_PublicAPI',
         ),
       )
     })
-  })
+  }, [])
 
   return (
     <div
@@ -122,6 +130,7 @@ export const Scene: React.FC<{project: IProject}> = ({project}) => {
       >
         Add
       </button>
+      <Playhead sheet={sheet} />
       {boxes.map((id) => (
         <Box
           key={'box' + id}
