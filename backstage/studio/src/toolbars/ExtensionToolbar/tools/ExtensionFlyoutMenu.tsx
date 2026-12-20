@@ -1,33 +1,12 @@
-import React, {isValidElement, useRef} from 'react'
-import styled from 'styled-components'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
+import React, {isValidElement} from 'react'
 import type {
   ToolConfigFlyoutMenu,
   ToolconfigFlyoutMenuItem,
 } from '@unseenco/backstage/studio/BackstageStudio'
-import ToolbarIconButton from '@unseenco/backstage/studio/uiComponents/toolbar/ToolbarIconButton'
-import BaseMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/ContextMenu/BaseMenu'
-import usePopover from '@unseenco/backstage/studio/uiComponents/Popover/usePopover'
-import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
-import FlyoutMenuLabel from './FlyoutMenuLabel'
-import UnsavedChangesDot, {
-  statusDotTopLeft,
-} from '@unseenco/backstage/studio/uiComponents/UnsavedChangesDot'
-
-const FlyoutTriggerButton = styled(ToolbarIconButton)`
-  ${pointerEventsAutoInNormalMode};
-  && {
-    position: relative;
-    min-width: var(--studio-ctl);
-    width: auto;
-    padding: 0 8px;
-    font-size: 11px;
-  }
-`
-
-const FlyoutTriggerUnsavedDot = styled(UnsavedChangesDot)`
-  ${statusDotTopLeft}
-`
+import {Menu, MenuItem} from '@unseenco/backstage/studio/primitives/Menu/Menu'
+import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
+import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
+import styles from './tools.module.css'
 
 /**
  * Extensions pass a string label (`ToolConfigFlyoutMenu`); Studio's own
@@ -57,70 +36,62 @@ export function renderableLabel(config: FlyoutMenuConfig): React.ReactNode {
   return config.title ?? '…'
 }
 
+const UnsavedDot: React.FC = () => (
+  <span className={styles.udot} aria-label="Unsaved changes" role="img" />
+)
+
+/** A toolbar button that opens a menu of the extension's items. */
 const ExtensionFlyoutMenu: React.FC<{
   config: FlyoutMenuConfig
 }> = ({config}) => {
-  const triggerRef = useRef<null | HTMLElement>(null)
-
-  const popover = usePopover(
-    () => {
-      const triggerBounds = triggerRef.current!.getBoundingClientRect()
-      return {
-        debugName: 'ExtensionFlyoutMenu:' + config.label,
-
-        constraints: {
-          maxX: triggerBounds.right,
-          maxY: 8,
-          minX: triggerBounds.left,
-          minY: 8,
-        },
-        verticalGap: 2,
-      }
-    },
-    () => {
-      return (
-        <BaseMenu
-          items={config.items.map(
-            (option: ToolconfigFlyoutMenuItem, index: number) => ({
-              label: (
-                <FlyoutMenuLabel
-                  text={option.label}
-                  showUnsavedIndicator={option.showUnsavedIndicator}
-                />
-              ),
-              callback: () => {
-                // this is a user-defined function, so we need to wrap it in a try/catch
-                try {
-                  option.onClick?.()
-                } catch (e) {
-                  console.error(e)
-                }
-              },
-            }),
-          )}
-          onRequestClose={() => {
-            popover.close('clicked')
-          }}
-        />
-      )
-    },
+  const label = renderableLabel(config)
+  const dot = config.showUnsavedIndicator ? <UnsavedDot /> : null
+  // An icon gets an icon button; text gets a quiet text button.
+  const trigger = isValidElement(label) ? (
+    <IconButton
+      label={config.title ?? 'Menu'}
+      className={styles.flyoutTrigger}
+      data-testid={config['data-testid']}
+    >
+      {label}
+      {dot}
+    </IconButton>
+  ) : (
+    <Button
+      variant="quiet"
+      className={styles.flyoutTrigger}
+      data-testid={config['data-testid']}
+    >
+      {label}
+      {dot}
+    </Button>
   )
 
   return (
-    <>
-      {popover.node}
-      <FlyoutTriggerButton
-        ref={triggerRef as $IntentionalAny}
-        data-testid={config['data-testid']}
-        title={config.title}
-        onClick={(e) => {
-          popover.open(e, triggerRef.current!)
-        }}
-      >
-        {config.showUnsavedIndicator ? <FlyoutTriggerUnsavedDot /> : null}
-        {renderableLabel(config)}
-      </FlyoutTriggerButton>
-    </>
+    <Menu trigger={trigger} tooltip={config.title}>
+      {config.items.map((item: ToolconfigFlyoutMenuItem, index: number) => (
+        <MenuItem
+          key={index}
+          onClick={() => {
+            // a user-defined function, so don't let it break the menu
+            try {
+              item.onClick?.()
+            } catch (e) {
+              console.error(e)
+            }
+          }}
+        >
+          {item.showUnsavedIndicator ? (
+            <span className={styles.flyoutLabel}>
+              {item.label}
+              <UnsavedDot />
+            </span>
+          ) : (
+            item.label
+          )}
+        </MenuItem>
+      ))}
+    </Menu>
   )
 }
 

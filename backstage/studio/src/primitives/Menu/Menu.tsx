@@ -3,6 +3,7 @@ import {Menu as BaseMenu} from '@base-ui/react/menu'
 import {ContextMenu as BaseContextMenu} from '@base-ui/react/context-menu'
 import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 import {Kbd} from '@unseenco/backstage/studio/primitives/Kbd/Kbd'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import styles from './Menu.module.css'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import type {PinnedState} from '@unseenco/backstage/studio/primitives/utils'
@@ -35,6 +36,8 @@ export type MenuProps = PopupOptions & {
    * props (Studio's buttons do).
    */
   trigger: React.ReactElement
+  /** A tooltip on the trigger (wrapping the trigger in `Tooltip` won't work). */
+  tooltip?: React.ReactNode
   children: React.ReactNode
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -90,6 +93,7 @@ function MenuPopup({
  */
 export function Menu({
   trigger,
+  tooltip,
   children,
   open,
   onOpenChange,
@@ -107,7 +111,13 @@ export function Menu({
       onOpenChange={onOpenChange ? (o) => onOpenChange(o) : undefined}
       modal={modal}
     >
-      <BaseMenu.Trigger render={trigger} />
+      {tooltip ? (
+        <Tooltip content={tooltip}>
+          <BaseMenu.Trigger render={trigger} />
+        </Tooltip>
+      ) : (
+        <BaseMenu.Trigger render={trigger} />
+      )}
       <MenuPopup
         Positioner={BaseMenu.Positioner}
         side={side}

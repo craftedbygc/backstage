@@ -1,0 +1,38 @@
+/* An extension's tools: SVG-source icons, flyout menus. */
+
+.toolIcon {
+  display: contents;
+}
+
+.toolIcon svg {
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.flyoutLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.flyoutTrigger {
+  position: relative;
+}
+
+.udot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  background: var(--studio-unsaved);
+}
+
+/* On a flyout trigger, the dot sits in the top-left corner. */
+.flyoutTrigger > .udot {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  pointer-events: none;
+}

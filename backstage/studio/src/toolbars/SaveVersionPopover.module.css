@@ -1,0 +1,46 @@
+/* The Save version popover (Tray-Save-Version board, `.sv-*`). */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 14px 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.help {
+  margin-top: 5px;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--studio-radius);
+  background: var(--studio-field);
+  box-shadow: inset 0 0 0 1px var(--studio-field-line);
+  color: var(--studio-text);
+}
+
+.dim {
+  flex: none;
+  color: var(--studio-text-3);
+}
+
+.summary .dim:last-child {
+  margin-left: auto;
+}
+
+.note {
+  margin: 0;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+}

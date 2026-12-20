@@ -1,0 +1,39 @@
+/* Extension toolsets: a capsule in Studio's toolbar (`.cap` in
+   toolbar.module.css, same card) or on its own where the host page asks
+   for one (renderToolset). */
+
+.toolset {
+  height: var(--studio-tb-h);
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0 calc((var(--studio-tb-h) - var(--studio-cap-ctl)) / 2 - 1px);
+  border-radius: var(--studio-cap-r);
+  background: var(--studio-panel);
+  box-shadow: var(--studio-edge);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  color: var(--studio-text);
+}
+
+.toolset[data-in-toolbar] {
+  height: 100%;
+}
+
+:global(#pointer-root) .toolset {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .toolset {
+  pointer-events: auto;
+}
+
+.sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  flex: none;
+  background: var(--studio-line);
+}

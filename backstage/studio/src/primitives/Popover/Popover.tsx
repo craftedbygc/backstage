@@ -38,8 +38,16 @@ export const CloseIcon = () => (
 )
 
 export type PopoverProps = {
-  /** The element that opens the popover; takes a ref and spreads props. */
-  trigger: React.ReactElement
+  /**
+   * The element that opens the popover; takes a ref and spreads props. Leave
+   * it out for a popover opened by other code (`open`), positioned at
+   * `anchor`.
+   */
+  trigger?: React.ReactElement
+  /** What a popover without a trigger points at. */
+  anchor?: React.RefObject<Element | null>
+  /** Where focus goes when it closes; the trigger by default. */
+  finalFocus?: React.RefObject<HTMLElement | null>
   /** A heading at the top; also the popover's accessible name. */
   title?: React.ReactNode
   /** Show a close button in the head. */
@@ -80,6 +88,8 @@ export type PopoverProps = {
  */
 export function Popover({
   trigger,
+  anchor,
+  finalFocus,
   title,
   closeButton,
   footer,
@@ -103,7 +113,7 @@ export function Popover({
       defaultOpen={defaultOpen}
       onOpenChange={onOpenChange ? (o) => onOpenChange(o) : undefined}
     >
-      <BasePopover.Trigger render={trigger} />
+      {trigger && <BasePopover.Trigger render={trigger} />}
       <BasePopover.Portal container={container}>
         <BasePopover.Positioner
           className={styles.positioner}
@@ -111,11 +121,13 @@ export function Popover({
           align={align}
           sideOffset={sideOffset}
           collisionPadding={8}
+          anchor={anchor}
         >
           <BasePopover.Popup
             className={cx(styles.surface, className)}
             style={width ? {width} : undefined}
             initialFocus={initialFocus}
+            finalFocus={finalFocus}
           >
             {arrow && <BasePopover.Arrow className={styles.arrow} />}
             {(title || closeButton) && (

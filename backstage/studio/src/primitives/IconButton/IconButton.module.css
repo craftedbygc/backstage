@@ -106,3 +106,14 @@
 :global(#pointer-root.normal) .button {
   pointer-events: auto;
 }
+
+/* An empty badge is a dot: something new, with no count. */
+.badge:empty {
+  top: 4px;
+  right: 4px;
+  min-width: 6px;
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  box-shadow: 0 0 0 2px var(--studio-panel);
+}

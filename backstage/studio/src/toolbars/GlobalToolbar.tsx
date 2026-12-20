@@ -1,24 +1,26 @@
 import {usePrism, useVal} from '@unseenco/backstage/react'
-import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import React, {useCallback, useState} from 'react'
-import styled, {css} from 'styled-components'
+import React, {useState} from 'react'
 import {
   Tooltip,
   TooltipContent,
 } from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
+import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
+import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
+import {SegmentedControl} from '@unseenco/backstage/studio/primitives/SegmentedControl/SegmentedControl'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import ExtensionToolbar from './ExtensionToolbar/ExtensionToolbar'
-import ExtensionFlyoutMenu from './ExtensionToolbar/tools/ExtensionFlyoutMenu'
-import PinButton from './PinButton'
+import ClearStateButton from './ClearStateButton'
 import {
   Details,
   Outline,
   Bell,
-  ArrowClockwise,
   Check,
   Publish,
   SaveVersion,
   History,
+  CrumbChevron,
+  Variant,
 } from '@unseenco/backstage/studio/uiComponents/icons'
 import DoubleChevronLeft from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronLeft'
 import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
@@ -26,21 +28,14 @@ import TimelineIcon from '@unseenco/backstage/studio/uiComponents/icons/Timeline
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import RemoteEditorIcon from '@unseenco/backstage/studio/uiComponents/icons/RemoteEditorIcon'
 import DockLayout from '@unseenco/backstage/studio/uiComponents/icons/DockLayout'
-import ToolbarIconButton from '@unseenco/backstage/studio/uiComponents/toolbar/ToolbarIconButton'
 import {useNotifications} from '@unseenco/backstage/studio/notify'
 import {
   isRemoteEditorWindow,
   openRemoteEditorWindow,
 } from '@unseenco/backstage/studio/remoteEditor'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import {DOCKED_TOOLBAR_HEIGHT} from '@unseenco/backstage/studio/UIRoot/dockedLayoutConstants'
 import {studioHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
 import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/SavedStateDiamondWrapper'
-import {
-  STATUS_DOT_SIZE_PX,
-  statusDotTopLeft,
-  statusDotTopRight,
-} from '@unseenco/backstage/studio/uiComponents/UnsavedChangesDot'
 import {
   devServerExplicitlyConfigured,
   devServerStatus,
@@ -49,7 +44,11 @@ import {
   publishPhase,
   publishToProject,
 } from '@unseenco/backstage/studio/devServer/publish'
-
+import {
+  getSequenceEditorProjectId,
+  resolveSequenceEditorSheet,
+} from '@unseenco/backstage/studio/selectors'
+import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import SaveVersionPopover from './SaveVersionPopover'
 import {
   remoteVersionsConfig,
@@ -57,58 +56,98 @@ import {
   toggleVersionsPanel,
   versionsPanelOpen,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
+import styles from './toolbar.module.css'
 
-const Container = styled.div<{$docked: boolean}>`
-  pointer-events: none;
-  display: flex;
-  justify-content: space-between;
+/** A capsule: controls on a card, the same card as the panes. */
+const Cap: React.FC<{
+  children: React.ReactNode
+  /** Holds text as well as buttons (the unsaved status). */
+  wide?: boolean
+  className?: string
+  'data-has-pill'?: string
+}> = ({children, wide, className, ...rest}) => (
+  <div
+    className={cx(styles.cap, className)}
+    data-wide={wide ? '' : undefined}
+    data-has-pill={rest['data-has-pill']}
+  >
+    {children}
+  </div>
+)
 
-  ${({$docked}) =>
-    $docked
-      ? css`
-          align-items: center;
-          width: 100%;
-          box-sizing: border-box;
-          flex: 1;
-          min-height: ${DOCKED_TOOLBAR_HEIGHT}px;
-        `
-      : css`
-          height: 36px;
-          padding: 12px;
-        `};
-`
+/** An icon button that names itself in a tooltip. */
+const ToolButton: React.FC<React.ComponentProps<typeof IconButton>> = (
+  props,
+) => (
+  <Tooltip content={props.label}>
+    <IconButton {...props} />
+  </Tooltip>
+)
 
-const SubContainer = styled.div`
-  display: flex;
-  gap: 8px;
-`
+/** Project › sheet, and the active variant, for what the sequencer shows. */
+const Breadcrumbs: React.FC = () => {
+  const crumbs = usePrism(() => {
+    const sheet = resolveSequenceEditorSheet({fallbackToProjectSheet: true})
+    const projectId = sheet?.address.projectId ?? getSequenceEditorProjectId()
+    if (!projectId) return undefined
+    return {
+      projectId: projectId as string,
+      sheetId: sheet?.address.sheetId as string | undefined,
+      variant: sheet
+        ? getStudioActiveSequenceVariant(sheet.address)
+        : undefined,
+    }
+  }, [])
 
-const HasUpdatesBadge = styled.div<{
-  type: 'info' | 'warning' | 'error'
-  $corner?: 'top-left' | 'top-right'
-}>`
-  position: absolute;
-  background: ${({type}) =>
-    type === 'info'
-      ? 'var(--studio-legacy-accent-soft)'
-      : type === 'error'
-      ? '#d00'
-      : '#f59e0b'};
-  width: ${STATUS_DOT_SIZE_PX}px;
-  height: ${STATUS_DOT_SIZE_PX}px;
-  border-radius: 50%;
-  pointer-events: none;
-  ${({$corner}) =>
-    $corner === 'top-left' ? statusDotTopLeft : statusDotTopRight};
-`
+  return (
+    <div className={styles.crumbs}>
+      {crumbs && (
+        <Cap
+          className={styles.crumbsCap}
+          data-has-pill={crumbs.variant ? '' : undefined}
+        >
+          <span className={styles.crumb}>{crumbs.projectId}</span>
+          {crumbs.sheetId !== undefined && (
+            <>
+              <CrumbChevron className={styles.chev} />
+              <b className={styles.crumb}>{crumbs.sheetId}</b>
+            </>
+          )}
+          {crumbs.variant && (
+            <Tooltip content="Active variant">
+              <span className={styles.variantPill} tabIndex={0}>
+                <Variant />
+                {crumbs.variant}
+              </span>
+            </Tooltip>
+          )}
+        </Cap>
+      )}
+    </div>
+  )
+}
 
-const GroupDivider = styled.div`
-  position: absolute;
-  height: 32px;
-  width: 1px;
-  background: #373b40;
-  opacity: 0.4;
-`
+/** "Unsaved changes": the state differs from the project's state file. */
+const UnsavedStatus: React.FC = () => (
+  <Tooltip
+    wrap
+    content={
+      <>
+        {DIVERGED_FROM_SAVED_STATE_TITLE}. Open the outline to see which objects
+        have unsaved changes.
+      </>
+    }
+  >
+    <span
+      className={styles.status}
+      tabIndex={0}
+      data-testid="OutlinePanel-UnsavedIndicator"
+    >
+      <span className={styles.udot} />
+      Unsaved changes
+    </span>
+  </Tooltip>
+)
 
 /**
  * Writes every changed project's state to its file through the local dev
@@ -122,80 +161,61 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
   const connected = status.state === 'connected'
   if (!connected && !devServerExplicitlyConfigured()) return null
 
-  const title =
+  const tooltip =
     phase.type === 'saving'
       ? 'Publishing…'
       : phase.type === 'saved'
       ? `Saved to ${phase.paths.join(', ')}`
       : !connected
-      ? 'Publish (no dev server found, so this downloads the state file)'
+      ? 'No dev server found, so this downloads the state file'
       : hasUnsavedChanges
-      ? 'Publish changes to the project'
-      : 'Publish: the project already matches its state file'
+      ? 'Write the changes to the project’s state file'
+      : 'The project already matches its state file'
 
   return (
-    <ToolbarIconButton
-      data-testid="GlobalToolbar-PublishButton"
-      className={phase.type === 'idle' ? '' : 'selected'}
-      aria-busy={phase.type === 'saving'}
-      onClick={() => void publishToProject()}
-      title={title}
-    >
-      {phase.type === 'saved' ? <Check /> : <Publish />}
-      {hasUnsavedChanges && phase.type === 'idle' ? (
-        <HasUpdatesBadge
-          type="warning"
-          data-testid="GlobalToolbar-PublishUnsavedIndicator"
-        />
-      ) : null}
-    </ToolbarIconButton>
+    <Tooltip content={tooltip} wrap>
+      <Button
+        variant="primary"
+        className={styles.publish}
+        icon={phase.type === 'saved' ? <Check /> : <Publish />}
+        data-testid="GlobalToolbar-PublishButton"
+        aria-busy={phase.type === 'saving'}
+        onClick={() => void publishToProject()}
+      >
+        {phase.type === 'saving'
+          ? 'Publishing…'
+          : phase.type === 'saved'
+          ? 'Published'
+          : 'Publish'}
+      </Button>
+    </Tooltip>
   )
 }
-
-const SaveVersionWrapper = styled.div`
-  position: relative;
-  display: flex;
-`
 
 /** Opens the Save version popover; shown when remote versions are on. */
 const SaveVersionButton: React.FC = () => {
   const [open, setOpen] = useState(false)
   const phase = useVal(saveVersionPhase.pointer)
-  const close = useCallback(() => setOpen(false), [])
   return (
-    <SaveVersionWrapper>
-      <ToolbarIconButton
-        data-testid="GlobalToolbar-SaveVersionButton"
-        className={open || phase.type !== 'idle' ? 'selected' : ''}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        aria-busy={phase.type === 'saving'}
-        onClick={() => setOpen((o) => !o)}
-        title="Save version"
-      >
-        {phase.type === 'saved' ? <Check /> : <SaveVersion />}
-      </ToolbarIconButton>
-      {open ? <SaveVersionPopover onClose={close} /> : null}
-    </SaveVersionWrapper>
+    <SaveVersionPopover
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button
+          variant="quiet"
+          icon={phase.type === 'saved' ? <Check /> : <SaveVersion />}
+          aria-busy={phase.type === 'saving'}
+          data-testid="GlobalToolbar-SaveVersionButton"
+        >
+          {phase.type === 'saving'
+            ? 'Saving…'
+            : phase.type === 'saved'
+            ? 'Saved'
+            : 'Save version'}
+        </Button>
+      }
+    />
   )
-}
-
-/**
- * The right-hand area shows one pane at a time: details or (with remote
- * versions on) versions. Each pane's button shows it, or hides the area when
- * it's already showing; the chevron button hides and shows whichever pane is
- * selected.
- */
-function showRightPane(pane: 'details' | 'versions') {
-  const pinned = getStudio().atomP.ahistoric.pinDetails
-  const visible = (val(pinned) ?? true) !== false
-  const current = versionsPanelOpen.get() ? 'versions' : 'details'
-  if (visible && current === pane) {
-    setRightAreaVisible(false)
-    return
-  }
-  toggleVersionsPanel(pane === 'versions')
-  if (!visible) setRightAreaVisible(true)
 }
 
 function setRightAreaVisible(visible: boolean) {
@@ -204,23 +224,51 @@ function setRightAreaVisible(visible: boolean) {
   })
 }
 
-const RightPaneButton: React.FC<{
-  pane: 'details' | 'versions'
-  active: boolean
-}> = ({pane, active}) => (
-  <ToolbarIconButton
-    data-testid={
-      pane === 'versions'
-        ? 'GlobalToolbar-VersionsButton'
-        : 'GlobalToolbar-DetailsButton'
-    }
-    selected={active}
-    onClick={() => showRightPane(pane)}
-    title={pane === 'versions' ? 'Versions' : 'Details'}
-  >
-    {pane === 'versions' ? <History /> : <Details />}
-  </ToolbarIconButton>
-)
+/**
+ * The right-hand area shows one pane at a time: details or (with remote
+ * versions on) versions. Picking a pane shows it, and shows the area if it
+ * was hidden; the chevron button hides and shows the area.
+ */
+const RightPaneSwitch: React.FC<{
+  remoteVersionsOn: boolean
+  versionsShown: boolean
+  areaVisible: boolean
+}> = ({remoteVersionsOn, versionsShown, areaVisible}) => {
+  if (!remoteVersionsOn) {
+    return (
+      <ToolButton
+        label="Details"
+        data-testid="GlobalToolbar-DetailsButton"
+        selected={areaVisible}
+        onClick={() => setRightAreaVisible(!areaVisible)}
+      >
+        <Details />
+      </ToolButton>
+    )
+  }
+  return (
+    // Pressing the selected pane again only matters when the area is
+    // hidden: it shows it. The segmented control ignores that press, so
+    // catch it here.
+    <span
+      className={styles.paneSwitch}
+      onClickCapture={() => {
+        if (!areaVisible) setRightAreaVisible(true)
+      }}
+    >
+      <SegmentedControl
+        size="bare"
+        aria-label="Right pane"
+        value={versionsShown ? 'versions' : 'details'}
+        onChange={(pane) => toggleVersionsPanel(pane === 'versions')}
+        options={[
+          {value: 'details', label: 'Details', icon: <Details />},
+          {value: 'versions', label: 'Versions', icon: <History />},
+        ]}
+      />
+    </span>
+  )
+}
 
 const GlobalToolbar: React.FC = () => {
   const remoteVersionsOn = useVal(remoteVersionsConfig.pointer) !== undefined
@@ -234,54 +282,38 @@ const GlobalToolbar: React.FC = () => {
   const detailsPinned = useVal(getStudio().atomP.ahistoric.pinDetails) ?? true
   const sequenceEditorPinned =
     useVal(getStudio().atomP.ahistoric.pinSequenceEditor) ?? true
+  const notificationsPinned =
+    useVal(getStudio().atomP.ahistoric.pinNotifications) ?? false
   const dockedMode = useVal(getStudio().atomP.historic.dockedMode) ?? false
   const {isDocked} = useLayoutMode()
-
   const {hasNotifications} = useNotifications()
 
+  // Docked, the status sits on the tray; floating, there's no tray behind
+  // it, so it goes in a capsule (with Save version, when that's there).
+  const statusOnTray = isDocked && hasUnsavedChanges
+  const statusInCap = !isDocked && hasUnsavedChanges
+
   return (
-    <Container $docked={isDocked}>
-      <SubContainer>
-        <Tooltip
-          wrap={hasUnsavedChanges}
-          content={
-            hasUnsavedChanges ? (
-              <>
-                {DIVERGED_FROM_SAVED_STATE_TITLE}. Open the outline to see which
-                objects have unsaved changes.
-              </>
-            ) : (
-              'Outline'
-            )
-          }
+    <div className={styles.toolbar} data-docked={isDocked ? '' : undefined}>
+      <Cap>
+        <ToolButton
+          label="Outline"
+          data-testid="OutlinePanel-TriggerButton"
+          selected={outlinePinned}
+          onClick={() => {
+            getStudio().transaction(({stateEditors, drafts}) => {
+              stateEditors.studio.ahistoric.setPinOutline(
+                !(drafts.ahistoric.pinOutline ?? true),
+              )
+            })
+          }}
         >
-          <PinButton
-            data-testid="OutlinePanel-TriggerButton"
-            aria-label="Outline"
-            onClick={() => {
-              getStudio().transaction(({stateEditors, drafts}) => {
-                stateEditors.studio.ahistoric.setPinOutline(
-                  !(drafts.ahistoric.pinOutline ?? true),
-                )
-              })
-            }}
-            icon={<Outline />}
-            pinHintIcon={<DoubleChevronRight />}
-            unpinHintIcon={<DoubleChevronLeft />}
-            pinned={outlinePinned}
-          >
-            {hasUnsavedChanges ? (
-              <HasUpdatesBadge
-                type="warning"
-                $corner="top-left"
-                data-testid="OutlinePanel-UnsavedIndicator"
-              />
-            ) : null}
-          </PinButton>
-        </Tooltip>
-        {!isBackstageLiteStudio() ? (
-          <PinButton
-            title="Toggle Timeline"
+          <Outline />
+        </ToolButton>
+        {!isBackstageLiteStudio() && (
+          <ToolButton
+            label="Sequencer"
+            selected={sequenceEditorPinned}
             onClick={() => {
               getStudio().transaction(({stateEditors, drafts}) => {
                 stateEditors.studio.ahistoric.setPinSequenceEditor(
@@ -289,49 +321,15 @@ const GlobalToolbar: React.FC = () => {
                 )
               })
             }}
-            icon={<TimelineIcon />}
-            pinHintIcon={<TimelineIcon />}
-            unpinHintIcon={<TimelineIcon />}
-            pinned={sequenceEditorPinned}
-          />
-        ) : null}
-        <ExtensionFlyoutMenu
-          config={{
-            type: 'Flyout',
-            label: <ArrowClockwise />,
-            title: 'Clear state',
-            'data-testid': 'GlobalToolbar-ClearStateButton',
-            items: [
-              {
-                label: 'Clear project state',
-                onClick: () => {
-                  if (
-                    window.confirm(
-                      'Clear project state? This removes all keyframes, sheets, and other project animation data. Studio preferences will not be affected.',
-                    )
-                  ) {
-                    void getStudio().clearProjectPersistentStorage()
-                  }
-                },
-              },
-              {
-                label: 'Clear studio state',
-                onClick: () => {
-                  if (
-                    window.confirm(
-                      'Clear studio state? This resets panel layout, sequencer scroll/zoom, and other studio preferences. Project animation data will not be affected.',
-                    )
-                  ) {
-                    getStudio().clearStudioPersistentStorage()
-                  }
-                },
-              },
-            ],
-          }}
-        />
-        <ToolbarIconButton
+          >
+            <TimelineIcon />
+          </ToolButton>
+        )}
+        <span className={styles.sep} />
+        <ClearStateButton />
+        <ToolButton
+          label={dockedMode ? 'Float panels' : 'Dock panels'}
           data-testid="DockedLayout-ToggleButton"
-          selected={dockedMode}
           onClick={() => {
             getStudio().transaction(({stateEditors, drafts}) => {
               stateEditors.studio.historic.setDockedMode(
@@ -339,44 +337,45 @@ const GlobalToolbar: React.FC = () => {
               )
             })
           }}
-          title={dockedMode ? 'Float panels' : 'Dock panels'}
         >
           <DockLayout docked={dockedMode} />
-        </ToolbarIconButton>
+        </ToolButton>
         {!isRemoteEditorWindow() && (
-          <ToolbarIconButton
+          <ToolButton
+            label="Open in a new window"
             onClick={openRemoteEditorWindow}
-            title="Open remote editor window"
           >
             <RemoteEditorIcon />
-          </ToolbarIconButton>
+          </ToolButton>
         )}
-        <ExtensionToolbar showLeftDivider toolbarId="global" />
-      </SubContainer>
-      <SubContainer>
-        <PublishButton hasUnsavedChanges={hasUnsavedChanges} />
-        {remoteVersionsOn ? <SaveVersionButton /> : null}
-        {remoteVersionsOn ? (
-          <RightPaneButton
-            pane="versions"
-            active={detailsPinned && versionsShown}
-          />
-        ) : null}
-        <RightPaneButton
-          pane="details"
-          active={detailsPinned && !versionsShown}
-        />
+      </Cap>
+      <ExtensionToolbar toolbarId="global" inToolbar />
+      <Breadcrumbs />
+      {statusOnTray && <UnsavedStatus />}
+      {(remoteVersionsOn || statusInCap) && (
+        <Cap wide={statusInCap}>
+          {statusInCap && <UnsavedStatus />}
+          {remoteVersionsOn && <SaveVersionButton />}
+        </Cap>
+      )}
+      <PublishButton hasUnsavedChanges={hasUnsavedChanges} />
+      <Cap>
         <Tooltip
-          disabled={hasNotifications}
           wrap
           content={
-            <TooltipContent title="No notifications">
-              Notifications will appear here when you get them.
-            </TooltipContent>
+            hasNotifications ? (
+              'Notifications'
+            ) : (
+              <TooltipContent title="No notifications">
+                Notifications will appear here when you get them.
+              </TooltipContent>
+            )
           }
         >
-          <PinButton
-            aria-label="Notifications"
+          <IconButton
+            label="Notifications"
+            selected={notificationsPinned}
+            badge={hasNotifications ? '' : undefined}
             onClick={() => {
               getStudio().transaction(({stateEditors, drafts}) => {
                 stateEditors.studio.ahistoric.setPinNotifications(
@@ -384,29 +383,27 @@ const GlobalToolbar: React.FC = () => {
                 )
               })
             }}
-            icon={<Bell />}
-            pinHintIcon={<Bell />}
-            unpinHintIcon={<Bell />}
-            pinned={
-              useVal(getStudio().atomP.ahistoric.pinNotifications) ?? false
-            }
           >
-            {hasNotifications && <HasUpdatesBadge type="warning" />}
-          </PinButton>
+            <Bell />
+          </IconButton>
         </Tooltip>
-        <ToolbarIconButton
+        <span className={styles.sep} />
+        <RightPaneSwitch
+          remoteVersionsOn={remoteVersionsOn}
+          versionsShown={versionsShown}
+          areaVisible={detailsPinned}
+        />
+        <ToolButton
+          label={`${detailsPinned ? 'Hide' : 'Show'} ${
+            versionsShown ? 'versions' : 'details'
+          }`}
           data-testid="GlobalToolbar-RightAreaToggle"
           onClick={() => setRightAreaVisible(!detailsPinned)}
-          title={
-            detailsPinned
-              ? `Hide ${versionsShown ? 'versions' : 'details'}`
-              : `Show ${versionsShown ? 'versions' : 'details'}`
-          }
         >
           {detailsPinned ? <DoubleChevronRight /> : <DoubleChevronLeft />}
-        </ToolbarIconButton>
-      </SubContainer>
-    </Container>
+        </ToolButton>
+      </Cap>
+    </div>
   )
 }
 

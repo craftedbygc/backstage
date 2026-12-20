@@ -4,34 +4,8 @@ import type {IExtension} from '@unseenco/backstage/studio'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {ToolsetConfig} from '@unseenco/backstage/studio/BackstageStudio'
 import React, {useLayoutEffect, useMemo} from 'react'
-
-import styled, {css} from 'styled-components'
 import Toolset from './Toolset'
-import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import {DOCKED_TOOLBAR_BUTTON_SIZE} from '@unseenco/backstage/studio/UIRoot/dockedLayoutConstants'
-
-const Container = styled.div<{$docked: boolean}>`
-  display: flex;
-  gap: 0.5rem;
-  justify-content: center;
-  height: 36px;
-
-  ${({$docked}) =>
-    $docked &&
-    css`
-      align-items: center;
-      height: auto;
-      min-height: ${DOCKED_TOOLBAR_BUTTON_SIZE}px;
-    `};
-`
-
-const GroupDivider = styled.div`
-  position: abolute;
-  height: 32px;
-  width: 1px;
-  background: #373b40;
-  opacity: 0.4;
-`
+import styles from './ExtensionToolbar.module.css'
 
 const ExtensionToolsetRender: React.FC<{
   extension: IExtension
@@ -55,38 +29,40 @@ const ExtensionToolsetRender: React.FC<{
   return <Toolset config={config} />
 }
 
+/**
+ * The tools extensions add to a toolbar: a capsule of its own in Studio's
+ * toolbar (`inToolbar`), or a standalone capsule where the host page asks
+ * for one (`studio.ui.renderToolset`). Each extension's tools are a group.
+ */
 export const ExtensionToolbar: React.FC<{
   toolbarId: string
-  showLeftDivider?: boolean
-}> = ({toolbarId, showLeftDivider}) => {
-  const {isDocked} = useLayoutMode()
+  /** Rendered inside Studio's global toolbar. */
+  inToolbar?: boolean
+}> = ({toolbarId, inToolbar}) => {
   const groups: Array<React.ReactNode> = []
   const extensionsById = useVal(getStudio().atomP.ephemeral.extensions.byId)
 
-  let isAfterFirstGroup = false
   for (const [, extension] of Object.entries(extensionsById)) {
     if (!extension || !extension.toolbars?.[toolbarId]) continue
 
     groups.push(
       <React.Fragment key={'extensionToolbar-' + extension.id}>
-        {isAfterFirstGroup ? <GroupDivider></GroupDivider> : undefined}
+        {groups.length > 0 && <span className={styles.sep} />}
         <ExtensionToolsetRender extension={extension} toolbarId={toolbarId} />
       </React.Fragment>,
     )
-
-    isAfterFirstGroup = true
   }
 
   if (groups.length === 0) return null
 
   return (
-    <Container
-      $docked={isDocked}
+    <div
+      className={styles.toolset}
+      data-in-toolbar={inToolbar ? '' : undefined}
       data-testid={`backstage-extensionToolbar-${toolbarId}`}
     >
-      {showLeftDivider ? <GroupDivider></GroupDivider> : undefined}
       {groups}
-    </Container>
+    </div>
   )
 }
 

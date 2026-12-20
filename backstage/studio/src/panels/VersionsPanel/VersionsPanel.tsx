@@ -16,7 +16,7 @@ import {
   minDims,
 } from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
 import useHotspot from '@unseenco/backstage/studio/uiComponents/useHotspot'
-import ToolbarIconButton from '@unseenco/backstage/studio/uiComponents/toolbar/ToolbarIconButton'
+import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
 import {Details} from '@unseenco/backstage/studio/uiComponents/icons'
 import Pencil from '@unseenco/backstage/studio/uiComponents/icons/Pencil'
 import Trash from '@unseenco/backstage/studio/uiComponents/icons/Trash'
@@ -930,14 +930,15 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
       {docked ? null : <PanelResizeHandle which="Left" />}
       <Header>
         <Title>Versions</Title>
-        <ToolbarIconButton
-          title="Show details"
-          aria-label="Show details"
-          data-testid="VersionsPanel-BackButton"
-          onClick={() => toggleVersionsPanel(false)}
-        >
-          <Details />
-        </ToolbarIconButton>
+        <Tooltip content="Show details">
+          <IconButton
+            label="Show details"
+            data-testid="VersionsPanel-BackButton"
+            onClick={() => toggleVersionsPanel(false)}
+          >
+            <Details />
+          </IconButton>
+        </Tooltip>
       </Header>
       <Intro>
         Everyone who can open this site can see, preview, rename and delete

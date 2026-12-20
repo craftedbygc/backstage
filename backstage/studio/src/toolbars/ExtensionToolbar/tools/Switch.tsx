@@ -1,18 +1,9 @@
 import React from 'react'
-import styled from 'styled-components'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import type {ToolConfigSwitch} from '@unseenco/backstage/studio/BackstageStudio'
 import ToolbarSwitchSelect from '@unseenco/backstage/studio/uiComponents/toolbar/ToolbarSwitchSelect'
+import styles from './tools.module.css'
 
-const IconContainer = styled.div`
-  ${pointerEventsAutoInNormalMode};
-  & > svg {
-    width: 1em;
-    height: 1em;
-    pointer-events: none;
-  }
-`
-
+/** An extension's switch tool: an icon-only segmented control. */
 const Switch: React.FC<{
   config: ToolConfigSwitch
 }> = ({config}) => {
@@ -22,7 +13,12 @@ const Switch: React.FC<{
       options={config.options.map(({label, value, svgSource}) => ({
         label,
         value,
-        icon: <IconContainer dangerouslySetInnerHTML={{__html: svgSource}} />,
+        icon: (
+          <span
+            className={styles.toolIcon}
+            dangerouslySetInnerHTML={{__html: svgSource}}
+          />
+        ),
       }))}
       value={config.value}
     />

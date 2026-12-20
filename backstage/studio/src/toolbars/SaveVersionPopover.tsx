@@ -1,7 +1,5 @@
-import {usePrism} from '@unseenco/backstage/react'
-import React, {useEffect, useRef, useState} from 'react'
-import styled from 'styled-components'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
+import {usePrism, useVal} from '@unseenco/backstage/react'
+import React, {useRef, useState} from 'react'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {
   getAuthorName,
@@ -9,139 +7,38 @@ import {
   saveVersion,
   saveVersionPhase,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
-import {useVal} from '@unseenco/backstage/react'
+import {
+  Popover,
+  PopoverFoot,
+} from '@unseenco/backstage/studio/primitives/Popover/Popover'
+import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
+import {
+  FieldLabel,
+  TextArea,
+  TextInput,
+} from '@unseenco/backstage/studio/primitives/Field/Field'
+import styles from './SaveVersionPopover.module.css'
 
-const Popover = styled.div`
-  ${pointerEventsAutoInNormalMode};
-  position: absolute;
-  top: 40px;
-  right: 0;
-  z-index: 10000;
-  width: 320px;
-  box-sizing: border-box;
-  padding: 14px;
-  border-radius: var(--studio-legacy-radius);
-  border: 1px solid var(--studio-border-hover);
-  background: var(--studio-popover-bg, #282b2f);
-  box-shadow: var(--studio-shadow-dialog);
-  color: var(--studio-text-value);
-  font-family: var(--studio-font-ui);
-  font-size: 12px;
-  cursor: default;
-`
+const Diamond = () => (
+  <svg
+    className={styles.dim}
+    width="12"
+    height="12"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.4"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M8 2.5 13.5 8 8 13.5 2.5 8 8 2.5Z" />
+  </svg>
+)
 
-const Title = styled.h2`
-  margin: 0 0 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--studio-text-root);
-`
-
-const Field = styled.div`
-  margin-bottom: 10px;
-`
-
-const Label = styled.label`
-  display: block;
-  margin-bottom: 4px;
-  font-size: 11px;
-  color: var(--studio-text-label);
-`
-
-const inputCss = `
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 7px 9px;
-  border-radius: var(--studio-legacy-radius);
-  border: 1px solid var(--studio-border-hover);
-  background: var(--studio-input-bg);
-  color: var(--studio-text-focus);
-  font-family: inherit;
-  font-size: 12px;
-  outline: none;
-
-  &:focus {
-    border-color: var(--studio-legacy-accent);
-  }
-`
-
-const Input = styled.input`
-  ${inputCss}
-`
-
-const TextArea = styled.textarea`
-  ${inputCss}
-  resize: vertical;
-`
-
-const Helper = styled.div`
-  margin-top: 3px;
-  font-size: 11px;
-  color: var(--studio-text-muted);
-`
-
-const Summary = styled.div`
-  margin: 12px 0;
-  padding: 8px 10px;
-  border-radius: var(--studio-legacy-radius);
-  background: var(--studio-surface-subtle);
-  line-height: 1.45;
-  color: var(--studio-text-label);
-
-  & strong {
-    font-weight: 600;
-    color: var(--studio-text-value);
-  }
-`
-
-const Actions = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-`
-
-const Button = styled.button`
-  padding: 7px 12px;
-  border-radius: var(--studio-legacy-radius);
-  border: 1px solid var(--studio-border-hover);
-  background: var(--studio-surface);
-  color: var(--studio-text-focus);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--studio-surface-hover);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--studio-focus-ring);
-    outline-offset: 2px;
-  }
-`
-
-const PrimaryButton = styled(Button)`
-  background: var(--studio-legacy-accent);
-  border-color: transparent;
-  font-weight: 600;
-
-  &:hover:not(:disabled) {
-    background: var(--studio-accent-hover);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-`
-
-/**
- * Anchored under the Save version button. Closes on Escape or a click
- * outside `anchorRef`'s wrapper.
- */
-const SaveVersionPopover: React.FC<{onClose: () => void}> = ({onClose}) => {
-  const rootRef = useRef<HTMLDivElement>(null)
+const SaveVersionForm: React.FC<{
+  onClose: () => void
+  labelRef: React.RefObject<HTMLInputElement | null>
+}> = ({onClose, labelRef}) => {
   const [authorName, setAuthorName] = useState(getAuthorName)
   const [label, setLabel] = useState('')
   const [note, setNote] = useState('')
@@ -149,16 +46,6 @@ const SaveVersionPopover: React.FC<{onClose: () => void}> = ({onClose}) => {
   const pending = usePrism(() => pendingProjectChanges(), [])
   const changed = pending.reduce((n, p) => n + p.changed, 0)
   const sheets = new Set(pending.flatMap((p) => p.sheets)).size
-
-  useEffect(() => {
-    const onPointerDown = (e: PointerEvent) => {
-      const wrapper = rootRef.current?.parentElement
-      if (wrapper && !e.composedPath().includes(wrapper)) onClose()
-    }
-    document.addEventListener('pointerdown', onPointerDown, true)
-    return () =>
-      document.removeEventListener('pointerdown', onPointerDown, true)
-  }, [onClose])
 
   const canSave = !saving && authorName.trim() !== '' && label.trim() !== ''
 
@@ -175,7 +62,8 @@ const SaveVersionPopover: React.FC<{onClose: () => void}> = ({onClose}) => {
     }
   }
 
-  // Keep keys away from the studio's shortcuts.
+  // Keep keys away from Studio's shortcuts. That also keeps Escape from
+  // reaching the popover, so close here.
   const onKey = (e: React.KeyboardEvent) => {
     e.stopPropagation()
     if (e.type === 'keydown' && e.key === 'Escape') {
@@ -185,69 +73,100 @@ const SaveVersionPopover: React.FC<{onClose: () => void}> = ({onClose}) => {
   }
 
   return (
-    <Popover
-      ref={rootRef}
-      role="dialog"
-      aria-label="Save version"
+    <form
       data-testid="SaveVersionPopover"
       onKeyDown={onKey}
       onKeyUp={onKey}
+      onSubmit={(e) => {
+        e.preventDefault()
+        void submit()
+      }}
     >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          void submit()
-        }}
-      >
-        <Title>Save version</Title>
-        <Field>
-          <Label htmlFor="backstage-sv-author">Your name</Label>
-          <Input
+      <div className={styles.body}>
+        <div className={styles.field}>
+          <FieldLabel htmlFor="backstage-sv-author">Your name</FieldLabel>
+          <TextInput
             id="backstage-sv-author"
             value={authorName}
             onChange={(e) => setAuthorName(e.target.value)}
             autoComplete="name"
           />
-          <Helper>Remembered on this browser.</Helper>
-        </Field>
-        <Field>
-          <Label htmlFor="backstage-sv-label">Version name</Label>
-          <Input
+          <span className={styles.help}>Remembered on this browser.</span>
+        </div>
+        <div className={styles.field}>
+          <FieldLabel htmlFor="backstage-sv-label">Version name</FieldLabel>
+          <TextInput
             id="backstage-sv-label"
+            ref={labelRef}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder="e.g. Hero intro, slower ease"
-            autoFocus
           />
-        </Field>
-        <Field>
-          <Label htmlFor="backstage-sv-note">Note (optional)</Label>
+        </div>
+        <div className={styles.field}>
+          <FieldLabel htmlFor="backstage-sv-note" aside="optional">
+            Note
+          </FieldLabel>
           <TextArea
             id="backstage-sv-note"
             rows={3}
             value={note}
             onChange={(e) => setNote(e.target.value)}
+            placeholder="What changed, and why"
           />
-        </Field>
-        <Summary>
-          <strong>
+        </div>
+        <div className={styles.summary}>
+          <Diamond />
+          <span>
             {changed} changed {changed === 1 ? 'prop' : 'props'} across {sheets}{' '}
             {sheets === 1 ? 'sheet' : 'sheets'}
-          </strong>
-          , compared with this build.
-          <br />
-          Everyone on this site will see it. The live site doesn't change until
+          </span>
+          <span className={styles.dim}>vs this build</span>
+        </div>
+        <p className={styles.note}>
+          Everyone on this site will see it. The live site doesn’t change until
           a developer merges it.
-        </Summary>
-        <Actions>
-          <Button type="button" onClick={onClose}>
-            Cancel
-          </Button>
-          <PrimaryButton type="submit" disabled={!canSave}>
-            Save version
-          </PrimaryButton>
-        </Actions>
-      </form>
+        </p>
+      </div>
+      <PopoverFoot>
+        <Button variant="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button variant="primary" type="submit" disabled={!canSave}>
+          Save version
+        </Button>
+      </PopoverFoot>
+    </form>
+  )
+}
+
+/**
+ * Save version (Tray-Save-Version board): names the current state and
+ * uploads it as a version, anchored under its toolbar button.
+ */
+const SaveVersionPopover: React.FC<{
+  trigger: React.ReactElement
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}> = ({trigger, open, onOpenChange}) => {
+  const labelRef = useRef<HTMLInputElement>(null)
+  return (
+    <Popover
+      trigger={trigger}
+      open={open}
+      onOpenChange={onOpenChange}
+      side="bottom"
+      align="end"
+      width={372}
+      title="Save version"
+      closeButton
+      initialFocus={labelRef}
+      bare
+    >
+      <SaveVersionForm
+        labelRef={labelRef}
+        onClose={() => onOpenChange(false)}
+      />
     </Popover>
   )
 }
