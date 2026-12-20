@@ -16,6 +16,10 @@ import {
   usePaneDrag,
 } from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import {
+  floatingPaneBaseZIndex,
+  useFloatingPaneLayer,
+} from '@unseenco/backstage/studio/panels/BasePanel/paneStack'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import {
@@ -681,6 +685,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const {dims} = usePanel()
   const [headNode, setHeadNode] = useState<HTMLDivElement | null>(null)
   const isDraggingPane = usePaneDrag(headNode, !docked)
+  const layer = useFloatingPaneLayer(floatingPaneBaseZIndex.propsPanel, !docked)
   const devMode = useVal(remoteVersionsConfig.pointer)?.mode === 'dev'
   const [tab, setTab] = useState<VersionStatus>('open')
   const [undo, setUndo] = useState<RemoteVersionMeta | undefined>()
@@ -755,9 +760,15 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
       data-docked={docked ? '' : undefined}
       data-hidden={visible ? undefined : ''}
       style={{
-        zIndex: panelZIndexes.propsPanel,
-        ...(docked ? {} : {width: dims.width, ...floatingCardStyle(dims)}),
+        ...(docked
+          ? {zIndex: panelZIndexes.propsPanel}
+          : {
+              zIndex: layer.zIndex,
+              width: dims.width,
+              ...floatingCardStyle(dims),
+            }),
       }}
+      onPointerDownCapture={layer.onPointerDownCapture}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >

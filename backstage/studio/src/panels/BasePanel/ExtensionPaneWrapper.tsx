@@ -11,7 +11,7 @@ import {ErrorBoundary} from 'react-error-boundary'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
 import Close from '@unseenco/backstage/studio/uiComponents/icons/Close'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import {panelZIndexes} from '@unseenco/backstage/studio/panels/BasePanel/common'
+import {floatingPaneBaseZIndex} from './paneStack'
 import type {
   PaneInstanceId,
   UIPanelId,
@@ -84,7 +84,7 @@ const Content: React.FC<{paneInstance: PaneInstance<$FixMe>}> = ({
   return (
     <PanelWrapper
       className={styles.extensionPane}
-      style={{zIndex: panelZIndexes.pluginPanes}}
+      baseZIndex={floatingPaneBaseZIndex.pluginPanes}
       data-testid={`backstage-pane-wrapper-${paneInstance.instanceId}`}
     >
       <PaneBar title={paneInstance.instanceId}>

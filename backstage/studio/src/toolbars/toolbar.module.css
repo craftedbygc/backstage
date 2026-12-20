@@ -26,7 +26,8 @@
   top: 10px;
   left: 10px;
   right: 10px;
-  z-index: 2;
+  /* Above every floating pane, however they're stacked (paneStack.ts). */
+  z-index: 100;
   /* Capsules (and extension toolsets inside) cast the pane shadow. */
   --studio-cap-float: var(--studio-pane-shadow);
 }

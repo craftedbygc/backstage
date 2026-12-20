@@ -1,6 +1,7 @@
 import React from 'react'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {usePanel} from './BasePanel'
+import {floatingPaneBaseZIndex, useFloatingPaneLayer} from './paneStack'
 import PanelResizers from './PanelResizers'
 import styles from './BasePanel.module.css'
 
@@ -9,6 +10,8 @@ type PanelWrapperProps = React.HTMLAttributes<HTMLDivElement> & {
   /** Docked panes fill their slot, which draws the card. */
   docked?: boolean
   showResizers?: boolean
+  /** Floating, where it stacks until pressed (see paneStack.ts). */
+  baseZIndex?: number
 }
 
 /** A floating pane's card, positioned from its stored panel position. */
@@ -19,9 +22,12 @@ const PanelWrapper: React.FC<PanelWrapperProps> = ({
   children,
   docked = false,
   showResizers = true,
+  baseZIndex = floatingPaneBaseZIndex.sequenceEditorPanel,
+  onPointerDownCapture,
   ...otherProps
 }) => {
   const {dims} = usePanel()
+  const layer = useFloatingPaneLayer(baseZIndex, !docked)
 
   return (
     <div
@@ -29,6 +35,10 @@ const PanelWrapper: React.FC<PanelWrapperProps> = ({
       {...otherProps}
       className={cx(styles.wrapper, className)}
       data-floating={docked ? undefined : ''}
+      onPointerDownCapture={(e) => {
+        layer.onPointerDownCapture?.()
+        onPointerDownCapture?.(e)
+      }}
       style={
         docked
           ? {
@@ -40,6 +50,7 @@ const PanelWrapper: React.FC<PanelWrapperProps> = ({
               ...style,
             }
           : {
+              zIndex: layer.zIndex,
               width: dims.width + 'px',
               height: dims.height + 'px',
               top: dims.top + 'px',

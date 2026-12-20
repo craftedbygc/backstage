@@ -25,6 +25,10 @@ import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import {studioTokenDefaults} from '@unseenco/backstage/studio/styles/tokens'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import {
+  floatingPaneBaseZIndex,
+  useFloatingPaneLayer,
+} from '@unseenco/backstage/studio/panels/BasePanel/paneStack'
 import styles from './OutlinePanel.module.css'
 
 const defaultOutlineGutter = 10
@@ -91,6 +95,10 @@ const OutlinePanelContent: React.FC<{}> = () => {
   const {dims} = usePanel()
   const [barNode, setBarNode] = useState<HTMLDivElement | null>(null)
   const isDragging = usePaneDrag(barNode, !isDocked)
+  const layer = useFloatingPaneLayer(
+    floatingPaneBaseZIndex.outlinePanel,
+    !isDocked,
+  )
 
   return (
     <aside
@@ -98,10 +106,12 @@ const OutlinePanelContent: React.FC<{}> = () => {
       aria-label="Outline"
       data-docked={isDocked ? '' : undefined}
       data-hidden={visible ? undefined : ''}
-      style={{
-        zIndex: panelZIndexes.outlinePanel,
-        ...(isDocked ? {} : floatingCardStyle(dims)),
-      }}
+      style={
+        isDocked
+          ? {zIndex: panelZIndexes.outlinePanel}
+          : {zIndex: layer.zIndex, ...floatingCardStyle(dims)}
+      }
+      onPointerDownCapture={layer.onPointerDownCapture}
       onMouseEnter={() => {
         if (!isDocked) isOutlinePanelHoveredB.set(true)
       }}

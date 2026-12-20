@@ -13,8 +13,11 @@ import Grip from '@unseenco/backstage/studio/uiComponents/icons/Grip'
 import styles from './BasePanel.module.css'
 import {panelDimsToPanelPosition, usePanel} from './BasePanel'
 import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
-import {clamp} from 'lodash-es'
-import {floatingPaneMinTop, paneViewportSize} from './common'
+import {
+  clampFloatingPanePosition,
+  floatingPaneBarHeight,
+  paneViewportSize,
+} from './common'
 
 function isInteractiveTarget(event: MouseEvent): boolean {
   return event.composedPath().some((node) => {
@@ -35,12 +38,10 @@ function isInteractiveTarget(event: MouseEvent): boolean {
 
 /**
  * Makes `node` (a floating pane's title bar) move its pane. Pressing a
- * control in it doesn't start a drag. The pane stays inside the window (the
- * whole card when it fits, else at least its bar), so it can always be
- * grabbed again.
+ * control in it doesn't start a drag. The pane may leave the window, but
+ * its bar stays grabbable (see `clampFloatingPanePosition`).
  *
- * The bar must span the pane's width at its top, and its offset parent must
- * be the pane's card.
+ * The bar must span the pane's width at its top.
  */
 export function usePaneDrag(
   node: HTMLElement | null,
@@ -61,35 +62,23 @@ export function usePaneDrag(
         const stuffBeforeDrag = panelStuffRef.current
         const barRect = node?.getBoundingClientRect()
         const paneWidth = barRect?.width ?? stuffBeforeDrag.dims.width
-        // The whole card stays on screen if it fits, else at least its bar.
-        const paneRect = (
-          node?.offsetParent as HTMLElement | null
-        )?.getBoundingClientRect()
-        const keepVisibleHeight = Math.min(
-          paneRect?.height ?? barRect?.height ?? 34,
-          paneViewportSize().height,
-        )
+        const barHeight = barRect?.height ?? floatingPaneBarHeight
         let tempTransaction: CommitOrDiscard | undefined
 
         const unlock = stuffBeforeDrag.addBoundsHighlightLock()
 
         return {
           onDrag(dx, dy) {
-            const viewport = paneViewportSize()
             const newDims: typeof stuffBeforeDrag['dims'] = {
               ...stuffBeforeDrag.dims,
-              top: clamp(
-                stuffBeforeDrag.dims.top + dy,
-                floatingPaneMinTop,
-                Math.max(
-                  floatingPaneMinTop,
-                  viewport.height - keepVisibleHeight,
-                ),
-              ),
-              left: clamp(
-                stuffBeforeDrag.dims.left + dx,
-                0,
-                Math.max(0, viewport.width - paneWidth),
+              ...clampFloatingPanePosition(
+                {
+                  left: stuffBeforeDrag.dims.left + dx,
+                  top: stuffBeforeDrag.dims.top + dy,
+                },
+                paneWidth,
+                paneViewportSize(),
+                barHeight,
               ),
             }
             const position = panelDimsToPanelPosition(newDims, {

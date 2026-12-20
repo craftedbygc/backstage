@@ -1,5 +1,4 @@
 import type React from 'react'
-import {studioTokenDefaults} from '@unseenco/backstage/studio/styles/tokens'
 
 export const panelZIndexes = {
   get outlinePanel() {
@@ -24,10 +23,16 @@ export const panelZIndexes = {
 }
 
 /**
- * Floating panes stay below the toolbar's capsules (their 10px inset plus the
- * toolbar row), so a pane's bar is never hidden under them.
+ * How far a floating pane may leave the window: at least this much of its
+ * bar stays on screen sideways (the grip when it's off the right, the bar's
+ * end when it's off the left), so it can always be grabbed back. Vertically
+ * the bar stays wholly inside the window (it may sit under the toolbar,
+ * which draws above it).
  */
-export const floatingPaneMinTop = 10 + studioTokenDefaults.toolbarHeight
+export const floatingPaneMinVisibleWidth = 80
+
+/** A floating pane's title bar height (`.fp-bar`). */
+export const floatingPaneBarHeight = 34
 
 /**
  * The part of the window panes can sit in: the window less the page's
@@ -43,22 +48,34 @@ export function paneViewportSize(): {width: number; height: number} {
 }
 
 /**
- * A floating card's inline placement: at its dims, and no taller than the
- * room left below it (with the tray's 10px inset), so a card moved down
- * shrinks and scrolls instead of running off the window.
+ * Where a floating pane may sit: its bar in the window, at least
+ * `floatingPaneMinVisibleWidth` of it sideways.
  */
+export function clampFloatingPanePosition(
+  pos: {left: number; top: number},
+  paneWidth: number,
+  viewport: {width: number; height: number} = paneViewportSize(),
+  barHeight: number = floatingPaneBarHeight,
+): {left: number; top: number} {
+  const keep = Math.min(floatingPaneMinVisibleWidth, paneWidth)
+  return {
+    left: Math.min(
+      Math.max(pos.left, keep - paneWidth),
+      Math.max(0, viewport.width - keep),
+    ),
+    top: Math.min(
+      Math.max(pos.top, 0),
+      Math.max(0, viewport.height - barHeight),
+    ),
+  }
+}
+
+/** A floating card's inline placement, at its dims. */
 export function floatingCardStyle(dims: {
   left: number
   top: number
 }): React.CSSProperties {
-  return {
-    left: dims.left,
-    top: dims.top,
-    right: 'auto',
-    maxHeight: `max(120px, min(calc(100% - var(--studio-tb-h) - 40px), calc(100% - ${
-      dims.top + 10
-    }px)))`,
-  }
+  return {left: dims.left, top: dims.top, right: 'auto'}
 }
 
 // the minimum visible width or height when the panel is partially offscreen

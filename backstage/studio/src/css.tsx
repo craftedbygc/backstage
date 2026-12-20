@@ -15,8 +15,9 @@ registerStudioStyles(
 )
 
 const portalLayerStyle: React.CSSProperties = {
-  // Above the floating panes (BasePanel's .wrapper, z-index 1000), which share
-  // its parent: menus and popovers opened from a floating pane draw over it.
+  // Above the panes (floating ones stack at 10-99 under the toolbar's 100,
+  // see paneStack.ts; docked BasePanel .wrapper is 1000), which share its
+  // stacking context: menus and popovers opened from a pane draw over it.
   zIndex: 1001,
   position: 'fixed',
   inset: 0,

@@ -39,6 +39,10 @@ import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import {studioTokenDefaults} from '@unseenco/backstage/studio/styles/tokens'
+import {
+  floatingPaneBaseZIndex,
+  useFloatingPaneLayer,
+} from '@unseenco/backstage/studio/panels/BasePanel/paneStack'
 
 const defaultDetailPanelWidth = studioTokenDefaults.detailsWidth
 const defaultDetailPanelGutter = 10
@@ -114,6 +118,11 @@ const DetailPanelContent: React.FC<{}> = () => {
   // Docked, the slot around the pane holds the resize handle.
   const resizeHandle = isDocked ? null : <PanelResizeHandle which="Left" />
 
+  const layer = useFloatingPaneLayer(
+    floatingPaneBaseZIndex.propsPanel,
+    !isDocked,
+  )
+
   return usePrism(() => {
     const selection = getOutlineSelection()
     const obj = selection.find(isSheetObject)
@@ -157,9 +166,15 @@ const DetailPanelContent: React.FC<{}> = () => {
         data-hidden={showDetailsPanel ? undefined : ''}
         ref={setContainerElt}
         style={{
-          zIndex: panelZIndexes.propsPanel,
-          ...(isDocked ? {} : {width: panelWidth, ...floatingCardStyle(dims)}),
+          ...(isDocked
+            ? {zIndex: panelZIndexes.propsPanel}
+            : {
+                zIndex: layer.zIndex,
+                width: panelWidth,
+                ...floatingCardStyle(dims),
+              }),
         }}
+        onPointerDownCapture={layer.onPointerDownCapture}
         onMouseEnter={() => {
           if (!isDocked) isDetailPanelHoveredB.set(true)
         }}
@@ -178,6 +193,8 @@ const DetailPanelContent: React.FC<{}> = () => {
     detailsWidth,
     viewportHeight,
     containerElt,
+    layer.zIndex,
+    layer.onPointerDownCapture,
   ])
 }
 
