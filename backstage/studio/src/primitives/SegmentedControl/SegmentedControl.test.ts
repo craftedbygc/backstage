@@ -91,6 +91,18 @@ describe('SegmentedControl', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it('with allowEmpty, shows no selection until an option is pressed', () => {
+    const onChange = jest.fn()
+    act(() => {
+      root.render(
+        h(ABCControl, {value: null, allowEmpty: true, onChange, options}),
+      )
+    })
+    expect(buttons().some((b) => b.hasAttribute('data-pressed'))).toBe(false)
+    click(buttons()[1])
+    expect(onChange).toHaveBeenCalledWith('b')
+  })
+
   it('gives an icon-only option an aria-label and no text', () => {
     render('a', () => {}, [
       {

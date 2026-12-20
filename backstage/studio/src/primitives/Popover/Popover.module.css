@@ -147,4 +147,6 @@
 
 .dialog > .body {
   overflow: auto;
+  /* tray.css `.dlg .bd`: 6px under the last paragraph's 9px margin */
+  padding-bottom: 15px;
 }

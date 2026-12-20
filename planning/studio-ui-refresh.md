@@ -740,6 +740,23 @@ with the prop editors, colour picker and GSAP details (~30), the pane shell
     `SVGIcon`, the GSAP badges), the React Compiler trial if approved, and the
     result note.
 
+**4b adjustments (2026-12-20, before slice 7):**
+
+- `SegmentedControl` gets `allowEmpty`: then `value` may be `null` and no
+  option is pressed. A press picks an option; pressing the picked one still
+  does nothing, so a merge row only goes back to unresolved through "Restore
+  auto-merge". Options take a `className`, so the merge picker can colour each
+  side.
+- `Button` gets `tone` (`remote`, `local`, `published`): tray.css `.btn.tone`.
+- The merge dialog moves to the version-side tokens (`--studio-side-*`), off
+  the legacy `--studio-version-*` and `--studio-conflict*`.
+- Slice 8 also moves the simple context menu (`BaseMenu`) onto the `Menu` /
+  `ContextMenu` primitives, which open at the pointer, and passes
+  `variant="field"` to `BasicStringInput` in the marker and tween name
+  popovers.
+- Slice 10: `PointerEventsHandler` already lost its `forwardRef` in 4a, so
+  only `derive-utils` is left there.
+
 **Not in phase 4:** deleting `uiComponents/studioTokens.ts`. The sequencer
 chrome still reads the legacy names (`--studio-legacy-radius`,
 `--studio-legacy-accent-soft`, `--studio-chip-bg`…), so the file goes at the end

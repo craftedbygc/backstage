@@ -24,7 +24,6 @@ const PublishConflictDialog: React.FC = () => {
       // Escape cancels.
       onOpenChange={(open) => !open && void resolvePublishConflicts(false)}
       initialFocus={cancelRef}
-      width={360}
       data-testid="PublishConflictDialog"
       title={
         ids.length === 1

@@ -1,4 +1,5 @@
-/* Buttons (tray.css `.btn`). Variants: data-variant; selected: data-selected.
+/* Buttons (tray.css `.btn`). Variants: data-variant; selected: data-selected;
+   a version side's tone: data-tone.
    data-pin="hover|active|focus" pins a state for the gallery. */
 
 .button {
@@ -122,6 +123,21 @@
 .button[data-variant='danger']:active,
 .button[data-variant='danger'][data-pin='active'] {
   background: color-mix(in srgb, var(--studio-danger) 26%, transparent);
+}
+
+/* tone: a version side's colour (tray.css `.btn.tone`) */
+.button[data-tone='remote'] {
+  --tone: var(--studio-side-remote);
+}
+.button[data-tone='local'] {
+  --tone: var(--studio-side-local);
+}
+.button[data-tone='published'] {
+  --tone: var(--studio-side-published);
+}
+.button[data-tone] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent);
+  color: color-mix(in srgb, var(--tone) 80%, white);
 }
 
 /* selected (any variant; doubled class so it beats the variants' hover) */

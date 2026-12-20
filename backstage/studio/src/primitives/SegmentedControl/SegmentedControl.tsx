@@ -15,12 +15,13 @@ export type SegmentedOption<T extends string> = {
   /** Shows only the icon; `label` becomes its `aria-label` and tooltip. */
   iconOnly?: boolean
   disabled?: boolean
+  /** Extra classes for this option, e.g. a colour of its own. */
+  className?: string
   /** Pins a state for the gallery. */
   'data-pin'?: PinnedState
 }
 
-export type SegmentedControlProps<T extends string> = {
-  value: T
+type CommonProps<T extends string> = {
   onChange(value: T): void
   options: SegmentedOption<T>[]
   /** `toolbar` (default) and `row` (in a property row) are boxed; `bare` has no frame. */
@@ -32,9 +33,24 @@ export type SegmentedControlProps<T extends string> = {
   className?: string
 }
 
+export type SegmentedControlProps<T extends string> = CommonProps<T> &
+  (
+    | {value: T; allowEmpty?: false}
+    | {
+        /** `null` while nothing is picked yet. */
+        value: T | null
+        /**
+         * Nothing may be selected (`value: null`) until an option is pressed,
+         * e.g. a merge row waiting for a side.
+         */
+        allowEmpty: true
+      }
+  )
+
 /**
- * Studio's segmented control (tray.css `.seg`). Exactly one option is always
- * selected: pressing the selected option again does nothing.
+ * Studio's segmented control (tray.css `.seg`). One option is selected; with
+ * `allowEmpty`, none may be until one is pressed. Pressing the selected option
+ * again does nothing.
  *
  * ```tsx
  * <SegmentedControl
@@ -58,16 +74,20 @@ export function SegmentedControl<T extends string>({
 
   useEffect(() => {
     if (!autoFocus) return
-    rootRef.current?.querySelector<HTMLElement>('[data-pressed]')?.focus()
+    const root = rootRef.current
+    const target =
+      root?.querySelector<HTMLElement>('[data-pressed]') ??
+      root?.querySelector<HTMLElement>('button:not(:disabled)')
+    target?.focus()
     // only on mount
   }, [])
 
   return (
     <ToggleGroup
       ref={rootRef}
-      value={[value]}
+      value={value === null ? [] : [value]}
       onValueChange={(groupValue) => {
-        // Base UI deselects on a second press; keep one option selected.
+        // Base UI deselects on a second press; keep the selection.
         const next = groupValue.find((v) => v !== value)
         if (next !== undefined) onChange(next as T)
       }}
@@ -83,7 +103,7 @@ export function SegmentedControl<T extends string>({
             value={option.value}
             disabled={option.disabled}
             aria-label={option.iconOnly ? option.label : undefined}
-            className={styles.option}
+            className={cx(styles.option, option.className)}
             data-pin={option['data-pin']}
           >
             {option.icon}

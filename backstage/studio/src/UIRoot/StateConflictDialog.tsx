@@ -73,7 +73,6 @@ const ConflictDialog: React.FC<{conflict: Conflict}> = ({conflict}) => {
       // Only a choice closes it; Escape does nothing.
       onOpenChange={() => {}}
       initialFocus={firstButtonRef}
-      width={360}
       data-testid="StateConflictDialog"
       title="Your changes conflict with the saved state"
       description={

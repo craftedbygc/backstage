@@ -20,6 +20,11 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   selected?: boolean
   /** An icon before the label. */
   icon?: React.ReactNode
+  /**
+   * Outlines a secondary button in a version side's colour, for actions that
+   * take that side (the merge dialog's "Accept theirs").
+   */
+  tone?: 'remote' | 'local' | 'published'
   /** Pins a state for the gallery. */
   'data-pin'?: PinnedState
   ref?: React.Ref<HTMLButtonElement>
@@ -36,6 +41,7 @@ export function Button({
   variant = 'secondary',
   selected,
   icon,
+  tone,
   className,
   children,
   ref,
@@ -49,6 +55,7 @@ export function Button({
       className={cx(styles.button, className)}
       data-variant={variant}
       data-selected={selected ? '' : undefined}
+      data-tone={tone}
       data-has-icon={icon ? '' : undefined}
       aria-pressed={selected === undefined ? props['aria-pressed'] : selected}
     >

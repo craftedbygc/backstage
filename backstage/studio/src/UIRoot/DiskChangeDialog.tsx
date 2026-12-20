@@ -56,7 +56,6 @@ const ChangeDialog: React.FC<{change: DiskChange; hasUnsaved: boolean}> = ({
       onOpenChange={(open) => !open && answer('keep')}
       // With nothing to lose, loading is the likely answer.
       initialFocus={hasUnsaved ? keepRef : loadRef}
-      width={360}
       data-testid="DiskChangeDialog"
       title={`${change.projectId}'s state file changed`}
       description={

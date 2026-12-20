@@ -45,7 +45,6 @@ const Content: React.FC<{
       // Escape and the backdrop cancel.
       onOpenChange={(open) => !open && cancelAccessKey()}
       initialFocus={inputRef}
-      width={360}
       data-testid="AccessKeyDialog"
       title="Enter access key"
       description={

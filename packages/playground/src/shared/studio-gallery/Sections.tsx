@@ -80,6 +80,14 @@ export const ButtonsSection: React.FC = () => {
         </Button>
       )),
     })),
+    ...(['remote', 'local'] as const).map((tone) => ({
+      label: `tone · ${tone}`,
+      cells: stateCells((p) => (
+        <Button tone={tone} {...p}>
+          {tone === 'remote' ? 'Accept theirs' : 'Accept mine'}
+        </Button>
+      )),
+    })),
     {
       label: 'secondary + icon',
       cells: stateCells((p) => (
@@ -183,6 +191,29 @@ const Seg: React.FC<{
   )
 }
 
+/** Nothing selected until an option is pressed (a merge row's side). */
+const EmptySeg: React.FC<{pin?: PinnedState; disabled?: boolean}> = ({
+  pin,
+  disabled,
+}) => {
+  const [value, setValue] = useState<string | null>(null)
+  return (
+    <SegmentedControl
+      allowEmpty
+      size="row"
+      value={value}
+      onChange={setValue}
+      disabled={disabled}
+      aria-label="Use value from"
+      options={[
+        {value: 'remote', label: 'Remote'},
+        {value: 'local', label: 'Local', 'data-pin': pin},
+        {value: 'published', label: 'Published'},
+      ]}
+    />
+  )
+}
+
 export const SegmentedSection: React.FC = () => {
   const sizes = ['toolbar', 'row', 'bare'] as const
   const segCells = (size: typeof sizes[number], iconOnly: boolean) =>
@@ -207,6 +238,13 @@ export const SegmentedSection: React.FC = () => {
       cells: segCells(size, true),
     })),
     {
+      label: 'row · allowEmpty',
+      cells: stateCells(
+        (p) => <EmptySeg pin={p['data-pin']} disabled={p.disabled} />,
+        ['selected'],
+      ),
+    },
+    {
       label: 'disabled option',
       cells: {
         default: <Seg size="toolbar" disabledOption />,
@@ -217,7 +255,7 @@ export const SegmentedSection: React.FC = () => {
   return (
     <Section
       title="Segmented controls"
-      note="The first option is selected, so the selected column is the default one. Pins sit on the second option; disabled disables the whole control."
+      note="The first option is selected, so the selected column is the default one (allowEmpty starts with none). Pins sit on the second option; disabled disables the whole control."
     >
       <SpecGrid
         rows={rows}
