@@ -20,13 +20,11 @@
   font: inherit;
 }
 
-:global(#pointer-root) .mark,
-:global(#pointer-root) .nav {
+:global(#pointer-root) .mark {
   pointer-events: none;
 }
 
-:global(#pointer-root.normal) .mark,
-:global(#pointer-root.normal) .nav {
+:global(#pointer-root.normal) .mark {
   pointer-events: auto;
 }
 
@@ -133,17 +131,21 @@ button.mark {
   flex: none;
 }
 
+/* The pill is portalled into Studio's overlay layer (see KeyframeNav), placed
+   from the mark's rect so its diamond sits over the resting one. */
 .nav {
-  position: absolute;
-  left: 50%;
-  top: 50%;
+  position: fixed;
   z-index: 2;
-  transform: translate(-50%, -50%);
-  height: 20px;
+  width: 40px;
+  height: 22px;
   display: flex;
   align-items: center;
   padding: 0 1px;
   border-radius: 11px;
+  background: var(--studio-pop);
+  box-shadow: inset 0 0 0 1px var(--studio-pop-line),
+    var(--studio-chip-shadow);
+  pointer-events: auto;
 }
 
 .nav > .mark {
@@ -151,17 +153,23 @@ button.mark {
   height: 18px;
 }
 
-/* Grown, the pill sits a little right of centre so it clears the pane's
-   edge (as `.navk` does on the boards). */
-:global([data-prop-row]:hover) .nav,
-.nav:has(:focus-visible) {
-  left: calc(50% + 3px);
+/* The resting mark is covered by the pill; its copy shows the state. */
+.navSlot[data-open] .mark .dia {
+  opacity: 0;
+}
+
+.navSlot[data-open] .mark:focus-visible {
+  outline: none;
+}
+
+.mark[data-kf-focus] {
+  outline: 1.5px solid var(--studio-accent-ring);
 }
 
 .navBtn {
-  display: none;
-  width: 9px;
-  height: 18px;
+  display: grid;
+  width: 14px;
+  height: 20px;
   place-items: center;
   margin: 0;
   padding: 0;
@@ -187,16 +195,4 @@ button.mark {
 
 .navBtn[data-dir='prev'] > svg {
   transform: scaleX(-1);
-}
-
-:global([data-prop-row]:hover) .nav,
-.nav:has(:focus-visible) {
-  background: var(--studio-pop);
-  box-shadow: inset 0 0 0 1px var(--studio-pop-line),
-    var(--studio-chip-shadow);
-}
-
-:global([data-prop-row]:hover) .navBtn,
-.nav:has(:focus-visible) .navBtn {
-  display: grid;
 }

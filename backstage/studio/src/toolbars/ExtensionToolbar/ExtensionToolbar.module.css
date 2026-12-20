@@ -11,7 +11,7 @@
   padding: 0 calc((var(--studio-tb-h) - var(--studio-cap-ctl)) / 2 - 1px);
   border-radius: var(--studio-cap-r);
   background: var(--studio-panel);
-  box-shadow: var(--studio-edge);
+  box-shadow: var(--studio-edge), var(--studio-cap-float, 0 0 #0000);
   font-family: var(--studio-font);
   font-size: var(--studio-fs);
   line-height: var(--studio-lh);

@@ -293,8 +293,8 @@ export function deriveStudioTokens(
   s['pop-line'] = white(k.line + 0.01)
   s['pop-shadow'] = '0 18px 44px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.4)'
   s['menu-hl'] = white(k.hover + 0.015)
-  // Floating panes only: short and tight so it reads on the near-black tray.
-  s['pane-shadow'] = '0 4px 14px rgba(0,0,0,.4),0 1px 3px rgba(0,0,0,.3)'
+  // Floating surfaces only (panes, toolbar capsules): one soft layer.
+  s['pane-shadow'] = '0 4px 8px rgb(0 0 0 / 24%)'
   s['float-shadow'] = '0 24px 60px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35)'
   s['tip'] = '#f4f4f5'
   s['tip-ink'] = s['bg']
