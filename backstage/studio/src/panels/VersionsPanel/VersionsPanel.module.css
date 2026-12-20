@@ -28,10 +28,10 @@
 }
 
 .panel:not([data-docked]) {
+  /* Placed and sized inline from the pane's stored position. */
   position: absolute;
   top: calc(10px + var(--studio-tb-h) + 10px);
   right: 10px;
-  max-height: calc(100% - var(--studio-tb-h) - 40px);
   border-radius: var(--studio-pane-r);
   background: var(--studio-panel);
   box-shadow: var(--studio-pane-shadow);

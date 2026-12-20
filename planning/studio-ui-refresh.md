@@ -185,7 +185,16 @@ Studio.
   persisted; press-to-front order is not (`BasePanel/paneStack.ts`; panes start
   in the default order after a reload). A pane can leave the window but keeps
   80px of its bar on screen horizontally (`floatingPaneMinVisibleWidth`) and
-  its bar inside the window vertically. All floating panes and the toolbar
+  its bar inside the window vertically. Outline, Details and Versions store
+  their position in pixels (`positionUnit="px"` on `BasePanel`), measured
+  from the window side the pane's centre is nearer, so they keep their size
+  and gutter when the window resizes; the sequencer and extension panes still
+  scale with the window. All of them resize from every edge and corner
+  (`PanelResizers`). Outline / Details / Versions are as tall as their
+  content (`autoHeight` in the stored position) until a resize changes their
+  height; either way they never draw past the window's bottom less 10px
+  (floored at their min height), and the stored height comes back when the
+  window grows. All floating panes and the toolbar
   capsules share one shadow, the `pane-shadow` token (`0 4px 8px rgb(0 0 0 /
   24%)`, single layer).
 - **Hidden Outline / Details** come back only through their toolbar buttons;

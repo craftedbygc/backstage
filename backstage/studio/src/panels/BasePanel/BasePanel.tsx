@@ -11,7 +11,7 @@ import useLockSet from '@unseenco/backstage/studio/uiComponents/useLockSet'
 import React, {useContext} from 'react'
 import useWindowSize from '@unseenco/backstage/studio/utils/useWindowSize'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import {clampFloatingPanePosition} from './common'
+import {clampFloatingPanePosition, floatingPaneGutter} from './common'
 
 type PanelStuff = {
   panelId: UIPanelId
@@ -25,14 +25,68 @@ type PanelStuff = {
     width: number
     height: number
   }
+  /** How drags and resizes store this pane's position. */
+  positionUnit: PanelPositionUnit
+  /**
+   * The pane is as tall as its content (up to `maxHeight`) until its height
+   * is resized. `dims.height` is then only a stand-in: measure the pane.
+   */
+  autoHeight: boolean
+  /** The tallest the pane may draw: its bar's top to the window's bottom. */
+  maxHeight: number
+  /** `dims` before the height is capped to the window, for drags to store. */
+  storedDims: {
+    width: number
+    height: number
+    top: number
+    left: number
+  }
   boundsHighlighted: boolean
   addBoundsHighlightLock: () => VoidFn
 }
 
+export type PanelPositionUnit = 'fraction' | 'px'
+
+/**
+ * Stores `dims` as a panel position. In `'fraction'` each edge is a share of
+ * the window, measured from its nearer side. In `'px'` both horizontal edges
+ * are measured from the side the pane's centre is nearer, and both vertical
+ * ones from the side its bar is nearer, so the pane keeps its size and stays put against that side
+ * when the window resizes. With `autoHeight` (px only) the pane is measured
+ * from the top and stays as tall as its content.
+ */
 export const panelDimsToPanelPosition = (
   dims: PanelStuff['dims'],
   windowDims: {height: number; width: number},
+  unit: PanelPositionUnit = 'fraction',
+  autoHeight: boolean = false,
 ): PanelPosition => {
+  if (unit === 'px') {
+    const fromRight = dims.left + dims.width / 2 > windowDims.width / 2
+    // Vertically by the bar: a stored height may run past the window.
+    const fromBottom = !autoHeight && dims.top > windowDims.height / 2
+    const right = dims.left + dims.width
+    const bottom = dims.top + dims.height
+    return {
+      unit: 'px',
+      ...(autoHeight ? {autoHeight: true} : {}),
+      edges: {
+        left: fromRight
+          ? {from: 'screenRight', distance: windowDims.width - dims.left}
+          : {from: 'screenLeft', distance: dims.left},
+        right: fromRight
+          ? {from: 'screenRight', distance: windowDims.width - right}
+          : {from: 'screenLeft', distance: right},
+        top: fromBottom
+          ? {from: 'screenBottom', distance: windowDims.height - dims.top}
+          : {from: 'screenTop', distance: dims.top},
+        bottom: fromBottom
+          ? {from: 'screenBottom', distance: windowDims.height - bottom}
+          : {from: 'screenTop', distance: bottom},
+      },
+    }
+  }
+
   const left = dims.left / windowDims.width
   const right = (dims.left + dims.width) / windowDims.width
   const top = dims.top / windowDims.height
@@ -65,6 +119,34 @@ export const panelDimsToPanelPosition = (
   return position
 }
 
+/**
+ * A stored position's edges in pixels from the window's top left, for a
+ * window of `windowDims`. Reads either unit.
+ */
+export const panelPositionToEdges = (
+  {edges, unit}: PanelPosition,
+  windowDims: {height: number; width: number},
+): {left: number; right: number; top: number; bottom: number} => {
+  const toPx = (distance: number, size: number) =>
+    unit === 'px' ? distance : size * distance
+  const fromStart = (
+    edge: {from: string; distance: number},
+    start: string,
+    size: number,
+  ) =>
+    Math.floor(
+      edge.from === start
+        ? toPx(edge.distance, size)
+        : size - toPx(edge.distance, size),
+    )
+  return {
+    left: fromStart(edges.left, 'screenLeft', windowDims.width),
+    right: fromStart(edges.right, 'screenLeft', windowDims.width),
+    top: fromStart(edges.top, 'screenTop', windowDims.height),
+    bottom: fromStart(edges.bottom, 'screenTop', windowDims.height),
+  }
+}
+
 const PanelContext = React.createContext<PanelStuff>(null as $IntentionalAny)
 
 export const usePanel = () => useContext(PanelContext)
@@ -74,8 +156,21 @@ const BasePanel: React.FC<{
   defaultPosition: PanelPosition
   minDims: {width: number; height: number}
   overrideDims?: PanelStuff['dims']
+  /**
+   * `'px'` keeps the pane's size, and its offset from the window side it's
+   * nearer, when the window resizes. Defaults to `'fraction'` (the pane
+   * scales with the window).
+   */
+  positionUnit?: PanelPositionUnit
   children: React.ReactNode
-}> = ({panelId, children, defaultPosition, minDims, overrideDims}) => {
+}> = ({
+  panelId,
+  children,
+  defaultPosition,
+  minDims,
+  overrideDims,
+  positionUnit = 'fraction',
+}) => {
   const windowSize = useWindowSize(800, 200)
   const [boundsHighlighted, addBoundsHighlightLock] = useLockSet()
   const {isDocked, viewportInsets} = useLayoutMode()
@@ -106,66 +201,79 @@ const BasePanel: React.FC<{
     if (overrideDims) {
       const stuff: PanelStuff = {
         dims: overrideDims,
+        storedDims: overrideDims,
         panelId,
         minDims,
+        positionUnit,
+        autoHeight: false,
+        maxHeight: Infinity,
         boundsHighlighted,
         addBoundsHighlightLock,
       }
       return {stuff}
     }
 
-    const {edges} =
+    const position =
       val(getStudio()!.atomP.historic.panelPositions[panelId]) ??
       defaultPosition
-
-    const left = Math.floor(
-      windowSize.width *
-        (edges.left.from === 'screenLeft'
-          ? edges.left.distance
-          : 1 - edges.left.distance),
+    const {left, right, top, bottom} = panelPositionToEdges(
+      position,
+      windowSize,
     )
-
-    const right = Math.floor(
-      windowSize.width *
-        (edges.right.from === 'screenLeft'
-          ? edges.right.distance
-          : 1 - edges.right.distance),
-    )
-
-    const top = Math.floor(
-      windowSize.height *
-        (edges.top.from === 'screenTop'
-          ? edges.top.distance
-          : 1 - edges.top.distance),
-    )
-
-    const bottom = Math.floor(
-      windowSize.height *
-        (edges.bottom.from === 'screenTop'
-          ? edges.bottom.distance
-          : 1 - edges.bottom.distance),
-    )
+    // A px pane is content-sized until its height is resized. One stored
+    // before px positions was content-sized too.
+    const autoHeight =
+      positionUnit === 'px' &&
+      (position.unit !== 'px' || position.autoHeight === true)
 
     const width = Math.max(right - left, minDims.width)
     const height = Math.max(bottom - top, minDims.height)
 
     // memo-ing dims so its ref can be used as a cache key
-    const dims = prism.memo(
+    const {dims, storedDims, maxHeight} = prism.memo(
       'dims',
-      () =>
-        clampDimsToViewport({
-          width,
-          left,
-          top,
-          height,
-        }),
-      [width, left, top, height, isDocked, viewportInsets],
+      () => {
+        const storedDims = clampDimsToViewport({width, left, top, height})
+        if (positionUnit !== 'px' || isDocked) {
+          return {storedDims, dims: storedDims, maxHeight: Infinity}
+        }
+        // Never taller than the window below the pane's top.
+        const maxHeight = Math.max(
+          windowSize.height - Math.max(storedDims.top, 0) - floatingPaneGutter,
+          minDims.height,
+        )
+        return {
+          storedDims,
+          dims: {
+            ...storedDims,
+            height: Math.min(storedDims.height, maxHeight),
+          },
+          maxHeight,
+        }
+      },
+      // The window size too: a pane anchored to the left or top keeps its
+      // pixels, but its clamp still depends on the window.
+      [
+        width,
+        left,
+        top,
+        height,
+        isDocked,
+        viewportInsets,
+        windowSize,
+        positionUnit,
+        minDims.height,
+      ],
     )
 
     const stuff: PanelStuff = {
-      dims: dims,
+      dims,
+      storedDims,
       panelId,
       minDims,
+      positionUnit,
+      autoHeight,
+      maxHeight,
       boundsHighlighted,
       addBoundsHighlightLock,
     }
@@ -178,6 +286,7 @@ const BasePanel: React.FC<{
     overrideDims,
     isDocked,
     viewportInsets,
+    positionUnit,
   ])
 
   return <PanelContext.Provider value={stuff}>{children}</PanelContext.Provider>

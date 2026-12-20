@@ -69,8 +69,10 @@ export function usePaneDrag(
 
         return {
           onDrag(dx, dy) {
+            // The stored size: a height capped to the window comes back
+            // when the pane moves up again.
             const newDims: typeof stuffBeforeDrag['dims'] = {
-              ...stuffBeforeDrag.dims,
+              ...stuffBeforeDrag.storedDims,
               ...clampFloatingPanePosition(
                 {
                   left: stuffBeforeDrag.dims.left + dx,
@@ -81,10 +83,15 @@ export function usePaneDrag(
                 barHeight,
               ),
             }
-            const position = panelDimsToPanelPosition(newDims, {
-              width: window.innerWidth,
-              height: window.innerHeight,
-            })
+            const position = panelDimsToPanelPosition(
+              newDims,
+              {
+                width: window.innerWidth,
+                height: window.innerHeight,
+              },
+              stuffBeforeDrag.positionUnit,
+              stuffBeforeDrag.autoHeight,
+            )
 
             tempTransaction?.discard()
             tempTransaction = getStudio()!.tempTransaction(({stateEditors}) => {

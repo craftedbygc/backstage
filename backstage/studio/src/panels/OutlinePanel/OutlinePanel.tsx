@@ -27,6 +27,7 @@ import {
   floatingPaneBaseZIndex,
   useFloatingPaneLayer,
 } from '@unseenco/backstage/studio/panels/BasePanel/paneStack'
+import PanelResizers from '@unseenco/backstage/studio/panels/BasePanel/PanelResizers'
 import styles from './OutlinePanel.module.css'
 
 const defaultOutlineGutter = 10
@@ -34,25 +35,23 @@ const defaultOutlineGutter = 10
 const defaultOutlineTop = 10 + studioTokenDefaults.toolbarHeight + 10
 const defaultOutlineHeight = 300
 
-const windowWidth = () =>
-  typeof window !== 'undefined' ? window.innerWidth : 1920
-const windowHeight = () =>
-  typeof window !== 'undefined' ? window.innerHeight : 1080
-
-/** Where the floating outline sits until it's moved: the top left. */
+/**
+ * Where the floating outline sits until it's moved: the top left, a fixed
+ * size (see `positionUnit` on `BasePanel`).
+ */
 const defaultPosition: PanelPosition = {
+  unit: 'px',
+  autoHeight: true,
   edges: {
-    left: {from: 'screenLeft', distance: defaultOutlineGutter / windowWidth()},
+    left: {from: 'screenLeft', distance: defaultOutlineGutter},
     right: {
       from: 'screenLeft',
-      distance:
-        (defaultOutlineGutter + studioTokenDefaults.outlineWidth) /
-        windowWidth(),
+      distance: defaultOutlineGutter + studioTokenDefaults.outlineWidth,
     },
-    top: {from: 'screenTop', distance: defaultOutlineTop / windowHeight()},
+    top: {from: 'screenTop', distance: defaultOutlineTop},
     bottom: {
       from: 'screenTop',
-      distance: (defaultOutlineTop + defaultOutlineHeight) / windowHeight(),
+      distance: defaultOutlineTop + defaultOutlineHeight,
     },
   },
 }
@@ -73,7 +72,7 @@ const OutlinePanelContent: React.FC<{}> = () => {
   const pin = useVal(getStudio().atomP.ahistoric.pinOutline) ?? true
   const {isDocked} = useLayoutMode()
   const visible = pin
-  const {dims} = usePanel()
+  const panel = usePanel()
   const [barNode, setBarNode] = useState<HTMLDivElement | null>(null)
   const isDragging = usePaneDrag(barNode, !isDocked)
   const layer = useFloatingPaneLayer(
@@ -90,10 +89,11 @@ const OutlinePanelContent: React.FC<{}> = () => {
       style={
         isDocked
           ? {zIndex: panelZIndexes.outlinePanel}
-          : {zIndex: layer.zIndex, ...floatingCardStyle(dims)}
+          : {zIndex: layer.zIndex, ...floatingCardStyle(panel)}
       }
       onPointerDownCapture={layer.onPointerDownCapture}
     >
+      {!isDocked && <PanelResizers />}
       {!isDocked && (
         <div
           className={cx(styles.bar, dragZoneClassName)}
@@ -137,6 +137,7 @@ const OutlinePanel: React.FC<{}> = () => {
       panelId={'outlinePanel' as UIPanelId}
       defaultPosition={defaultPosition}
       minDims={minDims}
+      positionUnit="px"
       // Docked, the outline pane's slot places it.
       overrideDims={
         isDocked ? {left: 0, top: 0, width: 0, height: 0} : undefined
