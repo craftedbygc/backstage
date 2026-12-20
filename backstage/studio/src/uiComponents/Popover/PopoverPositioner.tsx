@@ -175,6 +175,21 @@ const PopoverPositioner: React.FC<{
       ),
     }
 
+    // If the viewport clamp moved the popover off its target, the arrow would
+    // point at nothing: hide it vertically, or re-aim it horizontally.
+    const wantedTop = clamp(top, minY, maxY + containerRect.height)
+    const wantedLeft = clamp(left, minX, maxX - containerRect.width)
+    if (Math.abs(pos.top - wantedTop) > 0.5) {
+      arrowStyle.display = 'none'
+    } else if (Math.abs(pos.left - wantedLeft) > 0.5 && arrowStyle.left) {
+      arrowStyle.left =
+        clamp(
+          parseFloat(arrowStyle.left) + wantedLeft - pos.left,
+          minimumDistanceOfArrowToEdgeOfPopover,
+          containerRect.width - minimumDistanceOfArrowToEdgeOfPopover,
+        ) + 'px'
+    }
+
     container.style.left = pos.left + 'px'
     container.style.top = pos.top + 'px'
     setArrowContextValue(arrowStyle)
