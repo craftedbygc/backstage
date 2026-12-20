@@ -9,7 +9,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import useLockSet from '@unseenco/backstage/studio/uiComponents/useLockSet'
 import React, {useContext} from 'react'
-import useWindowSize from 'react-use/esm/useWindowSize'
+import useWindowSize from '@unseenco/backstage/studio/utils/useWindowSize'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 
 type PanelStuff = {

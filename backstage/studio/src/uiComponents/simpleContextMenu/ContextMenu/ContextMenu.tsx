@@ -1,7 +1,7 @@
 import useBoundingClientRect from '@unseenco/backstage/studio/uiComponents/useBoundingClientRect'
 import React, {useLayoutEffect, useMemo, useState} from 'react'
 import {createPortal} from 'react-dom'
-import useWindowSize from 'react-use/esm/useWindowSize'
+import useWindowSize from '@unseenco/backstage/studio/utils/useWindowSize'
 import {height as itemHeight} from './Item'
 import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 import useOnKeyDown from '@unseenco/backstage/studio/uiComponents/useOnKeyDown'

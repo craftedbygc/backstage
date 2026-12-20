@@ -3,7 +3,7 @@ import {useVal} from '@unseenco/backstage/react'
 import type {DockedLayoutSizes} from '@unseenco/backstage/studio/store/types/historic'
 import {notifyDockedToggle} from '@unseenco/backstage/studio/UI/dockedViewport'
 import React, {useContext, useLayoutEffect, useMemo} from 'react'
-import useWindowSize from 'react-use/esm/useWindowSize'
+import useWindowSize from '@unseenco/backstage/studio/utils/useWindowSize'
 import {
   DEFAULT_DOCKED_DETAILS_WIDTH,
   DEFAULT_DOCKED_OUTLINE_WIDTH,

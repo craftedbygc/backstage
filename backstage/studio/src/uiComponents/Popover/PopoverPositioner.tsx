@@ -1,6 +1,6 @@
 import React from 'react'
 import {cloneElement, useLayoutEffect, useState} from 'react'
-import useWindowSize from 'react-use/esm/useWindowSize'
+import useWindowSize from '@unseenco/backstage/studio/utils/useWindowSize'
 import useBoundingClientRect from '@unseenco/backstage/studio/uiComponents/useBoundingClientRect'
 import ArrowContext from './ArrowContext'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'

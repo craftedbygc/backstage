@@ -15,7 +15,6 @@ module.exports = {
     ...require('./devEnv/getAliasesFromTsConfig').getAliasesFromTsConfigForJest(),
     '\\.(css|svg|png)$': 'identity-obj-proxy',
     'lodash-es/(.*)': 'lodash/$1',
-    'react-use/esm/(.*)': 'react-use/lib/$1',
     'lodash-es': 'lodash',
     // ES modules that jest can't handle at the moment.
     uuid: '<rootDir>/node_modules/uuid/dist/index.js',
