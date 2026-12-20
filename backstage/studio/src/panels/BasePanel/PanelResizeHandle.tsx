@@ -3,115 +3,12 @@ import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
-import {lighten} from 'polished'
 import React, {useMemo, useRef} from 'react'
-import styled from 'styled-components'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import styles from './BasePanel.module.css'
 import {panelDimsToPanelPosition, usePanel} from './BasePanel'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import {clamp} from 'lodash-es'
 import {minVisibleSize} from './common'
-
-const Base = styled.div`
-  position: absolute;
-  ${pointerEventsAutoInNormalMode};
-  &:after {
-    position: absolute;
-    inset: -4px;
-    display: block;
-    content: ' ';
-  }
-
-  opacity: 0;
-  background-color: #478698;
-
-  &.isHighlighted {
-    opacity: 0.7;
-  }
-
-  &.isDragging {
-    opacity: 1;
-    /* background-color: ${lighten(0.2, '#478698')}; */
-  }
-
-  &:hover {
-    opacity: 1;
-  }
-`
-
-const Side = styled(Base)`
-  /**
-  The horizontal/vertical resize handles are offset 1px outside of the panel. Their invisible hit area
-  (the :after element) straddles the panel edge by a few px on each side, so that the whole edge is easy to grab.
-  They sit just below the corner handles (z-index: 10), which must win in the corners.
-   */
-  z-index: 9;
-`
-
-const Horizontal = styled(Side)`
-  left: 8px;
-  right: 8px;
-  height: 1px;
-`
-
-const Top = styled(Horizontal)`
-  top: -1px;
-`
-
-const Bottom = styled(Horizontal)`
-  bottom: -1px;
-`
-
-const Vertical = styled(Side)`
-  top: 8px;
-  bottom: 8px;
-  width: 1px;
-`
-
-const Left = styled(Vertical)`
-  left: -1px;
-`
-
-const Right = styled(Vertical)`
-  right: -1px;
-`
-
-const Angle = styled(Base)`
-  // The angles have z-index: 10 to make sure they _do_ occlude other elements in the panel.
-  z-index: 10;
-  width: 8px;
-  height: 8px;
-`
-
-const TopLeft = styled(Angle)`
-  top: 0;
-  left: 0;
-`
-
-const TopRight = styled(Angle)`
-  top: 0;
-  right: 0;
-`
-
-const BottomLeft = styled(Angle)`
-  bottom: 0;
-  left: 0;
-`
-
-const BottomRight = styled(Angle)`
-  bottom: 0;
-  right: 0;
-`
-
-const els = {
-  Top,
-  TopLeft,
-  TopRight,
-  Bottom,
-  BottomLeft,
-  BottomRight,
-  Left,
-  Right,
-}
 
 type Which =
   | 'Top'
@@ -228,17 +125,20 @@ const PanelResizeHandle: React.FC<{
   }, [which])
 
   const [isDragging] = useDrag(node, dragOpts)
-  const Comp = els[which]
-
-  const isOnCorner = which.length <= 6
+  const isOnCorner = which.length > 6
 
   return (
-    <Comp
+    <div
       ref={ref}
-      className={[
-        isDragging ? 'isDragging' : '',
-        panelStuff.boundsHighlighted && isOnCorner ? 'isHighlighted' : '',
-      ].join(' ')}
+      className={cx(
+        styles.resize,
+        isOnCorner && styles.corner,
+        styles[which.charAt(0).toLowerCase() + which.slice(1)],
+      )}
+      data-dragging={isDragging || undefined}
+      data-highlighted={
+        (panelStuff.boundsHighlighted && isOnCorner) || undefined
+      }
       style={{cursor: cursors[which]}}
     />
   )

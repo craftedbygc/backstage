@@ -1,0 +1,21 @@
+/* `#pointer-root` wraps all of Studio's UI. In `normal` mode it lets clicks
+   through to the page; while something is being dragged (any other lock
+   class) it catches every pointer event and shows the locked cursor. */
+
+.root {
+  pointer-events: auto;
+}
+
+.root:global(.normal) {
+  pointer-events: none;
+}
+
+.cursorOverride {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.root:not(:global(.normal)) > .cursorOverride {
+  pointer-events: auto;
+}

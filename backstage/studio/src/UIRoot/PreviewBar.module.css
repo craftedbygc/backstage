@@ -1,0 +1,61 @@
+/* Version preview bar (Tray-Versions board, `.cap.pv-bar.float`). */
+
+.bar {
+  position: fixed;
+  top: calc(var(--studio-tb-h) + var(--studio-gap) * 2 + 12px);
+  left: 50%;
+  z-index: 50;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px 0 12px;
+  border-radius: var(--studio-cap-r);
+  background: var(--studio-panel);
+  box-shadow: var(--studio-edge);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  color: var(--studio-text-2);
+  white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+}
+
+:global(#pointer-root) .bar {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .bar {
+  pointer-events: auto;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--studio-accent);
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.text strong {
+  font-weight: 500;
+  color: var(--studio-text);
+}
+
+.warning {
+  color: var(--studio-danger);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}

@@ -28,26 +28,21 @@ import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {usePresenceListenersOnRootElement} from '@unseenco/backstage/studio/uiComponents/usePresence'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import DockResizeHandle from '@unseenco/backstage/studio/UIRoot/DockResizeHandle'
 import {DOCKED_PANE_BACKGROUND} from '@unseenco/backstage/studio/UIRoot/dockedLayoutConstants'
 import PlaybackControls from './PlaybackControls/PlaybackControls'
 import {transportStripHeight} from './PlaybackControls/constants'
 import GsapClipPlayheadSync from '@unseenco/backstage/studio/gsap/GsapClipPlayheadSync'
 import GsapScrollTriggerLayoutSync from '@unseenco/backstage/studio/gsap/GsapScrollTriggerLayoutSync'
 
+// Floating, PanelWrapper draws the card (and clips to it); docked, the slot does.
 const Container = styled(PanelWrapper)<{$docked?: boolean}>`
   z-index: ${panelZIndexes.sequenceEditorPanel};
-  border: ${({$docked}) =>
-    $docked ? 'none' : '1px solid var(--studio-border)'};
-  border-radius: ${({$docked}) =>
-    $docked ? '0' : 'var(--studio-legacy-radius)'};
-  box-sizing: border-box;
   overflow: ${({$docked}) => ($docked ? 'visible' : 'hidden')};
 `
 
 const LeftBackground = styled.div<{$docked?: boolean}>`
   background-color: ${({$docked}) =>
-    $docked ? DOCKED_PANE_BACKGROUND : 'var(--studio-panel-bg, #282b2f)'};
+    $docked ? DOCKED_PANE_BACKGROUND : 'var(--studio-panel)'};
   position: absolute;
   left: 0;
   top: 0;
@@ -263,7 +258,6 @@ const SequenceEditorPanelContainer: React.FC<{
       $docked={isDocked}
       ref={setContainerRef}
     >
-      {isDocked && <DockResizeHandle edge="sequencerTop" />}
       <LeftBackground $docked={isDocked} style={{width: `${leftWidth}px`}} />
       <FrameStampPositionProvider layoutP={layoutP}>
         <GsapClipPlayheadSync />

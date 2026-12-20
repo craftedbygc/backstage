@@ -1,12 +1,12 @@
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import {clamp} from 'lodash-es'
 import React, {useMemo} from 'react'
-import styled from 'styled-components'
+import styles from './DockResizeHandle.module.css'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {
   MAX_DOCKED_DETAILS_WIDTH,
   MAX_DOCKED_OUTLINE_WIDTH,
@@ -16,63 +16,6 @@ import {
   MIN_DOCKED_SEQUENCER_HEIGHT,
 } from './dockedLayoutConstants'
 import {useLayoutMode} from './LayoutModeContext'
-
-const Base = styled.div`
-  position: absolute;
-  z-index: 10;
-  ${pointerEventsAutoInNormalMode};
-
-  &:after {
-    position: absolute;
-    display: block;
-    content: ' ';
-  }
-
-  opacity: 0;
-  background-color: #478698;
-
-  &.isDragging {
-    opacity: 1;
-  }
-
-  &:hover {
-    opacity: 1;
-  }
-`
-
-const VerticalHandle = styled(Base)`
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  cursor: ew-resize;
-
-  &:after {
-    inset: 0 -5px;
-  }
-`
-
-const HorizontalHandle = styled(Base)`
-  left: 0;
-  right: 0;
-  height: 1px;
-  cursor: ns-resize;
-
-  &:after {
-    inset: -5px 0;
-  }
-`
-
-const RightEdge = styled(VerticalHandle)`
-  right: -1px;
-`
-
-const LeftEdge = styled(VerticalHandle)`
-  left: -1px;
-`
-
-const TopEdge = styled(HorizontalHandle)`
-  top: -1px;
-`
 
 type DockResizeEdge = 'outlineRight' | 'detailsLeft' | 'sequencerTop'
 
@@ -147,14 +90,17 @@ const DockResizeHandle: React.FC<{edge: DockResizeEdge}> = ({edge}) => {
 
   const [isDragging] = useDrag(node, dragOpts)
 
-  const Comp =
-    edge === 'outlineRight'
-      ? RightEdge
-      : edge === 'detailsLeft'
-      ? LeftEdge
-      : TopEdge
-
-  return <Comp ref={ref} className={isDragging ? 'isDragging' : ''} />
+  return (
+    <div
+      ref={ref}
+      className={cx(
+        styles.handle,
+        edge !== 'sequencerTop' && styles.vertical,
+        styles[edge],
+      )}
+      data-dragging={isDragging || undefined}
+    />
+  )
 }
 
 export default DockResizeHandle

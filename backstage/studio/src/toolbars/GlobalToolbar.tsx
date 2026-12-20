@@ -33,11 +33,7 @@ import {
   openRemoteEditorWindow,
 } from '@unseenco/backstage/studio/remoteEditor'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import {
-  DOCKED_TOOLBAR_BUTTON_SIZE,
-  DOCKED_TOOLBAR_PADDING_X,
-  DOCKED_TOOLBAR_PADDING_Y,
-} from '@unseenco/backstage/studio/UIRoot/dockedLayoutConstants'
+import {DOCKED_TOOLBAR_HEIGHT} from '@unseenco/backstage/studio/UIRoot/dockedLayoutConstants'
 import {studioHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
 import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/SavedStateDiamondWrapper'
 import {
@@ -74,9 +70,7 @@ const Container = styled.div<{$docked: boolean}>`
           width: 100%;
           box-sizing: border-box;
           flex: 1;
-          min-height: ${DOCKED_TOOLBAR_BUTTON_SIZE +
-          DOCKED_TOOLBAR_PADDING_Y * 2}px;
-          padding: ${DOCKED_TOOLBAR_PADDING_Y}px ${DOCKED_TOOLBAR_PADDING_X}px;
+          min-height: ${DOCKED_TOOLBAR_HEIGHT}px;
         `
       : css`
           height: 36px;

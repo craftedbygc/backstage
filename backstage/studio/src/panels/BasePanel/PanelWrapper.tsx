@@ -1,66 +1,57 @@
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import React from 'react'
-import styled from 'styled-components'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {usePanel} from './BasePanel'
 import PanelResizers from './PanelResizers'
+import styles from './BasePanel.module.css'
 
-const Container = styled.div`
-  position: absolute;
-  user-select: none;
-  box-sizing: border-box;
-  ${pointerEventsAutoInNormalMode};
-  /* box-shadow: 1px 2px 10px -5px black; */
+type PanelWrapperProps = React.HTMLAttributes<HTMLDivElement> & {
+  ref?: React.Ref<HTMLDivElement>
+  /** Docked panes fill their slot, which draws the card. */
+  docked?: boolean
+  showResizers?: boolean
+}
 
-  z-index: 1000;
-`
+/** A floating pane's card, positioned from its stored panel position. */
+const PanelWrapper: React.FC<PanelWrapperProps> = ({
+  ref,
+  style,
+  className,
+  children,
+  docked = false,
+  showResizers = true,
+  ...otherProps
+}) => {
+  const {dims} = usePanel()
 
-const PanelWrapper = React.forwardRef(
-  (
-    props: React.DetailedHTMLProps<
-      React.HTMLAttributes<HTMLDivElement>,
-      HTMLDivElement
-    > & {docked?: boolean; showResizers?: boolean},
-    ref,
-  ) => {
-    const stuff = usePanel()
-    const {
-      style,
-      children,
-      docked = false,
-      showResizers = true,
-      ...otherProps
-    } = props
-
-    return (
-      // @ts-ignore
-      <Container
-        // @ts-ignore
-        ref={ref}
-        {...otherProps}
-        style={
-          docked
-            ? {
-                position: 'relative',
-                width: '100%',
-                height: '100%',
-                top: 0,
-                left: 0,
-                ...(style ?? {}),
-              }
-            : {
-                width: stuff.dims.width + 'px',
-                height: stuff.dims.height + 'px',
-                top: stuff.dims.top + 'px',
-                left: stuff.dims.left + 'px',
-                ...(style ?? {}),
-              }
-        }
-      >
-        {showResizers && <PanelResizers />}
-        {children}
-      </Container>
-    )
-  },
-)
+  return (
+    <div
+      ref={ref}
+      {...otherProps}
+      className={cx(styles.wrapper, className)}
+      data-floating={docked ? undefined : ''}
+      style={
+        docked
+          ? {
+              position: 'relative',
+              width: '100%',
+              height: '100%',
+              top: 0,
+              left: 0,
+              ...style,
+            }
+          : {
+              width: dims.width + 'px',
+              height: dims.height + 'px',
+              top: dims.top + 'px',
+              left: dims.left + 'px',
+              ...style,
+            }
+      }
+    >
+      {showResizers && <PanelResizers />}
+      {children}
+    </div>
+  )
+}
 
 export default PanelWrapper

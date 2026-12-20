@@ -9,7 +9,6 @@ import BasePanel, {
   usePanel,
 } from '@unseenco/backstage/studio/panels/BasePanel/BasePanel'
 import PanelResizeHandle from '@unseenco/backstage/studio/panels/BasePanel/PanelResizeHandle'
-import DockResizeHandle from '@unseenco/backstage/studio/UIRoot/DockResizeHandle'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import {
@@ -928,11 +927,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {docked ? (
-        <DockResizeHandle edge="detailsLeft" />
-      ) : (
-        <PanelResizeHandle which="Left" />
-      )}
+      {docked ? null : <PanelResizeHandle which="Left" />}
       <Header>
         <Title>Versions</Title>
         <ToolbarIconButton

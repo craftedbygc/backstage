@@ -1,0 +1,69 @@
+/* Docked pane resize handles. The hit area is the gutter between the pane and
+   the viewport; a short line shows in it on hover and while dragging. */
+
+.handle {
+  position: absolute;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+}
+
+:global(#pointer-root) .handle {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .handle {
+  pointer-events: auto;
+}
+
+.handle::after {
+  content: '';
+  display: block;
+  border-radius: 1px;
+  background: var(--studio-line-strong);
+  opacity: 0;
+  transition: opacity var(--studio-t-fast) var(--studio-ease);
+}
+
+.handle:hover::after {
+  opacity: 1;
+}
+
+.handle[data-dragging]::after {
+  opacity: 1;
+  background: var(--studio-accent-line);
+  transition: none;
+}
+
+.vertical {
+  top: 0;
+  bottom: 0;
+  width: var(--studio-gap);
+  cursor: ew-resize;
+}
+
+.vertical::after {
+  width: 2px;
+  height: 32px;
+}
+
+.outlineRight {
+  right: calc(-1 * var(--studio-gap));
+}
+
+.detailsLeft {
+  left: calc(-1 * var(--studio-gap));
+}
+
+.sequencerTop {
+  top: calc(-1 * var(--studio-gap));
+  left: 0;
+  right: 0;
+  height: var(--studio-gap);
+  cursor: ns-resize;
+}
+
+.sequencerTop::after {
+  width: 32px;
+  height: 2px;
+}

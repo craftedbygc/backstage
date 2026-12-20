@@ -2,8 +2,8 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {isRemoteEditorWindow} from '@unseenco/backstage/studio/remoteEditor'
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
-import React, {useEffect, useMemo} from 'react'
-import styled, {createGlobalStyle} from 'styled-components'
+import React, {useEffect, useLayoutEffect, useMemo} from 'react'
+import styles from './UIRoot.module.css'
 import PanelsRoot from './PanelsRoot'
 import DockedPanelsRoot from './DockedPanelsRoot'
 import GlobalToolbar from '@unseenco/backstage/studio/toolbars/GlobalToolbar'
@@ -32,28 +32,6 @@ import AccessKeyDialog from './AccessKeyDialog'
 import PreviewBar from './PreviewBar'
 import MergeDialog from './MergeDialog'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
-
-const MakeRootHostContainStatic =
-  typeof window !== 'undefined'
-    ? createGlobalStyle`
-  :host {
-    contain: strict;
-  }
-`
-    : ({} as ReturnType<typeof createGlobalStyle>)
-
-const Container = styled(PointerEventsHandler)`
-  z-index: 50;
-  position: fixed;
-  inset: 0;
-`
-
-const HiddenChrome = styled.div`
-  z-index: 50;
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-`
 
 const INTERNAL_LOGGING = /Playground.+Backstage\.js/.test(
   (typeof document !== 'undefined' ? document?.title : null) ?? '',
@@ -93,6 +71,18 @@ export default function UIRoot(props: {
     return () => {}
   }, [visiblityState])
 
+  // The host element is a fixed overlay; strict containment keeps its layout
+  // and paint from reaching the page.
+  useLayoutEffect(() => {
+    const host = props.containerShadow.host as HTMLElement | undefined
+    if (!host?.style) return
+    const previous = host.style.contain
+    host.style.contain = 'strict'
+    return () => {
+      host.style.contain = previous
+    }
+  }, [props.containerShadow])
+
   // Look for a local Backstage dev server (Publish, Save to project).
   useEffect(() => startDevServerDetection(), [])
 
@@ -119,22 +109,21 @@ export default function UIRoot(props: {
               }
             >
               <>
-                <MakeRootHostContainStatic />
                 <DomElementHighlightProvider>
                   {isStudioHidden ? (
                     <>
-                      <HiddenChrome aria-hidden>
+                      <div className={styles.hiddenChrome} aria-hidden>
                         <LayoutModeProvider>
                           <Notifier />
                         </LayoutModeProvider>
-                      </HiddenChrome>
+                      </div>
                       {/* Dialogs portal here, outside aria-hidden. */}
                       <PortalLayer ref={portalLayerRef} />
                       <StateConflictDialog />
                     </>
                   ) : (
-                    <Container
-                      // @ts-ignore
+                    <PointerEventsHandler
+                      className={styles.root}
                       ref={chordialRootRef}
                     >
                       <PortalLayer ref={portalLayerRef} />
@@ -156,7 +145,7 @@ export default function UIRoot(props: {
                       <AccessKeyDialog />
                       <PreviewBar />
                       <MergeDialog />
-                    </Container>
+                    </PointerEventsHandler>
                   )}
                 </DomElementHighlightProvider>
               </>

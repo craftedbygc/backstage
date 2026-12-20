@@ -8,6 +8,7 @@ import {
   DEFAULT_DOCKED_DETAILS_WIDTH,
   DEFAULT_DOCKED_OUTLINE_WIDTH,
   DEFAULT_DOCKED_SEQUENCER_HEIGHT,
+  DOCKED_PANE_GAP,
   DOCKED_TOOLBAR_HEIGHT,
 } from './dockedLayoutConstants'
 import {dockedToolbarHeightB} from './dockedToolbarHeight'
@@ -81,20 +82,23 @@ export const LayoutModeProvider: React.FC<{
       ? measuredToolbarHeight
       : DOCKED_TOOLBAR_HEIGHT
 
+    // The page sits in the viewport card: inside the tray's outer gutter and
+    // one gutter away from each pane that's showing.
+    const gap = dockedMode ? DOCKED_PANE_GAP : 0
     const viewportInsets: ViewportInsets = {
-      top: toolbarHeight,
-      left: outlineWidth,
-      right: detailsWidth,
-      bottom: sequencerHeight,
+      top: gap + toolbarHeight + gap,
+      left: gap + (outlineWidth > 0 ? outlineWidth + gap : 0),
+      right: gap + (detailsWidth > 0 ? detailsWidth + gap : 0),
+      bottom: gap + (sequencerHeight > 0 ? sequencerHeight + gap : 0),
     }
 
     const viewportWidth = Math.max(
       0,
-      windowSize.width - outlineWidth - detailsWidth,
+      windowSize.width - viewportInsets.left - viewportInsets.right,
     )
     const viewportHeight = Math.max(
       0,
-      windowSize.height - toolbarHeight - sequencerHeight,
+      windowSize.height - viewportInsets.top - viewportInsets.bottom,
     )
 
     return {

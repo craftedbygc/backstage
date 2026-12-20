@@ -1,7 +1,6 @@
 import {useVal} from '@unseenco/backstage/react'
 import React from 'react'
-import styled from 'styled-components'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
+import styles from './PreviewBar.module.css'
 import {Button} from '@unseenco/backstage/studio/primitives'
 import {
   dismissEditingNotice,
@@ -10,48 +9,6 @@ import {
   previewState,
 } from '@unseenco/backstage/studio/remoteVersions/preview'
 import {relativeTime} from '@unseenco/backstage/studio/remoteVersions/relativeTime'
-
-const Bar = styled.div`
-  ${pointerEventsAutoInNormalMode};
-  position: fixed;
-  top: 52px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 50;
-  max-width: calc(100vw - 32px);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 6px 6px 12px;
-  border: 1px solid var(--studio-legacy-accent);
-  border-radius: var(--studio-legacy-radius);
-  background: var(--studio-panel-bg, #282b2f);
-  box-shadow: var(--studio-shadow-dialog);
-  font-family: var(--studio-font-ui);
-  font-size: 12px;
-  color: var(--studio-text-label);
-
-  & > button {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-
-  & strong {
-    font-weight: 600;
-    color: var(--studio-text-root);
-  }
-`
-
-const Text = styled.div`
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`
-
-const Warning = styled.span`
-  color: var(--studio-conflict);
-`
 
 /**
  * Shows while a remote version is previewed, and once after "Edit from this
@@ -64,38 +21,48 @@ const PreviewBar: React.FC = () => {
 
   if (state.type === 'editing') {
     return (
-      <Bar role="status" data-testid="PreviewBar">
-        <Text>
+      <div className={styles.bar} role="status" data-testid="PreviewBar">
+        <span className={styles.dot} />
+        <span className={styles.text}>
           Now editing from <strong>{version.label}</strong>. Save it as a new
           version when you're done.
-        </Text>
-        <Button onClick={dismissEditingNotice}>OK</Button>
-      </Bar>
+        </span>
+        <span className={styles.actions}>
+          <Button variant="quiet" onClick={dismissEditingNotice}>
+            OK
+          </Button>
+        </span>
+      </div>
     )
   }
 
   return (
-    <Bar role="status" data-testid="PreviewBar">
-      <Text>
+    <div className={styles.bar} role="status" data-testid="PreviewBar">
+      <span className={styles.dot} />
+      <span className={styles.text}>
         Previewing <strong>{version.label}</strong> · {version.author.name} ·{' '}
         {relativeTime(version.createdAt)} ·{' '}
         {state.deletedRemotely ? (
-          <Warning>
+          <span className={styles.warning}>
             deleted on the server, this preview is the last copy
-          </Warning>
+          </span>
         ) : (
           'read-only, your edits are kept'
         )}
-      </Text>
-      <Button onClick={editFromPreviewedVersion}>Edit from this version</Button>
-      <Button
-        variant="primary"
-        data-testid="PreviewBar-Exit"
-        onClick={exitPreview}
-      >
-        Exit preview
-      </Button>
-    </Bar>
+      </span>
+      <span className={styles.actions}>
+        <Button variant="quiet" onClick={editFromPreviewedVersion}>
+          Edit from this version
+        </Button>
+        <Button
+          variant="quiet"
+          data-testid="PreviewBar-Exit"
+          onClick={exitPreview}
+        >
+          Exit preview
+        </Button>
+      </span>
+    </div>
   )
 }
 

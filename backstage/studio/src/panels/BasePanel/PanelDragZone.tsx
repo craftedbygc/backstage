@@ -7,15 +7,12 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import React, {useMemo, useRef} from 'react'
-import styled from 'styled-components'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import styles from './BasePanel.module.css'
 import {panelDimsToPanelPosition, usePanel} from './BasePanel'
 import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import {clamp} from 'lodash-es'
 import {minVisibleSize} from './common'
-
-const Container = styled.div`
-  cursor: move;
-`
 
 function isInteractiveTarget(event: MouseEvent): boolean {
   return event.composedPath().some((node) => {
@@ -122,8 +119,9 @@ const PanelDragZone: React.FC<
   }, [])
 
   return (
-    <Container
+    <div
       {...props}
+      className={cx(styles.dragZone, props.className)}
       ref={ref}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}

@@ -1,10 +1,11 @@
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {isRemoteEditorWindow} from '@unseenco/backstage/studio/remoteEditor'
 import {useVal} from '@unseenco/backstage/react'
 import React, {useLayoutEffect, useRef} from 'react'
-import styled from 'styled-components'
+import styles from './DockedLayout.module.css'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {useLayoutMode} from './LayoutModeContext'
+import DockResizeHandle from './DockResizeHandle'
 import {notifyDockedResize} from '@unseenco/backstage/studio/UI/dockedViewport'
 import {
   applyDockedPageViewport,
@@ -14,31 +15,6 @@ import {
   resetDockedToolbarHeight,
   setDockedToolbarHeight,
 } from './dockedToolbarHeight'
-import {DOCKED_PANE_BACKGROUND} from './dockedLayoutConstants'
-
-const Grid = styled.div.attrs<{
-  $outlineWidth: number
-  $detailsWidth: number
-  $sequencerHeight: number
-}>(({$outlineWidth, $detailsWidth, $sequencerHeight}) => ({
-  style: {
-    gridTemplateRows: `auto 1fr ${$sequencerHeight}px`,
-    gridTemplateColumns: `${$outlineWidth}px 1fr ${$detailsWidth}px`,
-  },
-}))<{
-  $outlineWidth: number
-  $detailsWidth: number
-  $sequencerHeight: number
-}>`
-  position: fixed;
-  inset: 0;
-  display: grid;
-  grid-template-areas:
-    'toolbar toolbar toolbar'
-    'outline viewport details'
-    'sequencer sequencer sequencer';
-  pointer-events: none;
-`
 
 export const DockedGridArea = {
   toolbar: 'toolbar',
@@ -48,19 +24,9 @@ export const DockedGridArea = {
   sequencer: 'sequencer',
 } as const
 
-export const DockedToolbarSlot = styled.div`
-  grid-area: toolbar;
-  ${pointerEventsAutoInNormalMode};
-  background: ${DOCKED_PANE_BACKGROUND};
-  border-bottom: 1px solid rgba(0, 0, 0, 0.25);
-  min-height: 0;
-  display: flex;
-  align-items: stretch;
-`
+type SlotProps = {children?: React.ReactNode}
 
-export const MeasuredDockedToolbarSlot: React.FC<{
-  children: React.ReactNode
-}> = ({children}) => {
+export const MeasuredDockedToolbarSlot: React.FC<SlotProps> = ({children}) => {
   const ref = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -81,51 +47,92 @@ export const MeasuredDockedToolbarSlot: React.FC<{
     }
   }, [])
 
-  return <DockedToolbarSlot ref={ref}>{children}</DockedToolbarSlot>
+  return (
+    <div ref={ref} className={cx(styles.slot, styles.toolbar)}>
+      {children}
+    </div>
+  )
 }
 
-export const DockedOutlineSlot = styled.div`
-  grid-area: outline;
-  ${pointerEventsAutoInNormalMode};
-  background: ${DOCKED_PANE_BACKGROUND};
-  border-right: 1px solid rgba(0, 0, 0, 0.2);
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  position: relative;
-  padding-top: 4px;
-  padding-left: 5px;
-  box-sizing: border-box;
-`
+export const DockedOutlineSlot: React.FC<SlotProps> = ({children}) => {
+  const {outlineWidth} = useLayoutMode()
+  return (
+    <div
+      className={cx(
+        styles.slot,
+        styles.outline,
+        outlineWidth === 0 && styles.hidden,
+      )}
+    >
+      <div className={styles.pane}>{children}</div>
+      {outlineWidth > 0 && <DockResizeHandle edge="outlineRight" />}
+    </div>
+  )
+}
 
-export const DockedViewportSlot = styled.div`
-  grid-area: viewport;
-  pointer-events: none;
-  min-width: 0;
-  min-height: 0;
-`
+export const DockedViewportSlot: React.FC = () => (
+  <div className={styles.viewport} />
+)
 
-export const DockedDetailsSlot = styled.div`
-  grid-area: details;
-  ${pointerEventsAutoInNormalMode};
-  background: ${DOCKED_PANE_BACKGROUND};
-  border-left: 1px solid rgba(0, 0, 0, 0.2);
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  position: relative;
-`
+export const DockedDetailsSlot: React.FC<SlotProps> = ({children}) => {
+  const {detailsWidth} = useLayoutMode()
+  return (
+    <div
+      className={cx(
+        styles.slot,
+        styles.details,
+        detailsWidth === 0 && styles.hidden,
+      )}
+    >
+      <div className={styles.pane}>{children}</div>
+      {detailsWidth > 0 && <DockResizeHandle edge="detailsLeft" />}
+    </div>
+  )
+}
 
-export const DockedSequencerSlot = styled.div`
-  grid-area: sequencer;
-  ${pointerEventsAutoInNormalMode};
-  background: ${DOCKED_PANE_BACKGROUND};
-  border-top: 1px solid rgba(0, 0, 0, 0.25);
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  position: relative;
-`
+export const DockedSequencerSlot: React.FC<SlotProps> = ({children}) => (
+  <div className={cx(styles.slot, styles.sequencer)}>
+    <div className={styles.pane}>{children}</div>
+    <DockResizeHandle edge="sequencerTop" />
+  </div>
+)
+
+/** Grid tracks for the panes that are showing; hidden panes take no gutter. */
+function gridTemplate(
+  outlineWidth: number,
+  detailsWidth: number,
+  sequencerHeight: number,
+): React.CSSProperties {
+  const middle = [
+    outlineWidth > 0 ? DockedGridArea.outline : null,
+    DockedGridArea.viewport,
+    detailsWidth > 0 ? DockedGridArea.details : null,
+  ].filter((area): area is NonNullable<typeof area> => area !== null)
+  const rows = [
+    middle.map(() => DockedGridArea.toolbar),
+    middle,
+    ...(sequencerHeight > 0
+      ? [middle.map(() => DockedGridArea.sequencer)]
+      : []),
+  ]
+  return {
+    gridTemplateAreas: rows.map((row) => `'${row.join(' ')}'`).join(' '),
+    gridTemplateColumns: [
+      outlineWidth > 0 ? `${outlineWidth}px` : null,
+      'minmax(0, 1fr)',
+      detailsWidth > 0 ? `${detailsWidth}px` : null,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    gridTemplateRows: [
+      'auto',
+      'minmax(0, 1fr)',
+      sequencerHeight > 0 ? `${sequencerHeight}px` : null,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  }
+}
 
 const DockedLayout: React.FC<{children: React.ReactNode}> = ({children}) => {
   const {
@@ -172,13 +179,12 @@ const DockedLayout: React.FC<{children: React.ReactNode}> = ({children}) => {
   ])
 
   return (
-    <Grid
-      $outlineWidth={outlineWidth}
-      $detailsWidth={detailsWidth}
-      $sequencerHeight={sequencerHeight}
+    <div
+      className={styles.grid}
+      style={gridTemplate(outlineWidth, detailsWidth, sequencerHeight)}
     >
       {children}
-    </Grid>
+    </div>
   )
 }
 

@@ -1,0 +1,245 @@
+/* Floating panes (Tray-Floating board, `.pane.float` / `.fp` / `.fp-bar` /
+   `.rz`). Docked, the slot in DockedLayout draws the card instead. */
+
+.wrapper {
+  position: absolute;
+  z-index: 1000;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+:global(#pointer-root) .wrapper {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .wrapper {
+  pointer-events: auto;
+}
+
+.wrapper[data-floating] {
+  overflow: hidden;
+  background: var(--studio-panel);
+  border-radius: var(--studio-pane-r);
+  box-shadow: var(--studio-edge);
+}
+
+/* ---- Title bar ---- */
+
+.dragZone {
+  cursor: move;
+}
+
+.bar {
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 4px;
+  border-bottom: 1px solid var(--studio-line-soft);
+  color: var(--studio-text-2);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+}
+
+.grip {
+  width: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--studio-text-4);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--studio-text);
+  font-weight: 500;
+}
+
+/* ---- Resize handles ---- */
+
+/* Hit areas sit just inside the card's edge, so its clip keeps them. */
+.resize {
+  position: absolute;
+  z-index: 9;
+}
+
+:global(#pointer-root) .resize {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .resize {
+  pointer-events: auto;
+}
+
+.top,
+.bottom {
+  left: 14px;
+  right: 14px;
+  height: 5px;
+}
+
+.top {
+  top: 0;
+}
+
+.bottom {
+  bottom: 0;
+}
+
+.left,
+.right {
+  top: 14px;
+  bottom: 14px;
+  width: 5px;
+}
+
+.left {
+  left: 0;
+}
+
+.right {
+  right: 0;
+}
+
+/* Corners win over the sides. The mark is a quarter arc inset 4px that
+   follows the card's radius. */
+.corner {
+  z-index: 10;
+  width: 14px;
+  height: 14px;
+}
+
+.corner::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border: 0 solid var(--studio-text-4);
+  opacity: 0;
+  transition: opacity var(--studio-t-fast) var(--studio-ease),
+    border-color var(--studio-t-fast) var(--studio-ease);
+  --arc: calc(var(--studio-pane-r) - 4px);
+}
+
+.corner[data-highlighted]::after,
+.corner:hover::after {
+  opacity: 1;
+}
+
+.corner:hover::after {
+  border-color: var(--studio-text-3);
+}
+
+.corner[data-dragging]::after {
+  opacity: 1;
+  border-color: var(--studio-accent-line);
+  transition: none;
+}
+
+/* The bottom-right arc always shows: it's where a resize is expected. */
+.bottomRight::after {
+  opacity: 1;
+}
+
+.topLeft {
+  top: 0;
+  left: 0;
+}
+
+.topLeft::after {
+  top: 4px;
+  left: 4px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+  border-top-left-radius: var(--arc);
+}
+
+.topRight {
+  top: 0;
+  right: 0;
+}
+
+.topRight::after {
+  top: 4px;
+  right: 4px;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+  border-top-right-radius: var(--arc);
+}
+
+.bottomLeft {
+  bottom: 0;
+  left: 0;
+}
+
+.bottomLeft::after {
+  bottom: 4px;
+  left: 4px;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+  border-bottom-left-radius: var(--arc);
+}
+
+.bottomRight {
+  bottom: 0;
+  right: 0;
+}
+
+.bottomRight::after {
+  bottom: 4px;
+  right: 4px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+  border-bottom-right-radius: var(--arc);
+}
+
+/* ---- Extension panes ---- */
+
+.extensionPane {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Blocks pointer events from reaching the pane's content while Studio is
+   dragging something, so the drag isn't lost to the extension's DOM. */
+.extensionContent {
+  position: relative;
+  flex-grow: 1;
+  overflow: hidden;
+}
+
+.extensionContent::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+:global(#pointer-root:not(.normal)) .extensionContent::after {
+  pointer-events: auto;
+}
+
+.error {
+  padding: 12px;
+  color: var(--studio-text-2);
+}
+
+.error > pre {
+  margin: 8px 0;
+  padding: 8px;
+  overflow: auto;
+  border-radius: var(--studio-r-sm);
+  background: var(--studio-danger-soft);
+  box-shadow: inset 0 0 0 1px var(--studio-danger-soft);
+  color: var(--studio-danger);
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+}

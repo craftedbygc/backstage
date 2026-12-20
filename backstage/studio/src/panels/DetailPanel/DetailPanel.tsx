@@ -38,7 +38,6 @@ import PanelResizeHandle from '@unseenco/backstage/studio/panels/BasePanel/Panel
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import DockResizeHandle from '@unseenco/backstage/studio/UIRoot/DockResizeHandle'
 
 const headerHeight = `32px`
 
@@ -189,11 +188,8 @@ const DetailPanelContent: React.FC<{}> = () => {
         width: panelWidth + 'px',
       }
 
-  const resizeHandle = isDocked ? (
-    <DockResizeHandle edge="detailsLeft" />
-  ) : (
-    <PanelResizeHandle which="Left" />
-  )
+  // Docked, the slot around the pane holds the resize handle.
+  const resizeHandle = isDocked ? null : <PanelResizeHandle which="Left" />
 
   return usePrism(() => {
     const selection = getOutlineSelection()

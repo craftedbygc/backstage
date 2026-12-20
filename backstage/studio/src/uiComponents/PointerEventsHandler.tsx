@@ -1,13 +1,13 @@
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import React, {
   createContext,
-  forwardRef,
   useContext,
   useLayoutEffect,
   useMemo,
   useState,
 } from 'react'
-import styled from 'styled-components'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import styles from './PointerEventsHandler.module.css'
 
 // using an ID to make CSS selectors faster
 const elementId = 'pointer-root'
@@ -22,23 +22,6 @@ const elementId = 'pointer-root'
  */
 export const lockedCursorCssVarName = '--lockedCursor'
 
-const Container = styled.div`
-  pointer-events: auto;
-  &.normal {
-    pointer-events: none;
-  }
-`
-
-const CursorOverride = styled.div`
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-
-  #pointer-root:not(.normal) > & {
-    pointer-events: auto;
-  }
-`
-
 type Context = {
   getLock: (className: string, cursor?: string) => () => void
 }
@@ -48,9 +31,10 @@ type Lock = {className: string; cursor?: string}
 const context = createContext<Context>({} as $IntentionalAny)
 
 const PointerEventsHandler: React.FC<{
+  ref?: React.Ref<HTMLElement>
   className?: string
   children?: React.ReactNode
-}> = forwardRef((props, ref) => {
+}> = (props) => {
   const [locks, setLocks] = useState<Lock[]>([])
   const contextValue = useMemo<Context>(() => {
     const getLock = (className: string, cursor?: string) => {
@@ -69,12 +53,17 @@ const PointerEventsHandler: React.FC<{
   const lockedCursor = locks[0]?.cursor ?? ''
   return (
     <context.Provider value={contextValue}>
-      <Container
+      <div
         id={elementId}
-        className={(locks[0]?.className ?? 'normal') + ' ' + props.className}
-        ref={ref as $IntentionalAny}
+        className={cx(
+          styles.root,
+          locks[0]?.className ?? 'normal',
+          props.className,
+        )}
+        ref={props.ref as React.Ref<HTMLDivElement>}
       >
-        <CursorOverride
+        <div
+          className={styles.cursorOverride}
           style={{
             cursor: lockedCursor,
             // @ts-ignore
@@ -82,11 +71,11 @@ const PointerEventsHandler: React.FC<{
           }}
         >
           {props.children}
-        </CursorOverride>
-      </Container>
+        </div>
+      </div>
     </context.Provider>
   )
-})
+}
 
 /**
  * A "locking" mechanism for managing style.cursor values.

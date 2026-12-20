@@ -9,7 +9,6 @@ import useHotspot from '@unseenco/backstage/studio/uiComponents/useHotspot'
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
 import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import DockResizeHandle from '@unseenco/backstage/studio/UIRoot/DockResizeHandle'
 
 const headerHeight = `44px`
 
@@ -102,7 +101,6 @@ const OutlinePanel: React.FC<{}> = () => {
         if (!isDocked) isOutlinePanelHoveredB.set(false)
       }}
     >
-      {isDocked && pin && <DockResizeHandle edge="outlineRight" />}
       <OutlineSearchField />
       <ProjectsList />
     </Container>
