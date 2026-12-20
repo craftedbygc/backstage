@@ -10,6 +10,7 @@ import noop from '@unseenco/backstage-shared/utils/noop'
 import {clamp} from 'lodash-es'
 
 const minimumDistanceOfArrowToEdgeOfPopover = 8
+const viewportMargin = 8
 
 export type AbsolutePlacementBoxConstraints = {
   minX?: number
@@ -89,7 +90,7 @@ const PopoverPositioner: React.FC<{
     if (verticalPlacement === 'bottom') {
       if (
         targetRectForPlacement.bottom + containerRect.height + gap <
-        windowSize.height
+        windowSize.height - viewportMargin
       ) {
         verticalPlacement = 'bottom'
         top = targetRectForPlacement.bottom + gap
@@ -110,7 +111,7 @@ const PopoverPositioner: React.FC<{
         arrowStyle.transform = 'rotateZ(180deg)'
       } else if (
         targetRectForPlacement.bottom + containerRect.height + gap <
-        windowSize.height
+        windowSize.height - viewportMargin
       ) {
         verticalPlacement = 'bottom'
         top = targetRectForPlacement.bottom + gap
@@ -157,9 +158,36 @@ const PopoverPositioner: React.FC<{
       minY = -Infinity,
       maxY = Infinity,
     } = props.constraints ?? {}
+    // Whatever the placement above chose, never leave the viewport.
+    const margin = viewportMargin
+    const fit = (v: number, size: number, viewport: number) =>
+      Math.max(margin, Math.min(v, viewport - size - margin))
     const pos = {
-      left: clamp(left, minX, maxX - containerRect.width),
-      top: clamp(top, minY, maxY + containerRect.height),
+      left: fit(
+        clamp(left, minX, maxX - containerRect.width),
+        containerRect.width,
+        windowSize.width,
+      ),
+      top: fit(
+        clamp(top, minY, maxY + containerRect.height),
+        containerRect.height,
+        windowSize.height,
+      ),
+    }
+
+    // If the viewport clamp moved the popover off its target, the arrow would
+    // point at nothing: hide it vertically, or re-aim it horizontally.
+    const wantedTop = clamp(top, minY, maxY + containerRect.height)
+    const wantedLeft = clamp(left, minX, maxX - containerRect.width)
+    if (Math.abs(pos.top - wantedTop) > 0.5) {
+      arrowStyle.display = 'none'
+    } else if (Math.abs(pos.left - wantedLeft) > 0.5 && arrowStyle.left) {
+      arrowStyle.left =
+        clamp(
+          parseFloat(arrowStyle.left) + wantedLeft - pos.left,
+          minimumDistanceOfArrowToEdgeOfPopover,
+          containerRect.width - minimumDistanceOfArrowToEdgeOfPopover,
+        ) + 'px'
     }
 
     container.style.left = pos.left + 'px'
