@@ -1,4 +1,7 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import {defineConfig} from 'vitepress'
+import {buildLlmsFiles} from '../../devEnv/agentDocs'
 
 const guideSidebar = [
   {text: 'Overview', link: '/guide/'},
@@ -94,6 +97,12 @@ export default defineConfig({
   base: '/docs/',
   cleanUrls: true,
   srcExclude: ['README.md', 'agents/**'],
+  /** llms.txt (agent index, absolute URLs) and llms-full.txt (every page). */
+  buildEnd(siteConfig) {
+    const {llms, llmsFull} = buildLlmsFiles(siteConfig.srcDir)
+    fs.writeFileSync(path.join(siteConfig.outDir, 'llms.txt'), llms)
+    fs.writeFileSync(path.join(siteConfig.outDir, 'llms-full.txt'), llmsFull)
+  },
   themeConfig: {
     nav: [
       {text: 'Home', link: '/'},

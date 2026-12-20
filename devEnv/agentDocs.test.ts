@@ -1,4 +1,8 @@
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 import {
+  buildLlmsFiles,
   absoluteLinkMapper,
   buildAgentIndex,
   relativeLinkMapper,
@@ -123,5 +127,67 @@ describe('buildAgentIndex', () => {
     expect(index).toContain(
       '- [@unseenco/backstage](./api/backstage-core.md): Runtime.',
     )
+  })
+})
+
+describe('buildLlmsFiles', () => {
+  test('writes the index with absolute URLs and concatenates every page', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'backstage-llms-'))
+    try {
+      const write = (file: string, text: string) => {
+        fs.mkdirSync(path.dirname(path.join(root, file)), {recursive: true})
+        fs.writeFileSync(path.join(root, file), text)
+      }
+      // The real header, so a change to its first lines fails here first.
+      write(
+        'agents/header.md',
+        fs.readFileSync(
+          path.join(__dirname, '../docs/agents/header.md'),
+          'utf8',
+        ),
+      )
+      write(
+        'guide/index.md',
+        '# Guide\n\nSee [projects](./manual/projects.md#state).\n',
+      )
+      write(
+        'guide/manual/projects.md',
+        '---\ntitle: x\n---\n# Projects\n\n## State\n\nText.\n',
+      )
+      write(
+        'api/index.md',
+        '# API\n\n| Package | Description |\n| --- | --- |\n| [@unseenco/backstage](./backstage-core.md) | Core. More. |\n',
+      )
+      write(
+        'api/backstage-core.md',
+        '# core\n\n[getProject](./backstage-core.getproject.md)\n',
+      )
+
+      const {llms, llmsFull} = buildLlmsFiles(root)
+      expect(llms.startsWith('# Backstage (@unseenco/backstage)\n\n> ')).toBe(
+        true,
+      )
+      expect(llms).not.toContain('{{version}}')
+      expect(llms).toContain(
+        '[Projects](https://backstage.unseen.co/docs/guide/manual/projects)',
+      )
+      expect(llms).toContain(
+        '- [@unseenco/backstage](https://backstage.unseen.co/docs/api/backstage-core): Core.',
+      )
+      expect(llms).not.toMatch(/\]\((?!https:)/)
+
+      expect(llmsFull).toContain(
+        '<!-- https://backstage.unseen.co/docs/guide/manual/projects -->\n\n# Projects',
+      )
+      expect(llmsFull).toContain(
+        '[projects](https://backstage.unseen.co/docs/guide/manual/projects#state)',
+      )
+      expect(llmsFull).toContain(
+        '[getProject](https://backstage.unseen.co/docs/api/backstage-core.getproject)',
+      )
+      expect(llmsFull).not.toContain('title: x')
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true})
+    }
   })
 })

@@ -19,6 +19,11 @@ async function main() {
 
   await fs.copy(docsDist, path.join(deployDir, 'docs'))
   await fs.copy(playgroundDist, path.join(deployDir, 'playground'))
+  // llms.txt convention: also serve the agent index from the site root.
+  await fs.copy(
+    path.join(deployDir, 'docs', 'llms.txt'),
+    path.join(deployDir, 'llms.txt'),
+  )
 
   const indexHtml = `<!DOCTYPE html>
 <html lang="en">

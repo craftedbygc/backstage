@@ -270,3 +270,77 @@ export function buildAgentIndex(opts: {
   }
   return lines.join('\n').trim() + '\n'
 }
+
+const llmsTitle = '# @unseenco/backstage {{version}}: notes for coding agents'
+const llmsIntro =
+  'Read this before writing Backstage code. These docs match the installed version; prefer them over what you remember.'
+
+/**
+ * `llms.txt` and `llms-full.txt` for the docs site (https://llmstxt.org):
+ * the agent index with absolute URLs, and every guide and API page
+ * concatenated. `docsRoot` is `docs/`, with the API Markdown already
+ * generated into `docs/api/`.
+ */
+export function buildLlmsFiles(docsRoot: string): {
+  llms: string
+  llmsFull: string
+} {
+  const header = fs.readFileSync(
+    path.join(docsRoot, 'agents/header.md'),
+    'utf8',
+  )
+  // The header is written for the copy inside an installed package; the
+  // site's copy is not version-matched, so point readers at that one.
+  const normalized = header.replace(/\r\n/g, '\n')
+  if (!normalized.startsWith(`${llmsTitle}\n\n${llmsIntro}\n`)) {
+    throw new Error(
+      'docs/agents/header.md no longer starts with the title and intro buildLlmsFiles() replaces; update both.',
+    )
+  }
+  const siteHeader = [
+    '# Backstage (@unseenco/backstage)',
+    '',
+    '> Motion design for the web: declare animatable props in code and edit values and keyframes in a visual editor (Studio). A fork of Theatre.js with different imports.',
+    '',
+    `These are the latest docs. In a project with the package installed, read \`node_modules/@unseenco/backstage/dist/docs/AGENTS.md\` instead: it matches the installed version. All guide and API pages in one file: ${docsSiteUrl}/llms-full.txt`,
+    normalized.slice(`${llmsTitle}\n\n${llmsIntro}\n`.length),
+  ].join('\n')
+
+  const guidePages = readGuidePages(docsRoot)
+  const apiDir = path.join(docsRoot, 'api')
+  const llms = buildAgentIndex({
+    header: siteHeader,
+    guidePages,
+    apiPackages: readApiPackages(apiDir),
+    link: (docPath) => absoluteLinkMapper(docPath, ''),
+    apiMemberPattern: `Member pages are \`${docsSiteUrl}/api/<package>.<member>\`, e.g. \`${docsSiteUrl}/api/backstage-core.getproject\`; the package pages link to them.`,
+  })
+
+  const sections = guidePages.map((page) => ({
+    url: absoluteLinkMapper(page.path, ''),
+    markdown: rewriteLinks(page.markdown, page.path, absoluteLinkMapper),
+  }))
+  const apiFiles = fs.existsSync(apiDir)
+    ? fs
+        .readdirSync(apiDir)
+        .filter((f) => f.endsWith('.md'))
+        .sort()
+    : []
+  for (const file of apiFiles) {
+    const docPath = `api/${file}`
+    sections.push({
+      url: absoluteLinkMapper(docPath, ''),
+      markdown: rewriteLinks(
+        stripVitePressSyntax(fs.readFileSync(path.join(apiDir, file), 'utf8')),
+        docPath,
+        absoluteLinkMapper,
+      ),
+    })
+  }
+  const llmsFull =
+    sections
+      .map(({url, markdown}) => `<!-- ${url} -->\n\n${markdown.trim()}\n`)
+      .join('\n---\n\n')
+      .trim() + '\n'
+  return {llms, llmsFull}
+}
