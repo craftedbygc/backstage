@@ -1,0 +1,62 @@
+/* The graph editor (Tray-Graph-Editor `.ge-graph`), under the dope sheet. */
+
+.editor {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border-top: 1px solid var(--studio-line-soft);
+  background: var(--studio-panel);
+}
+
+/* Value rows at a quarter of the graph's height each (`--grid-row`). */
+.rows {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--studio-grid-row);
+  background-image: linear-gradient(
+    to bottom,
+    var(--studio-grid-row) 1px,
+    transparent 1px
+  );
+  background-size: 100% 25%;
+  pointer-events: none;
+}
+
+.curves {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* `.ge-axis`: the first track's values down the left edge. */
+.axis {
+  position: absolute;
+  left: 0;
+  width: 50px;
+  z-index: 1;
+  pointer-events: none;
+  font-family: var(--studio-mono);
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--studio-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.axis span {
+  position: absolute;
+  right: 6px;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.axis .who {
+  transform: none;
+  color: var(--axis-color);
+  font-family: var(--studio-font);
+}

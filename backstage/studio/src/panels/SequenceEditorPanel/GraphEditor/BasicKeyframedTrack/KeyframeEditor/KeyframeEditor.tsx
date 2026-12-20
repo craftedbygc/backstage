@@ -10,7 +10,6 @@ import type {
 } from '@unseenco/backstage-shared/utils/ids'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import React from 'react'
-import styled from 'styled-components'
 import type {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
 import type {ExtremumSpace} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/BasicKeyframedTrack/BasicKeyframedTrack'
 import Curve from './Curve'
@@ -20,10 +19,6 @@ import GraphEditorDotNonScalar from './GraphEditorDotNonScalar'
 import GraphEditorNonScalarDash from './GraphEditorNonScalarDash'
 import type {PropTypeConfig_AllSimples} from '@unseenco/backstage/propTypes'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
-
-const Container = styled.g`
-  /* position: absolute; */
-`
 
 const noConnector = <></>
 
@@ -51,7 +46,7 @@ const KeyframeEditor: React.FC<IKeyframeEditorProps> = (props) => {
   const shouldShowCurve = connected && next.value !== cur.value
 
   return (
-    <Container>
+    <g>
       {shouldShowCurve ? (
         <>
           <Curve {...props} />
@@ -75,7 +70,7 @@ const KeyframeEditor: React.FC<IKeyframeEditorProps> = (props) => {
           <GraphEditorNonScalarDash {...props} />
         </>
       )}
-    </Container>
+    </g>
   )
 }
 

@@ -3,15 +3,8 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import React from 'react'
-import styled from 'styled-components'
+import styles from './KeyframeEditor.module.css'
 import type KeyframeEditor from './KeyframeEditor'
-
-const SVGPath = styled.path`
-  stroke-width: 2;
-  stroke: var(--main-color);
-  fill: none;
-  vector-effect: non-scaling-stroke;
-`
 
 type IProps = Parameters<typeof KeyframeEditor>[0]
 
@@ -57,8 +50,9 @@ const Curve: React.FC<IProps> = (props) => {
 
   return (
     <>
-      <SVGPath
+      <path
         ref={nodeRef}
+        className={styles.curve}
         d={!cur.type || cur.type === 'bezier' ? pathD : pathForHoldType}
         style={{
           transform,

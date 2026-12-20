@@ -6,43 +6,10 @@ import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {val} from '@unseenco/backstage/dataverse'
 import {clamp} from 'lodash-es'
 import React, {useMemo, useRef} from 'react'
-import styled from 'styled-components'
+import styles from './KeyframeEditor.module.css'
 import {transformBox} from './Curve'
 import type KeyframeEditor from './KeyframeEditor'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-
-export const dotSize = 6
-
-const Circle = styled.circle`
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-  fill: var(--main-color);
-  r: 2px;
-  pointer-events: none;
-`
-
-const HitZone = styled.circle`
-  stroke-width: 6px;
-  vector-effect: non-scaling-stroke;
-  r: 6px;
-  fill: transparent;
-  cursor: move;
-  ${pointerEventsAutoInNormalMode};
-  &:hover {
-  }
-  &:hover + ${Circle} {
-    r: 6px;
-  }
-`
-
-const Line = styled.path`
-  stroke-width: 1;
-  stroke: var(--main-color);
-  /* stroke: gray; */
-  fill: none;
-  vector-effect: non-scaling-stroke;
-`
 
 type Which = 'left' | 'right'
 
@@ -56,7 +23,7 @@ const CurveHandle: React.FC<IProps> = (props) => {
   const next = trackData.keyframes[index + 1]
 
   const [contextMenu] = useOurContextMenu(node, props)
-  useOurDrags(node, props)
+  const isDragging = useOurDrags(node, props)
 
   const posInDiffSpace =
     props.which === 'left' ? cur.handles[2] : next.handles[0]
@@ -91,25 +58,29 @@ const CurveHandle: React.FC<IProps> = (props) => {
 
   return (
     <g>
-      <HitZone
-        ref={ref}
-        style={{
-          // @ts-ignore
-          cx: `calc(var(--unitSpaceToScaledSpaceMultiplier) * ${posInUnitSpace} * 1px)`,
-          cy: `calc((var(--graphEditorVerticalSpace) - var(--graphEditorVerticalSpace) * ${valInExtremumSpace}) * 1px)`,
-        }}
-      ></HitZone>
-      <Circle
-        style={{
-          // @ts-ignore
-          cx: `calc(var(--unitSpaceToScaledSpaceMultiplier) * ${posInUnitSpace} * 1px)`,
-          cy: `calc((var(--graphEditorVerticalSpace) - var(--graphEditorVerticalSpace) * ${valInExtremumSpace}) * 1px)`,
-        }}
-      ></Circle>
-      <Line
+      <path
+        className={styles.handleLine}
         d="M 0 0 L 1 1"
         style={{
           transform: lineTransform,
+        }}
+      />
+      <circle
+        ref={ref}
+        className={styles.hit}
+        style={{
+          // @ts-ignore
+          cx: `calc(var(--unitSpaceToScaledSpaceMultiplier) * ${posInUnitSpace} * 1px)`,
+          cy: `calc((var(--graphEditorVerticalSpace) - var(--graphEditorVerticalSpace) * ${valInExtremumSpace}) * 1px)`,
+        }}
+      />
+      <circle
+        className={styles.knob}
+        data-active={isDragging ? '' : undefined}
+        style={{
+          // @ts-ignore
+          cx: `calc(var(--unitSpaceToScaledSpaceMultiplier) * ${posInUnitSpace} * 1px)`,
+          cy: `calc((var(--graphEditorVerticalSpace) - var(--graphEditorVerticalSpace) * ${valInExtremumSpace}) * 1px)`,
         }}
       />
       {contextMenu}
@@ -119,7 +90,7 @@ const CurveHandle: React.FC<IProps> = (props) => {
 
 export default CurveHandle
 
-function useOurDrags(node: SVGCircleElement | null, props: IProps): void {
+function useOurDrags(node: SVGCircleElement | null, props: IProps): boolean {
   const propsRef = useRef(props)
   propsRef.current = props
 
@@ -252,7 +223,8 @@ function useOurDrags(node: SVGCircleElement | null, props: IProps): void {
     }
   }, [])
 
-  useDrag(node, handlers)
+  const [isDragging] = useDrag(node, handlers)
+  return isDragging
 }
 
 function useOurContextMenu(node: SVGCircleElement | null, props: IProps) {

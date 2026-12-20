@@ -1,0 +1,96 @@
+/* The graph editor's curves, keys and handles (Tray-Graph-Editor `.ge-*`).
+   They are SVG, drawn in the track's colour (`--main-color`). Keys and knobs
+   are circles whose stroke is the ring: a stroke of 2 at r 5.5 leaves a 9px
+   dot with a 2px panel ring, like `.ge-key`. */
+
+.curve {
+  fill: none;
+  stroke: var(--main-color);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A non-scalar key's span from 0 to 1. */
+.dash {
+  fill: none;
+  stroke: var(--main-color);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.5;
+}
+
+/* `.ge-knob`'s line back to its key. */
+.handleLine {
+  fill: none;
+  stroke: var(--studio-kf-sel-span);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* `.ge-key` */
+.key {
+  r: 5.5px;
+  fill: var(--main-color);
+  stroke: var(--studio-panel);
+  stroke-width: 2px;
+  pointer-events: none;
+  transition: r var(--studio-t-fast) var(--studio-ease);
+}
+
+.key[data-sel] {
+  fill: var(--studio-kf-sel);
+}
+
+/* `.ge-knob`: hollow, ringed in white; filled while it's dragged. */
+.knob {
+  r: 3.25px;
+  fill: var(--studio-panel);
+  stroke: var(--studio-kf-sel);
+  stroke-width: 1.5px;
+  pointer-events: none;
+  transition: r var(--studio-t-fast) var(--studio-ease);
+}
+
+.knob[data-active] {
+  r: 4px;
+  fill: var(--studio-kf-sel);
+}
+
+/* Hit areas: invisible circles over keys and knobs. */
+.hit {
+  r: 7px;
+  fill: transparent;
+  stroke: none;
+}
+
+.hit:hover + .key {
+  r: 6.5px;
+}
+
+.hit:hover + .knob {
+  r: 4px;
+}
+
+:global(#pointer-root) .hit {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .hit {
+  pointer-events: auto;
+  cursor: move;
+}
+
+:global(#pointer-root.normal) .hit[data-ew] {
+  cursor: ew-resize;
+}
+
+:global(#pointer-root.draggingPositionInSequenceEditor) .hit[data-snaps] {
+  pointer-events: auto;
+  cursor: var(--lockedCursor);
+}
+
+.hit[data-dragged] {
+  pointer-events: none !important;
+}

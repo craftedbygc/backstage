@@ -11,6 +11,7 @@ import React from 'react'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import BasicKeyframedTrack from './BasicKeyframedTrack/BasicKeyframedTrack'
 import type {graphEditorColors} from './GraphEditor'
+import type {GraphAxis} from './graphAxis'
 
 const PrimitivePropGraph: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -18,6 +19,8 @@ const PrimitivePropGraph: React.FC<{
   pathToProp: PathToProp
   trackId: SequenceTrackId
   color: keyof typeof graphEditorColors
+  /** Given to the first track: it reports its values for the axis. */
+  onAxis?: (axis: GraphAxis | null) => void
 }> = (props) => {
   return usePrism(() => {
     const {sheetObject, trackId} = props
@@ -44,7 +47,7 @@ const PrimitivePropGraph: React.FC<{
     } else {
       return <BasicKeyframedTrack {...props} trackData={trackData} />
     }
-  }, [props.trackId, props.layoutP])
+  }, [props.trackId, props.layoutP, props.onAxis])
 }
 
 export default PrimitivePropGraph

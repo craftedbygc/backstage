@@ -1,19 +1,8 @@
 import React from 'react'
-import styled from 'styled-components'
+import styles from './KeyframeEditor.module.css'
 import type KeyframeEditor from './KeyframeEditor'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {transformBox} from './Curve'
-
-export const dotSize = 6
-
-const SVGPath = styled.path`
-  stroke-width: 2;
-  stroke: var(--main-color);
-  stroke-dasharray: 3 2;
-  fill: none;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.3;
-`
 
 type IProps = Parameters<typeof KeyframeEditor>[0]
 
@@ -32,7 +21,8 @@ const GraphEditorNonScalarDash: React.FC<IProps> = (props) => {
 
   return (
     <>
-      <SVGPath
+      <path
+        className={styles.dash}
         d={pathD}
         style={{
           transform,

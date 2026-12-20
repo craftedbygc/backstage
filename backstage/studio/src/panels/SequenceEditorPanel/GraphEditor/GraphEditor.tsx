@@ -5,37 +5,26 @@ import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import {usePrism} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
-import React from 'react'
-import styled from 'styled-components'
+import React, {useState} from 'react'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import {contentWidth} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Right'
 import HorizontallyScrollableArea from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/HorizontallyScrollableArea'
 import PrimitivePropGraph from './PrimitivePropGraph'
 import FrameGrid from '@unseenco/backstage/studio/panels/SequenceEditorPanel/FrameGrid/FrameGrid'
-import {transparentize} from 'polished'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/graphEditorColors'
 
 export {graphEditorColors}
-
-const Container = styled.div`
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  background: ${transparentize(0.03, '#1a1c1e')};
-`
-
-const SVGContainer = styled.svg`
-  position: absolute;
-  top: 0;
-  left: 0;
-  margin: 0;
-  pointer-events: none;
-`
+import styles from './GraphEditor.module.css'
+import type {GraphAxis} from './graphAxis'
+import {formatAxisValue} from './graphAxis'
 
 const GraphEditor: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({layoutP}) => {
+  // The first track reports its values, for the axis.
+  const [axis, setAxis] = useState<GraphAxis | null>(null)
+
   return usePrism(() => {
     const sheet = val(layoutP.sheet)
 
@@ -73,6 +62,7 @@ const GraphEditor: React.FC<{
           ) as undefined | SequenceTrackId
           if (!possibleSequenceTrackId) continue
 
+          const isFirst = graphs.length === 0
           graphs.push(
             <PrimitivePropGraph
               key={`graph-${objectKey}-${encodedPathToProp}`}
@@ -81,6 +71,7 @@ const GraphEditor: React.FC<{
               layoutP={layoutP}
               trackId={possibleSequenceTrackId}
               color={graphEditorColor!}
+              onAxis={isFirst ? setAxis : undefined}
             />,
           )
         }
@@ -89,8 +80,11 @@ const GraphEditor: React.FC<{
 
     const width = val(layoutP.rightDims.width)
     const leftWidth = val(layoutP.leftDims.width)
+    const padding = val(layoutP.graphEditorDims.padding)
+    const space = val(layoutP.graphEditorVerticalSpace.space)
     return (
-      <Container
+      <div
+        className={styles.editor}
         style={{
           left: leftWidth + 'px',
           height: height + 'px',
@@ -103,12 +97,17 @@ const GraphEditor: React.FC<{
         }}
       >
         <FrameGrid layoutP={layoutP} width={width} height={height} />
+        <div
+          className={styles.rows}
+          style={{top: padding.top, height: space}}
+        />
         <HorizontallyScrollableArea
           layoutP={layoutP}
           height={height}
           absoluteLeft={0}
         >
-          <SVGContainer
+          <svg
+            className={styles.curves}
             width={contentWidth}
             height={height}
             viewBox={`0 0 ${contentWidth} ${height}`}
@@ -122,11 +121,33 @@ const GraphEditor: React.FC<{
             >
               {graphs}
             </g>
-          </SVGContainer>
+          </svg>
         </HorizontallyScrollableArea>
-      </Container>
+        {axis && graphs.length > 0 && (
+          <div
+            className={styles.axis}
+            style={
+              {
+                top: padding.top,
+                height: space,
+                '--axis-color': axis.color,
+              } as React.CSSProperties
+            }
+            aria-hidden="true"
+          >
+            <span className={styles.who} style={{top: -17}}>
+              {axis.label}
+            </span>
+            {[1, 0.75, 0.5, 0.25, 0].map((e) => (
+              <span key={e} style={{top: `${(1 - e) * 100}%`}}>
+                {formatAxisValue(axis.toValueSpace(e))}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
     )
-  }, [layoutP])
+  }, [layoutP, axis])
 }
 
 export default GraphEditor

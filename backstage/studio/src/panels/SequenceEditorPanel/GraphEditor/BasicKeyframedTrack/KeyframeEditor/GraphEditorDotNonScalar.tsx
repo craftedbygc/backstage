@@ -5,16 +5,12 @@ import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useMemo, useRef, useState} from 'react'
-import styled from 'styled-components'
+import styles from './KeyframeEditor.module.css'
 import type KeyframeEditor from './KeyframeEditor'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {useLockFrameStampPosition} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/FrameStampPositionProvider'
 import {includeLockFrameStampAttrs} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/FrameStampPositionProvider'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
-import {
-  lockedCursorCssVarName,
-  useCssCursorLock,
-} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
+import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import DopeSnap from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnap'
 import {
   resolveKeyframePopoverTarget,
@@ -24,41 +20,6 @@ import usePresence, {
   PresenceFlag,
 } from '@unseenco/backstage/studio/uiComponents/usePresence'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-
-export const dotSize = 6
-
-const Circle = styled.circle`
-  fill: var(--main-color);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-
-  r: 2px;
-`
-
-const HitZone = styled.circle`
-  stroke-width: 6px;
-  vector-effect: non-scaling-stroke;
-  r: 6px;
-  fill: transparent;
-  ${pointerEventsAutoInNormalMode};
-
-  &:hover + ${Circle} {
-    r: 6px;
-  }
-
-  #pointer-root.normal & {
-    cursor: ew-resize;
-  }
-
-  #pointer-root.draggingPositionInSequenceEditor & {
-    pointer-events: auto;
-    cursor: var(${lockedCursorCssVarName});
-  }
-
-  &.beingDragged {
-    pointer-events: none !important;
-  }
-`
 
 type IProps = Parameters<typeof KeyframeEditor>[0] & {which: 'left' | 'right'}
 
@@ -100,8 +61,11 @@ const GraphEditorDotNonScalar: React.FC<IProps> = (props) => {
 
   return (
     <>
-      <HitZone
+      <circle
         ref={ref}
+        className={styles.hit}
+        data-ew=""
+        data-snaps=""
         style={{
           // @ts-ignore
           cx: `calc(var(--unitSpaceToScaledSpaceMultiplier) * ${cur.position} * 1px)`,
@@ -110,14 +74,15 @@ const GraphEditorDotNonScalar: React.FC<IProps> = (props) => {
         {...presence.attrs}
         {...includeLockFrameStampAttrs(cur.position)}
         {...DopeSnap.includePositionSnapAttrs(cur.position)}
-        className={isDragging ? 'beingDragged' : ''}
+        data-dragged={isDragging ? '' : undefined}
       />
-      <Circle
+      <circle
+        className={styles.key}
+        data-sel={presence.flag === PresenceFlag.Primary ? '' : undefined}
         style={{
           // @ts-ignore
           cx: `calc(var(--unitSpaceToScaledSpaceMultiplier) * ${cur.position} * 1px)`,
           cy: `calc((var(--graphEditorVerticalSpace) - var(--graphEditorVerticalSpace) * ${cyInExtremumSpace}) * 1px)`,
-          fill: presence.flag === PresenceFlag.Primary ? 'white' : undefined,
         }}
       />
       {inlineEditorPopover.node}

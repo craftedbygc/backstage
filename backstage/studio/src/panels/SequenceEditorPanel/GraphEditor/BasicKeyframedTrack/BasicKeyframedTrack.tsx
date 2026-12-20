@@ -12,9 +12,10 @@ import type {
   VoidFn,
 } from '@unseenco/backstage-shared/utils/types'
 import type {Pointer} from '@unseenco/backstage/dataverse'
-import React, {useMemo, useRef, useState} from 'react'
+import React, {useEffect, useMemo, useRef, useState} from 'react'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
+import type {GraphAxis} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/graphAxis'
 import KeyframeEditor from './KeyframeEditor/KeyframeEditor'
 import {
   getPropConfigByPath,
@@ -38,8 +39,9 @@ const BasicKeyframedTrack: React.FC<{
   trackId: SequenceTrackId
   trackData: BasicKeyframedTrack
   color: keyof typeof graphEditorColors
+  onAxis?: (axis: GraphAxis | null) => void
 }> = React.memo(
-  ({layoutP, trackData, sheetObject, trackId, color, pathToProp}) => {
+  ({layoutP, trackData, sheetObject, trackId, color, pathToProp, onAxis}) => {
     const propConfig = getPropConfigByPath(
       useVal(sheetObject.template.configPointer),
       pathToProp,
@@ -97,6 +99,19 @@ const BasicKeyframedTrack: React.FC<{
     if (!areExtremumsLocked) {
       cachedExtremumSpace.current = extremumSpace
     }
+
+    const isScalar = propConfig.type === 'number'
+    const axisExtremumSpace = cachedExtremumSpace.current
+    const axisLabel = pathToProp.join('.')
+    useEffect(() => {
+      if (!onAxis || !isScalar) return
+      onAxis({
+        label: axisLabel,
+        color: graphEditorColors[color].iconColor,
+        toValueSpace: axisExtremumSpace.toValueSpace,
+      })
+      return () => onAxis(null)
+    }, [onAxis, isScalar, axisExtremumSpace, axisLabel, color])
 
     const keyframeEditors = trackData.keyframes.map((kf, index) => (
       <KeyframeEditor
