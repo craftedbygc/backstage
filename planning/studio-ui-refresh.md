@@ -1,10 +1,10 @@
 # Studio UI refresh
 
 Handoff note for the Studio (`backstage/studio/src`) design system and UI refresh.
-Status: design signed off (2026-12-19); phases 1–4 and 5a (sequencer rows,
-tracks, ruler, playhead and their performance) done (see "Next steps"). Next
-is the review of 5a, then phase 5b. A snapshot of the canvas CSS is in
-`planning/studio-ui-refresh/` (`tokens.css`, `tray.css`).
+Status: design signed off (2026-12-19); phases 1–5 done (see "Next steps"):
+5b finished the sequencer chrome, and Studio no longer uses styled-components
+or the legacy tokens. Next is the review of 5b. A snapshot of the canvas CSS
+is in `planning/studio-ui-refresh/` (`tokens.css`, `tray.css`).
 
 ## Recommendation
 
@@ -810,6 +810,90 @@ playground build on Node 22 on its own. Not pushed.
   `forwardRef` that React 19 doesn't need. The panel's bottom-right resize
   corner covers the scrollbar's end handle by 4px, as before.
 
+### Phase 5b result (2026-12-20)
+
+Branch `worktree-studio-ui-phase5`, on top of 5a. Six commits: slices 10–14
+of the "Phase 5 slice plan" and this wrap-up. Each slice passed typecheck,
+lint, tests, `yarn cli build` and the playground build on Node 22 on its own;
+slice 14 also passed the compat install and run. `yarn test` passes on
+Node 26 (127 suites, 747 tests, 2 skipped). Not pushed.
+
+- **Surfaces on module CSS:** the sequencer bar (`.sq-bar`: crumbs,
+  transport, timecode `.tc`, zoom, the graph editor toggle and close), the
+  panel shell, `DopeSheet`, `VerticalScrollContainer`,
+  `HorizontallyScrollableArea`, the graph editor (`.ge-*`: curves, keys,
+  handles, the value axis), the GSAP child and ScrollTrigger rows
+  (`.clip.child`, `.clip.st`), the easing editor's curve (`.ez-cv`) and the
+  keyframe value popover's rows. Studio has no styled-components file left:
+  every style is an adopted sheet (62 on the stress page, no `<style>`).
+- **Tokens:** `setStudioAccentHex`, `refreshStudioTokenSheet` and
+  `getStudioDesignTokens` live in `styles/tokens.ts`;
+  `uiComponents/studioTokens.ts`, its test and its 54 legacy names are gone
+  (nothing read them). `css.tsx` registers the shadow root's base styles
+  (`:host` and the `*` reset) as a sheet and draws the portal layer itself;
+  its unused `theme`, `panelUtils` and `pointerEventsAutoInNormalMode` went,
+  and so did `BasePanel/common.tsx`'s unused title bar. `styled-components`,
+  `@types/styled-components` and `polished` left `backstage/package.json`
+  (dev dependencies of a private package, bundled; consumers see no change).
+  The playground keeps `styled-components` for its own home page and image
+  demo. `LeftRow` takes `ref` as a prop; Studio has no `forwardRef` left.
+- **Performance** (production builds of 5a's end, `6472b174`, and 5b's end,
+  `482eba34`; the stress page with `?play`, panels docked, nothing selected;
+  setup as in "Phase 5 slice plan"). The slices were visual and the numbers
+  stay where 5a left them:
+
+  | | 5a end | 5b end |
+  |---|---|---|
+  | Renders / commits a second in playback, desktop | 168 / 2.3 | 180–228 / 2.3–3.2 |
+  | Playback, desktop: FPS, main thread per frame (p50) | 118.8, 1.4 ms | 118.6, 1.3 ms |
+  | Playback, mid-range: FPS, main thread p50 / p95 | 61.1, 3.3 / 4.1 ms | 61.0, 3.1–3.4 / 4.4–5.1 ms |
+  | Graph editor open (2 props): renders a second, main thread p50 | 140, 1.3 ms | 131–224, 1.4 ms |
+  | Open the graph editor in playback, to the second frame (median of 6) | 22 ms | 20.5 ms |
+  | Elements in Studio's shadow root (graph editor open) | 2,222 (2,025) | 2,230 (2,041) |
+
+  The renders are the same components in both (the rows' keyframe
+  navigation as the playhead crosses keys), so the range follows how many
+  keys a 6 s window crosses; neither the bar's timecode nor the graph editor
+  renders during playback. The JS heap is a sawtooth with the same floor
+  (80–95 MB) in both; its peaks depend on when the collector runs.
+- **Behaviour changes, from the boards or decided here:**
+  - One 34px bar in both modes, like the other panes' bars (the docked
+    board draws it at 38px), so rows start 8px lower. The floating bar keeps
+    every control and drags the panel. The timecode uses the playhead's
+    format. Play's tooltip shows its shortcut, Space.
+  - The graph editor toggle is an icon button in the bar (Tray-Main), not a
+    Keyframes / Graph segmented control as the plan said: the graph editor is
+    a split under the dope sheet, not a view that replaces it.
+  - Graph editor: tracks use the boards' curve colours (`--curve-a`,
+    `--curve-b`, then four more); keys are dots ringed in the panel colour,
+    white when selected, larger on hover; handles are hollow knobs that fill
+    while dragged; a value axis shows the first scalar track's range in its
+    colour, over rows at quarter heights. Handles still show on every bezier
+    segment, and the board's dashed hold line past the last key isn't drawn.
+  - GSAP: clips have the label at the start and the duration after it
+    (`.gs-dot`, `1.20s`); timeline children are 12px `.clip.child` bars;
+    ScrollTriggers are accent-tinted `.clip.st` (their tweens a lighter
+    version the board doesn't draw).
+  - Easing editor: round handles, square end keys, the curve in the
+    keyframe colour, and dashed lines at 0 and 1 once a handle stretches the
+    space; the dot grid, the gradient fill and the four named colours of
+    other selected curves went (those draw in `--text-4`).
+  - The sequence position and length popovers' fields start at the left
+    with an `s` suffix (none in page mode); the keyframe value popover's
+    rows use the board's chip.
+- **Checked in the playground** (veamos, CDP input only): the stress page
+  (the bar floating and docked, play, the timecode, the Play tooltip, the
+  zoom, the graph editor: key and handle drags, hover, the axis, the curve's
+  Delete menu and the keyframe popover; the easing editor's handles and
+  stretching; the position popover; the keyframe value popover),
+  `/shared/dom/` floating and docked (sequencing a prop, the graph editor
+  docked), `/shared/gsap-time-mode/` (clips, a child clip drag and undo),
+  `/shared/gsap-page-mode/` (ScrollTrigger rows), `/shared/three-vanilla/`
+  (sequencing a prop) and the gallery. No React warnings or errors.
+- **Left as they are:** under the graph editor the rows' column is empty, as
+  before. The playground's chunk for Studio's shared code is named after
+  `tokens.ts` now (`tokens-*.js`), which is only a file name.
+
 ### Phase 5 slice plan
 
 Branch `worktree-studio-ui-phase5`, stacked on phase 4b. One commit per
@@ -1105,20 +1189,34 @@ interpolation and the rows, not the playhead.
     timecode `.tc`, zoom, the graph editor toggle as a segmented Keyframes /
     Graph control), `SequenceEditorPanel`, `DopeSheet` and
     `VerticalScrollContainer`.
+
+    Done as: one 34px `.sq-bar` in both modes; the toggle is an icon button
+    (see "Phase 5b result"). `HorizontallyScrollableArea` moved too.
 11. **Graph editor** (Tray-Graph-Editor, `.ge-*`): curves, handles, scalar
     and non-scalar dots, the value axis.
+
+    Done as: `GraphEditor.module.css` and `KeyframeEditor.module.css`; the
+    axis comes from the first scalar track (`graphAxis.ts`).
 12. **GSAP rows** (Tray-GSAP): the left rows with badges, clip bars
     (`.clip`, `.clip.child`, `.clip.st`) and the ScrollTrigger row.
+
+    Done as: new schemes on the shared clip bar (`gsapChild`,
+    `scrollTrigger`, `scrollTriggerChild`); the left rows were already done.
 13. **Easing editor curve and popover number fields.** The curve is drawn in
     pixel space so handles stay round (today the 0..1 viewBox stretches them
     into ellipses). Number fields in popovers get the field look from the
     boards: left-aligned, with a unit suffix (`s`, `%`…).
+
+    Done as: `BasicNumberInput` takes `unit`; the position and length
+    popovers pass `s` (no `%` field exists in the sequencer).
 14. **Tokens.** `refreshStudioTokenSheet` and `setStudioAccentHex` move onto
     `styles/tokens.ts`; once no file reads a legacy name,
     `uiComponents/studioTokens.ts` and its test are deleted. `css.tsx` and
     `BasePanel/common.tsx` leave styled-components; if nothing else imports
     it, `styled-components` (and `@types/styled-components`) come out of
     `backstage/package.json`.
+
+    Done as: so did `polished`; the playground keeps `styled-components`.
 15. **Wrap-up.** "Phase 5b result".
 
 **Decisions:**
@@ -1337,17 +1435,14 @@ primitives.
 
 ### Then
 
-1. Review phase 5a (see "Phase 5a result").
-2. Phase 5b, slices 10–15 of the "Phase 5 slice plan": playback controls and
-   the panel shell, the graph editor, the GSAP rows, the easing editor's curve
-   (round handles) and the popovers' number fields (left-aligned, with a unit
-   suffix), then the tokens: move `refreshStudioTokenSheet` and
-   `setStudioAccentHex` onto `styles/tokens.ts` and delete
-   `uiComponents/studioTokens.ts` once the four files above stop reading
-   legacy names. Drop `LeftRow`'s `forwardRef` on the way. Measure the panel
-   shell and graph editor slices on the stress page as in 5a.
-3. React Compiler stays skipped and Geist stays unloaded until the user
-   decides.
+1. Review phase 5b (see "Phase 5b result"); 5a's review is still open too.
+2. Once both are approved: rebase the phase branches onto `main` and open the
+   PRs (nothing is pushed yet).
+3. Still the user's call: React Compiler (skipped) and bundling Geist (not
+   loaded; Studio falls back to `system-ui`).
+4. Candidates for later, none started: graph editor handles only on the
+   selected key and the board's hold line past the last key; the empty rows'
+   column under the graph editor.
 
 ### Phase 2 slice plan
 
