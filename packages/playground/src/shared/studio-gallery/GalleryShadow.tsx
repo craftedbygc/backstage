@@ -1,7 +1,7 @@
 import React, {useLayoutEffect, useState} from 'react'
 import {createPortal} from 'react-dom'
 import {adoptStudioStyles} from '@unseenco/backstage/studio/styles/styleRegistry'
-import {refreshStudioTokenSheet} from '@unseenco/backstage/studio/uiComponents/studioTokens'
+import {refreshStudioTokenSheet} from '@unseenco/backstage/studio/styles/tokens'
 import {ProvideStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 import {TooltipProvider} from '@unseenco/backstage/studio/primitives'
 import type {StudioTokens} from '@unseenco/backstage/studio/styles/tokens'

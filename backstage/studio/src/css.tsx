@@ -1,93 +1,32 @@
-import {lighten} from 'polished'
-import {css} from 'styled-components'
-import styled, {createGlobalStyle, StyleSheetManager} from 'styled-components'
 import React, {useLayoutEffect, useState} from 'react'
 import ReactDOM from 'react-dom'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import useRefAndState from './utils/useRefAndState'
-import {refreshStudioTokenSheet} from './uiComponents/studioTokens'
-import {adoptStudioStyles} from './styles/styleRegistry'
+import {refreshStudioTokenSheet} from './styles/tokens'
+import {adoptStudioStyles, registerStudioStyles} from './styles/styleRegistry'
 import {ProvideStudioPortalContainer} from './uiComponents/studioPortal'
 import {TooltipProvider} from './primitives/Tooltip/Tooltip'
 
-/**
- * This CSS string is used to correctly set pointer-events on an element
- * when the pointer is dragging something.
- * Naming explanation: "NormalMode" as opposed to dragging mode.
- *
- * @see PointerEventsHandler - the place that sets `.normal` on #pointer-root
- */
-export const pointerEventsAutoInNormalMode = css`
-  #pointer-root & {
-    pointer-events: none;
-  }
-  #pointer-root.normal & {
-    pointer-events: auto;
-  }
-`
+/** The shadow root's base: no inherited page styles, and a box-model reset. */
+registerStudioStyles(
+  'studio-base',
+  `:host{all:initial;color:white;font-family:var(--studio-font);font-size:13px;font-weight:400;line-height:1.3}` +
+    `*{padding:0;margin:0;font-size:100%;font:inherit;vertical-align:baseline;list-style:none;box-sizing:border-box}`,
+)
 
-export const theme = {
-  panel: {
-    bg: `#282b2f`,
-    head: {
-      title: {
-        color: `#bbb`,
-      },
-      punctuation: {
-        color: `#808080`,
-      },
-    },
-    body: {
-      compoudThing: {
-        label: {
-          get color(): string {
-            return lighten(0.6, theme.panel.bg)
-          },
-        },
-      },
-    },
-  },
+const portalLayerStyle: React.CSSProperties = {
+  // Above the floating panes (BasePanel's .wrapper, z-index 1000), which share
+  // its parent: menus and popovers opened from a floating pane draw over it.
+  zIndex: 1001,
+  position: 'fixed',
+  inset: 0,
+  pointerEvents: 'none',
 }
 
-export const panelUtils = {
-  panelBorder: `2px solid #1f1f1f`,
+/** Where Studio's menus, popovers and tooltips are portalled to. */
+export function PortalLayer({ref}: {ref?: React.Ref<HTMLDivElement>}) {
+  return <div ref={ref} style={portalLayerStyle} />
 }
-
-const GlobalStyle =
-  typeof window !== 'undefined'
-    ? createGlobalStyle`
-  :host {
-    all: initial;
-    color: white;
-    font-family: var(--studio-font);
-    font-size: 13px;
-    font-weight: 400;
-    line-height: 1.3;
-  }
-
-  * {
-    padding: 0;
-    margin: 0;
-    font-size: 100%;
-    font: inherit;
-    vertical-align: baseline;
-    list-style: none;
-    box-sizing: border-box;
-  }
-`
-    : ({} as ReturnType<typeof createGlobalStyle>)
-
-// Above the floating panes (BasePanel's .wrapper, z-index 1000), which share
-// its parent: menus and popovers opened from a floating pane draw over it.
-export const PortalLayer = styled.div`
-  z-index: 1001;
-  position: fixed;
-  top: 0px;
-  right: 0px;
-  bottom: 0px;
-  left: 0px;
-  pointer-events: none;
-`
 
 export const ProvideStyles: React.FC<{
   target: undefined | HTMLElement
@@ -103,14 +42,7 @@ export const ProvideStyles: React.FC<{
     )
   }, [target])
 
-  return (
-    <StyleSheetManager disableVendorPrefixes target={props.target}>
-      <>
-        <GlobalStyle />
-        {props.children}
-      </>
-    </StyleSheetManager>
-  )
+  return <>{props.children}</>
 }
 
 export function withStyledShadow<Props extends {}>(

@@ -1,14 +1,13 @@
 import {
   deriveStudioRole,
   deriveStudioTokens,
-  studioReducedMotionTokens,
-  studioTokensToCss,
-} from './tokens'
-import {
+  getStudioAccentHex,
   getStudioDesignTokens,
   setStudioAccentHex,
   studioAccentHex,
-} from '@unseenco/backstage/studio/uiComponents/studioTokens'
+  studioReducedMotionTokens,
+  studioTokensToCss,
+} from './tokens'
 
 describe('studio design tokens', () => {
   test('defaults are C · Tray’s signed-off values', () => {
@@ -85,6 +84,12 @@ describe('accentHex and the design tokens', () => {
     expect(t['--studio-accent']).toBe('#c026d3')
     expect(t['--studio-kf']).toBe('#c026d3')
     expect(t['--studio-unsaved']).toBe('#f5d36b')
+  })
+
+  test('setStudioAccentHex rejects non-hex values', () => {
+    expect(() => setStudioAccentHex('magenta')).toThrow(/accentHex/)
+    expect(() => setStudioAccentHex('#gg0000')).toThrow(/accentHex/)
+    expect(getStudioAccentHex()).toBe(studioAccentHex)
   })
 
   test('reduced motion stops movement and caps durations at 100ms', () => {

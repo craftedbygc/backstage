@@ -12,9 +12,11 @@
  * text, soft and line colours from one hex each; `studio.initialize({accentHex})`
  * sets the action, selection and keyframe roles together.
  *
- * Legacy tokens (`uiComponents/studioTokens.ts`) are still emitted next to
- * these until every surface has moved over.
+ * {@link refreshStudioTokenSheet} registers them for every Studio root.
  */
+
+import userReadableTypeOfValue from '@unseenco/backstage-shared/utils/userReadableTypeOfValue'
+import {registerStudioStyles} from '@unseenco/backstage/studio/styles/styleRegistry'
 
 export type StudioTokenKnobs = {
   /** Publish, Play, primary buttons, status dot. */
@@ -395,4 +397,57 @@ export function studioTokensToCss(tokens: StudioTokens): string {
   return Object.entries(tokens)
     .map(([name, value]) => `${name}:${value};`)
     .join('')
+}
+
+/**
+ * The default `accentHex`. With it, the tokens keep C · Tray's own colour
+ * roles; any other hex drives the action, selection and keyframe roles.
+ */
+export const studioAccentHex = '#617a8d'
+
+const ACCENT_HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
+
+let currentStudioAccentHex = studioAccentHex
+
+export function getStudioAccentHex(): string {
+  return currentStudioAccentHex
+}
+
+/**
+ * Set the hex Studio's accent derives from, and re-theme every Studio root.
+ * Called from `studio.initialize({accentHex})`.
+ */
+export function setStudioAccentHex(hex: unknown): void {
+  if (typeof hex !== 'string' || !ACCENT_HEX_RE.test(hex)) {
+    throw new Error(
+      `studio.initialize({accentHex}) must be a CSS hex color such as '#617a8d'. ${userReadableTypeOfValue(
+        hex,
+      )} given.`,
+    )
+  }
+  currentStudioAccentHex = hex
+  refreshStudioTokenSheet()
+}
+
+/** The design tokens for the current accent. */
+export function getStudioDesignTokens(): StudioTokens {
+  const hex = getStudioAccentHex()
+  return deriveStudioTokens(
+    hex === studioAccentHex ? {} : {action: hex, selection: hex, keyframe: hex},
+  )
+}
+
+/**
+ * (Re)register the `:host` token sheet. `:root` covers the faux root used in
+ * visual regression tests.
+ */
+export function refreshStudioTokenSheet(): void {
+  const tokens = getStudioDesignTokens()
+  registerStudioStyles(
+    'studio-tokens',
+    `:host,:root{${studioTokensToCss(tokens)}}` +
+      `@media (prefers-reduced-motion: reduce){:host,:root{${studioTokensToCss(
+        studioReducedMotionTokens(tokens),
+      )}}}`,
+  )
 }

@@ -38,7 +38,7 @@ import type {RafDriverPrivateAPI} from '@unseenco/backstage/rafDrivers'
 import {syncAllStudioPreviewVariants} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {val} from '@unseenco/backstage/dataverse'
-import {setStudioAccentHex} from '@unseenco/backstage/studio/uiComponents/studioTokens'
+import {setStudioAccentHex} from '@unseenco/backstage/studio/styles/tokens'
 import {
   isBackstageLiteStudioLocked,
   setRuntimeStudioMode,

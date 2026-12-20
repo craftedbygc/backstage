@@ -22,36 +22,32 @@ type LeftRowLeaf = {depth: number; nodeHeight: number}
  * the chevron slot, the label and the trailing actions. Children, if any, go
  * in a nested list under the row.
  */
-export const LeftRow = React.forwardRef<
-  HTMLDivElement,
-  {
-    leaf: LeftRowLeaf
-    kind: 'obj' | 'prop'
-    label: React.ReactNode
-    /** `undefined` leaves the chevron slot empty. */
-    twist?: {isCollapsed: boolean; toggle: VoidFn}
-    acts?: React.ReactNode
-    isHighlighted?: boolean
-    isInGraphEditor?: boolean
-    mutedLabel?: boolean
-    onClick?: VoidFn
-    children?: React.ReactNode
-  }
->(function LeftRow(
-  {
-    leaf,
-    kind,
-    label,
-    twist,
-    acts,
-    isHighlighted,
-    isInGraphEditor,
-    mutedLabel,
-    onClick,
-    children,
-  },
+export function LeftRow({
+  leaf,
+  kind,
+  label,
+  twist,
+  acts,
+  isHighlighted,
+  isInGraphEditor,
+  mutedLabel,
+  onClick,
+  children,
   ref,
-) {
+}: {
+  leaf: LeftRowLeaf
+  kind: 'obj' | 'prop'
+  label: React.ReactNode
+  /** `undefined` leaves the chevron slot empty. */
+  twist?: {isCollapsed: boolean; toggle: VoidFn}
+  acts?: React.ReactNode
+  isHighlighted?: boolean
+  isInGraphEditor?: boolean
+  mutedLabel?: boolean
+  onClick?: VoidFn
+  children?: React.ReactNode
+  ref?: React.Ref<HTMLDivElement>
+}) {
   return (
     <li className={styles.item}>
       <div
@@ -90,7 +86,7 @@ export const LeftRow = React.forwardRef<
       {children}
     </li>
   )
-})
+}
 
 const AnyCompositeRow: React.FC<{
   leaf:
