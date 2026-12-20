@@ -1,0 +1,15 @@
+/* tray.css `.cp-row`: hex field + a fixed-width alpha field. */
+
+.row {
+  display: flex;
+  gap: 6px;
+}
+
+.hex {
+  flex: 1;
+  min-width: 0;
+}
+
+.alpha {
+  flex: 0 0 70px;
+}
