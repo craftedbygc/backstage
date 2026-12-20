@@ -62,6 +62,7 @@ const GraphEditorDotScalar: React.FC<IProps> = (props) => {
       <circle
         ref={ref}
         className={styles.hit}
+        data-ge-key=""
         data-snaps=""
         style={{
           // @ts-ignore
@@ -75,7 +76,11 @@ const GraphEditorDotScalar: React.FC<IProps> = (props) => {
       />
       <circle
         className={styles.key}
-        data-sel={presence.flag === PresenceFlag.Primary ? '' : undefined}
+        data-sel={
+          props.isSelected || presence.flag === PresenceFlag.Primary
+            ? ''
+            : undefined
+        }
         style={{
           // @ts-ignore
           cx: `calc(var(--unitSpaceToScaledSpaceMultiplier) * ${cur.position} * 1px)`,

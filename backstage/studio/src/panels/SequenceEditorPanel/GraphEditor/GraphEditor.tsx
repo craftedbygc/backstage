@@ -16,6 +16,7 @@ import {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEdito
 
 export {graphEditorColors}
 import styles from './GraphEditor.module.css'
+import {clearGraphSegmentHover, hoverGraphSegmentsAt} from './segmentHover'
 import type {GraphAxis} from './graphAxis'
 import {formatAxisValue} from './graphAxis'
 
@@ -85,6 +86,7 @@ const GraphEditor: React.FC<{
     return (
       <div
         className={styles.editor}
+        onPointerLeave={clearGraphSegmentHover}
         style={{
           left: leftWidth + 'px',
           height: height + 'px',
@@ -108,6 +110,7 @@ const GraphEditor: React.FC<{
         >
           <svg
             className={styles.curves}
+            onPointerOver={(e) => hoverGraphSegmentsAt(e.target)}
             width={contentWidth}
             height={height}
             viewBox={`0 0 ${contentWidth} ${height}`}

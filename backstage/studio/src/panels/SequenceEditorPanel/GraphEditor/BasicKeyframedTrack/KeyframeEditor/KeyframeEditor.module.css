@@ -94,3 +94,38 @@
 .hit[data-dragged] {
   pointer-events: none !important;
 }
+
+/* The curve's hover and right-click target: a 10px invisible stroke. */
+.curveHit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .curveHit {
+  pointer-events: stroke;
+}
+
+/* A segment's bezier handles show only while it's hovered (the curve, its
+   key or a handle; `segmentHover.ts` keeps the last one until the pointer
+   leaves the graph editor), while either end key is selected, or while a
+   handle or key in it is dragged. Hidden handles take no pointer events. */
+.handles {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--studio-t-fast) var(--studio-ease),
+    visibility 0s linear var(--studio-t-fast);
+}
+
+.seg[data-hover] .handles,
+.seg[data-sel] .handles,
+.seg:has(.knob[data-active], .hit[data-dragged]) .handles {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity var(--studio-t-fast) var(--studio-ease),
+    visibility 0s;
+}

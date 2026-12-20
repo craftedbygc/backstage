@@ -5,7 +5,10 @@ import type {
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
-import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
+import type {
+  KeyframeId,
+  SequenceTrackId,
+} from '@unseenco/backstage-shared/utils/ids'
 import {createStudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 import type {
   $IntentionalAny,
@@ -23,7 +26,10 @@ import {
   valueInProp,
 } from '@unseenco/backstage-shared/propTypes/utils'
 import type {PropTypeConfig_AllSimples} from '@unseenco/backstage/propTypes'
-import {useVal} from '@unseenco/backstage/react'
+import {usePrism, useVal} from '@unseenco/backstage/react'
+import {val} from '@unseenco/backstage/dataverse'
+
+const noSelection: Partial<Record<KeyframeId, true>> = {}
 
 export type ExtremumSpace = {
   fromValueSpace: (v: number) => number
@@ -113,8 +119,24 @@ const BasicKeyframedTrack: React.FC<{
       return () => onAxis(null)
     }, [onAxis, isScalar, axisExtremumSpace, axisLabel, color])
 
+    // The sequencer's keyframe selection, shared with the dope sheet.
+    const selectedKeyframeIds = usePrism(
+      (): Partial<Record<KeyframeId, true>> =>
+        val(
+          val(layoutP.selectionAtom).pointer.current.byObjectKey[
+            sheetObject.address.objectKey
+          ].byTrackId[trackId].byKeyframeId,
+        ) ?? noSelection,
+      [layoutP, sheetObject, trackId],
+    )
+
     const keyframeEditors = trackData.keyframes.map((kf, index) => (
       <KeyframeEditor
+        isSelected={selectedKeyframeIds[kf.id] === true}
+        nextIsSelected={
+          index + 1 < trackData.keyframes.length &&
+          selectedKeyframeIds[trackData.keyframes[index + 1].id] === true
+        }
         pathToProp={pathToProp}
         propConfig={propConfig}
         itemKey={createStudioSheetItemKey.forTrackKeyframe(

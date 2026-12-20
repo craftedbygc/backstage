@@ -12,6 +12,7 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import React from 'react'
 import type {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
 import type {ExtremumSpace} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/BasicKeyframedTrack/BasicKeyframedTrack'
+import styles from './KeyframeEditor.module.css'
 import Curve from './Curve'
 import CurveHandle from './CurveHandle'
 import GraphEditorDotScalar from './GraphEditorDotScalar'
@@ -35,28 +36,38 @@ type IKeyframeEditorProps = {
   isScalar: boolean
   color: keyof typeof graphEditorColors
   propConfig: PropTypeConfig_AllSimples
+  /** This key is in the sequencer's keyframe selection. */
+  isSelected: boolean
+  /** The next key is. A segment shows its handles when either end is. */
+  nextIsSelected: boolean
 }
 
 const KeyframeEditor: React.FC<IKeyframeEditorProps> = (props) => {
-  const {index, trackData, isScalar} = props
+  const {index, trackData, isScalar, isSelected, nextIsSelected} = props
   const cur = trackData.keyframes[index]
   const next = trackData.keyframes[index + 1]
 
   const connected = cur.connectedRight && !!next
   const shouldShowCurve = connected && next.value !== cur.value
 
+  // A segment: the curve to the next key, its handles, and this key. The
+  // handles show only while the segment is hovered (see `segmentHover`) or
+  // either end is selected; the CSS decides.
   return (
-    <g>
+    <g
+      className={styles.seg}
+      data-ge-seg=""
+      data-sel={isSelected || (connected && nextIsSelected) ? '' : undefined}
+    >
       {shouldShowCurve ? (
         <>
           <Curve {...props} />
-          {!cur.type ||
-            (cur.type === 'bezier' && (
-              <>
-                <CurveHandle {...props} which="left" />
-                <CurveHandle {...props} which="right" />
-              </>
-            ))}
+          {(!cur.type || cur.type === 'bezier') && (
+            <g className={styles.handles}>
+              <CurveHandle {...props} which="left" />
+              <CurveHandle {...props} which="right" />
+            </g>
+          )}
         </>
       ) : (
         noConnector

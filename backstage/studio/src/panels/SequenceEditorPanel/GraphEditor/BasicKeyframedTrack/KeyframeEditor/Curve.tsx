@@ -48,15 +48,18 @@ const Curve: React.FC<IProps> = (props) => {
 
   const pathD = `M 0 0 C ${x1} ${y1} ${x2} ${y2} 1 1`
 
+  const d = !cur.type || cur.type === 'bezier' ? pathD : pathForHoldType
+
   return (
     <>
+      <path className={styles.curve} d={d} style={{transform}} />
+      {/* A wider, invisible stroke to hover (which shows the handles) and
+          right-click. */}
       <path
         ref={nodeRef}
-        className={styles.curve}
-        d={!cur.type || cur.type === 'bezier' ? pathD : pathForHoldType}
-        style={{
-          transform,
-        }}
+        className={styles.curveHit}
+        d={d}
+        style={{transform}}
       />
 
       {contextMenu}
