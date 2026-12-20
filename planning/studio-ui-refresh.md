@@ -28,17 +28,11 @@ open decisions are under "Outstanding".
 1. **Review phase 5b** (on `worktree-studio-ui-phase5`; see "Phase 5").
 2. **How to land it:** rebase the stack onto `main`, then one PR per phase
    branch or one PR for the lot. Nothing is pushed until the user says so.
-3. **Bundle Geist?** The design uses Geist and Geist Mono; Studio doesn't
-   load them and falls back to `system-ui` / the system mono.
-4. **React Compiler?** Skipped. It needs `babel-plugin-react-compiler` (a new
-   dev dependency) and a Babel pass in esbuild and Vite, which run no Babel
-   today.
 
 ### Gaps against the boards (not started)
 
-- Graph editor: handles show on every bezier segment, not only the selected
-  key's; the dashed hold line past the last key isn't drawn; the rows' column
-  under the graph editor is empty.
+- Graph editor: the dashed hold line past the last key isn't drawn; the
+  rows' column under the graph editor is empty.
 - GSAP: no `.clip.sel` selection ring on clips.
 - Colour picker: a translucent colour shows `#rrggbbaa` rather than `#rrggbb`
   plus a dim alpha, and there is no hex/alpha row (`.cp-row`).
@@ -46,7 +40,6 @@ open decisions are under "Outstanding".
   mine). Notifications carry neither read state nor actions yet.
 - Save version: no per-prop summary and no unsaved-change count
   (`pendingProjectChanges` only gives counts).
-- Outline: the "/" filter shortcut isn't wired.
 - Shared props: the "Used by" chips on a shared material need a
   who-uses-this lookup that Studio doesn't have.
 - Multi-object details: Studio has only a TODO; the boards leave it out too.
@@ -57,18 +50,11 @@ open decisions are under "Outstanding".
 - Escape in the marker popover's field only blurs it; the popover closes on
   an outside press.
 - The easing editor's one input is both search and `cubic-bezier(…)` entry.
-- The sequencer panel's bottom-right resize corner covers the scrollbar's end
-  handle by 4px.
 - One `prism.effect() does not run in cold prisms` warning can appear while
   docking (`mousePositionD`, read by `FrameStampPositionProvider`).
 
 ### Possible cleanups
 
-- The playground still imports `styled-components` in four of its own files
-  (`home/ItemSectionWithPreviews`, `home/PlaygroundHeader`,
-  `home/PlaygroundPage`, `shared/image/index.tsx`). Moving them would let the
-  root drop the dependency and its resolution.
-- `tsconfig.base.json` still uses `"jsx": "react"`, not the automatic runtime.
 - `@types/react` 19.2.17 and `@types/react-dom` 19.2.3 are pinned because
   later ones need TypeScript 5.6. Bump all three together, later.
 - `<Activity>` is used once (`UIRoot/RightPanes`). Popovers don't use it on
@@ -105,6 +91,11 @@ open decisions are under "Outstanding".
   unsaved, status and version-side colours are fixed. `setStudioAccentHex`,
   `refreshStudioTokenSheet` and `getStudioDesignTokens` live there too.
   Reduced motion caps durations at 100ms and sets `--studio-rise: none`.
+- **Fonts:** Geist and Geist Mono (variable, OFL) are vendored in
+  `styles/fonts/` and inlined into the bundle (esbuild `dataurl` loader for
+  `.woff2`; Vite serves them as assets). `@font-face` is ignored in a shadow
+  root, so `styles/fonts.ts` adds them to `document.fonts` with the FontFace
+  API the first time a root adopts Studio's sheets.
 - **Sheets:** `styles/styleRegistry.ts` adopts every sheet (base styles,
   tokens, then CSS modules in import order) into each Studio shadow root
   through `adoptedStyleSheets`. Nothing goes into the host page's `<head>`.
@@ -142,6 +133,13 @@ open decisions are under "Outstanding".
 - **React:** Studio, browser-bundles, the playground and Jest run React 19;
   Studio's dist bundles its own React, so host apps keep theirs (the
   `vite-react18` compat fixture covers a React 18 host). Refs are props.
+  JSX uses the automatic runtime (`"jsx": "react-jsx"`).
+- **No React Compiler (decided 2026-12-20).** Studio's slowness came from
+  per-frame renders, unvirtualised rows and per-dot hooks, fixed directly in
+  phase 5, and most re-renders already go through prisms that skip unchanged
+  values. The compiler would add `babel-plugin-react-compiler` and a Babel
+  pass to esbuild, Vite and Jest, which run none. Revisit only if profiling
+  shows broad parent-driven re-renders costing real time.
   Tests take `act` from `react`.
 - **Published API changes made (both approved):** the `ToolbarDropdownSelect`
   export was removed, and `ToolConfigFlyoutMenu.label` is `string` (a
@@ -165,6 +163,14 @@ Studio.
 - **Merge:** a row needs a side before Apply is enabled; "Restore
   auto-merge" brings back the computed picks.
 - **Clear state** uses a confirm popover, not `window.confirm`.
+- **Graph editor handles** show on a segment only while it's hovered, either
+  end key is in the sequencer's keyframe selection, or something in it is
+  dragged. Hover is sticky (`GraphEditor/segmentHover.ts`): it stays on the
+  last hovered segment until another is hovered or the pointer leaves the
+  graph editor, so an off-curve handle can be reached.
+- **"/"** focuses the outline's filter (when the outline is open). In the
+  field, Escape clears the query, then leaves the field.
+- **Resize corners** show their arc only on hover or while dragging.
 - **Image and file props** upload on click or on drop.
 
 Deliberate differences from the boards:
