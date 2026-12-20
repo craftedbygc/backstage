@@ -15,7 +15,7 @@ stacked on the one before:
 | `worktree-studio-ui-phase3` | React 19, Studio only |
 | `worktree-studio-ui-phase4` | 4a: app shell, toolbars, outline, details |
 | `worktree-studio-ui-phase4b` | 4b: merge dialog, popovers, menus, versions |
-| `worktree-studio-ui-phase5` | 5a + 5b: sequencer chrome and performance |
+| `worktree-studio-ui-phase5` | 5a + 5b: sequencer chrome and performance, then review fixes |
 
 Studio has no styled-components, no legacy tokens and no `forwardRef` left.
 Every surface is on CSS modules and the `--studio-*` tokens. Next steps and
@@ -25,7 +25,8 @@ open decisions are under "Outstanding".
 
 ### Waiting on the user
 
-1. **Review phase 5b** (on `worktree-studio-ui-phase5`; see "Phase 5").
+1. **Review phase 5b and the review fixes** (on `worktree-studio-ui-phase5`;
+   see "Phase 5").
 2. **How to land it:** rebase the stack onto `main`, then one PR per phase
    branch or one PR for the lot. Nothing is pushed until the user says so.
 
@@ -57,14 +58,6 @@ open decisions are under "Outstanding".
 
 - `@types/react` 19.2.17 and `@types/react-dom` 19.2.3 are pinned because
   later ones need TypeScript 5.6. Bump all three together, later.
-- `<Activity>` is used once (`UIRoot/RightPanes`). Hiding a subtree runs
-  its effect cleanups without unmounting, so any hook that subscribes must
-  subscribe again when its effect re-runs. `usePrismInstance`
-  (`packages/react`) didn't, which froze Details after a trip to Versions
-  (and broke `usePrism`/`useVal` under StrictMode); fixed, with a test in
-  `studio/src/utils/usePrismActivity.test.ts`. Popovers don't use it on
-  purpose: they read live state on open, and a hidden easing editor would
-  keep its temporary transaction alive.
 
 ## Design source
 
@@ -117,6 +110,9 @@ open decisions are under "Outstanding".
   - States and variants go on `data-*` attributes.
   - Pointer rule: `:global(#pointer-root) .x {pointer-events: none}` plus
     `:global(#pointer-root.normal) .x {pointer-events: auto}`.
+  - Pane cards draw their raised top edge in `::after` over their content
+    (`isolation: isolate` on the card): sticky heads and bars are opaque and
+    hide an inset shadow on the card itself.
 - **Primitives:** `backstage/studio/src/primitives/` (not `ui/`, which
   collides with `UI/` on case-insensitive file systems), on Base UI
   (`@base-ui/react`, bundled). Button, IconButton, Kbd, SegmentedControl
@@ -138,14 +134,23 @@ open decisions are under "Outstanding".
 - **React:** Studio, browser-bundles, the playground and Jest run React 19;
   Studio's dist bundles its own React, so host apps keep theirs (the
   `vite-react18` compat fixture covers a React 18 host). Refs are props.
-  JSX uses the automatic runtime (`"jsx": "react-jsx"`).
+  JSX uses the automatic runtime (`"jsx": "react-jsx"`). Tests take `act`
+  from `react`.
+- **`<Activity>`** is used once (`UIRoot/RightPanes`, Details / Versions).
+  Hiding a subtree runs its effect cleanups without unmounting and re-runs
+  the effects when it's shown, so a hook that subscribes in an effect must
+  subscribe again when it re-runs. `usePrismInstance` (`packages/react`) now
+  does; it didn't, which froze Details after a trip to Versions and broke
+  `usePrism` / `useVal` under StrictMode
+  (`studio/src/utils/usePrismActivity.test.ts`). Popovers don't use
+  `<Activity>` on purpose: they read live state on open, and a hidden easing
+  editor would keep its temporary transaction alive.
 - **No React Compiler (decided 2026-12-20).** Studio's slowness came from
   per-frame renders, unvirtualised rows and per-dot hooks, fixed directly in
   phase 5, and most re-renders already go through prisms that skip unchanged
   values. The compiler would add `babel-plugin-react-compiler` and a Babel
   pass to esbuild, Vite and Jest, which run none. Revisit only if profiling
   shows broad parent-driven re-renders costing real time.
-  Tests take `act` from `react`.
 - **Published API changes made (both approved):** the `ToolbarDropdownSelect`
   export was removed, and `ToolConfigFlyoutMenu.label` is `string` (a
   host-made element can't render in React 19; Studio falls back to the
@@ -176,9 +181,6 @@ Studio.
 - **"/"** focuses the outline's filter (when the outline is open). In the
   field, Escape clears the query, then leaves the field.
 - **Resize corners** show their arc only on hover or while dragging.
-- **Pane edges:** a pane's raised top edge is drawn by its `::after` over
-  its content (`isolation: isolate` on the card), because sticky heads and
-  bars are opaque and hid an inset shadow on the card itself.
 - **Image and file props** upload on click or on drop.
 
 Deliberate differences from the boards:
@@ -255,6 +257,25 @@ per keystroke; `BasicStringInput`'s deferred focus threw after its popover
 closed; the `TopStrip` / `FocusRangeStrip` import cycle behind the HMR
 "Cannot access 'focusRangeStripTheme'" error is gone (sizes live in
 `RightOverlay/rulerConstants.ts`).
+
+**Review fixes (2026-12-20)**, commits `4f680efd`…`9941f064`:
+
+- Geist and Geist Mono bundled (see "Fonts").
+- Graph editor handles only on a hovered or selected segment (see
+  "Behaviour rules"). Keys without a type now get handles, and a curve's
+  right-click Delete works (the curve used to take no pointer events).
+- "/" focuses the outline filter, with a `/` hint in the field.
+- Resize corners show their arc only on hover, so the sequencer's arc no
+  longer sits over the scrollbar's end (its 14px hit area still does).
+- Pane cards' raised top edge shows over opaque heads and bars.
+- Details no longer freezes after switching to Versions (the `<Activity>`
+  resubscribe fix).
+- The playground dropped `styled-components` (home page: one `<style>`
+  string in `home/homeStyles.ts`), with its types and root `resolutions`.
+- Automatic JSX runtime; no React Compiler.
+
+All passed typecheck, lint, tests and `yarn cli build`; the compat fixtures
+passed after the JSX change, but weren't re-run for the last two fixes.
 
 ## Working on this
 
