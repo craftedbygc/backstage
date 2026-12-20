@@ -66,7 +66,7 @@ import type {
   SerializablePrimitive,
   SerializableValue,
 } from '@unseenco/backstage-shared/utils/types'
-import {current} from 'immer'
+import {current, isDraft} from 'immer'
 import findLastIndex from 'lodash-es/findLastIndex'
 import keyBy from 'lodash-es/keyBy'
 import pullFromArray from 'lodash-es/pull'
@@ -343,10 +343,13 @@ namespace stateEditors {
                 const possibleColors = new Set<string>(
                   Object.keys(graphEditorColors),
                 )
+                // `_ensure` may have just created this object in this recipe,
+                // in which case it's a plain object, not a draft.
                 for (const [_, selectedProps] of Object.entries(
-                  current(selectedPropsByObject),
+                  isDraft(selectedPropsByObject)
+                    ? current(selectedPropsByObject)
+                    : selectedPropsByObject,
                 )) {
-                  // debugger
                   for (const [_, takenColor] of Object.entries(
                     selectedProps!,
                   )) {
