@@ -219,6 +219,9 @@ namespace stateEditors {
             panels.sequenceEditor ??= {}
             return panels.sequenceEditor!
           }
+          export function setLeftWidth(p: {width: number}) {
+            _ensure().leftWidth = p.width
+          }
           export namespace graphEditor {
             function _ensure() {
               const s = sequenceEditor._ensure()

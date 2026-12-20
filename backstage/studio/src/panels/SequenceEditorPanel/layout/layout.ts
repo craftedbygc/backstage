@@ -184,6 +184,22 @@ export type SequenceEditorPanelLayout = {
  */
 const panelSplitRatio = 0.2
 
+export const SEQUENCE_LEFT_MIN_WIDTH = 120
+export const SEQUENCE_LEFT_MAX_WIDTH = 600
+/** The left column never takes more than this share of the panel. */
+const SEQUENCE_LEFT_MAX_RATIO = 0.6
+
+export function clampSequenceLeftWidth(
+  width: number,
+  panelWidth: number,
+): number {
+  const max = Math.max(
+    SEQUENCE_LEFT_MIN_WIDTH,
+    Math.min(SEQUENCE_LEFT_MAX_WIDTH, panelWidth * SEQUENCE_LEFT_MAX_RATIO),
+  )
+  return Math.floor(clamp(width, SEQUENCE_LEFT_MIN_WIDTH, max))
+}
+
 export type SequenceEditorPanelLayoutOptions = {
   isDocked: boolean
 }
@@ -214,6 +230,10 @@ export function sequenceEditorPanelLayout(
       studio.atomP.historic.panels.sequenceEditor.graphEditor,
     )
 
+    const persistedLeftWidth = val(
+      studio.atomP.historic.panels.sequenceEditor.leftWidth,
+    )
+
     const selectedPropsByObject = val(
       historicStateP.sequenceEditor.selectedPropsByObject,
     )
@@ -234,7 +254,10 @@ export function sequenceEditorPanelLayout(
         // offset (left: leftDims.width), not width:rightDims.width + right:0, so a
         // narrower scrollport than panelDims.width does not pull tracks under props.
         const leftDims: DimsOfPanelPart = {
-          width: Math.floor(panelDims.width * panelSplitRatio),
+          width:
+            persistedLeftWidth !== undefined
+              ? clampSequenceLeftWidth(persistedLeftWidth, panelDims.width)
+              : Math.floor(panelDims.width * panelSplitRatio),
           height: panelDims.height,
           screenX: panelDims.screenX,
           screenY: panelDims.screenY,
@@ -293,7 +316,7 @@ export function sequenceEditorPanelLayout(
           horizontalScrollbarDims,
         }
       },
-      [panelDims, graphEditorState, graphEditorAvailable],
+      [panelDims, graphEditorState, graphEditorAvailable, persistedLeftWidth],
     )
 
     const graphEditorVerticalSpace = prism.memo(

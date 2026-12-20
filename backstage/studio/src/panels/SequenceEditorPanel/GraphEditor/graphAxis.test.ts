@@ -1,4 +1,4 @@
-import {formatAxisValue} from './graphAxis'
+import {formatAxisValue, padExtremums} from './graphAxis'
 
 describe('formatAxisValue', () => {
   test('uses fewer decimals as the value grows', () => {
@@ -18,5 +18,16 @@ describe('formatAxisValue', () => {
     expect(formatAxisValue(-0.001)).toBe('0')
     expect(formatAxisValue(-12.34)).toBe('-12.3')
     expect(formatAxisValue(Number.NaN)).toBe('')
+  })
+})
+
+describe('padExtremums', () => {
+  it('leaves headroom above and below a range', () => {
+    expect(padExtremums(0, 10)).toEqual([-1, 11])
+  })
+  it('gives a flat track a real range', () => {
+    const [lo, hi] = padExtremums(5, 5)
+    expect(lo).toBeLessThan(5)
+    expect(hi).toBeGreaterThan(5)
   })
 })

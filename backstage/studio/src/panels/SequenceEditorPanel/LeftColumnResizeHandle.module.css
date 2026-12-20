@@ -1,0 +1,35 @@
+/* A thin hit area straddling the names column's right edge; a line shows on
+   hover and while dragging. */
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  z-index: 20;
+  cursor: ew-resize;
+}
+
+.handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  background: var(--studio-accent-line);
+  opacity: 0;
+  transition: opacity var(--studio-t-fast) var(--studio-ease);
+}
+
+.handle:hover::after,
+.handle[data-dragging]::after {
+  opacity: 1;
+}
+
+:global(#pointer-root) .handle {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .handle {
+  pointer-events: auto;
+}
