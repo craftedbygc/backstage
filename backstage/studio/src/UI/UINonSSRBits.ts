@@ -4,6 +4,8 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import {getMounter} from '@unseenco/backstage/studio/utils/renderInPortalInContext'
 import {withStyledShadow} from '@unseenco/backstage/studio/css'
+import {refreshStudioTokenSheet} from '@unseenco/backstage/studio/styles/tokens'
+import {adoptStudioStyles} from '@unseenco/backstage/studio/styles/styleRegistry'
 import ExtensionToolbar from '@unseenco/backstage/studio/toolbars/ExtensionToolbar/ExtensionToolbar'
 
 export default class UINonSSRBits {
@@ -43,6 +45,17 @@ export default class UINonSSRBits {
     }
 
     this.containerShadow = createShadowRoot()
+
+    // Adopt Studio's sheets before React renders anything into the root, so
+    // no element is ever styled (or forced to compute a style) without them:
+    // a button that computes its UA `buttonface` background first fades from
+    // it to transparent once the sheets arrive. `ProvideStyles` adopts too;
+    // the root keeps both, and this one is never released (the root lives as
+    // long as the page).
+    if (window.__IS_VISUAL_REGRESSION_TESTING !== true) {
+      refreshStudioTokenSheet()
+      adoptStudioStyles(this.containerShadow)
+    }
   }
 
   render() {
