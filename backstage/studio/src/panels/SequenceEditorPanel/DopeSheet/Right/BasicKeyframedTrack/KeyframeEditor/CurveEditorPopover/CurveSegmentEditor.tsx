@@ -1,32 +1,11 @@
-import React from 'react'
+import React, {useLayoutEffect, useState} from 'react'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import clamp from 'lodash-es/clamp'
 import type {CubicBezierHandles} from './shared'
 import {useFreezableMemo} from './useFreezableMemo'
-import {COLOR_BASE} from './colors'
 import styles from './CurveEditorPopover.module.css'
 import type {KeyframeConnectionWithAddress} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selections'
-
-// Defines the dimensions of the SVG viewbox space
-const VIEWBOX_PADDING = 0.12
-const VIEWBOX_SIZE = 1 + VIEWBOX_PADDING * 2
-
-const PATTERN_DOT_SIZE = 0.01
-const PATTERN_DOT_COUNT = 8
-const PATTERN_GRID_SIZE = (1 - PATTERN_DOT_SIZE) / (PATTERN_DOT_COUNT - 1)
-
-// The curve supports a gradient but currently is solid accent
-const CURVE_COLOR = 'var(--studio-accent-text)'
-
-const CONTROL_COLOR = 'var(--studio-text-3)'
-
-const BACKGROUND_CURVE_COLORS = [
-  'goldenrod',
-  'cornflowerblue',
-  'dodgerblue',
-  'lawngreen',
-]
 
 type ICurveSegmentEditorProps = {
   onCurveChange: (newHandles: CubicBezierHandles) => void
@@ -35,15 +14,19 @@ type ICurveSegmentEditorProps = {
   backgroundConnections: Array<KeyframeConnectionWithAddress>
 }
 
+/**
+ * The easing curve (`.ez-cv` on Tray-Timeline). It is drawn in CSS pixels,
+ * not a stretched 0..1 viewBox, so the handles stay round.
+ */
 const CurveSegmentEditor: React.FC<ICurveSegmentEditorProps> = (props) => {
   const {
     curveConnection: {left, right},
     backgroundConnections,
   } = props
-  // Calculations towards keeping the handles in the viewbox. The extremum space
-  // of this editor vertically scales to keep the handles in the viewbox of the
-  // SVG. This produces a nice "stretching space" effect while you are dragging
-  // the handles.
+  // Calculations towards keeping the handles in the box. The extremum space
+  // of this editor vertically scales to keep the handles in view. This
+  // produces a nice "stretching space" effect while you are dragging the
+  // handles.
   // Demo: https://user-images.githubusercontent.com/11082236/164542544-f1f66de2-f62e-44dd-b4cb-05b5f6e73a52.mp4
   const minY = Math.min(0, 1 - right.handles[1], 1 - left.handles[3])
   const maxY = Math.max(1, 1 - right.handles[1], 1 - left.handles[3])
@@ -52,224 +35,115 @@ const CurveSegmentEditor: React.FC<ICurveSegmentEditorProps> = (props) => {
   const toExtremumSpace = (y: number) => (y - minY) / h
 
   const [refSVG, nodeSVG] = useRefAndState<SVGSVGElement | null>(null)
-
-  const viewboxToElWidthRatio = VIEWBOX_SIZE / (nodeSVG?.clientWidth || 1)
-  const viewboxToElHeightRatio = VIEWBOX_SIZE / (nodeSVG?.clientHeight || 1)
+  const size = useElementSize(nodeSVG)
+  const x = (u: number) => u * size.width
+  const y = (u: number) => toExtremumSpace(u) * size.height
 
   const [refLeft, nodeLeft] = useRefAndState<SVGCircleElement | null>(null)
-  useKeyframeDrag(nodeSVG, nodeLeft, props, (dx, dy) => {
-    // TODO - document this
-    const handleX = clamp(left.handles[2] + dx * viewboxToElWidthRatio, 0, 1)
-    const handleY = left.handles[3] - dy * viewboxToElHeightRatio
+  const isDraggingLeft = useKeyframeDrag(nodeLeft, props, (dx, dy) => {
+    const handleX = clamp(left.handles[2] + dx / size.width, 0, 1)
+    const handleY = left.handles[3] - (dy / size.height) * h
     return [handleX, handleY, right.handles[0], right.handles[1]]
   })
 
   const [refRight, nodeRight] = useRefAndState<SVGCircleElement | null>(null)
-  useKeyframeDrag(nodeSVG, nodeRight, props, (dx, dy) => {
-    // TODO - document this
-    const handleX = clamp(right.handles[0] + dx * viewboxToElWidthRatio, 0, 1)
-    const handleY = right.handles[1] - dy * viewboxToElHeightRatio
+  const isDraggingRight = useKeyframeDrag(nodeRight, props, (dx, dy) => {
+    const handleX = clamp(right.handles[0] + dx / size.width, 0, 1)
+    const handleY = right.handles[1] - (dy / size.height) * h
     return [left.handles[2], left.handles[3], handleX, handleY]
   })
 
-  const curvePathDAttrValue = (connection: KeyframeConnectionWithAddress) =>
-    `M0 ${toExtremumSpace(1)} C${connection.left.handles[2]} ${toExtremumSpace(
+  const curvePath = (connection: KeyframeConnectionWithAddress) =>
+    `M0 ${y(1)}C${x(connection.left.handles[2])} ${y(
       1 - connection.left.handles[3],
-    )} ${connection.right.handles[0]} ${toExtremumSpace(
+    )} ${x(connection.right.handles[0])} ${y(
       1 - connection.right.handles[1],
-    )} 1 ${toExtremumSpace(0)}`
+    )} ${x(1)} ${y(0)}`
 
-  const holdPointsAttrValue = `0,100 100,100 100,0`
+  const isBezier = !left.type || left.type === 'bezier'
+
+  const leftHandle = {x: x(left.handles[2]), y: y(1 - left.handles[3])}
+  const rightHandle = {x: x(right.handles[0]), y: y(1 - right.handles[1])}
 
   return (
-    <svg
-      className={styles.curve}
-      height="100%"
-      width="100%"
-      ref={refSVG}
-      viewBox={`${-VIEWBOX_PADDING} ${-VIEWBOX_PADDING} ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
-      xmlns="http://www.w3.org/2000/svg"
-      preserveAspectRatio="none"
-      fill="none"
-    >
-      <linearGradient id="myGradient" gradientTransform="rotate(90)">
-        <stop offset={toExtremumSpace(-1)} stopColor={CURVE_COLOR} />
-        <stop offset={toExtremumSpace(0)} stopColor={CURVE_COLOR} />
-        <stop offset={toExtremumSpace(0.3)} stopColor={CURVE_COLOR} />
-        <stop offset={toExtremumSpace(0.5)} stopColor={CURVE_COLOR} />
-        <stop offset={toExtremumSpace(0.7)} stopColor={CURVE_COLOR} />
-        <stop offset={toExtremumSpace(1)} stopColor={CURVE_COLOR} />
-        <stop offset={toExtremumSpace(2)} stopColor={CURVE_COLOR} />
-      </linearGradient>
-
-      {/* Unit space, opaque white dot pattern */}
-      <pattern
-        id="dot-background-pattern-1"
-        width={PATTERN_GRID_SIZE}
-        height={PATTERN_GRID_SIZE / h}
-        y={-minY / h}
-      >
-        <rect
-          width={PATTERN_DOT_SIZE}
-          height={PATTERN_DOT_SIZE}
-          fill={CONTROL_COLOR}
-          opacity={0.3}
-        ></rect>
-      </pattern>
-      <rect
-        x={0}
-        y={0}
-        width="1"
-        height={1}
-        fill="url(#dot-background-pattern-1)"
-      />
-      {/* Fills the whole vertical extremum space, gray dot pattern */}
-      <pattern
-        id="dot-background-pattern-2"
-        width={PATTERN_GRID_SIZE}
-        height={PATTERN_GRID_SIZE}
-      >
-        <rect
-          width={PATTERN_DOT_SIZE}
-          height={PATTERN_DOT_SIZE}
-          fill={CONTROL_COLOR}
-        ></rect>
-      </pattern>
-      <rect
-        x={0}
-        y={toExtremumSpace(0)}
-        width="1"
-        height={toExtremumSpace(1) - toExtremumSpace(0)}
-        fill="url(#dot-background-pattern-2)"
-      />
-
-      {!left.type || left.type === 'bezier' ? (
+    <svg className={styles.curve} ref={refSVG} aria-hidden="true">
+      {size.width > 0 && (
         <>
-          {/* Line from right end of curve to right handle */}
-          <line
-            x1={0}
-            y1={toExtremumSpace(1)}
-            x2={left.handles[2]}
-            y2={toExtremumSpace(1 - left.handles[3])}
-            stroke={CONTROL_COLOR}
-            strokeWidth="0.01"
-          />
-          {/* Line from left end of curve to left handle */}
-          <line
-            x1={1}
-            y1={toExtremumSpace(0)}
-            x2={right.handles[0]}
-            y2={toExtremumSpace(1 - right.handles[1])}
-            stroke={CONTROL_COLOR}
-            strokeWidth="0.01"
-          />
-          {/* Curve "shadow": the low-opacity filled area between the curve and the diagonal */}
-          <path
-            d={curvePathDAttrValue(props.curveConnection)}
-            stroke="none"
-            fill="url('#myGradient')"
-            opacity="0.1"
-          />
-          {/* The background curves (e.g. multiple different values) */}
-          {backgroundConnections.map((connection, i) => (
+          {/* The 0 and 1 values, apart once a handle stretches the space */}
+          {h > 1 && (
             <path
-              key={connection.objectKey + '/' + connection.left.id}
-              d={curvePathDAttrValue(connection)}
-              stroke={
-                BACKGROUND_CURVE_COLORS[i % BACKGROUND_CURVE_COLORS.length]
-              }
-              opacity={0.6}
-              strokeWidth="0.01"
+              className={styles.bound}
+              d={`M0 ${y(0)}H${x(1)}M0 ${y(1)}H${x(1)}`}
             />
-          ))}
-          {/* The curve */}
-          <path
-            d={curvePathDAttrValue(props.curveConnection)}
-            stroke="url('#myGradient')"
-            strokeWidth="0.02"
+          )}
+          {isBezier ? (
+            <>
+              <path
+                className={styles.handleLine}
+                d={`M0 ${y(1)}L${leftHandle.x} ${leftHandle.y}M${x(1)} ${y(
+                  0,
+                )}L${rightHandle.x} ${rightHandle.y}`}
+              />
+              {/* Other selected segments with different curves */}
+              {backgroundConnections.map((connection) => (
+                <path
+                  key={connection.objectKey + '/' + connection.left.id}
+                  className={styles.otherCurve}
+                  d={curvePath(connection)}
+                />
+              ))}
+              <path
+                className={styles.line}
+                d={curvePath(props.curveConnection)}
+              />
+            </>
+          ) : (
+            <path className={styles.line} d={`M0 ${y(1)}H${x(1)}V${y(0)}`} />
+          )}
+          <rect
+            className={styles.end}
+            width={8}
+            height={8}
+            rx={2}
+            x={-4}
+            y={y(1) - 4}
           />
-          {/* Right end of curve */}
-          <circle
-            cx={0}
-            cy={toExtremumSpace(1)}
-            r="0.025"
-            stroke={CURVE_COLOR}
-            strokeWidth="0.02"
-            fill={COLOR_BASE}
+          <rect
+            className={styles.end}
+            width={8}
+            height={8}
+            rx={2}
+            x={x(1) - 4}
+            y={y(0) - 4}
           />
-          {/* Left end of curve */}
-          <circle
-            cx={1}
-            cy={toExtremumSpace(0)}
-            r="0.025"
-            stroke={CURVE_COLOR}
-            strokeWidth="0.02"
-            fill={COLOR_BASE}
-          />
-
-          {/* Right handle and hit zone */}
-          <circle
-            className={styles.hit}
-            ref={refLeft}
-            cx={left.handles[2]}
-            cy={toExtremumSpace(1 - left.handles[3])}
-            fill={CURVE_COLOR}
-            opacity={0.2}
-          />
-          <circle
-            className={styles.handle}
-            cx={left.handles[2]}
-            cy={toExtremumSpace(1 - left.handles[3])}
-          />
-          {/* Left handle and hit zone */}
-          <circle
-            className={styles.hit}
-            ref={refRight}
-            cx={right.handles[0]}
-            cy={toExtremumSpace(1 - right.handles[1])}
-            fill={CURVE_COLOR}
-            opacity={0.2}
-          />
-          <circle
-            className={styles.handle}
-            cx={right.handles[0]}
-            cy={toExtremumSpace(1 - right.handles[1])}
-          />
-        </>
-      ) : (
-        <>
-          <line
-            x1={0}
-            y1={toExtremumSpace(1)}
-            x2={1}
-            y2={toExtremumSpace(1)}
-            stroke={CONTROL_COLOR}
-            strokeWidth="0.01"
-          />
-          <line
-            x1={1}
-            y1={toExtremumSpace(1)}
-            x2={1}
-            y2={0}
-            stroke={CONTROL_COLOR}
-            strokeWidth="0.01"
-          />
-          <circle
-            cx={0}
-            cy={1}
-            r="0.025"
-            stroke={CURVE_COLOR}
-            strokeWidth="0.02"
-            fill={COLOR_BASE}
-          />
-          <circle
-            cx={1}
-            cy={0}
-            r="0.025"
-            stroke={CURVE_COLOR}
-            strokeWidth="0.02"
-            fill={COLOR_BASE}
-          />
+          {isBezier && (
+            <>
+              <circle
+                className={styles.hit}
+                ref={refLeft}
+                cx={leftHandle.x}
+                cy={leftHandle.y}
+              />
+              <circle
+                className={styles.handle}
+                cx={leftHandle.x}
+                cy={leftHandle.y}
+                data-active={isDraggingLeft || undefined}
+              />
+              <circle
+                className={styles.hit}
+                ref={refRight}
+                cx={rightHandle.x}
+                cy={rightHandle.y}
+              />
+              <circle
+                className={styles.handle}
+                cx={rightHandle.x}
+                cy={rightHandle.y}
+                data-active={isDraggingRight || undefined}
+              />
+            </>
+          )}
         </>
       )}
     </svg>
@@ -277,12 +151,33 @@ const CurveSegmentEditor: React.FC<ICurveSegmentEditorProps> = (props) => {
 }
 export default CurveSegmentEditor
 
+function useElementSize(node: Element | null): {
+  width: number
+  height: number
+} {
+  const [size, setSize] = useState({width: 0, height: 0})
+  useLayoutEffect(() => {
+    if (!node) return
+    const read = () => {
+      const {width, height} = node.getBoundingClientRect()
+      setSize((s) =>
+        s.width === width && s.height === height ? s : {width, height},
+      )
+    }
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(read)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [node])
+  return size
+}
+
 function useKeyframeDrag(
-  svgNode: SVGSVGElement | null,
   node: SVGCircleElement | null,
   props: ICurveSegmentEditorProps,
   setHandles: (dx: number, dy: number) => CubicBezierHandles,
-): void {
+): boolean {
   const handlers = useFreezableMemo<Parameters<typeof useDrag>[1]>(
     (setFrozen) => ({
       debugName: 'CurveSegmentEditor/useKeyframeDrag',
@@ -291,8 +186,6 @@ function useKeyframeDrag(
         setFrozen(true)
         return {
           onDrag(dx, dy) {
-            if (!svgNode) return
-
             props.onCurveChange(setHandles(dx, dy))
           },
           onDragEnd(dragHappened) {
@@ -302,8 +195,9 @@ function useKeyframeDrag(
         }
       },
     }),
-    [svgNode, props.onCurveChange, props.onCancelCurveChange],
+    [setHandles, props.onCurveChange, props.onCancelCurveChange],
   )
 
-  useDrag(node, handlers)
+  const [isDragging] = useDrag(node, handlers)
+  return isDragging
 }

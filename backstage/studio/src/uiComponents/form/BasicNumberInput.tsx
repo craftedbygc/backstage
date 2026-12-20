@@ -162,6 +162,8 @@ const BasicNumberInput: React.FC<{
   contentPadding?: string
   /** The input's id, for a `FieldLabel`'s `htmlFor`. */
   id?: string
+  /** A suffix after the value, such as `s`, in standalone fields. */
+  unit?: string
 }> = (propsA) => {
   const [stateRef] = useRefAndState<IState>({mode: 'noFocus'})
   const isValid = propsA.isValid ?? alwaysValid
@@ -588,6 +590,9 @@ const BasicNumberInput: React.FC<{
             ) : null}
             {theInput}
           </div>
+          {propsA.unit && !embedded ? (
+            <span className={styles.unit}>{propsA.unit}</span>
+          ) : null}
         </div>
       </div>
     </div>

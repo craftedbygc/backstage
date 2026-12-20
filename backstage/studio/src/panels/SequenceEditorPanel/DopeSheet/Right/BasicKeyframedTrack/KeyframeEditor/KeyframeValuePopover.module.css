@@ -31,5 +31,99 @@
 }
 
 .body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   padding: 0 10px 10px;
+}
+
+/* --- the value rows (DeterminePropEditorForSingleKeyframe) --- */
+
+/* A compound prop's or an object's name above its rows. */
+.section {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 0 4px;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  font-weight: 500;
+  line-height: 13px;
+}
+
+.sectionText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectionChevron {
+  display: flex;
+  flex: none;
+  color: var(--studio-text-3);
+  pointer-events: none;
+}
+
+.row {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 160px;
+  max-width: 320px;
+}
+
+.row select {
+  min-width: 100px;
+}
+
+/* `.kfv .chip` */
+.chip {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--studio-row);
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow: hidden;
+  border-radius: var(--studio-radius);
+  background: var(--studio-chip);
+  box-shadow: var(--studio-chip-ring);
+  transition: background-color var(--studio-t-fast) var(--studio-ease),
+    box-shadow var(--studio-t-fast) var(--studio-ease);
+}
+
+.chip:hover {
+  background: var(--studio-chip-hover);
+  box-shadow: var(--studio-chip-ring-hover);
+}
+
+.chip[data-interactive] {
+  cursor: pointer;
+}
+
+.propName {
+  display: flex;
+  flex: none;
+  align-items: center;
+  color: var(--studio-text-2);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.inputSlot {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Number editors draw their own label and fill edge to edge. */
+.inputSlot[data-full-bleed] {
+  justify-content: stretch;
 }

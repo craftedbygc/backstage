@@ -5,6 +5,7 @@ import BasicNumberInput from '@unseenco/backstage/studio/uiComponents/form/Basic
 import PopoverForm from '@unseenco/backstage/studio/uiComponents/Popover/PopoverForm'
 import {useLayoutEffect, useMemo, useRef} from 'react'
 import React from 'react'
+import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import {val} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import clamp from 'lodash-es/clamp'
@@ -76,6 +77,7 @@ const PlayheadPositionPopover: React.FC<{
             isValid={greaterThanOrEqualToZero}
             inputRef={inputRef}
             nudge={nudge}
+            unit={isSheetInPageMode(sheet) ? undefined : 's'}
           />
         )}
       </PopoverForm>

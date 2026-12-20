@@ -119,31 +119,60 @@
   overflow: visible;
 }
 
+/* The curve is drawn in CSS px (see CurveSegmentEditor). */
+.line {
+  fill: none;
+  stroke: var(--studio-kf);
+  stroke-width: 2px;
+}
+
+.otherCurve {
+  fill: none;
+  stroke: var(--studio-text-4);
+  stroke-width: 1px;
+}
+
+.handleLine {
+  fill: none;
+  stroke: var(--studio-text-3);
+  stroke-width: 1px;
+}
+
+/* Values 0 and 1, once a handle has stretched the space past them. */
+.bound {
+  fill: none;
+  stroke: var(--studio-field-line);
+  stroke-width: 1px;
+  stroke-dasharray: 2 3;
+}
+
+/* The segment's two keyframes. */
+.end {
+  fill: var(--studio-text-2);
+}
+
 /* curve handles */
 .handle {
-  stroke-width: 0.1px;
-  vector-effect: non-scaling-stroke;
-  r: 0.04px;
+  r: 4px;
+  fill: var(--studio-panel);
+  stroke: var(--studio-kf);
+  stroke-width: 2px;
   pointer-events: none;
-  transition: r 0.15s;
-  fill: var(--studio-accent-text);
+  transition: r var(--studio-t-fast) var(--studio-ease),
+    fill var(--studio-t-fast) var(--studio-ease);
 }
 
 .hit {
-  stroke-width: 0.1px;
-  vector-effect: non-scaling-stroke;
-  r: 0.09px;
+  r: 10px;
+  fill: transparent;
   cursor: move;
-  /* the hit zone shows only under the pointer */
-  opacity: 0;
 }
 
-.hit:hover {
-  opacity: 0.4;
-}
-
-.hit:hover + .handle {
-  fill: var(--studio-accent);
+.hit:hover + .handle,
+.handle[data-active] {
+  r: 5px;
+  fill: var(--studio-kf);
+  stroke: var(--studio-panel);
 }
 
 /* Inside Studio, no clicks while the pointer is dragging something (see

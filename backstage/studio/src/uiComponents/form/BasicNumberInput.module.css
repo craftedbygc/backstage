@@ -1,7 +1,8 @@
 /* Number input (tray.css `.chip` + `.fill` + `.lbl` / `.val`).
    Embedded (a Details chip, or any `label`): transparent and full-bleed, the
    chip around it owns background, hover and padding 0.
-   Standalone (sequencer popovers): looks like a `.field`.
+   Standalone (sequencer popovers): looks like a `.field`, value at the left
+   and an optional `.unit` at the right.
    State: data-mode = noFocus | dragging | editingViaKeyboard,
    data-embedded, data-range (a bounded range draws the fill). */
 
@@ -137,6 +138,26 @@
   height: 16px;
   margin-left: auto;
   cursor: text;
+}
+
+/* Standalone (a popover's `.field`): the value starts at the left and the
+   unit sits at the right. */
+.root:not([data-embedded]) .value {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 0;
+}
+
+.root:not([data-embedded]) .valueText,
+.root:not([data-embedded]) .input {
+  text-align: left;
+}
+
+.unit {
+  flex: 0 0 auto;
+  color: var(--studio-text-3);
+  pointer-events: none;
+  user-select: none;
 }
 
 /* while the value rides next to the handle (left is set inline) */

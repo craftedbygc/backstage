@@ -8,6 +8,7 @@ import BasicNumberInput from '@unseenco/backstage/studio/uiComponents/form/Basic
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import PopoverForm from '@unseenco/backstage/studio/uiComponents/Popover/PopoverForm'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 
 const greaterThanZero = (v: number) => isFinite(v) && v > 0
 
@@ -82,6 +83,7 @@ const LengthEditorPopover: React.FC<{
             isValid={greaterThanZero}
             inputRef={inputRef}
             nudge={nudge}
+            unit={isSheetInPageMode(sheet) ? undefined : 's'}
           />
         )}
       </PopoverForm>
