@@ -2,7 +2,9 @@ import type {ISheet} from '@unseenco/backstage'
 import {privateAPI} from '@unseenco/backstage/privateAPIs'
 import {unregisterScrollTriggerOnSheet} from '@unseenco/backstage-shared/gsap/scrollTriggerRegistry'
 
+/** Options for {@link unregisterGsapScrollTrigger}. */
 export type UnregisterGsapScrollTriggerOptions = {
+  /** The `id` returned by {@link registerGsapScrollTrigger}. */
   id: string
 }
 

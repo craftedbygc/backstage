@@ -3,9 +3,12 @@ import {crossBundleSingleton} from '@unseenco/backstage-shared/utils/crossBundle
 /** `null` = native document scroll (window / documentElement). */
 export type PageScrollScroller = Window | Element | null
 
+/** Page scroll direction. */
 export type PageScrollAxis = 'vertical' | 'horizontal'
 
+/** Active page-scroll setup: which element scrolls and along which axis. */
 export type PageScrollContext = {
+  /** The scroll container; `null` = native document. */
   scroller: PageScrollScroller
   /** Scroll axis for page mode and ScrollTrigger registration (default vertical). */
   axis?: PageScrollAxis

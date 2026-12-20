@@ -18,6 +18,7 @@ import type {
   PageScrollScroller,
 } from '@unseenco/backstage/sheets/pageScrollContext'
 
+/** Options for {@link configureBackstagePageScroll}. */
 export type BackstagePageScrollConfig = {
   /** Default scroller for page-mode layout helpers; `null` = native document. */
   scroller?: PageScrollScroller
@@ -34,7 +35,25 @@ function buildPageScrollContextFromConfig(): PageScrollContext {
   }
 }
 
-export function configureBackstagePageScroll(config: BackstagePageScrollConfig): {
+/**
+ * Sets the default scroller and axis used by page-mode helpers ({@link attachBackstagePageScroll},
+ * {@link createDefaultPageScrollDriver}). Call before attaching scroll. Omitted fields keep their previous value.
+ *
+ * @returns An object whose `reset()` restores the previous configuration.
+ *
+ * @example
+ * ```ts
+ * import {configureBackstagePageScroll} from '@unseenco/backstage'
+ *
+ * // Scroll an overflow container instead of the document:
+ * configureBackstagePageScroll({scroller: document.querySelector('.scroll-root')})
+ * ```
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/sheet-modes#page-mode
+ */
+export function configureBackstagePageScroll(
+  config: BackstagePageScrollConfig,
+): {
   reset: () => void
 } {
   const prev = pageScrollConfig
@@ -60,6 +79,7 @@ export function configureBackstagePageScroll(config: BackstagePageScrollConfig):
   }
 }
 
+/** Returns the config set by {@link configureBackstagePageScroll} (empty object when unset). */
 export function getBackstagePageScrollConfig(): BackstagePageScrollConfig {
   return pageScrollConfig
 }
@@ -71,6 +91,13 @@ export function getBackstagePageScrollContext(): PageScrollContext {
   return ctx
 }
 
+/**
+ * Creates the native {@link ScrollDriver} for the configured page scroller: the document
+ * (`null`) or an overflow `HTMLElement`, vertical or horizontal.
+ *
+ * @param scroller - Scroll container; defaults to the configured scroller (`null` = the document).
+ * @param axis - `'vertical'` (default) or `'horizontal'`.
+ */
 export function createDefaultPageScrollDriver(
   scroller: PageScrollScroller = getBackstagePageScrollContext().scroller,
   axis: PageScrollAxis = resolvePageScrollAxis(getBackstagePageScrollContext()),
@@ -90,13 +117,29 @@ export function createDefaultPageScrollDriver(
     : createNativeDocumentScrollDriver()
 }
 
+/** Options for {@link attachBackstagePageScroll}. */
 export type AttachBackstagePageScrollOptions = {
+  /** Custom driver (Lenis, overflow element, etc.). Defaults to the native driver for the configured scroller. */
   driver?: ScrollDriver
 }
 
 /**
  * Wires page-mode scroll → sequence sync using {@link configureBackstagePageScroll}
- * or an explicit driver (Lenis, overflow containers, etc.).
+ * or an explicit driver (Lenis, overflow containers, etc.). The sheet should use `sequenceMode: 'page'`.
+ *
+ * @param sheet - The page-mode sheet to drive from scroll.
+ * @param options - Optional custom `driver`.
+ * @returns A cleanup function that detaches the scroll driver.
+ *
+ * @example
+ * ```ts
+ * import {attachBackstagePageScroll, createLenisScrollDriver, getProject} from '@unseenco/backstage'
+ *
+ * const sheet = getProject('My project').sheet('Main', {sequenceMode: 'page'})
+ * const detach = attachBackstagePageScroll(sheet, {driver: createLenisScrollDriver(lenis)})
+ * ```
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/sheet-modes#wiring-scroll-unseencobackstage
  */
 export function attachBackstagePageScroll(
   sheet: ISheet,

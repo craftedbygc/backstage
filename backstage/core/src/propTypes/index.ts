@@ -72,30 +72,8 @@ const validateCommonOpts = (fnCallSignature: string, opts?: CommonOpts) => {
 }
 
 /**
- * A compound prop type (basically a JS object).
- *
- * @example
- * Usage:
- * ```ts
- * // shorthand
- * const position = {
- *   x: 0,
- *   y: 0
- * }
- * assert(sheet.object('some object', position).value.x === 0)
- *
- * // nesting
- * const foo = {bar: {baz: {quo: 0}}}
- * assert(sheet.object('some object', foo).value.bar.baz.quo === 0)
- *
- * // With additional options:
- * const position = t.compound(
- *   {x: 0, y: 0},
- *   // a custom label for the prop:
- *   {label: "Position"}
- * )
- * ```
- *
+ * Low-level compound constructor that takes already-sanitized (longhand) props.
+ * Prefer {@link compound} (`types.compound`), which accepts shorthand values like `{x: 0}`.
  */
 export function compoundFromSanitizedProps<
   Props extends UnknownValidCompoundProps,
@@ -145,12 +123,26 @@ export function compoundFromSanitizedProps<
 }
 
 /**
- * Shorthand compound prop type: plain object literals are sanitized into longhand prop configs.
+ * A compound prop type (a nested object of props). Plain object literals passed to
+ * `sheet.object()` are wrapped in this automatically; use it explicitly to add a Studio label.
  *
  * @example
  * ```ts
- * sheet.object('obj', types.compound({x: 0, y: 0}))
+ * import {types} from '@unseenco/backstage'
+ *
+ * // shorthand (equivalent to types.compound):
+ * sheet.object('obj', {position: {x: 0, y: 0}})
+ *
+ * // explicit, with a custom Studio label:
+ * sheet.object('obj', {
+ *   position: types.compound({x: 0, y: 0}, {label: 'Position'}),
+ * })
  * ```
+ *
+ * @param props - Child props: plain values (shorthand) or prop type configs; may be nested.
+ * @param opts - Options: `label` for Studio.
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
  */
 export const compound = <Props extends UnknownShorthandCompoundProps>(
   props: Props,
@@ -159,27 +151,30 @@ export const compound = <Props extends UnknownShorthandCompoundProps>(
   ShorthandCompoundPropsToLonghandCompoundProps<Props>
 > => {
   const sanitizedProps = sanitizeCompoundProps(props)
-  return compoundFromSanitizedProps(sanitizedProps, opts) as PropTypeConfig_Compound<
+  return compoundFromSanitizedProps(
+    sanitizedProps,
+    opts,
+  ) as PropTypeConfig_Compound<
     ShorthandCompoundPropsToLonghandCompoundProps<Props>
   >
 }
 
 /**
- * A file prop type
+ * A file prop type: a reference to an uploaded project file by id (for example a `.glb` model).
  *
  * @example
- * Usage:
  * ```ts
+ * import {types} from '@unseenco/backstage'
  *
- * // with a label:
  * const obj = sheet.object('key', {
- *   url: t.file('My file.glb', {
- *     label: 'Model'
- *   })
+ *   model: types.file('My file.glb', {label: 'Model'}),
  * })
  * ```
  *
- * @param opts - Options (See usage examples)
+ * @param defaultValue - Default file id (the file's name in the project assets).
+ * @param opts - Options: `label` for Studio, custom `interpolate`.
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
  */
 export const file = (
   // The defaultValue parameter is a string for convenience, but it will be converted to an Asset object
@@ -233,21 +228,21 @@ const _ensureFile = (val: unknown): File | undefined => {
 }
 
 /**
- * An image prop type
+ * An image prop type: a reference to an uploaded project image by id.
  *
  * @example
- * Usage:
  * ```ts
+ * import {types} from '@unseenco/backstage'
  *
- * // with a label:
  * const obj = sheet.object('key', {
- *   url: t.image('My image.png', {
- *     label: 'texture'
- *   })
+ *   texture: types.image('My image.png', {label: 'Texture'}),
  * })
  * ```
  *
- * @param opts - Options (See usage examples)
+ * @param defaultValue - Default image id (the image's name in the project assets).
+ * @param opts - Options: `label` for Studio, `persist` (default `true`), custom `interpolate`.
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
  */
 export const image = (
   // The defaultValue parameter is a string for convenience, but it will be converted to an Asset object
@@ -308,30 +303,31 @@ const _ensureImage = (val: unknown): Asset | undefined => {
 }
 
 /**
- * A number prop type.
+ * A number prop type. Sequenceable (keyframeable) in Studio.
  *
  * @example
- * Usage
  * ```ts
+ * import {types} from '@unseenco/backstage'
+ *
  * // shorthand:
  * const obj = sheet.object('key', {x: 0})
  *
  * // With options (equal to above)
  * const obj = sheet.object('key', {
- *   x: t.number(0)
+ *   x: types.number(0)
  * })
  *
  * // With a range (note that opts.range is just a visual guide, not a validation rule)
- * const x = t.number(0, {range: [0, 10]}) // limited to 0 and 10
+ * const x = types.number(0, {range: [0, 10]}) // limited to 0 and 10
  *
  * // With custom nudging
- * const x = t.number(0, {nudgeMultiplier: 0.1}) // nudging will happen in 0.1 increments
+ * const x = types.number(0, {nudgeMultiplier: 0.1}) // nudging will happen in 0.1 increments
  *
  * // With custom precision (decimal places shown/stored in Studio)
- * const x = t.number(0, {precision: 2})
+ * const x = types.number(0, {precision: 2})
  *
  * // With custom nudging function
- * const x = t.number({
+ * const x = types.number(0, {
  *   nudgeFn: (
  *     // the mouse movement (in pixels)
  *     deltaX: number,
@@ -350,6 +346,8 @@ const _ensureImage = (val: unknown): Asset | undefined => {
  * @param defaultValue - The default value (Must be a finite number)
  * @param opts - The options (See usage examples)
  * @returns A number prop config
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
  */
 export const number = (
   defaultValue: number,
@@ -447,8 +445,7 @@ export const number = (
       typeof opts.nudgeMultiplier === 'number'
         ? opts.nudgeMultiplier
         : undefined,
-    precision:
-      typeof opts.precision === 'number' ? opts.precision : undefined,
+    precision: typeof opts.precision === 'number' ? opts.precision : undefined,
     interpolate: _interpolateNumber,
     deserializeAndSanitize: numberDeserializer(opts.range),
   }
@@ -474,10 +471,22 @@ const _interpolateNumber = (
 }
 
 /**
- * RGBA color prop type factory.
+ * An RGBA color prop type (components `r`, `g`, `b`, `a` in 0–1). Sequenceable; Studio shows a color picker.
+ *
+ * @example
+ * ```ts
+ * import {types} from '@unseenco/backstage'
+ *
+ * const obj = sheet.object('key', {
+ *   color: types.rgba({r: 1, g: 0.5, b: 0, a: 1}, {label: 'Tint'}),
+ * })
+ * obj.value.color // {r, g, b, a}
+ * ```
  *
  * @param defaultValue - Initial color; defaults to opaque black
  * @param opts - Optional `{ label }` for the Studio
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
  */
 export const rgba = (
   defaultValue: Rgba = {r: 0, g: 0, b: 0, a: 1},
@@ -575,17 +584,18 @@ const _interpolateRgba = (
 }
 
 /**
- * A boolean prop type
+ * A boolean prop type (a toggle in Studio).
  *
  * @example
- * Usage:
  * ```ts
+ * import {types} from '@unseenco/backstage'
+ *
  * // shorthand:
  * const obj = sheet.object('key', {isOn: true})
  *
  * // with a label:
  * const obj = sheet.object('key', {
- *   isOn: t.boolean(true, {
+ *   isOn: types.boolean(true, {
  *     label: 'Enabled'
  *   })
  * })
@@ -593,6 +603,8 @@ const _interpolateRgba = (
  *
  * @param defaultValue - The default value (must be a boolean)
  * @param opts - Options (See usage examples)
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
  */
 export const boolean = (
   defaultValue: boolean,
@@ -632,17 +644,18 @@ function leftInterpolate<T>(left: T): T {
 }
 
 /**
- * A string prop type
+ * A string prop type (a text field in Studio).
  *
  * @example
- * Usage:
  * ```ts
+ * import {types} from '@unseenco/backstage'
+ *
  * // shorthand:
  * const obj = sheet.object('key', {message: "Animation loading"})
  *
  * // with a label:
  * const obj = sheet.object('key', {
- *   message: t.string("Animation Loading", {
+ *   message: types.string("Animation Loading", {
  *     label: 'The Message'
  *   })
  * })
@@ -651,6 +664,8 @@ function leftInterpolate<T>(left: T): T {
  * @param defaultValue - The default value (must be a string)
  * @param opts - The options (See usage examples)
  * @returns A string prop type
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
  */
 export const string = (
   defaultValue: string,
@@ -685,24 +700,26 @@ function _ensureString(s: unknown): string | undefined {
 }
 
 /**
- * A stringLiteral prop type, useful for building menus or radio buttons.
+ * A stringLiteral prop type: one of a fixed set of string values, shown as a menu or radio switch.
  *
  * @example
- * Usage:
  * ```ts
- * // Basic usage
+ * import {types} from '@unseenco/backstage'
+ *
+ * // Basic usage (menu)
  * const obj = sheet.object('key', {
- *   light: t.stringLiteral("r", {r: "Red", "g": "Green"})
+ *   light: types.stringLiteral('r', {r: 'Red', g: 'Green'}),
  * })
  *
  * // Shown as a radio switch with a custom label
  * const obj = sheet.object('key', {
- *   light: t.stringLiteral("r", {r: "Red", "g": "Green"})
- * }, {as: "switch", label: "Street Light"})
+ *   light: types.stringLiteral('r', {r: 'Red', g: 'Green'}, {as: 'switch', label: 'Street Light'}),
+ * })
  * ```
  *
  * @returns A stringLiteral prop type
  *
+ * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
  */
 export function stringLiteral<
   ValuesAndLabels extends {[key in string]: string},

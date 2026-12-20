@@ -9,6 +9,7 @@ import {registerAnimationInRegistry} from './animationRegistry'
 import {formatOutlineNamespacePathKey} from '@unseenco/backstage-shared/utils/outlineNamespaces'
 import {scheduleGsapTickerRafWarningCheck} from './gsapTickerRafBridge'
 
+/** Options for {@link registerGsapAnimation}. */
 export type RegisterGsapAnimationOptions = {
   /**
    * Backstage object label (shown after the `GSAP/` namespace). When omitted,
@@ -29,8 +30,11 @@ export type RegisterGsapAnimationOptions = {
   onRebuildTimeline?: () => GsapTweenLike
 }
 
+/** Return value of {@link registerGsapAnimation}. */
 export type RegisterGsapAnimationResult = {
+  /** The animation id (pass to {@link unregisterGsapAnimation}). */
   id: string
+  /** The outline proxy object created for the animation. */
   sheetObject: ISheetObject<{}>
 }
 
@@ -38,7 +42,27 @@ export type RegisterGsapAnimationResult = {
  * Registers a GSAP tween for Backstage sequence bridging and creates an outline
  * proxy object under `GSAP/<label>` (namespace configurable).
  *
- * The animation is paused immediately so Backstage can drive progress.
+ * The animation is paused immediately so Backstage can drive progress. Pair with
+ * {@link attachGsapSequenceBridge} so the sequence playhead plays it.
+ *
+ * @param animation - A GSAP tween or timeline (create it with `paused: true`).
+ * @param sheet - The sheet to bind the animation to.
+ * @param options - Label, id and clip defaults; see {@link RegisterGsapAnimationOptions}.
+ * @returns The animation `id` and its outline `sheetObject`.
+ *
+ * @example
+ * ```ts
+ * import gsap from 'gsap'
+ * import {getProject} from '@unseenco/backstage'
+ * import {attachGsapSequenceBridge, registerGsapAnimation} from '@unseenco/backstage/gsap'
+ *
+ * const sheet = getProject('My project').sheet('Main')
+ * attachGsapSequenceBridge(sheet)
+ * const tween = gsap.to('.box', {x: 100, duration: 1, paused: true})
+ * registerGsapAnimation(tween, sheet, {label: 'Box move'})
+ * ```
+ *
+ * See https://backstage.unseen.co/docs/guide/extensions/gsap
  */
 export function registerGsapAnimation(
   animation: GsapTweenLike,

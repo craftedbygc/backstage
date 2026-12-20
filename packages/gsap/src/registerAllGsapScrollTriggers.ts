@@ -14,13 +14,31 @@ import {
 } from './gsapScrollTriggerPlugin'
 import {scheduleGsapTickerRafWarningCheck} from './gsapTickerRafBridge'
 
+/** Result of {@link registerAllGsapScrollTriggers}. */
 export type RegisterAllGsapScrollTriggersResult = {
+  /** Triggers newly registered by this call. */
   registered: RegisterGsapScrollTriggerResult[]
+  /** Count of triggers skipped (already registered, unsupported scroller/axis, or no linked animation). */
   skipped: number
 }
 
 /**
- * Registers every document-vertical ScrollTrigger from `ScrollTrigger.getAll()`.
+ * Registers every ScrollTrigger from `ScrollTrigger.getAll()` as a read-only bar on the page-mode
+ * sequencer. Triggers whose scroller/axis don't match the configured page scroll are skipped.
+ * Create your ScrollTriggers first, then call this.
+ *
+ * @param sheet - A sheet created with `sequenceMode: 'page'`; throws otherwise.
+ *
+ * @example
+ * ```ts
+ * import {getProject} from '@unseenco/backstage'
+ * import {registerAllGsapScrollTriggers} from '@unseenco/backstage/gsap'
+ *
+ * const sheet = getProject('My project').sheet('Main', {sequenceMode: 'page', gsap: true})
+ * const {registered, skipped} = registerAllGsapScrollTriggers(sheet)
+ * ```
+ *
+ * See https://backstage.unseen.co/docs/guide/extensions/gsap
  */
 export function registerAllGsapScrollTriggers(
   sheet: ISheet,

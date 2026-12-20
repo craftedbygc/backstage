@@ -1,4 +1,7 @@
-/** Minimal GSAP ScrollTrigger surface for Backstage (avoids tight GSAP coupling). */
+/**
+ * Minimal GSAP ScrollTrigger instance surface for Backstage (avoids tight GSAP coupling).
+ * A `ScrollTrigger.create(...)` result, or an entry from `ScrollTrigger.getAll()`, satisfies it.
+ */
 export type GsapScrollTriggerLike = {
   start: number
   end: number
@@ -14,6 +17,7 @@ export type GsapScrollTriggerLike = {
   }
 }
 
+/** Minimal static `ScrollTrigger` plugin surface Backstage needs (`refresh`, `getAll`, `defaults`). */
 export type GsapScrollTriggerStaticLike = {
   refresh(): void
   getAll(): GsapScrollTriggerLike[]

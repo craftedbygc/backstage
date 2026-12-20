@@ -36,7 +36,7 @@ export {isRemoteEditorWindow} from './internal/remoteEditor'
  * @remarks
  * If \@unseenco/backstage/studio is also loaded, then the state of the project will be managed by the studio.
  *
- * [Learn more about exporting](https://www.backstagejs.com/docs/latest/manual/projects#state)
+ * [Learn more about exporting](https://backstage.unseen.co/docs/guide/manual/projects#state)
  *
  * @example
  * Usage:
@@ -112,7 +112,7 @@ const shallowValidateOnDiskState = (projectId: ProjectId, s: OnDiskState) => {
     throw new InvalidArgumentError(
       `Error validating conf.state in Backstage.getProject(${JSON.stringify(
         projectId,
-      )}, conf). The state seems to be formatted in a way that is unreadable to Backstage.js. Read more at https://www.backstagejs.com/docs/latest/manual/projects#state`,
+      )}, conf). The state seems to be formatted in a way that is unreadable to Backstage.js. Read more at https://backstage.unseen.co/docs/guide/manual/projects#state`,
     )
   }
 }
@@ -168,7 +168,7 @@ const validateProjectIdOrThrow = (value: string) => {
  *
  * @param pointer - A Pointer (like `object.props.x`)
  * @param callback - The callback is called every time the value of pointer changes
- * @param rafDriver - (optional) The `rafDriver` to use. Learn how to use `rafDriver`s [from the docs](https://www.backstagejs.com/docs/latest/manual/advanced#rafdrivers).
+ * @param rafDriver - (optional) The `rafDriver` to use. Learn how to use `rafDriver`s [from the docs](https://backstage.unseen.co/docs/guide/manual/advanced#rafdrivers).
  * @returns An unsubscribe function
  *
  * @example

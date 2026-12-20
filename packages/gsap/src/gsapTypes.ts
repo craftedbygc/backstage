@@ -1,4 +1,7 @@
-/** Minimal GSAP tween surface used by Backstage (avoids tight coupling to GSAP's TS exports). */
+/**
+ * Minimal GSAP tween/timeline surface used by Backstage (avoids tight coupling to GSAP's TS exports).
+ * Any `gsap.to()`, `gsap.from()`, `gsap.fromTo()` tween or `gsap.timeline()` satisfies it.
+ */
 export type GsapTweenLike = {
   pause(): void
   progress(value: number, suppressEvents?: boolean): number

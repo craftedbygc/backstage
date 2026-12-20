@@ -2,7 +2,9 @@ import type {ISheet} from '@unseenco/backstage'
 import {privateAPI} from '@unseenco/backstage/privateAPIs'
 import {unregisterAnimationOnSheet} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
 
+/** Options for {@link unregisterGsapAnimation}. */
 export type UnregisterGsapAnimationOptions = {
+  /** The `id` returned by {@link registerGsapAnimation}. */
   id: string
 }
 

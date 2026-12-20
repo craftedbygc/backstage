@@ -4,6 +4,7 @@ import {getBackstageGsapConfig} from './config'
 
 const gsapTickerDrivenDriverIds = new Set<number>()
 
+/** Minimal `gsap` surface needed by {@link bindGsapTickerToRafDriver}: just `gsap.ticker.add/remove`. */
 export type GsapTickerLike = {
   ticker: {
     add(fn: (time: number) => void): unknown
@@ -13,7 +14,22 @@ export type GsapTickerLike = {
 
 /**
  * Drives a Backstage `rafDriver` from `gsap.ticker` (GSAP time in seconds → Backstage ms).
+ * Call after `setCoreRafDriver(rafDriver)` so GSAP and Backstage share one clock.
  * Returns a cleanup that removes the ticker listener and unmarks the driver.
+ *
+ * @param rafDriver - The driver passed to `setCoreRafDriver` and `studio.initialize`.
+ * @param gsap - The `gsap` object (anything with `ticker.add/remove`).
+ *
+ * @example
+ * ```ts
+ * import gsap from 'gsap'
+ * import {createRafDriver, setCoreRafDriver} from '@unseenco/backstage'
+ * import {bindGsapTickerToRafDriver} from '@unseenco/backstage/gsap'
+ *
+ * const rafDriver = createRafDriver({name: 'gsap-master-clock'})
+ * setCoreRafDriver(rafDriver)
+ * bindGsapTickerToRafDriver(rafDriver, gsap)
+ * ```
  */
 export function bindGsapTickerToRafDriver(
   rafDriver: IRafDriver,
@@ -30,6 +46,7 @@ export function bindGsapTickerToRafDriver(
   }
 }
 
+/** Returns true when `rafDriver` was bound with {@link bindGsapTickerToRafDriver}. */
 export function isRafDriverDrivenByGsapTicker(rafDriver: IRafDriver): boolean {
   return gsapTickerDrivenDriverIds.has(rafDriver.id)
 }

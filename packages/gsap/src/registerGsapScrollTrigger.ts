@@ -19,14 +19,21 @@ import {
 import {refreshScrollTriggerLayoutsForSheet} from '@unseenco/backstage-shared/gsap/refreshScrollTriggerLayoutsForSheet'
 import {scheduleGsapTickerRafWarningCheck} from './gsapTickerRafBridge'
 
+/** Options for {@link registerGsapScrollTrigger}. */
 export type RegisterGsapScrollTriggerOptions = {
+  /** Name shown on the sequencer bar (under `GSAP / ScrollTriggers /`). */
   label: string
+  /** Override namespace from {@link configureBackstageGsap}. */
   namespace?: string
+  /** Stable id for this trigger on the sheet; defaults to the trigger's `vars.id`. Pass to {@link unregisterGsapScrollTrigger}. */
   id?: string
 }
 
+/** Return value of {@link registerGsapScrollTrigger}. */
 export type RegisterGsapScrollTriggerResult = {
+  /** The registration id (pass to {@link unregisterGsapScrollTrigger}). */
   id: string
+  /** The outline proxy object created for the trigger. */
   sheetObject: ReturnType<ISheet['object']>
 }
 
@@ -126,6 +133,22 @@ export function registerOneGsapScrollTriggerOnSheet(
 
 /**
  * Registers a GSAP ScrollTrigger for read-only visualization on the page-mode sequencer.
+ * Throws if the sheet is not in `sequenceMode: 'page'` or the trigger has no linked animation.
+ *
+ * @param scrollTrigger - A ScrollTrigger instance (e.g. from `ScrollTrigger.create` or `getAll()`).
+ * @param sheet - A sheet created with `sequenceMode: 'page'`.
+ * @param options - Label and optional id; see {@link RegisterGsapScrollTriggerOptions}.
+ *
+ * @example
+ * ```ts
+ * import {ScrollTrigger} from 'gsap/ScrollTrigger'
+ * import {registerGsapScrollTrigger} from '@unseenco/backstage/gsap'
+ *
+ * const st = ScrollTrigger.create({trigger: '.hero', start: 'top top', end: '+=800', animation: tween})
+ * registerGsapScrollTrigger(st, sheet, {label: 'Hero'})
+ * ```
+ *
+ * See https://backstage.unseen.co/docs/guide/extensions/gsap
  */
 export function registerGsapScrollTrigger(
   scrollTrigger: GsapScrollTriggerLike,
@@ -152,6 +175,7 @@ export function registerGsapScrollTrigger(
 
 /**
  * Re-reads layout for all scroll triggers registered on this sheet (after ST refresh / resize).
+ * No-op unless the sheet is in `sequenceMode: 'page'`.
  */
 export function refreshRegisteredGsapScrollTriggerLayouts(sheet: ISheet): void {
   if (sheet.getSequenceMode() !== 'page') return

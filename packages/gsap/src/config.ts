@@ -10,6 +10,7 @@ import {
 import {setConfiguredGsapSheetObjectNamespace} from '@unseenco/backstage-shared/gsap/gsapSheetObjectKey'
 import {getGsapScrollTriggerPlugin} from './gsapScrollTriggerPlugin'
 
+/** Page-scroll settings for {@link configureBackstageGsap}, used with sheets in `sequenceMode: 'page'`. */
 export type BackstageGsapPageScrollConfig = {
   /** Default scroller for ScrollTrigger layout and guards; `null` = native document. */
   scroller?: PageScrollScroller
@@ -21,6 +22,7 @@ export type BackstageGsapPageScrollConfig = {
   applyScrollTriggerDefaults?: boolean
 }
 
+/** Options accepted by {@link configureBackstageGsap}. All fields are optional and merge over the previous config. */
 export type BackstageGsapConfig = {
   /** Outline namespace segment for GSAP proxy objects (default `GSAP`). */
   namespace?: string
@@ -28,6 +30,7 @@ export type BackstageGsapConfig = {
   outlineNamespace?: OutlineNamespaceConfig
   /** When true, skips the one-time gsap.ticker / core rAF integration warning. */
   suppressGsapTickerRafWarning?: boolean
+  /** Page-scroll scroller/axis; also applied as `ScrollTrigger.defaults` so GSAP and Backstage agree. */
   pageScroll?: BackstageGsapPageScrollConfig
 }
 
@@ -38,7 +41,9 @@ let activeConfig: BackstageGsapConfig = {
 
 setConfiguredGsapSheetObjectNamespace(activeConfig.namespace!)
 
-function pageScrollContextFromConfig(pageScroll: BackstageGsapPageScrollConfig): {
+function pageScrollContextFromConfig(
+  pageScroll: BackstageGsapPageScrollConfig,
+): {
   scroller: PageScrollScroller
   axis: PageScrollAxis
 } {
@@ -59,6 +64,25 @@ function applyScrollTriggerDefaultsForPageScroll(
   })
 }
 
+/**
+ * Configures the GSAP extension (outline namespace, page scroll, warnings). Call once at startup,
+ * before {@link registerGsapAnimation}. Fields you omit keep their previous value.
+ *
+ * @param config - Settings to apply; see {@link BackstageGsapConfig}.
+ * @returns An object whose `reset()` restores the previous configuration.
+ *
+ * @example
+ * ```ts
+ * import {configureBackstageGsap} from '@unseenco/backstage/gsap'
+ *
+ * configureBackstageGsap({
+ *   namespace: 'GSAP',
+ *   outlineNamespace: {defaultCollapsed: true},
+ * })
+ * ```
+ *
+ * See https://backstage.unseen.co/docs/guide/extensions/gsap
+ */
 export function configureBackstageGsap(config: BackstageGsapConfig): {
   reset: () => void
 } {
@@ -93,6 +117,7 @@ export function configureBackstageGsap(config: BackstageGsapConfig): {
   }
 }
 
+/** Returns the active GSAP extension config (defaults merged with any {@link configureBackstageGsap} calls). */
 export function getBackstageGsapConfig(): BackstageGsapConfig {
   return activeConfig
 }

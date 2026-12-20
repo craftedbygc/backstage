@@ -12,7 +12,26 @@ export type LenisScrollDriverSource = {
   off(event: 'scroll', handler: () => void): void
 }
 
-/** Maps Lenis scroll position to a Backstage {@link ScrollDriver} (0–1 progress). */
+/**
+ * Maps Lenis scroll position to a Backstage {@link ScrollDriver} (0–1 progress).
+ * Pass the result to `attachBackstagePageScroll(sheet, {driver})` or the sheet's `scrollDriver` option.
+ *
+ * @param lenis - A Lenis instance (anything matching {@link LenisScrollDriverSource}).
+ *
+ * @example
+ * ```ts
+ * import Lenis from 'lenis'
+ * import {createLenisScrollDriver, getProject} from '@unseenco/backstage'
+ *
+ * const lenis = new Lenis()
+ * const sheet = getProject('My project').sheet('Main', {
+ *   sequenceMode: 'page',
+ *   scrollDriver: createLenisScrollDriver(lenis),
+ * })
+ * ```
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/sheet-modes#lenis-recommended-helper
+ */
 export function createLenisScrollDriver(
   lenis: LenisScrollDriverSource,
 ): ScrollDriver {

@@ -30,6 +30,10 @@ function applyScrollTriggerDefaultsFromGsapConfig(): void {
   })
 }
 
+/**
+ * Returns the active page-scroll context (`scroller` and `axis`), applying any
+ * `configureBackstageGsap({pageScroll})` settings and ScrollTrigger defaults first.
+ */
 export function getBackstagePageScrollContext(): PageScrollContext {
   applyScrollTriggerDefaultsFromGsapConfig()
   const pageScroll = getBackstageGsapConfig().pageScroll
@@ -44,6 +48,11 @@ export function getBackstagePageScrollContext(): PageScrollContext {
   return getBackstagePageScrollContextCore()
 }
 
+/**
+ * Creates the default native {@link ScrollDriver} for page mode, using the configured scroller and axis.
+ *
+ * @param scroller - Scroll container; defaults to the configured page scroller (`null` = the document).
+ */
 export function createDefaultPageScrollDriver(
   scroller: PageScrollScroller = getBackstagePageScrollContext().scroller,
 ): ScrollDriver {

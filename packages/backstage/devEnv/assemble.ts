@@ -143,6 +143,15 @@ function copyRootReadme() {
       'Missing monorepo root README.md. Expected at repository root.',
     )
   }
+  // Relative links resolve on GitHub but not on npm or in node_modules.
+  const relativeLink = /\]\((?!https?:|#|mailto:)[^)]+\)/.exec(
+    fs.readFileSync(from, 'utf8'),
+  )
+  if (relativeLink) {
+    throw new Error(
+      `README.md ships in the npm package, so its links must be absolute. Found ${relativeLink[0]}`,
+    )
+  }
   fs.copyFileSync(from, path.join(packageRoot, 'README.md'))
   console.log('  copied README.md from monorepo root')
 }

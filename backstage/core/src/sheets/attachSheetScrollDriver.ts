@@ -9,10 +9,27 @@ function getEffectiveSequence(sheet: ISheet): ISequence {
   return host.getSequence(variant).publicApi
 }
 
-/** Maps page scroll progress (0–1) to sequence position and back. */
+/**
+ * Maps page scroll progress (0–1) to sequence position and back. Implement it to plug in a
+ * custom scroller (see {@link createLenisScrollDriver}, {@link createElementScrollDriver}).
+ *
+ * @example
+ * ```ts
+ * import type {ScrollDriver} from '@unseenco/backstage'
+ *
+ * const driver: ScrollDriver = {
+ *   getProgress: () => myScroller.progress,
+ *   setProgress: (p) => myScroller.scrollToProgress(p),
+ *   subscribe: (onChange) => myScroller.onScroll(() => onChange(myScroller.progress)),
+ * }
+ * ```
+ */
 export type ScrollDriver = {
+  /** Current scroll progress, 0 (start) to 1 (end). */
   getProgress(): number
+  /** Scrolls to `progress` (0–1) without echoing back through `subscribe`. */
   setProgress(progress: number): void
+  /** Calls `onChange` with progress (0–1) when the user scrolls. Returns an unsubscribe function. */
   subscribe(onChange: (progress: number) => void): () => void
 }
 
@@ -23,9 +40,8 @@ export type PageScrollDrivenSequencePositionListener = (
   position: number,
 ) => void
 
-const pageScrollDrivenSequencePositionListeners = new Set<
-  PageScrollDrivenSequencePositionListener
->()
+const pageScrollDrivenSequencePositionListeners =
+  new Set<PageScrollDrivenSequencePositionListener>()
 
 /** Fires when page scroll updates `sequence.position` (not remote timeline sync). */
 export function onPageScrollDrivenSequencePosition(
@@ -125,7 +141,10 @@ function createScrollDriverFromElement(
   }
 }
 
-/** Native `window` / `documentElement` vertical scroll. */
+/**
+ * Native `window` / `documentElement` vertical scroll as a {@link ScrollDriver}.
+ * Browser-only (touches `document` / `window`).
+ */
 export function createNativeDocumentScrollDriver(): ScrollDriver {
   const getMaxScroll = (): number => {
     const el = document.documentElement
@@ -140,7 +159,7 @@ export function createNativeDocumentScrollDriver(): ScrollDriver {
   )
 }
 
-/** Native `window` / `documentElement` horizontal scroll. */
+/** Native `window` / `documentElement` horizontal scroll as a {@link ScrollDriver}. Browser-only. */
 export function createNativeDocumentHorizontalScrollDriver(): ScrollDriver {
   const getMaxScroll = (): number => {
     const el = getNativeDocumentScrollingElement()
@@ -162,7 +181,22 @@ export function createNativeDocumentHorizontalScrollDriver(): ScrollDriver {
   )
 }
 
-/** Vertical scroll on a custom overflow element. */
+/**
+ * Vertical scroll on a custom overflow element as a {@link ScrollDriver}.
+ *
+ * @param element - The scrollable container (`overflow: auto|scroll`).
+ *
+ * @example
+ * ```ts
+ * import {attachBackstagePageScroll, createElementScrollDriver, getProject} from '@unseenco/backstage'
+ *
+ * const sheet = getProject('My project').sheet('Main', {sequenceMode: 'page'})
+ * const el = document.querySelector<HTMLElement>('.scroll-root')!
+ * attachBackstagePageScroll(sheet, {driver: createElementScrollDriver(el)})
+ * ```
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/sheet-modes#overflow-element-scroll-no-lenis
+ */
 export function createElementScrollDriver(element: HTMLElement): ScrollDriver {
   const getMaxScroll = (): number =>
     Math.max(0, element.scrollHeight - element.clientHeight)
@@ -180,7 +214,10 @@ export function createElementScrollDriver(element: HTMLElement): ScrollDriver {
   )
 }
 
-/** Horizontal scroll on a custom overflow element. */
+/**
+ * Horizontal scroll on a custom overflow element as a {@link ScrollDriver}.
+ * @param element - The horizontally scrollable container.
+ */
 export function createElementHorizontalScrollDriver(
   element: HTMLElement,
 ): ScrollDriver {
@@ -232,12 +269,14 @@ export function attachSheetScrollDriver(
   }
 }
 
+/** Current sequence position as page scroll progress (0–1). */
 export function pageScrollProgressFromSequence(sheet: ISheet): number {
   const length = val(sheet.sequence.pointer.length)
   if (length <= 0) return 0
   return sheet.sequence.position / length
 }
 
+/** Moves the sequence playhead to `progress` (0–1, clamped) of the sequence length. */
 export function setPageScrollProgress(sheet: ISheet, progress: number): void {
   const length = val(sheet.sequence.pointer.length)
   if (length <= 0) return

@@ -89,7 +89,7 @@ let lastDriverId = 0
  *
  * ```js
  * import { createRafDriver } from '@unseenco/backstage'
- * import type { IRafDriver } from '@theare/core'
+ * import type { IRafDriver } from '@unseenco/backstage'
  *
  * function createBasicRafDriver(): IRafDriver {
  *   let rafId: number | null = null

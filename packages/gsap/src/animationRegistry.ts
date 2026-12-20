@@ -9,15 +9,26 @@ import {
 } from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
 import {readGsapTweenTimelineDuration} from '@unseenco/backstage-shared/gsap/syncGsapClipProgress'
 
+/** One GSAP animation known to the Backstage registry (created by {@link registerGsapAnimation}). */
 export type GsapAnimationRegistryEntry = {
+  /** Stable id of the animation on its sheet object. */
   id: string
+  /** Human-readable label shown in the Studio outline and sequence clips. */
   label: string
+  /** The paused GSAP tween or timeline that Backstage drives. */
   animation: GsapTweenLike
+  /** The outline proxy sheet object this animation is bound to. */
   sheetObject?: SheetObject
+  /** Clip length used when adding to the sequence (seconds in time mode, percent in page mode). */
   defaultDuration?: number
+  /** Rebuilds the timeline when Studio's native child timing edits fail. */
   onRebuildTimeline?: () => GsapTweenLike
 }
 
+/**
+ * Low-level: adds an entry to the animation registry. Most code should call
+ * {@link registerGsapAnimation} instead, which also creates the outline object.
+ */
 export function registerAnimationInRegistry(
   entry: GsapAnimationRegistryEntry,
 ): void {
@@ -51,6 +62,12 @@ function toPackageEntry(
   }
 }
 
+/**
+ * Looks up a registered animation on a sheet object.
+ * @param sheetObject - The (internal) sheet object the animation is bound to.
+ * @param animationId - Optional animation id; defaults to the object's primary animation.
+ * @returns The registry entry, or `undefined` when none is registered.
+ */
 export function getAnimationEntry(
   sheetObject: SheetObject,
   animationId?: string,
@@ -58,6 +75,7 @@ export function getAnimationEntry(
   return toPackageEntry(getSharedAnimationEntry(sheetObject, animationId))
 }
 
+/** Looks up a registered animation by its id across all sheets. Returns `undefined` when not found. */
 export function getAnimationEntryById(
   id: string,
 ): GsapAnimationRegistryEntry | undefined {
@@ -66,12 +84,14 @@ export function getAnimationEntryById(
   )
 }
 
+/** Returns the registered animation bound to a sheet object, or `undefined` when none is registered. */
 export function getAnimationEntryForSheetObject(
   sheetObject: SheetObject,
 ): GsapAnimationRegistryEntry | undefined {
   return toPackageEntry(getSharedAnimationEntryForSheetObject(sheetObject))
 }
 
+/** Lists every registered GSAP animation across all sheets. */
 export function listAnimationEntries(): GsapAnimationRegistryEntry[] {
   return listSharedAnimationEntries()
     .filter((e): e is typeof e & {animation: GsapTweenLike} => !!e.animation)
