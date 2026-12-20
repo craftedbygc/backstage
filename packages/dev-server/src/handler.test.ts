@@ -268,6 +268,30 @@ describe('createDevStateHandler', () => {
     expect(fs.existsSync(stateFile())).toBe(false)
   })
 
+  it('rejects invalid state with the validator messages', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const body = state('r1') as any
+    body.sheetsById = {
+      Main: {
+        staticOverrides: {byObject: {}},
+        sequencesById: {
+          default: {
+            type: 'PositionalSequence',
+            length: -1,
+            subUnitsPerUnit: 30,
+            tracksByObject: {},
+          },
+        },
+      },
+    }
+    const res = await handle(put(body))
+    expect(res.status).toBe(400)
+    expect((await res.json()).message).toContain(
+      '/sheetsById/Main/sequencesById/default/length: must be ≥ 0',
+    )
+    expect(fs.existsSync(stateFile())).toBe(false)
+  })
+
   it('rejects requests without the custom header', async () => {
     const handle = createDevStateHandler({cwd: root})
     const res = await handle(req('/health', {headers: {'x-backstage-dev': ''}}))

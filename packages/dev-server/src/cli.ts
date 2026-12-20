@@ -6,6 +6,7 @@ import {createDevStateMiddleware} from './node'
 import {DEFAULT_TOKEN_ENV_KEY, ENV_FILE, ensureEnvToken} from './envFile'
 import {DEFAULT_BACKUP_COUNT} from './backups'
 import {agentsHint, findInstalledPackage, runAgents} from './agents'
+import {runValidate} from './validateCommand'
 
 const HELP = `Usage: backstage <command> [options]
 
@@ -13,10 +14,16 @@ Commands:
   backstage dev     Run the dev server, so Studio can save project state files
   backstage agents  Point coding agents at the docs for the installed version:
                     adds a marked block to AGENTS.md (and @AGENTS.md to CLAUDE.md)
+  backstage validate [file...]
+                    Check project state files against the state schema. With no
+                    files, checks the projects in backstage.config.json
 
 backstage agents options:
   --check           Exit non-zero if the block is missing or names another version
   --print           Print the block instead of writing files
+
+backstage validate options:
+  --config <file>   Config file (default: nearest backstage.config.json)
 
 backstage dev options:
   --port <n>        Port to listen on (default ${DEV_SERVER_DEFAULT_PORT})
@@ -37,6 +44,8 @@ backstage dev options:
 
 type Args = {
   command: string | undefined
+  /** Positional arguments after the command. */
+  files: string[]
   port: number
   config?: string
   origins: string[]
@@ -54,6 +63,7 @@ type Args = {
 function parseArgs(argv: string[]): Args {
   const args: Args = {
     command: undefined,
+    files: [],
     port: DEV_SERVER_DEFAULT_PORT,
     origins: [],
     token: process.env.BACKSTAGE_DEV_TOKEN || undefined,
@@ -96,9 +106,10 @@ function parseArgs(argv: string[]): Args {
       if (!Number.isInteger(args.backups) || args.backups < 0) {
         throw new Error('--backups must be 0 or more')
       }
-    } else if (!arg.startsWith('-') && args.command === undefined)
-      args.command = arg
-    else throw new Error(`Unknown option ${arg}`)
+    } else if (!arg.startsWith('-')) {
+      if (args.command === undefined) args.command = arg
+      else args.files.push(arg)
+    } else throw new Error(`Unknown option ${arg}`)
   }
   if (!Number.isInteger(args.port) || args.port <= 0 || args.port > 65535) {
     throw new Error('--port must be a port number')
@@ -114,7 +125,8 @@ function main() {
     console.error(`backstage: ${(e as Error).message}\n\n${HELP}`)
     process.exit(1)
   }
-  if (args.help || (args.command !== 'dev' && args.command !== 'agents')) {
+  const commands = ['dev', 'agents', 'validate']
+  if (args.help || !commands.includes(args.command ?? '')) {
     console.log(HELP)
     process.exit(args.help ? 0 : 1)
   }
@@ -124,8 +136,25 @@ function main() {
     )
     process.exit(1)
   }
+  if (args.files.length && args.command !== 'validate') {
+    console.error(`backstage: unexpected argument ${args.files[0]}\n\n${HELP}`)
+    process.exit(1)
+  }
   if (args.command === 'agents') agents(args)
+  else if (args.command === 'validate') validate(args)
   else dev(args)
+}
+
+function validate(args: Args) {
+  const result = runValidate({
+    cwd: process.cwd(),
+    files: args.files,
+    configFile: args.config,
+  })
+  for (const line of result.output) {
+    ;(result.exitCode === 0 ? console.log : console.error)(line)
+  }
+  process.exit(result.exitCode)
 }
 
 function agents(args: Args) {

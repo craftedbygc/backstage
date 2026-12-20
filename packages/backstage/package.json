@@ -132,6 +132,7 @@
       "import": "./dist/dev-server/vite.mjs",
       "require": "./dist/dev-server/vite.js"
     },
+    "./schema/project-state.json": "./dist/schema/project-state.schema.json",
     "./browser-bundles/*": "./dist/browser-bundles/*"
   },
   "bin": "./dist/dev-server/cli.js",

@@ -232,6 +232,41 @@ The dev server writes files, so it only accepts requests that:
 
 The standalone server only listens on `127.0.0.1`.
 
+## Validate state files
+
+State files are written by Studio, but people and coding agents sometimes
+edit static values by hand. Check them with:
+
+```sh
+npx backstage validate                 # every project in backstage.config.json
+npx backstage validate src/backstage/homepage.json
+```
+
+Errors name the JSON pointer of the bad value, for example
+`/sheetsById/Main/sequencesById/default/length: must be ≥ 0`, and the command
+exits non-zero, so it works in CI. Unknown properties are warnings. The dev
+server runs the same check on every save and rejects invalid state with the
+same messages.
+
+The JSON Schema ships with the package as
+`@unseenco/backstage/schema/project-state.json`. For completion and checks in
+VS Code, map your state files to it in `.vscode/settings.json` (Studio rewrites
+the file on save, so a `$schema` key inside it would not last):
+
+```json
+{
+  "json.schemas": [
+    {
+      "fileMatch": ["src/backstage/*.json"],
+      "url": "./node_modules/@unseenco/backstage/dist/schema/project-state.schema.json"
+    }
+  ]
+}
+```
+
+From code, `validateProjectState(state)` from `@unseenco/backstage/dev-server`
+returns `{ok, errors, warnings}`.
+
 ## Coding agents
 
 Run this once from your project root, and again after upgrading:

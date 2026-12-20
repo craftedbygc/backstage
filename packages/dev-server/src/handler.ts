@@ -20,6 +20,7 @@ import {DEFAULT_BACKUP_COUNT, backupBeforeWrite} from './backups'
 import {locateJsonPath} from './jsonLocate'
 import {createEditorLauncher} from './openInEditor'
 import type {LaunchEditor} from './openInEditor'
+import {formatStateProblems, validateProjectState} from './validateState'
 
 export interface DevStateHandlerOptions {
   /**
@@ -93,25 +94,6 @@ function safeEqual(a: string, b: string): boolean {
   let diff = 0
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
   return diff === 0
-}
-
-type OnDiskStateLike = {
-  sheetsById: Record<string, unknown>
-  revisionHistory: string[]
-  definitionVersion: string
-}
-
-function isOnDiskState(value: unknown): value is OnDiskStateLike {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const v = value as Partial<OnDiskStateLike>
-  return (
-    !!v.sheetsById &&
-    typeof v.sheetsById === 'object' &&
-    !Array.isArray(v.sheetsById) &&
-    Array.isArray(v.revisionHistory) &&
-    v.revisionHistory.every((r) => typeof r === 'string') &&
-    typeof v.definitionVersion === 'string'
-  )
 }
 
 function readHeadRevision(file: string): string | undefined {
@@ -463,13 +445,19 @@ export function createDevStateHandler(
     } catch {
       return fail(400, 'bad-request', 'The body must be JSON.')
     }
-    if (!isOnDiskState(state)) {
+    const validation = validateProjectState(state)
+    if (!validation.ok) {
+      const shown = validation.errors.slice(0, 10)
+      const more = validation.errors.length - shown.length
       return fail(
         400,
         'bad-request',
-        'The body must be a Backstage project state (sheetsById, revisionHistory, definitionVersion).',
+        `The body is not a valid Backstage project state:\n${formatStateProblems(
+          shown,
+        )}` + (more > 0 ? `\n…and ${more} more` : ''),
       )
     }
+    const {revisionHistory} = state as {revisionHistory: string[]}
 
     const expected = request.headers.get(DEV_SERVER_EXPECT_REVISION_HEADER)
     if (expected !== null && fs.existsSync(file)) {
@@ -513,7 +501,7 @@ export function createDevStateHandler(
       projectId,
       path: displayPath,
       bytes: Buffer.byteLength(contents, 'utf8'),
-      revision: state.revisionHistory[0],
+      revision: revisionHistory[0],
     }
     return json(200, body)
   }

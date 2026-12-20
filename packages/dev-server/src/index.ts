@@ -18,3 +18,10 @@ export {
   DEV_SERVER_DEFAULT_PORT,
   DEV_SERVER_API_VERSION,
 } from './protocol'
+export {
+  validateProjectState,
+  formatStateProblems,
+  SUPPORTED_DEFINITION_VERSIONS,
+} from './validateState'
+export type {StateProblem, StateValidation} from './validateState'
+export {projectStateSchema} from './stateSchema'

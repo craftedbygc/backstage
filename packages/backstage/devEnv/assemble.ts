@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {bundleDeclarations} from '../../../backstage/devEnv/declarations-bundler/bundleDeclarations'
 import {buildPackageDocs} from './packageDocs'
+import {projectStateSchema} from '../../dev-server/src/stateSchema'
 
 const packageRoot = path.join(__dirname, '..')
 const monorepoRoot = path.join(packageRoot, '../..')
@@ -157,6 +158,14 @@ function copyRootReadme() {
   console.log('  copied README.md from monorepo root')
 }
 
+/** `@unseenco/backstage/schema/project-state.json`, for editors and agents. */
+function writeStateSchema() {
+  const out = path.join(packageRoot, 'dist/schema/project-state.schema.json')
+  fs.mkdirSync(path.dirname(out), {recursive: true})
+  fs.writeFileSync(out, JSON.stringify(projectStateSchema, null, 2) + '\n')
+  console.log('  wrote dist/schema/project-state.schema.json')
+}
+
 async function main() {
   console.log('Assembling @unseenco/backstage dist…')
   for (const copy of distCopies) {
@@ -164,6 +173,7 @@ async function main() {
   }
   copyLicenseFiles()
   copyRootReadme()
+  writeStateSchema()
   buildPackageDocs({
     monorepoRoot,
     packageRoot,

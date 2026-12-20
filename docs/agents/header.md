@@ -59,3 +59,4 @@ The project state JSON is produced by Studio (Publish via the dev server, or exp
 - You may hand-edit **static values**: `sheetsById.<sheet>.staticOverrides.byObject.<objectKey>.<prop>` (and `staticOverridesByVariant`). Props at their default are omitted; a missing prop means the default.
 - **Never** hand-edit sequence data (`sequencesById`, `tracksByObject`, `trackData`, keyframes, handles), `revisionHistory` or `definitionVersion`. Ask the user to change animation in Studio.
 - Keep the file valid JSON and keep sheet ids and object keys in step with the code.
+- After editing a state file, run `npx backstage validate` (checks the files in `backstage.config.json`, or the files you name). Errors carry JSON pointers. Schema: `@unseenco/backstage/schema/project-state.json` (`dist/schema/project-state.schema.json`).

@@ -61,6 +61,7 @@ export function agentsBlock(opts: {version: string; docsIndex: string}) {
     `Before writing or changing Backstage code, read \`${opts.docsIndex}\`. It matches the installed version and maps the guide and API docs next to it.`,
     '',
     '- Never hand-edit sequence or keyframe data in Backstage state JSON files; change animation in Studio.',
+    '- After editing a state JSON file, run `npx backstage validate`.',
     BLOCK_END,
   ].join('\n')
 }
