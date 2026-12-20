@@ -23,8 +23,6 @@ on CSS modules and the `--studio-*` tokens.
   plus a dim alpha, and there is no hex/alpha row (`.cp-row`).
 - Notifications: no unread dot and no action buttons (Reload from disk / Keep
   mine). Notifications carry neither read state nor actions yet.
-- Save version: no per-prop summary and no unsaved-change count
-  (`pendingProjectChanges` only gives counts).
 - Shared props: the "Used by" chips on a shared material need a
   who-uses-this lookup that Studio doesn't have.
 - Multi-object details: Studio has only a TODO; the boards leave it out too.
@@ -170,7 +168,14 @@ Studio.
   one curve.
 - **Merge:** a row needs a side before Apply is enabled; "Restore
   auto-merge" brings back the computed picks.
-- **Clear state** uses a confirm popover, not `window.confirm`.
+- **Reset state** (was "Clear state") uses a confirm popover, not
+  `window.confirm`. It sits at the right of the unsaved / Save version
+  capsule, after a separator when either of those shows.
+- **Unsaved count and Save version summary** come from `listChangedProps`
+  (`remoteVersions/changedProps.ts`): one entry per sheet, object and prop
+  path (a sequenced prop is one entry; colours are one value).
+- **Hide Studio** (×, top right) hides Studio like Alt+\ and shows
+  `StudioHiddenHint` top right for 2.6 s.
 - **Graph editor handles** show on a segment only while it's hovered, either
   end key is in the sequencer's keyframe selection, or something in it is
   dragged. Hover is sticky (`GraphEditor/segmentHover.ts`): it stays on the

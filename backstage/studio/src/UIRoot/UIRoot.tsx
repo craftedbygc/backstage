@@ -26,6 +26,7 @@ import {useChordialCaptureEvents} from '@unseenco/backstage/studio/uiComponents/
 import {DomElementHighlightProvider} from '@unseenco/backstage/studio/gsap/DomElementHighlightOverlay'
 import {ChordialOverlay} from '@unseenco/backstage/studio/uiComponents/chordial/ChordialOverlay'
 import StateConflictDialog from './StateConflictDialog'
+import StudioHiddenHint from '@unseenco/backstage/studio/toolbars/StudioHiddenHint'
 import PublishConflictDialog from './PublishConflictDialog'
 import DiskChangeDialog from './DiskChangeDialog'
 import AccessKeyDialog from './AccessKeyDialog'
@@ -117,6 +118,7 @@ export default function UIRoot(props: {
                           <Notifier />
                         </LayoutModeProvider>
                       </div>
+                      <StudioHiddenHint />
                       {/* Dialogs portal here, outside aria-hidden. */}
                       <PortalLayer ref={portalLayerRef} />
                       <StateConflictDialog />

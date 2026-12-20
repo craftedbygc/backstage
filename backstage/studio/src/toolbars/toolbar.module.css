@@ -67,6 +67,11 @@
   background: var(--studio-line);
 }
 
+/* The wide capsule's gap already spaces its separator. */
+.cap[data-wide] .sep {
+  margin: 0;
+}
+
 /* ---- Breadcrumbs ---- */
 
 .crumbs {

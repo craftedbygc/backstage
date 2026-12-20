@@ -17,6 +17,7 @@ import {
   TextArea,
   TextInput,
 } from '@unseenco/backstage/studio/primitives/Field/Field'
+import type {ChangedProp} from '@unseenco/backstage/studio/remoteVersions/changedProps'
 import styles from './SaveVersionPopover.module.css'
 
 const Diamond = () => (
@@ -35,6 +36,44 @@ const Diamond = () => (
   </svg>
 )
 
+/** Rows the summary lists before "+ N more". */
+const SUMMARY_ROWS = 4
+
+/** The first changed props, then how many more and where. */
+const ChangeList: React.FC<{props: ChangedProp[]}> = ({props}) => {
+  const shown = props.slice(0, SUMMARY_ROWS)
+  const rest = props.slice(SUMMARY_ROWS)
+  const restSheets = [...new Set(rest.map((p) => p.sheetId))]
+  return (
+    <div className={styles.summaryList}>
+      {shown.map((p, i) => {
+        const object = p.objectKey ?? p.sheetId
+        return (
+          <div
+            key={i}
+            className={styles.change}
+            title={`${p.sheetId} › ${object} › ${p.path}: ${p.from} → ${p.to}`}
+          >
+            <span className={styles.object}>{object}</span>
+            <span className={styles.prop}>{p.path}</span>
+            <span className={styles.values}>
+              {p.from} → <b>{p.to}</b>
+            </span>
+          </div>
+        )
+      })}
+      {rest.length > 0 && (
+        <div className={styles.more}>
+          + {rest.length} more in{' '}
+          {restSheets.length === 1
+            ? restSheets[0]
+            : `${restSheets.length} sheets`}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const SaveVersionForm: React.FC<{
   onClose: () => void
   labelRef: React.RefObject<HTMLInputElement | null>
@@ -46,6 +85,7 @@ const SaveVersionForm: React.FC<{
   const pending = usePrism(() => pendingProjectChanges(), [])
   const changed = pending.reduce((n, p) => n + p.changed, 0)
   const sheets = new Set(pending.flatMap((p) => p.sheets)).size
+  const props = pending.flatMap((p) => p.props)
 
   const canSave = !saving && authorName.trim() !== '' && label.trim() !== ''
 
@@ -115,13 +155,19 @@ const SaveVersionForm: React.FC<{
             placeholder="What changed, and why"
           />
         </div>
-        <div className={styles.summary}>
-          <Diamond />
-          <span>
-            {changed} changed {changed === 1 ? 'prop' : 'props'} across {sheets}{' '}
-            {sheets === 1 ? 'sheet' : 'sheets'}
-          </span>
-          <span className={styles.dim}>vs this build</span>
+        <div
+          className={styles.summary}
+          data-testid="SaveVersionPopover-Summary"
+        >
+          <div className={styles.summaryHead}>
+            <Diamond />
+            <span>
+              {changed} changed {changed === 1 ? 'prop' : 'props'} across{' '}
+              {sheets} {sheets === 1 ? 'sheet' : 'sheets'}
+            </span>
+            <span className={styles.dim}>vs this build</span>
+          </div>
+          {props.length > 0 && <ChangeList props={props} />}
         </div>
         <p className={styles.note}>
           Everyone on this site will see it. The live site doesn’t change until
