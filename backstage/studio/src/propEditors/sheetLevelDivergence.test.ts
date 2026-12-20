@@ -1,5 +1,9 @@
 import type {SheetState_Historic} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import {sheetLevelDivergesFromSavedState} from './objectHasDivergedFromSavedState'
+import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
+import {
+  sheetLevelDivergesFromSavedState,
+  sheetObjectDivergesFromSavedState,
+} from './objectHasDivergedFromSavedState'
 
 const sheet = (length: number, overrides = {}): SheetState_Historic =>
   ({
@@ -28,6 +32,39 @@ describe('sheetLevelDivergesFromSavedState', () => {
     ).toBe(true)
     expect(
       sheetLevelDivergesFromSavedState(sheet(5, {mobile: []}), sheet(5)),
+    ).toBe(false)
+  })
+})
+
+describe('leftovers after clearing every object', () => {
+  const clearedLeftover = {
+    staticOverrides: {byObject: {}},
+    sequencesById: {
+      default: {
+        type: 'PositionalSequence',
+        length: 10,
+        subUnitsPerUnit: 30,
+        tracksByObject: {
+          'Box / 0': {trackData: {}, trackIdByPropPath: {}},
+        },
+      },
+    },
+  } as unknown as SheetState_Historic
+  const saved = {
+    staticOverrides: {byObject: {}},
+  } as unknown as SheetState_Historic
+
+  it('ignores an untouched default sequence', () => {
+    expect(sheetLevelDivergesFromSavedState(clearedLeftover, saved)).toBe(false)
+  })
+  it('ignores an empty per-object track entry', () => {
+    expect(
+      sheetObjectDivergesFromSavedState(
+        clearedLeftover,
+        saved,
+        'Box / 0' as ObjectAddressKey,
+        undefined,
+      ),
     ).toBe(false)
   })
 })

@@ -75,6 +75,23 @@ export function objectStaticOverridesDiffer(
   return false
 }
 
+/**
+ * Clearing a track's last keyframes leaves `{trackData: {}, trackIdByPropPath: {}}`
+ * behind; that is the same as no tracks at all.
+ */
+function normalizeObjectTracks(
+  value: {trackData?: object; trackIdByPropPath?: object} | undefined,
+) {
+  if (
+    !value ||
+    (Object.keys(value.trackData ?? {}).length === 0 &&
+      Object.keys(value.trackIdByPropPath ?? {}).length === 0)
+  ) {
+    return undefined
+  }
+  return value
+}
+
 export function objectSequenceTracksDiffer(
   currentSheet: SheetState_Historic | undefined,
   onDiskSheet: SheetState_Historic | undefined,
@@ -88,8 +105,14 @@ export function objectSequenceTracksDiffer(
   for (const sequenceId of sequenceIds) {
     if (
       !deepEqual(
-        currentSheet?.sequencesById?.[sequenceId]?.tracksByObject?.[objectKey],
-        onDiskSheet?.sequencesById?.[sequenceId]?.tracksByObject?.[objectKey],
+        normalizeObjectTracks(
+          currentSheet?.sequencesById?.[sequenceId]?.tracksByObject?.[
+            objectKey
+          ],
+        ),
+        normalizeObjectTracks(
+          onDiskSheet?.sequencesById?.[sequenceId]?.tracksByObject?.[objectKey],
+        ),
       )
     ) {
       return true
@@ -100,8 +123,12 @@ export function objectSequenceTracksDiffer(
   if (currentSheet?.sequence || onDiskSheet?.sequence) {
     if (
       !deepEqual(
-        currentSheet?.sequence?.tracksByObject?.[objectKey],
-        onDiskSheet?.sequence?.tracksByObject?.[objectKey],
+        normalizeObjectTracks(
+          currentSheet?.sequence?.tracksByObject?.[objectKey],
+        ),
+        normalizeObjectTracks(
+          onDiskSheet?.sequence?.tracksByObject?.[objectKey],
+        ),
       )
     ) {
       return true
@@ -198,10 +225,29 @@ export function objectHasDivergedFromSavedState(obj: SheetObject): boolean {
   )
 }
 
-const sequenceLevelProps = (sequence: HistoricPositionalSequence | undefined) =>
-  sequence
-    ? {length: sequence.length, subUnitsPerUnit: sequence.subUnitsPerUnit}
-    : undefined
+// Keep in sync with `defaultEmptySequence` in core's sequenceVariants.ts.
+const DEFAULT_SEQUENCE_LENGTH = 10
+const DEFAULT_SEQUENCE_SUB_UNITS = 30
+
+/**
+ * Core creates a default empty sequence as a side effect of touching tracks,
+ * so a missing sequence and an untouched default one are equivalent.
+ */
+const sequenceLevelProps = (
+  sequence: HistoricPositionalSequence | undefined,
+) => {
+  if (!sequence) {
+    return undefined
+  }
+  const props = {
+    length: sequence.length,
+    subUnitsPerUnit: sequence.subUnitsPerUnit,
+  }
+  const isDefault =
+    props.length === DEFAULT_SEQUENCE_LENGTH &&
+    props.subUnitsPerUnit === DEFAULT_SEQUENCE_SUB_UNITS
+  return isDefault ? undefined : props
+}
 
 /**
  * True when the sheet's own props differ from the saved state: each
