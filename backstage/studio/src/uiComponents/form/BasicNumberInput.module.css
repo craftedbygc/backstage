@@ -110,7 +110,7 @@
 }
 
 .root[data-embedded] .content {
-  padding: 0 10px;
+  padding: 0 6px;
 }
 
 .textRow {
@@ -137,6 +137,24 @@
   height: 16px;
   margin-left: auto;
   cursor: text;
+}
+
+/* Too narrow for the number: clip it on the right instead of running over
+   the label. */
+.root[data-embedded] .textRow {
+  gap: 6px;
+}
+
+.root[data-embedded] .value:not([data-follow]) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.root[data-embedded] .valueText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Standalone (a popover's `.field`): the value starts at the left and the

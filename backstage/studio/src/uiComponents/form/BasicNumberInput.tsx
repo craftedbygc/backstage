@@ -45,12 +45,16 @@ const HANDLE_HALF_WIDTH_PX = 0.5
 const VALUE_ANCHOR_GAP_PX = 10
 /** Extra travel before flipping back to right anchor (avoids flicker at the threshold). */
 const VALUE_ANCHOR_HYSTERESIS_PX = 8
+/** Minimum gap between the label and a handle-following value. */
+const VALUE_LABEL_GAP_PX = 8
 
 type ValueAnchorLayout = {
   containerWidth: number
   contentPadLeft: number
   contentPadRight: number
   valueWidth: number
+  /** Right edge of the label (content-relative), 0 when there is none. */
+  labelRight: number
 }
 
 function rightAnchoredValueLeftEdge(layout: ValueAnchorLayout): number {
@@ -104,7 +108,8 @@ function valueAnchorLayoutsEqual(
     a.containerWidth === b.containerWidth &&
     a.contentPadLeft === b.contentPadLeft &&
     a.contentPadRight === b.contentPadRight &&
-    a.valueWidth === b.valueWidth
+    a.valueWidth === b.valueWidth &&
+    a.labelRight === b.labelRight
   )
 }
 
@@ -115,6 +120,15 @@ function updateValueAnchorMode(
   layout: ValueAnchorLayout,
 ): 'right' | 'handle' {
   const handleCenterX = percentage * layout.containerWidth
+  // Beside the handle the value would cover the label on narrow chips, so
+  // stay right-anchored unless it clears the label.
+  if (
+    valueLeftPxBesideHandle(percentage, layout) <
+    layout.labelRight + VALUE_LABEL_GAP_PX
+  ) {
+    modeRef.current = 'right'
+    return 'right'
+  }
   let mode = modeRef.current
   if (mode === 'right' && shouldFollowHandle(handleCenterX, layout)) {
     mode = 'handle'
@@ -504,11 +518,15 @@ const BasicNumberInput: React.FC<{
     const measure = () => {
       const containerRect = container.getBoundingClientRect()
       const contentRect = content.getBoundingClientRect()
+      const labelEl = content.querySelector('[data-number-label]')
       const next: ValueAnchorLayout = {
         containerWidth: containerRect.width,
         contentPadLeft: contentRect.left - containerRect.left,
         contentPadRight: containerRect.right - contentRect.right,
         valueWidth: valueSlot.offsetWidth,
+        labelRight: labelEl
+          ? labelEl.getBoundingClientRect().right - contentRect.left
+          : 0,
       }
       const prev = valueAnchorLayoutRef.current
       if (prev && valueAnchorLayoutsEqual(prev, next)) {
