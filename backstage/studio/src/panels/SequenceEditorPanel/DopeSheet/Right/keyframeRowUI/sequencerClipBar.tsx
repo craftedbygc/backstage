@@ -1,7 +1,13 @@
 import React from 'react'
 import styles from './KeyframeRowUI.module.css'
 
-export type SequencerClipBarColorScheme = 'gsap' | 'gsapTimeline' | 'backstage'
+export type SequencerClipBarColorScheme =
+  | 'backstage'
+  | 'gsap'
+  | 'gsapTimeline'
+  | 'gsapChild'
+  | 'scrollTrigger'
+  | 'scrollTriggerChild'
 
 /** Holds a clip track's bar. */
 export function SequencerClipBarTrackContainer(props: {
@@ -35,8 +41,19 @@ export function SequencerClipBar({
   )
 }
 
-export function SequencerClipBarLabel(props: {children?: React.ReactNode}) {
-  return <span className={styles.barLabel}>{props.children}</span>
+export function SequencerClipBarLabel(props: {
+  children?: React.ReactNode
+  /** Quieter text after the label, e.g. a clip's duration. */
+  hint?: React.ReactNode
+}) {
+  return (
+    <span className={styles.barLabel}>
+      {props.children}
+      {props.hint !== undefined && (
+        <span className={styles.barHint}>{props.hint}</span>
+      )}
+    </span>
+  )
 }
 
 export function SequencerClipBarEdgeHandle(props: {

@@ -7,53 +7,15 @@ import {usePrism} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
-import styled from 'styled-components'
+import {
+  SequencerClipBar,
+  SequencerClipBarLabel,
+  SequencerClipBarTrackContainer,
+} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/sequencerClipBar'
 import RightRow from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Row'
 import {gsapClipBarLayoutInScaledSpace} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/GsapClipTrack/gsapClipBarLayout'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
-
-const Container = styled.div`
-  position: relative;
-  height: 100%;
-  width: 100%;
-`
-
-const ScrollTriggerBar = styled.div<{$variant: 'parent' | 'child'}>`
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  height: ${(p) => (p.$variant === 'parent' ? '14px' : '10px')};
-  border-radius: 3px;
-  background: ${(p) =>
-    p.$variant === 'parent'
-      ? 'var(--sequencer-st-parent-bg, #4a5a8f)'
-      : 'var(--sequencer-st-child-bg, #3d4d72)'};
-  border: 1px solid
-    ${(p) =>
-      p.$variant === 'parent'
-        ? 'var(--sequencer-st-parent-border, #7a8fc4)'
-        : 'var(--sequencer-st-child-border, #5a6a94)'};
-  box-sizing: border-box;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  ${pointerEventsAutoInNormalMode};
-`
-
-const BarLabel = styled.span`
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.85);
-  user-select: none;
-  padding: 0 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-`
 
 const ReadOnlyBar: React.FC<{
   layout: {start: number; duration: number}
@@ -72,19 +34,22 @@ const ReadOnlyBar: React.FC<{
   const {leftPx, widthPx} = gsapClipBarLayoutInScaledSpace(layout, scaledSpace)
 
   return (
-    <Container>
-      <ScrollTriggerBar
-        $variant={variant}
-        style={{left: leftPx + 'px', width: widthPx + 'px'}}
+    <SequencerClipBarTrackContainer>
+      <SequencerClipBar
+        $colorScheme={
+          variant === 'parent' ? 'scrollTrigger' : 'scrollTriggerChild'
+        }
+        $interactive={false}
+        style={{left: leftPx, width: widthPx}}
         onClick={() => {
           selectSheetObjectInOutline(sheetObject)
         }}
         role="button"
         tabIndex={-1}
       >
-        {label ? <BarLabel>{label}</BarLabel> : null}
-      </ScrollTriggerBar>
-    </Container>
+        {label ? <SequencerClipBarLabel>{label}</SequencerClipBarLabel> : null}
+      </SequencerClipBar>
+    </SequencerClipBarTrackContainer>
   )
 }
 

@@ -4,7 +4,11 @@ import {usePrism} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useCallback, useMemo} from 'react'
-import styled from 'styled-components'
+import {
+  SequencerClipBar,
+  SequencerClipBarEdgeHandle,
+  SequencerClipBarTrackContainer,
+} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/sequencerClipBar'
 import RightRow from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Row'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {DragOpts} from '@unseenco/backstage/studio/uiComponents/useDrag'
@@ -36,45 +40,6 @@ import {
 } from '@unseenco/backstage-shared/gsap/gsapClipBaseline'
 import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {shouldDeferToDopeSheetMarqueeSelection} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/shouldDeferToDopeSheetMarqueeSelection'
-
-const Container = styled.div`
-  position: relative;
-  height: 100%;
-  width: 100%;
-`
-
-const ClipBar = styled.div`
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 10px;
-  border-radius: 2px;
-  background: var(--sequencer-clip-gsap-child-bg, #4d6b52);
-  border: 1px solid var(--sequencer-clip-gsap-child-border, #6b8f71);
-  box-sizing: border-box;
-  cursor: grab;
-`
-
-const EdgeHandle = styled.div<{$side: 'left' | 'right'}>`
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 10px;
-  cursor: ew-resize;
-  z-index: 1;
-  ${(props) => (props.$side === 'left' ? 'left: 0;' : 'right: 0;')}
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 5px;
-    bottom: 5px;
-    width: 2px;
-    border-radius: 1px;
-    background: rgba(255, 255, 255, 0.35);
-    ${(props) => (props.$side === 'left' ? 'left: 3px;' : 'right: 3px;')}
-  }
-`
 
 const GsapChildClipTrackRow: React.FC<{
   leaf: SequenceEditorTree_GsapChildClip
@@ -381,13 +346,17 @@ const GsapChildClipBar: React.FC<{
   )
 
   return (
-    <Container>
+    <SequencerClipBarTrackContainer>
       {contextMenu}
-      <ClipBar ref={barRef} style={{left: leftPx, width: widthPx}}>
-        <EdgeHandle ref={startHandleRef} $side="left" />
-        <EdgeHandle ref={endHandleRef} $side="right" />
-      </ClipBar>
-    </Container>
+      <SequencerClipBar
+        ref={barRef}
+        $colorScheme="gsapChild"
+        style={{left: leftPx, width: widthPx}}
+      >
+        <SequencerClipBarEdgeHandle ref={startHandleRef} $side="left" />
+        <SequencerClipBarEdgeHandle ref={endHandleRef} $side="right" />
+      </SequencerClipBar>
+    </SequencerClipBarTrackContainer>
   )
 }
 

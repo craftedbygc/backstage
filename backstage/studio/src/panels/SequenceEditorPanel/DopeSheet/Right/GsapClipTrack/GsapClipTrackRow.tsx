@@ -420,7 +420,9 @@ const GsapClipTrackBar: React.FC<{
           style={{left: leftPx, width: widthPx}}
           $colorScheme={isTimeline ? 'gsapTimeline' : 'gsap'}
         >
-          <SequencerClipBarLabel>{displayLabel}</SequencerClipBarLabel>
+          <SequencerClipBarLabel hint={`${trackData.duration.toFixed(2)}s`}>
+            {displayLabel}
+          </SequencerClipBarLabel>
           <SequencerClipBarEdgeHandle ref={startHandleRef} $side="left" />
           <SequencerClipBarEdgeHandle ref={endHandleRef} $side="right" />
         </SequencerClipBar>

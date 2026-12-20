@@ -119,17 +119,68 @@
   background: var(--sequencer-pbar-active);
 }
 
-/* GSAP clips keep their colours until the GSAP rows are restyled. */
-.bar[data-scheme='gsap'] {
+/* GSAP clips (Tray-GSAP `.clip`): a tween or timeline. */
+.bar[data-scheme='gsap'],
+.bar[data-scheme='gsapTimeline'] {
+  justify-content: flex-start;
   background: var(--sequencer-clip-gsap-bg);
   box-shadow: inset 0 0 0 1px var(--sequencer-clip-gsap-border);
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--sequencer-clip-gsap-ink);
 }
 
-.bar[data-scheme='gsapTimeline'] {
-  background: var(--sequencer-clip-gsap-timeline-bg);
-  box-shadow: inset 0 0 0 1px var(--sequencer-clip-gsap-timeline-border);
-  color: rgba(255, 255, 255, 0.85);
+.bar[data-scheme='gsap']:hover,
+.bar[data-scheme='gsapTimeline']:hover {
+  background: var(--sequencer-clip-gsap-hover);
+}
+
+/* `.clip.child`: a tween inside a timeline. */
+.bar[data-scheme='gsapChild'],
+.bar[data-scheme='scrollTriggerChild'] {
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 4px;
+  min-width: 12px;
+}
+
+.bar[data-scheme='gsapChild'] {
+  background: var(--sequencer-clip-gsap-child-bg);
+  box-shadow: inset 0 0 0 1px var(--sequencer-clip-gsap-child-border);
+  color: var(--sequencer-clip-gsap-child-ink);
+}
+
+/* `.clip.st`: a ScrollTrigger and its tweens. Clicking one selects its
+   object; they don't drag. */
+.bar[data-scheme='scrollTrigger'] {
+  justify-content: flex-start;
+  background: var(--sequencer-st-parent-bg);
+  box-shadow: inset 0 0 0 1px var(--sequencer-st-parent-border);
+  color: var(--sequencer-st-ink);
+}
+
+.bar[data-scheme='scrollTriggerChild'] {
+  justify-content: flex-start;
+  background: var(--sequencer-st-child-bg);
+  box-shadow: inset 0 0 0 1px var(--sequencer-st-child-border);
+  color: var(--sequencer-st-ink);
+}
+
+.bar[data-scheme^='scrollTrigger'] {
+  cursor: pointer;
+}
+
+.bar[data-scheme$='Child'] .barLabel {
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+/* `.gs-dot`: a clip's duration after its name. */
+.barHint {
+  margin-left: 6px;
+  color: var(--studio-text-3);
+  font-family: var(--studio-mono);
+  font-size: 10px;
+  font-weight: 400;
 }
 
 .barLabel {
@@ -175,7 +226,13 @@
 }
 
 .bar:not([data-scheme='backstage']) .barEdge::after {
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--sequencer-clip-gsap-border);
+}
+
+.bar[data-scheme='gsapChild'] .barEdge::after {
+  top: 8px;
+  bottom: 8px;
+  background: var(--studio-text-4);
 }
 
 .barEdge[data-side='left']::after {

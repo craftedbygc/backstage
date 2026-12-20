@@ -60,17 +60,39 @@
   );
   --sequencer-pbar-ink: var(--studio-text);
 
-  /* GSAP clip bars keep their colours until the GSAP rows are restyled. */
-  --sequencer-clip-gsap-bg: #6b8f71;
-  --sequencer-clip-gsap-border: #8fb396;
-  --sequencer-clip-gsap-timeline-bg: #5a735e;
-  --sequencer-clip-gsap-timeline-border: #8fb396;
-  --sequencer-clip-gsap-child-bg: #4d6b52;
-  --sequencer-clip-gsap-child-border: #6b8f71;
-  --sequencer-st-parent-bg: #4a5a8f;
-  --sequencer-st-parent-border: #7a8fc4;
-  --sequencer-st-child-bg: #3d4d72;
-  --sequencer-st-child-border: #5a6a94;
+  /* GSAP clips (Tray-GSAP `.clip`, `.clip.child`, `.clip.st`). */
+  --sequencer-clip-gsap-bg: color-mix(
+    in srgb,
+    var(--studio-kf) 20%,
+    var(--studio-panel)
+  );
+  --sequencer-clip-gsap-hover: color-mix(
+    in srgb,
+    var(--studio-kf) 24%,
+    var(--studio-panel)
+  );
+  --sequencer-clip-gsap-border: var(--studio-key-line);
+  --sequencer-clip-gsap-ink: var(--studio-text);
+  --sequencer-clip-gsap-child-bg: color-mix(
+    in srgb,
+    var(--studio-kf) 10%,
+    var(--studio-panel)
+  );
+  --sequencer-clip-gsap-child-border: var(--studio-line);
+  --sequencer-clip-gsap-child-ink: var(--studio-text-2);
+  --sequencer-st-parent-bg: color-mix(
+    in srgb,
+    var(--studio-accent) 14%,
+    var(--studio-panel)
+  );
+  --sequencer-st-parent-border: var(--studio-accent-ring);
+  --sequencer-st-child-bg: color-mix(
+    in srgb,
+    var(--studio-accent) 8%,
+    var(--studio-panel)
+  );
+  --sequencer-st-child-border: var(--studio-accent-line);
+  --sequencer-st-ink: var(--studio-accent-text);
 }
 
 .visuals[data-emphasis='deemphasized'] {
@@ -114,16 +136,38 @@
   );
   --sequencer-pbar-ink: var(--studio-text-3);
 
-  --sequencer-clip-gsap-bg: #3d463f;
-  --sequencer-clip-gsap-border: #4f5a52;
-  --sequencer-clip-gsap-timeline-bg: #363e38;
-  --sequencer-clip-gsap-timeline-border: #4f5a52;
-  --sequencer-clip-gsap-child-bg: #38403a;
-  --sequencer-clip-gsap-child-border: #4a554d;
-  --sequencer-st-parent-bg: #353b4a;
-  --sequencer-st-parent-border: #4a5268;
-  --sequencer-st-child-bg: #2f3542;
-  --sequencer-st-child-border: #424a5c;
+  --sequencer-clip-gsap-bg: color-mix(
+    in srgb,
+    var(--studio-kf) 10%,
+    var(--studio-panel)
+  );
+  --sequencer-clip-gsap-hover: color-mix(
+    in srgb,
+    var(--studio-kf) 14%,
+    var(--studio-panel)
+  );
+  --sequencer-clip-gsap-border: var(--studio-line);
+  --sequencer-clip-gsap-ink: var(--studio-text-3);
+  --sequencer-clip-gsap-child-bg: color-mix(
+    in srgb,
+    var(--studio-kf) 5%,
+    var(--studio-panel)
+  );
+  --sequencer-clip-gsap-child-border: var(--studio-line-soft);
+  --sequencer-clip-gsap-child-ink: var(--studio-text-3);
+  --sequencer-st-parent-bg: color-mix(
+    in srgb,
+    var(--studio-accent) 7%,
+    var(--studio-panel)
+  );
+  --sequencer-st-parent-border: var(--studio-accent-line);
+  --sequencer-st-child-bg: color-mix(
+    in srgb,
+    var(--studio-accent) 4%,
+    var(--studio-panel)
+  );
+  --sequencer-st-child-border: var(--studio-line);
+  --sequencer-st-ink: var(--studio-text-3);
 }
 
 /* The track area's background layer, under the rows. */
