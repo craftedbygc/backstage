@@ -20,7 +20,19 @@
   overflow: hidden;
   background: var(--studio-panel);
   border-radius: var(--studio-pane-r);
+  /* Children (sticky heads, bars) are opaque, so the raised top edge is
+     drawn over them by ::after. */
+  isolation: isolate;
+}
+
+.wrapper[data-floating]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2147483647;
+  border-radius: inherit;
   box-shadow: var(--studio-edge);
+  pointer-events: none;
 }
 
 /* ---- Title bar ---- */

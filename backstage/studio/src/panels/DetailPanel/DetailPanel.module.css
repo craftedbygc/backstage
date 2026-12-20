@@ -35,8 +35,20 @@
   max-height: calc(100% - var(--studio-tb-h) - 40px);
   border-radius: var(--studio-pane-r);
   background: var(--studio-panel);
-  box-shadow: var(--studio-edge);
+  /* Children (sticky heads, bars) are opaque, so the raised top edge is
+     drawn over them by ::after. */
+  isolation: isolate;
   overflow: hidden;
+}
+
+.panel:not([data-docked])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2147483647;
+  border-radius: inherit;
+  box-shadow: var(--studio-edge);
+  pointer-events: none;
 }
 
 .panel[data-hidden] {
