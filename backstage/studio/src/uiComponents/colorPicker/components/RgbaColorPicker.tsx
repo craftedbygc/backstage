@@ -13,6 +13,7 @@ import {
   hsvaToRgba,
 } from '@unseenco/backstage/studio/uiComponents/colorPicker/utils/convert'
 import {EditingProvider} from './EditingProvider'
+import {HexAlphaRow} from './HexAlphaRow'
 
 const normalizeRgba = (rgba: RgbaColor) => {
   return {
@@ -49,6 +50,14 @@ export const RgbaColorPicker = (
         props.permanentlySetValue!(newColor)
       }}
       colorModel={colorModel}
+      footer={
+        <HexAlphaRow
+          color={props.color}
+          temporarilySetValue={props.temporarilySetValue}
+          permanentlySetValue={props.permanentlySetValue}
+          discardTemporaryValue={props.discardTemporaryValue}
+        />
+      }
     />
   </EditingProvider>
 )

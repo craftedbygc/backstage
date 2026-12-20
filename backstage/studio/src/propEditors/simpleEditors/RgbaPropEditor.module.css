@@ -47,3 +47,10 @@
 :global(#pointer-root.normal) .swatch {
   pointer-events: auto;
 }
+
+/* the dimmed alpha after the hex (`80%`) */
+.alpha {
+  margin-left: -4px;
+  color: var(--studio-text-3);
+  font-variant-numeric: tabular-nums;
+}

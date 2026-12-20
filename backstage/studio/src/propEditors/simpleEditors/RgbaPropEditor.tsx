@@ -3,7 +3,9 @@ import {validHexRegExp} from '@unseenco/backstage-shared/utils/color'
 import {
   decorateRgba,
   rgba2hex,
-  parseRgbaFromHex,
+  rgb2hex,
+  formatAlphaSuffix,
+  parseHexKeepingAlpha,
 } from '@unseenco/backstage-shared/utils/color'
 import React, {useCallback, useLayoutEffect, useRef, useState} from 'react'
 import {RgbaColorPicker} from '@unseenco/backstage/studio/uiComponents/colorPicker'
@@ -28,10 +30,11 @@ function RgbaPropEditor({
 
   const onChange = useCallback(
     (color: string) => {
-      const rgba = decorateRgba(parseRgbaFromHex(color))
-      editingTools.permanentlySetValue(rgba)
+      const parsed = parseHexKeepingAlpha(color, value.a)
+      if (!parsed) return
+      editingTools.permanentlySetValue(decorateRgba(parsed))
     },
-    [editingTools],
+    [editingTools, value.a],
   )
 
   const onOpenChange = useCallback((next: boolean) => {
@@ -54,10 +57,12 @@ function RgbaPropEditor({
     }
   }, [hostClickRef, togglePicker])
 
+  const alphaSuffix = formatAlphaSuffix(value.a)
+
   return (
     <span className={styles.root}>
       <BasicStringInput
-        value={rgba2hex(value, {removeAlphaIfOpaque: true})}
+        value={rgb2hex(value)}
         temporarilySetValue={noop}
         discardTemporaryValue={noop}
         permanentlySetValue={onChange}
@@ -65,6 +70,7 @@ function RgbaPropEditor({
         autoFocus={autoFocus}
         fitContent
       />
+      {alphaSuffix && <span className={styles.alpha}>{alphaSuffix}</span>}
       <button
         ref={swatchRef}
         type="button"

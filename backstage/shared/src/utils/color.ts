@@ -172,3 +172,35 @@ function _hexInEightValueSyntax(hex: string): string {
 
   return hex
 }
+
+/** `#rrggbb`, ignoring alpha. */
+export function rgb2hex(rgba: Rgba): string {
+  return rgba2hex({...rgba, a: 1}, {removeAlphaIfOpaque: true})
+}
+
+/** Alpha as a whole percentage, 0–100. */
+export function alphaToPercent(a: number): number {
+  return Math.round(clamp(a, 0, 1) * 100)
+}
+
+/** The dim alpha shown next to a hex (`80%`), or `null` when opaque. */
+export function formatAlphaSuffix(a: number): string | null {
+  const pct = alphaToPercent(a)
+  return pct >= 100 ? null : `${pct}%`
+}
+
+/**
+ * Parses what a user typed in a hex field. A `#rgb`/`#rrggbb` keeps
+ * `currentAlpha`; `#rgba`/`#rrggbbaa` sets alpha too. Returns `null` if invalid.
+ */
+export function parseHexKeepingAlpha(
+  input: string,
+  currentAlpha: number,
+): Rgba | null {
+  const trimmed = input.trim()
+  if (!validHexRegExp.test(trimmed)) return null
+  const digits = trimmed.replace(/^#+/, '')
+  const parsed = parseRgbaFromHex(trimmed)
+  const hasAlpha = digits.length === 4 || digits.length === 8
+  return hasAlpha ? parsed : {...parsed, a: currentAlpha}
+}
