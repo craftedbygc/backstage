@@ -881,6 +881,16 @@ second), which is slice 8.
    object rows in `--studio-text` at weight 500, the highlighted row
    (`.tr.hl`), and the prop mark, keyframe arrows and graph dot in `.acts`.
    `propNameTextCSS` is deleted.
+   Done as: one `LeftRow` (in `AnyCompositeRow.tsx`, on `LeftRow.module.css`)
+   draws every left row, the GSAP child rows included. The hierarchy guide
+   lines go (the boards' `.tr` rows have none) and with them
+   `sequencerLeftPanelLayout` and its test. The graph editor toggle is the
+   board's `.gdot`: filled in the curve colour when the prop is in the graph
+   editor (the row's text then brightens, `.tr.in`), an outline when not.
+   `.tr.hl` marks an object whose keyframes are selected, which used to get
+   the plain active surface. Row heights stay inline from the layout tree
+   (now 26px), not from the `--studio-track-row` token, because the right
+   column positions everything from the same numbers.
 5. **Tracks and keyframes** (Tray-Main, Tray-Timeline, Tray-Selection).
    `Row`, `DopeSheetBackground`, `BasicKeyframedTrack`, `SingleKeyframeDot`
    (`.kf`: selected, popover open, hover, hold keyframes), the connectors and

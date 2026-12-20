@@ -7,114 +7,11 @@ import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useCallback, useRef, useState} from 'react'
-import styled from 'styled-components'
-import {nextPrevCursorsTheme} from '@unseenco/backstage/studio/propEditors/NextPrevKeyframeCursors'
 import {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
-import {BaseHeader, LeftRowContainer as BaseContainer} from './AnyCompositeRow'
-import {
-  sequencerLeftHierarchyBranchBeforeCss,
-  sequencerLeftLabelAlignedPaddingLeftPx,
-} from './sequencerLeftPanelLayout'
-import {propNameTextCSS} from '@unseenco/backstage/studio/propEditors/utils/propNameTextCSS'
+import {LeftRow} from './AnyCompositeRow'
 import {usePropHighlightMouseEnter} from './usePropHighlightMouseEnter'
-import {useSequenceEditorPaneLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/SequenceEditorPaneLayoutContext'
 import {PropRowKeyframeNav} from './usePropRowKeyframeNav'
-
-const theme = {
-  label: {
-    color: `#9a9a9a`,
-  },
-}
-
-const PrimitivePropRowContainer = styled(BaseContainer)<{}>``
-
-const PrimitivePropRowHead = styled(BaseHeader)<{
-  isSelected: boolean
-  isEven: boolean
-  $docked?: boolean
-  $depth: number
-}>`
-  display: flex;
-  color: ${theme.label.color};
-  padding-right: ${(props) => (props.$docked ? '8px' : '12px')};
-  padding-left: ${(props) =>
-    sequencerLeftLabelAlignedPaddingLeftPx(props.$depth)}px;
-  position: relative;
-  ${(props) => sequencerLeftHierarchyBranchBeforeCss(props.$depth)}
-  align-items: center;
-  justify-content: flex-start;
-  box-sizing: border-box;
-  min-width: 0;
-  overflow: visible;
-`
-
-const PrimitivePropRowHeadTrailing = styled.div`
-  display: flex;
-  align-items: center;
-  margin-left: auto;
-  flex: 0 0 auto;
-  min-width: 0;
-  overflow: visible;
-  position: relative;
-  z-index: 1;
-`
-
-const PrimitivePropRowIconContainer = styled.button<{
-  isSelected: boolean
-  graphEditorColor: keyof typeof graphEditorColors
-  $docked?: boolean
-}>`
-  background: none;
-  border: none;
-  outline: none;
-  display: flex;
-  box-sizing: border-box;
-  font-size: 14px;
-  align-items: center;
-  height: 100%;
-  margin-left: 4px;
-  flex: 0 0 auto;
-  color: ${(props) =>
-    props.isSelected
-      ? graphEditorColors[props.graphEditorColor].iconColor
-      : nextPrevCursorsTheme.offColor};
-
-  &:not([disabled]):hover {
-    color: white;
-  }
-`
-
-const GraphIcon = React.memo(function GraphIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="10"
-      height="12"
-      viewBox="0 0 640 512"
-    >
-      <g transform="translate(0 100)">
-        <path
-          fill="currentColor"
-          d="M368 32h-96c-17.67 0-32 14.33-32 32v96c0 17.67 14.33 32 32 32h96c17.67 0 32-14.33 32-32V64c0-17.67-14.33-32-32-32zM208 88h-84.75C113.75 64.56 90.84 48 64 48 28.66 48 0 76.65 0 112s28.66 64 64 64c26.84 0 49.75-16.56 59.25-40h79.73c-55.37 32.52-95.86 87.32-109.54 152h49.4c11.3-41.61 36.77-77.21 71.04-101.56-3.7-8.08-5.88-16.99-5.88-26.44V88zm-48 232H64c-17.67 0-32 14.33-32 32v96c0 17.67 14.33 32 32 32h96c17.67 0 32-14.33 32-32v-96c0-17.67-14.33-32-32-32zM576 48c-26.84 0-49.75 16.56-59.25 40H432v72c0 9.45-2.19 18.36-5.88 26.44 34.27 24.35 59.74 59.95 71.04 101.56h49.4c-13.68-64.68-54.17-119.48-109.54-152h79.73c9.5 23.44 32.41 40 59.25 40 35.34 0 64-28.65 64-64s-28.66-64-64-64zm0 272h-96c-17.67 0-32 14.33-32 32v96c0 17.67 14.33 32 32 32h96c17.67 0 32-14.33 32-32v-96c0-17.67-14.33-32-32-32z"
-        />
-      </g>
-    </svg>
-  )
-})
-
-const PrimitivePropRowHead_Label = styled.span`
-  margin-right: 4px;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  ${propNameTextCSS};
-
-  ${PrimitivePropRowHead}:hover & {
-    color: #ccc;
-  }
-`
+import styles from './LeftRow.module.css'
 
 const PrimitivePropRow: React.FC<{
   leaf: SequenceEditorTree_PrimitiveProp
@@ -161,11 +58,8 @@ const PrimitivePropRow: React.FC<{
     })
   }, [leaf])
 
-  const {isDocked} = useSequenceEditorPaneLayout()
-
   const label =
     leaf.propConf.label ?? leaf.pathToProp[leaf.pathToProp.length - 1]
-  const isSelectable = true
 
   const [headEl, setHeadEl] = useState<HTMLDivElement | null>(null)
 
@@ -180,48 +74,48 @@ const PrimitivePropRow: React.FC<{
   }, [leaf.sheetObject])
 
   return (
-    <PrimitivePropRowContainer
-      depth={leaf.depth}
-      style={
-        {
-          '--sequencer-left-row-header-height': `${leaf.nodeHeight}px`,
-        } as React.CSSProperties
-      }
-    >
-      <PrimitivePropRowHead
-        ref={setHeadEl}
-        isEven={leaf.n % 2 === 0}
-        style={{
-          height: leaf.nodeHeight + 'px',
-        }}
-        isSelected={isSelected === true}
-        $docked={isDocked}
-        $depth={leaf.depth}
-        onClick={selectParentObject}
-      >
-        <PrimitivePropRowHead_Label>{label}</PrimitivePropRowHead_Label>
-        <PrimitivePropRowHeadTrailing>
+    <LeftRow
+      ref={setHeadEl}
+      leaf={leaf}
+      kind="prop"
+      label={label}
+      isInGraphEditor={isSelected}
+      onClick={selectParentObject}
+      acts={
+        <>
           <PropRowKeyframeNav
             pointerToProp={pointerToProp}
             obj={obj}
             propConfig={leaf.propConf}
           />
-          <PrimitivePropRowIconContainer
+          <button
+            type="button"
+            className={styles.gdotButton}
+            data-off={isSelected ? undefined : ''}
+            aria-pressed={isSelected}
+            aria-label={
+              isSelected ? 'Remove from graph editor' : 'Show in graph editor'
+            }
             onClick={(e) => {
               e.stopPropagation()
               toggleSelect()
             }}
-            isSelected={isSelected === true}
-            graphEditorColor={possibleColor ?? '1'}
-            style={{opacity: isSelectable ? 1 : 0.25}}
-            disabled={!isSelectable}
-            $docked={isDocked}
           >
-            <GraphIcon />
-          </PrimitivePropRowIconContainer>
-        </PrimitivePropRowHeadTrailing>
-      </PrimitivePropRowHead>
-    </PrimitivePropRowContainer>
+            <span
+              className={styles.gdot}
+              style={
+                isSelected
+                  ? {
+                      background:
+                        graphEditorColors[possibleColor ?? '1'].iconColor,
+                    }
+                  : undefined
+              }
+            />
+          </button>
+        </>
+      }
+    />
   )
 }
 

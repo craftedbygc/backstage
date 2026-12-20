@@ -7,6 +7,8 @@ import React, {useCallback, useLayoutEffect, useMemo, useState} from 'react'
 import styled from 'styled-components'
 
 import DopeSheet from './DopeSheet/DopeSheet'
+import CrumbChevron from '@unseenco/backstage/studio/uiComponents/icons/CrumbChevron'
+import styles from './SequenceEditorPanel.module.css'
 import GraphEditor from './GraphEditor/GraphEditor'
 import type {PanelDims, SequenceEditorPanelLayout} from './layout/layout'
 import {sequenceEditorPanelLayout} from './layout/layout'
@@ -20,9 +22,7 @@ import FrameStampPositionProvider from './FrameStampPositionProvider'
 import GraphEditorToggle from './GraphEditorToggle'
 import {
   panelZIndexes,
-  TitleBar,
-  TitleBar_Piece,
-  TitleBar_Punctuation,
+  titleBarHeight,
 } from '@unseenco/backstage/studio/panels/BasePanel/common'
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
@@ -73,13 +73,6 @@ export const zIndexes = (() => {
 
   return s
 })()
-
-const Header_Container = styled.div`
-  position: absolute;
-  left: 0;
-  top: ${transportStripHeight}px;
-  z-index: 1;
-`
 
 const defaultPosition: PanelPosition = {
   edges: {
@@ -285,26 +278,21 @@ const Header: React.FC<{
   return usePrism(() => {
     const sheet = val(layoutP.sheet)
     const activeVariant = getStudioActiveSequenceVariant(sheet.address)
-    const titleBar = (
-      <TitleBar>
-        <TitleBar_Piece>{sheet.address.sheetId} </TitleBar_Piece>
-
-        <TitleBar_Punctuation>{':'}&nbsp;</TitleBar_Punctuation>
-        <TitleBar_Piece>{activeVariant} </TitleBar_Piece>
-
-        <TitleBar_Punctuation>&nbsp;{'>'}&nbsp;</TitleBar_Punctuation>
-        <TitleBar_Piece>Sequence</TitleBar_Piece>
-      </TitleBar>
-    )
-
     return (
-      <Header_Container
+      <div
+        className={styles.title}
         style={{
           width: val(layoutP.leftDims.width),
+          top: transportStripHeight,
+          height: titleBarHeight,
         }}
       >
-        {titleBar}
-      </Header_Container>
+        <span className={styles.titlePiece}>{sheet.address.sheetId}</span>
+        <CrumbChevron className={styles.titleChev} />
+        <span className={styles.titlePiece}>{activeVariant}</span>
+        <CrumbChevron className={styles.titleChev} />
+        <b>Sequence</b>
+      </div>
     )
   }, [layoutP])
 }

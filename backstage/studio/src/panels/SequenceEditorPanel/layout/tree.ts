@@ -234,7 +234,8 @@ export function collectSheetObjectsFromSheetChildren(
   return result
 }
 
-const HEIGHT_OF_ANY_TITLE = 28
+/** A track row (`--studio-track-row` on the boards). */
+const HEIGHT_OF_ANY_TITLE = 26
 
 /**
  * Must run inside prism()

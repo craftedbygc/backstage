@@ -3,23 +3,9 @@ import {usePrism} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
-import styled from 'styled-components'
 import SheetRow from './SheetRow'
 import {useSequenceEditorPaneLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/SequenceEditorPaneLayoutContext'
-
-const Container = styled.div<{$clipHorizontalOverflow?: boolean}>`
-  position: absolute;
-  left: 0;
-  box-sizing: border-box;
-  overflow: ${(props) =>
-    props.$clipHorizontalOverflow ? 'hidden' : 'visible'};
-`
-
-const ListContainer = styled.ul`
-  margin: 0;
-  padding: 0;
-  list-style: none;
-`
+import styles from './LeftRow.module.css'
 
 const Left: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -31,14 +17,15 @@ const Left: React.FC<{
     const width = val(layoutP.leftDims.width)
 
     return (
-      <Container
-        $clipHorizontalOverflow={isDocked}
+      <div
+        className={styles.column}
+        data-docked={isDocked ? '' : undefined}
         style={{width: width + 'px', top: tree.top + 'px'}}
       >
-        <ListContainer>
+        <ul className={styles.list}>
           <SheetRow leaf={tree} layoutP={layoutP} />
-        </ListContainer>
-      </Container>
+        </ul>
+      </div>
     )
   }, [layoutP, isDocked])
 }
