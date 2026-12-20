@@ -10,6 +10,7 @@ import noop from '@unseenco/backstage-shared/utils/noop'
 import {clamp} from 'lodash-es'
 
 const minimumDistanceOfArrowToEdgeOfPopover = 8
+const viewportMargin = 8
 
 export type AbsolutePlacementBoxConstraints = {
   minX?: number
@@ -89,7 +90,7 @@ const PopoverPositioner: React.FC<{
     if (verticalPlacement === 'bottom') {
       if (
         targetRectForPlacement.bottom + containerRect.height + gap <
-        windowSize.height
+        windowSize.height - viewportMargin
       ) {
         verticalPlacement = 'bottom'
         top = targetRectForPlacement.bottom + gap
@@ -110,7 +111,7 @@ const PopoverPositioner: React.FC<{
         arrowStyle.transform = 'rotateZ(180deg)'
       } else if (
         targetRectForPlacement.bottom + containerRect.height + gap <
-        windowSize.height
+        windowSize.height - viewportMargin
       ) {
         verticalPlacement = 'bottom'
         top = targetRectForPlacement.bottom + gap
@@ -157,9 +158,21 @@ const PopoverPositioner: React.FC<{
       minY = -Infinity,
       maxY = Infinity,
     } = props.constraints ?? {}
+    // Whatever the placement above chose, never leave the viewport.
+    const margin = viewportMargin
+    const fit = (v: number, size: number, viewport: number) =>
+      Math.max(margin, Math.min(v, viewport - size - margin))
     const pos = {
-      left: clamp(left, minX, maxX - containerRect.width),
-      top: clamp(top, minY, maxY + containerRect.height),
+      left: fit(
+        clamp(left, minX, maxX - containerRect.width),
+        containerRect.width,
+        windowSize.width,
+      ),
+      top: fit(
+        clamp(top, minY, maxY + containerRect.height),
+        containerRect.height,
+        windowSize.height,
+      ),
     }
 
     container.style.left = pos.left + 'px'

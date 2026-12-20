@@ -4,11 +4,14 @@
 
 .positioner {
   z-index: 3;
+  /* Base UI sets --available-width to the room left inside the collision padding. */
+  max-width: var(--available-width, 100vw);
 }
 
 .tip {
   pointer-events: auto;
-  max-width: 280px;
+  max-width: min(280px, var(--available-width, 100vw));
+  box-sizing: border-box;
   padding: 5px 6px 5px 8px;
   border-radius: 6px;
   background: var(--studio-tip);
@@ -42,7 +45,9 @@
 }
 
 .tip:not([data-wrap]) {
-  white-space: nowrap;
+  /* One line while it fits; wraps at max-width instead of overflowing. */
+  white-space: normal;
+  width: max-content;
 }
 
 .tip kbd {
