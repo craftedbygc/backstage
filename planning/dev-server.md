@@ -35,9 +35,10 @@ Tracked here so they're not lost:
       `packages/dev-server/src/backups.ts`.
 - [x] **Watch the state file**: `/health` reports each file's head revision
       (cached by mtime and size); Studio polls it every 3s while visible and
-      raises a notification with Reload from disk / Keep mine
+      offers Load file / Keep my changes, then leaves a notification of the
+      choice (after Keep, with Reload from disk)
       (`backstage/studio/src/devServer/diskChanges.ts`,
-      `devServer/diskChangeNotifications.ts`, `UIRoot/DiskChangeNotifier.tsx`). Pages that import the state through Vite
+      `UIRoot/DiskChangeDialog.tsx`). Pages that import the state through Vite
       reload instead.
 - [x] **Open in editor (state file)**: outline right-click → Open state file /
       Open in state file. `POST /open/:projectId` finds the object's line
