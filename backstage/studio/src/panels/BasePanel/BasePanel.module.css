@@ -20,6 +20,7 @@
   overflow: hidden;
   background: var(--studio-panel);
   border-radius: var(--studio-pane-r);
+  box-shadow: var(--studio-pane-shadow);
   /* Children (sticky heads, bars) are opaque, so the raised top edge is
      drawn over them by ::after. */
   isolation: isolate;
