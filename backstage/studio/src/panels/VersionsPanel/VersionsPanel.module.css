@@ -1,0 +1,394 @@
+/* The Versions pane (Tray-Versions board, tray.css `.vers` and `.v-*`). It
+   takes the Details pane's slot: docked, it fills the pane card; floating, it
+   is a card of its own under the toolbar on the right. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  color: var(--studio-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+:global(#pointer-root) .panel {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .panel {
+  pointer-events: auto;
+}
+
+.panel[data-docked] {
+  position: relative;
+  height: 100%;
+}
+
+.panel:not([data-docked]) {
+  position: absolute;
+  top: calc(10px + var(--studio-tb-h) + 10px);
+  right: 10px;
+  max-height: calc(100% - var(--studio-tb-h) - 40px);
+  border-radius: var(--studio-pane-r);
+  background: var(--studio-panel);
+  box-shadow: var(--studio-edge);
+  overflow: hidden;
+}
+
+.panel[data-hidden] {
+  display: none;
+}
+
+/* ---- Head, intro, tabs ---- */
+
+.head {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 14px;
+}
+
+.title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--studio-fs);
+  font-weight: 600;
+}
+
+.count {
+  font-weight: 400;
+  color: var(--studio-text-3);
+}
+
+.intro {
+  flex: none;
+  margin: 0;
+  padding: 0 14px 10px;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+}
+
+.tabs {
+  flex: none;
+  display: flex;
+  padding: 0 10px 10px;
+}
+
+.tabs > .seg.seg {
+  flex: 1;
+}
+
+.seg > .tab.tab {
+  flex: 1;
+}
+
+/* ---- List ---- */
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 4px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-top: 1px solid var(--studio-line-soft);
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.project {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.projectName {
+  padding: 8px 10px 4px;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  font-weight: 500;
+}
+
+.item {
+  position: relative;
+  border-radius: var(--studio-radius);
+  padding: 9px 8px 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  transition: background-color var(--studio-t-fast) var(--studio-ease);
+}
+
+.item:hover {
+  background: var(--studio-hover);
+}
+
+/* Previewing */
+.item[data-selected] {
+  background: var(--studio-accent-soft);
+}
+
+.item[data-selected] .name {
+  color: var(--studio-accent-text);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--studio-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The row's actions show while it's hovered, focused or previewing. */
+.acts {
+  flex: none;
+  display: flex;
+  margin: -4px -2px -4px 0;
+  opacity: 0;
+  transition: opacity var(--studio-t-fast) var(--studio-ease);
+}
+
+.item:hover .acts,
+.item:focus-within .acts,
+.item[data-selected] .acts {
+  opacity: 1;
+}
+
+.sub,
+.dev {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.sub > span,
+.dev > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mono {
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+}
+
+.older {
+  color: var(--studio-side-local);
+}
+
+.pill {
+  flex: none;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--studio-r-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  line-height: 18px;
+  background: var(--studio-hover);
+  color: var(--studio-text-2);
+}
+
+.pill[data-tone='ok'] {
+  background: var(--studio-ok-soft);
+  color: var(--studio-ok);
+}
+
+.pill[data-tone='warn'] {
+  background: var(--studio-unsaved-soft);
+  color: var(--studio-unsaved);
+}
+
+.btns {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.btns > .small.small {
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--studio-fs-sm);
+}
+
+/* ---- Rename and delete cards (`.confirm`) ---- */
+
+.card {
+  margin: 2px 0;
+  border-radius: var(--studio-radius);
+  background: var(--studio-chip);
+  box-shadow: var(--studio-chip-ring);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card[data-danger] {
+  background: var(--studio-danger-soft);
+  box-shadow: none;
+}
+
+.cardText {
+  margin: 0;
+  color: var(--studio-text);
+  overflow-wrap: anywhere;
+}
+
+.cardActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* ---- Undo, footer ---- */
+
+.undo {
+  margin: 2px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--studio-radius);
+  background: var(--studio-chip);
+  color: var(--studio-text-2);
+}
+
+.undo > span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.undo > .small.small {
+  height: 24px;
+}
+
+.foot {
+  flex: none;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--studio-line-soft);
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+}
+
+.foot b {
+  color: var(--studio-text-2);
+  font-weight: 500;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--studio-text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--studio-line);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--studio-text);
+}
+
+/* ---- Empty, access key, error and loading states ---- */
+
+.state {
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  color: var(--studio-text-2);
+}
+
+.stateIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--studio-chip);
+  color: var(--studio-text-3);
+  box-shadow: var(--studio-chip-ring);
+}
+
+.stateIcon[data-tone='danger'] {
+  color: var(--studio-danger);
+}
+
+.state b {
+  color: var(--studio-text);
+  font-weight: 500;
+}
+
+.state p {
+  margin: 0;
+  color: var(--studio-text-3);
+  line-height: 16px;
+}
+
+.state > button {
+  margin-top: 6px;
+}
+
+.skel {
+  padding: 8px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk > i {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--studio-chip);
+}
+
+.sk > i + i {
+  height: 8px;
+}

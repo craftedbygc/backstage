@@ -2,8 +2,6 @@ import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import styled, {css} from 'styled-components'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import {panelZIndexes} from '@unseenco/backstage/studio/panels/BasePanel/common'
 import BasePanel, {
   usePanel,
@@ -16,8 +14,21 @@ import {
   minDims,
 } from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
 import useHotspot from '@unseenco/backstage/studio/uiComponents/useHotspot'
-import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
-import {Details} from '@unseenco/backstage/studio/uiComponents/icons'
+import {
+  Button,
+  IconButton,
+  Menu,
+  MenuItem,
+  SegmentedControl,
+  TextInput,
+} from '@unseenco/backstage/studio/primitives'
+import type {SegmentedOption} from '@unseenco/backstage/studio/primitives'
+import {
+  ArrowClockwise,
+  Ellipsis,
+  History,
+} from '@unseenco/backstage/studio/uiComponents/icons'
+import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
 import Pencil from '@unseenco/backstage/studio/uiComponents/icons/Pencil'
 import Trash from '@unseenco/backstage/studio/uiComponents/icons/Trash'
 import Download from '@unseenco/backstage/studio/uiComponents/icons/Download'
@@ -60,358 +71,9 @@ import type {
   RemoteVersionMeta,
   VersionStatus,
 } from '@unseenco/backstage/studio/remoteVersions/types'
+import styles from './VersionsPanel.module.css'
 
 const REFRESH_MS = 30_000
-
-const Container = styled.div<{$docked: boolean; $visible: boolean}>`
-  ${pointerEventsAutoInNormalMode};
-  /* Hidden from the toolbar: the right-edge hotspot shows it while the
-     pointer is there, as for the details panel. */
-  display: ${({$visible}) => ($visible ? 'flex' : 'none')} !important;
-  background-color: ${({$docked}) =>
-    $docked ? 'transparent' : 'var(--studio-panel-bg, #282b2f)'};
-  position: ${({$docked}) => ($docked ? 'relative' : 'absolute')};
-  height: ${({$docked}) => ($docked ? '100%' : 'fit-content')};
-  z-index: ${panelZIndexes.propsPanel};
-  border: ${({$docked}) =>
-    $docked ? 'none' : '1px solid var(--studio-border)'};
-  border-radius: ${({$docked}) =>
-    $docked ? '0' : 'var(--studio-legacy-radius)'};
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  font-family: var(--studio-font-ui);
-  font-size: 12px;
-  color: var(--studio-text-value);
-  ${({$docked}) =>
-    !$docked &&
-    css`
-      max-height: calc(100vh - 100px);
-    `};
-`
-
-const Header = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px 4px 12px;
-  flex-shrink: 0;
-`
-
-const Title = styled.h2`
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--studio-text-root);
-`
-
-const Intro = styled.p`
-  margin: 0;
-  padding: 0 12px 8px;
-  line-height: 1.45;
-  color: var(--studio-text-label);
-  flex-shrink: 0;
-`
-
-const List = styled.div`
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  /* Scrolls without a scrollbar, like the details panel. */
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-  padding: 0 6px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--studio-legacy-row-gap, 3px);
-`
-
-const Row = styled.div<{$previewing?: boolean}>`
-  padding: 8px 8px;
-  border-radius: var(--studio-legacy-radius);
-  background: var(--studio-surface-subtle);
-  box-shadow: ${({$previewing}) =>
-    $previewing ? 'inset 2px 0 0 var(--studio-legacy-accent)' : 'none'};
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-`
-
-const RowTitle = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-weight: 600;
-  color: var(--studio-text-root);
-
-  & > span:first-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-`
-
-const MergedBadge = styled.span`
-  flex-shrink: 0;
-  padding: 1px 6px;
-  border-radius: 8px;
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--studio-success);
-  background: var(--studio-surface);
-`
-
-const Subline = styled.div`
-  color: var(--studio-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-`
-
-const ProjectName = styled.div`
-  padding: 6px 8px 2px;
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--studio-text-muted);
-`
-
-const Message = styled.div`
-  padding: 10px 8px;
-  line-height: 1.45;
-  color: var(--studio-text-label);
-`
-
-const TextButton = styled.button`
-  margin-top: 8px;
-  display: block;
-  padding: 5px 10px;
-  border-radius: var(--studio-legacy-radius);
-  border: 1px solid var(--studio-border-hover);
-  background: var(--studio-surface);
-  color: var(--studio-text-focus);
-  font: inherit;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--studio-surface-hover);
-  }
-`
-
-const LinkButton = styled.button`
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--studio-text-value);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-`
-
-const Footer = styled.div`
-  flex-shrink: 0;
-  padding: 8px 12px 10px;
-  border-top: 1px solid var(--studio-border);
-  color: var(--studio-text-muted);
-
-  & strong {
-    font-weight: 600;
-    color: var(--studio-text-label);
-  }
-`
-
-const RowHead = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px;
-`
-
-const RowText = styled.div`
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-`
-
-const RowActions = styled.div`
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-`
-
-const RowActionButton = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  min-width: 24px;
-  padding: 0 4px;
-  border: none;
-  border-radius: var(--studio-radius-sm);
-  background: transparent;
-  color: var(--studio-text-label);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--studio-surface-hover);
-    color: var(--studio-text-focus);
-  }
-
-  &[aria-pressed='true'] {
-    background: var(--studio-legacy-accent);
-    color: var(--studio-text-root);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: progress;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--studio-focus-ring);
-    outline-offset: 1px;
-  }
-`
-
-const Card = styled.form<{$danger?: boolean}>`
-  padding: 8px;
-  border-radius: var(--studio-legacy-radius);
-  background: ${({$danger}) =>
-    $danger ? 'var(--studio-conflict-tint)' : 'var(--studio-surface-subtle)'};
-  border: 1px solid
-    ${({$danger}) =>
-      $danger ? 'var(--studio-conflict)' : 'var(--studio-border-hover)'};
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-`
-
-const CardTitle = styled.div`
-  line-height: 1.45;
-  color: var(--studio-text-root);
-
-  & strong {
-    font-weight: 600;
-    word-break: break-word;
-  }
-`
-
-const CardInput = styled.input`
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 6px 8px;
-  border-radius: var(--studio-legacy-radius);
-  border: 1px solid var(--studio-border-hover);
-  background: var(--studio-input-bg);
-  color: var(--studio-text-focus);
-  font-family: inherit;
-  font-size: 12px;
-  outline: none;
-
-  &:focus {
-    border-color: var(--studio-legacy-accent);
-  }
-`
-
-const CardActions = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-`
-
-const CardButton = styled.button<{$variant?: 'primary' | 'danger'}>`
-  padding: 5px 10px;
-  border-radius: var(--studio-legacy-radius);
-  border: 1px solid
-    ${({$variant}) => ($variant ? 'transparent' : 'var(--studio-border-hover)')};
-  background: ${({$variant}) =>
-    $variant === 'danger'
-      ? 'var(--studio-legacy-danger)'
-      : $variant === 'primary'
-      ? 'var(--studio-legacy-accent)'
-      : 'var(--studio-surface)'};
-  color: var(--studio-text-focus);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    filter: brightness(1.12);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--studio-focus-ring);
-    outline-offset: 2px;
-  }
-`
-
-const UndoBar = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0 0 3px;
-  padding: 6px 8px;
-  border-radius: var(--studio-legacy-radius);
-  background: var(--studio-surface);
-  color: var(--studio-text-root);
-
-  & > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-`
-
-const Tabs = styled.div`
-  display: flex;
-  gap: 4px;
-  padding: 0 12px 8px;
-  flex-shrink: 0;
-`
-
-const Tab = styled.button<{$active: boolean}>`
-  padding: 4px 8px;
-  border-radius: var(--studio-legacy-radius);
-  border: 1px solid
-    ${({$active}) => ($active ? 'var(--studio-border-hover)' : 'transparent')};
-  background: ${({$active}) =>
-    $active ? 'var(--studio-surface-hover)' : 'transparent'};
-  color: ${({$active}) =>
-    $active ? 'var(--studio-text-focus)' : 'var(--studio-text-label)'};
-  font: inherit;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--studio-text-focus);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--studio-focus-ring);
-    outline-offset: 1px;
-  }
-`
-
-const Mono = styled.span`
-  font-family: var(--studio-font-mono, ui-monospace, monospace);
-`
 
 type ProjectList =
   | {type: 'loading'}
@@ -489,6 +151,130 @@ function useVersionLists(projectIds: string[]) {
   return {lists, refresh, clear}
 }
 
+const svgProps = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+} as const
+
+const CheckIcon = () => (
+  <svg
+    width="10"
+    height="10"
+    viewBox="0 0 16 16"
+    strokeWidth="1.6"
+    {...svgProps}
+  >
+    <path d="m3.5 8.5 3 3 6-7" />
+  </svg>
+)
+
+const WarnIcon = () => (
+  <svg
+    width="10"
+    height="10"
+    viewBox="0 0 16 16"
+    strokeWidth="1.5"
+    {...svgProps}
+  >
+    <path d="M8 2.5 14 13H2L8 2.5Z" />
+    <path d="M8 6.5v3" />
+    <path d="M8 11.3v.1" />
+  </svg>
+)
+
+const MergeIcon = () => (
+  <svg
+    width="12"
+    height="12"
+    viewBox="0 0 16 16"
+    strokeWidth="1.4"
+    {...svgProps}
+  >
+    <circle cx="4.5" cy="3.5" r="1.5" />
+    <circle cx="4.5" cy="12.5" r="1.5" />
+    <circle cx="11.5" cy="8" r="1.5" />
+    <path d="M4.5 5v6" />
+    <path d="M4.5 5c0 2.5 2 3 5.5 3" />
+  </svg>
+)
+
+const KeyIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    strokeWidth="1.4"
+    {...svgProps}
+  >
+    <circle cx="5.5" cy="10.5" r="3" />
+    <path d="m7.6 8.4 5.4-5.4" />
+    <path d="m11 5 2 2" />
+  </svg>
+)
+
+const ErrorIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    strokeWidth="1.5"
+    {...svgProps}
+  >
+    <circle cx="8" cy="8" r="5.5" />
+    <path d="m6 6 4 4" />
+    <path d="m10 6-4 4" />
+  </svg>
+)
+
+/** A small status label (tray.css `.pill`). */
+const Pill: React.FC<{
+  tone?: 'ok' | 'warn'
+  children: React.ReactNode
+}> = ({tone, children}) => (
+  <span className={styles.pill} data-tone={tone}>
+    {tone === 'ok' ? <CheckIcon /> : tone === 'warn' ? <WarnIcon /> : null}
+    {children}
+  </span>
+)
+
+/** The pane's empty, access key and error states (tray.css `.v-state`). */
+const PaneState: React.FC<{
+  icon: React.ReactNode
+  danger?: boolean
+  title: React.ReactNode
+  children?: React.ReactNode
+  role?: string
+}> = ({icon, danger, title, children, role}) => (
+  <div className={styles.state} role={role}>
+    <span
+      className={styles.stateIcon}
+      data-tone={danger ? 'danger' : undefined}
+    >
+      {icon}
+    </span>
+    <b>{title}</b>
+    {children}
+  </div>
+)
+
+const Skeleton: React.FC = () => (
+  <div className={styles.skel} aria-label="Loading versions…" role="status">
+    {[
+      ['62%', '40%'],
+      ['48%', '34%'],
+      ['70%', '30%'],
+    ].map(([a, b]) => (
+      <div key={a} className={styles.sk}>
+        <i style={{width: a}} />
+        <i style={{width: b}} />
+      </div>
+    ))}
+  </div>
+)
+
 /** Keeps keys typed in a card away from Studio's shortcuts. */
 const stopKeys = (e: React.KeyboardEvent) => e.stopPropagation()
 
@@ -515,7 +301,8 @@ const RenameCard: React.FC<{
   }
 
   return (
-    <Card
+    <form
+      className={styles.card}
       aria-label="Rename version"
       data-testid="VersionsPanel-RenameCard"
       onKeyDown={(e) => {
@@ -531,27 +318,22 @@ const RenameCard: React.FC<{
         void submit()
       }}
     >
-      <CardTitle>Rename version</CardTitle>
-      <CardInput
+      <TextInput
         ref={inputRef}
         aria-label="Version name"
         value={label}
         maxLength={MAX_LABEL_LENGTH}
         onChange={(e) => setLabel(e.target.value)}
       />
-      <CardActions>
-        <CardButton type="button" onClick={onDone}>
+      <div className={styles.cardActions}>
+        <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
-        </CardButton>
-        <CardButton
-          type="submit"
-          $variant="primary"
-          disabled={!clean || saving}
-        >
+        </Button>
+        <Button type="submit" variant="primary" disabled={!clean || saving}>
           Save
-        </CardButton>
-      </CardActions>
-    </Card>
+        </Button>
+      </div>
+    </form>
   )
 }
 
@@ -567,8 +349,9 @@ const DeleteCard: React.FC<{
   }, [])
 
   return (
-    <Card
-      $danger
+    <form
+      className={styles.card}
+      data-danger=""
       role="alertdialog"
       aria-label="Delete version"
       data-testid="VersionsPanel-DeleteCard"
@@ -589,23 +372,23 @@ const DeleteCard: React.FC<{
         else setDeleting(false)
       }}
     >
-      <CardTitle>
-        Delete <strong>{version.label}</strong> for everyone on this site?
-      </CardTitle>
-      <CardActions>
-        <CardButton type="button" onClick={onCancel}>
+      <p className={styles.cardText}>
+        Delete “{version.label}” for everyone on this site?
+      </p>
+      <div className={styles.cardActions}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
-        </CardButton>
-        <CardButton
+        </Button>
+        <Button
           ref={deleteRef}
           type="submit"
-          $variant="danger"
+          variant="danger"
           disabled={deleting}
         >
           Delete
-        </CardButton>
-      </CardActions>
-    </Card>
+        </Button>
+      </div>
+    </form>
   )
 }
 
@@ -616,20 +399,26 @@ const BasedOnLine: React.FC<{
   const based = basedOn(version.baseRevision, localRevisions)
   if (based.kind === 'unknown') return null
   return (
-    <Subline data-testid="VersionsPanel-BasedOn">
-      Based on <Mono>{shortRevision(based.revision)}</Mono> ·{' '}
-      {based.kind === 'same' ? (
-        'same as local'
-      ) : based.kind === 'behind' ? (
-        `${based.revisionsBehind} ${
-          based.revisionsBehind === 1 ? 'rev' : 'revs'
-        } behind local`
-      ) : (
-        <span style={{color: 'var(--studio-version-mine)'}}>older build</span>
-      )}
-    </Subline>
+    <div className={styles.dev} data-testid="VersionsPanel-BasedOn">
+      <span>
+        Based on{' '}
+        <span className={styles.mono}>{shortRevision(based.revision)}</span> ·{' '}
+        {based.kind === 'same' ? (
+          'same as local'
+        ) : based.kind === 'behind' ? (
+          `${based.revisionsBehind} ${
+            based.revisionsBehind === 1 ? 'rev' : 'revs'
+          } behind local`
+        ) : (
+          <span className={styles.older}>older build</span>
+        )}
+      </span>
+    </div>
   )
 }
+
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`
 
 const COMPARE_DEBOUNCE_MS = 600
 
@@ -670,29 +459,24 @@ const ChangesLine: React.FC<{version: RemoteVersionMeta}> = ({version}) => {
   }, [provider, local, version.projectId, version.id, version.updatedAt])
 
   return (
-    <Subline data-testid="VersionsPanel-Changes">
-      Changes ·{' '}
+    <div className={styles.dev} data-testid="VersionsPanel-Changes">
       {summary === undefined ? (
-        'comparing…'
+        <Pill>Changes · comparing…</Pill>
       ) : summary === 'error' ? (
-        "couldn't compare"
+        <Pill>Changes · couldn't compare</Pill>
       ) : summary.changed === 0 ? (
-        'nothing new'
+        <Pill>Changes · nothing new</Pill>
       ) : summary.conflicts === 0 ? (
-        <span style={{color: 'var(--studio-success)'}}>
-          {summary.changed} {summary.changed === 1 ? 'prop' : 'props'} · merges
-          cleanly
-        </span>
+        <Pill tone="ok">
+          {plural(summary.changed, 'prop', 'props')} · merges cleanly
+        </Pill>
       ) : (
-        <>
-          {summary.changed} {summary.changed === 1 ? 'prop' : 'props'} ·{' '}
-          <span style={{color: 'var(--studio-conflict)'}}>
-            {summary.conflicts}{' '}
-            {summary.conflicts === 1 ? 'conflict' : 'conflicts'}
-          </span>
-        </>
+        <Pill tone="warn">
+          {plural(summary.changed, 'prop', 'props')} ·{' '}
+          {plural(summary.conflicts, 'conflict', 'conflicts')}
+        </Pill>
       )}
-    </Subline>
+    </div>
   )
 }
 
@@ -722,41 +506,29 @@ const VersionRow: React.FC<{
     )
   }
 
+  const merged = version.status === 'merged'
   const dismissed = version.status === 'dismissed'
   const setStatus = (status: VersionStatus) =>
     void setVersionStatus(version.projectId, version.id, status)
 
   return (
-    <Row data-testid="VersionsPanel-Row" $previewing={previewing}>
-      <RowHead>
-        <RowText>
-          <RowTitle>
-            <span title={version.label}>{version.label}</span>
-            {version.status === 'merged' ? (
-              <MergedBadge>Merged</MergedBadge>
-            ) : null}
-            {devMode && dismissed ? <MergedBadge>Dismissed</MergedBadge> : null}
-          </RowTitle>
-          <Subline>
-            {version.author.name} · {relativeTime(version.createdAt)} ·{' '}
-            {version.summary.changed}{' '}
-            {version.summary.changed === 1 ? 'change' : 'changes'}
-          </Subline>
-          {devMode ? (
-            <>
-              <BasedOnLine version={version} localRevisions={localRevisions} />
-              {version.status === 'merged' ? null : (
-                <ChangesLine version={version} />
-              )}
-            </>
-          ) : null}
-        </RowText>
-        <RowActions>
+    <div
+      className={styles.item}
+      data-testid="VersionsPanel-Row"
+      data-selected={previewing ? '' : undefined}
+    >
+      <div className={styles.top}>
+        <span className={styles.name} title={version.label}>
+          {version.label}
+        </span>
+        {merged ? <Pill tone="ok">Merged</Pill> : null}
+        {devMode && dismissed ? <Pill>Dismissed</Pill> : null}
+        <span className={styles.acts}>
           <Tooltip content={previewing ? 'Exit preview' : 'Preview'}>
-            <RowActionButton
-              type="button"
-              aria-label="Preview"
-              aria-pressed={previewing}
+            <IconButton
+              label="Preview"
+              size="sm"
+              selected={previewing}
               disabled={loading}
               data-testid="VersionsPanel-Preview"
               onClick={() =>
@@ -764,70 +536,84 @@ const VersionRow: React.FC<{
               }
             >
               <Eye />
-            </RowActionButton>
+            </IconButton>
           </Tooltip>
           <Tooltip content="Rename">
-            <RowActionButton
-              type="button"
-              aria-label="Rename"
+            <IconButton
+              label="Rename"
+              size="sm"
               onClick={() => setMode('renaming')}
             >
               <Pencil />
-            </RowActionButton>
+            </IconButton>
           </Tooltip>
           <Tooltip content="Delete">
-            <RowActionButton
-              type="button"
-              aria-label="Delete"
+            <IconButton
+              label="Delete"
+              size="sm"
               onClick={() => setMode('deleting')}
             >
               <Trash />
-            </RowActionButton>
+            </IconButton>
           </Tooltip>
-        </RowActions>
-      </RowHead>
+          {devMode ? (
+            <Menu
+              tooltip="More"
+              align="end"
+              trigger={
+                <IconButton label="More" size="sm">
+                  <Ellipsis />
+                </IconButton>
+              }
+            >
+              <MenuItem
+                icon={<Download />}
+                onClick={() =>
+                  void downloadVersionJson(version.projectId, version.id)
+                }
+              >
+                Download JSON
+              </MenuItem>
+            </Menu>
+          ) : null}
+        </span>
+      </div>
+      <div className={styles.sub}>
+        <span>
+          {version.author.name} · {relativeTime(version.createdAt)} ·{' '}
+          {plural(version.summary.changed, 'change', 'changes')}
+        </span>
+      </div>
       {devMode ? (
-        <RowActions style={{justifyContent: 'flex-end'}}>
-          <Tooltip content="Download JSON">
-            <RowActionButton
-              type="button"
-              aria-label="Download JSON"
-              onClick={() =>
-                void downloadVersionJson(version.projectId, version.id)
-              }
-            >
-              <Download />
-              &nbsp;JSON
-            </RowActionButton>
-          </Tooltip>
-          {version.status === 'merged' ? null : dismissed ? (
-            <RowActionButton type="button" onClick={() => setStatus('open')}>
-              Reopen
-            </RowActionButton>
-          ) : (
-            <RowActionButton
-              type="button"
-              onClick={() => setStatus('dismissed')}
-            >
-              Dismiss
-            </RowActionButton>
+        <>
+          <BasedOnLine version={version} localRevisions={localRevisions} />
+          {merged ? null : <ChangesLine version={version} />}
+          {merged ? null : (
+            <div className={styles.btns}>
+              <Button
+                className={styles.small}
+                variant="primary"
+                icon={<MergeIcon />}
+                disabled={!!merging}
+                data-testid="VersionsPanel-Merge"
+                onClick={() =>
+                  void openMerge(version.projectId, version.id, version)
+                }
+              >
+                Merge…
+              </Button>
+              <Button
+                className={styles.small}
+                variant="ghost"
+                onClick={() => setStatus(dismissed ? 'open' : 'dismissed')}
+              >
+                {dismissed ? 'Reopen' : 'Dismiss'}
+              </Button>
+            </div>
           )}
-          {version.status === 'merged' ? null : (
-            <CardButton
-              type="button"
-              $variant="primary"
-              disabled={!!merging}
-              data-testid="VersionsPanel-Merge"
-              onClick={() =>
-                void openMerge(version.projectId, version.id, version)
-              }
-            >
-              Merge…
-            </CardButton>
-          )}
-        </RowActions>
+        </>
       ) : null}
-    </Row>
+    </div>
   )
 }
 
@@ -842,19 +628,24 @@ const UndoNotice: React.FC<{
     return () => clearTimeout(timer)
   }, [onClose])
   return (
-    <UndoBar role="status" data-testid="VersionsPanel-UndoBar">
-      <span>Deleted {version.label}</span>
-      <CardButton
-        type="button"
-        $variant="primary"
+    <div
+      className={styles.undo}
+      role="status"
+      data-testid="VersionsPanel-UndoBar"
+    >
+      <Trash />
+      <span>Deleted “{version.label}”</span>
+      <Button
+        className={styles.small}
+        variant="quiet"
         onClick={async () => {
           onClose()
           await restoreVersion(version.projectId, version.id)
         }}
       >
         Undo
-      </CardButton>
-    </UndoBar>
+      </Button>
+    </div>
   )
 }
 
@@ -863,6 +654,12 @@ const EMPTY_TAB_MESSAGE: Record<VersionStatus, string> = {
   merged: 'Nothing merged yet.',
   dismissed: 'Nothing dismissed.',
 }
+
+const TAB_NAMES: [VersionStatus, string][] = [
+  ['open', 'Open'],
+  ['merged', 'Merged'],
+  ['dismissed', 'Dismissed'],
+]
 
 const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const pinned = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
@@ -906,141 +703,175 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
     merged: 0,
     dismissed: 0,
   }
+  let total = 0
+  let anyReady = false
   for (const l of Object.values(lists)) {
-    if (l?.type === 'ready') for (const v of l.items) counts[v.status]++
+    if (l?.type !== 'ready') continue
+    anyReady = true
+    total += l.items.length
+    for (const v of l.items) counts[v.status]++
   }
-
-  const style = docked
-    ? {width: '100%', height: '100%'}
-    : {right: '12px', top: '52px', width: dims.width + 'px'}
+  const shownCount = devMode ? counts[tab] : total
 
   const entries = projectIds.map((id) => [id, lists[id]] as const)
   const everyoneNeedsKey =
     entries.length > 0 && entries.every(([, l]) => l?.type === 'needsKey')
 
+  const tabOptions: SegmentedOption<VersionStatus>[] = TAB_NAMES.map(
+    ([value, name]) => ({
+      value,
+      label: `${name} · ${counts[value]}`,
+      className: styles.tab,
+    }),
+  )
+
+  const needsKey = (
+    <PaneState
+      icon={<KeyIcon />}
+      title="Seeing versions needs this site’s access key."
+    >
+      <Button variant="primary" onClick={() => void refresh(true)}>
+        Enter access key
+      </Button>
+    </PaneState>
+  )
+
   return (
-    <Container
-      $docked={docked}
-      $visible={visible}
-      style={style}
+    <aside
+      className={styles.panel}
+      aria-label="Versions"
       data-testid="VersionsPanel"
+      data-docked={docked ? '' : undefined}
+      data-hidden={visible ? undefined : ''}
+      style={{
+        zIndex: panelZIndexes.propsPanel,
+        width: docked ? undefined : dims.width,
+      }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
       {docked ? null : <PanelResizeHandle which="Left" />}
-      <Header>
-        <Title>Versions</Title>
+      <div className={styles.head}>
+        <h2 className={styles.title}>
+          Versions
+          {anyReady && shownCount > 0 ? (
+            <span className={styles.count}>{shownCount}</span>
+          ) : null}
+        </h2>
+        <Tooltip content="Refresh">
+          <IconButton
+            label="Refresh"
+            size="sm"
+            onClick={() => void refresh(!hasAccessKey())}
+          >
+            <ArrowClockwise />
+          </IconButton>
+        </Tooltip>
         <Tooltip content="Show details">
           <IconButton
             label="Show details"
+            size="sm"
             data-testid="VersionsPanel-BackButton"
             onClick={() => toggleVersionsPanel(false)}
           >
-            <Details />
+            <DoubleChevronRight />
           </IconButton>
         </Tooltip>
-      </Header>
-      <Intro>
+      </div>
+      <p className={styles.intro}>
         Everyone who can open this site can see, preview, rename and delete
         these.
-      </Intro>
+      </p>
       {devMode ? (
-        <Tabs role="tablist" aria-label="Version status">
-          {(
-            [
-              ['open', 'Open'],
-              ['merged', 'Merged'],
-              ['dismissed', 'Dismissed'],
-            ] as const
-          ).map(([status, name]) => (
-            <Tab
-              key={status}
-              type="button"
-              role="tab"
-              aria-selected={tab === status}
-              $active={tab === status}
-              onClick={() => setTab(status)}
-            >
-              {name} · {counts[status]}
-            </Tab>
-          ))}
-        </Tabs>
+        <div className={styles.tabs}>
+          <SegmentedControl
+            aria-label="Version status"
+            className={styles.seg}
+            options={tabOptions}
+            value={tab}
+            onChange={(t: VersionStatus) => setTab(t)}
+          />
+        </div>
       ) : null}
-      <List>
-        {everyoneNeedsKey ? (
-          <Message>
-            Seeing versions needs this site's access key.
-            <TextButton type="button" onClick={() => void refresh(true)}>
-              Enter access key
-            </TextButton>
-          </Message>
-        ) : (
-          entries.map(([id, list]) => (
-            <div key={id}>
-              {entries.length > 1 ? <ProjectName>{id}</ProjectName> : null}
-              {undo?.projectId === id ? (
-                <UndoNotice key={undo.id} version={undo} onClose={closeUndo} />
-              ) : null}
-              {!list || list.type === 'loading' ? (
-                <Message>Loading versions…</Message>
-              ) : list.type === 'error' ? (
-                <Message role="alert">
-                  {list.message}
-                  <TextButton type="button" onClick={() => void refresh(true)}>
-                    Retry
-                  </TextButton>
-                </Message>
-              ) : list.type === 'needsKey' ? (
-                <Message>
-                  Seeing versions needs this site's access key.
-                  <TextButton type="button" onClick={() => void refresh(true)}>
-                    Enter access key
-                  </TextButton>
-                </Message>
-              ) : list.items.length === 0 ? (
-                <Message>
-                  {devMode
-                    ? 'No versions yet. Versions saved on the remote site show up here.'
-                    : 'No versions yet. Save one from the toolbar.'}
-                </Message>
-              ) : (
-                (devMode
-                  ? list.items.filter((v) => v.status === tab)
-                  : list.items
-                ).map((v) => (
-                  <VersionRow
-                    key={v.id}
-                    version={v}
-                    devMode={devMode}
-                    localRevisions={localRevisions[id] ?? []}
-                    onDeleted={setUndo}
+      <div className={styles.list}>
+        {everyoneNeedsKey
+          ? needsKey
+          : entries.map(([id, list]) => (
+              <div key={id} className={styles.project}>
+                {entries.length > 1 ? (
+                  <div className={styles.projectName}>{id}</div>
+                ) : null}
+                {undo?.projectId === id ? (
+                  <UndoNotice
+                    key={undo.id}
+                    version={undo}
+                    onClose={closeUndo}
                   />
-                ))
-              )}
-              {devMode &&
-              list?.type === 'ready' &&
-              list.items.length > 0 &&
-              !list.items.some((v) => v.status === tab) ? (
-                <Message>{EMPTY_TAB_MESSAGE[tab]}</Message>
-              ) : null}
-            </div>
-          ))
-        )}
-      </List>
-      <Footer>
-        Project <strong>{projectIds.join(', ')}</strong> (set in code) ·
-        refreshes while open ·{' '}
-        <LinkButton
+                ) : null}
+                {!list || list.type === 'loading' ? (
+                  <Skeleton />
+                ) : list.type === 'error' ? (
+                  <PaneState
+                    icon={<ErrorIcon />}
+                    danger
+                    title="Couldn’t load versions"
+                    role="alert"
+                  >
+                    <p>{list.message}</p>
+                    <Button variant="ghost" onClick={() => void refresh(true)}>
+                      Retry
+                    </Button>
+                  </PaneState>
+                ) : list.type === 'needsKey' ? (
+                  needsKey
+                ) : list.items.length === 0 ? (
+                  <PaneState icon={<History />} title="No versions yet">
+                    <p>
+                      {devMode
+                        ? 'Versions saved on the remote site show up here.'
+                        : 'Save one from the toolbar. Everyone who can open this site will see it here.'}
+                    </p>
+                  </PaneState>
+                ) : (
+                  (devMode
+                    ? list.items.filter((v) => v.status === tab)
+                    : list.items
+                  ).map((v) => (
+                    <VersionRow
+                      key={v.id}
+                      version={v}
+                      devMode={devMode}
+                      localRevisions={localRevisions[id] ?? []}
+                      onDeleted={setUndo}
+                    />
+                  ))
+                )}
+                {devMode &&
+                list?.type === 'ready' &&
+                list.items.length > 0 &&
+                !list.items.some((v) => v.status === tab) ? (
+                  <div className={styles.state}>
+                    <p>{EMPTY_TAB_MESSAGE[tab]}</p>
+                  </div>
+                ) : null}
+              </div>
+            ))}
+      </div>
+      <div className={styles.foot}>
+        Project <b>{projectIds.join(', ')}</b> (set in code) · refreshes while
+        open ·{' '}
+        <button
           type="button"
+          className={styles.link}
           onClick={() => {
             forgetAccessKey()
             clear()
           }}
         >
           Forget key
-        </LinkButton>
-      </Footer>
-    </Container>
+        </button>
+      </div>
+    </aside>
   )
 }
 
