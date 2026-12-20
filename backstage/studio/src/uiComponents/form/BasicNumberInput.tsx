@@ -3,8 +3,9 @@ import type {MutableRefObject} from 'react'
 import {useEffect, useLayoutEffect} from 'react'
 import {useState} from 'react'
 import React, {useMemo, useRef} from 'react'
-import styled from 'styled-components'
+import styles from './BasicNumberInput.module.css'
 import {mergeRefs} from 'react-merge-refs'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import useOnClickOutside from '@unseenco/backstage/studio/uiComponents/useOnClickOutside'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
@@ -12,245 +13,6 @@ import {
   DEFAULT_NUMBER_PRECISION,
   roundNumberToPrecision,
 } from '@unseenco/backstage-shared/propTypes/numberPrecision'
-
-const Container = styled.div<{
-  $embedded: boolean
-  $hasRange: boolean
-}>`
-  height: 100%;
-  width: 100%;
-  min-height: var(--studio-row-height, 36px);
-  position: relative;
-  z-index: 0;
-  box-sizing: border-box;
-  display: flex;
-  align-items: stretch;
-  border-radius: var(--studio-legacy-radius, 4px);
-  overflow: hidden;
-  background: ${(p) =>
-    p.$embedded
-      ? 'transparent'
-      : p.$hasRange
-      ? 'var(--studio-surface)'
-      : 'transparent'};
-  /* Embedded rows live inside a chip — no extra chrome. Standalone ranged
-     inputs use outline so hover doesn’t shrink the fixed row height. */
-  border: none;
-  outline: ${(p) =>
-    p.$embedded || !p.$hasRange ? 'none' : '1px solid transparent'};
-  outline-offset: -1px;
-  transition: background 150ms ease, outline-color 150ms ease;
-
-  &:hover,
-  &.dragging,
-  &.editingViaKeyboard {
-    background: ${(p) =>
-      p.$embedded
-        ? 'transparent'
-        : p.$hasRange
-        ? 'var(--studio-surface-hover)'
-        : 'transparent'};
-    outline-color: ${(p) =>
-      p.$embedded || !p.$hasRange
-        ? 'transparent'
-        : 'var(--studio-border-hover)'};
-  }
-`
-
-const FillIndicator = styled.div`
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--percentage) * 100%);
-  background: var(--studio-surface-fill);
-  z-index: 0;
-  pointer-events: none;
-  border-radius: var(--studio-legacy-radius, 4px) 0 0
-    var(--studio-legacy-radius, 4px);
-`
-
-const Hashmarks = styled.div<{
-  $visible: boolean
-}>`
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: ${(p) => (p.$visible ? 0.7 : 0)};
-  transition: opacity 120ms ease;
-  background-image: repeating-linear-gradient(
-    to right,
-    transparent,
-    transparent calc(10% - 1px),
-    rgba(255, 255, 255, 0.42) calc(10% - 1px),
-    rgba(255, 255, 255, 0.42) 10%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    transparent 38%,
-    #000 46%,
-    #000 54%,
-    transparent 62%,
-    transparent 100%
-  );
-`
-
-const Handle = styled.div<{
-  $visible: boolean
-}>`
-  position: absolute;
-  top: 50%;
-  left: calc(var(--percentage) * 100%);
-  width: 3px;
-  height: 18px;
-  margin-top: -9px;
-  margin-left: -1.5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  z-index: 2;
-  pointer-events: none;
-  opacity: ${(p) => (p.$visible ? 1 : 0)};
-  transition: opacity 120ms ease;
-`
-
-/** Full-chip drag hit target (sits under the value when editing). */
-const DragSurface = styled.div`
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  touch-action: none;
-  cursor: ew-resize;
-`
-
-const Content = styled.div<{
-  $padding: string
-}>`
-  position: relative;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 100%;
-  min-height: inherit;
-  padding: ${(p) => p.$padding};
-  box-sizing: border-box;
-  pointer-events: none;
-`
-
-const TextRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-`
-
-const LabelText = styled.div`
-  /* Labels keep full natural width; only the value may shrink. */
-  flex: 0 0 auto;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--studio-text-label);
-  white-space: nowrap;
-  pointer-events: none;
-`
-
-const ValueSlot = styled.div<{
-  $followHandle: boolean
-}>`
-  margin-left: ${(p) => (p.$followHandle ? '0' : 'auto')};
-  /* Hug the digits only — empty chip space must hit DragSurface for scrubbing. */
-  flex: 0 0 auto;
-  position: ${(p) => (p.$followHandle ? 'absolute' : 'relative')};
-  display: flex;
-  align-items: center;
-  height: 16px;
-  ${(p) =>
-    p.$followHandle
-      ? `
-    top: 0;
-    bottom: 0;
-    margin-top: auto;
-    margin-bottom: auto;
-  `
-      : ''}
-  /* Always receive hits so only the value (not the whole chip) enters edit. */
-  pointer-events: auto;
-  cursor: text;
-`
-
-/** Idle value: plain text so it shares metrics with the label (no <input> quirks). */
-const ValueText = styled.span`
-  font-family: var(--studio-font-mono);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--studio-text-value);
-  display: block;
-  text-align: right;
-  min-width: 3ch;
-  pointer-events: none;
-  user-select: none;
-`
-
-const Input = styled.input<{
-  $isEditing: boolean
-  $invalid: boolean
-}>`
-  background: transparent;
-  border: none;
-  /* Underline via background so it does not change the 16px text box height. */
-  background-image: linear-gradient(
-    ${(p) =>
-      p.$invalid
-        ? '#e25555'
-        : p.$isEditing
-        ? 'var(--studio-focus-ring)'
-        : 'transparent'},
-    ${(p) =>
-      p.$invalid
-        ? '#e25555'
-        : p.$isEditing
-        ? 'var(--studio-focus-ring)'
-        : 'transparent'}
-  );
-  background-size: 100% 1px;
-  background-position: left 0 bottom 0;
-  background-repeat: no-repeat;
-  border-radius: 0;
-  color: var(--studio-text-value);
-  margin: 0;
-  padding: 0;
-  font-family: var(--studio-font-mono);
-  font-size: 13px;
-  font-weight: 500;
-  outline: none;
-  cursor: text;
-  text-align: right;
-  width: calc(var(--value-ch, 4) * 1ch);
-  min-width: 3ch;
-  height: 16px;
-  line-height: 16px;
-  touch-action: none;
-  box-sizing: border-box;
-
-  /* Keep the input in-flow for focus/measure, hide glyphs while idle. */
-  ${(p) =>
-    p.$isEditing
-      ? ''
-      : `
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    width: 100%;
-    min-width: 0;
-  `}
-
-  &:focus {
-    cursor: text;
-  }
-`
 
 type IState_NoFocus = {
   mode: 'noFocus'
@@ -277,7 +39,8 @@ function isBoundedNumberRange(
   return !!range && Number.isFinite(range[0]) && Number.isFinite(range[1])
 }
 
-const HANDLE_HALF_WIDTH_PX = 1.5
+/** The fill's 1px right border is the handle. */
+const HANDLE_HALF_WIDTH_PX = 0.5
 /** Gap between handle edge and where the value would sit when right-anchored. */
 const VALUE_ANCHOR_GAP_PX = 10
 /** Extra travel before flipping back to right anchor (avoids flicker at the threshold). */
@@ -395,15 +158,14 @@ const BasicNumberInput: React.FC<{
    * Details-pane number rows pass this so brightness matches other controls.
    */
   embedded?: boolean
-  /** Inner TextRow padding; default `0 10px` (details pane). Pass `0` when the parent chip already insets horizontally. */
+  /** Inner row padding; default `0 10px` embedded, `0 8px` standalone. Pass `0` when the parent already insets horizontally. */
   contentPadding?: string
 }> = (propsA) => {
   const [stateRef] = useRefAndState<IState>({mode: 'noFocus'})
-  const [isHot, setIsHot] = useState(false)
   const isValid = propsA.isValid ?? alwaysValid
   const precision = propsA.precision ?? DEFAULT_NUMBER_PRECISION
   const embedded = !!propsA.embedded || !!propsA.label
-  const contentPadding = propsA.contentPadding ?? '0 10px'
+  const contentPadding = propsA.contentPadding
 
   const propsRef = useRef(propsA)
   propsRef.current = propsA
@@ -681,11 +443,12 @@ const BasicNumberInput: React.FC<{
     })()
 
   const theInput = (
-    <Input
+    <input
       key="input"
       type="text"
-      $isEditing={isEditing}
-      $invalid={isEditing && !valueIsValid}
+      className={styles.input}
+      data-editing={isEditing ? '' : undefined}
+      data-invalid={isEditing && !valueIsValid ? '' : undefined}
       onChange={callbacks.inputChange}
       value={value}
       onBlur={callbacks.onBlur}
@@ -769,11 +532,6 @@ const BasicNumberInput: React.FC<{
       ? {left: valueLeftPxBesideHandle(percentage, valueAnchorLayout)}
       : undefined
 
-  const showChrome =
-    isHot ||
-    stateRef.current.mode === 'dragging' ||
-    stateRef.current.mode === 'editingViaKeyboard'
-
   const [dragNode, setDragNode] = useState<HTMLDivElement | null>(null)
   useDrag(dragNode, {
     debugName: 'form/BasicNumberInput',
@@ -785,37 +543,51 @@ const BasicNumberInput: React.FC<{
   })
 
   return (
-    <Container
+    <div
       ref={containerRef}
-      className={(propsA.className ?? '') + ' ' + stateRef.current.mode}
-      $embedded={embedded}
-      $hasRange={hasBoundedRange}
-      onMouseEnter={() => setIsHot(true)}
-      onMouseLeave={() => setIsHot(false)}
+      className={cx(styles.root, propsA.className)}
+      data-mode={stateRef.current.mode}
+      data-embedded={embedded ? '' : undefined}
+      data-range={hasBoundedRange ? '' : undefined}
       style={
         hasBoundedRange
           ? ({['--percentage' as string]: percentage} as React.CSSProperties)
           : undefined
       }
     >
-      {hasBoundedRange ? <FillIndicator /> : null}
-      {hasBoundedRange ? <Hashmarks $visible={showChrome} /> : null}
-      {hasBoundedRange ? <Handle $visible={showChrome} /> : null}
-      {!isEditing ? <DragSurface ref={setDragNode} /> : null}
-      <Content ref={contentRef} $padding={contentPadding}>
-        <TextRow>
-          {propsA.label ? <LabelText>{propsA.label}</LabelText> : null}
-          <ValueSlot
+      {hasBoundedRange && percentage > 0 ? (
+        <div className={styles.fill} />
+      ) : null}
+      {!isEditing ? (
+        <div className={styles.dragSurface} ref={setDragNode} />
+      ) : null}
+      <div
+        className={styles.content}
+        ref={contentRef}
+        style={contentPadding != null ? {padding: contentPadding} : undefined}
+      >
+        <div className={styles.textRow}>
+          {propsA.label ? (
+            <div className={styles.label} data-number-label="">
+              {propsA.label}
+            </div>
+          ) : null}
+          <div
+            className={styles.value}
             ref={valueSlotRef}
-            $followHandle={valueFollowsHandle}
+            data-follow={valueFollowsHandle ? '' : undefined}
             style={valueSlotStyle}
           >
-            {!isEditing ? <ValueText>{value}</ValueText> : null}
+            {!isEditing ? (
+              <span className={styles.valueText} data-number-value="">
+                {value}
+              </span>
+            ) : null}
             {theInput}
-          </ValueSlot>
-        </TextRow>
-      </Content>
-    </Container>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 

@@ -1,4 +1,4 @@
-import React, {useState} from 'react'
+import React, {useMemo, useRef, useState} from 'react'
 import {
   AlertDialog,
   Button,
@@ -31,6 +31,17 @@ import type {
   ButtonVariant,
   PinnedState,
 } from '@unseenco/backstage/studio/primitives'
+import BasicNumberInput from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
+import BasicSelect from '@unseenco/backstage/studio/uiComponents/form/BasicSelect'
+import BasicStringInput from '@unseenco/backstage/studio/uiComponents/form/BasicStringInput'
+import BasicToggle from '@unseenco/backstage/studio/uiComponents/form/BasicToggle'
+import {RgbaColorPicker} from '@unseenco/backstage/studio/uiComponents/colorPicker'
+import ImagePropEditor from '@unseenco/backstage/studio/propEditors/simpleEditors/ImagePropEditor'
+import RgbaPropEditor from '@unseenco/backstage/studio/propEditors/simpleEditors/RgbaPropEditor'
+import {decorateRgba} from '@unseenco/backstage-shared/utils/color'
+import type {Rgba} from '@unseenco/backstage-shared/utils/color'
+import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
+import PointerEventsHandler from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import {Section, SpecGrid, stateCells} from './Spec'
 import type {SpecRow} from './Spec'
 import {
@@ -591,6 +602,256 @@ export const DialogSection: React.FC = () => {
           </>
         }
       />
+    </Section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+
+const swatchSvg = (colors: [string, string, string]) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${colors[0]}"/><stop offset=".55" stop-color="${colors[1]}"/><stop offset="1" stop-color="${colors[2]}"/></linearGradient></defs><rect width="40" height="40" fill="url(#g)"/></svg>`,
+  )}`
+
+/** A chip stand-in: click anywhere on it reaches the control, as in a Details row. */
+const GChip: React.FC<{
+  label?: string
+  flush?: boolean
+  children: (
+    hostClickRef: React.MutableRefObject<
+      ((e: React.MouseEvent) => void) | null
+    >,
+  ) => React.ReactNode
+}> = ({label, flush, children}) => {
+  const hostClickRef = useRef<((e: React.MouseEvent) => void) | null>(null)
+  return (
+    <div
+      className="g-chip"
+      data-detail-prop-chip=""
+      data-flush={flush ? '' : undefined}
+      onClick={(e) => hostClickRef.current?.(e)}
+    >
+      {label && <span className="g-lbl">{label}</span>}
+      {children(hostClickRef)}
+    </div>
+  )
+}
+
+const GProp: React.FC<{caption: string; children: React.ReactNode}> = ({
+  caption,
+  children,
+}) => (
+  <div className="g-prop">
+    <span className="g-caption">{caption}</span>
+    {children}
+  </div>
+)
+
+const numberNudge = ({deltaX}: {deltaX: number}) => deltaX * 0.01
+
+const NumberDemo: React.FC<{
+  initial: number
+  range?: [number, number]
+  label?: string
+}> = ({initial, range, label}) => {
+  const [value, setValue] = useState(initial)
+  return (
+    <BasicNumberInput
+      value={value}
+      temporarilySetValue={setValue}
+      discardTemporaryValue={noop}
+      permanentlySetValue={setValue}
+      range={range}
+      label={label}
+      embedded={!!label}
+      nudge={numberNudge}
+    />
+  )
+}
+
+const StringDemo: React.FC<{
+  initial: string
+  variant?: 'embedded' | 'field'
+}> = ({initial, variant}) => {
+  const [value, setValue] = useState(initial)
+  return (
+    <BasicStringInput
+      value={value}
+      variant={variant}
+      temporarilySetValue={setValue}
+      discardTemporaryValue={noop}
+      permanentlySetValue={setValue}
+    />
+  )
+}
+
+const makeEditingTools = <T,>(set: (v: T) => void) => ({
+  temporarilySetValue: set,
+  discardTemporaryValue: noop,
+  permanentlySetValue: set,
+  getAssetUrl: () => swatchSvg(['#9fb6d6', '#e9dcc5', '#5e5a52']),
+  createAsset: async (blob: Blob) => (blob as File).name ?? 'upload.png',
+})
+
+const ColourDemo: React.FC<{
+  initial: Rgba
+  hostClickRef: React.MutableRefObject<((e: React.MouseEvent) => void) | null>
+}> = ({initial, hostClickRef}) => {
+  const [value, setValue] = useState(() => decorateRgba(initial))
+  const tools = useMemo(
+    () => makeEditingTools((v: Rgba) => setValue(decorateRgba(v))),
+    [],
+  )
+  return (
+    <RgbaPropEditor
+      propConfig={{type: 'rgba'} as $FixMe}
+      editingTools={tools as $FixMe}
+      value={value}
+      hostClickRef={hostClickRef}
+    />
+  )
+}
+
+const ImageDemo: React.FC<{
+  initial: string | undefined
+  hostClickRef: React.MutableRefObject<((e: React.MouseEvent) => void) | null>
+}> = ({initial, hostClickRef}) => {
+  const [value, setValue] = useState({type: 'image', id: initial})
+  const tools = useMemo(
+    () => makeEditingTools((v: typeof value) => setValue(v)),
+    [],
+  )
+  return (
+    <ImagePropEditor
+      propConfig={{type: 'image'} as $FixMe}
+      editingTools={tools as $FixMe}
+      value={value as $FixMe}
+      hostClickRef={hostClickRef}
+    />
+  )
+}
+
+const literalOptions: Record<'a' | 'b' | 'c', string> = {
+  a: 'Option A',
+  b: 'Option B',
+  c: 'Option C',
+}
+
+export const PropControlsSection: React.FC = () => {
+  const [flag, setFlag] = useState(false)
+  const [choice, setChoice] = useState<'a' | 'b' | 'c'>('a')
+  const [segChoice, setSegChoice] = useState<'a' | 'b' | 'c'>('b')
+  const [picker, setPicker] = useState({r: 0.2, g: 0.5, b: 1, a: 1})
+  const segOptions = (
+    Object.keys(literalOptions) as Array<'a' | 'b' | 'c'>
+  ).map((value) => ({value, label: literalOptions[value]}))
+
+  return (
+    <Section
+      title="Prop controls"
+      note="The controls of a Details row in a chip stand-in (the real row owns the chip). Number controls fill the chip edge to edge; the rest are the value, right-aligned. Drag the numbers, edit the text, click a chip anywhere, drop an image on the image chips."
+    >
+      <PointerEventsHandler>
+        <div className="g-props">
+          <GProp caption="Number · range">
+            <GChip flush>
+              {() => (
+                <NumberDemo initial={0.64} range={[0, 1]} label="opacity" />
+              )}
+            </GChip>
+          </GProp>
+          <GProp caption="Number · range, near the end">
+            <GChip flush>
+              {() => (
+                <NumberDemo initial={0.96} range={[0, 1]} label="roughness" />
+              )}
+            </GChip>
+          </GProp>
+          <GProp caption="Number · no range">
+            <GChip flush>{() => <NumberDemo initial={10} label="$" />}</GChip>
+          </GProp>
+          <GProp caption="String">
+            <GChip label="name">{() => <StringDemo initial="Pie" />}</GChip>
+          </GProp>
+          <GProp caption="Boolean">
+            <GChip label="bool">
+              {(ref) => {
+                ref.current = () => setFlag((f) => !f)
+                return <BasicToggle value={flag} onChange={setFlag} />
+              }}
+            </GChip>
+          </GProp>
+          <GProp caption="String literal · menu">
+            <GChip label="testLiteral">
+              {() => (
+                <BasicSelect
+                  value={choice}
+                  onChange={setChoice}
+                  options={literalOptions}
+                />
+              )}
+            </GChip>
+          </GProp>
+          <GProp caption="String literal · segmented">
+            <GChip label="mode">
+              {() => (
+                <SegmentedControl<'a' | 'b' | 'c'>
+                  size="row"
+                  value={segChoice}
+                  onChange={setSegChoice}
+                  options={segOptions}
+                />
+              )}
+            </GChip>
+          </GProp>
+          <GProp caption="Colour (click to open the picker)">
+            <GChip label="color">
+              {(ref) => (
+                <ColourDemo
+                  initial={{r: 0.2, g: 0.5, b: 1, a: 1}}
+                  hostClickRef={ref}
+                />
+              )}
+            </GChip>
+          </GProp>
+          <GProp caption="Colour · translucent">
+            <GChip label="tint">
+              {(ref) => (
+                <ColourDemo
+                  initial={{r: 0.2, g: 0.5, b: 1, a: 0.6}}
+                  hostClickRef={ref}
+                />
+              )}
+            </GChip>
+          </GProp>
+          <GProp caption="Image · empty">
+            <GChip label="map">
+              {(ref) => <ImageDemo initial={undefined} hostClickRef={ref} />}
+            </GChip>
+          </GProp>
+          <GProp caption="Image · filled (delete on hover)">
+            <GChip label="envMap">
+              {(ref) => <ImageDemo initial="studio.hdr" hostClickRef={ref} />}
+            </GChip>
+          </GProp>
+          <GProp caption="Standalone number (sequencer popovers)">
+            <NumberDemo initial={12.5} />
+          </GProp>
+          <GProp caption="Standalone string · variant=field">
+            <StringDemo initial="Intro marker" variant="field" />
+          </GProp>
+          <GProp caption="Colour picker (in a popover)">
+            <div className="g-popbox">
+              <RgbaColorPicker
+                color={picker}
+                temporarilySetValue={setPicker}
+                permanentlySetValue={setPicker}
+                discardTemporaryValue={noop}
+              />
+            </div>
+          </GProp>
+        </div>
+      </PointerEventsHandler>
     </Section>
   )
 }

@@ -1,0 +1,67 @@
+/* Select trigger: the value and a chevron, right-aligned like a Details
+   chip's `.val` (tray.css). The popup is the Menu primitive's. */
+
+.root {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+.trigger {
+  appearance: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--studio-r-sm);
+  background: transparent;
+  color: var(--studio-text);
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.trigger:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: -2px;
+}
+
+.value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--studio-text-3);
+  pointer-events: none;
+}
+
+.chevron > svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+/* Inside Studio, no clicks while the pointer is dragging something (see
+   PointerEventsHandler); the shadow root is otherwise click-through. */
+:global(#pointer-root) .trigger {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .trigger {
+  pointer-events: auto;
+}

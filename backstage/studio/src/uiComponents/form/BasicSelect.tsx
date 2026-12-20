@@ -7,71 +7,11 @@ import React, {
   useState,
 } from 'react'
 import ReactDOM from 'react-dom'
-import styled from 'styled-components'
+import styles from './BasicSelect.module.css'
 import {menuClassNames} from '@unseenco/backstage/studio/primitives/Menu/Menu'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {ChevronUpDown} from '@unseenco/backstage/studio/uiComponents/icons'
 import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
-
-const Container = styled.div`
-  width: 100%;
-  position: relative;
-  height: 100%;
-  min-height: 28px;
-  display: flex;
-  align-items: center;
-`
-
-const Trigger = styled.button`
-  appearance: none;
-  background: transparent;
-  border: none;
-  box-sizing: border-box;
-  color: var(--studio-text-value);
-  /* Keep the value→chevron gap; icon is shifted into the chip inset (see IconContainer). */
-  padding: 0 12px 0 0;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  outline: none;
-  text-align: right;
-  width: 100%;
-  height: 100%;
-  min-height: 28px;
-  border-radius: var(--studio-legacy-radius, 4px);
-  cursor: pointer;
-  position: relative;
-
-  &:hover,
-  &[data-open='true'] {
-    background: transparent;
-  }
-
-  &:focus-visible {
-    background-image: linear-gradient(
-      var(--studio-focus-ring),
-      var(--studio-focus-ring)
-    );
-    background-size: calc(100% - 12px) 1px;
-    background-position: left 0 bottom 0;
-    background-repeat: no-repeat;
-  }
-`
-
-const IconContainer = styled.div`
-  position: absolute;
-  /* Pull into the chip’s right inset so the chevron sits closer to the edge. */
-  right: -4px;
-  top: 0;
-  bottom: 0;
-  width: 1em;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--studio-text-muted);
-  pointer-events: none;
-`
 
 const MENU_ATTR = 'data-basic-select-menu'
 
@@ -381,10 +321,11 @@ function BasicSelect<TLiteralOptions extends string>({
   }, [open])
 
   return (
-    <Container className={className}>
-      <Trigger
+    <div className={cx(styles.root, className)}>
+      <button
         ref={triggerRef}
         type="button"
+        className={styles.trigger}
         data-open={open}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -392,13 +333,13 @@ function BasicSelect<TLiteralOptions extends string>({
         onClick={onTriggerClick}
         onKeyDown={onTriggerKeyDown}
       >
-        {options[value]}
-      </Trigger>
-      <IconContainer>
-        <ChevronUpDown />
-      </IconContainer>
+        <span className={styles.value}>{options[value]}</span>
+        <span className={styles.chevron}>
+          <ChevronUpDown />
+        </span>
+      </button>
       {menu}
-    </Container>
+    </div>
   )
 }
 

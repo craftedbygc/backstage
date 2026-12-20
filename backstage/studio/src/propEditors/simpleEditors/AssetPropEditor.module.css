@@ -1,0 +1,111 @@
+/* The value of an image or file chip (tray.css `.upl`, `.tools`, `.val`,
+   `.thumb`, `.chip.drop`). Empty: "Upload image". Filled: delete button
+   (on hover), the file name and a 20px thumbnail.
+   data-drop is set while a file is dragged over the chip, on this root and
+   on the chip itself. */
+
+.root {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  cursor: pointer;
+}
+
+.upl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--studio-text-3);
+  white-space: nowrap;
+}
+
+.upl > svg {
+  display: block;
+  flex: none;
+}
+
+.root[data-drop] .upl {
+  color: var(--studio-accent-text);
+}
+
+.tools {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--studio-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thumb {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 5px;
+  background-image: var(--studio-checker);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+  box-shadow: inset 0 0 0 1px var(--studio-line-strong);
+}
+
+.thumb > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* a file has no preview: its icon on a plain tile */
+.thumb[data-icon] {
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--studio-text-2);
+}
+
+.thumb > svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.tools .delete {
+  width: 22px;
+  height: 22px;
+  opacity: 0;
+}
+
+/* shown while the chip (or this editor) is hovered or has focus inside */
+.root:hover .delete,
+.root:focus-within .delete,
+:global([data-detail-prop-chip]:hover) .delete,
+:global([data-detail-prop-chip]:focus-within) .delete {
+  opacity: 1;
+}
+
+.input {
+  display: none;
+}
+
+/* Inside Studio, no clicks while the pointer is dragging something (see
+   PointerEventsHandler); the shadow root is otherwise click-through. */
+:global(#pointer-root) .root {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .root {
+  pointer-events: auto;
+}

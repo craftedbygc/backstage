@@ -1,0 +1,105 @@
+/* Colour picker (tray.css `.cp`, `.cp-sv`, `.cp-k`, `.cp-bar`, `.cp-hue`,
+   `.cp-a`). Shared by Saturation, Hue, Alpha, Pointer and Interactive.
+   The saturation square's hue is set inline as its background colour. */
+
+.cp {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 260px;
+  padding: 10px;
+  color: var(--studio-text);
+  cursor: default;
+  user-select: none;
+}
+
+.sv {
+  position: relative;
+  height: 150px;
+  border-radius: var(--studio-r-sm);
+  background-image: linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, transparent);
+}
+
+.bar {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.hue {
+  background: var(--studio-cp-hue-bg);
+}
+
+/* overflow stays visible so the knob can poke out */
+.alpha {
+  background-image: var(--studio-checker);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+}
+
+.alphaGradient {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+/* the drag + keyboard surface over a square or bar */
+.interactive {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: none;
+  /* no scrolling when a touch starts here */
+  touch-action: none;
+}
+
+/* the knob (`.cp-k`); its colour is inline */
+.knob {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 50%;
+  box-shadow: var(--studio-handle-ring);
+  pointer-events: none;
+}
+
+.bar .knob {
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+}
+
+.interactive:focus .knob {
+  transform: scale(1.15);
+}
+
+/* alpha knob: checker under the colour */
+.knobAlpha {
+  background-image: var(--studio-checker);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+}
+
+.knobFill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Inside Studio, no clicks while the pointer is dragging something (see
+   PointerEventsHandler); the shadow root is otherwise click-through. */
+:global(#pointer-root) .interactive {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .interactive {
+  pointer-events: auto;
+}

@@ -1,70 +1,11 @@
-import styled from 'styled-components'
 import type {MutableRefObject} from 'react'
 import {useEffect} from 'react'
 import React, {useMemo, useRef} from 'react'
 import {mergeRefs} from 'react-merge-refs'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import styles from './BasicStringInput.module.css'
 import useOnClickOutside from '@unseenco/backstage/studio/uiComponents/useOnClickOutside'
-
-const Input = styled.input.attrs({type: 'text'})<{
-  $fitContent?: boolean
-  $charCount?: number
-}>`
-  background: transparent;
-  border: none;
-  color: var(--studio-text-value);
-  /* No horizontal padding — underline must end flush with the text’s right edge.
-     No vertical padding — keeps hex text optically centered with the swatch. */
-  padding: 0;
-  font: inherit;
-  font-size: 13px;
-  font-weight: ${(p) => (p.$fitContent ? 500 : 'inherit')};
-  font-family: ${(p) =>
-    p.$fitContent ? 'var(--studio-font-mono)' : 'inherit'};
-  outline: none;
-  cursor: text;
-  text-align: right;
-  /* Hug the value so the underline is only as wide as the text, right-aligned. */
-  field-sizing: content;
-  width: ${(p) =>
-    p.$fitContent ? `calc(${Math.max(p.$charCount ?? 1, 1)} * 1ch)` : 'auto'};
-  max-width: 100%;
-  /* Allow long values to shrink inside the chip; labels stay full-width. */
-  min-width: ${(p) => (p.$fitContent ? '4ch' : '0')};
-  /* Match swatch (18px): same height for hex/string so underline distance matches. */
-  height: 18px;
-  min-height: 18px;
-  line-height: 18px;
-  border-radius: 0;
-  box-sizing: border-box;
-  flex: 0 1 auto;
-  align-self: center;
-  margin-left: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  /* Underline via background so layout height stays stable. */
-  background-image: linear-gradient(transparent, transparent);
-  background-size: 100% 1px;
-  background-position: left 0 bottom 0;
-  background-repeat: no-repeat;
-
-  &:hover {
-    background-color: transparent;
-  }
-
-  &:focus {
-    cursor: text;
-    background-color: transparent;
-    background-image: linear-gradient(
-      var(--studio-focus-ring),
-      var(--studio-focus-ring)
-    );
-  }
-
-  &.invalid {
-    background-image: linear-gradient(#e25555, #e25555);
-  }
-`
 
 type IState_NoFocus = {
   mode: 'noFocus'
@@ -99,6 +40,12 @@ const BasicStringInput: React.FC<{
    * spans only that width — used for the color hex editor.
    */
   fitContent?: boolean
+  /**
+   * `embedded` (default) is only the value of a Details chip, right-aligned.
+   * `field` is a standalone field (background, ring, accent focus ring) for
+   * popovers and forms.
+   */
+  variant?: 'embedded' | 'field'
 }> = (props) => {
   const [stateRef] = useRefAndState<IState>({mode: 'noFocus'})
   const isValid = props.isValid ?? alwaysValid
@@ -219,12 +166,20 @@ const BasicStringInput: React.FC<{
   if (props.inputRef) _refs.push(props.inputRef)
 
   const theInput = (
-    <Input
+    <input
       key="input"
       type="text"
-      className={`${props.className ?? ''} ${!isValid(value) ? 'invalid' : ''}`}
-      $fitContent={!!props.fitContent}
-      $charCount={String(value).length}
+      className={cx(styles.input, props.className)}
+      data-variant={props.variant === 'field' ? 'field' : undefined}
+      data-fit={props.fitContent ? '' : undefined}
+      data-invalid={!isValid(value) ? '' : undefined}
+      style={
+        props.fitContent
+          ? ({
+              ['--char-count' as string]: Math.max(String(value).length, 1),
+            } as React.CSSProperties)
+          : undefined
+      }
       size={Math.max(String(value).length, 1)}
       onChange={callbacks.inputChange}
       value={value}

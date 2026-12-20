@@ -2,7 +2,7 @@ import React, {useRef, useMemo, useEffect} from 'react'
 
 import {useEventCallback} from '@unseenco/backstage/studio/uiComponents/colorPicker/hooks/useEventCallback'
 import {clamp} from '@unseenco/backstage/studio/uiComponents/colorPicker/utils/clamp'
-import styled from 'styled-components'
+import styles from './ColorPicker.module.css'
 import {useEditing} from '@unseenco/backstage/studio/uiComponents/colorPicker/components/EditingProvider'
 
 export interface Interaction {
@@ -73,18 +73,6 @@ interface Props {
   onKey: (offset: Interaction) => void
   children: React.ReactNode
 }
-
-const Container = styled.div`
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  border-radius: inherit;
-  outline: none;
-  /* Don't trigger the default scrolling behavior when the event is originating from this element */
-  touch-action: none;
-`
 
 const InteractiveBase = ({onMove, onKey, ...rest}: Props) => {
   const container = useRef<HTMLDivElement>(null)
@@ -188,8 +176,9 @@ const InteractiveBase = ({onMove, onKey, ...rest}: Props) => {
   useEffect(() => toggleDocumentEvents, [toggleDocumentEvents])
 
   return (
-    <Container
+    <div
       {...rest}
+      className={styles.interactive}
       onTouchStart={handleMoveStart}
       onMouseDown={handleMoveStart}
       ref={container}

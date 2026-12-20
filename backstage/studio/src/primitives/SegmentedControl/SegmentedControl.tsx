@@ -1,4 +1,4 @@
-import React from 'react'
+import React, {useEffect, useRef} from 'react'
 import {Toggle} from '@base-ui/react/toggle'
 import {ToggleGroup} from '@base-ui/react/toggle-group'
 import styles from './SegmentedControl.module.css'
@@ -26,6 +26,8 @@ export type SegmentedControlProps<T extends string> = {
   /** `toolbar` (default) and `row` (in a property row) are boxed; `bare` has no frame. */
   size?: 'toolbar' | 'row' | 'bare'
   disabled?: boolean
+  /** Focuses the selected option when it mounts. */
+  autoFocus?: boolean
   'aria-label'?: string
   className?: string
 }
@@ -48,11 +50,21 @@ export function SegmentedControl<T extends string>({
   options,
   size = 'toolbar',
   disabled,
+  autoFocus,
   'aria-label': ariaLabel,
   className,
 }: SegmentedControlProps<T>) {
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!autoFocus) return
+    rootRef.current?.querySelector<HTMLElement>('[data-pressed]')?.focus()
+    // only on mount
+  }, [])
+
   return (
     <ToggleGroup
+      ref={rootRef}
       value={[value]}
       onValueChange={(groupValue) => {
         // Base UI deselects on a second press; keep one option selected.

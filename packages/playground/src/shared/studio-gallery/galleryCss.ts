@@ -159,4 +159,35 @@ export const galleryCss = `
   font-family: var(--studio-mono);
   font-size: var(--studio-fs-mono);
 }
+
+/* A stand-in for the Details row's chip (tray.css .chip), for prop controls */
+.g-props { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px 24px; }
+.g-prop { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.g-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--studio-row);
+  padding: 0 10px;
+  overflow: hidden;
+  border-radius: var(--studio-radius);
+  background: var(--studio-chip);
+  box-shadow: var(--studio-chip-ring);
+  transition: background-color var(--studio-t-fast) var(--studio-ease), box-shadow var(--studio-t-fast) var(--studio-ease);
+}
+.g-chip:hover { background: var(--studio-chip-hover); box-shadow: var(--studio-chip-ring-hover); }
+.g-chip[data-flush] { padding: 0; }
+.g-chip[data-drop] {
+  background: var(--studio-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--studio-accent-line), 0 0 0 3px var(--studio-accent-soft);
+}
+.g-chip:focus-within:not([data-flush]) {
+  background: var(--studio-field);
+  box-shadow: inset 0 0 0 1px var(--studio-accent-line);
+}
+.g-lbl { flex: none; color: var(--studio-text-2); }
+.g-popbox { display: inline-block; width: 260px; border-radius: var(--studio-radius); background: var(--studio-pop); box-shadow: inset 0 0 0 1px var(--studio-pop-line), var(--studio-pop-shadow); }
+/* PointerEventsHandler gives drag controls their context; keep it in the flow here */
+.g-section #pointer-root, .g-section #pointer-root > div { position: static; pointer-events: auto; }
 `

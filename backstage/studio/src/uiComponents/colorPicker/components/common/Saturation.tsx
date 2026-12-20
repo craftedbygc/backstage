@@ -6,22 +6,7 @@ import type {HsvaColor} from '@unseenco/backstage/studio/uiComponents/colorPicke
 import {hsvaToHslString} from '@unseenco/backstage/studio/uiComponents/colorPicker/utils/convert'
 import {clamp} from '@unseenco/backstage/studio/uiComponents/colorPicker/utils/clamp'
 import {round} from '@unseenco/backstage/studio/uiComponents/colorPicker/utils/round'
-import styled from 'styled-components'
-
-const Container = styled.div`
-  position: relative;
-  flex-grow: 1;
-  border-color: transparent; /* Fixes https://github.com/omgovich/react-colorful/issues/139 */
-  border-bottom: 12px solid #000;
-  border-radius: 2px;
-  background-image: linear-gradient(to top, #000, rgba(0, 0, 0, 0)),
-    linear-gradient(to right, #fff, rgba(255, 255, 255, 0));
-  outline: 1px solid rgba(0, 0, 0, 0.05);
-`
-
-const StyledPointer = styled(Pointer)`
-  z-index: 3;
-`
+import styles from './ColorPicker.module.css'
 
 interface Props {
   hsva: HsvaColor
@@ -49,7 +34,7 @@ const SaturationBase = ({hsva, onChange}: Props) => {
   }
 
   return (
-    <Container style={containerStyle}>
+    <div className={styles.sv} style={containerStyle}>
       <Interactive
         onMove={handleMove}
         onKey={handleKey}
@@ -58,13 +43,13 @@ const SaturationBase = ({hsva, onChange}: Props) => {
           hsva.v,
         )}%`}
       >
-        <StyledPointer
+        <Pointer
           top={1 - hsva.v / 100}
           left={hsva.s / 100}
           color={hsvaToHslString(hsva)}
         />
       </Interactive>
-    </Container>
+    </div>
   )
 }
 

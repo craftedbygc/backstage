@@ -19,6 +19,7 @@ import {
   KbdSection,
   MenuSection,
   PopoverSection,
+  PropControlsSection,
   SegmentedSection,
   TooltipSection,
 } from './Sections'
@@ -60,6 +61,7 @@ export const Gallery: React.FC = () => {
         <MenuSection />
         <PopoverSection />
         <DialogSection />
+        <PropControlsSection />
       </main>
     </GalleryShadow>
   )

@@ -7,28 +7,8 @@ import {Pointer} from './Pointer'
 import {hsvaToHslString} from '@unseenco/backstage/studio/uiComponents/colorPicker/utils/convert'
 import {clamp} from '@unseenco/backstage/studio/uiComponents/colorPicker/utils/clamp'
 import {round} from '@unseenco/backstage/studio/uiComponents/colorPicker/utils/round'
-import styled from 'styled-components'
-
-const Container = styled.div`
-  position: relative;
-  height: 16px;
-  border-radius: 2px;
-
-  background: linear-gradient(
-    to right,
-    #f00 0%,
-    #ff0 17%,
-    #0f0 33%,
-    #0ff 50%,
-    #00f 67%,
-    #f0f 83%,
-    #f00 100%
-  );
-`
-
-const StyledPointer = styled(Pointer)`
-  z-index: 2;
-`
+import styles from './ColorPicker.module.css'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 
 interface Props {
   className?: string
@@ -49,19 +29,19 @@ const HueBase = ({className, hue, onChange}: Props) => {
   }
 
   return (
-    <Container className={className}>
+    <div className={cx(styles.bar, styles.hue, className)}>
       <Interactive
         onMove={handleMove}
         onKey={handleKey}
         aria-label="Hue"
         aria-valuetext={round(hue)}
       >
-        <StyledPointer
+        <Pointer
           left={hue / 360}
           color={hsvaToHslString({h: hue, s: 100, v: 100, a: 1})}
         />
       </Interactive>
-    </Container>
+    </div>
   )
 }
 

@@ -8,43 +8,8 @@ import {hsvaToHslaString} from '@unseenco/backstage/studio/uiComponents/colorPic
 import {clamp} from '@unseenco/backstage/studio/uiComponents/colorPicker/utils/clamp'
 import {round} from '@unseenco/backstage/studio/uiComponents/colorPicker/utils/round'
 import type {HsvaColor} from '@unseenco/backstage/studio/uiComponents/colorPicker/types'
-import styled from 'styled-components'
-
-const Container = styled.div`
-  position: relative;
-  height: 16px;
-  border-radius: 2px;
-  // Checkerboard
-  background-color: #fff;
-  background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill-opacity=".05"><rect x="8" width="8" height="8"/><rect y="8" width="8" height="8"/></svg>');
-`
-
-interface GradientProps {
-  colorFrom: string
-  colorTo: string
-}
-
-const Gradient = styled.div.attrs<GradientProps>(({colorFrom, colorTo}) => ({
-  style: {
-    backgroundImage: `linear-gradient(90deg, ${colorFrom}, ${colorTo})`,
-  },
-}))<GradientProps>`
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  border: 1px solid rgba(0, 0, 0, 0.05);
-`
-
-const StyledPointer = styled(Pointer)`
-  // Checkerboard
-  background-color: #fff;
-  background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill-opacity=".05"><rect x="8" width="8" height="8"/><rect y="8" width="8" height="8"/></svg>');
-`
+import styles from './ColorPicker.module.css'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 
 interface Props {
   className?: string
@@ -72,16 +37,21 @@ export const Alpha = ({
   const colorTo = hsvaToHslaString(Object.assign({}, hsva, {a: 1}))
 
   return (
-    <Container className={className}>
-      <Gradient colorFrom={colorFrom} colorTo={colorTo} />
+    <div className={cx(styles.bar, styles.alpha, className)}>
+      <div
+        className={styles.alphaGradient}
+        style={{
+          backgroundImage: `linear-gradient(90deg, ${colorFrom}, ${colorTo})`,
+        }}
+      />
       <Interactive
         onMove={handleMove}
         onKey={handleKey}
         aria-label="Alpha"
         aria-valuetext={`${round(hsva.a * 100)}%`}
       >
-        <StyledPointer left={hsva.a} color={hsvaToHslaString(hsva)} />
+        <Pointer checker left={hsva.a} color={hsvaToHslaString(hsva)} />
       </Interactive>
-    </Container>
+    </div>
   )
 }

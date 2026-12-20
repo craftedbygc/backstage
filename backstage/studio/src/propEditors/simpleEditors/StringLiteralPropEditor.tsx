@@ -2,6 +2,7 @@ import type {PropTypeConfig_StringLiteral} from '@unseenco/backstage/propTypes'
 import React, {useCallback, useMemo} from 'react'
 import {SegmentedControl} from '@unseenco/backstage/studio/primitives/SegmentedControl/SegmentedControl'
 import BasicSelect from '@unseenco/backstage/studio/uiComponents/form/BasicSelect'
+import styles from './StringLiteralPropEditor.module.css'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 
 function StringLiteralPropEditor<TLiteralOptions extends string>({
@@ -35,6 +36,8 @@ function StringLiteralPropEditor<TLiteralOptions extends string>({
   ) : (
     <SegmentedControl
       size="row"
+      className={styles.segmented}
+      autoFocus={autoFocus}
       value={value}
       onChange={onChange}
       options={segmentedOptions}

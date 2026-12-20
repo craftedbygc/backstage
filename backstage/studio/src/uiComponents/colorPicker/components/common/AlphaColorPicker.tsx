@@ -10,18 +10,8 @@ import type {
   AnyColor,
 } from '@unseenco/backstage/studio/uiComponents/colorPicker/types'
 import {useColorManipulation} from '@unseenco/backstage/studio/uiComponents/colorPicker/hooks/useColorManipulation'
-import styled from 'styled-components'
-
-const Container = styled.div`
-  position: relative;
-  display: flex;
-  gap: 4px;
-  flex-direction: column;
-  width: 200px;
-  height: 200px;
-  user-select: none;
-  cursor: default;
-`
+import styles from './ColorPicker.module.css'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 
 interface Props<T extends AnyColor> extends ColorPickerBaseProps<T> {
   colorModel: ColorModel<T>
@@ -50,10 +40,10 @@ export const AlphaColorPicker = <T extends AnyColor>({
   }, [])
 
   return (
-    <Container {...rest}>
+    <div {...rest} className={cx(styles.cp, className)}>
       <Saturation hsva={tempHsva} onChange={updateHsva} />
       <Hue hue={tempHsva.h} onChange={updateHsva} />
       <Alpha hsva={tempHsva} onChange={updateHsva} />
-    </Container>
+    </div>
   )
 }

@@ -1,0 +1,8 @@
+/* Boolean toggle: an Off / On segmented control (tray.css `.seg.sm`) that
+   sits right-aligned in a Details chip (like `.val`). */
+
+.root {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+}

@@ -1,0 +1,209 @@
+/* Number input (tray.css `.chip` + `.fill` + `.lbl` / `.val`).
+   Embedded (a Details chip, or any `label`): transparent and full-bleed, the
+   chip around it owns background, hover and padding 0.
+   Standalone (sequencer popovers): looks like a `.field`.
+   State: data-mode = noFocus | dragging | editingViaKeyboard,
+   data-embedded, data-range (a bounded range draws the fill). */
+
+.root {
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: var(--studio-ctl);
+  overflow: hidden;
+  border-radius: var(--studio-r-sm);
+  background: var(--studio-field);
+  box-shadow: inset 0 0 0 1px var(--studio-field-line);
+  color: var(--studio-text);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  transition: box-shadow var(--studio-t-fast) var(--studio-ease),
+    background-color var(--studio-t-fast) var(--studio-ease);
+}
+
+.root:hover {
+  box-shadow: inset 0 0 0 1px var(--studio-field-line-hover);
+}
+
+.root[data-mode='editingViaKeyboard'] {
+  box-shadow: inset 0 0 0 1px var(--studio-accent-line),
+    0 0 0 3px var(--studio-accent-soft);
+}
+
+.root[data-mode='dragging'] {
+  box-shadow: inset 0 0 0 1px var(--studio-key-line);
+  cursor: ew-resize;
+}
+
+/* embedded: the chip around it paints the surface */
+.root[data-embedded] {
+  min-height: var(--studio-row);
+  border-radius: var(--studio-radius);
+  background: transparent;
+  box-shadow: none;
+}
+
+.root[data-embedded]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: box-shadow var(--studio-t-fast) var(--studio-ease);
+}
+
+.root[data-embedded][data-mode='editingViaKeyboard'] {
+  background: var(--studio-field);
+}
+
+.root[data-embedded][data-mode='editingViaKeyboard']::after {
+  box-shadow: inset 0 0 0 1px var(--studio-accent-line);
+}
+
+.root[data-embedded][data-mode='dragging'] {
+  background: var(--studio-chip-hover);
+}
+
+.root[data-embedded][data-mode='dragging']::after {
+  box-shadow: inset 0 0 0 1px var(--studio-key-line);
+}
+
+/* the bounded-range fill; its right border is the handle */
+.fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  width: calc(var(--percentage) * 100%);
+  background: var(--studio-key-soft);
+  border-right: 1px solid var(--studio-key-line);
+  pointer-events: none;
+}
+
+/* full-chip drag hit target (sits under the value) */
+.dragSurface {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.content {
+  position: relative;
+  z-index: 5;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  padding: 0 8px;
+  pointer-events: none;
+}
+
+.root[data-embedded] .content {
+  padding: 0 10px;
+}
+
+.textRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* labels keep their natural width; only the value may shrink */
+.label {
+  flex: 0 0 auto;
+  color: var(--studio-text-2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.value {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 16px;
+  margin-left: auto;
+  cursor: text;
+}
+
+/* while the value rides next to the handle (left is set inline) */
+.value[data-follow] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+}
+
+/* idle value: plain text, so it shares metrics with the label */
+.valueText {
+  display: block;
+  min-width: 3ch;
+  color: var(--studio-text);
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+  line-height: 16px;
+  text-align: right;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.input {
+  box-sizing: border-box;
+  width: calc(var(--value-ch, 4) * 1ch);
+  min-width: 3ch;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--studio-text);
+  caret-color: var(--studio-accent);
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+  line-height: 16px;
+  text-align: right;
+  cursor: text;
+  touch-action: none;
+}
+
+/* idle: stay in flow for focus and measuring, hide the glyphs */
+.input:not([data-editing]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  opacity: 0;
+}
+
+.input[data-invalid] {
+  color: var(--studio-danger);
+}
+
+/* Inside Studio, no clicks while the pointer is dragging something (see
+   PointerEventsHandler); the shadow root is otherwise click-through. */
+:global(#pointer-root) .root,
+:global(#pointer-root) .dragSurface,
+:global(#pointer-root) .value {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .root,
+:global(#pointer-root.normal) .dragSurface,
+:global(#pointer-root.normal) .value {
+  pointer-events: auto;
+}

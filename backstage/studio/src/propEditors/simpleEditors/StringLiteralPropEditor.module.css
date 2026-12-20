@@ -1,0 +1,7 @@
+/* A string literal shown as a segmented control sits right-aligned in its
+   Details chip, like `.val`. */
+
+.segmented {
+  flex: none;
+  margin-left: auto;
+}
