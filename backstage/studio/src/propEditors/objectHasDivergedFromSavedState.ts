@@ -14,6 +14,7 @@ import {
   DEFAULT_SEQUENCE_LENGTH,
   DEFAULT_SEQUENCE_SUB_UNITS,
 } from '@unseenco/backstage/studio/propEditors/untouchedSequence'
+import {SHEET_PROPS_OBJECT_KEY} from '@unseenco/backstage-shared/utils/sheetProps'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
 /** Treat empty override objects as equivalent to missing entries. */
@@ -289,6 +290,26 @@ export function sheetLevelDivergesFromSavedState(
   return !deepEqual(overrides(currentSheet), overrides(onDiskSheet))
 }
 
+/**
+ * Sheet-level settings (sequences, variant overrides) plus the sheet's own
+ * props, which live on the reserved sheet-props object.
+ */
+export function sheetOwnStateDivergesFromSavedState(
+  currentSheet: SheetState_Historic | undefined,
+  onDiskSheet: SheetState_Historic | undefined,
+  currentAhistoricSheet: SheetAhistoricState | undefined,
+): boolean {
+  return (
+    sheetLevelDivergesFromSavedState(currentSheet, onDiskSheet) ||
+    sheetObjectDivergesFromSavedState(
+      currentSheet,
+      onDiskSheet,
+      SHEET_PROPS_OBJECT_KEY,
+      currentAhistoricSheet,
+    )
+  )
+}
+
 /** True when the sheet's own props differ from the saved project state. */
 export function sheetHasDivergedFromSavedState(sheet: Sheet): boolean {
   const loadedProjectHistoric = getSavedProjectState(sheet.template.project)
@@ -296,11 +317,16 @@ export function sheetHasDivergedFromSavedState(sheet: Sheet): boolean {
     return false
   }
   const {projectId, sheetId} = sheet.address
+  const studio = getStudio()!
   const currentProjectHistoric = val(
-    getStudio()!.atomP.historic.coreByProject[projectId],
+    studio.atomP.historic.coreByProject[projectId],
   )
-  return sheetLevelDivergesFromSavedState(
+  const currentProjectAhistoric = val(
+    studio.atomP.ahistoric.coreByProject[projectId],
+  )
+  return sheetOwnStateDivergesFromSavedState(
     currentProjectHistoric?.sheetsById[sheetId],
     loadedProjectHistoric.sheetsById[sheetId],
+    currentProjectAhistoric?.sheetsById?.[sheetId],
   )
 }
