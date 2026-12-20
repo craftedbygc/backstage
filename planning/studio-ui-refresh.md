@@ -822,23 +822,49 @@ So, in order of cost: the left rows following the playhead, then the 15,751
 elements nothing virtualises (opening, scrolling, and paint on every frame),
 then the dots' per-dot hooks (mount time and drag start), then the playhead.
 
+(Traces start with one long task of 1–3 s that is the profiler starting up;
+the scrub figures leave it out.)
+
+**After each slice** (production build; the baseline is the first row):
+
+| Slice | Renders/s in playback | Playback FPS, desktop / mid | Scrub, desktop | Scrub, mid | Open sequencer, desktop / mid |
+|---|---|---|---|---|---|
+| Baseline | 133,000 | 46.5 / 22.0 | 6.9 s of tasks | 10.3 s of long tasks; 197 frames over 2 vsyncs | 460 / 1,030 ms |
+| 2 · rows off the playhead | 2,424 | 93.8 / 40.2 | 6.1 s of tasks | 3.1 s of long tasks; 182 frames over 2 vsyncs | 480 / 1,030 ms |
+
+After slice 2 the left rows render only when the playhead crosses one of
+their keyframes (about 200 times a second across all 240 rows during
+playback). Desktop playback's main thread is no longer saturated (3.1 s of
+tasks in 4 s); what's left is paint and layerization (1.8 s) and core's own
+interpolation of 240 tracks (~0.9 s, outside Studio). Scrubbing is now
+dominated by the browser, not React: hit testing takes 2.8 s (7.8 ms per
+pointer move) and layerization 1.5 s, both proportional to the element count,
+which is what slice 3 cuts.
+
 **5a · Rows, tracks, playhead, virtualisation**
 
 1. **Plan and baseline.** This section, and the stress page.
-2. **Left rows** (Tray-Main, Tray-Timeline). `Left`, `AnyCompositeRow`,
+2. **Perf: left rows stop following the playhead.** The rows read a small
+   prism (the keyframe under the playhead, the previous and next keyframe, the
+   unsaved flag) that only changes when the playhead crosses a keyframe,
+   instead of the Details pane's editing tools, which also carry the live
+   value. `usePrism` skips the render while the result is unchanged. Details
+   keeps its own hook. Measure.
+3. **Perf: virtualised rows.** Left and right rows become flat lists placed
+   at each row's `top` from the layout tree (the nested `ul`/`li` DOM goes, as
+   `Row.tsx`'s old note suggests). Only rows in the scrolled view, plus an
+   overscan, are mounted. The scroll position is an atom that
+   `VerticalScrollContainer` updates. Written in-house: the tree already has
+   every row's top and height, so a library adds nothing. Done before the
+   restyles so they style the flat rows, not the nested ones. Measure.
+4. **Left rows** (Tray-Main, Tray-Timeline). `Left`, `AnyCompositeRow`,
    `PrimitivePropRow`, `sequencerLeftPanelLayout`, the sheet/object/
    namespace/compound rows and the sequencer title (`.sq-title`): `.tr` rows
    at `--studio-track-row` (26px, was 28), depth indent, the chevron slot,
    object rows in `--studio-text` at weight 500, the highlighted row
    (`.tr.hl`), and the prop mark, keyframe arrows and graph dot in `.acts`.
    `propNameTextCSS` is deleted.
-3. **Perf: left rows stop following the playhead.** The rows read a small
-   prism (the keyframe under the playhead, the previous and next keyframe, the
-   unsaved flag, being scrubbed) that only changes when the playhead crosses a
-   keyframe, instead of the Details pane's editing tools, which also carry the
-   live value. `usePrism` skips the render while the result is unchanged.
-   Details keeps its own hook. Measure.
-4. **Tracks and keyframes** (Tray-Main, Tray-Timeline, Tray-Selection).
+5. **Tracks and keyframes** (Tray-Main, Tray-Timeline, Tray-Selection).
    `Row`, `DopeSheetBackground`, `BasicKeyframedTrack`, `SingleKeyframeDot`
    (`.kf`: selected, popover open, hover, hold keyframes), the connectors and
    `ConnectorLine` (`.span`, its `forwardRef` becomes a prop), tween names
@@ -846,28 +872,22 @@ then the dots' per-dot hooks (mount time and drag start), then the playhead.
    and the aggregate tracks, `sequencerTrackColors` and
    `sequencerTrackEmphasis`, `KeyframeSnapTarget`, the marquee
    (`.marq`) and `FocusRangeCurtains` (`.curtain`).
-5. **Perf: keyframe dots without per-dot hooks.** Today each dot runs about
+6. **Perf: keyframe dots without per-dot hooks.** Today each dot runs about
    ten hooks (drag, context menu, inline popover, presence, logger, frame
    stamp and cursor locks). The dot becomes a plain element with `data-*`
    attributes; one controller per track handles pointer down, drag, click,
    right-click and hover by delegation, and mounts the popover or menu only
    for the keyframe that opened it. Snap targets stop mounting a component per
    keyframe at drag start. Measure opening the sequencer and drag start.
-6. **Right overlay** (Tray-Timeline). `TopStrip`, `FrameGrid` and
+7. **Right overlay** (Tray-Timeline). `TopStrip`, `FrameGrid` and
    `StampsGrid` (`.ruler`, `.tick`), `FrameStamp`, markers (`.mk`, `.mline`),
    the focus range (`.fr`, `.fth`), the length indicator (`.past`, `.lenh`),
    the snap hit zones and the horizontal scrollbar.
-7. **Perf: the playhead** (`.ph`, `.phh`). It subscribes to the sequence
+8. **Perf: the playhead** (`.ph`, `.phh`). It subscribes to the sequence
    position and writes its transform and time label directly; React renders it
    only when visibility, seeking, the popover or focus-range attachment
    change. The head shows the time, as on the boards, so the hover tooltip
    goes. Measure.
-8. **Perf: virtualised rows.** Left and right rows become flat lists placed
-   at each row's `top` from the layout tree (the nested `ul`/`li` DOM goes, as
-   `Row.tsx`'s old note suggests). Only rows in the scrolled view, plus an
-   overscan, are mounted. The scroll position is an atom that
-   `VerticalScrollContainer` updates. Written in-house: the tree already has
-   every row's top and height, so a library adds nothing. Measure.
 9. **Wrap-up.** "Phase 5a result", with the numbers after each slice.
 
 **5b · Controls, graph editor, GSAP, popovers, tokens**

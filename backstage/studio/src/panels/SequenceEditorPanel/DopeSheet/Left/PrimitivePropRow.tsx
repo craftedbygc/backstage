@@ -6,9 +6,8 @@ import {usePrism} from '@unseenco/backstage/react'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
-import React, {useCallback, useRef} from 'react'
+import React, {useCallback, useRef, useState} from 'react'
 import styled from 'styled-components'
-import {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
 import {nextPrevCursorsTheme} from '@unseenco/backstage/studio/propEditors/NextPrevKeyframeCursors'
 import {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
 import {BaseHeader, LeftRowContainer as BaseContainer} from './AnyCompositeRow'
@@ -19,6 +18,7 @@ import {
 import {propNameTextCSS} from '@unseenco/backstage/studio/propEditors/utils/propNameTextCSS'
 import {usePropHighlightMouseEnter} from './usePropHighlightMouseEnter'
 import {useSequenceEditorPaneLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/SequenceEditorPaneLayoutContext'
+import {PropRowKeyframeNav} from './usePropRowKeyframeNav'
 
 const theme = {
   label: {
@@ -125,11 +125,6 @@ const PrimitivePropRow: React.FC<{
   ) as Pointer<$IntentionalAny>
 
   const obj = leaf.sheetObject
-  const {controlIndicators} = useEditingToolsForSimplePropInDetailsPanel(
-    pointerToProp,
-    obj,
-    leaf.propConf,
-  )
 
   const possibleColor = usePrism(() => {
     const c = leaf.sheetObject.address
@@ -172,9 +167,9 @@ const PrimitivePropRow: React.FC<{
     leaf.propConf.label ?? leaf.pathToProp[leaf.pathToProp.length - 1]
   const isSelectable = true
 
-  const headRef = useRef<HTMLDivElement | null>(null)
+  const [headEl, setHeadEl] = useState<HTMLDivElement | null>(null)
 
-  usePropHighlightMouseEnter(headRef.current, leaf)
+  usePropHighlightMouseEnter(headEl, leaf)
 
   const selectParentObject = useCallback(() => {
     getStudio()!.transaction(({stateEditors}) => {
@@ -194,7 +189,7 @@ const PrimitivePropRow: React.FC<{
       }
     >
       <PrimitivePropRowHead
-        ref={headRef}
+        ref={setHeadEl}
         isEven={leaf.n % 2 === 0}
         style={{
           height: leaf.nodeHeight + 'px',
@@ -206,7 +201,11 @@ const PrimitivePropRow: React.FC<{
       >
         <PrimitivePropRowHead_Label>{label}</PrimitivePropRowHead_Label>
         <PrimitivePropRowHeadTrailing>
-          {controlIndicators}
+          <PropRowKeyframeNav
+            pointerToProp={pointerToProp}
+            obj={obj}
+            propConfig={leaf.propConf}
+          />
           <PrimitivePropRowIconContainer
             onClick={(e) => {
               e.stopPropagation()
