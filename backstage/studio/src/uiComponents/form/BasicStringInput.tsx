@@ -139,7 +139,8 @@ const BasicStringInput: React.FC<{
       }
 
       setTimeout(() => {
-        inputRef.current!.focus()
+        // The field may have unmounted meanwhile (its popover closed).
+        inputRef.current?.focus()
       })
     }
 

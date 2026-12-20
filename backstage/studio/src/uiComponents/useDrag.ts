@@ -64,6 +64,12 @@ export type DragOpts = {
    */
   dontBlockMouseDown?: boolean
   /**
+   * Leave the target's `touch-action` alone (by default it becomes `none`, so
+   * touch drags aren't taken for scrolling). For a target that delegates to
+   * its children and sets `touch-action` on those itself.
+   */
+  keepTouchAction?: boolean
+  /**
    * Tells the browser to take control of the mouse pointer so that
    * the user can drag endlessly in any direction without hitting the
    * side of their screen.
@@ -441,7 +447,9 @@ export default function useDrag(
     target.addEventListener('click', preventUnwantedClick as $FixMe)
 
     const previousTouchAction = target.style.touchAction
-    if (!previousTouchAction) {
+    const setTouchAction =
+      !previousTouchAction && !optsRef.current.keepTouchAction
+    if (setTouchAction) {
       target.style.touchAction = 'none'
     }
 
@@ -450,7 +458,7 @@ export default function useDrag(
       target.removeEventListener('pointerdown', onPointerDown as $FixMe)
       target.removeEventListener('click', preventUnwantedClick as $FixMe)
 
-      if (!previousTouchAction) {
+      if (setTouchAction) {
         target.style.touchAction = ''
       }
 

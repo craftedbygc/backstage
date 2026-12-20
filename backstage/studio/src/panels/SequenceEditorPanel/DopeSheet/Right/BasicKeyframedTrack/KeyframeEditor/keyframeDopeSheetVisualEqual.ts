@@ -40,10 +40,11 @@ export function singleKeyframeEditorPropsAreEqual(
   if (
     prev.index !== next.index ||
     prev.layoutP !== next.layoutP ||
-    prev.leaf !== next.leaf ||
     prev.itemKey !== next.itemKey ||
-    prev.selection !== next.selection ||
-    prev.nextIsSelected !== next.nextIsSelected
+    prev.isSelected !== next.isSelected ||
+    prev.nextIsSelected !== next.nextIsSelected ||
+    prev.isActive !== next.isActive ||
+    prev.isConnectorOpen !== next.isConnectorOpen
   ) {
     return false
   }
@@ -52,22 +53,9 @@ export function singleKeyframeEditorPropsAreEqual(
     return false
   }
 
-  if (prev.track.id !== next.track.id) {
-    return false
-  }
-
-  const prevKeyframes = prev.track.data.keyframes
-  const nextKeyframes = next.track.data.keyframes
-  const prevNext = prevKeyframes[prev.index + 1]
-  const nextNext = nextKeyframes[next.index + 1]
-
-  if (prevNext !== nextNext) {
-    if (!prevNext || !nextNext) {
-      return prevNext === nextNext
-    }
-    if (!keyframesEqualForDopeSheetChrome(prevNext, nextNext)) {
-      return false
-    }
+  if (prev.next !== next.next) {
+    if (!prev.next || !next.next) return false
+    if (!keyframesEqualForDopeSheetChrome(prev.next, next.next)) return false
   }
 
   return true

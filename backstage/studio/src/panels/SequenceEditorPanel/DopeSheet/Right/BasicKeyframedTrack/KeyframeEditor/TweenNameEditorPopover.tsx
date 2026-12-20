@@ -34,16 +34,20 @@ const TweenNameEditorPopover: React.FC<{
 }> = ({targets, onRequestClose}) => {
   const initialLabel = getSharedTweenLabel(targets) ?? ''
 
+  // Outlives re-renders: the popover re-renders as the temporary label shows
+  // on the track, and `targets` is a new array each time.
+  const tempRef = useRef<CommitOrDiscard | undefined>(undefined)
+
   const fns = useMemo(() => {
-    let tempTransaction: CommitOrDiscard | undefined
+    const temp = tempRef
 
     return {
       temporarilySetValue(newLabel: string): void {
-        if (tempTransaction) {
-          tempTransaction.discard()
-          tempTransaction = undefined
+        if (temp.current) {
+          temp.current.discard()
+          temp.current = undefined
         }
-        tempTransaction = getStudio()!.tempTransaction(({stateEditors}) => {
+        temp.current = getStudio()!.tempTransaction(({stateEditors}) => {
           for (const target of targets) {
             stateEditors.coreByProject.historic.sheetsById.sequence.setTweenLabel(
               {
@@ -57,15 +61,15 @@ const TweenNameEditorPopover: React.FC<{
         })
       },
       discardTemporaryValue(): void {
-        if (tempTransaction) {
-          tempTransaction.discard()
-          tempTransaction = undefined
+        if (temp.current) {
+          temp.current.discard()
+          temp.current = undefined
         }
       },
       permanentlySetValue(newLabel: string): void {
-        if (tempTransaction) {
-          tempTransaction.discard()
-          tempTransaction = undefined
+        if (temp.current) {
+          temp.current.discard()
+          temp.current = undefined
         }
         getStudio()!.transaction(({stateEditors}) => {
           for (const target of targets) {

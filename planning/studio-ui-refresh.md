@@ -854,6 +854,22 @@ preset keeps 60 fps through the scrub. What renders during playback is now
 mostly the playhead and its tooltip (about 600 of the 1,387 renders a
 second), which is slice 8.
 
+Slice 6 doesn't change playback or scrubbing, so it is measured on what it
+touches, against slice 5's build (same production setup, panels docked; the
+drag moves one keyframe 59px in 14 pointer moves):
+
+| Slice 6 | Desktop, before / after | Mid-range, before / after |
+|---|---|---|
+| Open the sequencer (median of 5) | 56 / 37 ms | 128 / 71 ms |
+| Dock the panels | 120 / 85 ms | 300 / 159 ms |
+| Scroll 600px, to the next frame (median of 12) | 34 / 19 ms | 61 / 37 ms |
+| Drag start (snap targets mount) | 35 / 19 ms | 50 / 29 ms |
+| Each drag move's React commit | 22–26 / 10–14 ms | 43–54 / 23–29 ms |
+| Drag end (pointer up, commit) | 51 / 36 ms | 102 / 75 ms |
+
+The element count is unchanged (2,225 with 216 keyframes mounted): the dot
+was already two elements; what went is the ten hooks behind each one.
+
 **5a · Rows, tracks, playhead, virtualisation**
 
 1. **Plan and baseline.** This section, and the stress page.
@@ -903,8 +919,7 @@ second), which is slice 8.
    the keyframe colours each track hands down (`--sequencer-kf*`, quieter
    under `[data-emphasis='deemphasized']`), which replace
    `sequencerTrackColors`. The dot is the board's 9px `.kf` on
-   `Keyframe.module.css` (hold keyframes stay squares; another view
-   pointing at a keyframe draws `.kf.is-focus`). `ConnectorLine` takes `ref`
+   `Keyframe.module.css` (hold keyframes stay squares). `ConnectorLine` takes `ref`
    as a prop and draws `.span` and `.tween`; a connector between two
    selected keyframes is now `.span.sel` (it never showed as selected).
    `sequencerClipBar.tsx` replaces `sequencerClipBarStyles` with the same
@@ -927,6 +942,29 @@ second), which is slice 8.
    right-click and hover by delegation, and mounts the popover or menu only
    for the keyframe that opened it. Snap targets stop mounting a component per
    keyframe at drag start. Measure opening the sequencer and drag start.
+   Done as: `useKeyframeTrackGestures` (beside the editor) is the track's
+   one controller. Dots and connectors are plain elements found by
+   `data-kf-index` and `data-conn-index`; one `useDrag` on the track
+   dispatches to the keyframe drag (selection drag, snapping, the temporary
+   `replaceKeyframes`, click opens the value popover) or the connector drag
+   (`transformKeyframes`), both moved over unchanged, and lets a press
+   anywhere else through to the dope sheet (seek, Shift-marquee). `useDrag`
+   gets `keepTouchAction` so the track keeps scrolling by touch, with
+   `touch-action: none` on `.hit` and `.spanHit` instead. One right-click
+   menu per track picks Keyframe, Tween or Keyframe Track from what was
+   clicked (same items and names as before); the value, easing and tween name
+   popovers mount once per track, for the keyframe that opened them, and
+   only that dot re-renders (`data-active`). Connector hover is CSS; the
+   tooltip wraps only connectors with a tween name. `SingleKeyframeDot` and
+   `BasicKeyframeConnector` are deleted. Presence is disabled in Studio, so
+   the dots keep `data-pi-key` and drop the unreachable focus ring. Snap
+   targets still mount per keyframe at drag start (one cheap element each);
+   slice 7 takes them with the markers' hit zones. Two fixes on the way: the
+   tween name popover leaked a temporary transaction per keystroke (its
+   `targets` array is new on every render, which reset the memoised
+   handlers), so the typed label stuck and undo skipped it; and
+   `BasicStringInput`'s deferred focus no longer throws when its popover has
+   closed.
 7. **Right overlay** (Tray-Timeline). `TopStrip`, `FrameGrid` and
    `StampsGrid` (`.ruler`, `.tick`), `FrameStamp`, markers (`.mk`, `.mline`),
    the focus range (`.fr`, `.fth`), the length indicator (`.past`, `.lenh`),

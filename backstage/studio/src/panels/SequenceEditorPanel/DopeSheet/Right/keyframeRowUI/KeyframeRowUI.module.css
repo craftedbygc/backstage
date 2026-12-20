@@ -5,6 +5,7 @@
 /* --- connector --- */
 
 .spanHit {
+  touch-action: none;
   position: absolute;
   left: 0;
   top: 0;
@@ -33,13 +34,14 @@
   background: var(--sequencer-kf-sel-span);
 }
 
-.span[data-hover] {
+/* Hovered, unless its easing popover is open. */
+.spanHit:not([data-open]):hover > .span {
   height: 4px;
   margin-top: -2px;
   background: var(--sequencer-kf-span-hover);
 }
 
-.span[data-open] {
+.spanHit[data-open] > .span {
   background: var(--sequencer-kf-span-hover);
 }
 

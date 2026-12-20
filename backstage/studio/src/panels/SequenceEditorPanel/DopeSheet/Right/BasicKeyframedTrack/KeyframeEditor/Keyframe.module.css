@@ -4,10 +4,12 @@
 
 .editor {
   position: absolute;
+  top: 50%;
 }
 
-/* The grab area, wider than the diamond. */
+/* The grab area, wider than the diamond. The track handles its gestures. */
 .hit {
+  touch-action: none;
   position: absolute;
   left: -6px;
   top: -6px;
@@ -66,10 +68,4 @@
   background: var(--sequencer-kf-sel);
   box-shadow: 0 0 0 2px var(--studio-panel),
     0 0 0 3.5px var(--sequencer-kf-sel-ring);
-}
-
-/* Another view (the Details pane, a popover) points at this keyframe. */
-.kf[data-focus] {
-  outline: 1.5px solid var(--studio-accent-ring);
-  outline-offset: 2.5px;
 }

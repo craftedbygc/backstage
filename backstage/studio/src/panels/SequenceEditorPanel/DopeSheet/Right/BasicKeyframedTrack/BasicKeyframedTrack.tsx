@@ -10,7 +10,6 @@ import React, {useMemo} from 'react'
 import styles from './BasicKeyframedTrack.module.css'
 import SingleKeyframeEditor from './KeyframeEditor/SingleKeyframeEditor'
 import type {IContextMenuItem} from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
-import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {arePathsEqual} from '@unseenco/backstage-shared/utils/addresses'
@@ -25,6 +24,7 @@ import {
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 
 import {basicKeyframedTracksEqualForDopeSheetChrome} from './KeyframeEditor/keyframeDopeSheetVisualEqual'
+import {useKeyframeTrackGestures} from './KeyframeEditor/useKeyframeTrackGestures'
 
 type BasicKeyframedTracksProps = {
   leaf: SequenceEditorTree_PrimitiveProp
@@ -69,11 +69,6 @@ const BasicKeyframedTrack: React.FC<BasicKeyframedTracksProps> = React.memo(
       }
     }, [layoutP, leaf.trackId])
 
-    const [contextMenu, _, isOpen] = useBasicKeyframedTrackContextMenu(
-      containerNode,
-      props,
-    )
-
     const snapPositionsState = useVal(snapPositionsStateD)
 
     const snapPositions =
@@ -94,26 +89,40 @@ const BasicKeyframedTrack: React.FC<BasicKeyframedTracksProps> = React.memo(
       [trackData, leaf.trackId],
     )
 
-    const keyframeEditors = trackData.keyframes.map((kf, index) => (
-      <SingleKeyframeEditor
-        key={'keyframe-' + kf.id}
-        itemKey={createStudioSheetItemKey.forTrackKeyframe(
-          leaf.sheetObject,
-          leaf.trackId,
-          kf.id,
-        )}
-        keyframe={kf}
-        index={index}
-        track={track}
-        layoutP={layoutP}
-        leaf={leaf}
-        selection={selectedKeyframeIds[kf.id] === true ? selection : undefined}
-        nextIsSelected={
-          index + 1 < trackData.keyframes.length &&
-          selectedKeyframeIds[trackData.keyframes[index + 1].id] === true
-        }
-      />
-    ))
+    const gestures = useKeyframeTrackGestures(
+      containerNode,
+      {track, layoutP, leaf, selection, selectedKeyframeIds},
+      () => [
+        pasteKeyframesContextMenuItem(
+          props,
+          val(
+            getStudio()!.atomP.ahistoric.clipboard.keyframesWithRelativePaths,
+          ) ?? [],
+        ),
+      ],
+    )
+
+    const keyframeEditors = trackData.keyframes.map((kf, index) => {
+      const next = trackData.keyframes[index + 1] as Keyframe | undefined
+      return (
+        <SingleKeyframeEditor
+          key={'keyframe-' + kf.id}
+          itemKey={createStudioSheetItemKey.forTrackKeyframe(
+            leaf.sheetObject,
+            leaf.trackId,
+            kf.id,
+          )}
+          keyframe={kf}
+          next={next}
+          index={index}
+          layoutP={layoutP}
+          isSelected={selectedKeyframeIds[kf.id] === true}
+          nextIsSelected={!!next && selectedKeyframeIds[next.id] === true}
+          isActive={gestures.activeKeyframeId === kf.id}
+          isConnectorOpen={gestures.openConnectorKeyframeId === kf.id}
+        />
+      )
+    })
 
     const snapTargets = snapPositions.map((position) => (
       <KeyframeSnapTarget
@@ -139,7 +148,7 @@ const BasicKeyframedTrack: React.FC<BasicKeyframedTracksProps> = React.memo(
       <div
         ref={containerRef}
         className={styles.track}
-        data-hl={isOpen ? '' : undefined}
+        data-hl={gestures.isTrackMenuOpen ? '' : undefined}
         style={{
           ['--sequencer-track-row-height' as string]: `${leaf.nodeHeight}px`,
         }}
@@ -147,7 +156,7 @@ const BasicKeyframedTrack: React.FC<BasicKeyframedTracksProps> = React.memo(
         {keyframeEditors}
         {snapTargets}
         <>{additionalSnapTargets}</>
-        {contextMenu}
+        {gestures.node}
       </div>
     )
   },
@@ -157,23 +166,6 @@ const BasicKeyframedTrack: React.FC<BasicKeyframedTracksProps> = React.memo(
 BasicKeyframedTrack.displayName = `BasicKeyframedTrack`
 
 export default BasicKeyframedTrack
-
-function useBasicKeyframedTrackContextMenu(
-  node: HTMLDivElement | null,
-  props: BasicKeyframedTracksProps,
-) {
-  return useContextMenu(node, {
-    displayName: 'Keyframe Track',
-    menuItems: () => {
-      const selectionKeyframes =
-        val(
-          getStudio()!.atomP.ahistoric.clipboard.keyframesWithRelativePaths,
-        ) ?? []
-
-      return [pasteKeyframesContextMenuItem(props, selectionKeyframes)]
-    },
-  })
-}
 
 function pasteKeyframesContextMenuItem(
   props: BasicKeyframedTracksProps,
