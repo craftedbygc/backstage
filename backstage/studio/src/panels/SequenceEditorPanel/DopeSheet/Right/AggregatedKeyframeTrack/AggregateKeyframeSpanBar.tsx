@@ -48,7 +48,7 @@ import {
 import {selectSheetObjectInOutlineForAggregateViewModel} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {shouldDeferToDopeSheetMarqueeSelection} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/shouldDeferToDopeSheetMarqueeSelection'
 
-const AggregateKeyframeSpanBar: React.VFC<{
+const AggregateKeyframeSpanBar: React.FC<{
   viewModel: SequenceEditorAggregateViewModel
   aggregatedKeyframes: AggregatedKeyframes
   layoutP: Pointer<SequenceEditorPanelLayout>

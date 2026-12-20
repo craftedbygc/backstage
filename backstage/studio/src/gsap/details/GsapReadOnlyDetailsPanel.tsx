@@ -45,7 +45,7 @@ const SubHeading = styled.div`
   color: #8a8a8a;
 `
 
-const GsapScrollTriggerDetailsView: React.VFC<{
+const GsapScrollTriggerDetailsView: React.FC<{
   sheetObject: SheetObject
 }> = ({sheetObject}) => {
   const details = usePrism(() => {
@@ -84,7 +84,7 @@ const GsapScrollTriggerDetailsView: React.VFC<{
   )
 }
 
-const GsapAnimationDetailsView: React.VFC<{sheetObject: SheetObject}> = ({
+const GsapAnimationDetailsView: React.FC<{sheetObject: SheetObject}> = ({
   sheetObject,
 }) => {
   const blocks = usePrism(() => {
@@ -119,7 +119,7 @@ const GsapAnimationDetailsView: React.VFC<{sheetObject: SheetObject}> = ({
   )
 }
 
-const GsapReadOnlyDetailsPanel: React.VFC<{sheetObject: SheetObject}> = ({
+const GsapReadOnlyDetailsPanel: React.FC<{sheetObject: SheetObject}> = ({
   sheetObject,
 }) => {
   const objectKey = sheetObject.address.objectKey

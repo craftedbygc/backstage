@@ -194,7 +194,7 @@ const Next = styled(PrevOrNextButton)<{
   }
 `
 
-const NextPrevKeyframeCursors: React.VFC<
+const NextPrevKeyframeCursors: React.FC<
   NearbyKeyframesControls & {
     hasDivergedFromSavedState?: boolean
   }

@@ -11,7 +11,7 @@ import RightRow from './Row'
 import BasicKeyframedTrack from './BasicKeyframedTrack/BasicKeyframedTrack'
 import {useLogger} from '@unseenco/backstage/studio/uiComponents/useLogger'
 
-const PrimitivePropRow: React.VFC<{
+const PrimitivePropRow: React.FC<{
   leaf: SequenceEditorTree_PrimitiveProp
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({leaf, layoutP}) => {

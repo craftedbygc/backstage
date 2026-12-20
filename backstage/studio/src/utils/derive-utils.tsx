@@ -60,7 +60,7 @@ type ReactDeriver<Props extends {}> = (
  */
 export function deriver<Props extends {}>(
   Component: React.ComponentType<Props>,
-): ReactDeriver<Omit<Props, keyof JSX.IntrinsicAttributes>> {
+): ReactDeriver<Omit<Props, keyof React.JSX.IntrinsicAttributes>> {
   const finalComp = React.memo(
     React.forwardRef(function deriverRender(
       props: Record<string, $IntentionalAny>,

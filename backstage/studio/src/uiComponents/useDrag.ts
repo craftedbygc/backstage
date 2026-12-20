@@ -206,7 +206,7 @@ export default function useDrag(
     onClick: OnClickCallback
   }>({onDrag: noop, onDragEnd: noop, onClick: noop})
 
-  const capturedPointerRef = useRef<undefined | CapturedPointer>()
+  const capturedPointerRef = useRef<undefined | CapturedPointer>(undefined)
   const pointerCaptureElementRef = useRef<Element | null>(null)
   // needed to have a state on the react lifecycle which can be updated
   // via a ref (e.g. via the below layout effect).

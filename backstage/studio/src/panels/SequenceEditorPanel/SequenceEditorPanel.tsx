@@ -97,7 +97,7 @@ const defaultPosition: PanelPosition = {
 
 const minDims = {width: 800, height: 200}
 
-const SequenceEditorPanel: React.VFC<{}> = (props) => {
+const SequenceEditorPanel: React.FC<{}> = (props) => {
   const {isDocked, sequencerHeight, viewportWidth} = useLayoutMode()
 
   const overrideDims = isDocked
@@ -122,7 +122,7 @@ const SequenceEditorPanel: React.VFC<{}> = (props) => {
   )
 }
 
-const Content: React.VFC<{}> = () => {
+const Content: React.FC<{}> = () => {
   const {dims} = usePanel()
   const {isDocked, sequencerHeight} = useLayoutMode()
   const [containerNode, setContainerNode] = useState<null | HTMLDivElement>(
@@ -241,7 +241,7 @@ const Content: React.VFC<{}> = () => {
   }, [dims, isDocked, sequencerHeight, dockedMeasuredWidth, setContainerRef])
 }
 
-const SequenceEditorPanelContainer: React.VFC<{
+const SequenceEditorPanelContainer: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
   sheetKey: string
   isDocked: boolean

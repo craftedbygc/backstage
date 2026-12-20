@@ -25,7 +25,8 @@ const PopoverPositioner: React.FC<{
     clientY: number
   }
   onClickOutside?: (e: MouseEvent) => void
-  children: () => React.ReactElement
+  // `any` keeps React 18's default: the clone below adds `ref` and `style`.
+  children: () => React.ReactElement<any>
   onPointerOutside?: {
     threshold: number
     callback: (e: MouseEvent) => void

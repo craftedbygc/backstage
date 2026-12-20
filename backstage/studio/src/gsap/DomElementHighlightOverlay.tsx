@@ -146,7 +146,7 @@ const ARROW_GLYPH = {
   right: '▶',
 } as const
 
-const DomElementHighlightOverlay: React.VFC<{rect: DOMRect}> = ({rect}) => {
+const DomElementHighlightOverlay: React.FC<{rect: DOMRect}> = ({rect}) => {
   const offViewport = getOffViewportSides(rect)
   const showHighlightOnScreen = intersectRectWithViewport(rect) !== null
   const showArrows =

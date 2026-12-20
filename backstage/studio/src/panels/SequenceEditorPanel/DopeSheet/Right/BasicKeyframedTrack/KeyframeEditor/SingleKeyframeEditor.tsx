@@ -15,7 +15,7 @@ const SingleKeyframeEditorContainer = styled.div`
 
 const noConnector = <></>
 
-const SingleKeyframeEditor: React.VFC<ISingleKeyframeEditorProps> = React.memo(
+const SingleKeyframeEditor: React.FC<ISingleKeyframeEditorProps> = React.memo(
   (props) => {
     const {
       index,

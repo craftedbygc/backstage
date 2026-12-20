@@ -51,7 +51,7 @@ import {
   SequencerClipBarTrackContainer,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/sequencerClipBarStyles'
 
-export const GsapClipTrackBarForTreeLeaf: React.VFC<{
+export const GsapClipTrackBarForTreeLeaf: React.FC<{
   leaf: SequenceEditorTree_GsapClipTrack
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({leaf, layoutP}) => {
@@ -90,7 +90,7 @@ export const GsapClipTrackBarForTreeLeaf: React.VFC<{
   }, [leaf, layoutP])
 }
 
-const GsapClipTrackRow: React.VFC<{
+const GsapClipTrackRow: React.FC<{
   leaf: SequenceEditorTree_GsapClipTrack
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({leaf, layoutP}) => {
@@ -126,7 +126,7 @@ const GsapClipTrackRow: React.VFC<{
   }, [leaf, layoutP])
 }
 
-const GsapClipTrackBar: React.VFC<{
+const GsapClipTrackBar: React.FC<{
   leaf: SequenceEditorTree_GsapClipTrack
   layoutP: Pointer<SequenceEditorPanelLayout>
   trackData: GsapClipTrack

@@ -27,7 +27,7 @@ const Header = styled(BaseHeader)<{$depth: number}>`
   box-sizing: border-box;
 `
 
-const GsapScrollTriggerChildLeftRow: React.VFC<{
+const GsapScrollTriggerChildLeftRow: React.FC<{
   leaf: SequenceEditorTree_GsapScrollTriggerChild
 }> = ({leaf}) => {
   if (!leaf.shouldRender) return null

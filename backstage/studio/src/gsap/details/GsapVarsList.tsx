@@ -29,7 +29,7 @@ const Value = styled.dd`
   font-family: monospace;
 `
 
-const GsapVarsList: React.VFC<{rows: GsapVarDisplayRow[]}> = ({rows}) => {
+const GsapVarsList: React.FC<{rows: GsapVarDisplayRow[]}> = ({rows}) => {
   if (rows.length === 0) {
     return (
       <List>

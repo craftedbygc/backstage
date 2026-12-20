@@ -76,7 +76,7 @@ const EdgeHandle = styled.div<{$side: 'left' | 'right'}>`
   }
 `
 
-const GsapChildClipTrackRow: React.VFC<{
+const GsapChildClipTrackRow: React.FC<{
   leaf: SequenceEditorTree_GsapChildClip
   layoutP: Pointer<SequenceEditorPanelLayout>
   sequenceVariant: string
@@ -95,7 +95,7 @@ const GsapChildClipTrackRow: React.VFC<{
   }, [leaf, layoutP, sequenceVariant])
 }
 
-const GsapChildClipBar: React.VFC<{
+const GsapChildClipBar: React.FC<{
   leaf: SequenceEditorTree_GsapChildClip
   layoutP: Pointer<SequenceEditorPanelLayout>
   sequenceVariant: string

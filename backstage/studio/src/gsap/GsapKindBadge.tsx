@@ -53,7 +53,7 @@ const LabelRow = styled.span`
   }
 `
 
-export const GsapKindBadge: React.VFC<{kind: GsapKindBadgeKind}> = ({kind}) => (
+export const GsapKindBadge: React.FC<{kind: GsapKindBadgeKind}> = ({kind}) => (
   <BadgeSvg
     width={BADGE_WIDTH}
     height={BADGE_HEIGHT}

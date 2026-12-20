@@ -131,7 +131,7 @@ const HitZone = styled.div`
 type ISingleKeyframeDotProps = ISingleKeyframeEditorProps
 
 /** The ◆ you can grab onto in "keyframe editor" (aka "dope sheet" in other programs) */
-const SingleKeyframeDot: React.VFC<ISingleKeyframeDotProps> = React.memo(
+const SingleKeyframeDot: React.FC<ISingleKeyframeDotProps> = React.memo(
   (props) => {
     const logger = useLogger('SingleKeyframeDot', props.keyframe.id)
     const presence = usePresence(props.itemKey)

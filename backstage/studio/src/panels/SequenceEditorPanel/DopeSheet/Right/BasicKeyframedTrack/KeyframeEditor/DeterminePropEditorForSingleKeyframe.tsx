@@ -244,7 +244,7 @@ function PrimitivePropEditor(
     return <></>
   }
 
-  const PropEditor = simplePropEditorByPropType[p.propConfig.type] as React.VFC<
+  const PropEditor = simplePropEditorByPropType[p.propConfig.type] as React.FC<
     ISimplePropEditorReactProps<PropTypeConfig_AllSimples>
   >
 

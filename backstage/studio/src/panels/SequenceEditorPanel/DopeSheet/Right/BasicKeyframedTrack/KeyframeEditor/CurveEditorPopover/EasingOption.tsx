@@ -41,22 +41,24 @@ type IProps = {
   }
   tooltipPlacement: 'top' | 'bottom'
   isSelected: boolean
-} & Parameters<typeof Wrapper>[0]
+} & Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>
 
-const EasingOption: React.FC<IProps> = React.forwardRef((props, ref) => {
-  return (
-    <Tooltip content={props.easing.label} side={props.tooltipPlacement} wrap>
-      <Wrapper ref={ref} {...props}>
-        <SVGCurveSegment
-          easing={handlesFromCssCubicBezierArgs(props.easing.value)}
-          isSelected={props.isSelected}
-        />
-        {/* In the past we used `dangerouslySetInnerHTML={{ _html: fuzzySort.highlight(presetSearchResults[index])}}` 
+const EasingOption = React.forwardRef<HTMLDivElement, IProps>(
+  ({easing, tooltipPlacement, ...rest}, ref) => {
+    return (
+      <Tooltip content={easing.label} side={tooltipPlacement} wrap>
+        <Wrapper ref={ref} {...rest}>
+          <SVGCurveSegment
+            easing={handlesFromCssCubicBezierArgs(easing.value)}
+            isSelected={rest.isSelected}
+          />
+          {/* In the past we used `dangerouslySetInnerHTML={{ _html: fuzzySort.highlight(presetSearchResults[index])}}` 
           to display the name of the easing option, including an underline for the parts of it matching the search
           query. */}
-      </Wrapper>
-    </Tooltip>
-  )
-})
+        </Wrapper>
+      </Tooltip>
+    )
+  },
+)
 
 export default EasingOption

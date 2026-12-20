@@ -10,7 +10,7 @@ import {useLayoutEffect} from 'react'
  * Keeps GSAP clip previews in sync when Studio moves the playhead for sheets
  * that do not have the runtime {@link Sheet.enableGsapSequenceBridge} attached.
  */
-const GsapClipPlayheadSync: React.VFC = () => {
+const GsapClipPlayheadSync: React.FC = () => {
   const sheet = usePrism(
     () => resolveSequenceEditorSheet({fallbackToProjectSheet: true}),
     [],

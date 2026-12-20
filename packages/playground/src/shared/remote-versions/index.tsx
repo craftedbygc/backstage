@@ -200,7 +200,9 @@ const Scene: React.FC = () => {
       {cards.map((c, i) => (
         <div
           key={c.address.objectKey}
-          ref={(el) => (cardRefs.current[i] = el)}
+          ref={(el) => {
+            cardRefs.current[i] = el
+          }}
           style={{
             position: 'absolute',
             left: 0,

@@ -55,7 +55,7 @@ export const AggregateCurveEditorPopover: React.FC<
   )
 })
 
-export const AggregateKeyframeConnector: React.VFC<IAggregateKeyframeConnectorProps> =
+export const AggregateKeyframeConnector: React.FC<IAggregateKeyframeConnectorProps> =
   (props) => {
     const [nodeRef, node] = useRefAndState<HTMLDivElement | null>(null)
     const {editorProps} = props

@@ -34,7 +34,7 @@ import {
   renderGsapListLabel,
 } from '@unseenco/backstage/studio/gsap/GsapKindBadge'
 
-export const ObjectItem: React.VFC<{
+export const ObjectItem: React.FC<{
   sheetObject: SheetObject
   depth: number
   overrideLabel?: string

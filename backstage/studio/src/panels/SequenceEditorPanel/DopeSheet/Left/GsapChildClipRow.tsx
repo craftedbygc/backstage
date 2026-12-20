@@ -27,7 +27,7 @@ const Header = styled(BaseHeader)<{$depth: number}>`
   box-sizing: border-box;
 `
 
-const GsapChildClipLeftRow: React.VFC<{
+const GsapChildClipLeftRow: React.FC<{
   leaf: SequenceEditorTree_GsapChildClip
 }> = ({leaf}) => {
   if (!leaf.shouldRender) return null

@@ -12,7 +12,7 @@ import {useLayoutEffect} from 'react'
 /**
  * Keeps registered ScrollTrigger sequencer layouts in sync after ST refresh / resize.
  */
-const GsapScrollTriggerLayoutSync: React.VFC = () => {
+const GsapScrollTriggerLayoutSync: React.FC = () => {
   const sheet = usePrism(
     () => resolveSequenceEditorSheet({fallbackToProjectSheet: true}),
     [],

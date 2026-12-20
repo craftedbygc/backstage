@@ -21,7 +21,7 @@ const Container = styled.div<{$isDocked: boolean}>`
       : 'var(--studio-panel-bg, #282b2f)'};
 `
 
-const DopeSheet: React.VFC<{
+const DopeSheet: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
   isDocked: boolean
 }> = ({layoutP, isDocked}) => {

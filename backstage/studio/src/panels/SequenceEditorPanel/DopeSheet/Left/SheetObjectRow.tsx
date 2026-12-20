@@ -19,7 +19,7 @@ import {
   isSheetObjectSequencerSelected,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/dopeSheetSelectionHighlight'
 
-const LeftSheetObjectRow: React.VFC<{
+const LeftSheetObjectRow: React.FC<{
   leaf: SequenceEditorTree_SheetObject
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({leaf, layoutP}) => {

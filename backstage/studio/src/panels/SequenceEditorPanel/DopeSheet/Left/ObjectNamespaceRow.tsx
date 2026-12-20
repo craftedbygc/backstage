@@ -6,7 +6,7 @@ import AnyCompositeRow from './AnyCompositeRow'
 import {setCollapsedSheetItem} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/setCollapsedSheetObjectOrCompoundProp'
 import {decideLeftSheetChildRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/decideSheetChildRow'
 
-const LeftObjectNamespaceRow: React.VFC<{
+const LeftObjectNamespaceRow: React.FC<{
   leaf: SequenceEditorTree_ObjectNamespace
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({leaf, layoutP}) => {

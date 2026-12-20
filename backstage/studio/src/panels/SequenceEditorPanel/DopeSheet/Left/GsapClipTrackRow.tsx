@@ -10,7 +10,7 @@ import {
   renderGsapListLabel,
 } from '@unseenco/backstage/studio/gsap/GsapKindBadge'
 
-const GsapClipTrackLeftRow: React.VFC<{
+const GsapClipTrackLeftRow: React.FC<{
   leaf: SequenceEditorTree_GsapClipTrack
 }> = ({leaf}) => {
   const hasChildren = leaf.children.length > 0

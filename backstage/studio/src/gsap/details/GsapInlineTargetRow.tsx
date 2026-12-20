@@ -36,7 +36,7 @@ const EmptyValue = styled.span`
   font-size: 10px;
 `
 
-const GsapInlineTargetRow: React.VFC<{
+const GsapInlineTargetRow: React.FC<{
   label: 'targets' | 'trigger'
   targets: GsapTargetDescriptor[]
 }> = ({label, targets}) => {

@@ -8,7 +8,7 @@ import AggregatedKeyframeTrack from './AggregatedKeyframeTrack/AggregatedKeyfram
 import {collectAggregateKeyframesInPrism} from './collectAggregateKeyframes'
 import {decideRightSheetChildRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/decideSheetChildRow'
 
-const RightObjectNamespaceRow: React.VFC<{
+const RightObjectNamespaceRow: React.FC<{
   leaf: SequenceEditorTree_ObjectNamespace
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({leaf, layoutP}) => {

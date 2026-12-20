@@ -17,7 +17,7 @@ import {GsapScrollTriggerTrackBarForTreeLeaf} from './GsapScrollTriggerTrack/Gsa
 import {GsapScrollTriggerChildTrackRow} from './GsapScrollTriggerTrack/GsapScrollTriggerTrackRow'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 
-const RightSheetObjectRow: React.VFC<{
+const RightSheetObjectRow: React.FC<{
   leaf: SequenceEditorTree_SheetObject
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({leaf, layoutP}) => {

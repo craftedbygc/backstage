@@ -67,7 +67,7 @@ const PreviewValue = styled.dd`
   white-space: nowrap;
 `
 
-const GsapObjectPreviewPopover: React.VFC<{value: unknown}> = ({value}) => {
+const GsapObjectPreviewPopover: React.FC<{value: unknown}> = ({value}) => {
   const entries = readGsapObjectPreviewEntries(value)
   if (entries.length === 0) {
     return <span>(no enumerable keys)</span>
@@ -86,9 +86,7 @@ const GsapObjectPreviewPopover: React.VFC<{value: unknown}> = ({value}) => {
   )
 }
 
-const GsapTargetPill: React.VFC<{target: GsapTargetDescriptor}> = ({
-  target,
-}) => {
+const GsapTargetPill: React.FC<{target: GsapTargetDescriptor}> = ({target}) => {
   const {showElementHighlight, hideElementHighlight} = useDomElementHighlight()
 
   if (target.kind === 'element') {

@@ -26,7 +26,7 @@ const SubHeading = styled.div`
   letter-spacing: 0.02em;
 `
 
-const GsapTweenBlockSection: React.VFC<{block: GsapTweenDetailsBlock}> = ({
+const GsapTweenBlockSection: React.FC<{block: GsapTweenDetailsBlock}> = ({
   block,
 }) => {
   return (

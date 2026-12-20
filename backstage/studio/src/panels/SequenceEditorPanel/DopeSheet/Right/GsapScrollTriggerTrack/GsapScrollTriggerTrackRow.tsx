@@ -55,7 +55,7 @@ const BarLabel = styled.span`
   max-width: 100%;
 `
 
-const ReadOnlyBar: React.VFC<{
+const ReadOnlyBar: React.FC<{
   layout: {start: number; duration: number}
   layoutP: Pointer<SequenceEditorPanelLayout>
   label?: string
@@ -88,7 +88,7 @@ const ReadOnlyBar: React.VFC<{
   )
 }
 
-export const GsapScrollTriggerTrackBarForTreeLeaf: React.VFC<{
+export const GsapScrollTriggerTrackBarForTreeLeaf: React.FC<{
   leaf: SequenceEditorTree_GsapScrollTriggerTrack
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({leaf, layoutP}) => (
@@ -101,7 +101,7 @@ export const GsapScrollTriggerTrackBarForTreeLeaf: React.VFC<{
   />
 )
 
-const GsapScrollTriggerTrackRow: React.VFC<{
+const GsapScrollTriggerTrackRow: React.FC<{
   leaf: SequenceEditorTree_GsapScrollTriggerTrack
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({leaf, layoutP}) => {
@@ -128,7 +128,7 @@ const GsapScrollTriggerTrackRow: React.VFC<{
   }, [leaf, layoutP])
 }
 
-const GsapScrollTriggerChildTrackRow: React.VFC<{
+const GsapScrollTriggerChildTrackRow: React.FC<{
   leaf: SequenceEditorTree_GsapScrollTriggerChild
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({leaf, layoutP}) => {

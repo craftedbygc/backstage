@@ -14,7 +14,7 @@ type UIOptionGridOptions<Item> = {
   items: Item[]
   /** display of items */
   renderItem: (value: {
-    select(e?: Event): void
+    select(e?: Pick<Event, 'preventDefault' | 'stopPropagation'>): void
     /** data item */
     item: Item
     /** arrow key nav */
