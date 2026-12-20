@@ -1,21 +1,23 @@
 import * as React from 'react'
 
+/** Select affordance. From the Tray boards. */
 function ChevronUpDown(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg
-      width="1em"
-      height="1em"
-      viewBox="0 0 24 24"
+      width={12}
+      height={12}
+      viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={1.6}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <path d="M8 9l4-4 4 4M16 15l-4 4-4-4" />
+      <path d="m5 6 3-3 3 3" />
+      <path d="m5 10 3 3 3-3" />
     </svg>
   )
 }

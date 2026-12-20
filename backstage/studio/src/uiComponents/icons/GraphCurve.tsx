@@ -1,6 +1,6 @@
 import * as React from 'react'
 
-/** The graph editor: an eased curve. From the Tray boards' transport. */
+/** Graph editor toggle. From the Tray boards. */
 function GraphCurve(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg
@@ -11,12 +11,11 @@ function GraphCurve(props: React.SVGProps<SVGSVGElement>) {
       stroke="currentColor"
       strokeWidth={1.5}
       strokeLinecap="round"
-      strokeLinejoin="round"
       aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <path d="M2.5 13.5C10 13.5 6 2.5 13.5 2.5" />
+      <path d="M2.5 13.5C7 13.5 8 2.5 13.5 2.5" />
     </svg>
   )
 }
