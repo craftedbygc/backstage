@@ -43,6 +43,7 @@ const GraphEditor: React.FC<{
     )(1)
 
     const graphs: Array<React.ReactElement> = []
+    const legend: Array<{key: string; label: string; color: string}> = []
 
     if (selectedPropsByObject) {
       for (const [objectKey, props] of Object.entries(selectedPropsByObject)) {
@@ -64,6 +65,11 @@ const GraphEditor: React.FC<{
           if (!possibleSequenceTrackId) continue
 
           const isFirst = graphs.length === 0
+          legend.push({
+            key: `${objectKey}-${encodedPathToProp}`,
+            label: `${sheetObject.address.objectKey} / ${pathToProp.join('.')}`,
+            color: graphEditorColors[graphEditorColor!].iconColor,
+          })
           graphs.push(
             <PrimitivePropGraph
               key={`graph-${objectKey}-${encodedPathToProp}`}
@@ -84,71 +90,93 @@ const GraphEditor: React.FC<{
     const padding = val(layoutP.graphEditorDims.padding)
     const space = val(layoutP.graphEditorVerticalSpace.space)
     return (
-      <div
-        className={styles.editor}
-        onPointerLeave={clearGraphSegmentHover}
-        style={{
-          left: leftWidth + 'px',
-          height: height + 'px',
-          // @ts-expect-error
-          '--unitSpaceToScaledSpaceMultiplier':
-            unitSpaceToScaledSpaceMultiplier,
-          '--graphEditorVerticalSpace': `${val(
-            layoutP.graphEditorVerticalSpace.space,
-          )}`,
-        }}
-      >
-        <FrameGrid layoutP={layoutP} width={width} height={height} />
+      <>
         <div
-          className={styles.rows}
-          style={{top: padding.top, height: space}}
-        />
-        <HorizontallyScrollableArea
-          layoutP={layoutP}
-          height={height}
-          absoluteLeft={0}
+          className={styles.legendColumn}
+          style={{width: leftWidth + 'px', height: height + 'px'}}
         >
-          <svg
-            className={styles.curves}
-            onPointerOver={(e) => hoverGraphSegmentsAt(e.target)}
-            width={contentWidth}
-            height={height}
-            viewBox={`0 0 ${contentWidth} ${height}`}
-          >
-            <g
-              style={{
-                transform: `translate(${val(
-                  layoutP.scaledSpace.leftPadding,
-                )}px, ${val(layoutP.graphEditorDims.padding.top)}px)`,
-              }}
-            >
-              {graphs}
-            </g>
-          </svg>
-        </HorizontallyScrollableArea>
-        {axis && graphs.length > 0 && (
+          {legend.length === 0 ? (
+            <p className={styles.legendHint}>
+              Pick a property's graph dot in the rows above to plot its curve
+              here.
+            </p>
+          ) : (
+            <ul className={styles.legendList}>
+              {legend.map((l) => (
+                <li key={l.key} title={l.label}>
+                  <i style={{background: l.color}} />
+                  <span>{l.label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div
+          className={styles.editor}
+          onPointerLeave={clearGraphSegmentHover}
+          style={{
+            left: leftWidth + 'px',
+            height: height + 'px',
+            // @ts-expect-error
+            '--unitSpaceToScaledSpaceMultiplier':
+              unitSpaceToScaledSpaceMultiplier,
+            '--graphEditorVerticalSpace': `${val(
+              layoutP.graphEditorVerticalSpace.space,
+            )}`,
+          }}
+        >
+          <FrameGrid layoutP={layoutP} width={width} height={height} />
           <div
-            className={styles.axis}
-            style={
-              {
-                top: padding.top,
-                height: space,
-                '--axis-color': axis.color,
-              } as React.CSSProperties
-            }
-            aria-hidden="true"
+            className={styles.rows}
+            style={{top: padding.top, height: space}}
+          />
+          <HorizontallyScrollableArea
+            layoutP={layoutP}
+            height={height}
+            absoluteLeft={0}
           >
-            <span className={styles.who} style={{top: -17}}>
-              {axis.label}
-            </span>
-            {[1, 0.75, 0.5, 0.25, 0].map((e) => (
-              <span key={e} style={{top: `${(1 - e) * 100}%`}}>
-                {formatAxisValue(axis.toValueSpace(e))}
+            <svg
+              className={styles.curves}
+              onPointerOver={(e) => hoverGraphSegmentsAt(e.target)}
+              width={contentWidth}
+              height={height}
+              viewBox={`0 0 ${contentWidth} ${height}`}
+            >
+              <g
+                style={{
+                  transform: `translate(${val(
+                    layoutP.scaledSpace.leftPadding,
+                  )}px, ${val(layoutP.graphEditorDims.padding.top)}px)`,
+                }}
+              >
+                {graphs}
+              </g>
+            </svg>
+          </HorizontallyScrollableArea>
+          {axis && graphs.length > 0 && (
+            <div
+              className={styles.axis}
+              style={
+                {
+                  top: padding.top,
+                  height: space,
+                  '--axis-color': axis.color,
+                } as React.CSSProperties
+              }
+              aria-hidden="true"
+            >
+              <span className={styles.who} style={{top: -17}}>
+                {axis.label}
               </span>
-            ))}
-          </div>
-        )}
-      </div>
+              {[1, 0.75, 0.5, 0.25, 0].map((e) => (
+                <span key={e} style={{top: `${(1 - e) * 100}%`}}>
+                  {formatAxisValue(axis.toValueSpace(e))}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </>
     )
   }, [layoutP, axis])
 }

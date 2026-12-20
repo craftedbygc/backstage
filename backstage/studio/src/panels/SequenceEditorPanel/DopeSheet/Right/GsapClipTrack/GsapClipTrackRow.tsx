@@ -13,6 +13,10 @@ import KeyframeSnapTarget, {
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/KeyframeSnapTarget'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
+import {
+  getDopeSheetSelectionFromLayoutP,
+  isSheetObjectSequencerSelected,
+} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/dopeSheetSelectionHighlight'
 import React, {useCallback, useMemo} from 'react'
 import RightRow from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Row'
 import getStudio from '@unseenco/backstage/studio/getStudio'
@@ -134,6 +138,14 @@ const GsapClipTrackBar: React.FC<{
   displayLabel: string
 }> = ({leaf, layoutP, trackData, sequenceVariant, displayLabel}) => {
   const isTimeline = (trackData.timelineChildren?.length ?? 0) > 0
+  const isSelected = usePrism(
+    () =>
+      isSheetObjectSequencerSelected(
+        leaf.sheetObject,
+        getDopeSheetSelectionFromLayoutP(layoutP),
+      ),
+    [leaf.sheetObject, layoutP],
+  )
   const scaledSpace = usePrism(
     () => ({
       fromUnitSpace: val(layoutP.scaledSpace.fromUnitSpace),
@@ -419,6 +431,7 @@ const GsapClipTrackBar: React.FC<{
           ref={barRef}
           style={{left: leftPx, width: widthPx}}
           $colorScheme={isTimeline ? 'gsapTimeline' : 'gsap'}
+          $selected={isSelected}
         >
           <SequencerClipBarLabel hint={`${trackData.duration.toFixed(2)}s`}>
             {displayLabel}

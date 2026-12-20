@@ -4,3 +4,24 @@
   left: 0;
   right: 0;
 }
+
+/* The empty timeline: a hint in the rows' column, so it reads as intended. */
+.empty {
+  position: absolute;
+  top: 28px;
+  left: 0;
+  box-sizing: border-box;
+  padding: 14px 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm, 11px);
+  line-height: 15px;
+  pointer-events: none;
+}
+
+.empty strong {
+  color: var(--studio-text-2);
+  font-weight: 500;
+}

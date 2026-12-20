@@ -14,10 +14,21 @@ const DopeSheet: React.FC<{
   isDocked: boolean
 }> = ({layoutP, isDocked}) => {
   const height = useVal(layoutP.dopeSheetDims.height)
+  const leftWidth = useVal(layoutP.leftDims.width)
+  const isEmpty = useVal(layoutP.tree.children).length === 0
 
   return (
     <div className={styles.dopeSheet} style={{height}}>
       <DopeSheetBackground layoutP={layoutP} />
+      {isEmpty && (
+        <div className={styles.empty} style={{width: leftWidth}}>
+          <strong>Nothing sequenced yet</strong>
+          <span>
+            Select an object and click a property's keyframe dot to sequence it.
+            Its rows and keyframes will appear here.
+          </span>
+        </div>
+      )}
       <SequenceEditorPaneLayoutProvider isDocked={isDocked}>
         <VerticalScrollContainer viewportHeight={height}>
           <Left layoutP={layoutP} />

@@ -133,6 +133,12 @@
   background: var(--sequencer-clip-gsap-hover);
 }
 
+/* `.clip.sel`: the selection ring, over the clip's own 1px border. */
+.bar[data-scheme='gsap'][data-sel],
+.bar[data-scheme='gsapTimeline'][data-sel] {
+  box-shadow: inset 0 0 0 1.5px var(--sequencer-kf-sel-ring);
+}
+
 /* `.clip.child`: a tween inside a timeline. */
 .bar[data-scheme='gsapChild'],
 .bar[data-scheme='scrollTriggerChild'] {

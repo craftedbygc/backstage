@@ -60,3 +60,51 @@
   color: var(--axis-color);
   font-family: var(--studio-font);
 }
+
+/* The rows' column under the graph (`.ge-legend` and the `.gdot` rows). */
+.legendColumn {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border-top: 1px solid var(--studio-line-soft);
+  overflow: hidden;
+}
+
+.legendHint {
+  margin: 14px 14px 0;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm, 11px);
+  line-height: 15px;
+}
+
+.legendList {
+  margin: 14px 14px 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--studio-text-2);
+  font-size: var(--studio-fs-sm, 11px);
+}
+
+.legendList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.legendList i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.legendList span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -20,6 +20,17 @@
   opacity: 0.5;
 }
 
+/* The held value past the last key, dashed to the end of the range. */
+.hold {
+  fill: none;
+  stroke: var(--main-color);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 /* `.ge-knob`'s line back to its key. */
 .handleLine {
   fill: none;

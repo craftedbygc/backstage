@@ -23,11 +23,14 @@ export function SequencerClipBarTrackContainer(props: {
 export function SequencerClipBar({
   $colorScheme,
   $interactive,
+  $selected,
   ref,
   ...rest
 }: React.HTMLAttributes<HTMLDivElement> & {
   $colorScheme: SequencerClipBarColorScheme
   $interactive?: boolean
+  /** Its object is in the sequencer selection (`.clip.sel`). */
+  $selected?: boolean
   ref?: React.Ref<HTMLDivElement>
 }) {
   return (
@@ -37,6 +40,7 @@ export function SequencerClipBar({
       className={styles.bar}
       data-scheme={$colorScheme}
       data-interactive={$interactive !== false ? '' : undefined}
+      data-sel={$selected ? '' : undefined}
     />
   )
 }

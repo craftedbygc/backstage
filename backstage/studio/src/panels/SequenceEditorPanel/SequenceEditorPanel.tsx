@@ -169,7 +169,7 @@ const Content: React.FC<{}> = () => {
     )
 
     const sheet = resolveSequenceEditorSheet({
-      fallbackToProjectSheet: isDocked,
+      fallbackToProjectSheet: true,
     })
 
     if (!sheet) return <></>
@@ -208,13 +208,8 @@ const SequenceEditorPanelContainer: React.FC<{
   isDocked: boolean
   setContainerRef: (elt: HTMLDivElement | null) => void
 }> = ({layoutP, sheetKey, isDocked, setContainerRef}) => {
-  const hasSequenceContent = useVal(layoutP.tree.children).length > 0
   const graphEditorOpen = useVal(layoutP.graphEditorDims.isOpen)
   const leftWidth = useVal(layoutP.leftDims.width)
-
-  if (!isDocked && !hasSequenceContent) {
-    return null
-  }
 
   return (
     <PanelWrapper

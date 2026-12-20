@@ -10,6 +10,10 @@ import type {
 } from '@unseenco/backstage-shared/utils/ids'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import React from 'react'
+import {useVal} from '@unseenco/backstage/react'
+import {valueInProp} from '@unseenco/backstage-shared/propTypes/utils'
+import {contentWidth} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Right'
+import {transformBox} from './Curve'
 import type {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
 import type {ExtremumSpace} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/BasicKeyframedTrack/BasicKeyframedTrack'
 import styles from './KeyframeEditor.module.css'
@@ -49,6 +53,20 @@ const KeyframeEditor: React.FC<IKeyframeEditorProps> = (props) => {
 
   const connected = cur.connectedRight && !!next
   const shouldShowCurve = connected && next.value !== cur.value
+  const fromUnitSpace = useVal(props.layoutP.scaledSpace.fromUnitSpace)
+  // Past the last key the value holds: a dashed line to the end of the range.
+  const holdTransform =
+    !next && isScalar
+      ? transformBox(
+          cur.position,
+          props.extremumSpace.fromValueSpace(
+            valueInProp(cur.value, props.propConfig) as number,
+          ),
+          Math.max(0, contentWidth - fromUnitSpace(cur.position)) /
+            (fromUnitSpace(1) || 1),
+          0,
+        )
+      : undefined
 
   // A segment: the curve to the next key, its handles, and this key. The
   // handles show only while the segment is hovered (see `segmentHover`) or
@@ -71,6 +89,13 @@ const KeyframeEditor: React.FC<IKeyframeEditorProps> = (props) => {
         </>
       ) : (
         noConnector
+      )}
+      {holdTransform && (
+        <path
+          className={styles.hold}
+          d="M 0 0 L 1 0"
+          style={{transform: holdTransform}}
+        />
       )}
       {isScalar ? (
         <GraphEditorDotScalar {...props} />
