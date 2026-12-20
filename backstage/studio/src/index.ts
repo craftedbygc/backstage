@@ -81,10 +81,7 @@ if (typeof window !== 'undefined') {
   }
 }
 
-export {
-  isRemoteEditorOpen,
-  onRemoteEditorOpenChange,
-} from '@unseenco/backstage/studio/remoteEditor'
+export {isRemoteEditorOpen, onRemoteEditorOpenChange} from './remoteEditor'
 
 /**
  * Returns the Studio singleton. Extension packages (e.g. `@unseenco/backstage/threejs`)
@@ -122,7 +119,7 @@ export type {
   VersionStatus,
 } from './remoteVersions/types'
 
-export type {IScrub} from '@unseenco/backstage/studio/Scrub'
+export type {IScrub} from './Scrub'
 export type {
   IStudio,
   IExtension,
@@ -135,4 +132,7 @@ export type {
   ToolConfig,
   ToolConfigIcon,
   ToolConfigSwitch,
-} from '@unseenco/backstage/studio/BackstageStudio'
+  ToolConfigOption,
+  ToolConfigFlyoutMenu,
+  ToolconfigFlyoutMenuItem,
+} from './BackstageStudio'

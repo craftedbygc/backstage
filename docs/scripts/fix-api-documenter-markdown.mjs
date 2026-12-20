@@ -135,42 +135,41 @@ export function usePublishedSpecifiers(content) {
 }
 
 /**
- * api-documenter parameter tables put raw TS object types in cells, e.g.
- * `{ foo?: number }`. VitePress/Vue treat `<number>` as HTML ("Duplicate attribute").
- * Wrap type cells that contain angle brackets in backticks.
+ * api-documenter tables put raw TS types in cells, e.g. `{ foo?: number }` or
+ * `Array<number>`. VitePress treats `<number>` as HTML and `{ a: b; }` as
+ * markdown-it attributes (both fail with "Duplicate attribute"). Wrap type
+ * cells that contain angle brackets or braces in backticks: column 2 of
+ * Parameters tables, column 3 of Properties tables.
  */
 function fixParameterTableTypeCells(content) {
   const lines = content.replace(/\r\n/g, '\n').split('\n')
   const out = []
-  let inParameters = false
+  /** Index of the type cell in the current table, or undefined. */
+  let typeColumn
 
   for (const line of lines) {
-    if (line.trim() === '## Parameters') {
-      inParameters = true
+    if (line.startsWith('## ')) {
+      const heading = line.trim()
+      typeColumn =
+        heading === '## Parameters'
+          ? 2
+          : heading === '## Properties'
+          ? 3
+          : undefined
       out.push(line)
       continue
     }
-    if (inParameters && line.startsWith('## ')) {
-      inParameters = false
-    }
-    if (
-      inParameters &&
-      line.startsWith('|') &&
-      !line.includes('---') &&
-      (line.includes('<') || /\|\s*\{/.test(line))
-    ) {
-      const parts = line.split('|')
-      if (parts.length >= 4) {
-        const typeCell = parts[2]
-        const trimmed = typeCell.trim()
+    if (typeColumn !== undefined && line.startsWith('|') && !line.includes('---')) {
+      // Split on unescaped pipes only: union types are written `a \| b`.
+      const parts = line.split(/(?<!\\)\|/)
+      if (parts.length > typeColumn + 1) {
+        const trimmed = parts[typeColumn].trim()
         if (
           trimmed &&
           !trimmed.startsWith('`') &&
-          (trimmed.includes('<') ||
-            trimmed.includes('>') ||
-            trimmed.startsWith('{'))
+          /[<>{}]/.test(trimmed)
         ) {
-          parts[2] = ` \`${trimmed.replace(/`/g, '\\`')}\` `
+          parts[typeColumn] = ` \`${trimmed.replace(/`/g, '\\`')}\` `
           out.push(parts.join('|'))
           continue
         }

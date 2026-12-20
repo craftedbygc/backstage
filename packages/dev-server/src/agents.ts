@@ -51,6 +51,19 @@ export function docsIndexPath(projectDir: string, packageDir?: string) {
   return rel.split(path.sep).join('/')
 }
 
+/** The package's `skills/` folder, next to `dist/` (no trailing slash). */
+export function skillsDir(docsIndex: string) {
+  return docsIndex
+    .replace(/\/?dist\/docs\/AGENTS\.md$/, '/skills')
+    .replace(/^\//, '')
+}
+
+/** How to install the workflow skills; `backstage agents` never installs them. */
+export function skillsHint(docsIndex: string) {
+  const dir = skillsDir(docsIndex)
+  return `Workflow skills (backstage-setup, backstage-threejs, backstage-extension) ship in ${dir}/. The block above points agents at them. To install them into your agent, run \`npx @tanstack/intent@latest install\` or \`npx skills add ./${dir}\`. This command doesn't install them.`
+}
+
 export function agentsBlock(opts: {version: string; docsIndex: string}) {
   return [
     BLOCK_BEGIN,
@@ -62,6 +75,9 @@ export function agentsBlock(opts: {version: string; docsIndex: string}) {
     '',
     '- Never hand-edit sequence or keyframe data in Backstage state JSON files; change animation in Studio.',
     '- After editing a state JSON file, run `npx backstage validate`.',
+    `- Workflow skills for setup, Three.js and Studio extensions: \`${skillsDir(
+      opts.docsIndex,
+    )}/*/SKILL.md\`.`,
     BLOCK_END,
   ].join('\n')
 }
@@ -188,6 +204,7 @@ export function runAgents(opts: {
     )
     messages.push('Added "@AGENTS.md" to CLAUDE.md.')
   }
+  messages.push(skillsHint(docsIndexPath(opts.projectDir, opts.packageDir)))
   return {exitCode: 0, messages}
 }
 

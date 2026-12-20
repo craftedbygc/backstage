@@ -2,6 +2,9 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import {
+  agentsBlock,
+  skillsDir,
+  skillsHint,
   agentsHint,
   BLOCK_BEGIN,
   BLOCK_END,
@@ -166,5 +169,23 @@ describe('helpers', () => {
     expect(agentsHint(dir)).toMatch(/npx backstage agents/)
     runAgents({projectDir: dir, version: '1.0.0', mode: 'write'})
     expect(agentsHint(dir)).toBeUndefined()
+  })
+})
+
+describe('skills', () => {
+  test('skillsDir sits next to dist/', () => {
+    expect(
+      skillsDir('node_modules/@unseenco/backstage/dist/docs/AGENTS.md'),
+    ).toBe('node_modules/@unseenco/backstage/skills')
+  })
+
+  test('the block and the hint name the skills without installing them', () => {
+    const docsIndex = 'node_modules/@unseenco/backstage/dist/docs/AGENTS.md'
+    expect(agentsBlock({version: '1.0.0', docsIndex})).toContain(
+      '`node_modules/@unseenco/backstage/skills/*/SKILL.md`',
+    )
+    expect(skillsHint(docsIndex)).toContain(
+      'npx skills add ./node_modules/@unseenco/backstage/skills',
+    )
   })
 })

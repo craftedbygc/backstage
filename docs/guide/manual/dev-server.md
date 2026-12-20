@@ -289,6 +289,14 @@ the block.
 Installing the package never writes these files; `backstage dev` prints a
 reminder while the block is missing.
 
+The package also ships three workflow skills, in
+`node_modules/@unseenco/backstage/skills/`: `backstage-setup`,
+`backstage-threejs` and `backstage-extension`. Each one walks through a task
+and points to the docs above. The block already points agents at them. To
+install them into an agent's skill list, use
+`npx @tanstack/intent@latest install` or
+`npx skills add ./node_modules/@unseenco/backstage/skills`.
+
 ## Protocol
 
 All routes live under `/__backstage`:

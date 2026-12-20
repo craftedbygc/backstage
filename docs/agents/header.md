@@ -52,6 +52,10 @@ Without `{state}`, edits live only in the browser's localStorage. Object keys an
 - **Dev server:** saves Studio's state straight to your JSON files. Vite: `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`; otherwise `npx backstage dev`. Map project ids to files in `backstage.config.json`: `{"projects": {"Homepage": "src/backstage/homepage.json"}}`. [Dev server](guide/manual/dev-server.md)
 - **Remote versions:** save and restore named versions from deployed sites, `httpVersionsProvider` from `@unseenco/backstage/studio`. Never put access keys in a build. [Remote versions](guide/manual/remote-versions.md)
 
+## Workflow skills
+
+`skills/` (next to `dist/`) has step-by-step skills: `backstage-setup`, `backstage-threejs`, `backstage-extension`. Read the matching `skills/<name>/SKILL.md` before those tasks.
+
 ## State file rules
 
 The project state JSON is produced by Studio (Publish via the dev server, or export). Top-level keys: `sheetsById`, `revisionHistory`, `definitionVersion`.
