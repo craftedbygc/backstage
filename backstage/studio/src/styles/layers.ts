@@ -22,6 +22,11 @@ export const studioLayers = {
   /** …up to here. */
   floatingPaneMax: 89,
   /**
+   * The notifications panel: above every pane. It ties with docked panes'
+   * `.wrapper` (1000) and wins by coming later in the DOM.
+   */
+  notifications: 1000,
+  /**
    * Menus, popovers, tooltips and the keyframe pill (the portal layer,
    * `PortalLayer` in css.tsx). Also above docked panes' `.wrapper` (1000).
    */

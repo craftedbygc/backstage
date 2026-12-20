@@ -59,3 +59,75 @@ describe('notifications store', () => {
     expect(store.getSnapshot()).toEqual([])
   })
 })
+
+describe('read state', () => {
+  test('a new notification is unread until markAllRead', () => {
+    const store = createNotificationsStore()
+    store.add({...base, title: 'A'})
+    store.add({...base, title: 'B'})
+    expect(store.getSnapshot().map((n) => n.read)).toEqual([false, false])
+    store.markAllRead()
+    expect(store.getSnapshot().map((n) => n.read)).toEqual([true, true])
+    store.add({...base, title: 'C'})
+    expect(store.getSnapshot().map((n) => n.read)).toEqual([false, true, true])
+  })
+
+  test('markAllRead tells subscribers only when something was unread', () => {
+    const store = createNotificationsStore()
+    store.add({...base, title: 'A'})
+    const listener = jest.fn()
+    store.subscribe(listener)
+    store.markAllRead()
+    store.markAllRead()
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  test('a duplicate of a read notification makes it unread again', () => {
+    const store = createNotificationsStore()
+    const id = store.add({...base, title: 'A'})
+    store.markAllRead()
+    expect(store.add({...base, title: 'A'})).toBe(id)
+    expect(store.getSnapshot()).toHaveLength(1)
+    expect(store.getSnapshot()[0].read).toBe(false)
+  })
+})
+
+describe('actions', () => {
+  test('a notification without actions has an empty list', () => {
+    const store = createNotificationsStore()
+    store.add({...base, title: 'A'})
+    expect(store.getSnapshot()[0].actions).toEqual([])
+  })
+
+  test('runAction runs the action once and dismisses the notification', () => {
+    const store = createNotificationsStore()
+    const reload = jest.fn()
+    const keep = jest.fn()
+    const id = store.add({
+      ...base,
+      title: 'Changed',
+      actions: [
+        {label: 'Reload', run: reload},
+        {label: 'Keep', run: keep},
+      ],
+    })
+    void store.runAction(id, 1)
+    expect(keep).toHaveBeenCalledTimes(1)
+    expect(reload).not.toHaveBeenCalled()
+    expect(store.getSnapshot()).toHaveLength(0)
+    // Gone: a second click does nothing.
+    void store.runAction(id, 0)
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  test('runAction returns what the action returns', async () => {
+    const store = createNotificationsStore()
+    const id = store.add({
+      ...base,
+      title: 'A',
+      actions: [{label: 'Go', run: () => Promise.resolve()}],
+    })
+    await expect(store.runAction(id, 0)).resolves.toBeUndefined()
+    expect(store.runAction('missing', 0)).toBeUndefined()
+  })
+})
