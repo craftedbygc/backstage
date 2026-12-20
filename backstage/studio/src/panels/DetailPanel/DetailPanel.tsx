@@ -16,7 +16,10 @@ import {
   isSheet,
   isSheetObject,
 } from '@unseenco/backstage-shared/instanceTypes'
-import {panelZIndexes} from '@unseenco/backstage/studio/panels/BasePanel/common'
+import {
+  floatingCardStyle,
+  panelZIndexes,
+} from '@unseenco/backstage/studio/panels/BasePanel/common'
 import ObjectDetails from './ObjectDetails'
 import SheetDetails from './SheetDetails'
 import ProjectDetails from './ProjectDetails'
@@ -35,10 +38,12 @@ import PanelResizeHandle from '@unseenco/backstage/studio/panels/BasePanel/Panel
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
+import {studioTokenDefaults} from '@unseenco/backstage/studio/styles/tokens'
 
-const defaultDetailPanelWidth = 350
-const defaultDetailPanelGutter = 8
-const defaultDetailPanelTop = 50
+const defaultDetailPanelWidth = studioTokenDefaults.detailsWidth
+const defaultDetailPanelGutter = 10
+// Under the toolbar's capsules, as the floating board places it.
+const defaultDetailPanelTop = 10 + studioTokenDefaults.toolbarHeight + 10
 
 export const defaultPosition: PanelPosition = {
   edges: {
@@ -134,7 +139,13 @@ const DetailPanelContent: React.FC<{}> = () => {
         </>
       )
     } else {
-      content = <EmptyState />
+      content = (
+        <>
+          {/* Floating, the card keeps its title bar (and grip) when empty. */}
+          {!isDocked && <DetailHead path={['Details']} />}
+          <EmptyState />
+        </>
+      )
     }
 
     return (
@@ -147,7 +158,7 @@ const DetailPanelContent: React.FC<{}> = () => {
         ref={setContainerElt}
         style={{
           zIndex: panelZIndexes.propsPanel,
-          width: isDocked ? undefined : panelWidth,
+          ...(isDocked ? {} : {width: panelWidth, ...floatingCardStyle(dims)}),
         }}
         onMouseEnter={() => {
           if (!isDocked) isDetailPanelHoveredB.set(true)

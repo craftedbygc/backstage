@@ -23,7 +23,7 @@
 }
 
 .bar[data-floating] {
-  cursor: move;
+  cursor: grab;
 }
 
 :global(#pointer-root) .bar {
@@ -44,6 +44,11 @@
   overflow: hidden;
   color: var(--studio-text-3);
   white-space: nowrap;
+}
+
+/* Floating: grip first, as the pane bars' `.fp-t` (4px, then the grip). */
+.title[data-grip] {
+  padding-left: 4px;
 }
 
 .title b {

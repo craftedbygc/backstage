@@ -1,6 +1,5 @@
 import React from 'react'
-import Grip from '@unseenco/backstage/studio/uiComponents/icons/Grip'
-import PanelDragZone from './PanelDragZone'
+import PanelDragZone, {PaneGrip} from './PanelDragZone'
 import styles from './BasePanel.module.css'
 
 /**
@@ -12,9 +11,7 @@ const PaneBar: React.FC<{
   children?: React.ReactNode
 }> = ({title, children}) => (
   <PanelDragZone className={styles.bar}>
-    <span className={styles.grip}>
-      <Grip />
-    </span>
+    <PaneGrip />
     <span className={styles.title}>{title}</span>
     {children}
   </PanelDragZone>

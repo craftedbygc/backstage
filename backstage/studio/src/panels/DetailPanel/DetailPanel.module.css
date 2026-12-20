@@ -95,6 +95,11 @@
   padding-right: 6px;
 }
 
+/* Floating, the grip leads the bar (`.fp-bar`: 4px, then the 20px grip). */
+.head[data-pane-bar] {
+  padding-left: 4px;
+}
+
 .path {
   flex: 1;
   min-width: 0;

@@ -66,6 +66,11 @@
   padding: 0 8px 0 14px;
 }
 
+/* Floating, the head is the card's title bar and leads with a grip. */
+.head[data-pane-bar] {
+  padding-left: 4px;
+}
+
 .title {
   flex: 1;
   display: flex;

@@ -1,4 +1,5 @@
-import React from 'react'
+import React, {useState} from 'react'
+import {mergeRefs} from 'react-merge-refs'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {useVal} from '@unseenco/backstage/react'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
@@ -12,6 +13,12 @@ import {
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
+import {
+  PaneGrip,
+  dragZoneClassName,
+  usePaneDrag,
+} from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import styles from './DetailPanel.module.css'
 
 function unpinDetails() {
@@ -55,7 +62,8 @@ function itemLabel(label: ContextMenuItem['label']): React.ReactNode {
 
 /**
  * The Details pane's head (`.dt-head`): the path to what's shown, its mark,
- * and its actions. Floating, it's the card's title bar with a close button.
+ * and its actions. Floating, it's the card's title bar: a grip, a close
+ * button, and dragging it moves the pane.
  */
 const DetailHead: React.FC<{
   path: string[]
@@ -67,14 +75,19 @@ const DetailHead: React.FC<{
   const {isDocked} = useLayoutMode()
   const pinned = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
   const enabledActions = (actions ?? []).filter((a) => a.enabled !== false)
+  const [node, setNode] = useState<HTMLDivElement | null>(null)
+  const isDragging = usePaneDrag(node, !isDocked)
 
   return (
     <div
-      className={styles.head}
+      className={cx(styles.head, !isDocked && dragZoneClassName)}
       data-prop-row={mark ? '' : undefined}
       data-has-mark={mark ? '' : undefined}
-      ref={ref}
+      data-pane-bar={isDocked ? undefined : ''}
+      data-dragging={isDragging || undefined}
+      ref={mergeRefs(ref ? [ref, setNode] : [setNode])}
     >
+      {!isDocked && <PaneGrip />}
       {mark}
       <Tooltip content={title ?? path.join(' › ')} disabled={!title}>
         <div className={styles.path}>
