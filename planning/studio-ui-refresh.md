@@ -745,6 +745,169 @@ stacked on phase 4a (not pushed). One commit per slice.
 - **`forwardRef`s left (1):** `ConnectorLine` (phase 5). The connectors' other
   two went with their popovers in slice 8.
 
+### Phase 5 slice plan
+
+Branch `worktree-studio-ui-phase5`, stacked on phase 4b. One commit per
+slice, and each slice passes typecheck, lint, tests, `yarn cli build` and the
+playground build on its own. Surfaces move to a `.module.css` beside them,
+ported from `tray.css` (`var(--x)` → `var(--studio-x)`), with states on
+`data-*`. New parts go through the gallery first where that helps, and are
+compared against the matching `Tray-*` board. Performance slices are measured
+before and after, on the page below, and their numbers go into this note.
+
+**Where things stand:** 51 sequencer files import styled-components (about
+10,000 lines), plus `css.tsx`, `BasePanel/common.tsx` and
+`propEditors/utils/propNameTextCSS.tsx`. By surface:
+
+| Surface | Files |
+|---|---|
+| Panel shell | `SequenceEditorPanel`, `DopeSheet`, `VerticalScrollContainer` |
+| Left rows | `Left`, `AnyCompositeRow`, `PrimitivePropRow`, `sequencerLeftPanelLayout` (+ `propNameTextCSS`) |
+| Tracks and keyframes | `Right`, `Row`, `DopeSheetBackground`, `HorizontallyScrollableArea`, `DopeSheetSelectionView`, `FocusRangeCurtains`, `KeyframeSnapTarget`, `BasicKeyframedTrack`, `SingleKeyframeDot`, `SingleKeyframeEditor`, `DeterminePropEditorForSingleKeyframe`, `ConnectorLine`, `sequencerClipBarStyles`, `sequencerTrackColors`, `sequencerTrackEmphasis`, `AggregatedKeyframeTrack`, `AggregateKeyframeEditor`, `AggregateKeyframeVisualDot` |
+| Right overlay | `RightOverlay`, `TopStrip`, `FrameGrid`, `StampsGrid`, `FrameStamp`, `Playhead`, `Markers/MarkerDot`, `FocusRangeZone`, `FocusRangeStrip`, `FocusRangeThumb`, `LengthIndicator`, `DopeSnapHitZoneUI`, `HorizontalScrollbar` |
+| Playback controls | `PlaybackControls`, `GraphEditorToggle` |
+| Graph editor | `GraphEditor`, `KeyframeEditor`, `Curve`, `CurveHandle`, `GraphEditorDotScalar`, `GraphEditorDotNonScalar`, `GraphEditorNonScalarDash` |
+| GSAP rows | `GsapChildClipRow`, `GsapScrollTriggerChildRow` (left), `GsapChildClipTrackRow`, `GsapScrollTriggerTrackRow` (right) |
+
+Legacy token names are read by 15 of them (listed under "Phase 4b result").
+`ConnectorLine` keeps the last `forwardRef`.
+
+**Measuring.** `/shared/sequencer-stress/` (new, committed) builds a busy
+sequence in code: 24 objects × 10 sequenced props (pos and rotation x/y/z,
+scale, opacity, colour, a boolean), 8 keyframes per track, so 240 tracks and
+1,920 keyframes. `?objects=` and `?keys=` scale it, `?play` loops playback,
+and `?profile` counts React renders by component (a DevTools-style hook in
+`reactProfile.ts`). Studio runs without persistent storage, so each load
+starts the same; the measurements dock the panels first (the toolbar's Dock
+button). Numbers come from the **production** playground build
+(`yarn workspace playground build`, served by `vite preview`): the dev build is
+dominated by React 19's dev-only work (`jsxDEV` owner stacks and component
+performance marks took 2.7 s of a 4 s playback trace), which hides the real
+costs. Two settings in veamos:
+
+- **Desktop:** the `desktop` preset (1440×900, this machine, 120 Hz).
+- **Mid-range:** the `laptop-budget` preset (integrated-GPU factor 6.56) with
+  the CPU 2× slower (`cpuRate: 2`; the preset has no CPU calibration). Phone
+  and tablet presets are too narrow for the sequencer.
+
+What's measured: opening the sequencer (toggling it on, to the next frame),
+playback (veamos `metrics`, 6 s, looping), scrubbing (dragging along the time
+ruler for 96 steps of 4 pointer moves, `trace`), React renders (`?profile`)
+and the shadow root's element count.
+
+**Baseline** (2026-12-20, before any phase 5 change):
+
+| | Desktop | Mid-range |
+|---|---|---|
+| Elements in Studio's shadow root | 15,751 | 15,751 |
+| Open the sequencer | 460 ms | 1,030 ms |
+| Dock the panels | 784 ms | 1,534 ms |
+| Playback FPS | 46.5 (p50 24.8 ms, p95 25.1 ms) | 22.0 (p50 41.7 ms, p95 50.3 ms) |
+| Playback main thread | 100% busy (4.0 s of tasks in 4.0 s; ~1.0 s of it paint) | — |
+| Scrub: main thread | 6.9 s of tasks in 11 s; ~18 ms per pointer move | 10.3 s of long tasks in ~15 s |
+| Scrub: frames over 2 vsyncs | 196 of 742 (p95 33 ms) | 197 of 520 (p95 58 ms) |
+| Scrub: drag start / end | 86 ms each (1,920 snap targets mount, then unmount) | — |
+| JS heap during playback | peaks at 1.2 GB; ~60 MB/s of garbage, ~560 MB after GC | peaks at 1.0 GB |
+
+React renders during playback (production, `?profile`): **133,000 component
+renders a second**, 85 commits a second. Every one of the 240 left prop rows
+re-renders on every frame (`PrimitivePropRow` 10,214/s, with its
+`KeyframeNav`, `PropStateMark` and two `KeyframeNavButton`s), because
+`useEditingToolsForSimplePropInDetailsPanel` reads the sequence position and
+the prop's current value. The playhead renders once per frame (and its
+tooltip with it); the keyframe dots don't render during playback. While
+scrubbing, each pointer move re-renders all 240 rows again.
+
+So, in order of cost: the left rows following the playhead, then the 15,751
+elements nothing virtualises (opening, scrolling, and paint on every frame),
+then the dots' per-dot hooks (mount time and drag start), then the playhead.
+
+**5a · Rows, tracks, playhead, virtualisation**
+
+1. **Plan and baseline.** This section, and the stress page.
+2. **Left rows** (Tray-Main, Tray-Timeline). `Left`, `AnyCompositeRow`,
+   `PrimitivePropRow`, `sequencerLeftPanelLayout`, the sheet/object/
+   namespace/compound rows and the sequencer title (`.sq-title`): `.tr` rows
+   at `--studio-track-row` (26px, was 28), depth indent, the chevron slot,
+   object rows in `--studio-text` at weight 500, the highlighted row
+   (`.tr.hl`), and the prop mark, keyframe arrows and graph dot in `.acts`.
+   `propNameTextCSS` is deleted.
+3. **Perf: left rows stop following the playhead.** The rows read a small
+   prism (the keyframe under the playhead, the previous and next keyframe, the
+   unsaved flag, being scrubbed) that only changes when the playhead crosses a
+   keyframe, instead of the Details pane's editing tools, which also carry the
+   live value. `usePrism` skips the render while the result is unchanged.
+   Details keeps its own hook. Measure.
+4. **Tracks and keyframes** (Tray-Main, Tray-Timeline, Tray-Selection).
+   `Row`, `DopeSheetBackground`, `BasicKeyframedTrack`, `SingleKeyframeDot`
+   (`.kf`: selected, popover open, hover, hold keyframes), the connectors and
+   `ConnectorLine` (`.span`, its `forwardRef` becomes a prop), tween names
+   (`.tween`), the parent rows' bars (`.pbar`, from `sequencerClipBarStyles`)
+   and the aggregate tracks, `sequencerTrackColors` and
+   `sequencerTrackEmphasis`, `KeyframeSnapTarget`, the marquee
+   (`.marq`) and `FocusRangeCurtains` (`.curtain`).
+5. **Perf: keyframe dots without per-dot hooks.** Today each dot runs about
+   ten hooks (drag, context menu, inline popover, presence, logger, frame
+   stamp and cursor locks). The dot becomes a plain element with `data-*`
+   attributes; one controller per track handles pointer down, drag, click,
+   right-click and hover by delegation, and mounts the popover or menu only
+   for the keyframe that opened it. Snap targets stop mounting a component per
+   keyframe at drag start. Measure opening the sequencer and drag start.
+6. **Right overlay** (Tray-Timeline). `TopStrip`, `FrameGrid` and
+   `StampsGrid` (`.ruler`, `.tick`), `FrameStamp`, markers (`.mk`, `.mline`),
+   the focus range (`.fr`, `.fth`), the length indicator (`.past`, `.lenh`),
+   the snap hit zones and the horizontal scrollbar.
+7. **Perf: the playhead** (`.ph`, `.phh`). It subscribes to the sequence
+   position and writes its transform and time label directly; React renders it
+   only when visibility, seeking, the popover or focus-range attachment
+   change. The head shows the time, as on the boards, so the hover tooltip
+   goes. Measure.
+8. **Perf: virtualised rows.** Left and right rows become flat lists placed
+   at each row's `top` from the layout tree (the nested `ul`/`li` DOM goes, as
+   `Row.tsx`'s old note suggests). Only rows in the scrolled view, plus an
+   overscan, are mounted. The scroll position is an atom that
+   `VerticalScrollContainer` updates. Written in-house: the tree already has
+   every row's top and height, so a library adds nothing. Measure.
+9. **Wrap-up.** "Phase 5a result", with the numbers after each slice.
+
+**5b · Controls, graph editor, GSAP, popovers, tokens**
+
+10. **Playback controls and the panel shell** (`.sq-bar`, transport,
+    timecode `.tc`, zoom, the graph editor toggle as a segmented Keyframes /
+    Graph control), `SequenceEditorPanel`, `DopeSheet` and
+    `VerticalScrollContainer`.
+11. **Graph editor** (Tray-Graph-Editor, `.ge-*`): curves, handles, scalar
+    and non-scalar dots, the value axis.
+12. **GSAP rows** (Tray-GSAP): the left rows with badges, clip bars
+    (`.clip`, `.clip.child`, `.clip.st`) and the ScrollTrigger row.
+13. **Easing editor curve and popover number fields.** The curve is drawn in
+    pixel space so handles stay round (today the 0..1 viewBox stretches them
+    into ellipses). Number fields in popovers get the field look from the
+    boards: left-aligned, with a unit suffix (`s`, `%`…).
+14. **Tokens.** `refreshStudioTokenSheet` and `setStudioAccentHex` move onto
+    `styles/tokens.ts`; once no file reads a legacy name,
+    `uiComponents/studioTokens.ts` and its test are deleted. `css.tsx` and
+    `BasePanel/common.tsx` leave styled-components; if nothing else imports
+    it, `styled-components` (and `@types/styled-components`) come out of
+    `backstage/package.json`.
+15. **Wrap-up.** "Phase 5b result".
+
+**Decisions:**
+
+- Phase 5 is split: 5a (slices 1–9), then a stop for review, then 5b.
+- Measure the production build; the dev build's numbers are mostly React's
+  dev-only work.
+- Virtualisation is written in-house; no new dependency.
+- Behaviour changes that come from the boards: 26px track rows; the playhead
+  shows its time in the head instead of a hover tooltip; aggregate diamonds
+  stay off parent rows (the `.pbar` bars, accepted in round 3 review).
+- React Compiler stays skipped; Geist stays unloaded (both still the user's
+  call).
+
+**Not in phase 5:** the published API (`index.ts`, entry points, `IStudio` /
+`IExtension`, peer ranges), React Compiler, bundling Geist, and the
+`/shared/dom/` demo's own "Add" button.
+
 ### Phase 4 slice plan
 
 Branch `worktree-studio-ui-phase4`, stacked on phase 3. One commit per slice,
