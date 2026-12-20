@@ -1,4 +1,4 @@
-import React, {useEffect, useLayoutEffect, useState} from 'react'
+import React, {useState} from 'react'
 import {
   floatingCardStyle,
   panelZIndexes,
@@ -7,8 +7,6 @@ import ProjectsList from './ProjectsList/ProjectsList'
 import {OutlineSearchField} from './outlineSearch'
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import useHotspot from '@unseenco/backstage/studio/uiComponents/useHotspot'
-import {Atom, prism, val} from '@unseenco/backstage/dataverse'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
@@ -69,29 +67,12 @@ function unpinOutline() {
 
 /**
  * The outline. Docked, it fills the outline pane; floating, it's a card
- * (under the toolbar until moved by its bar), shown while pinned or while the
- * pointer is at the left edge (the hotspot) or over it.
+ * (above the toolbar), shown while pinned.
  */
 const OutlinePanelContent: React.FC<{}> = () => {
   const pin = useVal(getStudio().atomP.ahistoric.pinOutline) ?? true
   const {isDocked} = useLayoutMode()
-  const show = useVal(shouldShowOutlineD)
-  const active = useHotspot('left', {disabled: isDocked})
-
-  useLayoutEffect(() => {
-    if (isDocked) return
-    isOutlinePanelHotspotActiveB.set(active)
-  }, [active, isDocked])
-
-  // cleanup
-  useEffect(() => {
-    return () => {
-      isOutlinePanelHoveredB.set(false)
-      isOutlinePanelHotspotActiveB.set(false)
-    }
-  }, [])
-
-  const visible = isDocked ? pin : pin || show
+  const visible = pin
   const {dims} = usePanel()
   const [barNode, setBarNode] = useState<HTMLDivElement | null>(null)
   const isDragging = usePaneDrag(barNode, !isDocked)
@@ -112,12 +93,6 @@ const OutlinePanelContent: React.FC<{}> = () => {
           : {zIndex: layer.zIndex, ...floatingCardStyle(dims)}
       }
       onPointerDownCapture={layer.onPointerDownCapture}
-      onMouseEnter={() => {
-        if (!isDocked) isOutlinePanelHoveredB.set(true)
-      }}
-      onMouseLeave={() => {
-        if (!isDocked) isOutlinePanelHoveredB.set(false)
-      }}
     >
       {!isDocked && (
         <div
@@ -173,13 +148,3 @@ const OutlinePanel: React.FC<{}> = () => {
 }
 
 export default OutlinePanel
-
-const isOutlinePanelHotspotActiveB = new Atom<boolean>(false)
-const isOutlinePanelHoveredB = new Atom<boolean>(false)
-
-export const shouldShowOutlineD = prism<boolean>(() => {
-  const isHovered = val(isOutlinePanelHoveredB.prism)
-  const isHotspotActive = val(isOutlinePanelHotspotActiveB.prism)
-
-  return isHovered || isHotspotActive
-})

@@ -4,13 +4,7 @@ import {
 } from '@unseenco/backstage/studio/selectors'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import {usePrism, useVal} from '@unseenco/backstage/react'
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useState,
-} from 'react'
+import React, {createContext, useContext, useState} from 'react'
 import {
   isProject,
   isSheet,
@@ -24,8 +18,6 @@ import ObjectDetails from './ObjectDetails'
 import SheetDetails from './SheetDetails'
 import ProjectDetails from './ProjectDetails'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import useHotspot from '@unseenco/backstage/studio/uiComponents/useHotspot'
-import {Atom, prism, val} from '@unseenco/backstage/dataverse'
 import EmptyState from './EmptyState'
 import DetailHead from './DetailHead'
 import styles from './DetailPanel.module.css'
@@ -89,26 +81,9 @@ const DetailPanelContent: React.FC<{}> = () => {
   const {isDocked, detailsWidth, viewportHeight} = useLayoutMode()
   const pin = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
 
-  const hotspotActive = useHotspot('right', {disabled: isDocked})
-
-  useLayoutEffect(() => {
-    if (isDocked) return
-    isDetailPanelHotspotActiveB.set(hotspotActive)
-  }, [hotspotActive, isDocked])
-
-  // cleanup
-  useEffect(() => {
-    return () => {
-      isDetailPanelHoveredB.set(false)
-      isDetailPanelHotspotActiveB.set(false)
-    }
-  }, [])
-
   const [isContextMenuShown] = useContext(contextMenuShownContext)
 
-  const showDetailsPanel = isDocked
-    ? pin
-    : pin || hotspotActive || isContextMenuShown
+  const showDetailsPanel = isDocked ? pin : pin || isContextMenuShown
 
   const [containerElt, setContainerElt] = useState<null | HTMLElement>(null)
   usePresenceListenersOnRootElement(containerElt)
@@ -175,12 +150,6 @@ const DetailPanelContent: React.FC<{}> = () => {
               }),
         }}
         onPointerDownCapture={layer.onPointerDownCapture}
-        onMouseEnter={() => {
-          if (!isDocked) isDetailPanelHoveredB.set(true)
-        }}
-        onMouseLeave={() => {
-          if (!isDocked) isDetailPanelHoveredB.set(false)
-        }}
       >
         {resizeHandle}
         <div className={styles.body}>{content}</div>
@@ -224,13 +193,3 @@ export default () => {
     </contextMenuShownContext.Provider>
   )
 }
-
-const isDetailPanelHotspotActiveB = new Atom<boolean>(false)
-const isDetailPanelHoveredB = new Atom<boolean>(false)
-
-export const shouldShowDetailD = prism<boolean>(() => {
-  const isHovered = val(isDetailPanelHoveredB.prism)
-  const isHotspotActive = val(isDetailPanelHotspotActiveB.prism)
-
-  return isHovered || isHotspotActive
-})

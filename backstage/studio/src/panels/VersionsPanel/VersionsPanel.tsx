@@ -26,7 +26,6 @@ import {
   defaultPosition,
   minDims,
 } from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
-import useHotspot from '@unseenco/backstage/studio/uiComponents/useHotspot'
 import {
   Button,
   IconButton,
@@ -676,9 +675,7 @@ const TAB_NAMES: [VersionStatus, string][] = [
 
 const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const pinned = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
-  const hotspotActive = useHotspot('right', {disabled: docked})
-  const [hovered, setHovered] = useState(false)
-  const visible = docked ? pinned : pinned || hotspotActive || hovered
+  const visible = pinned
   const projects = useVal(getStudio().projectsP)
   const projectIds = Object.keys(projects).sort()
   const {lists, refresh, clear} = useVersionLists(projectIds)
@@ -769,8 +766,6 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
             }),
       }}
       onPointerDownCapture={layer.onPointerDownCapture}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
     >
       {docked ? null : <PanelResizeHandle which="Left" />}
       <div
