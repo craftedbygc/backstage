@@ -1,5 +1,6 @@
 import * as React from 'react'
 
+/** Reset / clear state. From the Tray boards. */
 function ArrowClockwise(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg
@@ -7,13 +8,16 @@ function ArrowClockwise(props: React.SVGProps<SVGSVGElement>) {
       height={16}
       viewBox="0 0 16 16"
       fill="none"
+      stroke="currentColor"
+      strokeWidth={1.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <path
-        d="M5.586 3.38a5 5 0 015.45 1.087L12.574 6h-1.572a.5.5 0 000 1h3a.5.5 0 00.5-.5v-3a.5.5 0 10-1 0v2.013l-1.76-1.754a6 6 0 100 8.482.5.5 0 10-.707-.707A5 5 0 115.587 3.38z"
-        fill="currentColor"
-      />
+      <path d="M2.8 8a5.2 5.2 0 1 0 1.6-3.8" />
+      <path d="M2.8 2.5v2.8h2.8" />
     </svg>
   )
 }
