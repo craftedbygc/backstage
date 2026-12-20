@@ -1,8 +1,8 @@
 # Studio UI refresh
 
 Handoff note for the Studio (`backstage/studio/src`) design system and UI refresh.
-Status: design signed off (2026-12-19); phase 1 (Foundation) done (see "Next
-steps"). Next is phase 2, Primitives. A snapshot of the canvas CSS is in
+Status: design signed off (2026-12-19); phases 1–3 (Foundation, Primitives,
+React 19) done (see "Next steps"). Next is phase 4, Surfaces. A snapshot of the canvas CSS is in
 `planning/studio-ui-refresh/` (`tokens.css`, `tray.css`).
 
 ## Recommendation
@@ -538,6 +538,55 @@ phase 1 (not pushed). Slices 6 and 8 landed as one commit because they share
   `autoFocus` (SegmentedControl has none yet).
 - **Still open:** Geist isn't loaded (falls back to `system-ui`).
 
+### Phase 3 result (2026-12-20)
+
+Phase 3 (React 19, Studio only) is done on branch `worktree-studio-ui-phase3`,
+stacked on phase 2 (not pushed). Six commits, one per slice below; each passed
+typecheck, lint, tests, `yarn cli build` and the playground build where it was
+committed.
+
+- **React:** Studio, browser-bundles, the playground and Jest run React 19.3.1
+  (`^19.2.0`). Host apps are untouched: Studio's dist bundles its React, and
+  the published peer ranges are unchanged (`@unseenco/backstage`: optional
+  `react >=16.8.0`; the bindings: `react: *`). Studio's `index.js` grew from
+  1,208 KB to 1,289 KB minified (react-dom 19 is larger).
+- **Types:** TypeScript stays 5.3.3. `@types/react` 19.2.17 and
+  `@types/react-dom` 19.2.3 are pinned exactly (later ones need TS 5.6); bump
+  them together with TypeScript. Root `resolutions` keep a single
+  `@types/react`. `packages/react` still typechecks against its own
+  `@types/react` 17.
+- **Sweep:** `React.VFC` → `React.FC` (52 files), `JSX` → `React.JSX`, `useRef`
+  initial values, ref callbacks that return nothing, typed `ReactElement` props
+  in `PopoverPositioner`, and `EasingOption` no longer spreads `easing` onto a
+  div. No string refs, `ReactDOM.render`, `findDOMNode`, `defaultProps` or
+  `propTypes` were left to remove. Tests take `act` from `react`.
+- **Dependencies:** removed `react-shadow`, `react-use-gesture`,
+  `react-colorful`, `prop-types`, `@types/prop-types` (no importers) and
+  `react-use` (Studio has `utils/useWindowSize.ts`). `react-is` is 19.
+  `@types/styled-components` is 5.1.36. Kept as they are: `@base-ui/react`,
+  `styled-components` 5.3.11 (no warnings in the playground),
+  `react-error-boundary` 3, `react-merge-refs` 2.
+- **Host elements:** a toolbar flyout `label` made by the host's React can't
+  render in React 19, so Studio shows the flyout's `title` (or `…`) and warns
+  once (`renderableLabel`, tested). The type is still
+  `string | React.ReactElement`; narrowing it to `string` is a published-API
+  change waiting on the user.
+- **Ref as a prop:** the primitives' eight `forwardRef`s are plain `ref` props.
+- **Compat:** both fixtures pass. `vite-react18` now renders `useVal()` from
+  `@unseenco/backstage/react`, and its build was loaded in a browser once:
+  Studio (React 19) and the host (React 18.3) run side by side, selection
+  works, no errors. Its selection effect had no deps array and looped
+  ("Maximum update depth exceeded") on load; fixed. Run the compat install on
+  Node 22 like CI: on Node 26, `buffer-equal-constant-time` (via verdaccio)
+  crashes on the removed `SlowBuffer`.
+- **Playground check:** `/shared/studio-gallery/` and `/shared/dom/` (toolbar
+  tooltips, the outline and prop context menus, the select popup, sequencing
+  a prop and adding a keyframe, the playback tooltips, the Clear state flyout)
+  work on React 19 with no console warnings or errors.
+- **Deferred to phase 4:** `<Activity>`, React Compiler, the JSX automatic
+  runtime (`"jsx": "react"` in `tsconfig.base.json`), and the 12 `forwardRef`s
+  outside the primitives (they go as each surface is rebuilt).
+
 ### Phase 3 slice plan
 
 Branch `worktree-studio-ui-phase3`, stacked on phase 2. One commit per slice,
@@ -630,9 +679,14 @@ primitives.
 
 ### Then
 
-1. Phases 3–5 as planned. Build new surfaces from `primitives/` and check them
+1. Phases 4–5 as planned. Build new surfaces from `primitives/` and check them
    in the gallery first. Keep the canvas for big explorations (new surfaces,
    direction changes), starting from the token module's values.
+2. In phase 4, use ref-as-prop and `<Activity>` (hidden panes and popovers that
+   keep their state) while rebuilding each surface; try React Compiler once
+   styled-components is gone from a surface.
+3. Decide whether `ToolConfigFlyoutMenu.label` becomes `string` (published
+   API; Studio already falls back for elements from another React).
 
 ### Phase 2 slice plan
 
