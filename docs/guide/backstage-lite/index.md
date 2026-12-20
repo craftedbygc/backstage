@@ -54,3 +54,7 @@ Lite builds **exclude** sequence interpolation, playback controllers, GSAP/scrol
 - [Getting started](./getting-started.md)
 - [Variants](./variants.md)
 - [Three.js](./three-js.md)
+
+## API reference
+
+[@unseenco/backstage/core-lite API](/api/backstage-core-lite)

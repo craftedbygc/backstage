@@ -5025,6 +5025,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@unseenco/backstage-dev-server@workspace:packages/dev-server"
   dependencies:
+    "@microsoft/api-extractor": ^7.18.11
     "@types/node": ^15.6.2
     esbuild: ^0.18.18
     esbuild-register: ^2.5.0

@@ -12,7 +12,7 @@ export type {DevStateHandler, DevStateHandlerOptions} from './handler'
 export {toNodeMiddleware, createDevStateMiddleware} from './node'
 export type {NodeMiddleware} from './node'
 export {loadConfig, findConfigFile} from './config'
-export type {DevServerConfig} from './config'
+export type {DevServerConfig, LoadedConfig} from './config'
 export {
   DEV_SERVER_BASE_PATH,
   DEV_SERVER_DEFAULT_PORT,

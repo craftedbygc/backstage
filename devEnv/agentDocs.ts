@@ -191,7 +191,8 @@ export function readApiPackages(apiDir: string): ApiPackagePage[] {
 }
 
 /** Headings that say nothing about a page's content. */
-const genericSections = /^(api|related|next steps|playground.*|community)$/i
+const genericSections =
+  /^(api|api reference|related|next steps|playground.*|community)$/i
 
 function pageLine(page: DocPage, link: string | undefined) {
   const sections = page.sections

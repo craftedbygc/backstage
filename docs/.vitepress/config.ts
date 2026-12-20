@@ -144,6 +144,18 @@ export default defineConfig({
               text: '@unseenco/backstage/react',
               link: '/api/backstage-react',
             },
+            {
+              text: '@unseenco/backstage/core-lite',
+              link: '/api/backstage-core-lite',
+            },
+            {
+              text: '@unseenco/backstage/dev-server',
+              link: '/api/backstage-dev-server',
+            },
+            {
+              text: '@unseenco/backstage/dev-server/vite',
+              link: '/api/backstage-dev-server-vite',
+            },
           ],
         },
       ],

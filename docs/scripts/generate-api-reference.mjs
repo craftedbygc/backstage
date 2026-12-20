@@ -48,6 +48,7 @@ function buildDocModels() {
     '@unseenco/backstage-dataverse',
     '@unseenco/backstage-gsap',
     '@unseenco/backstage-react',
+    '@unseenco/backstage-dev-server',
   ]) {
     console.log(`Building ${workspace} (types + api model)…`)
     run(`yarn workspace ${workspace} run build:ts`)

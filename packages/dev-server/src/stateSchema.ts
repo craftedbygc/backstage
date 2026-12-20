@@ -169,7 +169,7 @@ const sheetStateSchema: Schema = {
 }
 
 /** JSON Schema (draft 2020-12) for a project state file. */
-export const projectStateSchema: Schema = {
+export const projectStateSchema: Record<string, unknown> = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   $id: 'https://backstage.unseen.co/schema/project-state.json',
   title: 'Backstage project state',

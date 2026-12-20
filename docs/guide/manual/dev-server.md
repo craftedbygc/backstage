@@ -307,3 +307,7 @@ All routes live under `/__backstage`:
 | `GET /state/:projectId` | the project's state file                                                                                                                                             |
 | `PUT /state/:projectId` | writes the body (pretty-printed) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                |
 | `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                   |
+
+## API reference
+
+[@unseenco/backstage/dev-server API](/api/backstage-dev-server) and [@unseenco/backstage/dev-server/vite API](/api/backstage-dev-server-vite)

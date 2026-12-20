@@ -54,7 +54,7 @@ Without `{state}`, edits live only in the browser's localStorage. Object keys an
 
 ## Workflow skills
 
-`skills/` (next to `dist/`) has step-by-step skills: `backstage-setup`, `backstage-threejs`, `backstage-extension`. Read the matching `skills/<name>/SKILL.md` before those tasks.
+Before setup, Three.js or Studio-extension work, read `skills/<name>/SKILL.md` (next to `dist/`): `backstage-setup`, `backstage-threejs`, `backstage-extension`.
 
 ## State file rules
 
@@ -63,4 +63,4 @@ The project state JSON is produced by Studio (Publish via the dev server, or exp
 - You may hand-edit **static values**: `sheetsById.<sheet>.staticOverrides.byObject.<objectKey>.<prop>` (and `staticOverridesByVariant`). Props at their default are omitted; a missing prop means the default.
 - **Never** hand-edit sequence data (`sequencesById`, `tracksByObject`, `trackData`, keyframes, handles), `revisionHistory` or `definitionVersion`. Ask the user to change animation in Studio.
 - Keep the file valid JSON and keep sheet ids and object keys in step with the code.
-- After editing a state file, run `npx backstage validate` (checks the files in `backstage.config.json`, or the files you name). Errors carry JSON pointers. Schema: `@unseenco/backstage/schema/project-state.json` (`dist/schema/project-state.schema.json`).
+- After editing a state file, run `npx backstage validate` (the files in `backstage.config.json`, or those you name). Schema: `dist/schema/project-state.schema.json`.

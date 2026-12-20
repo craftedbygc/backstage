@@ -1,10 +1,16 @@
+/**
+ * Vite plugin that mounts the Backstage dev server on Vite's own dev server,
+ * so Studio can save project state files with nothing extra to run.
+ *
+ * @packageDocumentation
+ */
 import path from 'path'
 import type {DevStateHandlerOptions} from './handler'
 import {createDevStateMiddleware} from './node'
 import type {NodeMiddleware} from './node'
 
 /** The parts of Vite's dev server this plugin uses (keeps `vite` out of our types). */
-interface ViteDevServerLike {
+export interface ViteDevServerLike {
   middlewares: {use(fn: NodeMiddleware): unknown}
   config: {root: string}
 }
@@ -70,3 +76,9 @@ export function backstageDevServer(
 }
 
 export default backstageDevServer
+
+// Types the plugin's options refer to, so its docs page can link them.
+export type {DevStateHandlerOptions} from './handler'
+export type {DevServerConfig} from './config'
+export type {LaunchEditor, EditorLaunch} from './openInEditor'
+export type {NodeMiddleware} from './node'

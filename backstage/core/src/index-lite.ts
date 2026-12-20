@@ -1,6 +1,7 @@
 /**
- * Entry point for `@unseenco/backstage/core-lite` (`dist/index-lite.*`).
- * Built with `__BACKSTAGE_LITE__: true` — no sequence interpolation or playback.
+ * Backstage Lite runtime: static props and sheet variants, without sequences.
+ * Same API shape as `@unseenco/backstage`, but sequences don't interpolate or
+ * play. Built from `dist/index-lite.*` with `__BACKSTAGE_LITE__: true`.
  *
  * @packageDocumentation
  */
