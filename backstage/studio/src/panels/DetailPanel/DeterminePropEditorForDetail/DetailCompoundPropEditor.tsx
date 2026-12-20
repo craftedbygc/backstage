@@ -230,12 +230,17 @@ function DetailCompoundPropEditor<
         className={styles.name}
         data-highlighted={isHighlighted || undefined}
         ref={targetRef}
-        onDoubleClick={toggleCollapsed}
       >
         {label}
       </span>
     </Tooltip>
   )
+
+  // Anywhere on the title row toggles, except the mark and the chevron itself.
+  const onTitleClick = (e: React.MouseEvent) => {
+    if ((e.target as Element).closest('button, [data-prop-mark]')) return
+    toggleCollapsed()
+  }
 
   // A collapsed x/y/z vector edits its parts inline.
   if (isVector && showCollapsed) {
@@ -246,7 +251,7 @@ function DetailCompoundPropEditor<
         data-transient={isTransient ? '' : undefined}
       >
         <span className={styles.gut}>{tools.controlIndicators}</span>
-        <span className={styles.plbl}>
+        <span className={styles.plbl} onClick={onTitleClick}>
           {twist}
           {name}
         </span>
@@ -271,6 +276,7 @@ function DetailCompoundPropEditor<
       <div
         className={styles.grph}
         data-prop-row=""
+        onClick={onTitleClick}
         data-transient={isTransient ? '' : undefined}
       >
         <span className={styles.gut}>{tools.controlIndicators}</span>

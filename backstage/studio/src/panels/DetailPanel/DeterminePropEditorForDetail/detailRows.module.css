@@ -152,6 +152,7 @@
   gap: 4px;
   color: var(--studio-text);
   font-weight: 500;
+  cursor: pointer;
 }
 
 .tw {
@@ -192,7 +193,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: default;
+  cursor: inherit;
 }
 
 .name[data-highlighted='self'] {
@@ -212,13 +213,14 @@
   flex-direction: column;
   gap: var(--studio-row-gap);
   margin-left: 7.5px;
-  padding-left: 8px;
+  padding-left: 12px;
   border-left: 1px solid var(--studio-line-soft);
 }
 
 /* ---- Vector (`.plbl` + `.vec` of `.mini` chips) ---- */
 
 .plbl {
+  cursor: pointer;
   min-width: 76px;
   flex: none;
   display: flex;
