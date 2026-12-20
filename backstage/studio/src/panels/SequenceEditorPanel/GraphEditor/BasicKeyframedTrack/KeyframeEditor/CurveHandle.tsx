@@ -5,6 +5,7 @@ import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {val} from '@unseenco/backstage/dataverse'
 import {clamp} from 'lodash-es'
+import {valueInProp} from '@unseenco/backstage-shared/propTypes/utils'
 import React, {useMemo, useRef} from 'react'
 import styles from './KeyframeEditor.module.css'
 import {transformBox} from './Curve'
@@ -34,8 +35,12 @@ const CurveHandle: React.FC<IProps> = (props) => {
   const valInDiffSpace =
     props.which === 'left' ? cur.handles[3] : next.handles[1]
 
-  const curValue = props.isScalar ? (cur.value as number) : 0
-  const nextValue = props.isScalar ? (next.value as number) : 1
+  const curValue = props.isScalar
+    ? (valueInProp(cur.value, props.propConfig) as number)
+    : 0
+  const nextValue = props.isScalar
+    ? (valueInProp(next.value, props.propConfig) as number)
+    : 1
 
   const value = curValue + (nextValue - curValue) * valInDiffSpace
 
@@ -135,8 +140,12 @@ function useOurDrags(node: SVGCircleElement | null, props: IProps): boolean {
                 dYInExtremumSpace,
               )
 
-            const curValue = props.isScalar ? (cur.value as number) : 0
-            const nextValue = props.isScalar ? (next.value as number) : 1
+            const curValue = props.isScalar
+              ? (valueInProp(cur.value, props.propConfig) as number)
+              : 0
+            const nextValue = props.isScalar
+              ? (valueInProp(next.value, props.propConfig) as number)
+              : 1
             const dyInKeyframeDiffSpace =
               dYInValueSpace / (nextValue - curValue)
 

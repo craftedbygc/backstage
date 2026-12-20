@@ -56,6 +56,8 @@ export type PanelPosition = {
 
 type Panels = {
   sequenceEditor?: {
+    /** Width in px of the sequencer's left (names) column. Unset = auto. */
+    leftWidth?: number
     graphEditor?: {
       isOpen?: boolean
       height?: number

@@ -165,9 +165,6 @@ const GraphEditor: React.FC<{
               }
               aria-hidden="true"
             >
-              <span className={styles.who} style={{top: -17}}>
-                {axis.label}
-              </span>
               {[1, 0.75, 0.5, 0.25, 0].map((e) => (
                 <span key={e} style={{top: `${(1 - e) * 100}%`}}>
                   {formatAxisValue(axis.toValueSpace(e))}

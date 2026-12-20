@@ -84,7 +84,9 @@ function useHandlePanAndZoom(
 
         const oldRange = val(layoutP.clippedSpace.range)
         const delta = normalize(event.deltaY, [-50, 50])
-        const scaleFactor = 1 + delta * 0.03
+        // Exponential so zoom in/out are symmetric and a single mouse-wheel
+        // notch (|deltaY| >= 50) is a modest ~22% step, never a halving.
+        const scaleFactor = Math.exp(delta * 0.004)
 
         const newRange = mapValues(oldRange, (originalPos) => {
           return (

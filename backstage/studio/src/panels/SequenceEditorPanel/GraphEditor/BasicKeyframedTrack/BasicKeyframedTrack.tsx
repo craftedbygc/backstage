@@ -19,6 +19,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
 import type {GraphAxis} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/graphAxis'
+import {padExtremums} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/graphAxis'
 import KeyframeEditor from './KeyframeEditor/KeyframeEditor'
 import {
   getPropConfigByPath,
@@ -77,10 +78,11 @@ const BasicKeyframedTrack: React.FC<{
     }, [])
 
     const extremumSpace: ExtremumSpace = useMemo(() => {
-      const extremums =
-        propConfig.type === 'number'
+      const extremums = padExtremums(
+        ...(propConfig.type === 'number'
           ? calculateScalarExtremums(trackData.keyframes, propConfig)
-          : calculateNonScalarExtremums(trackData.keyframes)
+          : calculateNonScalarExtremums(trackData.keyframes)),
+      )
 
       const fromValueSpace = (val: number): number =>
         (val - extremums[0]) / (extremums[1] - extremums[0])
@@ -194,7 +196,7 @@ function calculateScalarExtremums(
     if (!cur.connectedRight) return
     const next = keyframes[i + 1]
     if (!next) return
-    const diff = (typeof next.value === 'number' ? next.value : 1) - curVal
+    const diff = (valueInProp(next.value, propConfig) as number) - curVal
     check(curVal + cur.handles[3] * diff)
     check(curVal + next.handles[1] * diff)
   })

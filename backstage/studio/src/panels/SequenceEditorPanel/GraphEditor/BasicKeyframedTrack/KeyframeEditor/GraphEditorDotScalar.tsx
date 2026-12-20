@@ -5,6 +5,7 @@ import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useMemo, useRef, useState} from 'react'
+import {valueInProp} from '@unseenco/backstage-shared/propTypes/utils'
 import styles from './KeyframeEditor.module.css'
 import type KeyframeEditor from './KeyframeEditor'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
@@ -32,7 +33,7 @@ const GraphEditorDotScalar: React.FC<IProps> = (props) => {
   const [contextMenu] = useKeyframeContextMenu(node, props)
   const presence = usePresence(props.itemKey)
 
-  const curValue = cur.value as number
+  const curValue = valueInProp(cur.value, props.propConfig) as number
 
   const cyInExtremumSpace = props.extremumSpace.fromValueSpace(curValue)
   const inlineEditorPopover = useKeyframeInlineEditorPopover([
