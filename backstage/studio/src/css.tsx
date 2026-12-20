@@ -6,6 +6,7 @@ import {refreshStudioTokenSheet} from './styles/tokens'
 import {adoptStudioStyles, registerStudioStyles} from './styles/styleRegistry'
 import {ProvideStudioPortalContainer} from './uiComponents/studioPortal'
 import {TooltipProvider} from './primitives/Tooltip/Tooltip'
+import {studioLayers} from './styles/layers'
 
 /** The shadow root's base: no inherited page styles, and a box-model reset. */
 registerStudioStyles(
@@ -15,10 +16,9 @@ registerStudioStyles(
 )
 
 const portalLayerStyle: React.CSSProperties = {
-  // Above the panes (floating ones stack at 10-99 under the toolbar's 100,
-  // see paneStack.ts; docked BasePanel .wrapper is 1000), which share its
-  // stacking context: menus and popovers opened from a pane draw over it.
-  zIndex: 1001,
+  // Top of Studio's stack (styles/layers.ts): menus and popovers opened
+  // from a pane, and the keyframe pill, draw over panes and the toolbar.
+  zIndex: studioLayers.portal,
   position: 'fixed',
   inset: 0,
   pointerEvents: 'none',

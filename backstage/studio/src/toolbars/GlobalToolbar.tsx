@@ -57,6 +57,7 @@ import {
   versionsPanelOpen,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import styles from './toolbar.module.css'
+import {studioLayers} from '@unseenco/backstage/studio/styles/layers'
 
 /** A capsule: controls on a card, the same card as the panes. */
 const Cap: React.FC<{
@@ -294,7 +295,11 @@ const GlobalToolbar: React.FC = () => {
   const statusInCap = !isDocked && hasUnsavedChanges
 
   return (
-    <div className={styles.toolbar} data-docked={isDocked ? '' : undefined}>
+    <div
+      className={styles.toolbar}
+      data-docked={isDocked ? '' : undefined}
+      style={isDocked ? undefined : {zIndex: studioLayers.toolbar}}
+    >
       <Cap>
         <ToolButton
           label="Outline"

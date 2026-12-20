@@ -2,28 +2,25 @@ import {Atom} from '@unseenco/backstage/dataverse'
 import {useVal} from '@unseenco/backstage/react'
 import {useCallback} from 'react'
 import {usePanel} from './BasePanel'
+import {studioLayers} from '@unseenco/backstage/studio/styles/layers'
 
 /**
  * Floating panes' stacking: the panel ids pressed so far, last pressed last
  * (on top). Not persisted: after a reload the panes start in their default
  * order.
  *
- * All floating panes sit in UIRoot's layer under the floating toolbar
- * (z-index 100, toolbar.module.css); menus, popovers and the keyframe pill
- * are in the portal layer above all of it.
+ * The layer numbers, and where the toolbar and portal layer sit above the
+ * panes, are in styles/layers.ts.
  */
 const paneStackA = new Atom<string[]>([])
 
 /** Default order, before any pane is pressed: later ones draw on top. */
 export const floatingPaneBaseZIndex = {
-  pluginPanes: 10,
-  sequenceEditorPanel: 11,
-  outlinePanel: 12,
-  propsPanel: 12,
+  pluginPanes: studioLayers.floatingPluginPane,
+  sequenceEditorPanel: studioLayers.floatingSequencer,
+  outlinePanel: studioLayers.floatingSidePane,
+  propsPanel: studioLayers.floatingSidePane,
 } as const
-
-/** Pressed panes stack from here up, above every default. */
-const raisedFrom = 20
 
 /** Raise a floating pane above the others. */
 export function bringPaneToFront(panelId: string) {
@@ -52,7 +49,14 @@ export function useFloatingPaneLayer(
     [panelId],
   )
   return {
-    zIndex: index < 0 ? baseZIndex : raisedFrom + index,
+    // Capped below the toolbar, however long the stack gets.
+    zIndex:
+      index < 0
+        ? baseZIndex
+        : Math.min(
+            studioLayers.floatingPaneRaised + index,
+            studioLayers.floatingPaneMax,
+          ),
     onPointerDownCapture: enabled ? onPointerDownCapture : undefined,
   }
 }
