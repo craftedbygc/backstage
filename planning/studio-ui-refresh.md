@@ -16,13 +16,8 @@ on CSS modules and the `--studio-*` tokens.
 
 ### Gaps against the boards (not started)
 
-- Graph editor: the dashed hold line past the last key isn't drawn; the
-  rows' column under the graph editor is empty.
-- GSAP: no `.clip.sel` selection ring on clips.
-- Colour picker: a translucent colour shows `#rrggbbaa` rather than `#rrggbb`
-  plus a dim alpha, and there is no hex/alpha row (`.cp-row`).
-- Notifications: no unread dot and no action buttons (Reload from disk / Keep
-  mine). Notifications carry neither read state nor actions yet.
+- GSAP: child tween and ScrollTrigger bars get no selection ring (only main
+  clip bars do; the boards only define `.clip.sel`).
 - Shared props: the "Used by" chips on a shared material need a
   who-uses-this lookup that Studio doesn't have.
 - Multi-object details: Studio has only a TODO; the boards leave it out too.
