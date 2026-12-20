@@ -1,5 +1,12 @@
 # Backstage.js changelog
 
+## 0.8.0-dev.1
+
+- Bug fixes
+  - **Studio:** Studio's fonts load on sites with a strict `font-src` Content Security Policy.
+- Docs
+  - **Dev server:** New "Without a dev server" section covering `studio.initialize({devServer: false})` and exporting state by hand.
+
 ## 0.8.0-dev.0
 
 - New features
