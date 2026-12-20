@@ -10,7 +10,7 @@
 }
 
 .props {
-  padding: 10px 10px 12px 2px;
+  padding: 10px 10px 12px 12px;
 }
 
 :global(#pointer-root) .props,

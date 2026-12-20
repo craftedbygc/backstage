@@ -139,7 +139,7 @@ button.mark {
   top: 50%;
   z-index: 2;
   transform: translate(-50%, -50%);
-  height: 20px;
+  height: 22px;
   display: flex;
   align-items: center;
   padding: 0 1px;
@@ -151,17 +151,13 @@ button.mark {
   height: 18px;
 }
 
-/* Grown, the pill sits a little right of centre so it clears the pane's
-   edge (as `.navk` does on the boards). */
-:global([data-prop-row]:hover) .nav,
-.nav:has(:focus-visible) {
-  left: calc(50% + 3px);
-}
+/* Grown, the pill stays centred on the slot, so the diamond doesn't move;
+   it extends equally either side. */
 
 .navBtn {
   display: none;
-  width: 9px;
-  height: 18px;
+  width: 14px;
+  height: 20px;
   place-items: center;
   margin: 0;
   padding: 0;

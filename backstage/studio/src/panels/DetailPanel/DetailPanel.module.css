@@ -87,7 +87,8 @@
 }
 
 .head[data-has-mark] {
-  padding-left: 4px;
+  /* The keyframe pill grows 10px either side of the mark. */
+  padding-left: 14px;
 }
 
 .panel:not([data-docked]) .head {
@@ -226,7 +227,7 @@
 .sh {
   display: flex;
   flex-direction: column;
-  padding: 4px 10px 12px 2px;
+  padding: 4px 10px 12px 12px;
   border-top: 1px solid var(--studio-line-soft);
 }
 
