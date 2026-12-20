@@ -1,11 +1,11 @@
 import React from 'react'
-import type {ToolConfigFlyoutMenu} from '@unseenco/backstage/studio/BackstageStudio'
+import type {FlyoutMenuConfig} from './ExtensionFlyoutMenu'
 import {renderableLabel} from './ExtensionFlyoutMenu'
 
 const config = (
-  label: ToolConfigFlyoutMenu['label'],
+  label: FlyoutMenuConfig['label'],
   title?: string,
-): ToolConfigFlyoutMenu => ({type: 'Flyout', label, title, items: []})
+): FlyoutMenuConfig => ({type: 'Flyout', label, title, items: []})
 
 /** What `React.createElement` returns in React 18 and earlier. */
 const elementFromReact18 = {

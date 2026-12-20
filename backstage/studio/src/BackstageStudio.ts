@@ -157,9 +157,10 @@ export type ToolConfigFlyoutMenu = {
    */
   type: 'Flyout'
   /**
-   * The label of the trigger button
+   * The label of the trigger button. Studio bundles its own React, so it
+   * can't render elements made by your app's React.
    */
-  label: string | React.ReactElement
+  label: string
   /**
    * Optional tooltip for the trigger button
    */

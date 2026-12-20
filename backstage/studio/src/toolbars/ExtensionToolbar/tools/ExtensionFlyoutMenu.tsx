@@ -29,14 +29,23 @@ const FlyoutTriggerUnsavedDot = styled(UnsavedChangesDot)`
   ${statusDotTopLeft}
 `
 
+/**
+ * Extensions pass a string label (`ToolConfigFlyoutMenu`); Studio's own
+ * toolbar may also pass an element it made, such as an icon.
+ */
+export type FlyoutMenuConfig = Omit<ToolConfigFlyoutMenu, 'label'> & {
+  label: string | React.ReactElement
+}
+
 let didWarnAboutForeignLabel = false
 
 /**
  * Studio bundles its own React, so it can only render strings and its own
  * elements. An element made by the host app's React (another copy, maybe
- * another major) would throw, so it falls back to the title.
+ * another major), passed by an extension that isn't type-checked, would
+ * throw, so it falls back to the title.
  */
-export function renderableLabel(config: ToolConfigFlyoutMenu): React.ReactNode {
+export function renderableLabel(config: FlyoutMenuConfig): React.ReactNode {
   const {label} = config
   if (typeof label === 'string' || isValidElement(label)) return label
   if (!didWarnAboutForeignLabel) {
@@ -49,7 +58,7 @@ export function renderableLabel(config: ToolConfigFlyoutMenu): React.ReactNode {
 }
 
 const ExtensionFlyoutMenu: React.FC<{
-  config: ToolConfigFlyoutMenu
+  config: FlyoutMenuConfig
 }> = ({config}) => {
   const triggerRef = useRef<null | HTMLElement>(null)
 

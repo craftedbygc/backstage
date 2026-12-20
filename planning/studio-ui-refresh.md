@@ -566,11 +566,13 @@ committed.
   `@types/styled-components` is 5.1.36. Kept as they are: `@base-ui/react`,
   `styled-components` 5.3.11 (no warnings in the playground),
   `react-error-boundary` 3, `react-merge-refs` 2.
-- **Host elements:** a toolbar flyout `label` made by the host's React can't
-  render in React 19, so Studio shows the flyout's `title` (or `…`) and warns
-  once (`renderableLabel`, tested). The type is still
-  `string | React.ReactElement`; narrowing it to `string` is a published-API
-  change waiting on the user.
+- **Flyout labels:** `ToolConfigFlyoutMenu.label` is now `string` in the
+  published types (was `string | React.ReactElement`; approved by the user on
+  2026-12-20). An element made by the host's React can't render in React 19,
+  so if an untyped extension still passes one, Studio shows the flyout's
+  `title` (or `…`) and warns once (`renderableLabel`, tested). Studio's own
+  toolbar still passes an icon element through the internal
+  `FlyoutMenuConfig`.
 - **Ref as a prop:** the primitives' eight `forwardRef`s are plain `ref` props.
 - **Compat:** both fixtures pass. `vite-react18` now renders `useVal()` from
   `@unseenco/backstage/react`, and its build was loaded in a browser once:
@@ -685,8 +687,6 @@ primitives.
 2. In phase 4, use ref-as-prop and `<Activity>` (hidden panes and popovers that
    keep their state) while rebuilding each surface; try React Compiler once
    styled-components is gone from a surface.
-3. Decide whether `ToolConfigFlyoutMenu.label` becomes `string` (published
-   API; Studio already falls back for elements from another React).
 
 ### Phase 2 slice plan
 
