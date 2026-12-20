@@ -143,11 +143,6 @@
   transition: none;
 }
 
-/* The bottom-right arc always shows: it's where a resize is expected. */
-.bottomRight::after {
-  opacity: 1;
-}
-
 .topLeft {
   top: 0;
   left: 0;
