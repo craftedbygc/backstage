@@ -1,0 +1,21 @@
+/* The tracks' horizontal scroller. Its scrollbar is hidden; the overlay draws
+   its own (HorizontalScrollbar). */
+.area {
+  position: absolute;
+  right: 0;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.area::-webkit-scrollbar {
+  display: none;
+}
+
+:global(#pointer-root) .area {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .area {
+  pointer-events: auto;
+}

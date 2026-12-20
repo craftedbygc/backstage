@@ -1,0 +1,6 @@
+/* The dope sheet: the rows on the left and their tracks on the right. */
+.dopeSheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+}

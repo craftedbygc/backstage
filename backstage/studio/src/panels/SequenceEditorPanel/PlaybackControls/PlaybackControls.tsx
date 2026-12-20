@@ -1,15 +1,16 @@
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import {usePrism} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
-import {val} from '@unseenco/backstage/dataverse'
-import React from 'react'
-import styled, {css} from 'styled-components'
+import {prism, val} from '@unseenco/backstage/dataverse'
+import React, {useCallback, useLayoutEffect, useRef} from 'react'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
+import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
+import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import PanelDragZone from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
+import CrumbChevron from '@unseenco/backstage/studio/uiComponents/icons/CrumbChevron'
 import Play from '@unseenco/backstage/studio/uiComponents/icons/Play'
 import Pause from '@unseenco/backstage/studio/uiComponents/icons/Pause'
 import JumpToStart from '@unseenco/backstage/studio/uiComponents/icons/JumpToStart'
@@ -17,7 +18,9 @@ import JumpToEnd from '@unseenco/backstage/studio/uiComponents/icons/JumpToEnd'
 import StepPrev from '@unseenco/backstage/studio/uiComponents/icons/StepPrev'
 import StepNext from '@unseenco/backstage/studio/uiComponents/icons/StepNext'
 import Loop from '@unseenco/backstage/studio/uiComponents/icons/Loop'
-import Close from '@unseenco/backstage/studio/uiComponents/icons/Close'
+import GraphCurve from '@unseenco/backstage/studio/uiComponents/icons/GraphCurve'
+import {includeLockFrameStampAttrs} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/FrameStampPositionProvider'
+import styles from './PlaybackControls.module.css'
 import {
   getSequenceLooping,
   jumpToEnd,
@@ -31,175 +34,48 @@ import {transportStripHeight} from './constants'
 
 export {transportStripHeight}
 
-const stripStyles = css`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: ${transportStripHeight}px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  z-index: 2;
-  background-color: #25272b;
-  border-bottom: 1px solid rgb(0 0 0 / 13%);
-  ${pointerEventsAutoInNormalMode};
-`
-
-const Strip = styled.div`
-  ${stripStyles}
-`
-
-const StripDrag = styled(PanelDragZone)`
-  ${stripStyles}
-`
-
-const CloseSlot = styled.div`
-  position: absolute;
-  left: 6px;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  cursor: default;
-`
-
-const ZoomSlot = styled.div`
-  position: absolute;
-  right: 10px;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  width: 110px;
-  cursor: default;
-`
-
 function stopPanelDrag(event: React.MouseEvent) {
   event.stopPropagation()
 }
 
-const ZoomSlider = styled.input`
-  ${pointerEventsAutoInNormalMode};
-  width: 100%;
-  height: 14px;
-  margin: 0;
-  padding: 0;
-  cursor: pointer;
-  background: transparent;
-  outline: none;
-  -webkit-appearance: none;
-  appearance: none;
+const CloseIcon: React.FC = () => (
+  <svg
+    width={14}
+    height={14}
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.5}
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <path d="M4 4l8 8" />
+    <path d="M12 4l-8 8" />
+  </svg>
+)
 
-  &::-webkit-slider-runnable-track {
-    height: 3px;
-    border-radius: 1px;
-    background: rgba(255, 255, 255, 0.12);
-  }
-
-  &::-moz-range-track {
-    height: 3px;
-    border-radius: 1px;
-    background: rgba(255, 255, 255, 0.12);
-    border: none;
-  }
-
-  &::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 10px;
-    height: 10px;
-    margin-top: -3.5px;
-    border-radius: 50%;
-    border: none;
-    background: #a8a8a9;
-  }
-
-  &::-moz-range-thumb {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: none;
-    background: #a8a8a9;
-  }
-
-  &:hover::-webkit-slider-thumb,
-  &:active::-webkit-slider-thumb {
-    background: #d0d0d0;
-  }
-
-  &:hover::-moz-range-thumb,
-  &:active::-moz-range-thumb {
-    background: #d0d0d0;
-  }
-`
-
-const TransportButton = styled.button`
-  ${pointerEventsAutoInNormalMode};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  outline: none;
-  border: none;
-  border-radius: var(--studio-legacy-radius);
-  color: #a8a8a9;
-  background: transparent;
-  cursor: pointer;
-
-  svg {
-    display: block;
-    width: 14px;
-    height: 14px;
-    pointer-events: none;
-  }
-
-  &:hover {
-    background: rgba(59, 63, 69, 0.8);
-    color: #d0d0d0;
-  }
-
-  &:active {
-    background: rgba(82, 88, 96, 0.8);
-  }
-
-  &.selected {
-    color: rgba(255, 255, 255, 0.85);
-    background: var(--studio-accent-70);
-
-    &:hover {
-      background: var(--studio-accent-85);
-    }
-
-    &:active {
-      background: var(--studio-accent-95);
-    }
-  }
-`
-
-const IconButton: React.FC<{
+const BarButton: React.FC<{
   title: string
+  shortcut?: string
   onClick: () => void
   selected?: boolean
   disabled?: boolean
+  variant?: 'default' | 'play'
   children: React.ReactNode
-}> = ({title, onClick, selected, disabled, children}) => {
+}> = ({title, shortcut, onClick, selected, disabled, variant, children}) => {
   return (
-    <Tooltip content={title}>
-      <TransportButton
-        type="button"
-        aria-label={title}
-        className={selected ? 'selected' : undefined}
+    <Tooltip content={title} shortcut={shortcut}>
+      <IconButton
+        label={title}
+        size="sm"
+        variant={variant}
+        selected={selected}
         disabled={disabled}
         onClick={disabled ? undefined : onClick}
         onMouseDown={stopPanelDrag}
-        style={disabled ? {opacity: 0.35, cursor: 'not-allowed'} : undefined}
       >
         {children}
-      </TransportButton>
+      </IconButton>
     </Tooltip>
   )
 }
@@ -210,44 +86,79 @@ function closeSequenceEditor() {
   })
 }
 
+/**
+ * The sequencer's bar: the sheet's crumbs, the transport with the playhead's
+ * time, and zoom, the graph editor and close. Floating, it also drags the
+ * panel.
+ */
 const PlaybackControls: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
   docked?: boolean
 }> = ({layoutP, docked = false}) => {
+  const leftWidth = usePrism(() => val(layoutP.leftDims.width), [layoutP])
+  const barProps = {
+    className: styles.bar,
+    style: {
+      height: transportStripHeight,
+      '--left-w': `${leftWidth}px`,
+    } as React.CSSProperties,
+    'data-floating': docked ? undefined : '',
+    ...includeLockFrameStampAttrs('hide'),
+  }
+  const content = (
+    <>
+      <Crumbs layoutP={layoutP} />
+      <Transport layoutP={layoutP} />
+      <Tools layoutP={layoutP} />
+    </>
+  )
+  return docked ? (
+    <div {...barProps}>{content}</div>
+  ) : (
+    <PanelDragZone {...barProps}>{content}</PanelDragZone>
+  )
+}
+
+const Crumbs: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
+  layoutP,
+}) => {
+  return usePrism(() => {
+    const sheet = val(layoutP.sheet)
+    const activeVariant = getStudioActiveSequenceVariant(sheet.address)
+    return (
+      <div className={styles.title}>
+        <span className={styles.titlePiece}>{sheet.address.sheetId}</span>
+        <CrumbChevron className={styles.titleChev} />
+        <span className={styles.titlePiece}>{activeVariant}</span>
+        <CrumbChevron className={styles.titleChev} />
+        <b>Sequence</b>
+      </div>
+    )
+  }, [layoutP])
+}
+
+const Transport: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
+  layoutP,
+}) => {
   return usePrism(() => {
     const sheet = val(layoutP.sheet)
     const sequence = getStudioSequence(sheet)
     const pageMode = isSheetInPageMode(sheet)
     const playing = val(sequence.pointer.playing)
     const looping = getSequenceLooping(sequence)
-    const clippedSpaceRange = val(layoutP.clippedSpace.range)
-    const setClippedSpaceRange = val(layoutP.clippedSpace.setRange)
-    const zoom = zoomLevelFromRange(
-      clippedSpaceRange,
-      sequence.length,
-      sequence.subUnitsPerUnit,
-      {pageMode},
-    )
-
-    const StripComponent = docked ? Strip : StripDrag
 
     return (
-      <StripComponent>
-        <CloseSlot onMouseDown={stopPanelDrag}>
-          <IconButton title="Close Timeline" onClick={closeSequenceEditor}>
-            <Close />
-          </IconButton>
-        </CloseSlot>
-        <IconButton title="Jump to start" onClick={() => jumpToStart(sequence)}>
+      <div className={styles.transport} onMouseDown={stopPanelDrag}>
+        <BarButton title="Jump to start" onClick={() => jumpToStart(sequence)}>
           <JumpToStart />
-        </IconButton>
-        <IconButton
+        </BarButton>
+        <BarButton
           title="Previous frame"
           onClick={() => stepFrame(sequence, -1)}
         >
           <StepPrev />
-        </IconButton>
-        <IconButton
+        </BarButton>
+        <BarButton
           title={
             pageMode
               ? 'Playback disabled in page mode (use scroll or scrub)'
@@ -255,18 +166,20 @@ const PlaybackControls: React.FC<{
               ? 'Pause'
               : 'Play'
           }
+          shortcut={pageMode ? undefined : 'Space'}
+          variant="play"
           disabled={pageMode}
           onClick={() => toggleSequencePlayback(sequence)}
         >
           {playing ? <Pause /> : <Play />}
-        </IconButton>
-        <IconButton title="Next frame" onClick={() => stepFrame(sequence, 1)}>
+        </BarButton>
+        <BarButton title="Next frame" onClick={() => stepFrame(sequence, 1)}>
           <StepNext />
-        </IconButton>
-        <IconButton title="Jump to end" onClick={() => jumpToEnd(sequence)}>
+        </BarButton>
+        <BarButton title="Jump to end" onClick={() => jumpToEnd(sequence)}>
           <JumpToEnd />
-        </IconButton>
-        <IconButton
+        </BarButton>
+        <BarButton
           title={
             pageMode
               ? 'Loop disabled in page mode'
@@ -287,33 +200,120 @@ const PlaybackControls: React.FC<{
           }
         >
           <Loop />
-        </IconButton>
-        <ZoomSlot onMouseDown={stopPanelDrag}>
-          <Tooltip content="Zoom">
-            <ZoomSlider
-              type="range"
-              min={0}
-              max={1}
-              step={0.001}
-              value={zoom}
-              aria-label="Zoom"
-              onChange={(e) => {
-                setClippedSpaceRange(
-                  rangeFromZoomLevel(
-                    Number(e.target.value),
-                    val(layoutP.clippedSpace.range),
-                    sequence.length,
-                    sequence.subUnitsPerUnit,
-                    {pageMode},
-                  ),
-                )
-              }}
-            />
-          </Tooltip>
-        </ZoomSlot>
-      </StripComponent>
+        </BarButton>
+        <Timecode layoutP={layoutP} />
+      </div>
     )
-  }, [layoutP, docked])
+  }, [layoutP])
+}
+
+/**
+ * The playhead's time. It changes on every frame of playback, so it is
+ * written to its text node directly instead of through React.
+ */
+const Timecode: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
+  layoutP,
+}) => {
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useLayoutEffect(() => {
+    const node = ref.current
+    if (!node) return
+    const text = document.createTextNode('')
+    node.replaceChildren(text)
+    return prism(() => {
+      const sequence = getStudioSequence(val(layoutP.sheet))
+      const position = sequence.positionPrism.getValue()
+      return sequence.positionFormatter.formatForPlayhead(
+        sequence.closestGridPosition(position),
+      )
+    }).onChange(
+      getStudio().ticker,
+      (label) => {
+        if (text.data !== label) text.data = label
+      },
+      true,
+    )
+  }, [layoutP])
+
+  return (
+    <span
+      ref={ref}
+      className={styles.tc}
+      role="timer"
+      aria-label="Playhead position"
+      data-testid="PlaybackControls-timecode"
+    />
+  )
+}
+
+const Tools: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
+  layoutP,
+}) => {
+  const toggleGraphEditor = useCallback(() => {
+    const isOpen = val(layoutP.graphEditorDims.isOpen)
+    getStudio().transaction(({stateEditors}) => {
+      stateEditors.studio.historic.panels.sequenceEditor.graphEditor.setIsOpen({
+        isOpen: !isOpen,
+      })
+    })
+  }, [layoutP])
+
+  return usePrism(() => {
+    const sheet = val(layoutP.sheet)
+    const sequence = getStudioSequence(sheet)
+    const pageMode = isSheetInPageMode(sheet)
+    const clippedSpaceRange = val(layoutP.clippedSpace.range)
+    const setClippedSpaceRange = val(layoutP.clippedSpace.setRange)
+    const zoom = zoomLevelFromRange(
+      clippedSpaceRange,
+      sequence.length,
+      sequence.subUnitsPerUnit,
+      {pageMode},
+    )
+    const graphEditorAvailable = val(layoutP.graphEditorDims.isAvailable)
+    const graphEditorOpen = val(layoutP.graphEditorDims.isOpen)
+
+    return (
+      <div className={styles.tools} onMouseDown={stopPanelDrag}>
+        <Tooltip content="Zoom">
+          <input
+            className={styles.zoom}
+            style={{'--fill': `${zoom * 100}%`} as React.CSSProperties}
+            type="range"
+            min={0}
+            max={1}
+            step={0.001}
+            value={zoom}
+            aria-label="Zoom"
+            onChange={(e) => {
+              setClippedSpaceRange(
+                rangeFromZoomLevel(
+                  Number(e.target.value),
+                  val(layoutP.clippedSpace.range),
+                  sequence.length,
+                  sequence.subUnitsPerUnit,
+                  {pageMode},
+                ),
+              )
+            }}
+          />
+        </Tooltip>
+        {graphEditorAvailable && (
+          <BarButton
+            title="Graph editor"
+            selected={graphEditorOpen}
+            onClick={toggleGraphEditor}
+          >
+            <GraphCurve />
+          </BarButton>
+        )}
+        <BarButton title="Close sequencer" onClick={closeSequenceEditor}>
+          <CloseIcon />
+        </BarButton>
+      </div>
+    )
+  }, [layoutP, toggleGraphEditor])
 }
 
 export default PlaybackControls

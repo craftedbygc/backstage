@@ -7,29 +7,12 @@ import React, {
   useRef,
   useState,
 } from 'react'
-import styled from 'styled-components'
 import {zIndexes} from './SequenceEditorPanel'
+import styles from './VerticalScrollContainer.module.css'
 import {
   SequencerRowWindowProvider,
   SequencerRowWindowState,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
-
-const Container = styled.div`
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  bottom: 0;
-  overflow-x: hidden;
-  overflow-y: scroll;
-  z-index: ${() => zIndexes.scrollableArea};
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  scrollbar-width: none;
-`
 
 type ReceiveVerticalWheelEventFn = (ev: Pick<WheelEvent, 'deltaY'>) => void
 
@@ -82,15 +65,17 @@ const VerticalScrollContainer: React.FC<{
     >
       <ctx.Provider value={receiveVerticalWheelEvent}>
         <SequencerRowWindowProvider value={rowWindow}>
-          <Container
+          <div
             ref={ref}
+            className={styles.container}
+            style={{zIndex: zIndexes.scrollableArea}}
             data-sequence-editor-vertical-scroll=""
             onScroll={(event) => {
               rowWindow.setScrollTop(event.currentTarget.scrollTop)
             }}
           >
             {props.children}
-          </Container>
+          </div>
         </SequencerRowWindowProvider>
       </ctx.Provider>
     </scrollByContext.Provider>

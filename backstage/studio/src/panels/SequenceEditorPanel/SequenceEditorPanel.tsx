@@ -2,12 +2,10 @@ import {resolveSequenceEditorSheet} from '@unseenco/backstage/studio/selectors'
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import {valToAtom} from '@unseenco/backstage-shared/utils/valToAtom'
 import type {Pointer} from '@unseenco/backstage/dataverse'
-import {prism, val} from '@unseenco/backstage/dataverse'
+import {prism} from '@unseenco/backstage/dataverse'
 import React, {useCallback, useLayoutEffect, useMemo, useState} from 'react'
-import styled from 'styled-components'
 
 import DopeSheet from './DopeSheet/DopeSheet'
-import CrumbChevron from '@unseenco/backstage/studio/uiComponents/icons/CrumbChevron'
 import styles from './SequenceEditorPanel.module.css'
 import GraphEditor from './GraphEditor/GraphEditor'
 import type {PanelDims, SequenceEditorPanelLayout} from './layout/layout'
@@ -19,35 +17,12 @@ import BasePanel, {
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import PanelWrapper from '@unseenco/backstage/studio/panels/BasePanel/PanelWrapper'
 import FrameStampPositionProvider from './FrameStampPositionProvider'
-import GraphEditorToggle from './GraphEditorToggle'
-import {panelZIndexes} from '@unseenco/backstage/studio/panels/BasePanel/common'
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
-import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {usePresenceListenersOnRootElement} from '@unseenco/backstage/studio/uiComponents/usePresence'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import {DOCKED_PANE_BACKGROUND} from '@unseenco/backstage/studio/UIRoot/dockedLayoutConstants'
 import PlaybackControls from './PlaybackControls/PlaybackControls'
-import {transportStripHeight} from './PlaybackControls/constants'
-import {topStripHeight} from './RightOverlay/rulerConstants'
 import GsapClipPlayheadSync from '@unseenco/backstage/studio/gsap/GsapClipPlayheadSync'
 import GsapScrollTriggerLayoutSync from '@unseenco/backstage/studio/gsap/GsapScrollTriggerLayoutSync'
-
-// Floating, PanelWrapper draws the card (and clips to it); docked, the slot does.
-const Container = styled(PanelWrapper)<{$docked?: boolean}>`
-  z-index: ${panelZIndexes.sequenceEditorPanel};
-  overflow: ${({$docked}) => ($docked ? 'visible' : 'hidden')};
-`
-
-const LeftBackground = styled.div<{$docked?: boolean}>`
-  background-color: ${({$docked}) =>
-    $docked ? DOCKED_PANE_BACKGROUND : 'var(--studio-panel)'};
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  z-index: -1;
-  pointer-events: none;
-`
 
 export const zIndexes = (() => {
   const s = {
@@ -234,7 +209,6 @@ const SequenceEditorPanelContainer: React.FC<{
   setContainerRef: (elt: HTMLDivElement | null) => void
 }> = ({layoutP, sheetKey, isDocked, setContainerRef}) => {
   const hasSequenceContent = useVal(layoutP.tree.children).length > 0
-  const graphEditorAvailable = useVal(layoutP.graphEditorDims.isAvailable)
   const graphEditorOpen = useVal(layoutP.graphEditorDims.isOpen)
   const leftWidth = useVal(layoutP.leftDims.width)
 
@@ -243,18 +217,16 @@ const SequenceEditorPanelContainer: React.FC<{
   }
 
   return (
-    <Container
+    <PanelWrapper
       docked={isDocked}
       showResizers={!isDocked}
-      $docked={isDocked}
       ref={setContainerRef}
     >
-      <LeftBackground $docked={isDocked} style={{width: `${leftWidth}px`}} />
+      <div className={styles.leftBackground} style={{width: leftWidth}} />
       <FrameStampPositionProvider layoutP={layoutP}>
         <GsapClipPlayheadSync />
         <GsapScrollTriggerLayoutSync />
         <PlaybackControls layoutP={layoutP} docked={isDocked} />
-        <Header layoutP={layoutP} />
         <DopeSheet
           key={sheetKey + '-dopeSheet'}
           layoutP={layoutP}
@@ -263,36 +235,10 @@ const SequenceEditorPanelContainer: React.FC<{
         {graphEditorOpen && (
           <GraphEditor key={sheetKey + '-graphEditor'} layoutP={layoutP} />
         )}
-        {graphEditorAvailable && <GraphEditorToggle layoutP={layoutP} />}
         <RightOverlay layoutP={layoutP} />
       </FrameStampPositionProvider>
-    </Container>
+    </PanelWrapper>
   )
-}
-
-const Header: React.FC<{
-  layoutP: Pointer<SequenceEditorPanelLayout>
-}> = ({layoutP}) => {
-  return usePrism(() => {
-    const sheet = val(layoutP.sheet)
-    const activeVariant = getStudioActiveSequenceVariant(sheet.address)
-    return (
-      <div
-        className={styles.title}
-        style={{
-          width: val(layoutP.leftDims.width),
-          top: transportStripHeight,
-          height: topStripHeight,
-        }}
-      >
-        <span className={styles.titlePiece}>{sheet.address.sheetId}</span>
-        <CrumbChevron className={styles.titleChev} />
-        <span className={styles.titlePiece}>{activeVariant}</span>
-        <CrumbChevron className={styles.titleChev} />
-        <b>Sequence</b>
-      </div>
-    )
-  }, [layoutP])
 }
 
 export default SequenceEditorPanel

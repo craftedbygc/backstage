@@ -1,0 +1,13 @@
+/* The dope sheet's vertical scroller. Its scrollbar is hidden: wheel events
+   are trapped for pan and zoom and passed back here (see the component). */
+.container {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  scrollbar-width: none;
+}
+
+.container::-webkit-scrollbar {
+  display: none;
+}

@@ -1,19 +1,22 @@
 import * as React from 'react'
 
+/** Step back (transport). From the Tray boards' transport. */
 function StepPrev(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg
-      width={16}
-      height={16}
+      width={14}
+      height={14}
       viewBox="0 0 16 16"
       fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <path
-        d="M9.25 3.25L3.5 8 9.25 12.75V3.25zM11 3.25h1.5v9.5H11V3.25z"
-        fill="currentColor"
-      />
+      <path d="M10 3.5 5.5 8l4.5 4.5" />
     </svg>
   )
 }

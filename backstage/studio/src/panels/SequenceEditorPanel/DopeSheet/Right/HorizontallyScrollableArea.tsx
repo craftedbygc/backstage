@@ -6,31 +6,13 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {prism, val} from '@unseenco/backstage/dataverse'
 import {mapValues} from 'lodash-es'
 import React, {useLayoutEffect, useMemo} from 'react'
-import styled from 'styled-components'
 import {useReceiveVerticalWheelEvent} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/VerticalScrollContainer'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
 import type {IRange} from '@unseenco/backstage-shared/utils/types'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import {clampRangeToSequence} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/sequenceZoom'
 import {useDragPlayheadHandlers} from './useDragPlayheadHandlers'
-
-const Container = styled.div`
-  position: absolute;
-
-  right: 0;
-  overflow-x: scroll;
-  overflow-y: hidden;
-  ${pointerEventsAutoInNormalMode};
-
-  // hide the scrollbar on Gecko
-  scrollbar-width: none;
-
-  // hide the scrollbar on Webkit/Blink
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`
+import styles from './HorizontallyScrollableArea.module.css'
 
 const HorizontallyScrollableArea: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -62,8 +44,9 @@ const HorizontallyScrollableArea: React.FC<{
   useUpdateScrollFromClippedSpaceRange(layoutP, containerNode)
 
   return (
-    <Container
+    <div
       ref={containerRef}
+      className={styles.area}
       style={{
         left: leftWidth + 'px',
         height: height + 'px',
@@ -72,7 +55,7 @@ const HorizontallyScrollableArea: React.FC<{
       }}
     >
       {children}
-    </Container>
+    </div>
   )
 })
 

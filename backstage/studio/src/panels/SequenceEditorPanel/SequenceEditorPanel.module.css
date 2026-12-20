@@ -1,36 +1,12 @@
 /* The sequence editor's own chrome. */
 
-/* `.sq-title` on Tray-Main: the sheet, its variant and "Sequence", above the
-   left column. Its height is the layout's title bar height. */
-.title {
+/* The left column's background, under the rows. */
+.leftBackground {
   position: absolute;
   left: 0;
-  z-index: 1;
-  box-sizing: border-box;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow: hidden;
-  color: var(--studio-text-3);
-  font-size: var(--studio-fs-sm);
-  white-space: nowrap;
-  /* Rows scroll under it. */
+  top: 0;
+  bottom: 0;
+  z-index: -1;
+  pointer-events: none;
   background: var(--studio-panel);
-}
-
-.title b {
-  color: var(--studio-text);
-  font-weight: 500;
-}
-
-.titleChev {
-  flex: none;
-  opacity: 0.7;
-}
-
-.titlePiece {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }

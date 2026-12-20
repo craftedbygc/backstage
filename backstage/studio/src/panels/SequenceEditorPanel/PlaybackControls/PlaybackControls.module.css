@@ -1,0 +1,177 @@
+/* The sequencer's bar (Tray-Main `.sq-bar`, Tray-Floating `.sq-fbar`): the
+   sheet's crumbs over the rows, the transport and timecode in the middle, and
+   zoom, the graph editor and close on the right. The left column's width
+   comes from the layout (`--left-w`). */
+
+.bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--left-w) minmax(0, 1fr) auto;
+  align-items: center;
+  border-bottom: 1px solid var(--studio-line-soft);
+  background: var(--studio-panel);
+  color: var(--studio-text-2);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  user-select: none;
+}
+
+.bar[data-floating] {
+  cursor: move;
+}
+
+:global(#pointer-root) .bar {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .bar {
+  pointer-events: auto;
+}
+
+/* `.sq-title` */
+.title {
+  min-width: 0;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--studio-text-3);
+  white-space: nowrap;
+}
+
+.title b {
+  color: var(--studio-text);
+  font-weight: 500;
+}
+
+.titleChev {
+  flex: none;
+  opacity: 0.7;
+}
+
+.titlePiece {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* `.transport` */
+.transport {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  cursor: default;
+}
+
+/* `.tc`: the playhead's position. */
+.tc {
+  margin-left: 10px;
+  height: 24px;
+  min-width: 62px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--studio-r-sm);
+  background: var(--studio-field);
+  box-shadow: inset 0 0 0 1px var(--studio-field-line);
+  color: var(--studio-text);
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* `.sq-tools` */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  cursor: default;
+}
+
+/* `.zoom`: a range input drawn as the board's track, fill and knob. The fill
+   follows `--fill` (0–100%). */
+.zoom {
+  width: 84px;
+  height: 16px;
+  margin: 0 6px;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.zoom:focus {
+  outline: none;
+}
+
+.zoom:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.zoom::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(
+    to right,
+    var(--studio-text-3) var(--fill),
+    var(--studio-line) var(--fill)
+  );
+}
+
+.zoom::-moz-range-track {
+  height: 2px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--studio-line);
+}
+
+.zoom::-moz-range-progress {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--studio-text-3);
+}
+
+.zoom::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--studio-text-2);
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background-color var(--studio-t-fast) var(--studio-ease);
+}
+
+.zoom::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--studio-text-2);
+}
+
+.zoom:hover::-webkit-slider-thumb,
+.zoom:active::-webkit-slider-thumb {
+  background: var(--studio-text);
+}
+
+.zoom:hover::-moz-range-thumb,
+.zoom:active::-moz-range-thumb {
+  background: var(--studio-text);
+}
