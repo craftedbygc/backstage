@@ -130,6 +130,16 @@ textarea.input {
   flex: none;
 }
 
+/* The focus key's hint; gone once the field has focus. */
+.searchKbd {
+  flex: none;
+  transition: opacity var(--studio-t-fast) var(--studio-ease);
+}
+
+.search:focus-within .searchKbd {
+  opacity: 0;
+}
+
 /* label */
 .flabel {
   display: flex;

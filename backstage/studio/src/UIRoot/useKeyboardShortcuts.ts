@@ -4,6 +4,7 @@ import {cmdIsDown} from '@unseenco/backstage/studio/utils/keyboardUtils'
 import {getSelectedSequence} from '@unseenco/backstage/studio/selectors'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import {toggleSequencePlayback} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/sequencePlayback'
+import {focusOutlineSearch} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
 
 export {getIsPlayheadAttachedToFocusRange} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/sequencePlayback'
 
@@ -86,6 +87,16 @@ export default function useKeyboardShortcuts() {
         } else {
           return
         }
+      }
+      // "/" focuses the outline's filter, when the outline is open
+      else if (
+        e.key === '/' &&
+        !e.shiftKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.ctrlKey
+      ) {
+        if (!focusOutlineSearch()) return
       }
       // alt + \
       else if (

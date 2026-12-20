@@ -43,10 +43,34 @@ export const HighlightedText: React.FC<{text: string; query: string}> = ({
   )
 }
 
+/** The mounted filter field, for the "/" shortcut. */
+let searchInput: HTMLInputElement | null = null
+
+/**
+ * Focuses the outline's filter field and selects its text. Returns false when
+ * there's no visible field (the outline is closed or Studio is hidden).
+ */
+export function focusOutlineSearch(): boolean {
+  const input = searchInput
+  if (!input || !input.isConnected || input.getClientRects().length === 0) {
+    return false
+  }
+  input.focus()
+  input.select()
+  return true
+}
+
 export const OutlineSearchField: React.FC<{}> = () => {
   const raw = useVal(getStudio().atomP.ahistoric.outlineSearchQuery) ?? ''
   return (
     <SearchInput
+      ref={(node) => {
+        searchInput = node
+        return () => {
+          if (searchInput === node) searchInput = null
+        }
+      }}
+      shortcut="/"
       wrapperClassName={styles.search}
       data-testid="outline-search"
       placeholder="Filter objects"
@@ -58,7 +82,11 @@ export const OutlineSearchField: React.FC<{}> = () => {
       onKeyDown={(e) => {
         // keep keys away from Studio's shortcuts
         e.stopPropagation()
-        if (e.key === 'Escape') setOutlineSearchQuery('')
+        if (e.key === 'Escape') {
+          // A first Escape clears the query, the next leaves the field.
+          if (e.currentTarget.value) setOutlineSearchQuery('')
+          else e.currentTarget.blur()
+        }
       }}
     />
   )

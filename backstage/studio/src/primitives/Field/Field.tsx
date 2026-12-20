@@ -3,6 +3,7 @@ import styles from './Field.module.css'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import type {PinnedState} from '@unseenco/backstage/studio/primitives/utils'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
+import {Kbd} from '@unseenco/backstage/studio/primitives/Kbd/Kbd'
 
 type FieldChrome = {
   /** Draws the error outline. */
@@ -109,12 +110,18 @@ export type SearchInputProps = Omit<
   'data-pin'?: PinnedState
   /** Class for the wrapper; `className` goes to the native element. */
   wrapperClassName?: string
+  /**
+   * A key that focuses the field (handled by the caller), shown as a `Kbd`
+   * hint while the field is empty and unfocused.
+   */
+  shortcut?: string
   ref?: React.Ref<HTMLInputElement>
 }
 
 /** Studio's search field (tray.css `.search`). */
 export function SearchInput({
   onClear,
+  shortcut,
   wrapperClassName,
   className,
   'data-pin': pin,
@@ -145,6 +152,11 @@ export function SearchInput({
         type="search"
         className={cx(styles.input, className)}
       />
+      {shortcut && !hasValue && (
+        <Kbd className={styles.searchKbd} aria-hidden="true">
+          {shortcut}
+        </Kbd>
+      )}
       {hasValue && onClear && (
         <IconButton label="Clear search" size="sm" onClick={onClear}>
           <svg
