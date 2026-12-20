@@ -345,10 +345,25 @@ export function usePrismInstance<T>(der: Prism<T>, debugLabel?: string): T {
   }
 
   useLayoutEffect(() => {
+    const item = ref.current
+    // React runs this effect's cleanup without unmounting when a subtree is
+    // hidden by `<Activity>` (and twice in StrictMode), then runs the effect
+    // again when it's shown. Tap the prism again then, and queue a check in
+    // case its value changed while we weren't listening.
+    if (item.unmounted) {
+      item.unmounted = false
+      item.untap = item.der.onStale(() => {
+        if (TRACE) {
+          item.debug!.history.push(`onStale(cb)`)
+        }
+        item.queueUpdate()
+      })
+      item.queueUpdate()
+    }
     return function onUnmount() {
-      ref.current.unmounted = true
-      ref.current.untap()
-      removeFromQueue(ref.current)
+      item.unmounted = true
+      item.untap()
+      removeFromQueue(item)
     }
   }, [])
 
