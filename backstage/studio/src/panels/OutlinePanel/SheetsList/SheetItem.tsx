@@ -8,7 +8,9 @@ import {
 import {usePrism} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useCallback} from 'react'
-import BaseItem from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
+import BaseItem, {
+  RowUnsavedDot,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
 import {SheetIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
 import ObjectsList from '@unseenco/backstage/studio/panels/OutlinePanel/ObjectsList/ObjectsList'
 import {VariantItem} from '@unseenco/backstage/studio/panels/OutlinePanel/SheetsList/VariantItem'
@@ -17,6 +19,8 @@ import {
   useCollapseStateInOutlinePanel,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
+import {sheetHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/objectHasDivergedFromSavedState'
+import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/savedStateTitles'
 import {useOutlineSearchQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
 
 export const SheetItem: React.FC<{
@@ -53,6 +57,7 @@ const SheetItemContent: React.FC<{
 
   return usePrism(() => {
     const selection = getOutlineSelection()
+    const diverged = sheetHasDivergedFromSavedState(sheet)
 
     return (
       <BaseItem
@@ -72,6 +77,11 @@ const SheetItemContent: React.FC<{
         }
         label={sheet.address.sheetId}
         icon={<SheetIcon />}
+        end={
+          diverged ? (
+            <RowUnsavedDot title={DIVERGED_FROM_SAVED_STATE_TITLE} />
+          ) : undefined
+        }
       >
         <>
           {shouldShowSequenceVariantsInOutline(sheet) ? (

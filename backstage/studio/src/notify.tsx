@@ -91,7 +91,9 @@ const NowContext = React.createContext<number>(0)
 
 const NotificationItem: React.FC<{
   notification: StudioNotification
-}> = ({notification}) => {
+  /** Set on a toast: dismissing it hides the toast, and keeps the notification. */
+  onDismiss?: () => void
+}> = ({notification, onDismiss}) => {
   const {id, type, title, message, docs, createdAt, read, actions} =
     notification
   const now = React.useContext(NowContext) || Date.now()
@@ -101,7 +103,9 @@ const NotificationItem: React.FC<{
       data-type={type}
       data-unread={read ? undefined : ''}
     >
-      {!read && <span className={styles.unread} aria-label="Unread" />}
+      {!read && !onDismiss && (
+        <span className={styles.unread} aria-label="Unread" />
+      )}
       <Icon type={type} />
       <div className={styles.body}>
         <div className={styles.top}>
@@ -143,7 +147,9 @@ const NotificationItem: React.FC<{
           type="button"
           className={styles.dismiss}
           aria-label="Dismiss"
-          onClick={() => notificationsStore.dismiss(id)}
+          onClick={() =>
+            onDismiss ? onDismiss() : notificationsStore.dismiss(id)
+          }
         >
           <DismissIcon />
         </button>
@@ -182,6 +188,98 @@ function useNow(enabled: boolean) {
   return now
 }
 
+const TOAST_MS = 6000
+
+/**
+ * Toasts for notifications that arrive while the panel is closed. Each hides
+ * after a few seconds (not while hovered), or on a click; the notification
+ * itself stays in the panel, unread. None show while the panel is open.
+ */
+const Toasts: React.FC<{panelOpen: boolean}> = ({panelOpen}) => {
+  const notifications = useStudioNotifications()
+  const {isDocked, toolbarHeight} = useLayoutMode()
+  const [visible, setVisible] = React.useState<string[]>([])
+  // Unread notifications already toasted (or there before the first render):
+  // an id leaves once it's read, so one that comes back unread toasts again.
+  const toasted = React.useRef<Set<string> | undefined>(undefined)
+  toasted.current ??= new Set(
+    notifications.filter((n) => !n.read).map((n) => n.id),
+  )
+
+  React.useEffect(() => {
+    const seen = toasted.current!
+    const fresh: string[] = []
+    for (const n of notifications) {
+      if (n.read) seen.delete(n.id)
+      else if (!seen.has(n.id)) {
+        seen.add(n.id)
+        if (!panelOpen) fresh.push(n.id)
+      }
+    }
+    const ids = new Set(notifications.map((n) => n.id))
+    setVisible((current) => {
+      if (panelOpen) return current.length ? [] : current
+      const next = [...fresh, ...current].filter((id) => ids.has(id))
+      return next.length === current.length &&
+        next.every((id, i) => id === current[i])
+        ? current
+        : next
+    })
+  }, [notifications, panelOpen])
+
+  const hide = React.useCallback(
+    (id: string) => setVisible((current) => current.filter((i) => i !== id)),
+    [],
+  )
+
+  const shown = notifications.filter((n) => visible.includes(n.id))
+  if (panelOpen || shown.length === 0) return null
+
+  return (
+    <div
+      className={styles.toasts}
+      data-layout={isDocked ? 'docked' : 'floating'}
+      role="region"
+      aria-label="New notifications"
+      style={
+        isDocked
+          ? {zIndex: studioLayers.notifications, top: `${toolbarHeight + 8}px`}
+          : {zIndex: studioLayers.notifications}
+      }
+    >
+      {shown.map((n) => (
+        <Toast key={n.id} notification={n} onHide={() => hide(n.id)} />
+      ))}
+    </div>
+  )
+}
+
+const Toast: React.FC<{
+  notification: StudioNotification
+  onHide: () => void
+}> = ({notification, onHide}) => {
+  const [paused, setPaused] = React.useState(false)
+  React.useEffect(() => {
+    if (paused) return
+    const timer = setTimeout(onHide, TOAST_MS)
+    return () => clearTimeout(timer)
+  }, [paused, onHide])
+
+  return (
+    <div
+      className={styles.toast}
+      data-testid="Toast"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onClick={(e) => {
+        if (!(e.target as HTMLElement).closest('button, a')) onHide()
+      }}
+    >
+      <NotificationItem notification={notification} onDismiss={onHide} />
+    </div>
+  )
+}
+
 /**
  * The notifications panel, shown while the toolbar's bell is on and there is
  * something to show. Newest first; each stays until dismissed or cleared.
@@ -202,47 +300,50 @@ export const Notifier = () => {
     return () => notificationsStore.markAllRead()
   }, [open])
 
-  if (!open) return null
+  if (!open) return <Toasts panelOpen={false} />
 
   return (
-    <section
-      className={styles.panel}
-      data-layout={isDocked ? 'docked' : 'floating'}
-      aria-label="Notifications"
-      style={
-        isDocked
-          ? ({
-              zIndex: studioLayers.notifications,
-              top: `${toolbarHeight + 8}px`,
-              '--max-height': `calc(100vh - ${toolbarHeight + 16}px)`,
-            } as React.CSSProperties)
-          : {zIndex: studioLayers.notifications}
-      }
-    >
-      <div className={styles.head}>
-        <h2 className={styles.heading}>
-          Notifications{' '}
-          <span className={styles.count}>{notifications.length}</span>
-        </h2>
-        <button
-          type="button"
-          className={styles.clear}
-          onClick={() => notificationsStore.clear()}
-        >
-          Clear
-        </button>
-      </div>
-      <NowContext.Provider value={now}>
-        <div className={styles.list}>
-          {notifications.map((n) => (
-            <NotificationItem key={n.id} notification={n} />
-          ))}
+    <>
+      <Toasts panelOpen />
+      <section
+        className={styles.panel}
+        data-layout={isDocked ? 'docked' : 'floating'}
+        aria-label="Notifications"
+        style={
+          isDocked
+            ? ({
+                zIndex: studioLayers.notifications,
+                top: `${toolbarHeight + 8}px`,
+                '--max-height': `calc(100vh - ${toolbarHeight + 16}px)`,
+              } as React.CSSProperties)
+            : {zIndex: studioLayers.notifications}
+        }
+      >
+        <div className={styles.head}>
+          <h2 className={styles.heading}>
+            Notifications{' '}
+            <span className={styles.count}>{notifications.length}</span>
+          </h2>
+          <button
+            type="button"
+            className={styles.clear}
+            onClick={() => notificationsStore.clear()}
+          >
+            Clear
+          </button>
         </div>
-      </NowContext.Provider>
-      <div className={styles.foot}>
-        Notifications stay until you dismiss or clear them.
-      </div>
-    </section>
+        <NowContext.Provider value={now}>
+          <div className={styles.list}>
+            {notifications.map((n) => (
+              <NotificationItem key={n.id} notification={n} />
+            ))}
+          </div>
+        </NowContext.Provider>
+        <div className={styles.foot}>
+          Notifications stay until you dismiss or clear them.
+        </div>
+      </section>
+    </>
   )
 }
 

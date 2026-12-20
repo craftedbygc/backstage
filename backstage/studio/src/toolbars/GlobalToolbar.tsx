@@ -1,6 +1,7 @@
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import React, {useState} from 'react'
+import React, {useRef, useState} from 'react'
+import {Popover} from '@unseenco/backstage/studio/primitives/Popover/Popover'
 import {
   Tooltip,
   TooltipContent,
@@ -172,6 +173,8 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
   const status = useVal(devServerStatus.pointer)
   const phase = useVal(publishPhase.pointer)
   const connected = status.state === 'connected'
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const [confirming, setConfirming] = useState(false)
   if (!connected && !devServerExplicitlyConfigured()) return null
 
   const tooltip =
@@ -185,23 +188,62 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
       ? 'Write the changes to the project’s state file'
       : 'The project already matches its state file'
 
+  const publish = () => {
+    setConfirming(false)
+    void publishToProject()
+  }
+
   return (
-    <Tooltip content={tooltip} wrap>
-      <Button
-        variant="primary"
-        className={styles.publish}
-        icon={phase.type === 'saved' ? <Check /> : <Publish />}
-        data-testid="GlobalToolbar-PublishButton"
-        aria-busy={phase.type === 'saving'}
-        onClick={() => void publishToProject()}
+    <>
+      <Tooltip content={tooltip} wrap>
+        <Button
+          ref={buttonRef}
+          variant="primary"
+          className={styles.publish}
+          icon={phase.type === 'saved' ? <Check /> : <Publish />}
+          data-testid="GlobalToolbar-PublishButton"
+          aria-busy={phase.type === 'saving'}
+          onClick={() => {
+            if (phase.type !== 'saving') setConfirming(true)
+          }}
+        >
+          {phase.type === 'saving'
+            ? 'Publishing…'
+            : phase.type === 'saved'
+            ? 'Published'
+            : 'Publish'}
+        </Button>
+      </Tooltip>
+      <Popover
+        open={confirming}
+        onOpenChange={setConfirming}
+        anchor={buttonRef}
+        finalFocus={buttonRef}
+        side="bottom"
+        align="end"
+        width={300}
+        title="Publish changes?"
+        closeButton
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              data-testid="GlobalToolbar-PublishConfirm"
+              onClick={publish}
+            >
+              Publish
+            </Button>
+          </>
+        }
       >
-        {phase.type === 'saving'
-          ? 'Publishing…'
-          : phase.type === 'saved'
-          ? 'Published'
-          : 'Publish'}
-      </Button>
-    </Tooltip>
+        {connected
+          ? 'This overwrites the project’s state file with the current state.'
+          : 'No dev server found, so this downloads the state file.'}
+      </Popover>
+    </>
   )
 }
 
@@ -358,7 +400,7 @@ const GlobalToolbar: React.FC = () => {
         </ToolButton>
         {!isRemoteEditorWindow() && (
           <ToolButton
-            label="Open in a new window"
+            label="Open in remote mode"
             onClick={openRemoteEditorWindow}
           >
             <RemoteEditorIcon />

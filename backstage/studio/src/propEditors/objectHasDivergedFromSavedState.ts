@@ -1,6 +1,10 @@
 import deepEqual from 'fast-deep-equal'
 import type {SheetAhistoricState} from '@unseenco/backstage/projects/store/storeTypes'
-import type {SheetState_Historic} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import type {
+  HistoricPositionalSequence,
+  SheetState_Historic,
+} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
@@ -191,5 +195,69 @@ export function objectHasDivergedFromSavedState(obj: SheetObject): boolean {
     onDiskSheet,
     objectKey,
     currentAhistoricSheet,
+  )
+}
+
+const sequenceLevelProps = (sequence: HistoricPositionalSequence | undefined) =>
+  sequence
+    ? {length: sequence.length, subUnitsPerUnit: sequence.subUnitsPerUnit}
+    : undefined
+
+/**
+ * True when the sheet's own props differ from the saved state: each
+ * sequence's length and sub-units, which sequences exist, and which objects a
+ * variant overrides. Anything per object (values, tracks) is left to the
+ * object rows.
+ */
+export function sheetLevelDivergesFromSavedState(
+  currentSheet: SheetState_Historic | undefined,
+  onDiskSheet: SheetState_Historic | undefined,
+): boolean {
+  const sequenceIds = new Set([
+    ...Object.keys(currentSheet?.sequencesById ?? {}),
+    ...Object.keys(onDiskSheet?.sequencesById ?? {}),
+  ])
+  for (const id of sequenceIds) {
+    if (
+      !deepEqual(
+        sequenceLevelProps(currentSheet?.sequencesById?.[id]),
+        sequenceLevelProps(onDiskSheet?.sequencesById?.[id]),
+      )
+    ) {
+      return true
+    }
+  }
+
+  if (
+    !deepEqual(
+      sequenceLevelProps(currentSheet?.sequence),
+      sequenceLevelProps(onDiskSheet?.sequence),
+    )
+  ) {
+    return true
+  }
+
+  const overrides = (sheet: SheetState_Historic | undefined) =>
+    Object.fromEntries(
+      Object.entries(sheet?.variantObjectOverrides ?? {}).filter(
+        ([, keys]) => keys && keys.length > 0,
+      ),
+    )
+  return !deepEqual(overrides(currentSheet), overrides(onDiskSheet))
+}
+
+/** True when the sheet's own props differ from the saved project state. */
+export function sheetHasDivergedFromSavedState(sheet: Sheet): boolean {
+  const loadedProjectHistoric = getSavedProjectState(sheet.template.project)
+  if (!loadedProjectHistoric) {
+    return false
+  }
+  const {projectId, sheetId} = sheet.address
+  const currentProjectHistoric = val(
+    getStudio()!.atomP.historic.coreByProject[projectId],
+  )
+  return sheetLevelDivergesFromSavedState(
+    currentProjectHistoric?.sheetsById[sheetId],
+    loadedProjectHistoric.sheetsById[sheetId],
   )
 }
