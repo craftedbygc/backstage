@@ -57,7 +57,12 @@ open decisions are under "Outstanding".
 
 - `@types/react` 19.2.17 and `@types/react-dom` 19.2.3 are pinned because
   later ones need TypeScript 5.6. Bump all three together, later.
-- `<Activity>` is used once (`UIRoot/RightPanes`). Popovers don't use it on
+- `<Activity>` is used once (`UIRoot/RightPanes`). Hiding a subtree runs
+  its effect cleanups without unmounting, so any hook that subscribes must
+  subscribe again when its effect re-runs. `usePrismInstance`
+  (`packages/react`) didn't, which froze Details after a trip to Versions
+  (and broke `usePrism`/`useVal` under StrictMode); fixed, with a test in
+  `studio/src/utils/usePrismActivity.test.ts`. Popovers don't use it on
   purpose: they read live state on open, and a hidden easing editor would
   keep its temporary transaction alive.
 
@@ -171,6 +176,9 @@ Studio.
 - **"/"** focuses the outline's filter (when the outline is open). In the
   field, Escape clears the query, then leaves the field.
 - **Resize corners** show their arc only on hover or while dragging.
+- **Pane edges:** a pane's raised top edge is drawn by its `::after` over
+  its content (`isolation: isolate` on the card), because sticky heads and
+  bars are opaque and hid an inset shadow on the card itself.
 - **Image and file props** upload on click or on drop.
 
 Deliberate differences from the boards:
