@@ -1027,7 +1027,9 @@ interpolation and the rows, not the playhead.
    text node, only what changed) on the Studio ticker. The head is the
    board's `.phh` pill with the time in it, on `Playhead.module.css`; the
    hover tooltip, `RoomToClick` and the squinch are gone, and attachment to
-   the focus range shows as a key-coloured ring. Dragging the head, clicking
+   the focus range shows as a key-coloured ring. Near either end of the
+   visible range the head slides along so it stays over the ruler instead of
+   covering the rows' column. Dragging the head, clicking
    it for the position popover, its right-click "Place marker" and snapping
    other drags to it are unchanged. Numbers above.
 9. **Wrap-up.** "Phase 5a result", with the numbers after each slice.

@@ -30,6 +30,9 @@ import {syncPageScrollToSequencePosition} from '@unseenco/backstage/studio/sheet
 import usePopover from '@unseenco/backstage/studio/uiComponents/Popover/usePopover'
 import {transportStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/constants'
 
+/** Half the head's minimum width (`.head` in `Playhead.module.css`). */
+const HEAD_HALF_WIDTH = 23
+
 const Playhead: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
   layoutP,
 }) => {
@@ -61,13 +64,23 @@ const Playhead: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
     // changed, so a paused playhead costs nothing.
     const label = document.createTextNode('')
     head.replaceChildren(label)
-    let last = {display: '\0', transform: '', pos: '', label: ''}
+    let last = {display: '\0', transform: '', pos: '', label: '', nudge: 0}
     const write = (p: {
       posInUnitSpace: number
       posInClippedSpace: number
+      clippedSpaceWidth: number
       isVisible: boolean
       label: string
     }) => {
+      // Near either end the head slides along so it stays over the ruler
+      // instead of spilling onto the rows' column or past the panel.
+      const nudge = Math.round(
+        Math.max(0, HEAD_HALF_WIDTH - p.posInClippedSpace) -
+          Math.max(
+            0,
+            p.posInClippedSpace + HEAD_HALF_WIDTH - p.clippedSpaceWidth,
+          ),
+      )
       const display = p.isVisible ? '' : 'none'
       const transform = `translate3d(${p.posInClippedSpace}px, 0, 0)`
       const pos = String(p.posInUnitSpace)
@@ -78,7 +91,10 @@ const Playhead: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
         line.setAttribute('data-pos', pos)
       }
       if (p.label !== last.label) label.data = p.label
-      last = {display, transform, pos, label: p.label}
+      if (nudge !== last.nudge) {
+        head.style.transform = `translateX(calc(-50% + ${nudge}px))`
+      }
+      last = {display, transform, pos, label: p.label, nudge}
     }
 
     return prism(() => {
@@ -87,12 +103,13 @@ const Playhead: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
       const posInClippedSpace = val(layoutP.clippedSpace.fromUnitSpace)(
         posInUnitSpace,
       )
+      const clippedSpaceWidth = val(layoutP.clippedSpace.width)
       return {
         posInUnitSpace,
         posInClippedSpace,
+        clippedSpaceWidth,
         isVisible:
-          posInClippedSpace >= 0 &&
-          posInClippedSpace <= val(layoutP.clippedSpace.width),
+          posInClippedSpace >= 0 && posInClippedSpace <= clippedSpaceWidth,
         label: sequence.positionFormatter.formatForPlayhead(
           sequence.closestGridPosition(posInUnitSpace),
         ),
