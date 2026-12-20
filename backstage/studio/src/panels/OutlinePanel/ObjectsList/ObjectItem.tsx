@@ -1,4 +1,3 @@
-import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 // eslint-disable-next-line no-restricted-syntax
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/sequences/sequenceVariants'
@@ -10,13 +9,16 @@ import {
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/variantObjectOverrides'
 import React from 'react'
-import BaseItem from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
+import BaseItem, {
+  RowOverrideDot,
+  RowUnsavedDot,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
+import {ObjectIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
 import {usePrism} from '@unseenco/backstage/react'
 import {getOutlineSelection} from '@unseenco/backstage/studio/selectors'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import type {IContextMenuItem} from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
-import {ObjectListObjectIcon} from '@unseenco/backstage/studio/uiComponents/icons'
 import {objectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/objectHasDivergedFromSavedState'
 import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/SavedStateDiamondWrapper'
 import {getObjectResetMenuItems} from '@unseenco/backstage/studio/propEditors/objectResetMenuItems'
@@ -184,15 +186,18 @@ export const ObjectItem: React.FC<{
         selectionStatus={selectionStatus}
         headerRef={headerRef}
         tooltip={`Object: ${sheetObject.address.objectKey}`}
-        leafIcon={
-          <Tooltip
-            content={DIVERGED_FROM_SAVED_STATE_TITLE}
-            disabled={!hasDivergedFromSavedState}
-          >
-            <span style={{display: 'flex', lineHeight: 0}}>
-              <ObjectListObjectIcon unsaved={hasDivergedFromSavedState} />
-            </span>
-          </Tooltip>
+        icon={<ObjectIcon />}
+        end={
+          hasDivergedFromSavedState || variant !== DEFAULT_SEQUENCE_VARIANT ? (
+            <>
+              {variant !== DEFAULT_SEQUENCE_VARIANT && (
+                <RowOverrideDot variant={variant} />
+              )}
+              {hasDivergedFromSavedState && (
+                <RowUnsavedDot title={DIVERGED_FROM_SAVED_STATE_TITLE} />
+              )}
+            </>
+          ) : undefined
         }
       />
     </>

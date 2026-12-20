@@ -2,10 +2,10 @@ import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import {usePrism} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
-import styled from 'styled-components'
 import {ObjectItem} from './ObjectItem'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import BaseItem from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
+import {FolderIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
 import {
   ensureNamespacePath,
   isSheetObjectVisibleInOutline,
@@ -25,10 +25,6 @@ import {
   minOutlineOrder,
 } from '@unseenco/backstage-shared/utils/outlineNamespaces'
 import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/variantObjectOverrides'
-
-export const Li = styled.li<{isSelected: boolean}>`
-  color: ${(props) => (props.isSelected ? 'white' : 'hsl(1, 1%, 80%)')};
-`
 
 const ObjectsList: React.FC<{
   depth: number
@@ -166,6 +162,7 @@ function Namespace(props: {
         <BaseItem
           selectionStatus="not-selectable"
           label={label}
+          icon={<FolderIcon />}
           // key necessary for no duplicate keys (next to other React.Fragments)
           key={`baseItem(${label})`}
           depth={props.visualIndentation}

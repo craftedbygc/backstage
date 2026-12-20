@@ -8,8 +8,8 @@ import {
 import {usePrism} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useCallback} from 'react'
-import styled from 'styled-components'
 import BaseItem from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
+import {SheetIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
 import ObjectsList from '@unseenco/backstage/studio/panels/OutlinePanel/ObjectsList/ObjectsList'
 import {VariantItem} from '@unseenco/backstage/studio/panels/OutlinePanel/SheetsList/VariantItem'
 import {
@@ -18,8 +18,6 @@ import {
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
 import {useOutlineSearchQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
-
-const Body = styled.div``
 
 export const SheetItem: React.FC<{
   depth: number
@@ -73,8 +71,9 @@ const SheetItemContent: React.FC<{
             : 'not-selected'
         }
         label={sheet.address.sheetId}
+        icon={<SheetIcon />}
       >
-        <Body>
+        <>
           {shouldShowSequenceVariantsInOutline(sheet) ? (
             sheet.template
               .getSequenceVariants()
@@ -94,7 +93,7 @@ const SheetItemContent: React.FC<{
               key={`objects-${sheet.address.sheetId}`}
             />
           )}
-        </Body>
+        </>
       </BaseItem>
     )
   }, [depth, collapsed, sheet, setSelectedSheet])

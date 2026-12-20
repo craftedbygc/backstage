@@ -7,12 +7,13 @@ import {
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {usePrism} from '@unseenco/backstage/react'
 import React, {useCallback} from 'react'
-import styled from 'styled-components'
-import BaseItem from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
+import BaseItem, {
+  RowTag,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
+import {VariantIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
+import {getOutlineSelection} from '@unseenco/backstage/studio/selectors'
 import {useCollapseStateInOutlinePanel} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import ObjectsList from '@unseenco/backstage/studio/panels/OutlinePanel/ObjectsList/ObjectsList'
-
-const Body = styled.div``
 
 export const VariantItem: React.FC<{
   depth: number
@@ -33,7 +34,8 @@ export const VariantItem: React.FC<{
   }, [sheet, variant])
 
   return usePrism(() => {
-    const activeVariant = getStudioActiveSequenceVariant(sheet.address)
+    const active = getStudioActiveSequenceVariant(sheet.address) === variant
+    const sheetSelected = getOutlineSelection().includes(sheet)
 
     return (
       <BaseItem
@@ -41,19 +43,22 @@ export const VariantItem: React.FC<{
         select={selectVariant}
         setIsCollapsed={setCollapsed}
         collapsed={collapsed}
-        selectionStatus={
-          activeVariant === variant ? 'selected' : 'not-selected'
-        }
-        label={`Variant: ${variant}`}
+        selectionStatus={active && sheetSelected ? 'selected' : 'not-selected'}
+        kind="variant"
+        active={active}
+        icon={<VariantIcon />}
+        tooltip={`Variant: ${variant}`}
+        end={active ? <RowTag>active</RowTag> : <RowTag dim>variant</RowTag>}
+        label={variant}
       >
-        <Body>
+        <>
           <ObjectsList
             depth={depth + 1}
             sheet={sheet}
             variant={variant}
             key={`objects-${sheet.address.sheetId}-${variant}`}
           />
-        </Body>
+        </>
       </BaseItem>
     )
   }, [depth, collapsed, sheet, variant, selectVariant])

@@ -1,0 +1,257 @@
+/* The outline (Tray-Main `.ol` and Tray-Floating `.fp.ol`): a filter field
+   and a tree of 28px rows with depth guides. Docked, it fills its pane card;
+   floating, it is a card of its own under the toolbar. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  color: var(--studio-text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+:global(#pointer-root) .panel {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .panel {
+  pointer-events: auto;
+}
+
+.panel[data-docked] {
+  height: 100%;
+}
+
+.panel:not([data-docked]) {
+  position: absolute;
+  top: calc(10px + var(--studio-tb-h) + 10px);
+  left: 10px;
+  width: var(--studio-outline-w, 248px);
+  max-height: calc(100% - var(--studio-tb-h) - 40px);
+  border-radius: var(--studio-pane-r);
+  background: var(--studio-panel);
+  box-shadow: var(--studio-edge);
+  overflow: hidden;
+}
+
+.panel[data-hidden] {
+  display: none;
+}
+
+/* Floating: the card's title bar (`.fp-bar`). */
+.bar {
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 14px;
+  border-bottom: 1px solid var(--studio-line-soft);
+  color: var(--studio-text-2);
+}
+
+.bar b {
+  flex: 1;
+  color: var(--studio-text);
+  font-weight: 500;
+}
+
+.search {
+  flex: none;
+  margin: 8px 8px 6px;
+}
+
+.sect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px 4px;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  letter-spacing: 0.02em;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  /* room to reach the last row of a long list */
+  padding-bottom: 12px;
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---- Tree ---- */
+
+.tree,
+.children {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tree {
+  padding: 0 6px;
+}
+
+.item {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.item[data-collapsed] > .children {
+  display: none;
+}
+
+/* A row (`.ti`). Depth indents 14px a level; the guides are vertical lines
+   through each ancestor's twist. */
+.row {
+  position: relative;
+  height: var(--studio-tree-row);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: calc(4px + var(--depth, 0) * 14px);
+  padding-right: 8px;
+  border-radius: var(--studio-r-sm);
+  color: var(--studio-text-2);
+  white-space: nowrap;
+  cursor: default;
+  transition:
+    background-color var(--studio-t-fast) var(--studio-ease),
+    color var(--studio-t-fast) var(--studio-ease);
+}
+
+.row::before {
+  content: '';
+  position: absolute;
+  left: 9.5px;
+  top: -1px;
+  bottom: 0;
+  width: calc(var(--depth, 0) * 14px);
+  background: linear-gradient(to right, var(--studio-line) 1px, transparent 1px)
+    0 0 / 14px 100% repeat-x;
+  pointer-events: none;
+}
+
+.row:not([data-static]):hover {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+
+.row:not([data-static]):active {
+  background: var(--studio-press);
+  color: var(--studio-text);
+}
+
+.row[data-descendant-selected] {
+  color: var(--studio-text);
+}
+
+.row.row[data-selected] {
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent-text);
+}
+
+.tw {
+  width: 12px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--studio-text-3);
+}
+
+.tw svg {
+  transition: transform var(--studio-t-fast) var(--studio-ease);
+}
+
+.item[data-collapsed] > .row .tw svg {
+  transform: rotate(-90deg);
+}
+
+.ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--studio-text-3);
+}
+
+.row[data-selected] .ic {
+  color: var(--studio-accent-text);
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.end {
+  margin-left: auto;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.dim {
+  color: var(--studio-text-3);
+}
+
+/* A variant row: lit when it's the active variant. */
+.row[data-kind='variant'][data-active] {
+  color: var(--studio-text);
+}
+
+.row[data-kind='variant'][data-active] .ic {
+  color: var(--studio-accent-text);
+}
+
+.vtag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--studio-text-3);
+}
+
+.udot,
+.ovr {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  display: block;
+  border-radius: 50%;
+}
+
+.udot {
+  background: var(--studio-unsaved);
+}
+
+/* An object the variant overrides. */
+.ovr {
+  background: var(--studio-accent);
+}
+
+/* Matched characters while filtering. */
+.mark {
+  color: var(--studio-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

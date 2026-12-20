@@ -1,201 +1,120 @@
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
 import React from 'react'
-import styled, {css} from 'styled-components'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
-import noop from '@unseenco/backstage-shared/utils/noop'
-import {pointerEventsAutoInNormalMode} from '@unseenco/backstage/studio/css'
-import {
-  ChevronDown,
-  Package,
-} from '@unseenco/backstage/studio/uiComponents/icons'
+import styles from './OutlinePanel.module.css'
+import {TwistIcon} from './outlineIcons'
 
-export const Container = styled.li`
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  justify-content: flex-start;
-  flex-direction: column;
-  align-items: flex-start;
-`
-
-export const BaseHeader = styled.div``
-
-const Header = styled(BaseHeader)`
-  position: relative;
-  margin-top: 2px;
-  margin-bottom: 2px;
-  margin-left: calc(4px + var(--depth) * 16px);
-  padding-left: 4px;
-  padding-right: 8px;
-  gap: 4px;
-  height: 21px;
-  line-height: 0;
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  pointer-events: none;
-  white-space: nowrap;
-
-  border-radius: var(--studio-legacy-radius);
-  border: 1px solid var(--studio-border);
-
-  color: rgba(255, 255, 255, 0.9);
-  background: var(--studio-panel-bg, #282b2f);
-
-  &.descendant-is-selected {
-    background: var(--studio-accent-muted);
-  }
-
-  ${pointerEventsAutoInNormalMode};
-  &:not(.not-selectable):not(.selected):hover {
-    background: #3b3f45;
-    border-color: var(--studio-border-hover);
-  }
-
-  &:not(.not-selectable):not(.selected):active {
-    background: #525860;
-    border-color: var(--studio-border-hover);
-  }
-
-  &.selected {
-    background: var(--studio-legacy-accent);
-    border-color: var(--studio-border);
-  }
-`
-
-export const outlineItemFont = css`
-  font-weight: 500;
-  font-size: 11px;
-  & {
-  }
-`
-
-const Head_Label = styled.span`
-  ${outlineItemFont};
-
-  ${pointerEventsAutoInNormalMode};
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  line-height: 1;
-`
-
-const Head_IconContainer = styled.div`
-  font-weight: 500;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  position: relative;
-  opacity: 0.99;
-  line-height: 0;
-`
-
-const Head_Icon_WithDescendants = styled.span`
-  font-size: 9px;
-  position: relative;
-  display: block;
-  transition: transform 0.1s ease-out;
-
-  &:hover {
-    transform: rotate(-20deg);
-  }
-
-  ${Container}.collapsed & {
-    transform: rotate(-90deg);
-
-    &:hover {
-      transform: rotate(-70deg);
-    }
-  }
-`
-
-const ChildrenContainer = styled.ul`
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  ${Container}.collapsed & {
-    display: none;
-  }
-`
-
-type SelectionStatus =
+export type SelectionStatus =
   | 'not-selectable'
   | 'not-selected'
   | 'selected'
   | 'descendant-is-selected'
 
+/**
+ * One outline row (Tray-Main `.ti`) and, when it can have children, the
+ * list under it. Depth indents the row and draws the guides.
+ */
 const BaseItem: React.FC<{
   label: React.ReactNode
   select?: VoidFn
   depth: number
   selectionStatus: SelectionStatus
-  labelDecoration?: React.ReactNode
+  /** The row's icon. */
+  icon?: React.ReactNode
+  /** Things at the row's end: the unsaved dot, a tag. */
+  end?: React.ReactNode
+  /** `variant` rows light up when `active`. */
+  kind?: 'variant'
+  active?: boolean
   children?: React.ReactNode | undefined
   collapsed?: boolean
   setIsCollapsed?: (v: boolean) => void
   headerRef?: React.Ref<HTMLDivElement>
-  /** Tooltip shown when hovering the item's header. */
+  /** Tooltip shown when hovering the row. */
   tooltip?: React.ReactNode
-  /** Replaces the default leaf Package icon when the item has no children. */
-  leafIcon?: React.ReactNode
 }> = ({
   label,
   children,
   depth,
   select,
   selectionStatus,
-  labelDecoration,
+  icon,
+  end,
+  kind,
+  active,
   collapsed = false,
   setIsCollapsed,
   headerRef,
   tooltip,
-  leafIcon,
 }) => {
   const canContainChildren = children !== undefined
 
   return (
-    <Container
-      style={
-        /* @ts-ignore */
-        {'--depth': depth}
-      }
-      className={collapsed ? 'collapsed' : ''}
-    >
+    <li className={styles.item} data-collapsed={collapsed ? '' : undefined}>
       <Tooltip content={tooltip} disabled={!tooltip} side="right">
-        <Header
+        <div
           ref={headerRef}
-          className={selectionStatus}
-          onClick={select ?? noop}
+          className={styles.row}
+          style={{'--depth': depth} as React.CSSProperties}
+          onClick={select}
           data-header
+          data-kind={kind}
+          data-active={active ? '' : undefined}
+          data-selected={selectionStatus === 'selected' ? '' : undefined}
+          data-descendant-selected={
+            selectionStatus === 'descendant-is-selected' ? '' : undefined
+          }
+          data-static={
+            selectionStatus === 'not-selectable' || !select ? '' : undefined
+          }
+          aria-expanded={canContainChildren ? !collapsed : undefined}
         >
-          <Head_IconContainer>
-            {canContainChildren ? (
-              <Head_Icon_WithDescendants
-                onClick={(evt) => {
-                  evt.stopPropagation()
-                  evt.preventDefault()
-                  setIsCollapsed?.(!collapsed)
-                }}
-              >
-                <ChevronDown />
-              </Head_Icon_WithDescendants>
-            ) : (
-              leafIcon ?? <Package />
-            )}
-          </Head_IconContainer>
-
-          <Head_Label>
-            <span>{label}</span>
-          </Head_Label>
-          {labelDecoration}
-        </Header>
+          <span
+            className={styles.tw}
+            onClick={
+              canContainChildren
+                ? (evt) => {
+                    evt.stopPropagation()
+                    evt.preventDefault()
+                    setIsCollapsed?.(!collapsed)
+                  }
+                : undefined
+            }
+          >
+            {canContainChildren && <TwistIcon />}
+          </span>
+          {icon && <span className={styles.ic}>{icon}</span>}
+          <span className={styles.label}>{label}</span>
+          {end && <span className={styles.end}>{end}</span>}
+        </div>
       </Tooltip>
-      {canContainChildren && <ChildrenContainer>{children}</ChildrenContainer>}
-    </Container>
+      {canContainChildren && <ul className={styles.children}>{children}</ul>}
+    </li>
   )
 }
 
 export default BaseItem
+
+/** The unsaved dot at a row's end. */
+export const RowUnsavedDot: React.FC<{title: string}> = ({title}) => (
+  <Tooltip content={title}>
+    <span className={styles.udot} role="img" aria-label={title} />
+  </Tooltip>
+)
+
+/** Marks an object the variant overrides. */
+export const RowOverrideDot: React.FC<{variant: string}> = ({variant}) => (
+  <Tooltip content={`Overridden in ${variant}`}>
+    <span
+      className={styles.ovr}
+      role="img"
+      aria-label={`Overridden in ${variant}`}
+    />
+  </Tooltip>
+)
+
+/** A short tag at a row's end, e.g. "active". */
+export const RowTag: React.FC<{children: React.ReactNode; dim?: boolean}> = ({
+  children,
+  dim,
+}) => <span className={dim ? styles.dim : styles.vtag}>{children}</span>

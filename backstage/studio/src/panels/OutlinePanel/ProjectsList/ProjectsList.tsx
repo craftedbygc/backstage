@@ -2,22 +2,15 @@ import {val} from '@unseenco/backstage/dataverse'
 import {usePrism} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import React from 'react'
-import styled from 'styled-components'
 import ProjectListItem from './ProjectListItem'
 
-const Container = styled.ul`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  padding-right: 4px;
-`
-
-const ProjectsList: React.FC<{}> = (props) => {
+/** The outline's top level: one item per project. */
+const ProjectsList: React.FC<{}> = () => {
   return usePrism(() => {
     const projects = val(getStudio().projectsP)
 
     return (
-      <Container>
+      <>
         {Object.keys(projects).map((projectId) => {
           const project = projects[projectId]
           return (
@@ -28,7 +21,7 @@ const ProjectsList: React.FC<{}> = (props) => {
             />
           )
         })}
-      </Container>
+      </>
     )
   }, [])
 }

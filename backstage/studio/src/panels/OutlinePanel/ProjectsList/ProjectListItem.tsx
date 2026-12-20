@@ -1,6 +1,11 @@
 import type Project from '@unseenco/backstage/projects/Project'
 import React, {useCallback} from 'react'
-import BaseItem from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
+import BaseItem, {
+  RowUnsavedDot,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
+import {FolderIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
+import {projectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
+import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/SavedStateDiamondWrapper'
 import SheetsList from '@unseenco/backstage/studio/panels/OutlinePanel/SheetsList/SheetsList'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {usePrism} from '@unseenco/backstage/react'
@@ -22,6 +27,10 @@ const ProjectListItem: React.FC<{
   }, [project])
 
   const {collapsed, setCollapsed} = useCollapseStateInOutlinePanel(project)
+  const unsaved = usePrism(
+    () => projectHasDivergedFromSavedState(project),
+    [project],
+  )
 
   const {targetRef} = useChordial(() => {
     return {
@@ -34,6 +43,12 @@ const ProjectListItem: React.FC<{
     <BaseItem
       depth={depth}
       label={project.address.projectId}
+      icon={<FolderIcon />}
+      end={
+        unsaved ? (
+          <RowUnsavedDot title={DIVERGED_FROM_SAVED_STATE_TITLE} />
+        ) : undefined
+      }
       setIsCollapsed={setCollapsed}
       collapsed={collapsed}
       headerRef={targetRef}
