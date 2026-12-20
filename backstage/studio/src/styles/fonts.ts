@@ -6,6 +6,12 @@
  * `document.fonts` through the FontFace API instead. That adds no `<style>`
  * or `<link>` to the host page. The files are inlined into Studio's bundle
  * (esbuild's `dataurl` loader; Vite serves them as assets in the playground).
+ *
+ * A bundled data URL is decoded and handed to `FontFace` as bytes rather than
+ * as `url(data:…)`: a `url()` source is a fetch checked against the host
+ * page's CSP `font-src`, which often leaves out `data:`, while a binary source
+ * fetches nothing. (Don't `fetch()` the data URL either: that hits
+ * `connect-src`.)
  */
 import geistSans from './fonts/Geist-Variable.woff2'
 import geistMono from './fonts/GeistMono-Variable.woff2'
@@ -29,7 +35,8 @@ export function loadStudioFonts(): void {
     return
   }
   for (const [family, url] of faces) {
-    const face = new FontFace(family, `url(${url}) format('woff2')`, {
+    const source = dataUrlBytes(url) ?? `url(${url}) format('woff2')`
+    const face = new FontFace(family, source, {
       weight: '100 900',
       style: 'normal',
       display: 'swap',
@@ -39,4 +46,17 @@ export function loadStudioFonts(): void {
     // Until it loads, text falls back to system-ui / the system mono.
     face.load().catch(() => {})
   }
+}
+
+/**
+ * The bytes of a base64 `data:` URL, or `undefined` for any other URL (such
+ * as the same-origin asset URL Vite gives in the playground).
+ */
+function dataUrlBytes(url: string): Uint8Array | undefined {
+  const match = /^data:[^,]*;base64,/.exec(url)
+  if (!match) return undefined
+  const binary = atob(url.slice(match[0].length))
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
 }
