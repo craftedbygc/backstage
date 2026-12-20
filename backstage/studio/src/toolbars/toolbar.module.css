@@ -72,9 +72,21 @@
   min-width: 0;
   display: flex;
   justify-content: center;
+  /* The breadcrumb's room is whatever the other groups leave, so it
+     queries its own width rather than the viewport's. */
+  container-type: inline-size;
+}
+
+/* Too little room left for a readable name: drop the capsule. */
+@container (max-width: 140px) {
+  .crumbsCap {
+    display: none;
+  }
 }
 
 .crumbsCap {
+  /* Shrinks (names ellipsize) before it is dropped; `.cap` is flex: none. */
+  flex: 0 1 auto;
   min-width: 0;
   gap: 8px;
   padding: 0 12px;
