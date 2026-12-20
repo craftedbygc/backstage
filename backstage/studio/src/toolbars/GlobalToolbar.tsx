@@ -287,7 +287,7 @@ const GlobalToolbar: React.FC = () => {
     useVal(getStudio().atomP.ahistoric.pinNotifications) ?? false
   const dockedMode = useVal(getStudio().atomP.historic.dockedMode) ?? false
   const {isDocked} = useLayoutMode()
-  const {hasNotifications} = useNotifications()
+  const {hasNotifications, hasUnread} = useNotifications()
 
   // Docked, the status sits on the tray; floating, there's no tray behind
   // it, so it goes in a capsule (with Save version, when that's there).
@@ -380,7 +380,7 @@ const GlobalToolbar: React.FC = () => {
           <IconButton
             label="Notifications"
             selected={notificationsPinned}
-            badge={hasNotifications ? '' : undefined}
+            badge={hasUnread && !notificationsPinned ? '' : undefined}
             onClick={() => {
               getStudio().transaction(({stateEditors, drafts}) => {
                 stateEditors.studio.ahistoric.setPinNotifications(

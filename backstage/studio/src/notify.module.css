@@ -2,7 +2,7 @@
 
 .panel {
   position: fixed;
-  z-index: 10;
+  /* z-index: `studioLayers.notifications`, set inline */
   width: 380px;
   max-height: var(--max-height, 85vh);
   display: flex;
@@ -204,6 +204,30 @@
   gap: 4px 10px;
   margin-top: 4px;
   font-size: var(--studio-fs-sm);
+}
+
+/* `.n-acts` */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.actions .action {
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--studio-fs-sm);
+}
+
+/* `.unread` */
+.unread {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--studio-act);
 }
 
 /* ---- Buttons ---- */

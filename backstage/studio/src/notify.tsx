@@ -11,6 +11,9 @@ import getStudio from './getStudio'
 import {marked} from 'marked'
 import {useLayoutMode} from './UIRoot/LayoutModeContext'
 import {notificationsStore, useStudioNotifications} from './notificationsStore'
+import type {StudioNotification} from './notificationsStore'
+import {Button} from './primitives/Button/Button'
+import {studioLayers} from './styles/layers'
 
 //region Notification item
 const icons: Record<NotificationType, React.ReactNode> = {
@@ -87,16 +90,18 @@ export function formatNotificationAge(createdAt: number, now: number) {
 const NowContext = React.createContext<number>(0)
 
 const NotificationItem: React.FC<{
-  type: NotificationType
-  title: string
-  message: string
-  docs: Array<{url: string; title: string}>
-  createdAt: number
-  onDismiss: () => void
-}> = ({type, title, message, docs, createdAt, onDismiss}) => {
+  notification: StudioNotification
+}> = ({notification}) => {
+  const {id, type, title, message, docs, createdAt, read, actions} =
+    notification
   const now = React.useContext(NowContext) || Date.now()
   return (
-    <div className={styles.item} data-type={type}>
+    <div
+      className={styles.item}
+      data-type={type}
+      data-unread={read ? undefined : ''}
+    >
+      {!read && <span className={styles.unread} aria-label="Unread" />}
       <Icon type={type} />
       <div className={styles.body}>
         <div className={styles.top}>
@@ -118,13 +123,27 @@ const NotificationItem: React.FC<{
             ))}
           </div>
         )}
+        {actions.length > 0 && (
+          <div className={styles.actions}>
+            {actions.map((action, i) => (
+              <Button
+                key={i}
+                className={styles.action}
+                variant={action.primary ? 'primary' : 'secondary'}
+                onClick={() => void notificationsStore.runAction(id, i)}
+              >
+                {action.label}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
       <Tooltip content="Dismiss">
         <button
           type="button"
           className={styles.dismiss}
           aria-label="Dismiss"
-          onClick={onDismiss}
+          onClick={() => notificationsStore.dismiss(id)}
         >
           <DismissIcon />
         </button>
@@ -176,6 +195,13 @@ export const Notifier = () => {
   const open = pinNotifications && notifications.length > 0
   const now = useNow(open)
 
+  // What the panel shows counts as read once it closes, so while it's open
+  // the dots still mark what came in since it was last open.
+  React.useEffect(() => {
+    if (!open) return
+    return () => notificationsStore.markAllRead()
+  }, [open])
+
   if (!open) return null
 
   return (
@@ -186,10 +212,11 @@ export const Notifier = () => {
       style={
         isDocked
           ? ({
+              zIndex: studioLayers.notifications,
               top: `${toolbarHeight + 8}px`,
               '--max-height': `calc(100vh - ${toolbarHeight + 16}px)`,
             } as React.CSSProperties)
-          : undefined
+          : {zIndex: studioLayers.notifications}
       }
     >
       <div className={styles.head}>
@@ -208,15 +235,7 @@ export const Notifier = () => {
       <NowContext.Provider value={now}>
         <div className={styles.list}>
           {notifications.map((n) => (
-            <NotificationItem
-              key={n.id}
-              type={n.type}
-              title={n.title}
-              message={n.message}
-              docs={n.docs}
-              createdAt={n.createdAt}
-              onDismiss={() => notificationsStore.dismiss(n.id)}
-            />
+            <NotificationItem key={n.id} notification={n} />
           ))}
         </div>
       </NowContext.Provider>
@@ -232,5 +251,6 @@ export const useNotifications = () => {
 
   return {
     hasNotifications: notifications.length > 0,
+    hasUnread: notifications.some((n) => !n.read),
   }
 }

@@ -7,7 +7,12 @@ import {
   getSavedProjectState,
   setWrittenProjectState,
 } from '@unseenco/backstage/studio/propEditors/savedProjectState'
+import {notificationsStore} from '@unseenco/backstage/studio/notificationsStore'
 import {devServerStatus, readProjectStateFile} from './devServerClient'
+import {
+  keptDiskChangeNotification,
+  loadedDiskChangeNotification,
+} from './diskChangeNotifications'
 import {publishConflicts, publishPhase} from './publish'
 
 export type DiskChange = {
@@ -63,7 +68,8 @@ export function pendingDiskChanges(): DiskChange[] {
 
 /**
  * Answers a disk change. Either way the file becomes Studio's saved baseline,
- * so the unsaved-changes count and the next Publish compare against it.
+ * so the unsaved-changes count and the next Publish compare against it, and a
+ * notification records the choice (after `keep`, with Reload from disk).
  * - `load`: replace Studio's state with the file's (one undoable step)
  * - `keep`: keep Studio's state; the next Publish writes it over the file
  */
@@ -112,12 +118,13 @@ export async function resolveDiskChange(
     )
   }
 
-  if (choice === 'load') {
-    notify.success(
-      `Loaded ${change.projectId} from its file`,
-      'Undo brings back the state you had before.',
-      [],
-      true,
-    )
-  }
+  // Leave a record of the choice in the notifications panel.
+  notificationsStore.add(
+    choice === 'load'
+      ? loadedDiskChangeNotification(change.projectId)
+      : keptDiskChangeNotification(change.projectId, () =>
+          resolveDiskChange(change, 'load'),
+        ),
+    true,
+  )
 }
