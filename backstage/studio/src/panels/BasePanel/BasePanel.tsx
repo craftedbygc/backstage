@@ -11,6 +11,7 @@ import useLockSet from '@unseenco/backstage/studio/uiComponents/useLockSet'
 import React, {useContext} from 'react'
 import useWindowSize from '@unseenco/backstage/studio/utils/useWindowSize'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
+import {floatingPaneMinTop, paneViewportSize} from './common'
 
 type PanelStuff = {
   panelId: UIPanelId
@@ -64,6 +65,9 @@ export const panelDimsToPanelPosition = (
   return position
 }
 
+/** A floating pane's title bar height (`.fp-bar`). */
+const paneBarHeight = 34
+
 const PanelContext = React.createContext<PanelStuff>(null as $IntentionalAny)
 
 export const usePanel = () => useContext(PanelContext)
@@ -82,7 +86,23 @@ const BasePanel: React.FC<{
   const clampDimsToViewport = (
     dims: PanelStuff['dims'],
   ): PanelStuff['dims'] => {
-    if (!isDocked) return dims
+    if (!isDocked) {
+      const viewport = paneViewportSize()
+      // Floating: keep the pane's title bar inside the window and below the
+      // toolbar, so a pane moved before the window shrank can still be
+      // grabbed.
+      return {
+        ...dims,
+        left: Math.min(
+          Math.max(dims.left, 0),
+          Math.max(0, viewport.width - dims.width),
+        ),
+        top: Math.min(
+          Math.max(dims.top, floatingPaneMinTop),
+          Math.max(floatingPaneMinTop, viewport.height - paneBarHeight),
+        ),
+      }
+    }
 
     const minLeft = viewportInsets.left
     const minTop = viewportInsets.top

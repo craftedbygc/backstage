@@ -38,8 +38,14 @@
 
 /* ---- Title bar ---- */
 
+/* A floating pane's title bar: grab anywhere but a control to move it. */
 .dragZone {
-  cursor: move;
+  cursor: grab;
+}
+
+.dragZone:hover .grip,
+.dragZone[data-dragging] .grip {
+  color: var(--studio-text-2);
 }
 
 .bar {
@@ -62,6 +68,7 @@
   display: grid;
   place-items: center;
   color: var(--studio-text-4);
+  transition: color var(--studio-t-fast) var(--studio-ease);
 }
 
 .title {

@@ -55,14 +55,14 @@
   display: none;
 }
 
-/* Floating: the card's title bar (`.fp-bar`). */
+/* Floating: the card's title bar (`.fp-bar`), led by its grip. */
 .bar {
   height: 34px;
   flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 6px 0 14px;
+  padding: 0 6px 0 4px;
   border-bottom: 1px solid var(--studio-line-soft);
   color: var(--studio-text-2);
 }
@@ -146,8 +146,7 @@
   color: var(--studio-text-2);
   white-space: nowrap;
   cursor: default;
-  transition:
-    background-color var(--studio-t-fast) var(--studio-ease),
+  transition: background-color var(--studio-t-fast) var(--studio-ease),
     color var(--studio-t-fast) var(--studio-ease);
 }
 

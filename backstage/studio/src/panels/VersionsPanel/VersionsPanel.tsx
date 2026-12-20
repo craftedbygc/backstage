@@ -2,11 +2,20 @@ import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import {panelZIndexes} from '@unseenco/backstage/studio/panels/BasePanel/common'
+import {
+  floatingCardStyle,
+  panelZIndexes,
+} from '@unseenco/backstage/studio/panels/BasePanel/common'
 import BasePanel, {
   usePanel,
 } from '@unseenco/backstage/studio/panels/BasePanel/BasePanel'
 import PanelResizeHandle from '@unseenco/backstage/studio/panels/BasePanel/PanelResizeHandle'
+import {
+  PaneGrip,
+  dragZoneClassName,
+  usePaneDrag,
+} from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import {
@@ -670,6 +679,8 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const projectIds = Object.keys(projects).sort()
   const {lists, refresh, clear} = useVersionLists(projectIds)
   const {dims} = usePanel()
+  const [headNode, setHeadNode] = useState<HTMLDivElement | null>(null)
+  const isDraggingPane = usePaneDrag(headNode, !docked)
   const devMode = useVal(remoteVersionsConfig.pointer)?.mode === 'dev'
   const [tab, setTab] = useState<VersionStatus>('open')
   const [undo, setUndo] = useState<RemoteVersionMeta | undefined>()
@@ -745,13 +756,19 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
       data-hidden={visible ? undefined : ''}
       style={{
         zIndex: panelZIndexes.propsPanel,
-        width: docked ? undefined : dims.width,
+        ...(docked ? {} : {width: dims.width, ...floatingCardStyle(dims)}),
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
       {docked ? null : <PanelResizeHandle which="Left" />}
-      <div className={styles.head}>
+      <div
+        className={cx(styles.head, !docked && dragZoneClassName)}
+        data-pane-bar={docked ? undefined : ''}
+        data-dragging={isDraggingPane || undefined}
+        ref={setHeadNode}
+      >
+        {docked ? null : <PaneGrip />}
         <h2 className={styles.title}>
           Versions
           {anyReady && shownCount > 0 ? (

@@ -9,7 +9,9 @@ import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/a
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import PanelDragZone from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
+import PanelDragZone, {
+  PaneGrip,
+} from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
 import CrumbChevron from '@unseenco/backstage/studio/uiComponents/icons/CrumbChevron'
 import Play from '@unseenco/backstage/studio/uiComponents/icons/Play'
 import Pause from '@unseenco/backstage/studio/uiComponents/icons/Pause'
@@ -107,7 +109,7 @@ const PlaybackControls: React.FC<{
   }
   const content = (
     <>
-      <Crumbs layoutP={layoutP} />
+      <Crumbs layoutP={layoutP} grip={!docked} />
       <Transport layoutP={layoutP} />
       <Tools layoutP={layoutP} />
     </>
@@ -119,14 +121,17 @@ const PlaybackControls: React.FC<{
   )
 }
 
-const Crumbs: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
-  layoutP,
-}) => {
+const Crumbs: React.FC<{
+  layoutP: Pointer<SequenceEditorPanelLayout>
+  /** Floating, a grip leads the crumbs (`.sq-fbar .fp-t`). */
+  grip: boolean
+}> = ({layoutP, grip}) => {
   return usePrism(() => {
     const sheet = val(layoutP.sheet)
     const activeVariant = getStudioActiveSequenceVariant(sheet.address)
     return (
-      <div className={styles.title}>
+      <div className={styles.title} data-grip={grip ? '' : undefined}>
+        {grip && <PaneGrip />}
         <span className={styles.titlePiece}>{sheet.address.sheetId}</span>
         <CrumbChevron className={styles.titleChev} />
         <span className={styles.titlePiece}>{activeVariant}</span>
@@ -134,7 +139,7 @@ const Crumbs: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
         <b>Sequence</b>
       </div>
     )
-  }, [layoutP])
+  }, [layoutP, grip])
 }
 
 const Transport: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
