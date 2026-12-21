@@ -275,7 +275,9 @@ prog
 
       await $`git add .`
       await $`git commit -m ${version}`
-      await $`git tag ${version}`
+      // Annotated, so `git push --follow-tags` pushes it (lightweight tags
+      // are skipped), which is what triggers the CI publish.
+      await $`git tag -a ${version} -m ${version}`
 
       // if (!gitTags.some((tag) => tag === version)) {
       //   console.log(
