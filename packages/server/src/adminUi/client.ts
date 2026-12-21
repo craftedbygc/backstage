@@ -16,6 +16,7 @@ type Site = {
   accountId: string
   name: string
   allowedOrigins?: string[]
+  mcpEnabled?: true
   createdAt: string
   updatedAt: string
 }
@@ -34,6 +35,14 @@ type ProjectRow = {
   versions: number
   deleted: number
   lastSavedAt?: string
+}
+
+type SessionRow = {
+  id: string
+  person: {id: string; name: string; email: string}
+  origin: string
+  createdAt: string
+  expiresAt: string
 }
 
 type VersionRow = {
@@ -677,6 +686,8 @@ function siteView(site: Site): HTMLElement {
     card('Access key', ['keys', 'key'], ctx, (c) => keyCard(c, fresh)),
     card('Set up', ['site', 'keys', 'key'], ctx, setupCard),
     card('Allowed origins', ['site'], ctx, originsCard),
+    agentsCard(ctx),
+    sessionsCard(ctx),
     projectsCard(ctx),
     otherKeysCard(ctx),
   )
@@ -998,6 +1009,129 @@ function originsCard(ctx: Ctx): Child[] {
     ),
     body,
   ]
+}
+
+// -- agents
+
+function agentsCard(ctx: Ctx): HTMLElement {
+  return card('Agents', ['site'], ctx, (c) => {
+    const input = h('input', {
+      type: 'checkbox',
+      checked: !!c.site.mcpEnabled,
+      'aria-label': "Let people's AI agents edit this site's open Studio tabs",
+    })
+    input.addEventListener('change', () => {
+      const want = input.checked
+      input.disabled = true
+      api<{site: Site}>('PATCH', sitePath(c.site.id), {mcpEnabled: want})
+        .then((res) => {
+          applySite(c, res.site)
+          toast(want ? 'Agents enabled' : 'Agents disabled')
+        })
+        .catch((e) => {
+          input.checked = !want
+          fail(e)
+        })
+        .finally(() => {
+          input.disabled = false
+        })
+    })
+    return [
+      h(
+        'label',
+        {class: 'switch'},
+        input,
+        h(
+          'span',
+          null,
+          "Let people's AI agents (e.g. Claude) edit this site's open Studio tabs",
+        ),
+      ),
+      h(
+        'p',
+        {class: 'muted'},
+        "Off by default. Agents only ever reach their own person's tabs. Studio sign-in needs the allowed origins listed above.",
+      ),
+    ]
+  })
+}
+
+// -- studio sign-ins
+
+function sessionsCard(ctx: Ctx): HTMLElement {
+  const el = h('section', {class: 'card'})
+  let sessions: SessionRow[] | undefined
+  let error: string | undefined
+  let unavailable = false
+
+  const load = async () => {
+    try {
+      const res = await api<{sessions: SessionRow[]}>(
+        'GET',
+        `${sitePath(ctx.site.id)}/sessions`,
+      )
+      sessions = res.sessions
+      error = undefined
+      unavailable = false
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) unavailable = true
+      else if (e instanceof ApiError && !e.handled) error = e.message
+    }
+    draw()
+  }
+
+  const draw = () => {
+    clear(el)
+    el.append(h('h2', null, 'Studio sign-ins'))
+    if (unavailable)
+      el.append(
+        h(
+          'p',
+          {class: 'muted'},
+          'Studio sign-in is not available on this server.',
+        ),
+      )
+    else if (error) el.append(h('p', {class: 'error-line'}, error))
+    else if (!sessions) el.append(h('p', {class: 'muted'}, 'Loading…'))
+    else if (!sessions.length)
+      el.append(h('p', {class: 'muted'}, 'Nobody is signed in to Studio.'))
+    else
+      el.append(
+        table(
+          ['Person', 'Origin', 'Signed in', 'Expires', ''],
+          sessions.map((s) => [
+            h(
+              'span',
+              null,
+              s.person.name,
+              ' ',
+              h('span', {class: 'muted'}, s.person.email),
+            ),
+            h('span', {class: 'mono'}, s.origin),
+            timeEl(s.createdAt),
+            timeEl(s.expiresAt),
+            confirmBtn(
+              'Sign out',
+              'Sign this person out?',
+              'Sign out',
+              async () => {
+                await api(
+                  'DELETE',
+                  `${sitePath(ctx.site.id)}/sessions/${enc(s.id)}`,
+                )
+                toast('Signed out')
+                await load()
+              },
+              'small',
+            ),
+          ]),
+          'sessions',
+        ),
+      )
+  }
+  draw()
+  void load()
+  return el
 }
 
 // -- projects
