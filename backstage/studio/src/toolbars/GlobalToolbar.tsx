@@ -185,14 +185,15 @@ const UnsavedStatus: React.FC = () => {
 
 /**
  * Writes every changed project's state to its file through the local dev
- * server. Only rendered while a dev server is connected: without one there is
- * nothing to write to.
+ * server. Only on a local page or with a dev server connected (never on staging or
+ * production); without a connected dev server it downloads the file.
  */
 const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
   hasUnsavedChanges,
 }) => {
   const status = useVal(devServerStatus.pointer)
   const phase = useVal(publishPhase.pointer)
+  const connected = status.state === 'connected'
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [confirming, setConfirming] = useState(false)
   if (!canPublish(status)) return null
@@ -202,6 +203,8 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
       ? 'Publishing…'
       : phase.type === 'saved'
       ? `Saved to ${phase.paths.join(', ')}`
+      : !connected
+      ? 'No dev server found, so this downloads the state file'
       : hasUnsavedChanges
       ? 'Write the changes to the project’s state file'
       : 'The project already matches its state file'
@@ -257,7 +260,9 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
           </>
         }
       >
-        This overwrites the project’s state file with the current state.
+        {connected
+          ? 'This overwrites the project’s state file with the current state.'
+          : 'No dev server found, so this downloads the state file.'}
       </Popover>
     </>
   )

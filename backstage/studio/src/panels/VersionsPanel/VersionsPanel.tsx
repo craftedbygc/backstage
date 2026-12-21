@@ -40,7 +40,7 @@ import {
   Ellipsis,
   History,
 } from '@unseenco/backstage/studio/uiComponents/icons'
-import Minimise from '@unseenco/backstage/studio/uiComponents/icons/Minimise'
+import Close from '@unseenco/backstage/studio/uiComponents/icons/Close'
 import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
 import Pencil from '@unseenco/backstage/studio/uiComponents/icons/Pencil'
 import Trash from '@unseenco/backstage/studio/uiComponents/icons/Trash'
@@ -802,18 +802,18 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
           </IconButton>
         </Tooltip>
         {docked ? null : (
-          <Tooltip content="Hide versions">
+          <Tooltip content="Close versions">
             <IconButton
-              label="Minimise versions"
+              label="Close versions"
               size="sm"
-              data-testid="VersionsPanel-MinimiseButton"
+              data-testid="VersionsPanel-CloseButton"
               onClick={() =>
                 getStudio().transaction(({stateEditors}) => {
                   stateEditors.studio.ahistoric.setPinDetails(false)
                 })
               }
             >
-              <Minimise />
+              <Close />
             </IconButton>
           </Tooltip>
         )}

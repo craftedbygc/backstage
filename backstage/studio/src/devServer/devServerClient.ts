@@ -54,12 +54,15 @@ export function devServerExplicitlyConfigured(): boolean {
 }
 
 /**
- * Publish writes to the project's state file through the dev server, so it
- * only exists while one is connected (never in production builds or remote
- * mode without a dev server).
+ * Whether the Publish button exists: with a connected dev server (it writes
+ * the state file), or on a local page without one (it downloads the file).
+ * Never on a hosted page such as staging or production.
  */
-export function canPublish(status: DevServerStatus): boolean {
-  return status.state === 'connected'
+export function canPublish(
+  status: DevServerStatus,
+  localPage: boolean = isLocalPage(),
+): boolean {
+  return status.state === 'connected' || localPage
 }
 
 function isLocalPage(): boolean {
