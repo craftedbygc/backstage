@@ -145,8 +145,7 @@
   translate: -50% -50%;
 }
 
-.dialog > .body {
-  overflow: auto;
+.dialogBody {
   /* tray.css `.dlg .bd`: 6px under the last paragraph's 9px margin */
   padding-bottom: 15px;
 }

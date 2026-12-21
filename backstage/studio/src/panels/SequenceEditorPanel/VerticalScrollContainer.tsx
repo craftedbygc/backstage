@@ -9,6 +9,9 @@ import React, {
 } from 'react'
 import {zIndexes} from './SequenceEditorPanel'
 import styles from './VerticalScrollContainer.module.css'
+import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
+import {topStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/rulerConstants'
+import {transportStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/constants'
 import {
   SequencerRowWindowProvider,
   SequencerRowWindowState,
@@ -65,17 +68,25 @@ const VerticalScrollContainer: React.FC<{
     >
       <ctx.Provider value={receiveVerticalWheelEvent}>
         <SequencerRowWindowProvider value={rowWindow}>
-          <div
-            ref={ref}
-            className={styles.container}
-            style={{zIndex: zIndexes.scrollableArea}}
+          <ScrollArea
+            viewportRef={ref}
+            viewportClassName={styles.viewport}
+            // the bar runs between the ruler and the horizontal scrollbar
+            insetTop={transportStripHeight + topStripHeight}
+            insetBottom={12}
+            // inline: Base UI sets the root's `position: relative` inline
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: zIndexes.scrollableArea,
+            }}
             data-sequence-editor-vertical-scroll=""
             onScroll={(event) => {
               rowWindow.setScrollTop(event.currentTarget.scrollTop)
             }}
           >
             {props.children}
-          </div>
+          </ScrollArea>
         </SequencerRowWindowProvider>
       </ctx.Provider>
     </scrollByContext.Provider>

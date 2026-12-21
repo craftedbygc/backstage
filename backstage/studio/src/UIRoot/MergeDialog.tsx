@@ -1,6 +1,7 @@
 import {useVal} from '@unseenco/backstage/react'
 import React, {useMemo, useState} from 'react'
 import styles from './MergeDialog.module.css'
+import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import {
   FieldCompare,
   KeyframeCompare,
@@ -220,17 +221,19 @@ function DetailPane({change, session}: {change: MergeChange; session: Ready}) {
       ? compareKeyframes(values)
       : undefined
   return (
-    <section className={styles.detail} data-testid="MergeDialog-Detail">
-      <h3 className={styles.detailTitle}>
-        {changeLabel(change)}{' '}
-        <span className={styles.kindTag}>{kindTag(change)}</span>
-      </h3>
-      {keyframeRows ? (
-        <KeyframeCompare rows={keyframeRows} sides={SIDES} focus={focus} />
-      ) : (
-        <FieldCompare rows={compareFields(values)} sides={SIDES} />
-      )}
-    </section>
+    <ScrollArea orientation="both" className={styles.detailScroll}>
+      <section className={styles.detail} data-testid="MergeDialog-Detail">
+        <h3 className={styles.detailTitle}>
+          {changeLabel(change)}{' '}
+          <span className={styles.kindTag}>{kindTag(change)}</span>
+        </h3>
+        {keyframeRows ? (
+          <KeyframeCompare rows={keyframeRows} sides={SIDES} focus={focus} />
+        ) : (
+          <FieldCompare rows={compareFields(values)} sides={SIDES} />
+        )}
+      </section>
+    </ScrollArea>
   )
 }
 
@@ -387,7 +390,12 @@ function MergeReady({session}: {session: Ready}) {
             className={styles.body}
             style={{gridTemplateColumns: `${sideWidth}px minmax(0, 1fr)`}}
           >
-            <nav className={styles.side} aria-label="Changed objects">
+            <ScrollArea
+              orientation="both"
+              viewportClassName={styles.side}
+              role="navigation"
+              aria-label="Changed objects"
+            >
               <ChangeTree
                 tree={tree}
                 total={plan.changes.length}
@@ -397,7 +405,7 @@ function MergeReady({session}: {session: Ready}) {
                 onToggle={toggle}
                 flagLabel="Has unresolved conflicts"
               />
-            </nav>
+            </ScrollArea>
             <div
               className={styles.resizer}
               style={{left: sideWidth - 3}}
@@ -444,7 +452,11 @@ function MergeReady({session}: {session: Ready}) {
                   Restore auto-merge
                 </Button>
               </div>
-              <div className={styles.tableWrap}>
+              <ScrollArea
+                orientation="both"
+                className={styles.tableScroll}
+                viewportClassName={styles.tableWrap}
+              >
                 <div className={styles.table} role="table" aria-label="Changes">
                   <div className={cx(styles.grid, styles.headRow)} role="row">
                     <span role="columnheader">Change</span>
@@ -517,7 +529,7 @@ function MergeReady({session}: {session: Ready}) {
                     </div>
                   )}
                 </div>
-              </div>
+              </ScrollArea>
             </div>
           </div>
         )}

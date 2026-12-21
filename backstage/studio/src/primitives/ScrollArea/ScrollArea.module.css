@@ -1,0 +1,104 @@
+/* Studio's scroll area: a native-scrolling viewport with the browser's
+   scrollbar hidden, plus thin overlay scrollbars that fade in while the area
+   is hovered or scrolling. Base UI sets [data-hovering] / [data-scrolling] on
+   the scrollbars and sizes the thumb with --scroll-area-thumb-*. */
+
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.root[data-grow] {
+  flex: 1;
+}
+
+.viewport {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  outline: none;
+  /* its own stacking context, so z-indexed content (the sequencer's bars,
+     sticky heads) stays under the scrollbars */
+  isolation: isolate;
+  /* Base UI hides it with a hoisted <style>; do it here too so it holds in
+     any shadow root */
+  scrollbar-width: none;
+}
+
+.viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar {
+  z-index: 1;
+  display: flex;
+  /* the thumb hugs the outer edge and widens inwards on hover */
+  justify-content: flex-end;
+  padding: 2px;
+  opacity: 0;
+  transition: opacity var(--studio-t-med) var(--studio-ease);
+}
+
+/* Base UI places the scrollbars inline (inset 0); the margins put the thumb
+   5px from the edge, clear of the floating panes' 5px resize handles and
+   inside a pane's 10px content padding. The vertical one starts below the
+   viewport's sticky top children (--sticky-top). */
+.scrollbar[data-orientation='vertical'] {
+  margin: calc(2px + var(--sticky-top, 0px)) 3px
+    calc(2px + var(--inset-bottom, 0px)) 0;
+  width: 10px;
+}
+
+.scrollbar[data-orientation='horizontal'] {
+  margin: 0 2px 3px;
+  height: 10px;
+  flex-direction: column;
+}
+
+.scrollbar[data-hovering],
+.scrollbar[data-scrolling],
+.root[data-pin='hover'] .scrollbar {
+  opacity: 1;
+}
+
+:global(#pointer-root) .scrollbar {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .scrollbar {
+  pointer-events: auto;
+}
+
+.thumb {
+  border-radius: 999px;
+  background: var(--studio-line-strong);
+  transition: background var(--studio-t-fast) var(--studio-ease),
+    width var(--studio-t-fast) var(--studio-ease),
+    height var(--studio-t-fast) var(--studio-ease);
+}
+
+.scrollbar[data-orientation='vertical'] .thumb {
+  width: 4px;
+  height: var(--scroll-area-thumb-height);
+}
+
+.scrollbar[data-orientation='horizontal'] .thumb {
+  width: var(--scroll-area-thumb-width);
+  height: 4px;
+}
+
+.scrollbar:hover .thumb,
+.scrollbar:active .thumb {
+  background: var(--studio-text-4);
+}
+
+.scrollbar[data-orientation='vertical']:hover .thumb {
+  width: 6px;
+}
+
+.scrollbar[data-orientation='horizontal']:hover .thumb {
+  height: 6px;
+}

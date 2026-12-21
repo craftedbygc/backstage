@@ -21,6 +21,7 @@ import {
   areEasingsSimilar,
 } from './shared'
 import styles from './CurveEditorPopover.module.css'
+import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import {
   PopoverHead,
   PopoverBody,
@@ -382,16 +383,16 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
           ref={inputRef}
           onKeyDown={onSearchKeyDown}
         />
-        <div
-          className={styles.grid}
-          ref={optionsContainerRef}
+        <ScrollArea
+          viewportClassName={styles.grid}
+          viewportRef={optionsContainerRef}
           onKeyDown={(evt) => grid.onParentEltKeyDown(evt)}
         >
           {grid.gridItems}
           {grid.gridItems.length === 0 ? (
             <div className={styles.noResults}>No results found</div>
           ) : undefined}
-        </div>
+        </ScrollArea>
         <div
           className={styles.canvas}
           style={{height: canvasHeight}}

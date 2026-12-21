@@ -1,5 +1,6 @@
 import React from 'react'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
+import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import styles from './notify.module.css'
 import type {
   NotificationType,
@@ -333,11 +334,11 @@ export const Notifier = () => {
           </button>
         </div>
         <NowContext.Provider value={now}>
-          <div className={styles.list}>
+          <ScrollArea viewportClassName={styles.list}>
             {notifications.map((n) => (
               <NotificationItem key={n.id} notification={n} />
             ))}
-          </div>
+          </ScrollArea>
         </NowContext.Provider>
         <div className={styles.foot}>
           Notifications stay until you dismiss or clear them.

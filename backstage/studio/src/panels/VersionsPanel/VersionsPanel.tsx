@@ -16,6 +16,7 @@ import {
   usePaneDrag,
 } from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import {
   floatingPaneBaseZIndex,
   useFloatingPaneLayer,
@@ -833,7 +834,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
           />
         </div>
       ) : null}
-      <div className={styles.list}>
+      <ScrollArea grow viewportClassName={styles.list}>
         {everyoneNeedsKey
           ? needsKey
           : entries.map(([id, list]) => (
@@ -896,7 +897,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
                 ) : null}
               </div>
             ))}
-      </div>
+      </ScrollArea>
       <div className={styles.foot}>
         Project <b>{projectIds.join(', ')}</b> (set in code) · refreshes while
         open ·{' '}
