@@ -1,8 +1,10 @@
 import path from 'path'
 import type * as esbuild from 'esbuild'
 
+// Plain modules Lite may import. CurveEditorPopover/shared holds the easing
+// presets the AI action layer reads (data only, no imports).
 const SEQUENCE_EDITOR_PANEL_ALLOW =
-  /sequenceEditLimits|whatPropIsHighlighted|graphEditorColors|sequenceEditorObjectNamespaces/
+  /sequenceEditLimits|whatPropIsHighlighted|graphEditorColors|sequenceEditorObjectNamespaces|CurveEditorPopover\/shared$/
 
 export function createStudioLiteEsbuildStubsPlugin(
   studioSrcDir: string,
