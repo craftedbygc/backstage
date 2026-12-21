@@ -142,10 +142,14 @@ Follows decision 1:
 
 Code: `packages/versions-server/spikes/connector/`. Worker deployed 2026-12-21 at `https://backstage-connector-spike.unseen-studio.workers.dev`. A throwaway Worker and a throwaway Netlify site, so neither the live versions Worker nor `backstage.unseen.co` is touched. Tools: `whoami` and `slowPing(seconds)`.
 
-Built, and `check.mjs` passes locally (2026-12-21) with Wrangler behind a small proxy that changes the Host header as Netlify does: discovery, client registration, consent, PKCE, refresh, tool calls. The Worker, Google client and Netlify site (team Unseen Studio) are live since 2026-12-21, so steps 1 to 4 below are done: discovery, client registration and the consent page with its cookie work through Netlify's real proxy. **Not yet tested:** completing Google sign-in, Claude as the client, slow calls.
+Built, and `check.mjs` passes locally (2026-12-21) with Wrangler behind a small proxy that changes the Host header as Netlify does: discovery, client registration, consent, PKCE, refresh, tool calls. The Worker, Google client and Netlify site (team Unseen Studio) are live since 2026-12-21, so steps 1 to 4 below are done: discovery, client registration and the consent page with its cookie work through Netlify's real proxy.
+
+**Result (2026-12-21): the design works.** Ash added the connector in Claude and signed in with Google; from a Claude desktop Code session `whoami` returned the signed-in account, `slowPing` answered at 10 and 25 seconds, and 35 seconds failed with a 502, in line with Netlify's 26-second limit. **Not yet tested:** a non-Unseen Google account being refused, and the connection after the first access token expires.
 
 Findings so far:
 
+- Name clash: the local dev-server MCP is also called `backstage`, so with the playground stopped its "ECONNREFUSED" looks like the hosted connector failing. Give the two clearly different names (e.g. `backstage-local`).
+- A call cut off by the proxy reaches Claude as "not known if the call ran", so the relay must time out well before 26 seconds and return its own error.
 - `@cloudflare/workers-oauth-provider` compares exact URLs, and behind the proxy the Worker sees its own host. The Worker therefore rebuilds each request on `PUBLIC_ORIGIN` before the provider sees it.
 - Netlify allows `*` only at the end of a path, so `/.well-known/oauth-*` can't be one rule: the authorization server document and `/.well-known/oauth-protected-resource/*` get a rule each.
 - The provider keeps clients, grants and tokens in a KV namespace (`OAUTH_KV`), a new binding for the real Worker. Check the Free plan's daily KV writes.
