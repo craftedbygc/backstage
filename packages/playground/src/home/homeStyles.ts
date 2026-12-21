@@ -64,11 +64,11 @@ a:focus-visible, input:focus-visible { outline: 2px solid var(--pg-accent); outl
 @media (prefers-reduced-motion: reduce) { .card:hover .preview img { scale: 1; } }
 .card-text { position: relative; padding: 12px 10px; }
 .card h3 { margin: 0; padding-right: 48px; font: 600 14px/20px var(--pg-font); }
-/* The whole card opens the demo. The link's name is the heading. */
-.card > a { position: absolute; inset: 0; border-radius: inherit; }
+/* The whole card opens the demo, so its link covers the text and the picture. */
+.card > a { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .card p { margin: 3px 0 0; color: var(--pg-text-2); font: 400 13px/19px var(--pg-font); text-wrap: pretty; }
 .docs {
-  position: absolute; right: 0; top: 10px; z-index: 1;
+  position: absolute; right: 0; top: 10px; z-index: 2;
   padding: 2px 8px; border-radius: 6px; color: var(--pg-text-3);
   font: 500 12px/18px var(--pg-font); text-decoration: none;
 }
