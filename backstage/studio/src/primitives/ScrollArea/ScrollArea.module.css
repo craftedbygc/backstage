@@ -1,0 +1,97 @@
+/* Studio's scroll area: a native-scrolling viewport with the browser's
+   scrollbar hidden, plus thin overlay scrollbars that fade in while the area
+   is hovered or scrolling. Base UI sets [data-hovering] / [data-scrolling] on
+   the scrollbars and sizes the thumb with --scroll-area-thumb-*. */
+
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.root[data-grow] {
+  flex: 1;
+}
+
+.viewport {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  outline: none;
+  /* Base UI hides it with a hoisted <style>; do it here too so it holds in
+     any shadow root */
+  scrollbar-width: none;
+}
+
+.viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar {
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  padding: 2px;
+  opacity: 0;
+  transition: opacity var(--studio-t-med) var(--studio-ease);
+}
+
+/* Base UI places the scrollbars inline (inset 0); the margins inset them 5px
+   from the edge, clear of the floating panes' resize handles. */
+.scrollbar[data-orientation='vertical'] {
+  margin: 2px 5px 2px 0;
+  width: 10px;
+}
+
+.scrollbar[data-orientation='horizontal'] {
+  margin: 0 2px 5px;
+  height: 10px;
+  flex-direction: column;
+}
+
+.scrollbar[data-hovering],
+.scrollbar[data-scrolling],
+.root[data-pin='hover'] .scrollbar {
+  opacity: 1;
+}
+
+:global(#pointer-root) .scrollbar {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .scrollbar {
+  pointer-events: auto;
+}
+
+.thumb {
+  border-radius: 999px;
+  background: var(--studio-line-strong);
+  transition: background var(--studio-t-fast) var(--studio-ease),
+    width var(--studio-t-fast) var(--studio-ease),
+    height var(--studio-t-fast) var(--studio-ease);
+}
+
+.scrollbar[data-orientation='vertical'] .thumb {
+  width: 4px;
+  height: var(--scroll-area-thumb-height);
+}
+
+.scrollbar[data-orientation='horizontal'] .thumb {
+  width: var(--scroll-area-thumb-width);
+  height: 4px;
+}
+
+.scrollbar:hover .thumb,
+.scrollbar:active .thumb {
+  background: var(--studio-text-4);
+}
+
+.scrollbar[data-orientation='vertical']:hover .thumb {
+  width: 6px;
+}
+
+.scrollbar[data-orientation='horizontal']:hover .thumb {
+  height: 6px;
+}

@@ -3,6 +3,7 @@ import {
   AlertDialog,
   Button,
   Caret,
+  Checkbox,
   Chip,
   CloseIcon,
   ContextMenu,
@@ -20,6 +21,7 @@ import {
   PopoverFoot,
   PopoverHead,
   PopoverSurface,
+  ScrollArea,
   SearchInput,
   SegmentedControl,
   TextArea,
@@ -43,7 +45,7 @@ import type {Rgba} from '@unseenco/backstage-shared/utils/color'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import PointerEventsHandler from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import {Section, SpecGrid, stateCells} from './Spec'
-import type {SpecRow} from './Spec'
+import type {SpecRow, StateProps} from './Spec'
 import {
   BellIcon,
   ChevronDownIcon,
@@ -406,6 +408,89 @@ export const ChipsSection: React.FC = () => {
     </Section>
   )
 }
+
+/* ------------------------------------------------------------------ */
+
+const CheckboxDemo: React.FC<
+  StateProps & {initial: boolean; indeterminate?: boolean}
+> = ({initial, indeterminate, selected: _selected, ...p}) => {
+  const [checked, setChecked] = useState(initial)
+  return (
+    <Checkbox
+      aria-label="Paste values here"
+      checked={checked}
+      indeterminate={indeterminate}
+      onCheckedChange={setChecked}
+      {...p}
+    />
+  )
+}
+
+export const CheckboxSection: React.FC = () => {
+  const skip = ['active', 'selected'] as const
+  const rows: SpecRow[] = [
+    {
+      label: 'unchecked',
+      cells: stateCells((p) => <CheckboxDemo initial={false} {...p} />, skip),
+    },
+    {
+      label: 'checked',
+      cells: stateCells((p) => <CheckboxDemo initial {...p} />, skip),
+    },
+    {
+      label: 'indeterminate',
+      cells: stateCells(
+        (p) => <CheckboxDemo initial={false} indeterminate {...p} />,
+        skip,
+      ),
+    },
+  ]
+  return (
+    <Section
+      title="Checkbox"
+      note="Used by the outline while copying values to other objects."
+    >
+      <SpecGrid rows={rows} />
+    </Section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+
+const scrollRows = Array.from({length: 24}, (_, i) => `Row ${i + 1}`)
+
+const ScrollDemo: React.FC<{pinned?: boolean}> = ({pinned}) => (
+  <div
+    style={{
+      height: 140,
+      width: 200,
+      display: 'flex',
+      flexDirection: 'column',
+      borderRadius: 8,
+      background: 'var(--studio-panel)',
+    }}
+  >
+    <ScrollArea grow data-pin={pinned ? 'hover' : undefined}>
+      {scrollRows.map((row) => (
+        <div key={row} style={{padding: '4px 10px'}}>
+          {row}
+        </div>
+      ))}
+    </ScrollArea>
+  </div>
+)
+
+export const ScrollAreaSection: React.FC = () => (
+  <Section
+    title="Scroll area"
+    note="Every Studio scroll container but the sequencer. The thumb shows while the area is hovered or scrolling."
+  >
+    <div style={{display: 'flex', gap: 16}}>
+      <ScrollDemo />
+      <ScrollDemo pinned />
+    </div>
+  </Section>
+)
 
 /* ------------------------------------------------------------------ */
 

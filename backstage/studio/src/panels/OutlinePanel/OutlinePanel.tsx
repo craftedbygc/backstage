@@ -28,6 +28,7 @@ import {
   useFloatingPaneLayer,
 } from '@unseenco/backstage/studio/panels/BasePanel/paneStack'
 import PanelResizers from '@unseenco/backstage/studio/panels/BasePanel/PanelResizers'
+import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import styles from './OutlinePanel.module.css'
 
 const defaultOutlineGutter = 10
@@ -121,11 +122,11 @@ const OutlinePanelContent: React.FC<{}> = () => {
           <span>Outline</span>
         </div>
       )}
-      <div className={styles.scroll}>
+      <ScrollArea grow viewportClassName={styles.scroll}>
         <ul className={styles.tree}>
           <ProjectsList />
         </ul>
-      </div>
+      </ScrollArea>
     </aside>
   )
 }

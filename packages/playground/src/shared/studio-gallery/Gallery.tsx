@@ -12,6 +12,7 @@ import {
 import {TokenPanel} from './TokenPanel'
 import {
   ButtonsSection,
+  CheckboxSection,
   ChipsSection,
   DialogSection,
   FieldsSection,
@@ -20,6 +21,7 @@ import {
   MenuSection,
   PopoverSection,
   PropControlsSection,
+  ScrollAreaSection,
   SegmentedSection,
   TooltipSection,
 } from './Sections'
@@ -56,11 +58,13 @@ export const Gallery: React.FC = () => {
         <SegmentedSection />
         <FieldsSection />
         <ChipsSection />
+        <CheckboxSection />
         <KbdSection />
         <TooltipSection />
         <MenuSection />
         <PopoverSection />
         <DialogSection />
+        <ScrollAreaSection />
         <PropControlsSection />
       </main>
     </GalleryShadow>

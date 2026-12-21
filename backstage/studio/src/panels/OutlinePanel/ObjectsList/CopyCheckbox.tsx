@@ -1,5 +1,5 @@
 import React from 'react'
-import styles from './CopyCheckbox.module.css'
+import {Checkbox} from '@unseenco/backstage/studio/primitives/Checkbox/Checkbox'
 
 /**
  * Stands in for an object's icon while values are copied: ticks the objects
@@ -10,14 +10,12 @@ export const CopyCheckbox: React.FC<{
   isSource: boolean
   onToggle: () => void
 }> = ({checked, isSource, onToggle}) => (
-  <input
-    type="checkbox"
-    className={styles.box}
+  <Checkbox
     checked={isSource || checked}
     disabled={isSource}
     title={isSource ? 'Values copied from here' : 'Paste values to this object'}
     aria-label={isSource ? 'Copied from' : 'Paste values to this object'}
     onClick={(e) => e.stopPropagation()}
-    onChange={onToggle}
+    onCheckedChange={onToggle}
   />
 )

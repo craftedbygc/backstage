@@ -55,4 +55,8 @@ export {
 export type {PopoverProps} from './Popover/Popover'
 export {Dialog, AlertDialog, DialogClose} from './Dialog/Dialog'
 export type {DialogProps} from './Dialog/Dialog'
+export {Checkbox} from './Checkbox/Checkbox'
+export type {CheckboxProps} from './Checkbox/Checkbox'
+export {ScrollArea} from './ScrollArea/ScrollArea'
+export type {ScrollAreaProps} from './ScrollArea/ScrollArea'
 export type {PinnedState} from './utils'

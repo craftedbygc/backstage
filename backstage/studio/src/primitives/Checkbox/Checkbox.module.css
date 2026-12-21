@@ -1,0 +1,68 @@
+/* Studio's checkbox. Base UI marks state with [data-checked],
+   [data-indeterminate] and [data-disabled]; `data-pin` pins a state for the
+   gallery. */
+
+.box {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--studio-r-xs);
+  background: var(--studio-field);
+  box-shadow: inset 0 0 0 1px var(--studio-text-4);
+  color: var(--studio-accent-ink);
+  cursor: pointer;
+  transition: background var(--studio-t-fast) var(--studio-ease),
+    box-shadow var(--studio-t-fast) var(--studio-ease);
+}
+
+.box:hover,
+.box[data-pin='hover'] {
+  box-shadow: inset 0 0 0 1px var(--studio-text-3);
+}
+
+.box:focus-visible,
+.box[data-pin='focus'] {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 1px;
+}
+
+.box[data-checked],
+.box[data-indeterminate] {
+  background: var(--studio-accent);
+  box-shadow: none;
+}
+
+.box[data-checked]:hover,
+.box[data-indeterminate]:hover,
+.box[data-checked][data-pin='hover'],
+.box[data-indeterminate][data-pin='hover'] {
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 18%);
+}
+
+.box[data-disabled] {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.box[data-disabled]:hover {
+  box-shadow: inset 0 0 0 1px var(--studio-text-4);
+}
+
+.box[data-disabled][data-checked]:hover,
+.box[data-disabled][data-indeterminate]:hover {
+  box-shadow: none;
+}
+
+.indicator {
+  display: grid;
+  place-items: center;
+}
+
+.indicator svg {
+  display: block;
+}

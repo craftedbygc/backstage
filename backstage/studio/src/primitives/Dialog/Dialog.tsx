@@ -8,6 +8,7 @@ import {
   popoverClassNames as styles,
 } from '@unseenco/backstage/studio/primitives/Popover/Popover'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 
 export type DialogProps = {
   open: boolean
@@ -121,14 +122,16 @@ function DialogShell({
                 )}
               </div>
               {(description || children) && (
-                <div className={styles.body}>
+                <ScrollArea
+                  viewportClassName={cx(styles.body, styles.dialogBody)}
+                >
                   {description && (
                     <Parts.Description render={<p />}>
                       {description}
                     </Parts.Description>
                   )}
                   {children}
-                </div>
+                </ScrollArea>
               )}
               {footer && <div className={styles.foot}>{footer}</div>}
             </>

@@ -247,14 +247,21 @@
   color: var(--studio-text-2);
 }
 
-.error > pre {
+.errorScroll {
   margin: 8px 0;
+}
+
+.errorPre {
   padding: 8px;
-  overflow: auto;
   border-radius: var(--studio-r-sm);
   background: var(--studio-danger-soft);
   box-shadow: inset 0 0 0 1px var(--studio-danger-soft);
   color: var(--studio-danger);
   font-family: var(--studio-mono);
   font-size: var(--studio-fs-mono);
+}
+
+.errorPre > pre {
+  margin: 0;
+  font: inherit;
 }

@@ -20,6 +20,7 @@ import ProjectDetails from './ProjectDetails'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import EmptyState from './EmptyState'
 import DetailHead from './DetailHead'
+import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import styles from './DetailPanel.module.css'
 import useLockSet from '@unseenco/backstage/studio/uiComponents/useLockSet'
 import {usePresenceListenersOnRootElement} from '@unseenco/backstage/studio/uiComponents/usePresence'
@@ -140,7 +141,9 @@ const DetailPanelContent: React.FC<{}> = () => {
         onPointerDownCapture={layer.onPointerDownCapture}
       >
         {resizeHandles}
-        <div className={styles.body}>{content}</div>
+        <ScrollArea grow viewportClassName={styles.body}>
+          {content}
+        </ScrollArea>
       </aside>
     )
   }, [

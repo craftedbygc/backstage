@@ -105,7 +105,15 @@ on CSS modules and the `--studio-*` tokens.
   (`@base-ui/react`, bundled). Button, IconButton, Kbd, SegmentedControl
   (`allowEmpty`), TextInput / TextArea / SearchInput / FieldLabel, Chip,
   Tooltip (one delay group), Menu / ContextMenu / PointerMenu, Popover,
-  Dialog / AlertDialog. None of it is published API.
+  Dialog / AlertDialog, Checkbox, ScrollArea. None of it is published API.
+- **Scrolling:** every Studio scroll container but the sequencer is a
+  `ScrollArea` (Base UI Scroll Area): native scrolling, the browser's bar
+  hidden, a 4px overlay thumb that shows while hovered or scrolling, inset
+  5px from the edge so pane resize handles don't cover it. Pass the old
+  scroll div's class as `viewportClassName`, refs as `viewportRef`; sizing
+  that must apply to the outer box (max-height in %, margins) goes in
+  `className`. Base UI places the bars with inline styles, so move them
+  with margins.
 - **Portals and stacking:** popups portal into `useStudioPortalContainer()`
   (`uiComponents/studioPortal.tsx`), inside the shadow root. `styles/layers.ts`
   (`studioLayers`) is the single floating stacking order, set inline from TS:

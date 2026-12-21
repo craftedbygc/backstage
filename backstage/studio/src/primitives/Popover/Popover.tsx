@@ -20,6 +20,7 @@ export const popoverClassNames = {
   foot: styles.foot,
   backdrop: styles.backdrop,
   dialog: styles.dialog,
+  dialogBody: styles.dialogBody,
 } as const
 
 export const CloseIcon = () => (

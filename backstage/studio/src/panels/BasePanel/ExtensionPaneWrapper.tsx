@@ -9,6 +9,7 @@ import BasePanel from './BasePanel'
 import PanelWrapper from './PanelWrapper'
 import {ErrorBoundary} from 'react-error-boundary'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
+import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import Close from '@unseenco/backstage/studio/uiComponents/icons/Close'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {floatingPaneBaseZIndex} from './paneStack'
@@ -46,13 +47,19 @@ const ErrorFallback: React.FC<{error: Error}> = (props) => {
   return (
     <div className={styles.error}>
       An error occurred rendering this pane. Open the console for more info.
-      <pre>
-        {JSON.stringify(
-          {message: props.error.message, stack: props.error.stack},
-          null,
-          2,
-        )}
-      </pre>
+      <ScrollArea
+        orientation="both"
+        className={styles.errorScroll}
+        viewportClassName={styles.errorPre}
+      >
+        <pre>
+          {JSON.stringify(
+            {message: props.error.message, stack: props.error.stack},
+            null,
+            2,
+          )}
+        </pre>
+      </ScrollArea>
     </div>
   )
 }
