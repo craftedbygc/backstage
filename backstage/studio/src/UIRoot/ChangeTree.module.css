@@ -1,0 +1,69 @@
+/* The grouping tree beside the merge and unsaved changes dialogs' tables:
+   rows are MergeDialog.module.css's tree buttons, with a chevron in the
+   indent of each group that has children and the outline's depth guides. */
+
+.treeList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.treeRow {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Depth guides, as the outline draws them: a vertical line through each
+   ancestor's chevron (12px a level). */
+.treeRow::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 11.5px;
+  top: -1px;
+  bottom: 0;
+  width: calc(var(--depth, 0) * 12px);
+  background: linear-gradient(to right, var(--studio-line) 1px, transparent 1px)
+    0 0 / 12px 100% repeat-x;
+  pointer-events: none;
+}
+
+.treeRow[data-level='project'] > button:last-child,
+.treeRow[data-level='sheet'] > button:last-child,
+.treeRow[data-level='folder'] > button:last-child {
+  color: var(--studio-text);
+}
+
+.chevron {
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: calc(4px + var(--d, 0) * 12px);
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--studio-text-3);
+  cursor: pointer;
+}
+.chevron > svg {
+  transform: rotate(-90deg);
+  transition: transform var(--studio-t-fast) var(--studio-ease);
+}
+.chevron[data-open] > svg {
+  transform: none;
+}
+.chevron:hover {
+  color: var(--studio-text);
+  background: var(--studio-hover);
+}
+.chevron:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: -1.5px;
+}

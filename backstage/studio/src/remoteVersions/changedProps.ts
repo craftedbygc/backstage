@@ -17,7 +17,40 @@ export type ChangedProp = {
   /** The value before and after, formatted for display. */
   from: string
   to: string
+  /** With `{raw: true}`: the values themselves and where they live. */
+  raw?: ChangedPropRaw
 }
+
+/**
+ * Where a change lives in a sheet's state. `value`: a path from the sheet's
+ * root. `track`: a prop's track in a sequence (its track id can differ
+ * between the two states, so it's found by prop path).
+ */
+export type ChangeLocation =
+  | {type: 'value'; path: string[]}
+  | {
+      type: 'track'
+      /** `['sequence']` or `['sequencesById', id]`. */
+      sequencePath: string[]
+      objectKey: string
+      /** The prop's path, decoded. */
+      propPath: string[]
+    }
+
+export type ChangedPropRaw = {
+  /** The value (or, for `keyframes`, the track) before and after. */
+  before: unknown
+  after: unknown
+  /** The prop's path within its object, for an object's prop. */
+  propPath?: string[]
+  /**
+   * Every place the change covers: a sequenced prop that also changed
+   * statically has its track and its static value.
+   */
+  locations: ChangeLocation[]
+}
+
+type Push = (p: Omit<ChangedProp, 'sheetId'> & {raw: ChangedPropRaw}) => void
 
 /** A plain object that isn't a colour (colours are one value, not four). */
 const isObject = (v: unknown): v is Obj =>
@@ -77,15 +110,15 @@ function walkLeaves(
   if (!same(a, b)) emit(path, a, b)
 }
 
-/** `'["position","x"]'` → `position.x`. */
-function decodePropPath(encoded: string): string {
+/** `'["position","x"]'` → `['position', 'x']`. */
+export function decodePropPath(encoded: string): string[] {
   try {
     const parts = JSON.parse(encoded)
-    if (Array.isArray(parts)) return parts.join('.')
+    if (Array.isArray(parts)) return parts.map(String)
   } catch {
-    // Not encoded: show as is.
+    // Not encoded: use as is.
   }
-  return encoded
+  return [encoded]
 }
 
 const keyframeCount = (track: unknown): number | undefined => {
@@ -99,24 +132,33 @@ const formatTrack = (track: unknown): string => {
   return n === undefined ? 'track' : `${n} ${n === 1 ? 'key' : 'keys'}`
 }
 
-/** Each prop's track, by decoded prop path, for one object in a sequence. */
-function tracksByProp(tracks: unknown): Map<string, unknown> {
-  const out = new Map<string, unknown>()
+export type TrackEntry = {
+  /** The prop path as the state stores it (JSON). */
+  encoded: string
+  propPath: string[]
+  trackId: string
+  track: unknown
+}
+
+/** Each prop's track, by dotted prop path, for one object in a sequence. */
+export function tracksByProp(tracks: unknown): Map<string, TrackEntry> {
+  const out = new Map<string, TrackEntry>()
   if (!isObject(tracks)) return out
   const ids = isObject(tracks.trackIdByPropPath) ? tracks.trackIdByPropPath : {}
   const data = isObject(tracks.trackData) ? tracks.trackData : {}
   for (const [encoded, trackId] of Object.entries(ids)) {
-    out.set(decodePropPath(encoded), data[trackId as string])
+    const propPath = decodePropPath(encoded)
+    out.set(propPath.join('.'), {
+      encoded,
+      propPath,
+      trackId: trackId as string,
+      track: data[trackId as string],
+    })
   }
   return out
 }
 
-function diffSequence(
-  a: unknown,
-  b: unknown,
-  prefix: string[],
-  push: (p: Omit<ChangedProp, 'sheetId'>) => void,
-) {
+function diffSequence(a: unknown, b: unknown, prefix: string[], push: Push) {
   if (a === b) return
   // An untouched default sequence is what a reset leaves behind: not a change.
   if (isUntouchedDefaultSequence(a)) a = undefined
@@ -131,6 +173,7 @@ function diffSequence(
           kind: 'value',
           from: fmt(from),
           to: fmt(to),
+          raw: {before: from, after: to, locations: [{type: 'value', path}]},
         }),
       )
       continue
@@ -142,15 +185,24 @@ function diffSequence(
       const pa = tracksByProp(ta[objectKey])
       const pb = tracksByProp(tb[objectKey])
       for (const path of new Set([...pa.keys(), ...pb.keys()])) {
-        const before = pa.get(path)
-        const after = pb.get(path)
+        const before = pa.get(path)?.track
+        const after = pb.get(path)?.track
         if (same(before, after)) continue
+        const propPath = (pa.get(path) ?? pb.get(path))!.propPath
         push({
           objectKey,
           path,
           kind: 'keyframes',
           from: formatTrack(before),
           to: formatTrack(after),
+          raw: {
+            before,
+            after,
+            propPath,
+            locations: [
+              {type: 'track', sequencePath: prefix, objectKey, propPath},
+            ],
+          },
         })
       }
     }
@@ -158,11 +210,7 @@ function diffSequence(
 }
 
 /** The changes in one sheet, `sheetId` left for the caller to add. */
-function diffSheet(
-  a: unknown,
-  b: unknown,
-  push: (p: Omit<ChangedProp, 'sheetId'>) => void,
-) {
+function diffSheet(a: unknown, b: unknown, push: Push) {
   if (a === b) return
   const sa = isObject(a) ? a : {}
   const sb = isObject(b) ? b : {}
@@ -177,6 +225,24 @@ function diffSheet(
           kind: 'value',
           from: fmt(from),
           to: fmt(to),
+          raw: {
+            before: from,
+            after: to,
+            propPath: path,
+            locations: [
+              {
+                type: 'value',
+                path: [
+                  ...(variant
+                    ? ['staticOverridesByVariant', variant]
+                    : ['staticOverrides']),
+                  'byObject',
+                  objectKey,
+                  ...path,
+                ],
+              },
+            ],
+          },
         }),
       )
 
@@ -216,6 +282,7 @@ function diffSheet(
           kind: 'value',
           from: fmt(from),
           to: fmt(to),
+          raw: {before: from, after: to, locations: [{type: 'value', path}]},
         }),
       )
     }
@@ -229,22 +296,32 @@ function diffSheet(
  *
  * Identical subtrees are skipped by reference first, so diffing a state
  * against one it shares structure with (Immer drafts do) stays cheap.
+ *
+ * With `opts.raw`, each change also carries its values and locations.
  */
 export function listChangedProps(
   base: StateLike | undefined,
   state: StateLike,
+  opts: {raw?: boolean} = {},
 ): ChangedProp[] {
   const baseSheets = base?.sheetsById ?? {}
-  const byKey = new Map<string, ChangedProp>()
+  const byKey = new Map<string, ChangedProp & {raw: ChangedPropRaw}>()
   for (const sheetId of keysOf(baseSheets, state.sheetsById)) {
     diffSheet(baseSheets[sheetId], state.sheetsById[sheetId], (p) => {
       const key = `${sheetId}\u0000${p.objectKey ?? ''}\u0000${p.path}`
-      if (byKey.get(key)?.kind === 'keyframes') return
+      const prev = byKey.get(key)
+      if (prev?.kind === 'keyframes') {
+        prev.raw.locations.push(...p.raw.locations)
+        return
+      }
+      if (prev) p.raw.locations.unshift(...prev.raw.locations)
       byKey.set(key, {sheetId, ...p})
     })
   }
   const cmp = (x = '', y = '') => (x < y ? -1 : x > y ? 1 : 0)
-  return [...byKey.values()].sort(
+  const all: ChangedProp[] = [...byKey.values()]
+  if (!opts.raw) for (const c of all) delete c.raw
+  return all.sort(
     (a, b) =>
       cmp(a.sheetId, b.sheetId) ||
       cmp(a.objectKey, b.objectKey) ||

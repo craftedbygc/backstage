@@ -2,6 +2,22 @@ import {useVal} from '@unseenco/backstage/react'
 import React, {useMemo, useState} from 'react'
 import styles from './MergeDialog.module.css'
 import {
+  FieldCompare,
+  KeyframeCompare,
+  ChangeTree,
+  Swatch,
+  on,
+  useCollapsedGroups,
+  useResizableColumn,
+} from './changeCompare'
+import {
+  buildChangeTreeFrom,
+  initiallyCollapsed,
+  objectSteps,
+} from '@unseenco/backstage/studio/remoteVersions/changeTree'
+import type {ChangeTreeStep} from '@unseenco/backstage/studio/remoteVersions/changeTree'
+import type {CompareSide} from './changeCompare'
+import {
   basedOn,
   shortRevision,
 } from '@unseenco/backstage/studio/remoteVersions/basedOn'
@@ -11,7 +27,6 @@ import type {
 } from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
 import {
   isColourValue,
-  jsonEqual,
   unresolvedCount,
 } from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
 import {
@@ -19,15 +34,9 @@ import {
   compareFields,
   compareKeyframes,
   formatTime,
-  formatValue,
-  keyframeShape,
   keyframesOf,
   summarizeSide,
   trackKeyframes,
-} from '@unseenco/backstage/studio/remoteVersions/merge/describe'
-import type {
-  FieldRow,
-  KeyframeRow,
 } from '@unseenco/backstage/studio/remoteVersions/merge/describe'
 import {
   applyMergeSession,
@@ -73,8 +82,6 @@ const asRecord = (v: unknown): Record<string, unknown> | undefined =>
 
 // ---------------------------------------------------------------------------
 // Labels and tree
-
-const SHEET_SETTINGS = '(sheet)'
 
 const propLabel = (c: MergeChange) => (c.path.prop ?? []).join('.')
 
@@ -123,57 +130,28 @@ function kindTag(c: MergeChange): string {
   }
 }
 
-type TreeNode = {
-  key: string
-  label: string
-  count: number
-  unresolved: boolean
-  children: TreeNode[]
-}
-
-/** Filter keys of a change, shallow to deep: sheet, sheet/object, sheet/object/prop. */
-function chainKeys(c: MergeChange): string[] {
-  const sheet = JSON.stringify([c.path.sheetId])
-  const keys = [sheet]
-  const obj = c.path.objectKey ?? SHEET_SETTINGS
-  keys.push(JSON.stringify([c.path.sheetId, obj]))
+/** The groups a change is in, shallow to deep: sheet, folders, object, prop. */
+function changeSteps(c: MergeChange): ChangeTreeStep[] {
+  const {sheetId, objectKey} = c.path
+  const steps: ChangeTreeStep[] = [
+    {key: JSON.stringify([sheetId]), label: sheetId, level: 'sheet'},
+    ...objectSteps([sheetId], objectKey),
+  ]
   const prop = propLabel(c)
-  if (prop) keys.push(JSON.stringify([c.path.sheetId, obj, prop]))
-  return keys
+  if (prop)
+    steps.push({
+      key: JSON.stringify([sheetId, objectKey ?? 0, prop]),
+      label: prop,
+      level: 'prop',
+    })
+  return steps
 }
 
-function buildTree(changes: MergeChange[]): TreeNode[] {
-  const nodes = new Map<string, TreeNode>()
-  const roots: TreeNode[] = []
-  for (const c of changes) {
-    const labels = [
-      c.path.sheetId,
-      c.path.objectKey ?? SHEET_SETTINGS,
-      propLabel(c),
-    ]
-    chainKeys(c).forEach((key, i, all) => {
-      let node = nodes.get(key)
-      if (!node) {
-        node = {
-          key,
-          label:
-            i === 1 && labels[1] === SHEET_SETTINGS
-              ? 'Sheet settings'
-              : labels[i],
-          count: 0,
-          unresolved: false,
-          children: [],
-        }
-        nodes.set(key, node)
-        if (i === 0) roots.push(node)
-        else nodes.get(all[i - 1])!.children.push(node)
-      }
-      node.count++
-      if (c.pick === null) node.unresolved = true
-    })
-  }
-  return roots
-}
+/** Filter keys of a change: see `changeSteps`. */
+const chainKeys = (c: MergeChange) => changeSteps(c).map((s) => s.key)
+
+const buildTree = (changes: MergeChange[]) =>
+  buildChangeTreeFrom(changes, changeSteps, (c) => c.pick === null)
 
 // ---------------------------------------------------------------------------
 // Pieces
@@ -189,17 +167,11 @@ const SIDE_CLASS: Record<Side, string> = {
   mine: styles.sideLocal,
 }
 
-const SIDES: Array<[Side, string]> = [
-  ['base', 'Published'],
-  ['theirs', 'Remote'],
-  ['mine', 'Local'],
+const SIDES: CompareSide[] = [
+  {side: 'base', title: 'Published', className: styles.sidePublished},
+  {side: 'theirs', title: 'Remote', className: styles.sideRemote},
+  {side: 'mine', title: 'Local', className: styles.sideLocal},
 ]
-
-const on = (b: boolean) => (b ? '' : undefined)
-
-function Swatch({colour}: {colour: string}) {
-  return <i className={styles.swatch} style={{background: colour}} />
-}
 
 /** A change's value on one side, tinted in that side's colour when it changed. */
 function Value({
@@ -224,199 +196,6 @@ function Value({
       {swatch && <Swatch colour={swatch} />}
       <span>{text}</span>
     </div>
-  )
-}
-
-function CompareValue({
-  value,
-  side,
-  tinted,
-  note,
-  missing,
-}: {
-  value: unknown
-  side: Side
-  tinted: boolean
-  note?: string
-  /** What to show when this side has no value. */
-  missing?: string
-}) {
-  const text = missing ?? formatValue(value)
-  return (
-    <div
-      role="cell"
-      className={cx(styles.value, SIDE_CLASS[side])}
-      data-tint={on(tinted)}
-      data-none={on(missing !== undefined && !tinted)}
-      title={text}
-    >
-      {missing === undefined && isColourValue(value) && (
-        <Swatch colour={colourToHex(value)} />
-      )}
-      <span>
-        {text}
-        {note ? ` · ${note}` : ''}
-      </span>
-    </div>
-  )
-}
-
-function CompareHead({first}: {first: string}) {
-  return (
-    <div className={styles.compareRow} role="row">
-      <span className={styles.compareHead} role="columnheader">
-        {first}
-      </span>
-      {SIDES.map(([side, title]) => (
-        <span
-          key={side}
-          className={cx(styles.compareHead, SIDE_CLASS[side])}
-          role="columnheader"
-        >
-          {title}
-        </span>
-      ))}
-    </div>
-  )
-}
-
-/** Field by field: what differs is lined up, the rest folds away. */
-function FieldCompare({rows}: {rows: FieldRow[]}) {
-  const [showSame, setShowSame] = useState(false)
-  const same = rows.filter((r) => !r.differs)
-  const shown = showSame ? rows : rows.filter((r) => r.differs)
-  return (
-    <>
-      <div className={styles.compare} role="table" aria-label="Fields">
-        <CompareHead first="Field" />
-        {shown.map((r) => (
-          <div
-            key={r.path}
-            className={styles.compareRow}
-            role="row"
-            data-dim={on(!r.differs)}
-          >
-            <span className={styles.fieldName} role="cell" title={r.path}>
-              {r.path}
-            </span>
-            {SIDES.map(([side]) => (
-              <CompareValue
-                key={side}
-                side={side}
-                value={r[side]}
-                tinted={side !== 'base' && !jsonEqual(r[side], r.base)}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-      {same.length > 0 && (
-        <button
-          type="button"
-          className={styles.link}
-          onClick={() => setShowSame((v) => !v)}
-        >
-          {showSame
-            ? 'Hide unchanged fields'
-            : `Show ${same.length} unchanged ${
-                same.length === 1 ? 'field' : 'fields'
-              }`}
-        </button>
-      )}
-    </>
-  )
-}
-
-/**
- * Keyframes on a shared timeline, one lane per side, then a table lined up by
- * time. A keyframe that differs from published is ringed on its lane and
- * tinted in the table; a dashed line marks the changed keyframe's time.
- */
-function KeyframeCompare({
-  rows,
-  focus,
-}: {
-  rows: KeyframeRow[]
-  /** A keyframe change: its time, shown against the rest of the track. */
-  focus?: number
-}) {
-  const end = Math.max(1e-6, ...rows.map((r) => r.position))
-  const pct = (t: number) => `${(t / end) * 100}%`
-  const changed = (r: KeyframeRow, side: Side) =>
-    side !== 'base' && !jsonEqual(r[side] ?? null, r.base ?? null)
-  const cellNote = (r: KeyframeRow, side: Side) => {
-    const k = r[side]
-    const base = r.base
-    if (!k || side === 'base' || !base) return undefined
-    return jsonEqual(k.value, base.value) &&
-      !jsonEqual(keyframeShape(k), keyframeShape(base))
-      ? 'easing'
-      : undefined
-  }
-  return (
-    <>
-      <div className={styles.lanes} aria-hidden>
-        {SIDES.map(([side, title]) => (
-          <React.Fragment key={side}>
-            <span className={cx(styles.laneLabel, SIDE_CLASS[side])}>
-              {title}
-            </span>
-            <div className={cx(styles.lane, SIDE_CLASS[side])}>
-              {focus !== undefined && (
-                <span className={styles.laneFocus} style={{left: pct(focus)}} />
-              )}
-              {rows.map((r) =>
-                r[side] ? (
-                  <i
-                    key={r.position}
-                    className={styles.laneKey}
-                    style={{left: pct(r.position)}}
-                    data-differs={on(changed(r, side))}
-                    title={`${formatTime(r.position)} · ${formatValue(
-                      r[side]!.value,
-                    )}`}
-                  />
-                ) : null,
-              )}
-            </div>
-          </React.Fragment>
-        ))}
-        <span />
-        <div className={styles.axis}>
-          <span>0s</span>
-          <span>{formatTime(end)}</span>
-        </div>
-      </div>
-      <div className={styles.compare} role="table" aria-label="Keyframes">
-        <CompareHead first="Time" />
-        {rows.map((r) => (
-          <div
-            key={r.position}
-            className={styles.compareRow}
-            role="row"
-            data-dim={on(!r.differs)}
-          >
-            <span className={styles.fieldName} role="cell">
-              {formatTime(r.position)}
-            </span>
-            {SIDES.map(([side]) => {
-              const k = r[side]
-              const tinted = changed(r, side)
-              return (
-                <CompareValue
-                  key={side}
-                  side={side}
-                  value={k?.value}
-                  tinted={tinted}
-                  note={cellNote(r, side)}
-                  missing={k ? undefined : tinted ? 'removed' : '—'}
-                />
-              )
-            })}
-          </div>
-        ))}
-      </div>
-    </>
   )
 }
 
@@ -447,9 +226,9 @@ function DetailPane({change, session}: {change: MergeChange; session: Ready}) {
         <span className={styles.kindTag}>{kindTag(change)}</span>
       </h3>
       {keyframeRows ? (
-        <KeyframeCompare rows={keyframeRows} focus={focus} />
+        <KeyframeCompare rows={keyframeRows} sides={SIDES} focus={focus} />
       ) : (
-        <FieldCompare rows={compareFields(values)} />
+        <FieldCompare rows={compareFields(values)} sides={SIDES} />
       )}
     </section>
   )
@@ -491,80 +270,6 @@ function PickControl({change}: {change: MergeChange}) {
   )
 }
 
-function TreeButton({
-  depth,
-  label,
-  count,
-  unresolved,
-  active,
-  onClick,
-}: {
-  depth: number
-  label: string
-  count: number
-  unresolved?: boolean
-  active: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      className={styles.treeNode}
-      style={{'--d': depth} as React.CSSProperties}
-      data-on={on(active)}
-      aria-pressed={active}
-      onClick={onClick}
-    >
-      <span className={styles.treeName} title={label}>
-        {label}
-      </span>
-      {unresolved && (
-        <i
-          className={styles.unresolvedDot}
-          role="img"
-          aria-label="Has unresolved conflicts"
-        />
-      )}
-      <span className={styles.treeCount}>{count}</span>
-    </button>
-  )
-}
-
-function TreeItems({
-  nodes,
-  depth,
-  filter,
-  onSelect,
-}: {
-  nodes: TreeNode[]
-  depth: number
-  filter: string | null
-  onSelect: (key: string | null) => void
-}) {
-  return (
-    <>
-      {nodes.map((n) => (
-        <React.Fragment key={n.key}>
-          <TreeButton
-            depth={depth}
-            label={n.label}
-            count={n.count}
-            unresolved={n.unresolved}
-            active={filter === n.key}
-            onClick={() => onSelect(filter === n.key ? null : n.key)}
-          />
-          <TreeItems
-            nodes={n.children}
-            depth={depth + 1}
-            filter={filter}
-            onSelect={onSelect}
-          />
-        </React.Fragment>
-      ))}
-    </>
-  )
-}
-
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`
 
@@ -574,12 +279,19 @@ const plural = (n: number, one: string, many: string) =>
 function MergeReady({session}: {session: Ready}) {
   const {plan, version, mine, applying} = session
   const [tab, setTab] = useState<Tab>('all')
-  const [sideWidth, setSideWidth] = useState(SIDE_DEFAULT)
+  const [sideWidth, startResize] = useResizableColumn(
+    SIDE_DEFAULT,
+    SIDE_MIN,
+    SIDE_MAX,
+  )
   const [filter, setFilter] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const unresolved = unresolvedCount(plan)
   const tree = useMemo(() => buildTree(plan.changes), [plan.changes])
+  const [collapsed, toggle] = useCollapsedGroups(() =>
+    initiallyCollapsed(buildTree(plan.changes)),
+  )
   const conflictCount = plan.changes.filter((c) => c.side === 'conflict').length
 
   const visible = plan.changes.filter((c) => {
@@ -616,26 +328,6 @@ function MergeReady({session}: {session: Ready}) {
 
   const blocked = unresolved > 0 || !!applying
 
-  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    const startX = e.clientX
-    const startW = sideWidth
-    const move = (ev: PointerEvent) =>
-      setSideWidth(
-        Math.min(
-          SIDE_MAX,
-          Math.max(SIDE_MIN, Math.round(startW + ev.clientX - startX)),
-        ),
-      )
-    const up = () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
-  }
   // Each bulk action is off while the picks already match what it would do.
   const bulkState = {
     allTheirs: plan.changes.every((c) => c.pick === 'theirs'),
@@ -696,18 +388,14 @@ function MergeReady({session}: {session: Ready}) {
             style={{gridTemplateColumns: `${sideWidth}px minmax(0, 1fr)`}}
           >
             <nav className={styles.side} aria-label="Changed objects">
-              <TreeButton
-                depth={0}
-                label="All"
-                count={plan.changes.length}
-                active={filter === null}
-                onClick={() => setFilter(null)}
-              />
-              <TreeItems
-                nodes={tree}
-                depth={0}
+              <ChangeTree
+                tree={tree}
+                total={plan.changes.length}
                 filter={filter}
-                onSelect={setFilter}
+                onFilter={setFilter}
+                collapsed={collapsed}
+                onToggle={toggle}
+                flagLabel="Has unresolved conflicts"
               />
             </nav>
             <div

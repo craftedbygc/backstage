@@ -1,0 +1,103 @@
+/* Unsaved changes dialog: the merge dialog's layout (MergeDialog.module.css,
+   imported as `mg`) with two sides, Saved and Current, a filterable tree
+   that collapses, and fixed-height rows so long lists render only what's in
+   view. */
+
+/* The current side is the unsaved colour, as the prop marks use. */
+.sideCurrent {
+  --c: var(--studio-unsaved);
+}
+
+/* ---- Tree column ---- */
+
+.side.side {
+  padding: 8px 0 0;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.search {
+  flex: none;
+  margin: 0 8px;
+}
+
+.tree {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 6px 8px;
+}
+
+/* ---- Table ---- */
+
+/* The list takes the room left above the detail. */
+.tableWrap.tableWrap {
+  flex: 1 1 auto;
+}
+
+.table {
+  min-width: 560px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 28px;
+  gap: 6px;
+  align-items: center;
+}
+
+.headRow > :nth-child(2),
+.headRow > :nth-child(3) {
+  color: var(--c);
+}
+
+/* Fixed height: the list renders only the rows in view. */
+.row.row {
+  height: 40px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 8px;
+}
+
+.objectName {
+  color: var(--studio-text-3);
+}
+
+.noneText {
+  font-style: italic;
+}
+
+.rowRevert {
+  opacity: 0;
+  transition: opacity var(--studio-t-fast) var(--studio-ease);
+}
+.row:hover .rowRevert,
+.row[data-selected] .rowRevert,
+.rowRevert:focus-visible {
+  opacity: 1;
+}
+
+/* tray board `.btn.sm` */
+.smallButton.smallButton {
+  height: 26px;
+  padding: 0 9px;
+  font-size: var(--studio-fs-sm);
+}
+
+/* ---- Detail ---- */
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.detailHead > h3 {
+  flex: 1;
+  min-width: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+}

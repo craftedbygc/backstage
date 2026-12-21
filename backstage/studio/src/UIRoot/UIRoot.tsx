@@ -32,6 +32,7 @@ import DiskChangeDialog from './DiskChangeDialog'
 import AccessKeyDialog from './AccessKeyDialog'
 import PreviewBar from './PreviewBar'
 import MergeDialog from './MergeDialog'
+import UnsavedChangesDialog from './UnsavedChangesDialog'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 
 const INTERNAL_LOGGING = /Playground.+Backstage\.js/.test(
@@ -147,6 +148,7 @@ export default function UIRoot(props: {
                       <AccessKeyDialog />
                       <PreviewBar />
                       <MergeDialog />
+                      <UnsavedChangesDialog />
                     </PointerEventsHandler>
                   )}
                 </DomElementHighlightProvider>
