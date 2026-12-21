@@ -205,11 +205,23 @@ describe('MCP endpoint', () => {
       expect(res.status).toBe(403)
     })
 
-    test('mcp: false turns the endpoint and the bridge off', async () => {
-      const handle = make({mcp: false})
+    test('off by default: no token file, no endpoint, no bridge', async () => {
+      const handle = createDevStateHandler({cwd: root})
+      expect(handle.mcp).toBeUndefined()
       expect((await handle(mcp(rpc('ping')))).status).toBe(404)
       expect((await handle(bridge('poll', {sessionId: 's'}))).status).toBe(404)
-      expect(handle.mcp).toBeUndefined()
+      const health = await handle(
+        new Request('http://localhost:5173/__backstage/health', {
+          headers: {
+            host: 'localhost:5173',
+            origin: 'http://localhost:5173',
+            'x-backstage-dev': '1',
+          },
+        }),
+      )
+      expect((await health.json()).bridge).toBeUndefined()
+      expect(fs.existsSync(path.join(root, '.backstage'))).toBe(false)
+      expect(make({mcp: false}).mcp).toBeUndefined()
     })
 
     test('the bridge needs the dev header like other routes', async () => {
@@ -397,9 +409,9 @@ describe('MCP token', () => {
     expect(fs.existsSync(path.join(root, '.backstage'))).toBe(false)
   })
 
-  test('the handler uses the saved token by default', async () => {
+  test('mcp: true uses the saved token', async () => {
     delete process.env[MCP_TOKEN_ENV]
-    const handle = createDevStateHandler({cwd: root})
+    const handle = createDevStateHandler({cwd: root, mcp: true})
     const {token} = ensureMcpToken(root)
     expect(handle.mcp?.token).toBe(token)
     expect(handle.mcp?.command('http://localhost:5173/__backstage/mcp')).toBe(

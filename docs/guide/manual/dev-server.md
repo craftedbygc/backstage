@@ -14,19 +14,19 @@ a production build.
 
 ## Without a dev server
 
-The dev server is optional. If you'd rather export state files by hand (say
-with Backstage Lite, or a quick prototype), skip it and tell Studio not to look
-for one:
+The dev server is optional. If you'd rather export state files by hand (say with
+Backstage Lite, or a quick prototype), skip it and tell Studio not to look for
+one:
 
 ```ts
 studio.initialize({devServer: false})
 ```
 
-Studio then makes no requests to `/__backstage` or port 4718, and hides
-Publish, **Save … to project**, **Open state file** and the files-changed-on-disk
-prompt. Export the JSON from Project details (or the outline in Backstage Lite)
-and load it with `getProject(id, {state})`. You don't need
-`backstage.config.json` either.
+Studio then makes no requests to `/__backstage` or port 4718, and hides Publish,
+**Save … to project**, **Open state file** and the files-changed-on-disk prompt.
+Export the JSON from Project details (or the outline in Backstage Lite) and load
+it with `getProject(id, {state})`. You don't need `backstage.config.json`
+either.
 
 Leaving `devServer` out also works: Studio looks for a dev server on localhost
 pages and shows nothing when it finds none. `false` just stops it looking.
@@ -254,8 +254,8 @@ The standalone server only listens on `127.0.0.1`.
 
 ## Validate state files
 
-State files are written by Studio, but people and coding agents sometimes
-edit static values by hand. Check them with:
+State files are written by Studio, but people and coding agents sometimes edit
+static values by hand. Check them with:
 
 ```sh
 npx backstage validate                 # every project in backstage.config.json
@@ -265,13 +265,13 @@ npx backstage validate src/backstage/homepage.json
 Errors name the JSON pointer of the bad value, for example
 `/sheetsById/Main/sequencesById/default/length: must be ≥ 0`, and the command
 exits non-zero, so it works in CI. Unknown properties are warnings. The dev
-server runs the same check on every save and rejects invalid state with the
-same messages.
+server runs the same check on every save and rejects invalid state with the same
+messages.
 
 The JSON Schema ships with the package as
-`@unseenco/backstage/schema/project-state.json`. For completion and checks in
-VS Code, map your state files to it in `.vscode/settings.json` (Studio rewrites
-the file on save, so a `$schema` key inside it would not last):
+`@unseenco/backstage/schema/project-state.json`. For completion and checks in VS
+Code, map your state files to it in `.vscode/settings.json` (Studio rewrites the
+file on save, so a `$schema` key inside it would not last):
 
 ```json
 {
@@ -299,11 +299,13 @@ It adds a marked block to `AGENTS.md` (creating the file if needed) that tells
 coding agents such as Claude Code, Codex and Cursor to read
 `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` before writing Backstage
 code. That file and the docs next to it match the installed version. If a
-`CLAUDE.md` exists, it also adds `@AGENTS.md` to it. Rerunning replaces only
-the block.
+`CLAUDE.md` exists, it also adds `@AGENTS.md` to it. It also installs the
+`backstage-studio` skill in `.claude/skills/backstage-studio/`, so Claude Code
+knows how to [edit Studio over MCP](#connect-claude-code). Rerunning replaces
+only the block and the skill.
 
-- `--check` exits non-zero if the block is missing or names another version,
-  for CI.
+- `--check` exits non-zero if the block is missing or names another version, for
+  CI.
 - `--print` prints the block without writing anything.
 
 Installing the package never writes these files; `backstage dev` prints a
@@ -312,26 +314,32 @@ reminder while the block is missing.
 The package also ships four workflow skills, in
 `node_modules/@unseenco/backstage/skills/`: `backstage-setup`,
 `backstage-threejs`, `backstage-extension` and `backstage-studio` (editing
-Studio over MCP, below). Each one walks through a task
-and points to the docs above. The block already points agents at them. To
-install them into an agent's skill list, use
-`npx @tanstack/intent@latest install` or
+Studio over MCP, below). Each one walks through a task and points to the docs
+above. The block already points agents at them. To install all of them into an
+agent's skill list, use `npx @tanstack/intent@latest install` or
 `npx skills add ./node_modules/@unseenco/backstage/skills`.
 
 ## Connect Claude Code
 
-The dev server is also an MCP server: Claude Code can read the project open in
-Studio and preview edits to it. When the dev server starts, it prints the
-command to add it, for example:
+The dev server can also be an MCP server: Claude Code reads the project open in
+Studio and previews edits to it. It's off until you turn it on:
+
+```ts
+// vite.config.ts
+backstageDevServer({mcp: true})
+```
+
+or `npx backstage dev --mcp` (or `mcp: true` in the middleware options). Then,
+when the dev server starts, it prints the command to add it, for example:
 
 ```sh
 claude mcp add --transport http backstage http://localhost:5173/__backstage/mcp --header "Authorization: Bearer <token>"
 ```
 
-Run it once from your project. The token is made on first start and kept in
-`.backstage/mcp-token`, next to `backstage.config.json` (the folder gets its own
-`.gitignore`, so it isn't committed). Set `BACKSTAGE_MCP_TOKEN` to use your own.
-The endpoint only takes requests with that token and without a browser
+Run it once from your project. The token is made the first time MCP is on, and
+kept in `.backstage/mcp-token`, next to `backstage.config.json` (the folder gets
+its own `.gitignore`, so it isn't committed). Set `BACKSTAGE_MCP_TOKEN` to use
+your own. The endpoint only takes requests with that token and without a browser
 `Origin`, so web pages can't call it.
 
 Then open the page with Studio and ask Claude for a change ("fade the title in
@@ -345,9 +353,10 @@ over half a second"). Claude's tools run in the Studio tab:
 - Playhead moves, selections and errors show briefly in the same place.
 
 With several tabs open, Claude talks to the one focused last; its `listSessions`
-and `useSession` tools pick another. Pass `mcp: false` to the Vite plugin or the
-middleware to turn the endpoint off. The `backstage-studio` skill tells Claude
-how to use the tools.
+and `useSession` tools pick another. When MCP is off, the server makes no token,
+prints no command, doesn't serve `/mcp` or `/bridge`, and Studio shows no Claude
+indicator. The `backstage-studio` skill (installed by `npx backstage agents`)
+tells Claude how to use the tools.
 
 ## Protocol
 
@@ -359,9 +368,10 @@ All routes live under `/__backstage`:
 | `GET /state/:projectId` | the project's state file                                                                                                                                             |
 | `PUT /state/:projectId` | writes the body (pretty-printed) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                |
 | `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                   |
-| `POST /mcp`             | MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                                         |
+| `POST /mcp`             | with `mcp: true`: MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                       |
 | `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                      |
 
 ## API reference
 
-[@unseenco/backstage/dev-server API](/api/backstage-dev-server) and [@unseenco/backstage/dev-server/vite API](/api/backstage-dev-server-vite)
+[@unseenco/backstage/dev-server API](/api/backstage-dev-server) and
+[@unseenco/backstage/dev-server/vite API](/api/backstage-dev-server-vite)

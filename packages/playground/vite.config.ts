@@ -114,7 +114,7 @@ const config = defineConfig(async ({command, mode}) => {
       studioCssModulesVitePlugin(),
       backstageLiteThreePeersPlugin(),
       // Lets Studio's Publish button write state files (see backstage.config.json).
-      backstageDevServer({cwd: __dirname}) as Plugin,
+      backstageDevServer({cwd: __dirname, mcp: true}) as Plugin,
       // In-memory remote versions server for src/shared/remote-versions.
       playgroundVersionsServer(),
       react(),

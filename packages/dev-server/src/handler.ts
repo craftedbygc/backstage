@@ -78,12 +78,12 @@ export interface DevStateHandlerOptions {
   launchEditor?: LaunchEditor | false
   /**
    * Claude over MCP: `POST <basePath>/mcp` for the MCP client, relayed to
-   * open Studio tabs through `<basePath>/bridge/*`. On by default; `false`
-   * turns it off. The MCP client must send `Authorization: Bearer <token>`;
+   * open Studio tabs through `<basePath>/bridge/*`. Off unless set: `true`
+   * (or an options object) turns it on. The MCP client must send `Authorization: Bearer <token>`;
    * the token defaults to the one in `.backstage/mcp-token` next to the config
    * file (or `BACKSTAGE_MCP_TOKEN`), created on first start.
    */
-  mcp?: false | DevServerMcpOptions
+  mcp?: boolean | DevServerMcpOptions
 }
 
 /** Options of the MCP endpoint. */
@@ -236,8 +236,8 @@ export function createDevStateHandler(
   let relay: BridgeRelay | undefined
   let mcpToken = ''
   let mcpInfo: DevServerMcpInfo | undefined
-  if (options.mcp !== false) {
-    const mcpOptions = options.mcp ?? {}
+  if (options.mcp) {
+    const mcpOptions = options.mcp === true ? {} : options.mcp
     relay = new BridgeRelay(mcpOptions.timings)
     let tokenFile: string | undefined
     if (mcpOptions.token !== undefined) {
