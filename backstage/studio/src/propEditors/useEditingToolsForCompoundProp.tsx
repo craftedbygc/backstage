@@ -43,6 +43,7 @@ import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackDat
 import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap/gsapStudioRegistryRevision'
 import GsapClipSequenceIndicator from '@unseenco/backstage/studio/gsap/GsapClipSequenceIndicator'
 import {getGsapStudioOutlineMenuItems} from '@unseenco/backstage/studio/gsap/gsapOutlineMenuItems'
+import {getCopyPasteMenuItems} from './copyPasteValues'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 interface CommonStuff {
@@ -283,6 +284,10 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
           })
         },
       })
+    }
+
+    if (pathToProp.length === 0) {
+      contextMenuItems.push(...getCopyPasteMenuItems(obj))
     }
 
     if (hasOneOrMoreSequencedTracks) {
