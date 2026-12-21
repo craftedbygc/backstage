@@ -142,7 +142,7 @@ Follows decision 1:
 
 Code: `packages/versions-server/spikes/connector/`. Worker deployed 2026-12-21 at `https://backstage-connector-spike.unseen-studio.workers.dev`. A throwaway Worker and a throwaway Netlify site, so neither the live versions Worker nor `backstage.unseen.co` is touched. Tools: `whoami` and `slowPing(seconds)`.
 
-Built, and `check.mjs` passes locally (2026-12-21) with Wrangler behind a small proxy that changes the Host header as Netlify does: discovery, client registration, consent, PKCE, refresh, tool calls. **Not yet tested:** Netlify itself, Google sign-in, Claude as the client.
+Built, and `check.mjs` passes locally (2026-12-21) with Wrangler behind a small proxy that changes the Host header as Netlify does: discovery, client registration, consent, PKCE, refresh, tool calls. The Worker, Google client and Netlify site (team Unseen Studio) are live since 2026-12-21, so steps 1 to 4 below are done: discovery, client registration and the consent page with its cookie work through Netlify's real proxy. **Not yet tested:** completing Google sign-in, Claude as the client, slow calls.
 
 Findings so far:
 
