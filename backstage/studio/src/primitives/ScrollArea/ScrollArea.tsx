@@ -1,4 +1,4 @@
-import React from 'react'
+import React, {useCallback, useLayoutEffect, useState} from 'react'
 import {ScrollArea as BaseScrollArea} from '@base-ui/react/scroll-area'
 import styles from './ScrollArea.module.css'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
@@ -47,6 +47,9 @@ const overflowStyles: Record<
  * Swap a scrolling `div` for it and pass the div's class as
  * `viewportClassName`; refs and scroll handlers go on the viewport too.
  *
+ * Sticky children at the top of the viewport (a pane's title bar, a filter
+ * row) are measured, and the vertical scrollbar starts below them.
+ *
  * ```tsx
  * <ScrollArea grow viewportClassName={styles.list}>{rows}</ScrollArea>
  * ```
@@ -61,16 +64,37 @@ export function ScrollArea({
   'data-pin': pin,
   ...viewportProps
 }: ScrollAreaProps) {
+  const [viewport, setViewport] = useState<HTMLDivElement | null>(null)
+  const [stickyTop, setStickyTop] = useState(0)
+  const refViewport = useCallback(
+    (el: HTMLDivElement | null) => {
+      setViewport(el)
+      if (typeof viewportRef === 'function') viewportRef(el)
+      else if (viewportRef) {
+        ;(
+          viewportRef as React.MutableRefObject<HTMLDivElement | null>
+        ).current = el
+      }
+    },
+    [viewportRef],
+  )
+  useStickyTop(viewport, setStickyTop)
+
   return (
     <BaseScrollArea.Root
       className={cx(styles.root, className)}
+      style={
+        stickyTop
+          ? ({'--sticky-top': `${stickyTop}px`} as React.CSSProperties)
+          : undefined
+      }
       data-grow={grow ? '' : undefined}
       data-pin={pin}
     >
       <BaseScrollArea.Viewport
         tabIndex={-1}
         {...viewportProps}
-        ref={viewportRef}
+        ref={refViewport}
         className={cx(styles.viewport, viewportClassName)}
         style={overflowStyles[orientation]}
       >
@@ -94,4 +118,56 @@ export function ScrollArea({
       )}
     </BaseScrollArea.Root>
   )
+}
+
+/**
+ * Reports the height of the sticky children that lead the viewport (those
+ * with `position: sticky`, in order from the first), so the vertical
+ * scrollbar can start below them. Follows children being added or removed
+ * and their size changing.
+ */
+function useStickyTop(
+  viewport: HTMLElement | null,
+  onChange: (height: number) => void,
+) {
+  useLayoutEffect(() => {
+    if (!viewport) return
+    const win = viewport.ownerDocument.defaultView ?? window
+    let observed: Element[] = []
+    const resizeObserver = new win.ResizeObserver(() => measure())
+
+    function measure() {
+      const sticky: HTMLElement[] = []
+      for (const child of Array.from(viewport!.children)) {
+        if (!(child instanceof win.HTMLElement)) break
+        if (win.getComputedStyle(child).position !== 'sticky') break
+        sticky.push(child)
+      }
+      const last = sticky[sticky.length - 1]
+      onChange(
+        last
+          ? Math.round(
+              last.getBoundingClientRect().bottom -
+                viewport!.getBoundingClientRect().top,
+            )
+          : 0,
+      )
+      if (
+        sticky.length !== observed.length ||
+        sticky.some((el, i) => el !== observed[i])
+      ) {
+        resizeObserver.disconnect()
+        sticky.forEach((el) => resizeObserver.observe(el))
+        observed = sticky
+      }
+    }
+
+    const mutationObserver = new win.MutationObserver(measure)
+    mutationObserver.observe(viewport, {childList: true})
+    measure()
+    return () => {
+      mutationObserver.disconnect()
+      resizeObserver.disconnect()
+    }
+  }, [viewport, onChange])
 }

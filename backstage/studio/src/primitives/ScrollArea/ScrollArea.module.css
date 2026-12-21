@@ -32,21 +32,24 @@
 .scrollbar {
   z-index: 1;
   display: flex;
-  justify-content: center;
+  /* the thumb hugs the outer edge and widens inwards on hover */
+  justify-content: flex-end;
   padding: 2px;
   opacity: 0;
   transition: opacity var(--studio-t-med) var(--studio-ease);
 }
 
-/* Base UI places the scrollbars inline (inset 0); the margins inset them 5px
-   from the edge, clear of the floating panes' resize handles. */
+/* Base UI places the scrollbars inline (inset 0); the margins put the thumb
+   5px from the edge, clear of the floating panes' 5px resize handles and
+   inside a pane's 10px content padding. The vertical one starts below the
+   viewport's sticky top children (--sticky-top). */
 .scrollbar[data-orientation='vertical'] {
-  margin: 2px 5px 2px 0;
+  margin: calc(2px + var(--sticky-top, 0px)) 3px 2px 0;
   width: 10px;
 }
 
 .scrollbar[data-orientation='horizontal'] {
-  margin: 0 2px 5px;
+  margin: 0 2px 3px;
   height: 10px;
   flex-direction: column;
 }

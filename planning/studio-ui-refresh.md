@@ -108,8 +108,10 @@ on CSS modules and the `--studio-*` tokens.
   Dialog / AlertDialog, Checkbox, ScrollArea. None of it is published API.
 - **Scrolling:** every Studio scroll container but the sequencer is a
   `ScrollArea` (Base UI Scroll Area): native scrolling, the browser's bar
-  hidden, a 4px overlay thumb that shows while hovered or scrolling, inset
-  5px from the edge so pane resize handles don't cover it. Pass the old
+  hidden, a 4px overlay thumb that shows while hovered or scrolling, 5px
+  from the edge so pane resize handles don't cover it. The vertical bar
+  starts below the viewport's leading sticky children (measured), e.g. the
+  Details title bar and its props filter, which sticks under the bar. Pass the old
   scroll div's class as `viewportClassName`, refs as `viewportRef`; sizing
   that must apply to the outer box (max-height in %, margins) goes in
   `className`. Base UI places the bars with inline styles, so move them

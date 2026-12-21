@@ -18,7 +18,12 @@
 }
 
 .filter {
-  padding: 8px 10px 0;
+  /* stays under the pane's title bar while the props scroll */
+  position: sticky;
+  top: var(--detail-head-h);
+  z-index: 3;
+  padding: 8px 10px;
+  background: var(--studio-panel);
 }
 
 .noMatch {
@@ -38,7 +43,7 @@
 
 .props {
   --gut-x: 6px;
-  padding: 10px 10px 12px calc(var(--gut-x) + var(--gut-w));
+  padding: 2px 10px 12px calc(var(--gut-x) + var(--gut-w));
 }
 
 :global(#pointer-root) .props,

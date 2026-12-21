@@ -3,6 +3,8 @@
    the right. The prop rows live in DeterminePropEditorForDetail/. */
 
 .panel {
+  /* the title bar's height; the props filter sticks under it */
+  --detail-head-h: 44px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -29,6 +31,7 @@
 }
 
 .panel:not([data-docked]) {
+  --detail-head-h: 34px;
   /* Placed and sized inline from the pane's stored position. */
   position: absolute;
   top: calc(10px + var(--studio-tb-h) + 10px);
@@ -76,7 +79,7 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  height: 44px;
+  height: var(--detail-head-h);
   flex: none;
   display: flex;
   align-items: center;
@@ -91,7 +94,6 @@
 }
 
 .panel:not([data-docked]) .head {
-  height: 34px;
   padding-right: 6px;
 }
 
