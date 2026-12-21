@@ -10,7 +10,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
-import {Close} from '@unseenco/backstage/studio/uiComponents/icons'
+import Minimise from '@unseenco/backstage/studio/uiComponents/icons/Minimise'
 import BasePanel, {
   usePanel,
 } from '@unseenco/backstage/studio/panels/BasePanel/BasePanel'
@@ -103,13 +103,13 @@ const OutlinePanelContent: React.FC<{}> = () => {
           <PaneGrip />
           <b>Outline</b>
           {pin && (
-            <Tooltip content="Close outline">
+            <Tooltip content="Hide outline">
               <IconButton
-                label="Close outline"
+                label="Minimise outline"
                 size="sm"
                 onClick={unpinOutline}
               >
-                <Close />
+                <Minimise />
               </IconButton>
             </Tooltip>
           )}

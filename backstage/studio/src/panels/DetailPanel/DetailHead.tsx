@@ -6,10 +6,7 @@ import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconB
 import {Menu, MenuItem} from '@unseenco/backstage/studio/primitives/Menu/Menu'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type {ContextMenuItem} from '@unseenco/backstage/studio/uiComponents/chordial/chordialInternals'
-import {
-  Close,
-  CrumbChevron,
-} from '@unseenco/backstage/studio/uiComponents/icons'
+import {CrumbChevron} from '@unseenco/backstage/studio/uiComponents/icons'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
@@ -18,6 +15,7 @@ import {
   dragZoneClassName,
   usePaneDrag,
 } from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
+import Minimise from '@unseenco/backstage/studio/uiComponents/icons/Minimise'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import styles from './DetailPanel.module.css'
 
@@ -130,9 +128,9 @@ const DetailHead: React.FC<{
         </Menu>
       )}
       {!isDocked && pinned && (
-        <Tooltip content="Close details">
-          <IconButton label="Close details" size="sm" onClick={unpinDetails}>
-            <Close />
+        <Tooltip content="Hide details">
+          <IconButton label="Minimise details" size="sm" onClick={unpinDetails}>
+            <Minimise />
           </IconButton>
         </Tooltip>
       )}

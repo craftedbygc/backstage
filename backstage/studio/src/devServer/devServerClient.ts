@@ -53,6 +53,15 @@ export function devServerExplicitlyConfigured(): boolean {
   return option === true || typeof option === 'object'
 }
 
+/**
+ * Publish writes to the project's state file through the dev server, so it
+ * only exists while one is connected (never in production builds or remote
+ * mode without a dev server).
+ */
+export function canPublish(status: DevServerStatus): boolean {
+  return status.state === 'connected'
+}
+
 function isLocalPage(): boolean {
   if (typeof location === 'undefined') return false
   const h = location.hostname.toLowerCase()

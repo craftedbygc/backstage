@@ -74,21 +74,32 @@
 
 /* ---- Breadcrumbs ---- */
 
+.side {
+  /* Equal-width sides (basis 0, grow 1) keep the breadcrumb centred in the
+     toolbar; a side only gets wider than its share when its content needs it
+     (min-width), which is what moves the breadcrumb off-centre. */
+  flex: 1 1 0;
+  min-width: max-content;
+  display: flex;
+  align-items: stretch;
+  gap: var(--studio-gap);
+  pointer-events: none;
+}
+
+.sideEnd {
+  justify-content: flex-end;
+}
+
 .crumbs {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   display: flex;
   justify-content: center;
-  /* The breadcrumb's room is whatever the other groups leave, so it
-     queries its own width rather than the viewport's. */
-  container-type: inline-size;
 }
 
-/* Too little room left for a readable name: drop the capsule. */
-@container (max-width: 140px) {
-  .crumbsCap {
-    display: none;
-  }
+/* Too little room left for a readable name (see CRUMBS_MIN_WIDTH). */
+.crumbs[data-hidden] .crumbsCap {
+  visibility: hidden;
 }
 
 .crumbsCap {
