@@ -29,6 +29,8 @@ export type SiteRecord = {
   name: string
   /** When set, requests from other origins are refused. */
   allowedOrigins?: string[]
+  /** Agents may reach this site's open Studio tabs. Absent means off. */
+  mcpEnabled?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -69,7 +71,9 @@ export interface Directory {
   listSites(accountId: string): Promise<SiteRecord[]>
   updateSite(
     id: string,
-    patch: Partial<Pick<SiteRecord, 'name' | 'allowedOrigins' | 'updatedAt'>>,
+    patch: Partial<
+      Pick<SiteRecord, 'name' | 'allowedOrigins' | 'mcpEnabled' | 'updatedAt'>
+    >,
   ): Promise<SiteRecord | undefined>
 
   /** Throws {@link StorageConflictError} if the id is taken. */

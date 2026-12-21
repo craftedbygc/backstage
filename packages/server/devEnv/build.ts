@@ -23,10 +23,14 @@ async function createBundles() {
       outfile: out('index.mjs'),
       format: 'esm',
     }),
-    // Cloudflare Worker entry (D1 + R2 storage).
+    // Cloudflare Worker entry (D1, R2, the relay and the connector). The
+    // OAuth library imports the Workers runtime's own module, which only
+    // exists there, and 'neutral' needs to be told where a package's code is.
     build({
       ...shared,
       platform: 'neutral',
+      mainFields: ['module', 'main'],
+      external: ['cloudflare:*'],
       entryPoints: [src('worker.ts')],
       outfile: out('worker.mjs'),
       format: 'esm',
