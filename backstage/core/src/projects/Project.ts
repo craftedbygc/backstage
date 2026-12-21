@@ -402,6 +402,10 @@ export default class Project {
         ({drafts}) => {
           const projectAhistoric =
             drafts.ahistoric.coreByProject[this.address.projectId]
+          // The project's state is created asynchronously after the studio
+          // is attached. Until then there is nothing to mutate; callers keep
+          // their own pending copy (see `_flushPendingOutlineNamespaces`).
+          if (!projectAhistoric) return
           projectAhistoric.sheetsById ??= {}
           fn(projectAhistoric)
         },
