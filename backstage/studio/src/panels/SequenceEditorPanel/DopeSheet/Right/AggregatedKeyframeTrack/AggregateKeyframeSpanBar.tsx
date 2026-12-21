@@ -343,6 +343,7 @@ const AggregateKeyframeSpanBar: React.FC<{
     <SequencerClipBar
       ref={barRef}
       $colorScheme="backstage"
+      $depth={viewModel.depth}
       style={{left: layout.leftPx, width: layout.widthPx}}
       title={label}
     >
