@@ -1,3 +1,4 @@
+import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React from 'react'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
@@ -48,10 +49,11 @@ const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
   }
 
   const objectKey = source.address.objectKey
+  const objectLabel = sheetObjectDisplayName(objectKey)
 
   return (
     <section className={styles.sh}>
-      <Tooltip content={`Show ${objectKey} in the details pane`}>
+      <Tooltip content={`Show ${objectLabel} in the details pane`}>
         <button
           type="button"
           className={styles.shHead}
@@ -67,7 +69,7 @@ const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
             <LinkIcon />
           </span>
           <span className={styles.shName}>
-            <b>{objectKey}</b>
+            <b>{objectLabel}</b>
             <span>props</span>
           </span>
         </button>

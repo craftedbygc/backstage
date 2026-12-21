@@ -1,3 +1,4 @@
+import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {decodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import getDeep from '@unseenco/backstage-shared/utils/getDeep'
@@ -67,7 +68,9 @@ const GraphEditor: React.FC<{
           const isFirst = graphs.length === 0
           legend.push({
             key: `${objectKey}-${encodedPathToProp}`,
-            label: `${sheetObject.address.objectKey} / ${pathToProp.join('.')}`,
+            label: `${sheetObjectDisplayName(
+              sheetObject.address.objectKey,
+            )} / ${pathToProp.join('.')}`,
             color: graphEditorColors[graphEditorColor!].iconColor,
           })
           graphs.push(

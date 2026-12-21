@@ -27,7 +27,10 @@ import type {Studio} from '@unseenco/backstage/studio/Studio'
 import type {UnknownValidCompoundProps} from '@unseenco/backstage/propTypes/internals'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
-import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
+import {
+  isSheetPropsObjectKey,
+  SHEET_PROPS_DISPLAY_LABEL,
+} from '@unseenco/backstage-shared/utils/sheetProps'
 import type {
   GsapClipTrack,
   SheetState_Historic,
@@ -315,6 +318,7 @@ export const calculateSequenceEditorTree = (
       tree.children,
       treeChildDepth,
       treeChildrenShouldRender,
+      {displayLabel: SHEET_PROPS_DISPLAY_LABEL},
     )
   }
 
