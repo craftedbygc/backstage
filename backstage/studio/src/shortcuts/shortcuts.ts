@@ -99,18 +99,6 @@ export const shortcuts = defineShortcuts([
     keys: [{key: 'ArrowRight'}],
   },
   {
-    id: 'prevFrames10',
-    label: 'Back 10 frames',
-    scope: 'sequencer',
-    keys: [{key: 'ArrowLeft', shift: true}],
-  },
-  {
-    id: 'nextFrames10',
-    label: 'Forward 10 frames',
-    scope: 'sequencer',
-    keys: [{key: 'ArrowRight', shift: true}],
-  },
-  {
     id: 'jumpToStart',
     label: 'Jump to start',
     scope: 'sequencer',
@@ -126,13 +114,13 @@ export const shortcuts = defineShortcuts([
     id: 'prevKeyframe',
     label: 'Previous keyframe',
     scope: 'sequencer',
-    keys: [{key: '['}],
+    keys: [{key: 'ArrowLeft', shift: true}],
   },
   {
     id: 'nextKeyframe',
     label: 'Next keyframe',
     scope: 'sequencer',
-    keys: [{key: ']'}],
+    keys: [{key: 'ArrowRight', shift: true}],
   },
   {
     id: 'deleteKeyframes',

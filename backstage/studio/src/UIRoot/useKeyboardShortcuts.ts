@@ -72,9 +72,6 @@ export function isTextEditableTarget(target: EventTarget | null): boolean {
   return target.isContentEditable
 }
 
-/** Frames a Shift+arrow moves the playhead by. */
-const BIG_STEP_FRAMES = 10
-
 const STUDIO_ROOT_IDS = [
   'backstagejs-studio-root',
   'backstagejs-faux-shadow-root',
@@ -180,8 +177,6 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
   },
   prevFrame: withSequence((seq) => stepFrame(seq, -1)),
   nextFrame: withSequence((seq) => stepFrame(seq, 1)),
-  prevFrames10: withSequence((seq) => stepFrame(seq, -1, BIG_STEP_FRAMES)),
-  nextFrames10: withSequence((seq) => stepFrame(seq, 1, BIG_STEP_FRAMES)),
   jumpToStart: withSequence(jumpToStart),
   jumpToEnd: withSequence(jumpToEnd),
   prevKeyframe: withSequence((seq) => void jumpToKeyframe(seq, -1)),
@@ -197,10 +192,10 @@ const ANYWHERE: ReadonlySet<ShortcutId> = new Set([
 const NEEDS_ARROW_KEYS: ReadonlySet<ShortcutId> = new Set([
   'prevFrame',
   'nextFrame',
-  'prevFrames10',
-  'nextFrames10',
   'jumpToStart',
   'jumpToEnd',
+  'prevKeyframe',
+  'nextKeyframe',
 ])
 
 export default function useKeyboardShortcuts() {

@@ -59,7 +59,7 @@ describe('shortcut registry', () => {
       matchesShortcut(ev('ArrowLeft', {shiftKey: true}), 'prevFrame'),
     ).toBe(false)
     expect(
-      matchesShortcut(ev('ArrowLeft', {shiftKey: true}), 'prevFrames10'),
+      matchesShortcut(ev('ArrowLeft', {shiftKey: true}), 'prevKeyframe'),
     ).toBe(true)
     expect(matchesShortcut(ev('ArrowLeft', {altKey: true}), 'prevFrame')).toBe(
       false,
@@ -92,8 +92,8 @@ describe('shortcut registry', () => {
   it('formats labels per platform', () => {
     expect(shortcutLabel('undo', true)).toBe('⌘Z')
     expect(shortcutLabel('undo', false)).toBe('Ctrl+Z')
-    expect(shortcutLabel('nextFrames10', false)).toBe('Shift+→')
-    expect(shortcutLabel('nextFrames10', true)).toBe('⇧→')
+    expect(shortcutLabel('nextKeyframe', false)).toBe('Shift+→')
+    expect(shortcutLabel('nextKeyframe', true)).toBe('⇧→')
     expect(shortcutLabel('playPause', false)).toBe('Space')
     expect(shortcutLabel('toggleOutline', true)).toBe('⌥1')
     expect(shortcutLabel('toggleOutline', false)).toBe('Alt+1')
