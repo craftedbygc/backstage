@@ -21,7 +21,7 @@ the version is marked merged.
 ## Decisions
 
 - Versions server: AGPL-3.0, like Studio. Lives in this repo as
-  `packages/versions-server`.
+  `packages/server`.
 - No per-user sign-in. Anyone with a site's access key may list, read, save,
   rename, delete and mark merged that site's versions. Author is self-declared
   (name remembered in the browser), stored as `{name, id?}` so real ids can come
@@ -72,9 +72,9 @@ Two seams for other backends:
    implement the provider directly on Supabase, Firebase or a CMS and skip our
    server.
 
-### Package: `packages/versions-server`
+### Package: `packages/server`
 
-- Workspace name `@unseenco/backstage-versions-server`, `private: true` until
+- Workspace name `@unseenco/backstage-server`, `private: true` until
   going public, AGPL-3.0.
 - Same shape as `packages/dev-server`: a web-standard handler,
   `createVersionsHandler(options)`, `(request: Request) => Promise<Response>`,
@@ -403,7 +403,7 @@ Commits (oldest first): plan `effa5181`; slice 1 `049379e1`; slice 2 `f1c0f0b9`,
 `cb795d12`; slice 7 `79b3f721`; slice 8 is the commit "docs: remote versions
 manual page, changelog and compat coverage".
 
-1. [x] **Versions server core**: `packages/versions-server` with protocol (+
+1. [x] **Versions server core**: `packages/server` with protocol (+
        shared copy and equality test), keys, handler (site + admin routes, auth,
        CORS, limits, soft delete), memory and filesystem storage, conformance
        suite, handler tests, Node adapter and `backstage-versions` CLI (`serve`,
@@ -504,7 +504,7 @@ the later option if the URL should be permanent; changing it then means changing
 
 `wrangler.toml` holds all of this, including the account and D1 ids (created
 2026-12-19, as were the D1 database and R2 bucket). Runbook, from
-`packages/versions-server` (PowerShell):
+`packages/server` (PowerShell):
 
 1. `yarn wrangler login` with the Unseen account; `yarn wrangler whoami` gives
    the account id for `account_id`. (Wrangler now suggests Cloudflare's newer
@@ -562,7 +562,7 @@ Answered:
 Slices 1 to 8 are merged into `main`. Don't push without the user asking.
 
 **Checks per slice:** `yarn typecheck`; `yarn test backstage/studio` and
-`yarn test packages/versions-server`; eslint on touched files only:
+`yarn test packages/server`; eslint on touched files only:
 `yarn eslint --ext ts,tsx --rulesdir ./devEnv/eslint/rules --max-warnings 0 <files>`;
 `yarn prettier --write <files>` (touched files only: prettier on whole folders
 makes stat-only `M` noise under `core.autocrlf=true`; `git checkout -- .` clears
@@ -607,7 +607,7 @@ can be made by POSTing a version with crafted `state` / `baseState` to
 - Compat tests need Node 22: prefix PATH with
   `/c/Users/Ash/AppData/Local/nvm/v22.18.0` for that command only.
 
-**Cloudflare Worker locally** (from `packages/versions-server`; needs Node ≥
+**Cloudflare Worker locally** (from `packages/server`; needs Node ≥
 22.19 for Wrangler/Miniflare, the machine default Node 26 works): copy
 `.dev.vars.example` to `.dev.vars`, `yarn cf:migrate:local`, then `yarn cf:dev`
 (port 8787, state in `.wrangler/`, both git-ignored). Bootstrap with
@@ -637,7 +637,7 @@ local-only changes too (reverting them), which may not be what people expect.
 - Offline cache of fetched versions in the dev server
   (`planning/dev-server.md`).
 - Purge job for soft-deleted versions after 30 days; per-site quotas.
-- Public release: publish `@unseenco/backstage-versions-server`, storage
+- Public release: publish `@unseenco/backstage-server`, storage
   adapters (Cloudflare, Node + SQLite, S3 + Postgres), deploy button, Docker
   image; hosted mode with sign-up and dashboard.
 - Per-person sign-in: editor tokens minted with the admin key, real author ids.

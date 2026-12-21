@@ -60,5 +60,5 @@ function ensureIgnored(folder: string) {
 
 /** The command that adds this dev server to Claude Code. */
 export function claudeMcpAddCommand(mcpUrl: string, token: string): string {
-  return `claude mcp add --transport http backstage ${mcpUrl} --header "Authorization: Bearer ${token}"`
+  return `claude mcp add --transport http backstage-local ${mcpUrl} --header "Authorization: Bearer ${token}"`
 }

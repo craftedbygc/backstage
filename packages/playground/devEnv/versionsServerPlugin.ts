@@ -4,7 +4,7 @@ import {
   memoryStorage,
   sha256Hex,
   toNodeListener,
-} from '../../versions-server/src/node'
+} from '../../server/src/node'
 
 /** Path the demo versions server is mounted at on the playground's origin. */
 export const PLAYGROUND_VERSIONS_PATH = '/__versions'

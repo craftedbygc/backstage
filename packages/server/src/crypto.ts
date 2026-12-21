@@ -8,7 +8,7 @@ function webCrypto(): Crypto {
   const c = (globalThis as {crypto?: Crypto}).crypto
   if (!c?.subtle || !c.getRandomValues) {
     throw new Error(
-      'The versions server needs Web Crypto (globalThis.crypto). Use Node 18+ via `@unseenco/backstage-versions-server/node`, or a runtime that has it.',
+      'The versions server needs Web Crypto (globalThis.crypto). Use Node 18+ via `@unseenco/backstage-server/node`, or a runtime that has it.',
     )
   }
   return c

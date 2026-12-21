@@ -4,7 +4,7 @@
  * Three static files, same origin as the API, under a strict CSP.
  *
  * The page's script is `client.ts`, bundled into `client.generated.ts` by
- * `yarn workspace @unseenco/backstage-versions-server run build:admin-ui`
+ * `yarn workspace @unseenco/backstage-server run build:admin-ui`
  * (a test fails when the generated file is stale).
  */
 import {ADMIN_CLIENT_JS} from './client.generated'

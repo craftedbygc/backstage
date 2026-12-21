@@ -154,7 +154,7 @@ it reverts that change to the published value, so use it deliberately.
 You only need this to host your own server instead of Unseen's.
 
 The versions server is **AGPL-3.0**, like Studio. It lives in this repo at
-`packages/versions-server` and isn't published to npm yet, so for now you run it
+`packages/server` and isn't published to npm yet, so for now you run it
 from a checkout. It's a single web-standard `Request` → `Response` handler with
 two ready-made hosts: a Node server and a Cloudflare Worker.
 
@@ -188,9 +188,9 @@ exposing the server (any reverse proxy will do).
 
 The same server runs as a Worker, with a D1 database for accounts, sites, keys
 and the version index, and an R2 bucket for each version's state. The config is
-`packages/versions-server/wrangler.toml`; fill in every value marked
+`packages/server/wrangler.toml`; fill in every value marked
 `PLACEHOLDER` (Worker name, account id, route or custom domain, database and
-bucket names). Then, from `packages/versions-server`:
+bucket names). Then, from `packages/server`:
 
 ```sh
 wrangler d1 create backstage-versions            # paste the database_id into wrangler.toml

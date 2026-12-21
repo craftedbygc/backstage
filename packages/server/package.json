@@ -1,8 +1,8 @@
 {
-  "name": "@unseenco/backstage-versions-server",
+  "name": "@unseenco/backstage-server",
   "version": "0.7.6",
   "license": "AGPL-3.0-only",
-  "description": "Server that stores named versions of Backstage project state for remote sites",
+  "description": "Backstage server for remote sites: named versions of project state, and the Claude connector",
   "author": {
     "name": "Unseen Studio",
     "url": "https://backstage.unseen.co"
@@ -10,7 +10,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/craftedbygc/backstage",
-    "directory": "packages/versions-server"
+    "directory": "packages/server"
   },
   "main": "dist/index.js",
   "module": "dist/index.mjs",

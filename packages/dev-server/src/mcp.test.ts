@@ -428,7 +428,7 @@ describe('MCP token', () => {
     expect(
       claudeMcpAddCommand('http://localhost:5173/__backstage/mcp', 'abc'),
     ).toBe(
-      'claude mcp add --transport http backstage http://localhost:5173/__backstage/mcp --header "Authorization: Bearer abc"',
+      'claude mcp add --transport http backstage-local http://localhost:5173/__backstage/mcp --header "Authorization: Bearer abc"',
     )
   })
 })

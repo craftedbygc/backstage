@@ -1,19 +1,22 @@
-# Backstage versions server on Cloudflare Workers + D1 + R2: Unseen's hosted
-# instance on its workers.dev URL (Studio's default endpoint). The deploy
-# runbook is in planning/remote-versions.md ("Deployment").
+# Backstage server (versions now, the Claude connector next) on Cloudflare
+# Workers + D1 + R2: Unseen's hosted instance. The deploy runbook is in planning/remote-versions.md ("Deployment").
 #
 # Local runs need none of that:
-#   yarn workspace @unseenco/backstage-versions-server run cf:migrate:local
-#   yarn workspace @unseenco/backstage-versions-server run cf:dev
+#   yarn workspace @unseenco/backstage-server run cf:migrate:local
+#   yarn workspace @unseenco/backstage-server run cf:dev
 # with the root key in .dev.vars (copy .dev.vars.example).
 
-name = "backstage-versions"
+# Renamed from backstage-versions, NOT DEPLOYED under this name yet. Studio's
+# default endpoint and the live admin page are still the old Worker. The first
+# deploy makes a second Worker on the same D1 and R2, with no secrets: follow
+# "Moving to the renamed Worker" in planning/ai-support-side2-plan.md.
+name = "backstage-server"
 main = "src/worker.ts"
 compatibility_date = "2026-12-01"
 # developers@unseen.co's account (`wrangler whoami`).
 account_id = "c3610f8b7302b9bf9e9105d0d1f8ffc8"
 
-# Served on backstage-versions.<account subdomain>.workers.dev. A custom
+# Served on backstage-server.<account subdomain>.workers.dev. A custom
 # domain needs its zone in this account; unseen.co's DNS is at GoDaddy, so
 # that would mean moving the whole domain. A separate domain registered in
 # Cloudflare can come later:

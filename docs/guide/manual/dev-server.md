@@ -333,10 +333,11 @@ or `npx backstage dev --mcp` (or `mcp: true` in the middleware options). Then,
 when the dev server starts, it prints the command to add it, for example:
 
 ```sh
-claude mcp add --transport http backstage http://localhost:5173/__backstage/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http backstage-local http://localhost:5173/__backstage/mcp --header "Authorization: Bearer <token>"
 ```
 
-Run it once from your project. The token is made the first time MCP is on, and
+Run it once from your project. If Claude reports `backstage-local` as failed to
+connect, the dev server isn't running. The token is made the first time MCP is on, and
 kept in `.backstage/mcp-token`, next to `backstage.config.json` (the folder gets
 its own `.gitignore`, so it isn't committed). Set `BACKSTAGE_MCP_TOKEN` to use
 your own. The endpoint only takes requests with that token and without a browser
