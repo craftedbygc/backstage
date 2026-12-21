@@ -24,11 +24,18 @@ Against a running server (any deployment, e.g. the Cloudflare Worker):
       Creates an account and prints its first admin key. Needs the root key
       in BACKSTAGE_VERSIONS_ROOT_KEY.
 
+  Needing the root key too (people sign in with Google; an account's members
+  are the people of its Workspace domains, Google's hd claim):
+  backstage-versions account domain add <account> <domain>
+  backstage-versions account domain list <account>
+  backstage-versions account domain remove <account> <domain>
+
   Needing an admin key in BACKSTAGE_VERSIONS_ADMIN_KEY:
   backstage-versions site list
   backstage-versions site create <id> [--name <name>] [--origins <a,b>]
       Prints the site's default key when the server has a key secret.
   backstage-versions site update <id> [--name <name>] [--origins <a,b|none>]
+      [--agents on|off]  lets AI agents reach the site's open Studio tabs
   backstage-versions key default <site> [--rotate]
       Prints the site's default key (--rotate: replace it; the old one stops).
   backstage-versions key list <site>
@@ -131,6 +138,9 @@ async function remote(server: string, args: string[]): Promise<number> {
   const [group, command, ...rest] = args
   const name = option(args, 'name')
   const originList = origins(option(args, 'origins'))
+  const agents = option(args, 'agents')
+  if (agents !== undefined && agents !== 'on' && agents !== 'off')
+    throw new Error('--agents is on or off')
   const [first, second] = rest.filter((a) => !a.startsWith('--'))
 
   if (group === 'account' && command === 'create' && first) {
@@ -143,6 +153,20 @@ async function remote(server: string, args: string[]): Promise<number> {
       `Created account ${account.id}. Admin key (shown once, keep it secret):\n${adminKey.key}\n`,
     )
     return 0
+  }
+
+  if (group === 'account' && command === 'domain') {
+    const [action, account, domain] = rest.filter((a) => !a.startsWith('--'))
+    const root = adminClient({
+      server,
+      key: secret('BACKSTAGE_VERSIONS_ROOT_KEY'),
+    })
+    if (action === 'add' && account && domain)
+      return print(await root.addAccountDomain(account, domain)), 0
+    if (action === 'list' && account)
+      return print(await root.listAccountDomains(account)), 0
+    if (action === 'remove' && account && domain)
+      return print(await root.removeAccountDomain(account, domain)), 0
   }
 
   const client = adminClient({
@@ -161,7 +185,11 @@ async function remote(server: string, args: string[]): Promise<number> {
     if (command === 'update' && first)
       return (
         print(
-          await client.updateSite(first, {name, allowedOrigins: originList}),
+          await client.updateSite(first, {
+            name,
+            allowedOrigins: originList,
+            ...(agents === undefined ? {} : {mcpEnabled: agents === 'on'}),
+          }),
         ),
         0
       )
