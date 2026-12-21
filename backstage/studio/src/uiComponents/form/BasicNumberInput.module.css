@@ -109,8 +109,10 @@
   pointer-events: none;
 }
 
+/* A details row's chip sets `--studio-chip-pad-x` so the label and value inset
+   like the other inputs; compact chips (vector components) keep 6px. */
 .root[data-embedded] .content {
-  padding: 0 6px;
+  padding: 0 var(--studio-chip-pad-x, 6px);
 }
 
 .textRow {
