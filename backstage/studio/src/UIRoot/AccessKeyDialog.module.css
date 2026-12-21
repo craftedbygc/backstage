@@ -24,3 +24,7 @@
 .tip code {
   font-family: var(--studio-mono);
 }
+
+.footerLeft {
+  margin-right: auto;
+}
