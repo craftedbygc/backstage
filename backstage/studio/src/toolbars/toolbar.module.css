@@ -44,11 +44,13 @@
 }
 
 :global(#pointer-root) .cap,
+:global(#pointer-root) .status,
 :global(#pointer-root) .publish {
   pointer-events: none;
 }
 
 :global(#pointer-root.normal) .cap,
+:global(#pointer-root.normal) .status,
 :global(#pointer-root.normal) .publish {
   pointer-events: auto;
 }
@@ -207,4 +209,23 @@
 /* The Details/Versions switch's click catcher; no box of its own. */
 .paneSwitch {
   display: contents;
+}
+
+/* An agent's or person's name: it's other people's text, so it can't push
+   the toolbar around. */
+.agentName {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.account span {
+  color: var(--studio-text-3);
 }

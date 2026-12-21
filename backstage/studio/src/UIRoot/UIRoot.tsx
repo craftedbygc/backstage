@@ -36,6 +36,7 @@ import MergeDialog from './MergeDialog'
 import UnsavedChangesDialog from './UnsavedChangesDialog'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {startAiBridgeWhenConnected} from '@unseenco/backstage/studio/ai/bridge'
+import {startAiRelayWhenSignedIn} from '@unseenco/backstage/studio/ai/relay'
 
 const INTERNAL_LOGGING = /Playground.+Backstage\.js/.test(
   (typeof document !== 'undefined' ? document?.title : null) ?? '',
@@ -90,6 +91,7 @@ export default function UIRoot(props: {
   // Look for a local Backstage dev server (Publish, Save to project).
   useEffect(() => startDevServerDetection(), [])
   useEffect(() => startAiBridgeWhenConnected(), [])
+  useEffect(() => startAiRelayWhenSignedIn(), [])
 
   const chordialRootRef = useChordialCaptureEvents()
 

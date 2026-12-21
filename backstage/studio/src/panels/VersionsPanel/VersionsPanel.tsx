@@ -63,6 +63,8 @@ import {
   deleteVersion,
   downloadVersionJson,
   forgetAccessKey,
+  signedInPerson,
+  signOutOfStudio,
   hasAccessKey,
   MAX_LABEL_LENGTH,
   remoteVersionsConfig,
@@ -687,6 +689,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const isDraggingPane = usePaneDrag(headNode, !docked)
   const layer = useFloatingPaneLayer(floatingPaneBaseZIndex.propsPanel, !docked)
   const devMode = useVal(remoteVersionsConfig.pointer)?.mode === 'dev'
+  const person = useVal(signedInPerson.pointer)
   const [tab, setTab] = useState<VersionStatus>('open')
   const [undo, setUndo] = useState<RemoteVersionMeta | undefined>()
   const closeUndo = useCallback(() => setUndo(undefined), [])
@@ -905,11 +908,12 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
           type="button"
           className={styles.link}
           onClick={() => {
-            forgetAccessKey()
+            if (person) void signOutOfStudio()
+            else forgetAccessKey()
             clear()
           }}
         >
-          Forget key
+          {person ? 'Sign out' : 'Forget key'}
         </button>
       </div>
     </aside>

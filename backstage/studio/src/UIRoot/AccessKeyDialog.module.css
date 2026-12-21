@@ -24,3 +24,20 @@
 .tip code {
   font-family: var(--studio-mono);
 }
+
+.linkButton {
+  display: block;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--studio-fs-sm);
+  color: var(--studio-text-2);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--studio-text);
+}

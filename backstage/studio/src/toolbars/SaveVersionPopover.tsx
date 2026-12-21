@@ -6,6 +6,7 @@ import {
   pendingProjectChanges,
   saveVersion,
   saveVersionPhase,
+  signedInPerson,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {
   Popover,
@@ -87,14 +88,16 @@ const SaveVersionForm: React.FC<{
   const sheets = new Set(pending.flatMap((p) => p.sheets)).size
   const props = pending.flatMap((p) => p.props)
 
-  const canSave = !saving && authorName.trim() !== '' && label.trim() !== ''
+  const person = useVal(signedInPerson.pointer)
+  const canSave =
+    !saving && (!!person || authorName.trim() !== '') && label.trim() !== ''
 
   const submit = async () => {
     if (!canSave) return
     const saved = await saveVersion({
       label: label.trim(),
       note: note.trim() || undefined,
-      authorName: authorName.trim(),
+      authorName: person ? undefined : authorName.trim(),
     })
     if (saved) {
       onClose()
@@ -123,16 +126,22 @@ const SaveVersionForm: React.FC<{
       }}
     >
       <div className={styles.body}>
-        <div className={styles.field}>
-          <FieldLabel htmlFor="backstage-sv-author">Your name</FieldLabel>
-          <TextInput
-            id="backstage-sv-author"
-            value={authorName}
-            onChange={(e) => setAuthorName(e.target.value)}
-            autoComplete="name"
-          />
-          <span className={styles.help}>Remembered on this browser.</span>
-        </div>
+        {person ? (
+          <span className={styles.help} data-testid="SaveVersionPopover-Author">
+            Saving as {person.name}
+          </span>
+        ) : (
+          <div className={styles.field}>
+            <FieldLabel htmlFor="backstage-sv-author">Your name</FieldLabel>
+            <TextInput
+              id="backstage-sv-author"
+              value={authorName}
+              onChange={(e) => setAuthorName(e.target.value)}
+              autoComplete="name"
+            />
+            <span className={styles.help}>Remembered on this browser.</span>
+          </div>
+        )}
         <div className={styles.field}>
           <FieldLabel htmlFor="backstage-sv-label">Version name</FieldLabel>
           <TextInput
