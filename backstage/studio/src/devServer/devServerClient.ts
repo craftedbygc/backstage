@@ -53,6 +53,18 @@ export function devServerExplicitlyConfigured(): boolean {
   return option === true || typeof option === 'object'
 }
 
+/**
+ * Whether the Publish button exists: with a connected dev server (it writes
+ * the state file), or on a local page without one (it downloads the file).
+ * Never on a hosted page such as staging or production.
+ */
+export function canPublish(
+  status: DevServerStatus,
+  localPage: boolean = isLocalPage(),
+): boolean {
+  return status.state === 'connected' || localPage
+}
+
 function isLocalPage(): boolean {
   if (typeof location === 'undefined') return false
   const h = location.hostname.toLowerCase()

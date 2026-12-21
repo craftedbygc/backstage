@@ -40,6 +40,7 @@ import {
   Ellipsis,
   History,
 } from '@unseenco/backstage/studio/uiComponents/icons'
+import Close from '@unseenco/backstage/studio/uiComponents/icons/Close'
 import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
 import Pencil from '@unseenco/backstage/studio/uiComponents/icons/Pencil'
 import Trash from '@unseenco/backstage/studio/uiComponents/icons/Trash'
@@ -800,6 +801,22 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
             <DoubleChevronRight />
           </IconButton>
         </Tooltip>
+        {docked ? null : (
+          <Tooltip content="Close versions">
+            <IconButton
+              label="Close versions"
+              size="sm"
+              data-testid="VersionsPanel-CloseButton"
+              onClick={() =>
+                getStudio().transaction(({stateEditors}) => {
+                  stateEditors.studio.ahistoric.setPinDetails(false)
+                })
+              }
+            >
+              <Close />
+            </IconButton>
+          </Tooltip>
+        )}
       </div>
       <p className={styles.intro}>
         Everyone who can open this site can see, preview, rename and delete
