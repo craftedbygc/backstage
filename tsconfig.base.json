@@ -71,6 +71,9 @@
       "@unseenco/backstage/dev-server/vite": [
         "./packages/dev-server/src/vite.ts"
       ],
+      "@unseenco/backstage/dev-server/mcp-core": [
+        "./packages/dev-server/src/mcpCore.ts"
+      ],
       "@unseenco/backstage/*": [
         "./backstage/core/src/*"
       ],
