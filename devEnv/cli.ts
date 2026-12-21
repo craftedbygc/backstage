@@ -61,6 +61,45 @@ async function publishPackageToNpm(packageName: string, npmTag: string) {
   }
 }
 
+/** Workspaces a release builds before `@unseenco/backstage` assembles them. */
+const releaseWorkspaces = [
+  'backstage',
+  '@unseenco/backstage-dataverse',
+  '@unseenco/backstage-react',
+  '@unseenco/backstage-browser-bundles',
+  '@unseenco/backstage-threejs',
+  '@unseenco/backstage-gsap',
+  '@unseenco/backstage-dev-server',
+]
+
+/** Builds everything the published package ships, then assembles it. */
+async function buildReleasePackages(skipTypescriptEmit: boolean) {
+  await Promise.all(
+    releaseWorkspaces.map((workspace) =>
+      skipTypescriptEmit
+        ? $`yarn workspace ${workspace} run build:js`
+        : $`yarn workspace ${workspace} run build`,
+    ),
+  )
+  await $`yarn workspace @unseenco/backstage run build`
+}
+
+/**
+ * The npm dist-tag for a version: `latest` for x.y.z, else its prerelease id
+ * (`dev`, `rc` or `beta`). Undefined for any other shape.
+ */
+function npmTagForVersion(version: string): string | undefined {
+  if (/^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$/.test(version)) return 'latest'
+  const matches = version.match(
+    /^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\-(dev|rc|beta)\.[0-9]{1,3}$/,
+  )
+  return matches?.[1]
+}
+
+function publishedPackageVersion(): string {
+  return require('../packages/backstage/package.json').version
+}
+
 prog
   .command(
     'build clean',
@@ -112,21 +151,16 @@ prog
   .command('release <version>', 'Releases all the main packages to npm')
   .option('--skip-ts', 'Skip emitting typescript declarations')
   .option('--skip-lint', 'Skip typecheck and lint')
+  .option(
+    '--skip-publish',
+    'Stop after committing and tagging; pushing the tag publishes from CI (.github/workflows/publish.yml)',
+  )
   .action(async (version, opts) => {
     /**
      * This script publishes all packages to npm.
      *
      * It assigns the same version number to all packages (like lerna's fixed mode).
      **/
-    const packagesToBuild = [
-      'backstage',
-      '@unseenco/backstage-dataverse',
-      '@unseenco/backstage-react',
-      '@unseenco/backstage-browser-bundles',
-      '@unseenco/backstage-threejs',
-      '@unseenco/backstage-gsap',
-      '@unseenco/backstage-dev-server',
-    ]
 
     /**
      * All these packages will have the same version from monorepo/package.json
@@ -184,22 +218,14 @@ prog
         process.exit(1)
       }
 
-      let npmTag = 'latest'
-      if (version.match(/^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$/)) {
-        console.log('npm tag: latest')
-      } else {
-        const matches = version.match(
-          /^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\-(dev|rc|beta)\.[0-9]{1,3}$/,
+      const npmTag = npmTagForVersion(version)
+      if (!npmTag) {
+        console.log(
+          'Invalid version. Currently xx.xx.xx or xx.xx.xx-(dev|rc|beta).xx is allowed',
         )
-        if (!matches) {
-          console.log(
-            'Invalid version. Currently xx.xx.xx or xx.xx.xx-(dev|rc|beta).xx is allowed',
-          )
-          process.exit(1)
-        }
-        npmTag = matches[1]
-        console.log('npm tag: ' + npmTag)
+        process.exit(1)
       }
+      console.log('npm tag: ' + npmTag)
 
       if ((await $`git status -s`).toString().length > 0) {
         console.error(`Git working directory contains uncommitted changes:`)
@@ -223,14 +249,7 @@ prog
       await writeVersionsToPackageJSONs(version)
 
       console.log('Building all packages')
-      await Promise.all(
-        packagesToBuild.map((workspace) =>
-          skipTypescriptEmit
-            ? $`yarn workspace ${workspace} run build:js`
-            : $`yarn workspace ${workspace} run build`,
-        ),
-      )
-      await $`yarn workspace @unseenco/backstage run build`
+      await buildReleasePackages(skipTypescriptEmit)
 
       // temporarily rolling back the version assignments to make sure they don't show
       // up in `$ git status`. (would've been better to just ignore hese particular changes
@@ -264,6 +283,13 @@ prog
       //   )
       //   process.exit()
       // }
+
+      if (opts['skip-publish'] === true) {
+        console.log(
+          `Tagged ${version}. Push it to publish from CI:\n  git push origin HEAD --follow-tags`,
+        )
+        return
+      }
 
       console.log('Publishing to npm')
       for (const packageName of packagesToPublish) {
@@ -318,7 +344,10 @@ prog
     'publish',
     'Publishes all packages to npm (use after a release that failed at the publish step)',
   )
-  .option('--tag <tag>', 'npm dist-tag', 'latest')
+  .option(
+    '--tag <tag>',
+    'npm dist-tag (default: from the version, latest for x.y.z, else dev/rc/beta)',
+  )
   .option(
     '--from <package>',
     'Start at this package name (for resuming a failed publish)',
@@ -327,7 +356,14 @@ prog
     // @ts-ignore ignore
     process.env.BACKSTAGE_IS_PUBLISHING = true
 
-    const npmTag = opts.tag ?? 'latest'
+    const version = publishedPackageVersion()
+    const npmTag = opts.tag ?? npmTagForVersion(version)
+    if (!npmTag) {
+      throw new Error(
+        `Can't pick an npm dist-tag for version ${version}; pass --tag.`,
+      )
+    }
+    console.log(`Publishing ${version} with npm tag ${npmTag}`)
 
     let toPublish = packagesToPublish
     if (opts.from) {

@@ -112,6 +112,17 @@ $ yarn cli release x.y.z-dev.w # npm publish version x.y.z-dev.w and tag it as "
 $ yarn cli release x.y.z-rc.w # npm publish version x.y.z-rc.w and tag it as "rc"
 ```
 
+Or let CI publish with npm trusted publishing (no npm token or one-time
+password): release with `--skip-publish`, which stops after the version commit
+and tag, then push the tag. `.github/workflows/publish.yml` builds and publishes
+that version with the matching dist-tag. To publish a tag that's already
+pushed, run the Publish workflow from the Actions tab with that tag.
+
+```sh
+$ yarn cli release x.y.z --skip-publish
+$ git push origin main --follow-tags
+```
+
 
 ## Project structure
 

@@ -1,0 +1,73 @@
+name: Publish
+
+# Publishes @unseenco/backstage to npm when a version tag is pushed, using npm
+# trusted publishing (OIDC): no npm token or one-time password.
+#
+# Release flow:
+#   yarn cli release x.y.z --skip-publish   # bump, build, commit, tag
+#   git push origin main --follow-tags      # this workflow publishes
+#
+# npmjs.com setup: @unseenco/backstage → Settings → Trusted publishing →
+# GitHub Actions, organization `craftedbygc`, repository `backstage`, workflow
+# `publish.yml`, with direct `npm publish` allowed.
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+  # Publish a tag that's already pushed (e.g. one cut before this workflow).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version tag to publish, e.g. 0.8.0
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  Publish:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - name: Use Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          registry-url: 'https://registry.npmjs.org'
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@^11.5.1
+      - uses: ./.github/actions/yarn-nm-install
+
+      - name: Check the tag matches the package version and pick the dist-tag
+        id: version
+        run: |
+          version=$(node -p "require('./packages/backstage/package.json').version")
+          if [ "$version" != "$RELEASE_TAG" ]; then
+            echo "Tag $RELEASE_TAG doesn't match packages/backstage version $version"
+            exit 1
+          fi
+          case "$version" in
+            *-dev.*) npm_tag=dev ;;
+            *-rc.*) npm_tag=rc ;;
+            *-beta.*) npm_tag=beta ;;
+            *-*) echo "Unsupported prerelease: $version"; exit 1 ;;
+            *) npm_tag=latest ;;
+          esac
+          echo "npm_tag=$npm_tag" >> "$GITHUB_OUTPUT"
+
+      # Plain `yarn cli build` and `publish --tag` so tags cut before this
+      # workflow existed publish the same way.
+      - run: yarn cli build
+      - run: node -r esbuild-register devEnv/checkPublishedDeclarations.ts
+      - run: yarn cli publish --tag ${{ steps.version.outputs.npm_tag }}

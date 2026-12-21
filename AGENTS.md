@@ -71,6 +71,7 @@ TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@u
 - Valid version shapes: `x.y.z`, `x.y.z-dev.w`, `x.y.z-rc.w`, `x.y.z-beta.w` (regex-enforced).
 - Requires a clean git tree; sets `BACKSTAGE_IS_PUBLISHING=1` so packages' `prepublish` guards pass.
 - Bumps versions in all `packagesWhoseVersionsShouldBump` (root + each package JSON), builds, commits + tags with the version string, then `npm publish --access public --tag <latest|dev|rc|beta>`.
+- `--skip-publish` stops after the commit and tag. Pushing a version tag runs `.github/workflows/publish.yml`, which publishes via npm trusted publishing (OIDC, npm 11.5.1+): `yarn cli build`, `checkPublishedDeclarations.ts`, then `yarn cli publish --tag <dist-tag>`. The tag must equal the `packages/backstage` version. Its `workflow_dispatch` input publishes an already-pushed tag. `yarn cli publish` alone picks the dist-tag from the version.
 
 ## Workflow conventions
 
