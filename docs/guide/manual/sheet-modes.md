@@ -139,7 +139,7 @@ For a scrollable **`HTMLElement`**, use **`createElementScrollDriver(element)`**
 
 To register GSAP tweens on a page-mode sheet, enable the GSAP bridge (`gsap: true` on the sheet or **`attachGsapSequenceBridge(sheet)`**) and set clip **`defaultDuration`** in **percent**. ScrollTrigger bars on the sequencer are GSAP-specific. See [GSAP extension — page mode](../extensions/gsap.md#page-mode-scroll-driven-sequence).
 
-Playground demos (GSAP + page mode): **`/shared/gsap-page-mode/`** (native vertical scroll), **`/shared/gsap-page-mode-horizontal/`** (native horizontal scroll + horizontal ScrollTrigger), **`/shared/gsap-page-mode-lenis/`** (Lenis + custom driver). Run `yarn playground` and open the printed local URL.
+Playground demo (GSAP + page mode): **`/shared/gsap-page-mode/`** (native vertical scroll). Add **`?scroll=horizontal`** for native horizontal scroll or **`?scroll=lenis`** for Lenis with its own driver. Run `yarn playground` and open the printed local URL.
 
 ## API
 

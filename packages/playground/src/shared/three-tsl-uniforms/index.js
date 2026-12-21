@@ -1,5 +1,5 @@
 /**
- * TSL uniforms driven by Backstage.
+ * TSL uniforms driven by Backstage, on `WebGPURenderer`.
  *
  * - `autoAddUniforms()` registers a map of `uniform()` nodes shared by both
  *   meshes ("Global Uniforms").
@@ -16,12 +16,14 @@ import {
   autoAddUniforms,
 } from '@unseenco/backstage/threejs'
 import {buildExtension} from '@unseenco/backstage/threejs/extension'
-import {bindDockedThreeViewport} from '../utils/bindDockedThreeViewport'
+import {bindDockedThreeViewport} from '../../kit/bindDockedThreeViewport'
+import {mountDemoShell} from '../../kit/demoShell'
 
 // Import everything from three/webgpu to avoid duplicating the three bundle
 import {
   Color,
   DirectionalLight,
+  HemisphereLight,
   Mesh,
   MeshStandardNodeMaterial,
   PerspectiveCamera,
@@ -45,10 +47,19 @@ import {
 
 studio.initialize()
 
+const canvas = document.getElementById('canvas')
+const shell = mountDemoShell({
+  studio,
+  canvas,
+  title: 'WebGPU and TSL',
+  description:
+    'Both shapes read the same <strong>Global Uniforms</strong>. Each also has uniforms of its own, under its material.',
+})
+
 const globalUniforms = {
   uWaveAmp: uniform(0.15),
   uWaveFreq: uniform(3),
-  uTint: uniform(new Color('#ff7a3d')),
+  uTint: uniform(new Color('#e88470')),
 }
 
 function createWavyMaterial(name, local) {
@@ -72,29 +83,29 @@ function createWavyMaterial(name, local) {
 }
 
 async function main() {
-  const canvas = document.getElementById('canvas')
-  const width = window.innerWidth
-  const height = window.innerHeight
-
   const renderer = new WebGPURenderer({antialias: true, canvas})
-  renderer.setPixelRatio(devicePixelRatio)
-  renderer.setSize(width, height)
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  // Uses WebGL 2 when the browser has no WebGPU.
   await renderer.init()
+  const backend = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2'
+  shell.root.dataset.backend = backend
 
   const scene = new Scene()
   scene.name = 'TSL Scene'
-  scene.background = new Color(0x111827)
+  scene.background = new Color(0x0b0b10)
 
-  const camera = new PerspectiveCamera(60, width / height, 0.1, 500)
+  const camera = new PerspectiveCamera(38, 1, 0.1, 500)
   camera.name = 'Camera'
-  camera.position.set(0, 0, 14)
+  // Looks below the shapes, which puts them above the sequencer.
+  camera.position.set(0, 1, 26)
+  camera.lookAt(0, -2.7, 0)
 
-  const keyLight = new DirectionalLight(0xffffff, 2)
+  const keyLight = new DirectionalLight(0xfff0dc, 3)
   keyLight.position.set(4, 8, 6)
-  scene.add(keyLight)
+  scene.add(keyLight, new HemisphereLight(0x9aa8e0, 0x3a2430, 1.4))
 
   const knotUniforms = {
-    uBase: uniform(new Color('#3b4cff')),
+    uBase: uniform(new Color('#26346b')),
     uStripes: uniform(8, 'int'),
     uGlow: uniform(0.1),
   }
@@ -107,7 +118,7 @@ async function main() {
   scene.add(knot)
 
   const sphereUniforms = {
-    uBase: uniform(new Color('#14b8a6')),
+    uBase: uniform(new Color('#f3cf63')),
     uStripes: uniform(4, 'int'),
     uGlow: uniform(0),
   }
@@ -119,7 +130,7 @@ async function main() {
   sphere.position.x = 3.5
   scene.add(sphere)
 
-  const project = getProject('Three TSL Uniforms')
+  const project = getProject('TSL uniforms demo')
   await project.ready
   const sheet = project.sheet('Scene')
 
@@ -145,7 +156,7 @@ async function main() {
 
   const devtools = buildExtension({renderer, scenes: [{scene, camera}], studio})
   studio.extend(devtools.extension)
-  bindDockedThreeViewport({canvas, renderer, cameras: [camera]})
+  bindDockedThreeViewport({studio, canvas, renderer, cameras: camera})
 
   function render() {
     requestAnimationFrame(render)
@@ -153,12 +164,6 @@ async function main() {
     renderer.render(scene, devtools.getCamera())
   }
   render()
-
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight
-    camera.updateProjectionMatrix()
-    renderer.setSize(window.innerWidth, window.innerHeight)
-  })
 }
 
 main().catch(console.error)

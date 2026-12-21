@@ -64,7 +64,7 @@ Props start **static**. Right-click in the Details Panel → **Sequence** to add
 
 ## Playground
 
-Run `yarn playground` and open the **shared/dom** demo for many prop types in one scene.
+Run `yarn playground` and open **`/shared/dom/`** for every prop type in one scene.
 
 ## API
 

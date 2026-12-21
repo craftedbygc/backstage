@@ -1,23 +1,35 @@
 import React from 'react'
-import ReactDOM from 'react-dom/client'
-import studio from '@unseenco/backstage/studio'
+import {createRoot} from 'react-dom/client'
 import {getProject} from '@unseenco/backstage'
-import {Scene} from './Scene'
-import state from './dom.backstage-project-state.json'
+import studio from '@unseenco/backstage/studio'
+import {mountDemoShell} from '../../kit/demoShell'
+import {Foyer} from './Foyer'
+import {css} from './css'
+import state from './state.json'
 
 /**
- * This is a basic example of using Backstage.js for manipulating the DOM.
+ * Every prop type on DOM elements, in a React app. Posters are selected and
+ * dragged on the page through {@link IStudio.selection | studio.selection} and
+ * `studio.scrub()`.
  *
- * It also uses {@link IStudio.selection | studio.selection} to customize
- * the selection behavior.
- *
- * Saved state is loaded from `dom.backstage-project-state.json` so Studio can
- * compare live edits against the on-disk baseline (outer diamond indicator),
- * even after refresh when state is restored from localStorage.
+ * Saved state comes from `state.json`, so Studio can mark what differs from it.
  */
-
 studio.initialize()
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <Scene project={getProject('Sample project', {state})} />,
-)
+const project = getProject('Prop types demo', {
+  state,
+  // `types.image` values are file names, looked up here (src/public/posters).
+  assets: {baseUrl: `${import.meta.env.BASE_URL}posters`},
+})
+
+const shell = mountDemoShell({
+  studio,
+  title: 'Prop types',
+  description:
+    'Click a poster to see its props in Details, or drag it around. The wall and lamp belong to the sheet: select <strong>Foyer</strong> in the outline.',
+  css,
+})
+
+void project.ready.then(() => {
+  createRoot(shell.frame).render(<Foyer project={project} shell={shell} />)
+})

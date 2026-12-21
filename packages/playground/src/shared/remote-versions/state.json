@@ -1,16 +1,15 @@
 {
   "sheetsById": {
-    "Scene": {
+    "Postcard": {
       "staticOverrides": {
         "byObject": {
-          "Box": {
-            "x": 240,
-            "y": 120
+          "Headline": {
+            "text": "Wish you were here"
           }
         }
       }
     }
   },
   "definitionVersion": "0.4.0",
-  "revisionHistory": ["playground-remote-initial"]
+  "revisionHistory": ["playground-postcard-1"]
 }

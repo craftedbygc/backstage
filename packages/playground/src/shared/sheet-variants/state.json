@@ -1,0 +1,336 @@
+{
+  "sheetsById": {
+    "Landing": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "staticOverridesByVariant": {
+        "mobile": {
+          "byObject": {
+            "Record": {
+              "x": 7,
+              "size": 186
+            },
+            "Heading": {
+              "x": 18,
+              "size": 32
+            },
+            "Button": {
+              "x": 18
+            }
+          }
+        }
+      },
+      "sequencesById": {
+        "default": {
+          "subUnitsPerUnit": 30,
+          "length": 3,
+          "type": "PositionalSequence",
+          "tracksByObject": {
+            "Record": {
+              "trackData": {
+                "t000": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Record:[\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k001",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 390
+                    },
+                    {
+                      "id": "k002",
+                      "position": 1.6,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 300
+                    }
+                  ]
+                },
+                "t003": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Record:[\"spin\"]",
+                  "keyframes": [
+                    {
+                      "id": "k004",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k005",
+                      "position": 3,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 360
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"x\"]": "t000",
+                "[\"spin\"]": "t003"
+              }
+            },
+            "Heading": {
+              "trackData": {
+                "t006": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Heading:[\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k007",
+                      "position": 0.2,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 60
+                    },
+                    {
+                      "id": "k008",
+                      "position": 1.4,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 36
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"x\"]": "t006"
+              }
+            },
+            "Button": {
+              "trackData": {
+                "t009": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Button:[\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k00a",
+                      "position": 0.5,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 72
+                    },
+                    {
+                      "id": "k00b",
+                      "position": 1.8,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 36
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"x\"]": "t009"
+              }
+            }
+          }
+        },
+        "mobile": {
+          "subUnitsPerUnit": 30,
+          "length": 3,
+          "type": "PositionalSequence",
+          "tracksByObject": {
+            "Record": {
+              "trackData": {
+                "t00c": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Record:[\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k00d",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 40
+                    },
+                    {
+                      "id": "k00e",
+                      "position": 1.6,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 7
+                    }
+                  ]
+                },
+                "t00f": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Record:[\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k00g",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": -60
+                    },
+                    {
+                      "id": "k00h",
+                      "position": 1.6,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 16
+                    }
+                  ]
+                },
+                "t00i": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Record:[\"spin\"]",
+                  "keyframes": [
+                    {
+                      "id": "k00j",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": -180
+                    },
+                    {
+                      "id": "k00k",
+                      "position": 3,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 180
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"x\"]": "t00c",
+                "[\"y\"]": "t00f",
+                "[\"spin\"]": "t00i"
+              }
+            },
+            "Heading": {
+              "trackData": {
+                "t00l": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Heading:[\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k00m",
+                      "position": 0.2,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 26
+                    },
+                    {
+                      "id": "k00n",
+                      "position": 1.4,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 18
+                    }
+                  ]
+                },
+                "t00o": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Heading:[\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k00p",
+                      "position": 0.2,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 214
+                    },
+                    {
+                      "id": "k00q",
+                      "position": 1.4,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 204
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"x\"]": "t00l",
+                "[\"y\"]": "t00o"
+              }
+            },
+            "Button": {
+              "trackData": {
+                "t00r": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Button:[\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k00s",
+                      "position": 0.5,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 26
+                    },
+                    {
+                      "id": "k00t",
+                      "position": 1.8,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 18
+                    }
+                  ]
+                },
+                "t00u": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Button:[\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k00v",
+                      "position": 0.5,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 316
+                    },
+                    {
+                      "id": "k00w",
+                      "position": 1.8,
+                      "connectedRight": false,
+                      "handles": [0.3, 1, 0.16, 1],
+                      "type": "bezier",
+                      "value": 296
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"x\"]": "t00r",
+                "[\"y\"]": "t00u"
+              }
+            }
+          }
+        }
+      },
+      "variantObjectOverrides": {
+        "mobile": ["Record", "Heading", "Button"]
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["playground-variants-2"]
+}

@@ -1,4 +1,4 @@
-import {Clock} from 'three'
+import {Timer, WebGLRenderer} from 'three'
 import studio from '@unseenco/backstage/studio'
 import {
   createRafDriver,
@@ -7,36 +7,51 @@ import {
 } from '@unseenco/backstage'
 import {configureBackstageThreejs} from '@unseenco/backstage/threejs'
 import {buildExtension} from '@unseenco/backstage/threejs/extension'
-import {bindDockedThreeViewport} from '../utils/bindDockedThreeViewport'
-import {createThreeScenes} from './ThreeScene.js'
-import state from './three-basic-vanilla-devtools.backstage-project-state.json'
+import {bindDockedThreeViewport} from '../../kit/bindDockedThreeViewport'
+import {mountDemoShell} from '../../kit/demoShell'
+import {createStage} from './stage'
+import {createProps, createMoon} from './otherScenes'
+import state from './state.json'
 
-const rafDriver = createRafDriver({name: 'three-basic-vanilla-devtools'})
+/**
+ * The Three.js extension: switch between scenes, orbit the camera, click objects
+ * in the viewport to select them and move them with the transform gizmo.
+ */
+const rafDriver = createRafDriver({name: 'three-vanilla-devtools'})
 setCoreRafDriver(rafDriver)
 
-studio.initialize({rafDriver: rafDriver})
+studio.initialize({rafDriver})
 
 configureBackstageThreejs({
-  autoAddObject: {
-    exclude: {
-      uniforms: ['uTime'],
-    },
-  },
+  // Set by the render loop, so it shouldn't be editable.
+  autoAddObject: {exclude: {uniforms: ['uTime']}},
+})
+
+const canvas = document.getElementById('canvas')
+
+mountDemoShell({
+  studio,
+  canvas,
+  title: 'Three.js scenes',
+  description:
+    'Switch scenes from the toolbar. Turn on <strong>orbit mode</strong> next to it to click objects and move them with the gizmo.',
 })
 
 async function main() {
-  // Baseline state for Studio dirty indicators (outline dots, scene flyout).
-  // Edit props in Studio, then use "Export project state" to refresh the JSON if needed.
-  const project = getProject('Three Basic Vanilla Devtools', {
-    assets: {baseUrl: '/public'},
-    state,
-  })
+  const project = getProject('Three.js devtools demo', {state})
   await project.ready
-  const {renderer, scenes, onFrame} = await createThreeScenes(project)
-  const clock = new Clock()
+
+  const renderer = new WebGLRenderer({antialias: true, canvas})
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+
+  const stage = await createStage(project.sheet('Stage'))
+  const scenes = [
+    {scene: stage.scene, camera: stage.camera},
+    createProps(project.sheet('Prop table')),
+    createMoon(project.sheet('Moon')),
+  ]
 
   let activeScene = scenes[0].scene
-
   const devtools = buildExtension({
     renderer,
     scenes,
@@ -44,28 +59,25 @@ async function main() {
     onSceneSwitch(_name, scene) {
       activeScene = scene
     },
-    onOrbitModeSwitch(enabled) {
-      console.log('orbit mode switched', enabled)
-    },
   })
-
   studio.extend(devtools.extension)
 
   bindDockedThreeViewport({
-    canvas: document.getElementById('canvas'),
+    studio,
+    canvas,
     renderer,
     cameras: scenes.map(({camera}) => camera),
   })
 
-  function render(time) {
+  const timer = new Timer()
+  requestAnimationFrame(function render(time) {
     requestAnimationFrame(render)
     rafDriver.tick(time)
-    onFrame?.(clock.getElapsedTime())
+    timer.update(time)
+    stage.onFrame(timer.getElapsed())
     devtools.update()
     renderer.render(activeScene, devtools.getCamera())
-  }
-
-  requestAnimationFrame(render)
+  })
 }
 
-main()
+main().catch(console.error)

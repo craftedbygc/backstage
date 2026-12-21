@@ -1,0 +1,31 @@
+{
+  "sheetsById": {
+    "Foyer": {
+      "staticOverrides": {
+        "byObject": {
+          "Posters / Moonrise": {
+            "rotation": -3
+          },
+          "Posters / Masquerade": {
+            "title": "Masquerade",
+            "titleSize": 30,
+            "layout": "framed",
+            "theme": "dark",
+            "soldOut": true,
+            "rotation": 2,
+            "colors": {
+              "paper": {"r": 0.17, "g": 0.26, "b": 0.44, "a": 1},
+              "ink": {"r": 0.96, "g": 0.92, "b": 0.86, "a": 1}
+            },
+            "ticket": {
+              "venue": "The Old Vault",
+              "price": {"currency": "EUR", "amount": 32.5}
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["playground-posters-1"]
+}

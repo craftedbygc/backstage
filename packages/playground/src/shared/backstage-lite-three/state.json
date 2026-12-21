@@ -1,26 +1,16 @@
 {
   "sheetsById": {
-    "Cube Scene": {
+    "Gem": {
       "staticOverrides": {
         "byObject": {
-          "Cube": {
-            "transform": {
-              "rotation": {
-                "x": 0.4,
-                "y": 0.8
-              }
-            },
-            "material": {
-              "metalness": 0.302,
-              "roughness": 0.604
-            }
+          "Gem": {
+            "transform": {"rotation": {"x": 0.3, "y": 0.5}},
+            "material": {"metalness": 0.1, "roughness": 0.35}
           }
         }
       }
     }
   },
   "definitionVersion": "0.4.0",
-  "revisionHistory": [
-    "ziVrOjZFQDdqtAOn"
-  ]
+  "revisionHistory": ["playground-lite-three-1"]
 }

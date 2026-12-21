@@ -1,0 +1,253 @@
+{
+  "sheetsById": {
+    "Player": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 5,
+          "subUnitsPerUnit": 30,
+          "tracksByObject": {
+            "Cover": {
+              "trackData": {
+                "cover-rotation": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cover:[\"rotation\"]",
+                  "keyframes": [
+                    {
+                      "id": "cover-k0",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.35, 1, 0.34, 1.45],
+                      "type": "bezier",
+                      "value": -8
+                    },
+                    {
+                      "id": "cover-k1",
+                      "position": 1,
+                      "connectedRight": true,
+                      "handles": [0.64, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "cover-k2",
+                      "position": 2.4,
+                      "connectedRight": true,
+                      "handles": [0.35, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": 4
+                    },
+                    {
+                      "id": "cover-k3",
+                      "position": 3.8,
+                      "connectedRight": true,
+                      "handles": [0.35, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": -3
+                    },
+                    {
+                      "id": "cover-k4",
+                      "position": 5,
+                      "connectedRight": false,
+                      "handles": [0.35, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "cover-scale": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cover:[\"scale\"]",
+                  "keyframes": [
+                    {
+                      "id": "cover-k5",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.35, 1, 0.34, 1.45],
+                      "type": "bezier",
+                      "value": 0.86
+                    },
+                    {
+                      "id": "cover-k6",
+                      "position": 0.9,
+                      "connectedRight": true,
+                      "handles": [0.64, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": 1
+                    },
+                    {
+                      "id": "cover-k7",
+                      "position": 2.4,
+                      "connectedRight": true,
+                      "handles": [0.35, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": 1.05
+                    },
+                    {
+                      "id": "cover-k8",
+                      "position": 5,
+                      "connectedRight": false,
+                      "handles": [0.35, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "cover-glow": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cover:[\"glow\"]",
+                  "keyframes": [
+                    {
+                      "id": "cover-k9",
+                      "position": 0.4,
+                      "connectedRight": true,
+                      "handles": [0.35, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "cover-k10",
+                      "position": 1.6,
+                      "connectedRight": true,
+                      "handles": [0.35, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": 1
+                    },
+                    {
+                      "id": "cover-k11",
+                      "position": 3.4,
+                      "connectedRight": true,
+                      "handles": [0.35, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": 0.8
+                    },
+                    {
+                      "id": "cover-k12",
+                      "position": 5,
+                      "connectedRight": false,
+                      "handles": [0.35, 1, 0.65, 0],
+                      "type": "bezier",
+                      "value": 0.3
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"rotation\"]": "cover-rotation",
+                "[\"scale\"]": "cover-scale",
+                "[\"glow\"]": "cover-glow"
+              }
+            },
+            "GSAP / Play button": {
+              "trackData": {
+                "gsap-play-button": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "GSAP / Play button",
+                  "start": 0.2,
+                  "duration": 1.1,
+                  "__debugName": "gsap:GSAP / Play button",
+                  "baselineTiming": {
+                    "duration": 1.1
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "GSAP / Equaliser": {
+              "trackData": {
+                "gsap-equaliser": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "GSAP / Equaliser",
+                  "start": 0.9,
+                  "duration": 3.898,
+                  "__debugName": "gsap:GSAP / Equaliser",
+                  "timelineChildren": [
+                    {
+                      "childId": "child_0",
+                      "label": "Rise",
+                      "localStart": 0,
+                      "localDuration": 1.08
+                    },
+                    {
+                      "childId": "child_1",
+                      "label": "Dance",
+                      "localStart": 1.08,
+                      "localDuration": 1.77
+                    },
+                    {
+                      "childId": "child_2",
+                      "label": "Settle",
+                      "localStart": 2.85,
+                      "localDuration": 1.048
+                    }
+                  ],
+                  "timelineSpan": 3.898,
+                  "baselineTiming": {
+                    "duration": 3.898,
+                    "timelineSpan": 3.898,
+                    "timelineChildren": [
+                      {
+                        "childId": "child_0",
+                        "label": "Rise",
+                        "localStart": 0,
+                        "localDuration": 1.08
+                      },
+                      {
+                        "childId": "child_1",
+                        "label": "Dance",
+                        "localStart": 1.08,
+                        "localDuration": 1.77
+                      },
+                      {
+                        "childId": "child_2",
+                        "label": "Settle",
+                        "localStart": 2.85,
+                        "localDuration": 1.048
+                      }
+                    ]
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "GSAP / Queue / Open": {
+              "trackData": {
+                "gsap-queue-open": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "GSAP / Queue / Open",
+                  "start": 0.8,
+                  "duration": 0.6,
+                  "__debugName": "gsap:GSAP / Queue / Open",
+                  "baselineTiming": {
+                    "duration": 0.6
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "GSAP / Queue / Close": {
+              "trackData": {
+                "gsap-queue-close": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "GSAP / Queue / Close",
+                  "start": 4.4,
+                  "duration": 0.4,
+                  "__debugName": "gsap:GSAP / Queue / Close",
+                  "baselineTiming": {
+                    "duration": 0.4
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["playground-player-2"]
+}

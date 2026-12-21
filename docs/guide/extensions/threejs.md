@@ -81,7 +81,7 @@ When a **second** `autoAddObject()` uses the same `Material` instance as an earl
 
 Unnamed materials warn and fall back to a UUID-based key. Pass **`trackMaterial: false`** on `autoAddObject()` to keep material props on the mesh, or call **`autoAddMaterial()`** first to own the shared object.
 
-Playground: **`/shared/three-basic-vanilla-devtools/`** (instanced grid + shared materials).
+Playground: **`/shared/three-vanilla-devtools/`** (three scenes, with instancing, a shared material and a shader).
 
 ## TSL uniforms (WebGPU / node materials)
 

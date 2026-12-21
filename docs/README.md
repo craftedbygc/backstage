@@ -73,4 +73,4 @@ Example paths on a deploy preview:
 - `/` — landing links
 - `/docs/` — API documentation
 - `/playground/` — playground home
-- `/playground/shared/dom/` — DOM demo
+- `/playground/shared/dom/` — prop types demo
