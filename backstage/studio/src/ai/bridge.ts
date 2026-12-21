@@ -17,8 +17,13 @@ import {
 import type {DevServerStatus} from '@unseenco/backstage/studio/devServer/devServerClient'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getUserProjects} from './addresses'
-import {runTool, isAiActionLayerAvailable} from './runTool'
+import {AiCallRunner, describeCallForActivity} from './callRunner'
+import type {AiActivity, AiCallResult} from './callRunner'
+import {isAiActionLayerAvailable} from './runTool'
 import type {AiToolResult} from './runTool'
+
+export {describeCallForActivity}
+export type {AiActivity}
 
 export type BridgeTransport = {
   poll(
@@ -29,84 +34,44 @@ export type BridgeTransport = {
   event(body: BridgeEventRequest): Promise<void>
 }
 
-export type AiActivity = {text: string; kind: 'info' | 'error'; at: number}
-
 export type AiBridgeState = {
   /**
-   * off: no dev server with a bridge. listening: polling for calls.
-   * disconnected: the person turned it off. retrying: the last poll failed.
+   * off: no connection to an agent (no dev server with a bridge, and no relay).
+   * listening: polling for calls, or connected to the relay. disconnected: the
+   * person turned it off. retrying: the last poll failed, or the relay dropped.
    */
   status: 'off' | 'listening' | 'retrying' | 'disconnected'
-  /** The MCP client the dev server last heard from. */
+  /**
+   * The agent last heard from: its MCP client's name, as the dev server or the
+   * relay reports it. Untrusted text: use `displayAgentName` to show it.
+   */
   mcpClient?: {name: string; lastSeenAt: number}
+  /** How the agent's calls arrive. */
+  transport?: 'local' | 'relay'
   /** The last UI action or error, for the activity line. */
   activity?: AiActivity
 }
 
 export const aiBridgeState = new Atom<AiBridgeState>({status: 'off'})
 
-function setState(patch: Partial<AiBridgeState>) {
+export function setAiBridgeState(patch: Partial<AiBridgeState>) {
   aiBridgeState.set({...aiBridgeState.get(), ...patch})
 }
 
-function randomId(): string {
+/** Shared by both transports, so calls run one at a time whichever way they come. */
+export const aiCallRunner = new AiCallRunner({
+  onActivity: (activity) => setAiBridgeState({activity}),
+})
+
+export function randomId(): string {
   const bytes = new Uint8Array(12)
   crypto.getRandomValues(bytes)
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-function round(n: unknown): string {
-  return typeof n === 'number' ? `${Math.round(n * 1000) / 1000}s` : ''
-}
-
-/**
- * One line about a call for the person, or undefined to stay quiet. Reads and
- * edits say nothing here: edits show in the preview bar.
- */
-export function describeCallForActivity(
-  call: BridgeCall,
-  result: AiToolResult,
-): AiActivity | undefined {
-  const at = Date.now()
-  if (!result.ok) {
-    return {
-      kind: 'error',
-      at,
-      text: `Claude's ${call.name} call failed: ${result.error.message}`,
-    }
-  }
-  const args = (call.args ?? {}) as Record<string, unknown>
-  switch (call.name) {
-    case 'select': {
-      const n = Array.isArray(args.objects) ? args.objects.length : 0
-      return {
-        kind: 'info',
-        at,
-        text:
-          n === 0
-            ? 'Claude cleared the selection'
-            : `Claude selected ${n} object${n === 1 ? '' : 's'}`,
-      }
-    }
-    case 'play':
-      return {kind: 'info', at, text: 'Claude played the sequence'}
-    case 'pause':
-      return {kind: 'info', at, text: 'Claude paused the sequence'}
-    case 'scrub':
-      return {
-        kind: 'info',
-        at,
-        text: `Claude moved the playhead to ${round(args.time)}`,
-      }
-    case 'discardPreview':
-      return {kind: 'info', at, text: 'Claude discarded its preview'}
-    default:
-      return undefined
-  }
-}
-
 export class AiBridge {
   readonly sessionId: string
+  private readonly runner: AiCallRunner
   private running = false
   private abort: AbortController | undefined
   private focusedAt = 0
@@ -117,12 +82,21 @@ export class AiBridge {
       transport: BridgeTransport
       getInfo?: () => Omit<BridgeSessionInfo, 'focusedAt'>
       run?: (name: string, args: unknown) => Promise<AiToolResult>
+      runner?: AiCallRunner
       /** Wait after a failed poll. */
       retryMs?: number
       sessionId?: string
     },
   ) {
     this.sessionId = opts.sessionId ?? randomId()
+    this.runner =
+      opts.runner ??
+      (opts.run
+        ? new AiCallRunner({
+            run: opts.run,
+            onActivity: (activity) => setAiBridgeState({activity}),
+          })
+        : aiCallRunner)
   }
 
   private info(): BridgeSessionInfo {
@@ -131,14 +105,15 @@ export class AiBridge {
   }
 
   /** Runs one relayed call and posts its result. */
-  async handleCall(call: BridgeCall): Promise<AiToolResult> {
-    const run = this.opts.run ?? runTool
-    const result = await run(call.name, call.args)
+  async handleCall(call: BridgeCall): Promise<AiCallResult> {
+    const result = await this.runner.run({name: call.name, args: call.args})
     await this.opts.transport
-      .result({sessionId: this.sessionId, callId: call.id, result})
+      .result({
+        sessionId: this.sessionId,
+        callId: call.id,
+        result: result as AiToolResult,
+      })
       .catch(() => {})
-    const activity = describeCallForActivity(call, result)
-    if (activity) setState({activity})
     return result
   }
 
@@ -163,7 +138,7 @@ export class AiBridge {
         window.removeEventListener('pagehide', onHide)
       })
     }
-    setState({status: 'listening'})
+    setAiBridgeState({status: 'listening', transport: 'local'})
     void this.loop()
   }
 
@@ -180,7 +155,8 @@ export class AiBridge {
     this.abort?.abort()
     for (const c of this.cleanups.splice(0)) c()
     this.sendBye()
-    setState({status})
+    // The relay may have taken over; leave its state alone.
+    if (aiBridgeState.get().transport !== 'relay') setAiBridgeState({status})
   }
 
   private async loop() {
@@ -192,12 +168,12 @@ export class AiBridge {
           this.abort.signal,
         )
         if (!this.running) return
-        setState({status: 'listening', mcpClient: res.mcpClient})
+        setAiBridgeState({status: 'listening', mcpClient: res.mcpClient})
         // In order: later calls may build on earlier ones.
         for (const call of res.calls) await this.handleCall(call)
       } catch {
         if (!this.running) return
-        setState({status: 'retrying'})
+        setAiBridgeState({status: 'retrying'})
         await new Promise((r) => setTimeout(r, this.opts.retryMs ?? 3000))
       }
     }

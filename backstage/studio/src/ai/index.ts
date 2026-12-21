@@ -29,3 +29,5 @@ export {
   startAiBridgeWhenConnected,
 } from './bridge'
 export type {AiActivity, AiBridgeState, BridgeTransport} from './bridge'
+export {startAiRelayWhenSignedIn, RelayClient} from './relay'
+export {AiCallRunner, displayAgentName} from './callRunner'
