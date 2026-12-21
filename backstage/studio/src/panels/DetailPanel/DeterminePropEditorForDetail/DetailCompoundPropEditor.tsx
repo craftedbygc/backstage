@@ -7,7 +7,7 @@ import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import {Atom, getPointerParts} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import last from 'lodash-es/last'
-import React, {useContext, useMemo} from 'react'
+import React, {useMemo} from 'react'
 import DeterminePropEditorForDetail from '@unseenco/backstage/studio/panels/DetailPanel/DeterminePropEditorForDetail'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {useEditingToolsForCompoundProp} from '@unseenco/backstage/studio/propEditors/useEditingToolsForCompoundProp'
@@ -19,10 +19,7 @@ import {usePrism, useVal} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
 import {collapsedMap} from './collapsedMap'
-import {
-  DetailListContext,
-  setAllCompoundsCollapsed,
-} from './collapseAllCompounds'
+import {setAllCompoundsCollapsed} from './collapseAllCompounds'
 import {
   DetailFilterField,
   propSubtreeMatches,
@@ -168,7 +165,6 @@ function DetailCompoundPropEditor<
   // While filtering, everything on the way to a match is held open.
   const query = useDetailFilterQuery()
   const filtering = query !== ''
-  const listActions = useContext(DetailListContext)
   const showCollapsed =
     isRootProps || hideRootHeader || filtering ? false : isCollapsed
   const showAll =
@@ -202,7 +198,10 @@ function DetailCompoundPropEditor<
   const toggleCollapsed = (e?: React.MouseEvent) => {
     // Shift: every compound in the pane follows what this one is about to do.
     const next = !isCollapsedAtom.get()
-    if (e?.shiftKey) listActions?.setAllCollapsed(next)
+    // Shift: every compound under this one follows.
+    if (e?.shiftKey) {
+      setAllCompoundsCollapsed(pointerToProp as $FixMe, propConfig, next)
+    }
     isCollapsedAtom.set(next)
   }
 
@@ -225,22 +224,13 @@ function DetailCompoundPropEditor<
     ))
 
   // showPropsOf: the children stand in for this compound's own row.
-  const listActionsHere = {
-    setAllCollapsed: (collapsed: boolean) =>
-      setAllCompoundsCollapsed(pointerToProp as $FixMe, propConfig, collapsed),
-  }
-
   if (hideRootHeader) {
-    return (
-      <DetailListContext.Provider value={listActionsHere}>
-        <div className={styles.list}>{children}</div>
-      </DetailListContext.Provider>
-    )
+    return <div className={styles.list}>{children}</div>
   }
 
   if (isRootProps) {
     return (
-      <DetailListContext.Provider value={listActionsHere}>
+      <>
         <DetailHead
           path={detailPathOf(obj)}
           title={rootTitle}
@@ -257,7 +247,7 @@ function DetailCompoundPropEditor<
             <div className={styles.noMatch}>No matching properties</div>
           )}
         </div>
-      </DetailListContext.Provider>
+      </>
     )
   }
 

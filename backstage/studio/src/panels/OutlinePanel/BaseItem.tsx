@@ -11,6 +11,7 @@ export type SelectionStatus =
   | 'descendant-is-selected'
 
 type CollapsibleHandle = {
+  el: HTMLElement | null
   collapsed: boolean
   setIsCollapsed?: (v: boolean) => void
 }
@@ -57,8 +58,12 @@ const BaseItem: React.FC<{
 }) => {
   const canContainChildren = children !== undefined
 
-  const handle = useRef<CollapsibleHandle>({collapsed, setIsCollapsed})
-  handle.current = {collapsed, setIsCollapsed}
+  const handle = useRef<CollapsibleHandle>({
+    el: null,
+    collapsed,
+    setIsCollapsed,
+  })
+  handle.current = {...handle.current, collapsed, setIsCollapsed}
   useEffect(() => {
     if (!canContainChildren) return
     collapsibleRows.add(handle)
@@ -70,9 +75,12 @@ const BaseItem: React.FC<{
   const toggle = (evt: React.MouseEvent) => {
     evt.stopPropagation()
     evt.preventDefault()
-    // Shift: every row in the outline follows what this one is about to do.
+    // Shift: every row under this one follows what this one is about to do.
     if (evt.shiftKey) {
+      const self = handle.current.el
       for (const row of collapsibleRows) {
+        const el = row.current.el
+        if (!self || !el || el === self || !self.contains(el)) continue
         if (row.current.collapsed === collapsed) {
           row.current.setIsCollapsed?.(!collapsed)
         }
@@ -85,7 +93,13 @@ const BaseItem: React.FC<{
   const toggleOnRowClick = canContainChildren && !select
 
   return (
-    <li className={styles.item} data-collapsed={collapsed ? '' : undefined}>
+    <li
+      ref={(el) => {
+        handle.current.el = el
+      }}
+      className={styles.item}
+      data-collapsed={collapsed ? '' : undefined}
+    >
       <Tooltip content={tooltip} disabled={!tooltip} side="right">
         <div
           ref={headerRef}

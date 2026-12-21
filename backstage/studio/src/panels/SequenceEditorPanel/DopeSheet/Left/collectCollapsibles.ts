@@ -4,10 +4,7 @@ import type {
   SheetAddress,
   WithoutSheetInstance,
 } from '@unseenco/backstage-shared/utils/addresses'
-import type {
-  SequenceEditorTree,
-  SequenceEditorTree_AllRowTypes,
-} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+import type {SequenceEditorTree_AllRowTypes} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 
 export type CollapsibleItem = {
   sheetAddress: WithoutSheetInstance<SheetAddress>
@@ -15,12 +12,12 @@ export type CollapsibleItem = {
 }
 
 /**
- * Every row under the tree's sheet row that has a chevron, with the key its
+ * Every row under `root` (not `root` itself) that has a chevron, with the key its
  * own toggle uses. Collapsed rows still hold their children, so this reaches
  * rows that aren't on screen.
  */
 export function collectCollapsibles(
-  tree: SequenceEditorTree,
+  root: SequenceEditorTree_AllRowTypes,
 ): CollapsibleItem[] {
   const items: CollapsibleItem[] = []
 
@@ -75,6 +72,8 @@ export function collectCollapsibles(
     }
   }
 
-  for (const child of tree.children) visit(child)
+  if ('children' in root) {
+    for (const child of root.children) visit(child)
+  }
   return items
 }

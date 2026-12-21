@@ -11,6 +11,7 @@ import type {
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
 import React, {useContext, useState} from 'react'
 import {LeftListContext} from './LeftListContext'
+import type {LeftListRow} from './LeftListContext'
 import {TwistIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
 import {usePropHighlightMouseEnter} from './usePropHighlightMouseEnter'
 import {useGsapSequencerRowElementHighlight} from '@unseenco/backstage/studio/gsap/useGsapSequencerRowElementHighlight'
@@ -52,7 +53,8 @@ export function LeftRow({
   const listActions = useContext(LeftListContext)
   // Shift collapses/expands the whole list to match what this row is about to do.
   const toggle = (e: React.MouseEvent) => {
-    if (e.shiftKey && twist) listActions?.setAllCollapsed(!twist.isCollapsed)
+    if (e.shiftKey && twist)
+      listActions?.setAllCollapsed(!twist.isCollapsed, leaf as LeftListRow)
     twist?.toggle()
   }
   return (

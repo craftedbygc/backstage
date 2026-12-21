@@ -4,6 +4,7 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useMemo} from 'react'
 import {LeftListContext} from './LeftListContext'
+import type {LeftListRow} from './LeftListContext'
 import {collectCollapsibles} from './collectCollapsibles'
 import {setCollapsedSheetItems} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/setCollapsedSheetObjectOrCompoundProp'
 import SheetRow from './SheetRow'
@@ -16,13 +17,10 @@ const Left: React.FC<{
   const {isDocked} = useSequenceEditorPaneLayout()
   const actions = useMemo(
     () => ({
-      setAllCollapsed: (collapsed: boolean) =>
-        setCollapsedSheetItems(
-          collapsed,
-          collectCollapsibles(val(layoutP.tree)),
-        ),
+      setAllCollapsed: (collapsed: boolean, row: LeftListRow) =>
+        setCollapsedSheetItems(collapsed, collectCollapsibles(row)),
     }),
-    [layoutP],
+    [],
   )
 
   return usePrism(() => {
