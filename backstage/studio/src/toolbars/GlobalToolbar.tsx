@@ -52,6 +52,7 @@ import {
 } from '@unseenco/backstage/studio/selectors'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import SaveVersionPopover from './SaveVersionPopover'
+import {openUnsavedChanges} from '@unseenco/backstage/studio/remoteVersions/unsavedChangesDialog'
 import {
   remoteVersionsConfig,
   saveVersionPhase,
@@ -135,7 +136,7 @@ const Breadcrumbs: React.FC = () => {
 /**
  * "N unsaved changes": the state differs from the project's state file. The
  * count is of changed props; without one (the props match but something else
- * differs), it says "Unsaved changes".
+ * differs), it says "Unsaved changes". Opens the list of changes.
  */
 const UnsavedStatus: React.FC = () => {
   const count = usePrism(() => unsavedPropCount(), [])
@@ -143,22 +144,21 @@ const UnsavedStatus: React.FC = () => {
     <Tooltip
       wrap
       content={
-        <>
-          {DIVERGED_FROM_SAVED_STATE_TITLE}. Open the outline to see which
-          objects have unsaved changes.
-        </>
+        <>{DIVERGED_FROM_SAVED_STATE_TITLE}. Click to see every change.</>
       }
     >
-      <span
+      <button
+        type="button"
         className={styles.status}
-        tabIndex={0}
         data-testid="OutlinePanel-UnsavedIndicator"
+        aria-haspopup="dialog"
+        onClick={openUnsavedChanges}
       >
         <span className={styles.udot} />
         {count > 0
           ? `${count} unsaved ${count === 1 ? 'change' : 'changes'}`
           : 'Unsaved changes'}
-      </span>
+      </button>
     </Tooltip>
   )
 }
