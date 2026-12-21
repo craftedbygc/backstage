@@ -385,6 +385,7 @@ export function ChangeTree({
           <div
             key={node.key}
             className={treeStyles.treeRow}
+            style={{'--depth': depth} as React.CSSProperties}
             role="treeitem"
             aria-expanded={node.children.length ? open : undefined}
             data-level={node.level}
