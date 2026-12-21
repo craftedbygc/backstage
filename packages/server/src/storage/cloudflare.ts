@@ -58,6 +58,7 @@ type SiteRow = {
   account_id: string
   name: string
   allowed_origins: string | null
+  mcp_enabled: number
   created_at: string
   updated_at: string
 }
@@ -106,6 +107,7 @@ function siteFromRow(row: SiteRow): SiteRecord {
   }
   if (row.allowed_origins !== null)
     site.allowedOrigins = JSON.parse(row.allowed_origins)
+  if (row.mcp_enabled) site.mcpEnabled = true
   return site
 }
 
@@ -256,13 +258,18 @@ export function cloudflareStorage({
       if (patch.updatedAt !== undefined) next.updatedAt = patch.updatedAt
       if (patch.allowedOrigins !== undefined)
         next.allowedOrigins = patch.allowedOrigins
+      if (patch.mcpEnabled !== undefined) {
+        if (patch.mcpEnabled) next.mcpEnabled = true
+        else delete next.mcpEnabled
+      }
       await db
         .prepare(
-          'UPDATE sites SET name = ?, allowed_origins = ?, updated_at = ? WHERE id = ?',
+          'UPDATE sites SET name = ?, allowed_origins = ?, mcp_enabled = ?, updated_at = ? WHERE id = ?',
         )
         .bind(
           next.name,
           next.allowedOrigins ? JSON.stringify(next.allowedOrigins) : null,
+          next.mcpEnabled ? 1 : 0,
           next.updatedAt,
           id,
         )
