@@ -82,11 +82,37 @@ key** named "Everyone", which the admin page can show again and rotate. Teams
 that share one key per project need nothing else. You can also issue named keys
 per site (one per reviewer, say) and revoke them one by one.
 
+### Sign in instead of a key
+
+::: warning Needs a newer versions server
+Signing in needs the Backstage versions server release that adds it. Servers
+without it don't offer it, and Studio keeps asking for the key as described above.
+:::
+
+Where the server supports it, the dialog leads with **Sign in with Google** and
+keeps **Use a key instead** below it. Signing in:
+
+- opens a pop-up from your click (allow pop-ups for the site if your browser
+  blocks it) and keeps you signed in on that site for up to 30 days;
+- puts your name on versions you save, so Studio doesn't ask for it;
+- is what lets an AI agent you use connect to your open tab. A key can save
+  versions but can't connect an agent, and an agent only ever reaches its own
+  person's tabs.
+
+The toolbar shows **Sign in** or your name, with **Sign out**. If the session
+ends or is revoked, Studio asks you to sign in again the next time it needs to.
+
+Sign-in only works from page origins listed in the site's allowed origins. A
+site with none listed keeps using its key. Don't send a
+`Cross-Origin-Opener-Policy: same-origin` header on the page that hosts Studio:
+it cuts the pop-up off from the page.
+
 ## 3. What reviewers see
 
 On the remote site the toolbar has two extra buttons.
 
-**Save version** opens a popover: your name (asked once), a version name and an
+**Save version** opens a popover: your name (asked once, unless you're signed
+in), a version name and an
 optional note. It tells you how many props changed and across how many objects,
 compared with this build. Saving makes the version visible to everyone with the
 site's key. If several projects changed, each gets its own version.
@@ -255,6 +281,7 @@ To try the Worker locally, copy `.dev.vars.example` to `.dev.vars`, run
 interface, which Studio uses for everything. To keep versions somewhere else (a
 CMS, Supabase, Firebase), implement it yourself and pass it as `provider`: it
 has `list`, `get`, `save`, `update`, `remove`, `restore` and `checkAccess`, plus
-an optional `accessKey` if it needs a key. The types (`RemoteVersionsProvider`,
+an optional `accessKey` if it needs a key. (`signIn` is optional too, and only
+the Backstage server provides it.) The types (`RemoteVersionsProvider`,
 `RemoteVersionsOption` and friends) are exported from
 `@unseenco/backstage/studio`.

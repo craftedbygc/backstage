@@ -208,3 +208,22 @@
 .paneSwitch {
   display: contents;
 }
+
+/* An agent's or person's name: it's other people's text, so it can't push
+   the toolbar around. */
+.agentName {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.account span {
+  color: var(--studio-text-3);
+}
