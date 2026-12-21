@@ -44,11 +44,13 @@
 }
 
 :global(#pointer-root) .cap,
+:global(#pointer-root) .status,
 :global(#pointer-root) .publish {
   pointer-events: none;
 }
 
 :global(#pointer-root.normal) .cap,
+:global(#pointer-root.normal) .status,
 :global(#pointer-root.normal) .publish {
   pointer-events: auto;
 }

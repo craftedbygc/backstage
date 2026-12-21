@@ -71,15 +71,6 @@ const Content: React.FC<{
       }
       footer={
         <>
-          {request.canSignIn && (
-            <Button
-              variant="quiet"
-              className={styles.footerLeft}
-              onClick={() => setWantsKey(false)}
-            >
-              Sign in instead
-            </Button>
-          )}
           <Button variant="quiet" onClick={cancelAccessKey}>
             Cancel
           </Button>
@@ -123,6 +114,15 @@ const Content: React.FC<{
       <div className={styles.tip}>
         Tip: a link with <code>?gui=bs_site_…</code> does this for you.
       </div>
+      {request.canSignIn && (
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() => setWantsKey(false)}
+        >
+          Sign in instead
+        </button>
+      )}
     </Dialog>
   )
 }
@@ -139,16 +139,6 @@ const SignInContent: React.FC<{
     description={SIGN_IN_REASONS[request.reason]}
     footer={
       <>
-        {request.reason !== 'connect' && (
-          <Button
-            variant="quiet"
-            className={styles.footerLeft}
-            data-testid="SignInDialog-UseKey"
-            onClick={onKey}
-          >
-            Use a key instead
-          </Button>
-        )}
         <Button variant="quiet" onClick={cancelAccessKey}>
           Cancel
         </Button>
@@ -172,6 +162,16 @@ const SignInContent: React.FC<{
       <div className={styles.tip}>
         A site key can save versions, but can't connect an AI agent.
       </div>
+    )}
+    {request.reason !== 'connect' && (
+      <button
+        type="button"
+        className={styles.linkButton}
+        data-testid="SignInDialog-UseKey"
+        onClick={onKey}
+      >
+        Use a key instead
+      </button>
     )}
   </Dialog>
 )
