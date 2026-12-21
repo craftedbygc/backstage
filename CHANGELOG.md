@@ -1,33 +1,17 @@
 # Backstage.js changelog
 
-## 0.8.0-dev.2
-
-- New features
-  - **Studio:** Unsaved changes dialog, opened from the toolbar's unsaved count: see every changed prop against the saved state file and revert changes one by one or in bulk.
-  - **Studio:** Keyboard shortcuts for frame and keyframe stepping (Shift+arrows jump between keyframes) and for toggling panes.
-  - **Studio:** Copy all values from one object and paste them onto others.
-  - **Studio:** Filters in the sequencer and Details lists, hierarchy guides in the sequencer, and folder levels in the merge and unsaved changes trees.
-  - **Studio:** Pane minimise buttons, a resizable easing canvas and a resizable merge dialog tree.
-- Bug fixes
-  - **Studio:** Publish only shows on local pages with a dev server, never on hosted sites; pane close buttons are back.
-  - **Studio:** Scrollbar and sticky-header fixes in the sequencer and Details panes; Shift+click collapses only the clicked row and its children.
-
-## 0.8.0-dev.1
-
-- Bug fixes
-  - **Studio:** Studio's fonts load on sites with a strict `font-src` Content Security Policy.
-- Docs
-  - **Dev server:** New "Without a dev server" section covering `studio.initialize({devServer: false})` and exporting state by hand.
-
-## 0.8.0-dev.0
+## 0.8.0
 
 - New features
   - **Studio:** Complete UI Refresh.
-  - **Dev server:** New `@unseenco/backstage/dev-server` (AGPL-3.0, dev only) saves Studio state straight into your project's files. Run `npx backstage dev`, add `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`, or mount the handler in your own server. Studio gets a **Publish** button, asks before overwriting files changed on disk, keeps backups, and can open state files in your editor. State files have a JSON Schema and `backstage validate`.
+  - **Dev server:** New `@unseenco/backstage/dev-server` (AGPL-3.0, dev only) saves Studio state straight into your project's files. Run `npx backstage dev`, add `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`, or mount the handler in your own server. Studio gets a **Publish** button, asks before overwriting files changed on disk, keeps backups, and can open state files in your editor. State files have a JSON Schema and `backstage validate`. Studio still works without it (`studio.initialize({devServer: false})`).
+  - **Studio:** Unsaved changes dialog, opened from the toolbar's unsaved count: see every changed prop against the saved state file and revert changes one by one or in bulk.
   - **Studio:** Remote versions. Reviewers on a deployed site save named versions; in dev you can preview them and three-way merge them into local state. Uses a hosted endpoint by default; new `studio.initialize({remoteVersions})` option and `httpVersionsProvider`.
   - **Versions server:** New AGPL-3.0 server (Node or Cloudflare Worker) that stores remote versions. In the repo, not published yet.
-  - **Coding agents:** The package ships version-matched docs and an `AGENTS.md` in `dist/docs`, workflow skills, and a `backstage agents` command; the docs site publishes `llms.txt` / `llms-full.txt`.
+  - **Studio:** Keyboard shortcuts for frame and keyframe stepping (Shift+arrows jump between keyframes) and for toggling panes.
+  - **Studio:** Copy all values from one object and paste them onto others.
   - **Studio:** Outline sorts alphabetically, with fuzzy search, an `outlineOrder` priority option and `studio.initialize({collapseOutlineFolders})`.
+  - **Coding agents:** The package ships version-matched docs and an `AGENTS.md` in `dist/docs`, workflow skills, and a `backstage agents` command; the docs site publishes `llms.txt` / `llms-full.txt`.
   - **Three.js:** TSL uniform nodes are driven without a shim (`autoAddUniforms`, `uniforms` on `autoAddObject` / `autoAddMaterial`), plus `detachAutoAdded()`.
 - Performance
   - **Studio:** Large sequences stay responsive (virtualised rows, playhead outside React); hidden Studio unmounts its UI; smaller bundle.
