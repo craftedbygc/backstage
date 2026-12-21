@@ -44,7 +44,8 @@
    inside a pane's 10px content padding. The vertical one starts below the
    viewport's sticky top children (--sticky-top). */
 .scrollbar[data-orientation='vertical'] {
-  margin: calc(2px + var(--sticky-top, 0px)) 3px 2px 0;
+  margin: calc(2px + var(--sticky-top, 0px)) 3px
+    calc(2px + var(--inset-bottom, 0px)) 0;
   width: 10px;
 }
 

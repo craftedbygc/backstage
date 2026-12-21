@@ -483,7 +483,7 @@ const ScrollDemo: React.FC<{pinned?: boolean}> = ({pinned}) => (
 export const ScrollAreaSection: React.FC = () => (
   <Section
     title="Scroll area"
-    note="Every Studio scroll container but the sequencer. The thumb shows while the area is hovered or scrolling."
+    note="Every Studio scroll container (the sequencer keeps its own horizontal bar). The thumb shows while the area is hovered or scrolling."
   >
     <div style={{display: 'flex', gap: 16}}>
       <ScrollDemo />

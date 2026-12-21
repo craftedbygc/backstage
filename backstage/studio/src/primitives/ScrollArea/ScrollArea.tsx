@@ -25,6 +25,15 @@ export type ScrollAreaProps = {
   viewportRef?: React.Ref<HTMLDivElement>
   /** Pins the scrollbars visible, for the gallery. */
   'data-pin'?: 'hover'
+  /** Inline styles for the outer box. */
+  style?: React.CSSProperties
+  /**
+   * Extra room above and below the vertical scrollbar, for bars drawn over
+   * the viewport from outside it (the sequencer's ruler, its horizontal
+   * scrollbar). Sticky children inside the viewport are measured anyway.
+   */
+  insetTop?: number
+  insetBottom?: number
 } & Omit<
   React.HTMLAttributes<HTMLDivElement>,
   'className' | 'children' | 'style'
@@ -42,7 +51,7 @@ const overflowStyles: Record<
 /**
  * Studio's scroll container (Base UI Scroll Area): native scrolling with the
  * browser's scrollbar hidden and a thin overlay thumb that shows while the
- * area is hovered or scrolling. The sequencer keeps its own scrollbars.
+ * area is hovered or scrolling. The sequencer keeps its own horizontal bar.
  *
  * Swap a scrolling `div` for it and pass the div's class as
  * `viewportClassName`; refs and scroll handlers go on the viewport too.
@@ -62,6 +71,9 @@ export function ScrollArea({
   grow,
   viewportRef,
   'data-pin': pin,
+  style,
+  insetTop = 0,
+  insetBottom = 0,
   ...viewportProps
 }: ScrollAreaProps) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null)
@@ -84,9 +96,11 @@ export function ScrollArea({
     <BaseScrollArea.Root
       className={cx(styles.root, className)}
       style={
-        stickyTop
-          ? ({'--sticky-top': `${stickyTop}px`} as React.CSSProperties)
-          : undefined
+        {
+          ...style,
+          '--sticky-top': `${stickyTop + insetTop}px`,
+          '--inset-bottom': `${insetBottom}px`,
+        } as React.CSSProperties
       }
       data-grow={grow ? '' : undefined}
       data-pin={pin}
