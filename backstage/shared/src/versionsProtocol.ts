@@ -137,11 +137,17 @@ export type VersionsHealth = {
   apiVersion: number
 }
 
-/** `GET /v1/sites/:siteId`: checks a key. */
+/**
+ * `GET /v1/sites/:siteId`: checks a key or a Studio session. For a session,
+ * `key.kind` is `'user'`, `key.name` is the person's name and `person` says
+ * who. `mcpEnabled` is present (true) when agents may reach this site's Studio tabs.
+ */
 export type SiteInfo = {
   ok: true
   site: {id: string; name: string}
-  key: {id: string; name: string; kind: 'site' | 'admin'}
+  key: {id: string; name: string; kind: 'site' | 'admin' | 'user'}
+  person?: {id: string; name: string; email: string}
+  mcpEnabled?: boolean
 }
 
 export type VersionList = {

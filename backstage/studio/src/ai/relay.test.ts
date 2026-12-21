@@ -5,10 +5,12 @@ import {
   RELAY_PING,
   RELAY_PING_INTERVAL_MS,
   RELAY_SUBPROTOCOL,
+  parseRelayTabMessage,
 } from '@unseenco/backstage-shared/relayProtocol'
 import {aiBridgeState, setAiBridgeState} from './bridge'
 import {AiCallRunner, displayAgentName} from './callRunner'
-import {fitResult, relayUrl, RelayClient} from './relay'
+import {clampInfo, fitResult, relayUrl, RelayClient} from './relay'
+import type {RelayGate} from './relay'
 import type {RelaySocket} from './relay'
 import type {AiToolResult} from './runTool'
 
@@ -66,6 +68,9 @@ function setup(
   over: {
     run?: (name: string, args: unknown) => Promise<AiToolResult>
     onNotAllowed?: () => void
+    gate?: () => Promise<RelayGate>
+    onRefused?: (why: 'off' | 'ended') => void
+    getInfo?: () => {pageUrl: string; title: string; projects: string[]}
   } = {},
 ) {
   const sockets: FakeSocket[] = []
@@ -86,7 +91,11 @@ function setup(
     session: 'bs_user_a_secret',
     sessionId: 'tab1',
     runner,
-    getInfo: () => ({pageUrl: 'https://site/', title: 'T', projects: ['P']}),
+    getInfo:
+      over.getInfo ??
+      (() => ({pageUrl: 'https://site/', title: 'T', projects: ['P']})),
+    gate: over.gate,
+    onRefused: over.onRefused,
     createSocket: (url, protocols) => {
       const s = new FakeSocket(url, protocols)
       sockets.push(s)
@@ -381,6 +390,112 @@ describe('RelayClient', () => {
     expect(s.closedWith).toBeDefined()
     jest.advanceTimersByTime(1000)
     expect(t.sockets).toHaveLength(2)
+    t.client.stop()
+  })
+})
+
+describe('gate: the server refusing before the upgrade', () => {
+  test('agents off: no socket, no retries', async () => {
+    const onRefused = jest.fn()
+    const gate = jest.fn(async (): Promise<RelayGate> => 'off')
+    const t = setup({gate, onRefused})
+    t.client.start()
+    await flush()
+    jest.advanceTimersByTime(120_000)
+    expect(t.sockets).toHaveLength(0)
+    expect(gate).toHaveBeenCalledTimes(1)
+    expect(onRefused).toHaveBeenCalledWith('off')
+    expect(aiBridgeState.get().status).toBe('off')
+  })
+
+  test('an ended session is reported, not retried', async () => {
+    const onRefused = jest.fn()
+    const t = setup({gate: async () => 'ended', onRefused})
+    t.client.start()
+    await flush()
+    jest.advanceTimersByTime(120_000)
+    expect(t.sockets).toHaveLength(0)
+    expect(onRefused).toHaveBeenCalledWith('ended')
+  })
+
+  test('a failed check backs off and tries again', async () => {
+    const verdicts: RelayGate[] = ['error', 'error', 'go']
+    const t = setup({gate: async () => verdicts.shift() ?? 'go'})
+    t.client.start()
+    await flush()
+    expect(t.sockets).toHaveLength(0)
+    jest.advanceTimersByTime(1000)
+    await flush()
+    expect(t.sockets).toHaveLength(0)
+    jest.advanceTimersByTime(2000)
+    await flush()
+    expect(t.sockets).toHaveLength(1)
+    t.client.stop()
+  })
+
+  test('a close before welcome asks again; a close after welcome does not', async () => {
+    const gate = jest.fn(async (): Promise<RelayGate> => 'go')
+    const onRefused = jest.fn()
+    const t = setup({gate, onRefused})
+    t.client.start()
+    await flush()
+    expect(t.sockets).toHaveLength(1)
+    // Refused upgrade: a browser only sees 1006, and never a welcome.
+    t.last().drop(1006)
+    gate.mockResolvedValueOnce('off')
+    jest.advanceTimersByTime(1000)
+    await flush()
+    expect(gate).toHaveBeenCalledTimes(2)
+    expect(t.sockets).toHaveLength(1)
+    expect(onRefused).toHaveBeenCalledWith('off')
+
+    const t2 = setup({gate})
+    gate.mockClear()
+    t2.client.start()
+    await flush()
+    t2.last().open()
+    t2.last().say({type: 'welcome'})
+    t2.last().drop(1006)
+    jest.advanceTimersByTime(1000)
+    await flush()
+    expect(gate).toHaveBeenCalledTimes(1)
+    expect(t2.sockets).toHaveLength(2)
+    t2.client.stop()
+  })
+})
+
+describe('info sent to the server', () => {
+  test('the page URL is origin and path only', () => {
+    expect(
+      clampInfo({
+        pageUrl:
+          'https://site.example/review/page?token=secret#access=also-secret',
+        title: 'T',
+        projects: [],
+        focusedAt: 0,
+      }).pageUrl,
+    ).toBe('https://site.example/review/page')
+  })
+
+  test('cut to what the server accepts', async () => {
+    const t = setup({
+      getInfo: () => ({
+        pageUrl: 'https://site.example/' + 'p'.repeat(5000),
+        title: 't'.repeat(5000),
+        projects: Array.from({length: 150}, () => 'x'.repeat(300)),
+      }),
+    })
+    t.client.start()
+    const s = t.last()
+    s.open()
+    const hello = parseRelayTabMessage(s.sent[0])
+    // The server's own parser accepts it.
+    expect(hello?.type).toBe('hello')
+    if (hello?.type !== 'hello') return
+    expect(hello.info.title).toHaveLength(1000)
+    expect(hello.info.pageUrl.length).toBeLessThanOrEqual(4000)
+    expect(hello.info.projects).toHaveLength(100)
+    expect(hello.info.projects[0]).toHaveLength(200)
     t.client.stop()
   })
 })

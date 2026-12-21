@@ -128,9 +128,11 @@ export function httpVersionsProvider(
         candidateKey,
       )
       // A session has no key: the server may leave `key` out.
-      return res.key
-        ? {site: res.site, key: {id: res.key.id, name: res.key.name}}
-        : {site: res.site}
+      return {
+        site: res.site,
+        ...(res.key ? {key: {id: res.key.id, name: res.key.name}} : {}),
+        agents: res.mcpEnabled === true,
+      }
     },
     async list(projectId, query = {}) {
       const params = new URLSearchParams()

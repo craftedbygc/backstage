@@ -27,6 +27,7 @@ import {
   signedInPerson,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {RemoteVersionsError} from '@unseenco/backstage/studio/remoteVersions/types'
+import type {RemoteVersionsProvider} from '@unseenco/backstage/studio/remoteVersions/types'
 import {getUserProjects} from './addresses'
 import {
   aiBridgeDisconnected,
@@ -62,6 +63,15 @@ export type RelayClientOptions = {
   getInfo?: () => Omit<RelayTabInfo, 'focusedAt'>
   /** The server ended the session or turned agents off: no more tries. */
   onNotAllowed?: () => void
+  /**
+   * Asked before the first connection and before a reconnect after a socket
+   * that never got a `welcome`. Browsers see a refused upgrade (401, 403) only
+   * as a plain close, so this is how the client learns that retrying is
+   * pointless: `off` (agents are off for the site) and `ended` (the session)
+   * stop it and go to `onRefused`; `error` (the check itself failed) backs off.
+   */
+  gate?: () => Promise<RelayGate>
+  onRefused?: (why: 'off' | 'ended') => void
   createSocket?: (url: string, protocols: string[]) => RelaySocket
   now?: () => number
   random?: () => number
@@ -70,12 +80,44 @@ export type RelayClientOptions = {
   maxBackoffMs?: number
 }
 
+export type RelayGate = 'go' | 'off' | 'ended' | 'error'
+
+/** What the server's parser accepts (`parseInfo` in `relayProtocol.ts`). */
+const LIMITS = {url: 4000, title: 1000, projects: 100, project: 200}
+
+/**
+ * Info the server will accept: it closes the socket on a message it can't
+ * parse. The page URL is origin and path only: review links can carry private
+ * tokens in the query or hash, and this goes on to the agent.
+ */
+export function clampInfo(info: RelayTabInfo): RelayTabInfo {
+  let pageUrl = info.pageUrl
+  try {
+    const u = new URL(pageUrl)
+    pageUrl =
+      u.origin === 'null' ? `${u.protocol}${u.pathname}` : u.origin + u.pathname
+  } catch {
+    pageUrl = pageUrl.split(/[?#]/)[0]
+  }
+  return {
+    pageUrl: pageUrl.slice(0, LIMITS.url),
+    title: info.title.slice(0, LIMITS.title),
+    projects: info.projects
+      .slice(0, LIMITS.projects)
+      .map((p) => p.slice(0, LIMITS.project)),
+    focusedAt: info.focusedAt,
+  }
+}
+
 export class RelayClient {
   readonly sessionId: string
   private readonly runner: AiCallRunner
   private socket: RelaySocket | undefined
   private running = false
   private attempts = 0
+  /** The last socket never got a `welcome`, so ask the gate before another. */
+  private needGate = true
+  private gateToken = 0
   private focusedAt = 0
   private lastHeardAt = 0
   private retryTimer: ReturnType<typeof setTimeout> | undefined
@@ -93,7 +135,7 @@ export class RelayClient {
 
   info(): RelayTabInfo {
     const base = this.opts.getInfo?.() ?? defaultInfo()
-    return {...base, focusedAt: this.focusedAt}
+    return clampInfo({...base, focusedAt: this.focusedAt})
   }
 
   start() {
@@ -116,6 +158,22 @@ export class RelayClient {
       })
     }
     setAiBridgeState({status: 'retrying', transport: 'relay'})
+    void this.attempt()
+  }
+
+  private async attempt() {
+    if (!this.running) return
+    if (this.opts.gate && this.needGate) {
+      const token = ++this.gateToken
+      const verdict = await this.opts.gate()
+      if (!this.running || token !== this.gateToken) return
+      if (verdict === 'error') return this.scheduleRetry()
+      if (verdict !== 'go') {
+        this.stop('off')
+        this.opts.onRefused?.(verdict)
+        return
+      }
+    }
     this.connect()
   }
 
@@ -176,6 +234,8 @@ export class RelayClient {
       return
     }
     this.socket = socket
+    // Until a `welcome`, a close may be the server refusing us.
+    this.needGate = true
     socket.onopen = () => {
       if (this.socket !== socket) return
       this.lastHeardAt = this.now()
@@ -241,7 +301,7 @@ export class RelayClient {
     // Jitter, so tabs the server dropped together don't return together.
     const delay = ceiling * (0.5 + 0.5 * (this.opts.random ?? Math.random)())
     if (this.retryTimer !== undefined) clearTimeout(this.retryTimer)
-    this.retryTimer = setTimeout(() => this.connect(), delay)
+    this.retryTimer = setTimeout(() => void this.attempt(), delay)
   }
 
   private onMessage(data: unknown, socket: RelaySocket) {
@@ -250,6 +310,7 @@ export class RelayClient {
     if (!message) return
     if (message.type === 'welcome') {
       this.attempts = 0
+      this.needGate = false
       setAiBridgeState({status: 'listening', transport: 'relay'})
       return
     }
@@ -341,6 +402,9 @@ export function startAiRelayWhenSignedIn(): () => void {
   let key: string | undefined
   // A session the server has refused: not tried again until it changes.
   let refused: string | undefined
+  // The server says agents are off for the site (for this session).
+  let agentsOff: string | undefined
+  let lastCheckAt = 0
 
   const inputs = prism(() => ({
     config: val(remoteVersionsConfig.pointer),
@@ -358,6 +422,21 @@ export function startAiRelayWhenSignedIn(): () => void {
     })(),
   }))
 
+  const probe = async (
+    provider: RemoteVersionsProvider,
+  ): Promise<RelayGate> => {
+    lastCheckAt = Date.now()
+    try {
+      return (await provider.checkAccess()).agents ? 'go' : 'off'
+    } catch (e) {
+      if (e instanceof RemoteVersionsError) {
+        if (e.code === 'unauthorized') return 'ended'
+        if (e.code === 'forbidden') return 'off'
+      }
+      return 'error'
+    }
+  }
+
   const update = () => {
     const {config, person, dev, disconnected, projects} = inputs.getValue()
     const signIn =
@@ -366,7 +445,11 @@ export function startAiRelayWhenSignedIn(): () => void {
     const localWins =
       dev.state === 'checking' || (dev.state === 'connected' && dev.bridge)
     const wanted =
-      signIn && session && session !== refused && !localWins
+      signIn &&
+      session &&
+      session !== refused &&
+      session !== agentsOff &&
+      !localWins
         ? {url: relayUrl(signIn.endpoint, signIn.site), session}
         : undefined
     const wantedKey =
@@ -385,13 +468,22 @@ export function startAiRelayWhenSignedIn(): () => void {
       client = new RelayClient({
         url: wanted.url,
         session: wanted.session,
+        gate: () => probe(provider),
+        onRefused: (why) => {
+          if (why === 'ended') provider.signIn?.expire()
+          else {
+            agentsOff = wanted.session
+            update()
+          }
+        },
         onNotAllowed: () => {
           refused = wanted.session
-          // An ended session sends people back to signing in; agents turned
-          // off for the site leave the session alone.
-          void provider.checkAccess().catch((e) => {
-            if (e instanceof RemoteVersionsError && e.code === 'unauthorized') {
-              provider.signIn?.expire()
+          void probe(provider).then((verdict) => {
+            if (verdict === 'ended') provider.signIn?.expire()
+            else if (verdict === 'off') {
+              agentsOff = wanted.session
+              refused = undefined
+              update()
             }
           })
         },
@@ -403,10 +495,31 @@ export function startAiRelayWhenSignedIn(): () => void {
     }
   }
 
+  // Agents turned on (or a refusal after an admin change) recover when the
+  // window gains focus, checked at most once a minute.
+  const onFocus = () => {
+    if (!(agentsOff || refused) || Date.now() - lastCheckAt < RECHECK_MS) return
+    const provider = remoteVersionsConfig.get()?.provider
+    if (!provider) return
+    void probe(provider).then((verdict) => {
+      if (verdict === 'ended') provider.signIn?.expire()
+      else if (verdict === 'go') {
+        agentsOff = undefined
+        refused = undefined
+        update()
+      }
+    })
+  }
+  if (typeof window !== 'undefined') window.addEventListener('focus', onFocus)
+
   const unsubs = [inputs.onStale(update)]
   update()
   return () => {
     for (const u of unsubs) u()
+    if (typeof window !== 'undefined')
+      window.removeEventListener('focus', onFocus)
     client?.stop()
   }
 }
+
+const RECHECK_MS = 60_000

@@ -23,6 +23,8 @@ export type RemoteVersionsAccess = {
   site: {id: string; name: string}
   /** Which key is in use, for the panel footer. */
   key?: {id: string; name: string}
+  /** Agents may reach this site's Studio tabs (the Backstage server says so). */
+  agents?: boolean
 }
 
 /**
