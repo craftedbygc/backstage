@@ -42,7 +42,7 @@ const project = getProject('THREE.js x Backstage')
 const sheet = project.sheet('Animated scene')
 ```
 
-Projects persist in the browser while Studio is open. Export JSON from the outline when you need a portable state file (see [Projects](../manual/projects.md)).
+Projects persist in the browser while Studio is open. Select the project in the outline and use **Export … to JSON** when you need a portable state file (see [Projects](../manual/projects.md)).
 
 ## Bind the mesh
 
@@ -74,7 +74,7 @@ More detail: [Working with sequences](../manual/sequences.md).
 
 ## Production
 
-1. Export project state to `state.json` from the outline menu.
+1. Export project state to `state.json` (select the project in the outline → **Export … to JSON**, or **Publish** with the [dev server](../manual/dev-server.md)).
 2. Pass it into `getProject`:
 
 ```ts

@@ -1,65 +1,180 @@
 # Studio
 
-**Studio** (`@unseenco/backstage/studio`) is the visual editor. It appears only when you call `studio.initialize()`—keep that behind a development flag in production.
-
-> **Studio vs studio-lite:** Full Studio includes the Sequence Editor, keyframes, GSAP rows, and playback. [`@unseenco/backstage/studio-lite`](../backstage-lite/index.md) keeps outline, details, variants, and export for static authoring only—pair with `@unseenco/backstage/core-lite` in production.
-
-Toggle visibility: `Alt`/`Option` + `\`.
-
-## Initialization
+**Studio** (`@unseenco/backstage/studio`) is the visual editor. It appears only when you call `studio.initialize()`, so keep that behind a development check and out of production builds:
 
 ```ts
-import studio from '@unseenco/backstage/studio'
+if (import.meta.env.DEV) {
+  const {default: studio} = await import('@unseenco/backstage/studio')
+  studio.initialize()
+}
+```
 
+Studio bundles its own React 19, separate from your app's, so it works whatever React your app uses (or none).
+
+> **Studio vs studio-lite:** Full Studio includes the sequencer, keyframes, GSAP rows and playback. [`@unseenco/backstage/studio-lite`](../backstage-lite/index.md) keeps the outline, details, variants and export for static authoring only.
+
+## Options
+
+```ts
 studio.initialize({
-  // Optional: theme Studio controls and sequencer accents
-  accentHex: '#617a8d',
+  accentHex: '#617a8d', // accent for selection, keyframes, playhead
+  collapseOutlineFolders: false, // start outline folders collapsed
+  devServer: undefined, // see Dev server
+  remoteVersions: undefined, // see Remote versions
+  persistenceKey: 'backstage-0.4', // localStorage prefix
+  usePersistentStorage: true, // false: keep nothing in localStorage
+  rafDriver: undefined, // share a raf driver with core
 })
 ```
 
-`accentHex` must be a CSS hex color (for example `#c026d3`).
+| Option | Does |
+| --- | --- |
+| `accentHex` | CSS hex for Studio's accent palette; every other accent colour is derived from it. |
+| `collapseOutlineFolders` | Fallback collapsed state for outline folders ([Runtime lifecycle](./runtime-lifecycle.md#outline-folders)). |
+| `devServer` | Lets **Publish** write state files. Omitted: look on localhost pages only; `true`: always; `false`: never; `{url, token}`: use this one. [Dev server](./dev-server.md) |
+| `remoteVersions` | Adds **Save version** and **Versions**. [Remote versions](./remote-versions.md) |
+| `persistenceKey`, `usePersistentStorage` | Where (and whether) Studio keeps edits in the browser. |
+| `rafDriver` | A driver from `createRafDriver()`, shared with `@unseenco/backstage` ([Advanced](./advanced.md)). |
 
-## Main areas
+## Layout
 
-1. **Outline** — projects, sheets, [sequence variants](./sheet-variants.md), namespaces, objects. See [saved vs in-memory state](#saved-vs-in-memory-state).
-2. **Details Panel** — edit props for the selection. Select a **sheet** (no object) to edit [sheet-level props](./sheets.md#sheet-level-props).
-3. **Sequence Editor** — timeline and dope sheet for sequenced props. Playback controls (play/pause, loop, zoom) sit above the dope sheet; `Space` toggles playback ([Keyboard shortcuts](./keyboard-shortcuts.md)).
-4. **Global toolbar** — built-in controls plus extension buttons.
-5. **Extension panes** — optional panels from extensions (e.g. Three.js viewport tools).
-6. **GSAP clip tracks** — when you use [@unseenco/backstage/gsap](../extensions/gsap.md), registered animations appear in the outline and sequence editor as clip rows (no separate extension install).
+Studio has three panes around your page, and a toolbar across the top.
 
-## Saved vs in-memory state
+1. **Outline** — projects, sheets, [variants](./sheet-variants.md), folders and objects.
+2. **Details** — props of the selected object, sheet or project.
+3. **Sequencer** — the timeline: transport, dope sheet and graph editor.
 
-Studio compares live edits to the **`state` object** you passed to `getProject()`. When they diverge:
+Show and hide each pane from the toolbar or with `Alt`/`Option` + `1`, `2`, `3` (and `4` for Versions). See [Keyboard & mouse](./keyboard-shortcuts.md).
 
-- The **outline toolbar button** shows an orange warning badge.
-- **Object rows** use a dirty-state circle (hollow = matches loaded JSON, filled = any static override or sequence track changed).
-- Prop context menus offer **Revert to saved value** (and **Revert all to saved value** on compound props).
+### Floating and docked
 
-Re-export project JSON from the outline before shipping so runtime `{state}` matches what you authored ([Projects](./projects.md)).
+By default the panes **float** over the page as cards:
 
-## Clearing persisted browser data
+- drag a pane by its title bar; it may go partly off-screen, but its bar stays reachable;
+- resize from any edge or corner;
+- press a pane to bring it to the front;
+- close it with the **×** in its bar (the same as the toolbar toggle).
 
-Studio preferences and project animation data use separate `localStorage` keys. Clear them independently when debugging:
+**Dock panels** in the toolbar switches to **docked** mode: outline on the left, details on the right, sequencer at the bottom, and your page shrunk into the space between them so nothing covers it. Drag the gaps between panes to resize them. **Float panels** switches back. Extensions can listen with `studio.onDockedToggle()` and `studio.onDockedResize()`.
 
-```ts
-studio.clearStudioState() // UI prefs for this project prefix
-studio.clearProjectState() // saved project JSON in the browser
-```
+### Toolbar
 
-The toolbar flyout exposes the same actions.
+| Where | Control | Does |
+| --- | --- | --- |
+| Left | **Outline**, **Sequencer** | toggle those panes |
+| Left | **Dock panels** / **Float panels** | switch layout |
+| Left | **Open in remote mode** | open the [remote editor window](#remote-editor-window) |
+| Left | extension controls | from [extensions](./authoring-extensions.md) |
+| Centre | breadcrumb | the project, sheet and active variant the sequencer shows |
+| Right | **N unsaved changes** | open the [unsaved changes dialog](#unsaved-changes) |
+| Right | **Save version** | with [remote versions](./remote-versions.md) on |
+| Right | **Reset state** | clear the browser's copy of the project or Studio's preferences, after confirming |
+| Right | **Publish** | write state files (with the [dev server](./dev-server.md)); without one, on a localhost page, download the file. Never shown on other hosts. |
+| Right | bell | [notifications](#notifications) |
+| Right | **Details** / **Versions** | which right-hand pane shows (Versions with remote versions on); the chevron hides or shows it |
+| Right | **Hide Studio** | hide everything; `Alt`/`Option` + `\` brings it back |
 
-## Docked mode
+## Outline
 
-Dock Studio to screen edges so the viewport stays uncovered—use the dock control in the global toolbar.
+- **Order:** objects and folders sort alphabetically (natural numbers, so `Box 2` before `Box 10`). Pin objects to the top with `outlineOrder` ([Runtime lifecycle — Outline order](./runtime-lifecycle.md#outline-order)).
+- **Folders:** `/` in object keys makes folders. Click a folder row to open or close it; `Shift` + click to do the same to everything inside it.
+- **Filter:** type in **Filter objects** (or press `/` over the pane). Matching is fuzzy: the letters must appear in order, so `hdbtn` finds `Header / Button`. A matching sheet shows all its objects.
+- **Variants:** each sheet lists its variants; click one to make it active. A non-default variant lists only the objects overridden in it.
+- **Dots:** a dot on a project, sheet or object means it changed from the saved state file.
+
+Right-click an object for:
+
+| Item | Does |
+| --- | --- |
+| **Reset all to saved** | revert the object to the state file |
+| **Reset all to default** | remove its overrides and tracks in the active variant |
+| **Copy all values** | start [copying values](#copy-values-between-objects) |
+| **Open in state file** | jump to it in your editor (dev server only) |
+| **Override in variant: …** / **Remove override** | manage [variant overrides](./sheet-variants.md) |
+| **Add to sequence at playhead** / **Remove from sequence** | GSAP objects only ([GSAP](../extensions/gsap.md)) |
+
+Right-click a project for **Open state file** (dev server only).
+
+### Copy values between objects
+
+1. Right-click the source object → **Copy all values**.
+2. Object icons in the outline turn into checkboxes. Tick the objects to paste to.
+3. Right-click any object → **Paste all values to N checked** (or **Paste all values** to paste onto the object you clicked).
+
+Props are matched by path; props the target doesn't have, or has sequenced, are skipped and counted in the notification. The paste is one undo step. `Escape` or **Cancel copy** ends copy mode.
+
+## Details
+
+Select an object to edit its props, a sheet to edit its [sheet props](./sheets.md#sheet-level-props), or a project to **Save … to project** (dev server) or **Export … to JSON**.
+
+- **Filter:** **Filter properties** (or `/`) narrows the props; a matching group shows all its children.
+- **Groups:** click a group's title to open it; `Shift` + click opens or closes every nested group. `x`/`y`/`z` groups edit inline as three fields.
+- **Numbers:** drag to scrub, or click to type. Numbers with a range act as a slider; open-ended ones scrub, slower with `Alt`/`Option` held.
+- **Colours:** type `#rrggbb` (or `#rrggbbaa`) straight into the field, or click the swatch for the picker.
+- **⋯ menu:** the object's actions (the same as right-clicking its header).
+
+### Prop marks
+
+The mark to the left of each prop says how it's driven:
+
+| Mark | Means |
+| --- | --- |
+| faint dot | static value |
+| yellow | changed from the saved state file |
+| ring | set by code at runtime (transient), never saved |
+| diamond | sequenced; filled when the playhead is on a keyframe |
+
+Hover a static prop's mark and click the diamond to **sequence it**. On a sequenced prop, click the mark to add or remove a keyframe at the playhead, and use the arrows that appear around it to jump to the previous or next keyframe.
+
+Right-click a prop for **Sequence**, **Make static**, **Reset to default** and **Revert to saved value**; groups have the **… all** versions of each.
+
+## Sequencer
+
+- **Transport:** jump to start, previous frame, play, next frame, jump to end, loop, zoom, **Graph editor**. Play and loop are off in [page mode](./sheet-modes.md), where scroll drives the playhead.
+- **Filter:** **Filter objects** above the names column (separate from the outline's).
+- **Names column:** drag its right edge to resize it. Click a folder row to open it; `Shift` + click applies to everything under it. Clicking an object or prop row selects the object.
+- **Keyframes:** click one to edit its value; drag to move it (it snaps to other keyframes). Click the line between two keyframes to edit the **easing**: search presets or drag the curve, and drag the bottom edge of the curve to give it more room.
+- **Select several:** `Shift` + drag a box, across objects too; the view scrolls when you reach an edge. `Delete` removes the selection.
+- **Graph editor:** click a prop row's coloured dot to plot its curve, then drag keyframes and handles in value and time. `Alt` + drag keeps the neighbouring handles' speeds.
+- **Ruler:** drag the playhead to scrub, click it to type a time, right-click it to **Place marker**. `Shift` + drag in the ruler makes a **focus range**, which limits playback and jump to start/end.
+
+Right-click a keyframe for **Copy** and **Delete**, the line between keyframes for **Name tween**, and empty track space for **Paste Keyframes**. [Sequences](./sequences.md) covers the workflow.
+
+## Unsaved changes
+
+Studio compares the live state with the state file you passed to `getProject(id, {state})`. The toolbar shows **N unsaved changes**, the number of changed props.
+
+Click it to open the **Unsaved changes** dialog:
+
+- every changed prop, with its **Saved** and **Current** value, grouped in a tree by project, sheet, folder and object;
+- click a tree node to narrow the list to it, filter with **Filter changes**, or show only **Values** or **Keyframes**;
+- select a change to see what happened (for example, an override that was removed);
+- **Revert this change** on a row, or **Revert all** (or **Revert N shown changes** when filtered), which asks first.
+
+Reverting is one undo step. To save the changes instead, **Publish** or export: [Saving and shipping state](./saving-state.md).
+
+## Notifications
+
+Studio reports results and problems (publish, paste, merges, storage errors, uncaught errors) as notifications. With the panel closed they appear briefly as toasts and the bell gets a dot; open the bell to see them all. They stay until you dismiss or **Clear** them. Some carry actions, such as **Reload from disk**.
+
+## When the state file changes
+
+With the dev server, Studio notices when a state file changes on disk (a `git pull`, a branch switch) and asks whether to **Load file** or **Keep my changes**. If you Publish over a file that changed since the page loaded it, Studio asks before it **Replaces** it. See [Dev server — Files that change on disk](./dev-server.md#files-that-change-on-disk).
 
 ## Remote editor window
 
-Cross-window editing is built into `@unseenco/backstage`: when a remote editor popup is open (`#editor` in the URL hash), selection, sequence position, and values sync over `BroadcastChannel`. Use **Open remote editor window** in the toolbar; the main window hides Studio UI while the popup is active.
+**Open in remote mode** opens your page in a second window with Studio in it, and hides Studio in the first, so you can edit on one screen and watch the clean page on another. The window's URL ends in `#backstage-editor` (old `#editor` links still work). Selection, values, playhead, scroll and Studio state stay in sync between the two over `BroadcastChannel`, with no changes to your code. Closing the window brings Studio back in the first one.
 
-## Export / import
+## Clearing persisted browser data
 
-Open the project row in the outline → export JSON (and asset zip when needed). Import by passing `{state}` to `getProject` ([Projects](./projects.md)).
+Studio preferences and project data use separate `localStorage` keys. The toolbar's **Reset state** menu clears either; from code:
+
+```ts
+studio.clearStudioState() // layout, zoom and other preferences
+studio.clearProjectState() // the browser's copy of the project; reloads from the state file
+```
+
+Studio moves data saved by Theatre.js (`theatre-0.4` keys) to Backstage's keys the first time it loads.
 
 ## API
 

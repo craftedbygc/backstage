@@ -4,10 +4,9 @@ Studio keeps your edits in the browser. To ship them you need them in the JSON
 file your code passes to `getProject(id, {state})`. You can export that file by
 hand from Project details, or let the **Backstage dev server** write it for you.
 
-With the dev server running, Studio shows a **Publish** button in the toolbar.
-It writes every changed project's state straight into its file, and the
-unsaved-changes dots clear. Project details also gets a **Save … to project**
-button.
+With the dev server running, the toolbar's **Publish** button writes every
+changed project's state straight into its file, and the unsaved-changes count
+and dots clear. Project details also gets a **Save … to project** button.
 
 The dev server only runs on your machine, while you develop. It is never part of
 a production build.
@@ -23,8 +22,10 @@ studio.initialize({devServer: false})
 ```
 
 Studio then makes no requests to `/__backstage` or port 4718, and hides
-Publish, **Save … to project**, **Open state file** and the files-changed-on-disk
-prompt. Export the JSON from Project details (or the outline in Backstage Lite)
+**Save … to project**, **Open state file** and the files-changed-on-disk
+prompt. On a localhost page **Publish** stays, but downloads the state file
+instead of writing it. On any other host (staging, production) Publish never
+shows. Export the JSON from Project details (select the project in the outline)
 and load it with `getProject(id, {state})`. You don't need
 `backstage.config.json` either.
 
@@ -150,8 +151,10 @@ Deno and similar servers.
 
 ## 3. Publish
 
-Change something in Studio and the Publish button gets an orange dot. Press it
-to write the file. The button shows a tick when it's done.
+Change something in Studio and the toolbar shows **N unsaved changes** next to
+Publish (click it to [review and revert changes](./studio.md#unsaved-changes)).
+Press **Publish** and confirm to write the file. The button shows a tick and
+**Published** when it's done.
 
 If the file changed on disk since the page loaded it (a `git pull`, a branch
 switch, another tab), Studio asks before replacing it.
@@ -199,7 +202,7 @@ VSCodium, Zed, Sublime Text, WebStorm and IntelliJ found on your `PATH`.
 ```ts
 studio.initialize({
   // omitted: look for a dev server only when the page is on localhost
-  // true: always look, false: never (Publish stays hidden)
+  // true: always look, false: never (Publish then only downloads)
   devServer: {url: 'http://127.0.0.1:4718/__backstage', token: 'secret'},
 })
 ```
@@ -233,7 +236,8 @@ with `--token <secret>` or `BACKSTAGE_DEV_TOKEN`.
 With the Vite plugin you don't need a token: the dev server is on the same
 origin as your app.
 
-If Studio's token is missing or wrong, Publish stays hidden and the browser
+If Studio's token is missing or wrong, Studio can't connect, so Publish only
+downloads the state file, and the browser
 console says why.
 
 ## Security
@@ -289,33 +293,9 @@ returns `{ok, errors, warnings}`.
 
 ## Coding agents
 
-Run this once from your project root, and again after upgrading:
-
-```sh
-npx backstage agents
-```
-
-It adds a marked block to `AGENTS.md` (creating the file if needed) that tells
-coding agents such as Claude Code, Codex and Cursor to read
-`node_modules/@unseenco/backstage/dist/docs/AGENTS.md` before writing Backstage
-code. That file and the docs next to it match the installed version. If a
-`CLAUDE.md` exists, it also adds `@AGENTS.md` to it. Rerunning replaces only
-the block.
-
-- `--check` exits non-zero if the block is missing or names another version,
-  for CI.
-- `--print` prints the block without writing anything.
-
-Installing the package never writes these files; `backstage dev` prints a
-reminder while the block is missing.
-
-The package also ships three workflow skills, in
-`node_modules/@unseenco/backstage/skills/`: `backstage-setup`,
-`backstage-threejs` and `backstage-extension`. Each one walks through a task
-and points to the docs above. The block already points agents at them. To
-install them into an agent's skill list, use
-`npx @tanstack/intent@latest install` or
-`npx skills add ./node_modules/@unseenco/backstage/skills`.
+`npx backstage agents` points coding agents at the docs that ship with the
+package, and `npx backstage validate` lets them check state files they edit.
+See [Coding agents](./coding-agents.md).
 
 ## Protocol
 

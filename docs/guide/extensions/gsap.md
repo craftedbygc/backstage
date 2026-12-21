@@ -174,6 +174,27 @@ Outline proxies appear under **`GSAP / ScrollTriggers / …`**. They **automatic
 
 Page mode behaviour and scroller setup: [Sheet sequence modes](../manual/sheet-modes.md#page-mode).
 
+## Unregistering
+
+`registerGsapAnimation()` and `registerGsapScrollTrigger()` return `{id, sheetObject}`. Pass the `id` back to remove one registration, for example when a component that owns a tween unmounts but the sheet stays:
+
+```ts
+import {
+  registerGsapAnimation,
+  unregisterGsapAnimation,
+  unregisterGsapScrollTrigger,
+} from '@unseenco/backstage/gsap'
+
+const {id} = registerGsapAnimation(tween, sheet, {label: 'Box move'})
+// later
+unregisterGsapAnimation(sheet, {id})
+
+const st = registerGsapScrollTrigger(trigger, sheet, {label: 'Box scrub'})
+unregisterGsapScrollTrigger(sheet, {id: st.id})
+```
+
+You rarely need these: `sheet.unload()` and `sheet.detachObject()` clear the registrations on those objects for you ([Runtime lifecycle](../manual/runtime-lifecycle.md)).
+
 ## configureBackstageGsap
 
 ```ts

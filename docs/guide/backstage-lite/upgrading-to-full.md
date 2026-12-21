@@ -22,7 +22,7 @@ These stay identical:
 - Project id and `getProject('My App', { state: json })`
 - `project.sheet()`, `sheet.object(key, props)`, `sheet.props()`
 - `declareSequenceVariants`, `setActiveSequenceVariant`, `onValuesChange`
-- `studio.initialize()`, outline export/import
+- `studio.initialize()`, export from Project details, import via `{state}`
 
 Remove any reliance on lite’s inert `sheet.sequence` stub if you start calling `sheet.sequence.play()` for real.
 

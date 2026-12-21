@@ -51,6 +51,10 @@ See [Sheets](./manual/sheets.md#sheet-level-props).
 
 Each sheet’s **sequence** holds keyframes for all sequenced props on that sheet. The Sequence Editor (dope sheet) is where you add keyframes, edit curves, and set focus ranges.
 
+## Where values live
+
+Studio edits land in the browser first (`localStorage`). Your app ships a **state file**, JSON passed to `getProject(id, {state})`. Studio counts the changes that aren't in that file yet; you write them with **Publish** (via the [dev server](./manual/dev-server.md)) or **Export**. In production only the state file exists, and Studio isn't loaded. See [Saving and shipping state](./manual/saving-state.md).
+
 ## Extensions
 
 **Extensions** add Studio UI and workflows: toolbar buttons, panes, viewport gizmos. `@unseenco/backstage/threejs/extension` (`buildExtension`) and built-in GSAP clip authoring in Studio are the main extension-style workflows in this monorepo; you can author your own via the Studio API. See [GSAP](./extensions/gsap.md) and [Three.js](./extensions/threejs.md).

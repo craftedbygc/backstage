@@ -1,48 +1,78 @@
 # Keyboard & mouse controls
 
-### Studio-wide
+`Mod` is `Cmd` on macOS and `Ctrl` elsewhere. Studio's tooltips show each shortcut the way your platform writes it.
+
+## Studio-wide
+
+Studio takes these keys when focus is inside Studio or on nothing in particular (the page body). A focused input or control on your own page keeps its keys, and so does a Studio field while you type in it.
+
+| Action | Keys |
+| --- | --- |
+| Undo | `Mod` + `Z` |
+| Redo | `Mod` + `Shift` + `Z` (also `Ctrl` + `Y` on Windows and Linux) |
+| Hide / show Studio | `Alt`/`Option` + `\` |
+| Filter the pane under the pointer (outline, details or sequencer) | `/` |
+| Show / hide the outline | `Alt`/`Option` + `1` |
+| Show / hide the sequencer | `Alt`/`Option` + `2` |
+| Show / hide the details pane | `Alt`/`Option` + `3` |
+| Show / hide the versions pane | `Alt`/`Option` + `4` (with [remote versions](./remote-versions.md) on) |
+
+## Sequencer
+
+| Action | Keys |
+| --- | --- |
+| Play / pause | `Space` |
+| Previous / next frame | `←` / `→` |
+| Previous / next keyframe | `Shift` + `←` / `→` |
+| Jump to start / end | `Home` / `End` |
+| Delete selected keyframes | `Delete` or `Backspace` |
+
+Frame and keyframe stepping act on the selected sheet's sequence. In [page mode](./sheet-modes.md) the arrows belong to the page's own scrolling.
+
+To keep `Space` for your own page, call `studio.disablePlayPauseKeyboardShortcut()` (and `enablePlayPauseKeyboardShortcut()` to restore it).
+
+## Dope sheet
 
 | Action | Input |
 | --- | --- |
-| Play / Pause | `Space` |
-| Hide / Show Studio | `Alt`/`Option` + `\` |
-| Undo | `Ctrl`/`Cmd` + `Z` |
-| Redo | `Ctrl`/`Cmd` + `Shift` + `Z` |
-
-### Focus range
-
-| Action | Input |
-| --- | --- |
-| Create focus range | `Shift` + drag in the sequencer header |
-
-### Details Panel
-
-| Action | Input |
-| --- | --- |
-| Slow scrub on numbers | `Alt`/`Option` + drag on a number prop |
-
-### Dope sheet
-
-| Action | Input |
-| --- | --- |
-| Select keyframes | `Shift` + drag in the Sequence Editor |
+| Select keyframes (across objects) | `Shift` + drag; the view scrolls when you reach an edge |
+| Clear the selection | `Shift` + click empty space |
+| Cancel copying values | `Escape` |
 | Context menu | Right click |
 | Place marker at playhead | Right click the playhead |
-| Zoom | `Ctrl`/`Control` + scroll (or pinch) |
+| Create focus range | `Shift` + drag in the sequencer header |
+| Zoom | `Ctrl`/`Control` + scroll (or pinch), or the transport's zoom slider |
 | Pan horizontally | `Shift` + scroll |
+| Pan | Drag empty dope sheet space |
+| Keep handle speeds while dragging a keyframe (graph editor) | `Alt`/`Option` + drag |
 
-### Keyframe curve popover
+## Outline, details and sequencer lists
 
 | Action | Input |
+| --- | --- |
+| Expand / collapse a folder | Click its row |
+| Expand / collapse a row and everything under it | `Shift` + click its chevron or folder row |
+| Expand / collapse every nested group (details) | `Shift` + click a group's title |
+| Clear a filter, then leave the field | `Escape` |
+
+## Details pane
+
+| Action | Input |
+| --- | --- |
+| Scrub a number | Drag on it (numbers with a range act as a slider) |
+| Slow scrub (open-ended numbers) | `Alt`/`Option` + drag |
+| Type a value | Click; `Enter` commits, `Escape` cancels |
+
+## Keyframe curve popover
+
+| Action | Keys |
 | --- | --- |
 | Navigate presets | Arrow keys |
 | Cancel | `Escape` |
 | Apply | `Enter` |
 
-### Color picker
+## Color picker
 
-| Action | Input |
+| Action | Keys |
 | --- | --- |
 | Move pointer | Arrow keys |
-
-Legacy docs included demo videos for each action; screen recordings can be added under `docs/public/` later.

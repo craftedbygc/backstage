@@ -332,7 +332,7 @@ export interface _StudioInitializeOpts {
    *
    * - omitted: look for one only when the page is served from localhost
    * - `true`: always look for one
-   * - `false`: never look (Publish stays hidden)
+   * - `false`: never look (Publish then downloads the state file on local pages)
    * - `{url, token}`: use this one; `url` includes the `/__backstage` path
    *
    * Default: omitted

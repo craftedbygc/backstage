@@ -14,7 +14,7 @@ const project = getProject('My Project')
 
 ## State
 
-Project **state** is the JSON snapshot of sheets, objects, keyframes, and overrides. With Studio open, edits are stored in the browser (typically `localStorage`). For shipping, export state from the outline and load it in code.
+Project **state** is the JSON snapshot of sheets, objects, keyframes, and overrides. With Studio open, edits are stored in the browser (typically `localStorage`). For shipping, write it to a JSON file ([Saving and shipping state](./saving-state.md)) and load it in code.
 
 > **Backstage Lite:** The same export/import flow works for static-only projects—load `{ state }` in `@unseenco/backstage/core-lite` and omit Studio from production. See [Backstage Lite — Getting started](../backstage-lite/getting-started.md).
 
@@ -35,15 +35,11 @@ const project = getProject('My Project', {
 
 See [Prop types — number precision](./prop-types.md#number-precision).
 
-### Unsaved changes indicator
+### Unsaved changes
 
-When in-memory state diverges from the JSON you passed to `getProject({ state })`, Studio surfaces it in several places:
+When in-memory state diverges from the JSON you passed to `getProject({ state })`, the toolbar shows **N unsaved changes** (the number of changed props) and the outline marks each changed sheet and object with a dot. Click the count to [see and revert every change](./studio.md#unsaved-changes).
 
-- **Outline toolbar** — orange warning badge on the outline toggle; tooltip points to dirty rows.
-- **Outline rows** — objects show a **dirty circle** (hollow when matching loaded JSON, filled when static overrides or sequence tracks diverge).
-- **Details Panel** — diverged props can be reverted via context menu (**Revert to saved value** / **Revert all to saved value** on compounds).
-
-Export again before deploying so production matches what you authored, or run the [dev server](./dev-server.md) and press **Publish** to write the file in place. Details: [Studio — saved vs in-memory state](./studio.md#saved-vs-in-memory-state).
+Write the changes with **Publish** (with the [dev server](./dev-server.md)) or export the file again before deploying, so production matches what you authored. The whole flow: [Saving and shipping state](./saving-state.md).
 
 ### Assets base URL
 

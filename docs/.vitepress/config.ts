@@ -6,6 +6,7 @@ import {buildLlmsFiles} from '../../devEnv/agentDocs'
 const guideSidebar = [
   {text: 'Overview', link: '/guide/'},
   {text: 'Concepts', link: '/guide/concepts'},
+  {text: 'Upgrading', link: '/guide/upgrading'},
   {
     text: 'Getting started',
     collapsed: false,
@@ -44,6 +45,10 @@ const guideSidebar = [
       {text: 'Assets', link: '/guide/manual/assets'},
       {text: 'Audio', link: '/guide/manual/audio'},
       {text: 'Studio', link: '/guide/manual/studio'},
+      {
+        text: 'Saving and shipping state',
+        link: '/guide/manual/saving-state',
+      },
       {text: 'Dev server', link: '/guide/manual/dev-server'},
       {text: 'Remote versions', link: '/guide/manual/remote-versions'},
       {
@@ -58,6 +63,7 @@ const guideSidebar = [
         text: 'Authoring extensions',
         link: '/guide/manual/authoring-extensions',
       },
+      {text: 'Coding agents', link: '/guide/manual/coding-agents'},
       {text: 'Advanced', link: '/guide/manual/advanced'},
     ],
   },

@@ -36,14 +36,44 @@ studio.extend({
 ```
 
 Toolbar functions must return a cleanup function, and pane `mount` must return
-an unmount function. Call `set()` again whenever the items change. Items are
-`Icon`, `Switch` (a segmented control) or `Flyout` (a menu); see `ToolConfig`.
-When hot-reloading, pass `studio.extend(extension, {reconfigure: true})`,
-because registering the same `id` twice throws.
+an unmount function. Call `set()` again whenever the items change. When
+hot-reloading, pass `studio.extend(extension, {reconfigure: true})`, because
+registering the same `id` twice throws.
+
+## Toolbar items
+
+| `type` | Shows | Key fields |
+| --- | --- | --- |
+| `Icon` | an icon button | `svgSource`, `title` (tooltip), `onClick`, `selected` |
+| `Switch` | a segmented control | `value`, `onChange`, `options: [{value, label, svgSource}]` |
+| `Flyout` | a button that opens a menu | `label`, `title`, `items: [{label, onClick, showUnsavedIndicator}]`, `showUnsavedIndicator` |
+
+```ts
+set([
+  {
+    type: 'Flyout',
+    label: 'Scenes',
+    title: 'Switch scene',
+    items: scenes.map((s) => ({label: s.name, onClick: () => load(s)})),
+  },
+])
+```
+
+A flyout's `label` is a **string**. Studio bundles its own React (19), separate
+from your app's, so it can't render a React element your app created; an
+untyped extension that passes one gets the `title` instead, with a console
+warning.
+
+## Rendering your own UI
+
+Pane `mount` receives a plain DOM `node`. Render into it with anything,
+including your app's own React (`createRoot(node).render(<MyPane />)`, unmounted
+in the returned function). Studio's React never touches it.
 
 ## Concepts
 
-- **Global toolbar** — top-left; outline toggle plus extension icons.
+- **Global toolbar** — top-left; extension controls sit after Studio's own
+  capsule (Outline, Sequencer, Dock panels, Open in remote mode).
 - **Panes** — docked panels: a `panes` entry defines a class, and
   `studio.createPane(class)` opens an instance.
 - **Selection** — `studio.selection`, `studio.onSelectionChange(fn)` and

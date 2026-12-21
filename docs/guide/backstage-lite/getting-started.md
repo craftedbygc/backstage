@@ -32,11 +32,11 @@ obj.onValuesChange((values) => {
 })
 ```
 
-Toggle Studio with `Alt`/`Option` + `\` (same as full Studio). Edit props in the Details Panel; use the outline to export JSON when you are ready to ship ([Projects](../manual/projects.md)).
+Toggle Studio with `Alt`/`Option` + `\` (same as full Studio). Edit props in the Details pane; when you are ready to ship, select the project in the outline and press **Export … to JSON** ([Projects](../manual/projects.md)).
 
 Studio-lite does not offer **Sequence** on props—everything you edit is stored as static overrides.
 
-You don't need the Backstage dev server. It only adds a **Publish** button that writes the JSON into your project for you. To leave it out entirely, so Studio never looks for one, pass `studio.initialize({devServer: false})` and export by hand ([Dev server](../manual/dev-server.md#without-a-dev-server)).
+You don't need the Backstage dev server. It only lets the toolbar's **Publish** button write the JSON into your project for you (without it, Publish on a localhost page downloads the file). To leave it out entirely, so Studio never looks for one, pass `studio.initialize({devServer: false})` and export by hand ([Dev server](../manual/dev-server.md#without-a-dev-server)).
 
 ### Optional: load state while authoring
 

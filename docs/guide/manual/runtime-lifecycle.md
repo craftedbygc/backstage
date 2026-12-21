@@ -37,6 +37,23 @@ project.unloadSheets() // every loaded sheet
 
 Useful when swapping scenes, tearing down React routes, or disposing a Three.js extension without clearing `localStorage` project data.
 
+Detaching and unloading also clean up what extensions registered on those objects: [GSAP](../extensions/gsap.md#unregistering) animations and ScrollTriggers are unregistered, and [Three.js](../extensions/threejs.md) auto-added objects stop syncing. `onDetach` callbacks run for every object an unload removes.
+
+## Forgetting state
+
+Detaching keeps an object's values so it can come back. To drop them for good, so the object or sheet no longer appears in exported state, forget it in a Studio transaction:
+
+```ts
+import studio from '@unseenco/backstage/studio'
+
+studio.transaction(({forgetObject, forgetSheet}) => {
+  forgetObject(obj) // resets its overrides and sequenced props
+  forgetSheet(otherSheet)
+})
+```
+
+Both are experimental and Studio-only (production code never needs them). Like any transaction, this is one undo step.
+
 ## Hiding from the outline
 
 Extension internals or programmatic-only objects can stay out of the Studio outline:

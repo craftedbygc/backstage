@@ -13,9 +13,13 @@ Reference-style guides for authoring with Backstage Studio and `@unseenco/backst
 - [Assets](./assets.md)
 - [Audio](./audio.md)
 - [Studio](./studio.md)
+- [Saving and shipping state](./saving-state.md)
+- [Dev server](./dev-server.md)
+- [Remote versions](./remote-versions.md)
 - [Keyboard & mouse](./keyboard-shortcuts.md)
 - [Runtime lifecycle](./runtime-lifecycle.md)
 - [Authoring extensions](./authoring-extensions.md)
+- [Coding agents](./coding-agents.md)
 - [Advanced](./advanced.md)
 
 API signatures and exhaustive option lists: [API reference](/api/).

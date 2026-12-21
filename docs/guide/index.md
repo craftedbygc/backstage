@@ -25,9 +25,15 @@ In-depth topics for day-to-day authoring:
 - [Sequences](./manual/sequences.md)
 - [Assets](./manual/assets.md)
 - [Audio](./manual/audio.md)
+- [Sheet sequence variants](./manual/sheet-variants.md) and [sequence modes](./manual/sheet-modes.md) (time or page scroll)
 - [Studio UI](./manual/studio.md)
+- [Saving and shipping state](./manual/saving-state.md) — from Studio edits to the JSON your app loads
+- [Dev server](./manual/dev-server.md) — Publish writes state files into your project
+- [Remote versions](./manual/remote-versions.md) — reviewers save versions on a deployed site, you merge them
 - [Keyboard & mouse](./manual/keyboard-shortcuts.md)
+- [Runtime lifecycle](./manual/runtime-lifecycle.md) — unload, detach, outline order
 - [Authoring extensions](./manual/authoring-extensions.md)
+- [Coding agents](./manual/coding-agents.md) — version-matched docs and skills for Claude Code, Codex, Cursor
 - [Advanced](./manual/advanced.md)
 
 ## Backstage Lite
@@ -46,4 +52,4 @@ A smaller Backstage.js stack for apps that ship static prop values and sheet-lev
 
 - [GitHub](https://github.com/craftedbygc/backstage) — source and issues
 
-Release notes live in the repository [CHANGELOG](https://github.com/craftedbygc/backstage/blob/main/CHANGELOG.md).
+Moving between versions: [Upgrading](./upgrading.md). Release notes live in the repository [CHANGELOG](https://github.com/craftedbygc/backstage/blob/main/CHANGELOG.md).

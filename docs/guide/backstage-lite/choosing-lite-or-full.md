@@ -18,7 +18,7 @@ Pick the stack that matches how you ship animation—not just how you author dur
 ## Static + variants JSON workflow (lite sweet spot)
 
 1. **Develop** with `@unseenco/backstage/studio-lite` and `@unseenco/backstage/core-lite` (or studio-lite on full core while prototyping).
-2. Author static values and variant folders in the outline; export project JSON from the outline toolbar.
+2. Author static values and variant folders in the outline; export project JSON from Project details (select the project in the outline).
 3. **Ship** with `getProject(id, { state })` and **no** studio package in the bundle.
 4. At runtime, call `declareSequenceVariants` with the same ids you used in Studio, then `setActiveSequenceVariant` when breakpoints or prefs change.
 5. Wire `onValuesChange` (or Three.js `autoAddObject`) to apply values.

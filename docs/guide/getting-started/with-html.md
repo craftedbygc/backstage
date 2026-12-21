@@ -76,7 +76,7 @@ Right-click a prop in the Details Panel → **Sequence**, add keyframes on the t
 
 ## Production checklist
 
-1. Export **state.json** from the outline (project menu → export).
+1. Select the project in the outline and press **Export … to JSON** in the Details pane (or **Publish**, with the [dev server](../manual/dev-server.md)).
 2. Load state when creating the project:
 
 ```ts
