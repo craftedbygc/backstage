@@ -2,7 +2,10 @@ import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/
 import {usePrism} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
-import React from 'react'
+import React, {useMemo} from 'react'
+import {LeftListContext} from './LeftListContext'
+import {collectCollapsibles} from './collectCollapsibles'
+import {setCollapsedSheetItems} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/setCollapsedSheetObjectOrCompoundProp'
 import SheetRow from './SheetRow'
 import {useSequenceEditorPaneLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/SequenceEditorPaneLayoutContext'
 import styles from './LeftRow.module.css'
@@ -11,6 +14,16 @@ const Left: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
 }> = ({layoutP}) => {
   const {isDocked} = useSequenceEditorPaneLayout()
+  const actions = useMemo(
+    () => ({
+      setAllCollapsed: (collapsed: boolean) =>
+        setCollapsedSheetItems(
+          collapsed,
+          collectCollapsibles(val(layoutP.tree)),
+        ),
+    }),
+    [layoutP],
+  )
 
   return usePrism(() => {
     const tree = val(layoutP.tree)
@@ -22,12 +35,14 @@ const Left: React.FC<{
         data-docked={isDocked ? '' : undefined}
         style={{width: width + 'px', top: tree.top + 'px'}}
       >
-        <ul className={styles.list}>
-          <SheetRow leaf={tree} layoutP={layoutP} />
-        </ul>
+        <LeftListContext.Provider value={actions}>
+          <ul className={styles.list}>
+            <SheetRow leaf={tree} layoutP={layoutP} />
+          </ul>
+        </LeftListContext.Provider>
       </div>
     )
-  }, [layoutP, isDocked])
+  }, [layoutP, isDocked, actions])
 }
 
 export default Left

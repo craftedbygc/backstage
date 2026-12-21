@@ -38,6 +38,8 @@ import {isGsapClipTrack} from '@unseenco/backstage-shared/sequence/trackData'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/gsap/gsapSheetObjectKey'
 import {isGsapScrollTriggerSheetObjectKey} from '@unseenco/backstage-shared/gsap/gsapSheetObjectKey'
 import {getAnimationEntryForSheetObject} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
+import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
+import {getSequencerFilterQuery} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/sequencerFilter'
 import {resolveGsapTimelineChildSequencerLabel} from '@unseenco/backstage-shared/gsap/gsapAnimationLabel'
 import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap/gsapStudioRegistryRevision'
 import {scrollTriggerChildInSequenceSpace} from '@unseenco/backstage-shared/gsap/extractScrollTriggerLayout'
@@ -246,6 +248,10 @@ export const calculateSequenceEditorTree = (
 ): SequenceEditorTree => {
   prism.ensurePrism()
   val(gsapStudioRegistryRevisionPointer)
+  // Name filter: objects/folders that don't match are left out of the tree
+  // (and so out of the heights), folders on the way to a match are forced open.
+  const filterQuery = getSequencerFilterQuery()
+  const filtering = filterQuery !== ''
   const sheetPropsObject = sheet.getSheetPropsObject()
   const showSheetRow = Boolean(
     sheetPropsObject && sheetObjectHasSequenceEditorContent(sheetPropsObject),
@@ -299,7 +305,11 @@ export const calculateSequenceEditorTree = (
   const treeChildrenShouldRender = showSheetRow ? !isCollapsed : true
   const treeChildDepth = showSheetRow ? tree.depth + 1 : tree.depth
 
-  if (showSheetRow && sheetPropsObject) {
+  if (
+    showSheetRow &&
+    sheetPropsObject &&
+    (!filtering || matchesOutlineQuery(filterQuery, sheet.address.sheetId))
+  ) {
     addObject(
       sheetPropsObject,
       tree.children,
@@ -375,14 +385,18 @@ export const calculateSequenceEditorTree = (
     arrayOfChildren: SequenceEditorTree_SheetChild[],
     level: number,
     shouldRender: boolean,
+    /** An ancestor folder matched the filter, so everything inside shows. */
+    showAll = false,
   ) {
     for (const [label, {object, nested}] of map.entries()) {
-      if (object) {
+      if (object && objectPassesFilter(object, showAll)) {
         addObject(object, arrayOfChildren, level, shouldRender, {
           displayLabel: label,
         })
       }
       if (nested) {
+        const nestedShowAll = showAll || folderMatchesFilter(label)
+        if (!namespaceHasVisibleObject(nested, nestedShowAll)) continue
         addObjectNamespaceFolder(
           label,
           [...parentPath, label],
@@ -390,9 +404,38 @@ export const calculateSequenceEditorTree = (
           arrayOfChildren,
           level,
           shouldRender,
+          nestedShowAll,
         )
       }
     }
+  }
+
+  function objectPassesFilter(object: SheetObject, showAll: boolean): boolean {
+    return (
+      !filtering ||
+      showAll ||
+      matchesOutlineQuery(filterQuery, object.address.objectKey)
+    )
+  }
+
+  function folderMatchesFilter(label: string): boolean {
+    return filtering && matchesOutlineQuery(filterQuery, label)
+  }
+
+  function namespaceHasVisibleObject(
+    map: NamespacedObjects,
+    showAll: boolean,
+  ): boolean {
+    for (const [label, {object, nested}] of map.entries()) {
+      if (object && objectPassesFilter(object, showAll)) return true
+      if (
+        nested &&
+        namespaceHasVisibleObject(nested, showAll || folderMatchesFilter(label))
+      ) {
+        return true
+      }
+    }
+    return false
   }
 
   function addObjectNamespaceFolder(
@@ -402,6 +445,7 @@ export const calculateSequenceEditorTree = (
     arrayOfChildren: SequenceEditorTree_SheetChild[],
     level: number,
     shouldRender: boolean,
+    showAll: boolean,
   ) {
     const isCollapsedP =
       collapsableItemSetP.byId[
@@ -410,7 +454,9 @@ export const calculateSequenceEditorTree = (
           namespacePath,
         )
       ].isCollapsed
-    const folderIsCollapsed = pointerToPrism(isCollapsedP).getValue() ?? false
+    // While filtering, folders are held open so matches are visible.
+    const folderIsCollapsed =
+      !filtering && (pointerToPrism(isCollapsedP).getValue() ?? false)
 
     const row: SequenceEditorTree_ObjectNamespace = {
       type: 'objectNamespace',
@@ -447,6 +493,7 @@ export const calculateSequenceEditorTree = (
       row.children,
       level + 1,
       shouldRender && !folderIsCollapsed,
+      showAll,
     )
 
     row.heightIncludingChildren = topSoFar - row.top

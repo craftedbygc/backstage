@@ -21,6 +21,7 @@ import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import {usePresenceListenersOnRootElement} from '@unseenco/backstage/studio/uiComponents/usePresence'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import LeftColumnResizeHandle from './LeftColumnResizeHandle'
+import {SequencerFilterField} from './sequencerFilter'
 import PlaybackControls from './PlaybackControls/PlaybackControls'
 import GsapClipPlayheadSync from '@unseenco/backstage/studio/gsap/GsapClipPlayheadSync'
 import GsapScrollTriggerLayoutSync from '@unseenco/backstage/studio/gsap/GsapScrollTriggerLayoutSync'
@@ -232,6 +233,7 @@ const SequenceEditorPanelContainer: React.FC<{
           <GraphEditor key={sheetKey + '-graphEditor'} layoutP={layoutP} />
         )}
         <RightOverlay layoutP={layoutP} />
+        <SequencerFilterField leftWidth={leftWidth} />
         <LeftColumnResizeHandle layoutP={layoutP} leftWidth={leftWidth} />
       </FrameStampPositionProvider>
     </PanelWrapper>

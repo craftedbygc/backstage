@@ -1,5 +1,5 @@
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
-import React from 'react'
+import React, {useEffect, useRef} from 'react'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import styles from './OutlinePanel.module.css'
 import {TwistIcon} from './outlineIcons'
@@ -9,6 +9,14 @@ export type SelectionStatus =
   | 'not-selected'
   | 'selected'
   | 'descendant-is-selected'
+
+type CollapsibleHandle = {
+  collapsed: boolean
+  setIsCollapsed?: (v: boolean) => void
+}
+
+/** Every mounted outline row that can collapse (children render even when collapsed). */
+const collapsibleRows = new Set<{current: CollapsibleHandle}>()
 
 /**
  * One outline row (Tray-Main `.ti`) and, when it can have children, the
@@ -49,6 +57,33 @@ const BaseItem: React.FC<{
 }) => {
   const canContainChildren = children !== undefined
 
+  const handle = useRef<CollapsibleHandle>({collapsed, setIsCollapsed})
+  handle.current = {collapsed, setIsCollapsed}
+  useEffect(() => {
+    if (!canContainChildren) return
+    collapsibleRows.add(handle)
+    return () => {
+      collapsibleRows.delete(handle)
+    }
+  }, [canContainChildren])
+
+  const toggle = (evt: React.MouseEvent) => {
+    evt.stopPropagation()
+    evt.preventDefault()
+    // Shift: every row in the outline follows what this one is about to do.
+    if (evt.shiftKey) {
+      for (const row of collapsibleRows) {
+        if (row.current.collapsed === collapsed) {
+          row.current.setIsCollapsed?.(!collapsed)
+        }
+      }
+    }
+    setIsCollapsed?.(!collapsed)
+  }
+
+  // Rows with nothing to select (folders) toggle from anywhere on the row.
+  const toggleOnRowClick = canContainChildren && !select
+
   return (
     <li className={styles.item} data-collapsed={collapsed ? '' : undefined}>
       <Tooltip content={tooltip} disabled={!tooltip} side="right">
@@ -56,7 +91,8 @@ const BaseItem: React.FC<{
           ref={headerRef}
           className={styles.row}
           style={{'--depth': depth} as React.CSSProperties}
-          onClick={select}
+          onClick={toggleOnRowClick ? toggle : select}
+          data-togglable={toggleOnRowClick ? '' : undefined}
           data-header
           data-kind={kind}
           data-active={active ? '' : undefined}
@@ -65,21 +101,16 @@ const BaseItem: React.FC<{
             selectionStatus === 'descendant-is-selected' ? '' : undefined
           }
           data-static={
-            selectionStatus === 'not-selectable' || !select ? '' : undefined
+            !toggleOnRowClick &&
+            (selectionStatus === 'not-selectable' || !select)
+              ? ''
+              : undefined
           }
           aria-expanded={canContainChildren ? !collapsed : undefined}
         >
           <span
             className={styles.tw}
-            onClick={
-              canContainChildren
-                ? (evt) => {
-                    evt.stopPropagation()
-                    evt.preventDefault()
-                    setIsCollapsed?.(!collapsed)
-                  }
-                : undefined
-            }
+            onClick={canContainChildren ? toggle : undefined}
           >
             {canContainChildren && <TwistIcon />}
           </span>

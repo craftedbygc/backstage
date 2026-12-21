@@ -23,7 +23,14 @@ import DetailSimplePropEditor from './DeterminePropEditorForDetail/DetailSimpleP
  */
 const DeterminePropEditorForDetail: React.FC<
   IDeterminePropEditorForDetailProps<PropTypeConfig['type']>
-> = ({propConfig, visualIndentation, pointerToProp, obj, hideRootHeader}) => {
+> = ({
+  propConfig,
+  visualIndentation,
+  pointerToProp,
+  obj,
+  hideRootHeader,
+  ancestorMatched,
+}) => {
   if (propConfig.type === 'compound') {
     return (
       <DetailCompoundPropEditor
@@ -32,6 +39,7 @@ const DeterminePropEditorForDetail: React.FC<
         pointerToProp={pointerToProp}
         propConfig={propConfig}
         hideRootHeader={hideRootHeader}
+        ancestorMatched={ancestorMatched}
       />
     )
   } else if (propConfig.type === 'enum') {
@@ -66,6 +74,8 @@ type IDeterminePropEditorForDetailProps<K extends PropTypeConfig['type']> =
      * its children as the first level. Used by showPropsOf fieldsets.
      */
     hideRootHeader?: boolean
+    /** A parent's name matched the details filter, so its children all show. */
+    ancestorMatched?: boolean
   }
 type IDetailEditablePropertyProps<K extends PropTypeConfig['type']> = {
   obj: SheetObject

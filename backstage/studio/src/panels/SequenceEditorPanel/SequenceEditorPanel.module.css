@@ -10,3 +10,20 @@
   pointer-events: none;
   background: var(--studio-panel);
 }
+
+/* The name filter, in the empty strip above the left column. */
+.leftFilter {
+  position: absolute;
+  left: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+}
+
+.leftFilter .leftFilterField {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+}

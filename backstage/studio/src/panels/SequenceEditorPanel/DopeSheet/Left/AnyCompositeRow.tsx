@@ -9,7 +9,8 @@ import type {
   SequenceEditorTree_SheetObject,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
-import React, {useState} from 'react'
+import React, {useContext, useState} from 'react'
+import {LeftListContext} from './LeftListContext'
 import {TwistIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
 import {usePropHighlightMouseEnter} from './usePropHighlightMouseEnter'
 import {useGsapSequencerRowElementHighlight} from '@unseenco/backstage/studio/gsap/useGsapSequencerRowElementHighlight'
@@ -48,6 +49,12 @@ export function LeftRow({
   children?: React.ReactNode
   ref?: React.Ref<HTMLDivElement>
 }) {
+  const listActions = useContext(LeftListContext)
+  // Shift collapses/expands the whole list to match what this row is about to do.
+  const toggle = (e: React.MouseEvent) => {
+    if (e.shiftKey && twist) listActions?.setAllCollapsed(!twist.isCollapsed)
+    twist?.toggle()
+  }
   return (
     <li className={styles.item}>
       <div
@@ -63,14 +70,16 @@ export function LeftRow({
             '--depth': leaf.depth,
           } as React.CSSProperties
         }
-        onClick={onClick}
+        // A row with nothing to select toggles anywhere on it.
+        onClick={onClick ?? (twist ? toggle : undefined)}
+        data-togglable={!onClick && twist ? '' : undefined}
       >
         {twist ? (
           <span
             className={`${styles.tw} ${styles.twist}`}
             onClick={(e) => {
               e.stopPropagation()
-              twist.toggle()
+              toggle(e)
             }}
           >
             <TwistIcon />

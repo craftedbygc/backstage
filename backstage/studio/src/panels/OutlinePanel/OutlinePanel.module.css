@@ -266,3 +266,7 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+.row[data-togglable] {
+  cursor: pointer;
+}

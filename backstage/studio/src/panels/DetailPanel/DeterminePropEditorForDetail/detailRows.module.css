@@ -17,6 +17,25 @@
   gap: var(--studio-row-gap);
 }
 
+.filter {
+  padding: 8px 10px 0;
+}
+
+.noMatch {
+  padding: 6px 0;
+  color: var(--studio-text-3);
+}
+
+:global(#pointer-root) .filter,
+:global(#pointer-root) .noMatch {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .filter,
+:global(#pointer-root.normal) .noMatch {
+  pointer-events: auto;
+}
+
 .props {
   --gut-x: 6px;
   padding: 10px 10px 12px calc(var(--gut-x) + var(--gut-w));
@@ -85,11 +104,7 @@
 }
 
 /* Editing text in the chip (`.chip.is-focus`). */
-.chip:not([data-owns-label]):has(
-    input[type='text']:focus,
-    input:not([type]):focus,
-    textarea:focus
-  ) {
+.chip:not([data-owns-label]):has(input[type='text']:focus, input:not([type]):focus, textarea:focus) {
   background: var(--studio-field);
   box-shadow: inset 0 0 0 1px var(--studio-accent-line),
     0 0 0 3px var(--studio-accent-soft);
