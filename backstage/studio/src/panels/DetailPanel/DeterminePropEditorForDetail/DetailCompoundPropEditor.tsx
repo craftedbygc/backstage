@@ -19,6 +19,13 @@ import {usePrism, useVal} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
 import {collapsedMap} from './collapsedMap'
+import {setAllCompoundsCollapsed} from './collapseAllCompounds'
+import {
+  DetailFilterField,
+  propSubtreeMatches,
+  useDetailFilterQuery,
+} from '@unseenco/backstage/studio/panels/DetailPanel/detailFilter'
+import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
 import styles from './detailRows.module.css'
 import DetailHead, {
   detailPathOf,
@@ -85,6 +92,8 @@ export type ICompoundPropDetailEditorProps<
   visualIndentation: number
   /** Skip this compound's diamond + label row and show children in its place. */
   hideRootHeader?: boolean
+  /** A parent's name matched the details filter, so its children all show. */
+  ancestorMatched?: boolean
 }
 
 function DetailCompoundPropEditor<
@@ -95,6 +104,7 @@ function DetailCompoundPropEditor<
   propConfig,
   visualIndentation,
   hideRootHeader = false,
+  ancestorMatched = false,
 }: ICompoundPropDetailEditorProps<TPropTypeConfig>) {
   const propName =
     propConfig.label ?? (last(getPointerParts(pointerToProp).path) as string)
@@ -152,7 +162,17 @@ function DetailCompoundPropEditor<
 
   // Root object folder is always open and has no chevron.
   // Flattened roots (showPropsOf) stay expanded so children replace the hidden row.
-  const showCollapsed = isRootProps || hideRootHeader ? false : isCollapsed
+  // While filtering, everything on the way to a match is held open.
+  const query = useDetailFilterQuery()
+  const filtering = query !== ''
+  const showCollapsed =
+    isRootProps || hideRootHeader || filtering ? false : isCollapsed
+  const showAll =
+    ancestorMatched ||
+    (filtering &&
+      !isRootProps &&
+      !hideRootHeader &&
+      matchesOutlineQuery(query, label))
   const childIndentation = hideRootHeader
     ? visualIndentation
     : visualIndentation + 1
@@ -175,21 +195,33 @@ function DetailCompoundPropEditor<
   })
 
   const isHighlighted = useVal(isPropHighlightedD)
-  const toggleCollapsed = () => {
-    isCollapsedAtom.set(!isCollapsedAtom.get())
+  const toggleCollapsed = (e?: React.MouseEvent) => {
+    // Shift: every compound in the pane follows what this one is about to do.
+    const next = !isCollapsedAtom.get()
+    // Shift: every compound under this one follows.
+    if (e?.shiftKey) {
+      setAllCompoundsCollapsed(pointerToProp as $FixMe, propConfig, next)
+    }
+    isCollapsedAtom.set(next)
   }
 
-  const children = [...nonCompositeSubs, ...compositeSubs].map(
-    ([subPropKey, subPropConfig]) => (
+  const children = [...nonCompositeSubs, ...compositeSubs]
+    .filter(
+      ([subPropKey, subPropConfig]) =>
+        !filtering ||
+        showAll ||
+        propSubtreeMatches(query, subPropKey, subPropConfig),
+    )
+    .map(([subPropKey, subPropConfig]) => (
       <DeterminePropEditorForDetail
         key={'prop-' + subPropKey}
         propConfig={subPropConfig}
         pointerToProp={pointerToProp[subPropKey] as Pointer<$FixMe>}
         obj={obj}
         visualIndentation={childIndentation}
+        ancestorMatched={showAll}
       />
-    ),
-  )
+    ))
 
   // showPropsOf: the children stand in for this compound's own row.
   if (hideRootHeader) {
@@ -206,7 +238,15 @@ function DetailCompoundPropEditor<
           actions={tools.contextMenuItems}
           ref={targetRef}
         />
-        <div className={styles.props}>{children}</div>
+        <div className={styles.filter}>
+          <DetailFilterField />
+        </div>
+        <div className={styles.props}>
+          {children}
+          {filtering && children.length === 0 && (
+            <div className={styles.noMatch}>No matching properties</div>
+          )}
+        </div>
       </>
     )
   }
@@ -215,9 +255,9 @@ function DetailCompoundPropEditor<
     <button
       type="button"
       className={styles.tw}
-      data-collapsed={isCollapsed ? '' : undefined}
-      aria-expanded={!isCollapsed}
-      aria-label={isCollapsed ? `Expand ${label}` : `Collapse ${label}`}
+      data-collapsed={showCollapsed ? '' : undefined}
+      aria-expanded={!showCollapsed}
+      aria-label={showCollapsed ? `Expand ${label}` : `Collapse ${label}`}
       onClick={toggleCollapsed}
     >
       <TwistIcon />
@@ -239,7 +279,7 @@ function DetailCompoundPropEditor<
   // Anywhere on the title row toggles, except the mark and the chevron itself.
   const onTitleClick = (e: React.MouseEvent) => {
     if ((e.target as Element).closest('button, [data-prop-mark]')) return
-    toggleCollapsed()
+    toggleCollapsed(e)
   }
 
   // A collapsed x/y/z vector edits its parts inline.

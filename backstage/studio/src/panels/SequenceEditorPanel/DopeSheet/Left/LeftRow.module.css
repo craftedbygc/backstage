@@ -150,3 +150,7 @@
   outline-offset: -2px;
   border-radius: var(--studio-r-xs);
 }
+
+.row[data-togglable] {
+  cursor: pointer;
+}
