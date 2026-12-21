@@ -2,6 +2,7 @@
  * {@link IdentityStore} on D1, with the tables from
  * `migrations/0003_identity.sql`.
  */
+import type {D1DatabaseLike} from '../storage/cloudflare'
 import {StorageConflictError} from '../storage/types'
 import type {
   AuditRecord,
@@ -12,21 +13,6 @@ import type {
   SignInCodeRecord,
   StudioSessionRecord,
 } from './types'
-
-type D1Value = string | number | null
-
-type Statement = {
-  bind(...values: D1Value[]): Statement
-  first<T = Record<string, unknown>>(): Promise<T | null>
-  all<T = Record<string, unknown>>(): Promise<{results: T[]}>
-  run(): Promise<{meta: {changes: number}}>
-}
-
-/** The part of the D1 binding this store uses. */
-export interface IdentityDbLike {
-  prepare(query: string): Statement
-  batch(statements: Statement[]): Promise<unknown[]>
-}
 
 type PersonRow = {id: string; name: string; email: string; created_at: string}
 
@@ -59,7 +45,9 @@ const session = (r: SessionRow): StudioSessionRecord => ({
   ...(r.revoked_at === null ? {} : {revokedAt: r.revoked_at}),
 })
 
-export function d1Identity(db: IdentityDbLike): IdentityStore {
+type D1Value = string | number | null
+
+export function d1Identity(db: D1DatabaseLike): IdentityStore {
   const run = (sql: string, ...values: D1Value[]) =>
     db
       .prepare(sql)

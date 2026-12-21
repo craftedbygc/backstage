@@ -940,6 +940,8 @@ export function createVersionsHandler(
         'Send a Studio session as a WebSocket subprotocol.',
       )
     // A shared key doesn't say whose tab it is, so it can't connect an agent.
+    if (!token.startsWith(STUDIO_SESSION_PREFIX))
+      throw forbidden('Sign in to connect an agent.')
     const auth = await authenticateSession(token)
     if (auth.kind !== 'session') throw forbidden('Sign in to connect an agent.')
     const site = await siteFor(auth, siteId, request)

@@ -9,7 +9,21 @@
  * @packageDocumentation
  */
 export {createVersionsHandler} from './handler'
-export type {VersionsHandler, VersionsHandlerOptions} from './handler'
+export type {
+  RelayGateway,
+  RelayWho,
+  VersionsHandler,
+  VersionsHandlerOptions,
+} from './handler'
+export {d1Identity} from './identity/d1'
+export type {
+  AuditRecord,
+  IdentityStore,
+  MembershipRecord,
+  PersonRecord,
+  StudioSessionRecord,
+} from './identity/types'
+export type {GoogleConfig} from './identity/google'
 export {memoryStorage} from './storage/memory'
 export {cloudflareStorage, versionBodyKey} from './storage/cloudflare'
 export type {

@@ -33,6 +33,8 @@ export interface D1StatementLike {
 /** The part of a D1 database binding this storage uses. */
 export interface D1DatabaseLike {
   prepare(query: string): D1StatementLike
+  /** Runs the statements in one transaction. */
+  batch(statements: D1StatementLike[]): Promise<unknown[]>
 }
 
 /** The part of an R2 bucket binding this storage uses. */

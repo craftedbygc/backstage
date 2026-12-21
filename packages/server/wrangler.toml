@@ -1,5 +1,8 @@
-# Backstage server (versions now, the Claude connector next) on Cloudflare
-# Workers + D1 + R2: Unseen's hosted instance. The deploy runbook is in planning/remote-versions.md ("Deployment").
+# Backstage server (versions, Studio sign-in, the Claude connector) on
+# Cloudflare Workers + D1 + R2 + a Durable Object + KV: Unseen's hosted
+# instance. The deploy runbook is in planning/remote-versions.md
+# ("Deployment"); the steps for the connector are in
+# planning/ai-support-side2-plan.md ("Deploying the server").
 #
 # Local runs need none of that:
 #   yarn workspace @unseenco/backstage-server run cf:migrate:local
@@ -13,6 +16,9 @@
 name = "backstage-server"
 main = "src/worker.ts"
 compatibility_date = "2026-12-01"
+# Lets the OAuth library fetch Client ID Metadata Documents (how Claude and
+# other agents identify themselves) safely.
+compatibility_flags = ["global_fetch_strictly_public"]
 # developers@unseen.co's account (`wrangler whoami`).
 account_id = "c3610f8b7302b9bf9e9105d0d1f8ffc8"
 
@@ -52,3 +58,34 @@ migrations_dir = "migrations"
 binding = "VERSIONS_BUCKET"
 # Created with: wrangler r2 bucket create backstage-versions --location weur
 bucket_name = "backstage-versions"
+
+# --- Claude connector and Studio sign-in -------------------------------------
+
+[[durable_objects.bindings]]
+# One relay object per account, holding the open Studio tabs' WebSockets.
+name = "RELAY"
+class_name = "AccountRelay"
+
+[[migrations]]
+tag = "v1"
+# SQLite-backed, the kind the Workers Free plan allows.
+new_sqlite_classes = ["AccountRelay"]
+
+[[kv_namespaces]]
+# The OAuth library's clients, grants and tokens. NOT CREATED YET: make it with
+#   wrangler kv namespace create OAUTH_KV
+# and put the id it prints here, replacing the placeholder.
+binding = "OAUTH_KV"
+id = "00000000000000000000000000000000"
+
+# More [vars], set with the ones above:
+#   PUBLIC_ORIGIN: the origin people and agents use for the connector (the
+#     Netlify proxy). The connector URL is <PUBLIC_ORIGIN>/v1/mcp.
+#   GOOGLE_CLIENT_ID: a Google OAuth client of type "Web application", consent
+#     screen "Internal". Its redirect URIs are PUBLIC_ORIGIN + /oauth/callback
+#     (the connector) and <this Worker's host> + /v1/sign-in/callback (Studio's
+#     popup; or set STUDIO_SIGN_IN_REDIRECT_URI to another registered one).
+#   RELAY_CALL_TIMEOUT_MS (default and maximum 20000),
+#   RELAY_PERSON_LIMIT_PER_MINUTE (30) and RELAY_SITE_LIMIT_PER_MINUTE (90).
+# More secrets:
+#     wrangler secret put GOOGLE_CLIENT_SECRET
