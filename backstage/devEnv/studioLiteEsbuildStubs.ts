@@ -1,7 +1,8 @@
 import path from 'path'
 import type * as esbuild from 'esbuild'
 
-const SEQUENCE_EDITOR_PANEL_ALLOW = /sequenceEditLimits|whatPropIsHighlighted|graphEditorColors/
+const SEQUENCE_EDITOR_PANEL_ALLOW =
+  /sequenceEditLimits|whatPropIsHighlighted|graphEditorColors|sequenceEditorObjectNamespaces/
 
 export function createStudioLiteEsbuildStubsPlugin(
   studioSrcDir: string,
