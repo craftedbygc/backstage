@@ -188,7 +188,7 @@ When phase 4 is ready to go live (needs Ash's go-ahead):
 1. Deploy `backstage-server`. It binds the same D1 and R2, so all sites and versions are there.
 2. Set `BACKSTAGE_VERSIONS_KEY_SECRET` on it to the **same value** (1Password); a new value would make stored default keys unreadable.
 3. Check the admin page and a save on the new URL, then change `DEFAULT_VERSIONS_ENDPOINT` (both copies) and the docs, and release.
-4. Keep the old Worker running: sites built with earlier releases call its URL. Until it is retired, deploy versions fixes to both.
+4. Delete the old `backstage-versions` Worker (not its D1 or R2, which the new one uses). No live sites use it (Ash, 2026-12-21), so nothing has to keep its URL. Check that again before deleting.
 
 ## Parked: chat inside Studio
 
