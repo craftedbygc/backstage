@@ -6,7 +6,7 @@ import {
   parseRelayServerMessage,
   parseRelayTabMessage,
   relaySubprotocols,
-  siteKeyFromSubprotocols,
+  sessionFromSubprotocols,
 } from './relayProtocol'
 import type {RelayServerMessage, RelayTabMessage} from './relayProtocol'
 
@@ -21,30 +21,36 @@ const call: RelayServerMessage = {
   callId: 'c1',
   name: 'listProjects',
   args: {},
-  from: {email: 'someone@example.com', client: 'Claude'},
+  agent: {name: 'Claude'},
   timeoutMs: RELAY_CALL_TIMEOUT_MS,
 }
 
-test("the server's relay protocol matches Studio's copy", () => {
-  const read = (file: string) =>
-    fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\r\n/g, '\n')
-  const studio = read('../../../backstage/shared/src/relayProtocol.ts')
-  const own = read('relayProtocol.ts')
-  expect(own.slice(own.indexOf('/**'))).toBe(studio)
-})
+test.each(['relayProtocol.ts', 'studioAuthProtocol.ts'])(
+  "the server's %s matches Studio's copy",
+  (file) => {
+    const read = (dir: string) =>
+      fs
+        .readFileSync(path.join(__dirname, dir, file), 'utf8')
+        .replace(/\r\n/g, '\n')
+    const own = read('.')
+    expect(own.slice(own.indexOf('/**'))).toBe(
+      read('../../../backstage/shared/src'),
+    )
+  },
+)
 
-test('the site key travels in the subprotocols', () => {
-  const header = relaySubprotocols('bs_site_ab_c-D_9').join(', ')
-  expect(siteKeyFromSubprotocols(header)).toBe('bs_site_ab_c-D_9')
-  // Another version, no key, an empty key, no header.
+test('the session travels in the subprotocols', () => {
+  const header = relaySubprotocols('bs_user_ab_c-D_9').join(', ')
+  expect(sessionFromSubprotocols(header)).toBe('bs_user_ab_c-D_9')
+  // Another version, no session, an empty one, no header.
   expect(
-    siteKeyFromSubprotocols('backstage-relay.v0, backstage-key.k'),
+    sessionFromSubprotocols('backstage-relay.v0, backstage-session.k'),
   ).toBeUndefined()
-  expect(siteKeyFromSubprotocols('backstage-relay.v1')).toBeUndefined()
+  expect(sessionFromSubprotocols('backstage-relay.v1')).toBeUndefined()
   expect(
-    siteKeyFromSubprotocols('backstage-relay.v1, backstage-key.'),
+    sessionFromSubprotocols('backstage-relay.v1, backstage-session.'),
   ).toBeUndefined()
-  expect(siteKeyFromSubprotocols(null)).toBeUndefined()
+  expect(sessionFromSubprotocols(null)).toBeUndefined()
 })
 
 test('tab messages round-trip, without extra fields', () => {
@@ -84,14 +90,14 @@ test('bad tab messages are refused', () => {
   expect(parseRelayTabMessage(JSON.stringify(long))).toBeUndefined()
 })
 
-test('server messages: calls always say who they are from and have a deadline', () => {
+test('server messages: calls always name their agent and have a deadline', () => {
   expect(parseRelayServerMessage('{"type":"welcome"}')).toEqual({
     type: 'welcome',
   })
   expect(parseRelayServerMessage(JSON.stringify(call))).toEqual(call)
   for (const bad of [
-    {...call, from: undefined},
-    {...call, from: {email: '', client: 'Claude'}},
+    {...call, agent: undefined},
+    {...call, agent: {}},
     {...call, timeoutMs: undefined},
     {...call, timeoutMs: 0},
     {...call, timeoutMs: RELAY_CALL_TIMEOUT_MS + 1},

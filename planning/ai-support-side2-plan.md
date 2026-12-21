@@ -18,7 +18,7 @@ Yes, with today's pieces.
 
 ## Decisions (settled by Ash, 2026-12-21)
 
-1. **Identity: per-person sign-in.** The connector's OAuth sign-in is Google, limited to `unseen.co` accounts. Every signed-in Unseen person reaches every site in account `unseen` (the same reach as today's "Everyone" keys); per-site grants come later. This changes the remote versions rule "no per-user auth" for the MCP connector only; Studio's site keys stay as they are.
+1. **Identity: per-person sign-in, for the connector and for Studio** (Studio added 2026-12-21). Both sign in with Google, `unseen.co` accounts for now, and an agent only ever sees and edits its own person's tabs. This changes the remote versions rule "no per-user auth": Studio asks people to sign in instead of asking for the shared site key. The key stays as a fallback ("Use a key instead") for people without an account and for local dev; it can save versions but can't connect an agent.
 2. **Live first, headless later.** Claude edits the open Studio tab, so the person sees the change at once. Saving a version without a tab open comes later (needs the schema manifest, phase 6).
 3. **Claude plan: Team.** An owner adds the connector once for the organisation; each person signs in to it once.
 4. **Saving: a `saveVersion` tool**, allowed only for edits the person has applied. The Studio button stays.
@@ -103,20 +103,30 @@ The question it answers: what does the flow feel like?
 ### 4. Remote connector (Claude → Worker → Studio tab on a remote site)
 
 - **MCP route `/v1/mcp` on the Backstage Worker**, behind an OAuth provider. The connector URL is `https://backstage.unseen.co/v1/mcp`, proxied by Netlify (see URLs). Starts with the proxy spike.
-- **Relay:** a Durable Object per account holds WebSockets from open Studio tabs (Studio authenticates with the site key it already has). MCP calls route through it to the chosen tab. See "Relay design". Check Durable Objects and WebSocket limits on the Workers Free plan.
-- **Pairing and consent:** Claude's `listSessions` shows open tabs on sites the person can reach (site, page URL, who opened it). The first call into a tab shows "Claude (Ash) wants to edit this page: Allow?" in Studio; nothing runs until it's allowed. The person can disconnect from the toolbar.
-- **Studio side:** connect only in remote mode when a site key is present and the Worker says MCP is on for that site (`mcpEnabled` per site on the admin page).
+- **Relay:** a Durable Object per account holds WebSockets from open Studio tabs, each opened with its person's Studio sign-in. MCP calls route through it to that person's chosen tab. See "Relay design".
+- **Pairing:** by person. `listSessions` shows only the signed-in person's own open tabs (site, page URL, title), so there is no approval prompt. The person can disconnect from the toolbar.
+- **Studio side:** connect only in remote mode, when the person is signed in and the Worker says MCP is on for that site (`mcpEnabled` per site on the admin page). The toolbar shows the connected agent's own name, not a fixed "Claude connected".
 - **`saveVersion` tool** (decision 4): saves the tab's applied state as a version, authored by the signed-in person; refuses while a preview is pending.
 - **Controls:** per-person and per-site rate limits, an audit log in D1 (who, site, tool, when), and tokens that can be revoked from the admin page.
 
 ### 5. Identity (needed by 4)
 
-Follows decision 1:
+Messages for Studio's sign-in: `backstage/shared/src/studioAuthProtocol.ts` (copied to `packages/server/src/`).
 
-- The OAuth provider's sign-in page hands off to Google, limited to `unseen.co`. Tokens carry the email.
-- Access: every signed-in Unseen account reaches every site in account `unseen`; a per-site list of people comes later if clients get their own access.
-- `listProjects` on the remote side then lists sites and project ids from D1, marking which have an open tab.
-- Saved versions get a real author (the signed-in email), not a self-declared name, when saved through Claude.
+- **Two sign-ins, one identity.** The connector's OAuth page and Studio's popup both hand off to Google and end at the same person record.
+- **Studio:** saving a version or connecting an agent opens a Google popup; the site then remembers the person for 30 days. Sign-in only works on origins listed in the site's `allowedOrigins`; a site with none listed keeps using its key.
+- **Saved versions** made while signed in take their author from the session, set by the server, not from the name in the request.
+- **Leaving Unseen:** a session ends within 30 days at most, or at once when revoked on the admin page.
+- `listProjects` on the remote side lists sites and project ids from D1, marking which have one of the person's tabs open.
+
+Built so other organisations can use it later (agreed 2026-12-21), without building that now:
+
+- **People have Backstage's own id**, with sign-in providers linked to it (`people`, `identities(provider, subject → person)`), so other providers can be added.
+- **Membership is data** (`memberships(account, person, role)`). One rule fills it for now: a verified Google Workspace domain linked to an account (`account_domains`: `unseen.co` → `unseen`). No `unseen.co` check anywhere else in the code.
+- **Accounts never see each other:** every lookup starts from the person's memberships, and the relay object is per account. Test this with two accounts.
+- **No agent is special:** standard MCP with OAuth, and neutral wording (the agent's own name). Only Claude has been tested.
+
+First thing to check when building: that Google's sign-in page leaves the popup's link to its opener intact (`window.opener` can be cut by cross-origin opener policies). If it doesn't, finish the popup on the site's own origin and pass the code with a `BroadcastChannel`.
 
 ### 6. Later options
 
@@ -124,18 +134,19 @@ Follows decision 1:
 - **Visual feedback:** a screenshot of the page or the three.js canvas returned as an image result, so Claude can see what it changed.
 - **Hand-off to the coding agent (local only)** for requests that need code (new objects, new sheets).
 - **In-Studio chat**, using the same action layer: see Parked.
+- **Opening it to other organisations:** sign-up, invitations and roles; sign-in beyond Google Workspace; Google's consent screen from "Internal" to "External" (with Google's verification); usage limits, billing, terms and privacy; probably a paid Cloudflare plan; access tokens for agents that can't do OAuth; the relay for self-hosted servers.
 
 ## Security rules (every phase)
 
 - **Project content is untrusted input:** object names, string props, imported JSON and GLTF metadata. The tools are a closed set: no network, file system or code execution.
 - **Every edit is a preview** until the person applies it in Studio; destructive tools say so.
-- **A tab only runs calls after its person allows the connection**, and only for the site it's on.
-- **Tokens:** MCP tokens never reach builds; site keys never reach Claude. The dev-server token is local only.
+- **A tab only gets calls from its own person's agent.** The server matches the two sign-ins; a tab opened with a shared key gets none.
+- **Tokens:** MCP tokens never reach builds; site keys and Studio sessions never reach the agent. The dev-server token is local only.
 
 ## Next steps
 
 1. ~~Phases 1 and 2~~ built on `feature/ai-support` (`planning/ai-support-side2-poc-plan.md`). Ash tried them locally: everything worked (reported 2026-12-21, no detailed findings kept).
-2. **Phase 4 and 5 (chosen 2026-12-21, before evals).** Order: the proxy spike below; ~~rename the Worker in code and fix the relay message format~~ (done, see "Relay design"); then the Worker side (sign-in, MCP route, relay, limits, audit log, admin) and the Studio side (relay connection, consent prompt, disconnect) in parallel; then `saveVersion` and an end-to-end check on a staging site.
+2. **Phase 4 and 5 (chosen 2026-12-21, before evals).** Order: the proxy spike below; ~~rename the Worker in code and fix the relay message format~~ (done, see "Relay design"); then the Worker side (sign-in, MCP route, relay, limits, audit log, admin) and the Studio side (sign-in, relay connection, disconnect) in parallel; then `saveVersion` and an end-to-end check on a staging site.
 3. Evals (phase 3) after that.
 
 ## Phase 4 spike: connector through the proxy
@@ -168,16 +179,16 @@ To finish it (from `packages/server`):
 
 Messages, limits and parsers: `backstage/shared/src/relayProtocol.ts`, with a copy in `packages/server/src/` that a test keeps equal. The local dev server keeps its own long-polling bridge; the call and result shapes match, so Studio runs both on the same action layer.
 
-- **Connecting:** `wss://<server>/v1/sites/<siteId>/relay`. The site key travels as a WebSocket subprotocol, not in the URL, so it stays out of logs. The server checks the key, the page's `Origin` against the site's allowed origins, and `mcpEnabled` before accepting.
-- **One Durable Object per account, not per site** (changes the earlier plan): `listSessions` covers every site the person can reach, which per-site objects could only answer by asking each one. The server tags each socket with its site after checking the key; a tab can't name its own.
-- **Consent lives in the tab.** Each call names the signed-in person; the tab runs nothing until its person allows that account, for that page load. While they decide it may hold the call, then answers `CONSENT_PENDING` and Claude tries again. No consent state on the server.
-- **Choosing a tab:** with one open tab, calls go there; with several, `CHOOSE_SESSION` until Claude calls `useSession`. Unlike the local server it never guesses the last-focused tab, which could be someone else's. The choice is kept per signed-in person.
-- **Deadlines:** 20 seconds on the server, and the tab answers 2 seconds before that, so Netlify's 26-second cut-off is never reached. A tab never starts a call past its deadline.
+- **Connecting:** `wss://<server>/v1/sites/<siteId>/relay`. The person's Studio session travels as a WebSocket subprotocol, not in the URL, so it stays out of logs. The server checks the session, the page's `Origin` against the site's allowed origins, and `mcpEnabled` before accepting. A shared site key is refused, as it doesn't say whose tab it is.
+- **One Durable Object per account, not per site** (changes the earlier plan): `listSessions` covers every site the person can reach, which per-site objects could only answer by asking each one. The server tags each socket with its person and site from the session; a tab can't name its own.
+- **No approval prompt.** An earlier version had the tab ask "Allow this account?" on each page load, because with a shared key nobody knows whose tab is whose. Studio sign-in replaces it: people never see each other's names while editing.
+- **Choosing a tab:** the person's last-focused tab, or the one picked with `useSession`, as on the local server. The choice is kept per person.
+- **Deadlines:** 20 seconds on the server, under Netlify's 26-second cut-off. A tab never starts a call past its deadline.
 
 Work split, once this is agreed:
 
-- **Worker session** (`packages/server`, plus moving the dev server's `mcp.ts` JSON-RPC handling somewhere both can use): Google sign-in from the spike, `/v1/mcp`, the Durable Object, `mcpEnabled` on the admin page, limits, audit log. Tests with a fake tab.
-- **Studio session** (`backstage/studio`): the WebSocket client with reconnect, the consent prompt, disconnect in the toolbar. Tests with a fake server.
+- **Worker session** (`packages/server`, plus moving the dev server's `mcp.ts` JSON-RPC handling somewhere both can use): people and memberships, the connector's OAuth from the spike, Studio's sign-in routes, `/v1/mcp`, the Durable Object, `mcpEnabled` and session revoking on the admin page, limits, audit log. Tests with a fake tab.
+- **Studio session** (`backstage/studio`): sign in and out, with the key as fallback; the version author from the sign-in; the WebSocket client with reconnect; the agent's name and disconnect in the toolbar. Tests with a fake server.
 
 ## Moving to the renamed Worker
 

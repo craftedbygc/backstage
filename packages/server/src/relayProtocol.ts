@@ -4,26 +4,28 @@
 
 /**
  * Messages between the Backstage server and an open Studio tab on a remote
- * site, over a WebSocket: how Claude's tool calls reach the tab.
+ * site, over a WebSocket: how an AI agent's tool calls reach the tab.
  *
  * Opening: Studio connects to `<server>/v1/sites/<siteId>/relay` with the
- * subprotocols from `relaySubprotocols(siteKey)`. Browsers can't set headers on
- * a WebSocket, and a key in the URL would end up in logs. The server checks the
- * key and the page's `Origin` before accepting, and answers with
- * `RELAY_SUBPROTOCOL` only, never the key.
+ * subprotocols from `relaySubprotocols(session)`, the session being the
+ * person's sign-in (`studioAuthProtocol.ts`). Browsers can't set headers on a
+ * WebSocket, and a session in the URL would end up in logs. The server checks
+ * the session and the page's `Origin` before accepting, and answers with
+ * `RELAY_SUBPROTOCOL` only, never the session. A shared site key is refused:
+ * it doesn't say whose tab it is.
  *
  * Then: the tab sends `hello`, the server answers `welcome`, and calls flow as
  * `call` and `result`. The tab sends `info` when its focus or projects change.
  * Closing the socket is how a tab leaves; there is no goodbye message.
  *
- * Consent is the tab's: every call names who it is `from`, and the tab runs
- * nothing until its person has allowed that account. While the person decides,
- * the tab may hold the call until its deadline, then answers
- * `CONSENT_PENDING`. The server keeps no consent state.
+ * Whose calls: an agent signs in as a person too, and the server only lists
+ * and calls that same person's tabs. No tab ever hears of anyone else, so
+ * Studio doesn't ask for approval; edits still arrive as previews.
  *
- * Deadlines: Netlify's proxy cuts a request off after 26 seconds, and Claude
- * then can't tell whether the edit happened. The server answers `TIMEOUT` after
- * `RELAY_CALL_TIMEOUT_MS`, and a tab never starts a call past its deadline.
+ * Deadlines: Netlify's proxy cuts a request off after 26 seconds, and the
+ * agent then can't tell whether the edit happened. The server answers
+ * `TIMEOUT` after `RELAY_CALL_TIMEOUT_MS`, and a tab never starts a call past
+ * its deadline.
  */
 
 /** Part of the subprotocol: bumped when messages change incompatibly. */
@@ -31,16 +33,10 @@ export const RELAY_PROTOCOL_VERSION = 1
 
 export const RELAY_SUBPROTOCOL = `backstage-relay.v${RELAY_PROTOCOL_VERSION}`
 
-const RELAY_KEY_SUBPROTOCOL_PREFIX = 'backstage-key.'
+const RELAY_SESSION_SUBPROTOCOL_PREFIX = 'backstage-session.'
 
 /** How long the server waits for a tab's result. Well under 26 s, see above. */
 export const RELAY_CALL_TIMEOUT_MS = 20_000
-
-/**
- * A tab answers this long before the deadline, so its own error arrives
- * instead of the server's `TIMEOUT`.
- */
-export const RELAY_DEADLINE_MARGIN_MS = 2_000
 
 /**
  * The tab sends `RELAY_PING` as plain text this often and the server answers
@@ -59,7 +55,7 @@ export const RELAY_MAX_MESSAGE_LENGTH = 500_000
 
 /** Close codes the server uses. Any other close: reconnect with a back-off. */
 export const RELAY_CLOSE = {
-  /** The site key was revoked, or Claude was turned off for the site. */
+  /** The session ended, or agents were turned off for the site. */
   notAllowed: 4403,
   /** The same tab connected again; the older socket is closed. */
   replaced: 4409,
@@ -76,11 +72,10 @@ export type RelayTabInfo = {
   focusedAt: number
 }
 
-/** The signed-in person a call comes from, set by the server. */
-export type RelayCaller = {
-  email: string
-  /** Name of their MCP client, e.g. "Claude". Self-reported: display only. */
-  client: string
+/** The agent a call comes from. */
+export type RelayAgent = {
+  /** Its MCP client's name, e.g. "Claude". Self-reported: display only. */
+  name: string
 }
 
 export type RelayError = {
@@ -96,20 +91,14 @@ export type RelayToolResult =
 
 /** Error codes the relay adds to the tools' own. */
 export const RELAY_ERRORS = {
-  /** No open tab (server). */
+  /** The person has no open tab (server). */
   noSession: 'NO_SESSION',
-  /** Several tabs are open and none was chosen (server). */
-  chooseSession: 'CHOOSE_SESSION',
   /** The chosen tab isn't open (server). */
   unknownSession: 'UNKNOWN_SESSION',
   /** The tab closed during the call (server). */
   sessionGone: 'SESSION_GONE',
   /** No answer in time (server). The call may still have run. */
   timeout: 'TIMEOUT',
-  /** The person hasn't answered the prompt yet; nothing ran (tab). */
-  consentPending: 'CONSENT_PENDING',
-  /** The person said no; nothing ran (tab). */
-  consentDenied: 'CONSENT_DENIED',
   /** The result is over the message limit (tab). */
   resultTooLarge: 'RESULT_TOO_LARGE',
 } as const
@@ -129,26 +118,28 @@ export type RelayServerMessage =
       callId: string
       name: string
       args: unknown
-      from: RelayCaller
+      agent: RelayAgent
       /** Time left when sent. A duration: the two clocks may differ. */
       timeoutMs: number
     }
 
-export function relaySubprotocols(siteKey: string): string[] {
-  return [RELAY_SUBPROTOCOL, RELAY_KEY_SUBPROTOCOL_PREFIX + siteKey]
+export function relaySubprotocols(session: string): string[] {
+  return [RELAY_SUBPROTOCOL, RELAY_SESSION_SUBPROTOCOL_PREFIX + session]
 }
 
 /**
- * The site key in a `Sec-WebSocket-Protocol` request header, or undefined if
- * the header doesn't offer this protocol version with a key.
+ * The session in a `Sec-WebSocket-Protocol` request header, or undefined if
+ * the header doesn't offer this protocol version with one.
  */
-export function siteKeyFromSubprotocols(
+export function sessionFromSubprotocols(
   header: string | null | undefined,
 ): string | undefined {
   const offered = (header ?? '').split(',').map((s) => s.trim())
   if (!offered.includes(RELAY_SUBPROTOCOL)) return undefined
-  const key = offered.find((s) => s.startsWith(RELAY_KEY_SUBPROTOCOL_PREFIX))
-  return key?.slice(RELAY_KEY_SUBPROTOCOL_PREFIX.length) || undefined
+  const session = offered.find((s) =>
+    s.startsWith(RELAY_SESSION_SUBPROTOCOL_PREFIX),
+  )
+  return session?.slice(RELAY_SESSION_SUBPROTOCOL_PREFIX.length) || undefined
 }
 
 type Obj = Record<string, unknown>
@@ -251,10 +242,8 @@ export function parseRelayServerMessage(
     m?.type !== 'call' ||
     !isId(m.callId) ||
     !isText(m.name, 100) ||
-    !isObj(m.from) ||
-    !isText(m.from.email, 320) ||
-    !m.from.email ||
-    !isText(m.from.client, 200) ||
+    !isObj(m.agent) ||
+    !isText(m.agent.name, 200) ||
     typeof m.timeoutMs !== 'number' ||
     !(m.timeoutMs > 0 && m.timeoutMs <= RELAY_CALL_TIMEOUT_MS)
   )
@@ -264,7 +253,7 @@ export function parseRelayServerMessage(
     callId: m.callId,
     name: m.name,
     args: m.args,
-    from: {email: m.from.email, client: m.from.client},
+    agent: {name: m.agent.name},
     timeoutMs: m.timeoutMs,
   }
 }
