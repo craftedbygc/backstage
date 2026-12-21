@@ -7,6 +7,13 @@
 import {listChangedProps, tracksByProp} from './changedProps'
 import type {ChangedProp, ChangedPropRaw, ChangeLocation} from './changedProps'
 import {jsonEqual} from './merge/diff3'
+import {
+  SHEET_SETTINGS_LABEL,
+  buildChangeTreeFrom,
+  flattenTree,
+  objectSteps,
+} from './changeTree'
+import type {ChangeTreeNode, ChangeTreeStep} from './changeTree'
 import {keyframeShape, keyframesOf} from './merge/describe'
 import type {Keyframe} from './merge/describe'
 
@@ -20,8 +27,8 @@ export type UnsavedChange = ChangedProp & {
   raw: ChangedPropRaw
 }
 
-/** The object row for sheet-level values (sequence length…). */
-export const SHEET_SETTINGS_LABEL = 'Sheet settings'
+export {flattenTree, SHEET_SETTINGS_LABEL}
+export type {ChangeTreeNode}
 
 /** Every changed prop of each project against its saved state. */
 export function listUnsavedChanges(
@@ -138,83 +145,45 @@ export function describeTrackChange(s: TrackChangeSummary): string {
 // ---------------------------------------------------------------------------
 // Tree
 
-export type ChangeTreeNode = {
-  /** Also a filter key: see `groupKeysOf`. */
-  key: string
-  level: 'project' | 'sheet' | 'object'
-  label: string
-  count: number
-  children: ChangeTreeNode[]
-}
-
-/** The label of a change's object row. */
+/** The label of a change's object row: its full key. */
 export const objectLabel = (c: Pick<ChangedProp, 'objectKey'>) =>
   c.objectKey ?? SHEET_SETTINGS_LABEL
 
-/**
- * The groups a change is in, shallow to deep: project, sheet, object. A
- * change matches a tree node when the node's key is one of these.
- */
-export function groupKeysOf(
+/** The groups a change is in, shallow to deep: project, sheet, folders, object. */
+export function changeSteps(
   c: Pick<UnsavedChange, 'projectId' | 'sheetId' | 'objectKey'>,
-): [string, string, string] {
-  const obj = c.objectKey === undefined ? 0 : c.objectKey
+): ChangeTreeStep[] {
   return [
-    JSON.stringify([c.projectId]),
-    JSON.stringify([c.projectId, c.sheetId]),
-    JSON.stringify([c.projectId, c.sheetId, obj]),
+    {key: JSON.stringify([c.projectId]), label: c.projectId, level: 'project'},
+    {
+      key: JSON.stringify([c.projectId, c.sheetId]),
+      label: c.sheetId,
+      level: 'sheet',
+    },
+    ...objectSteps([c.projectId, c.sheetId], c.objectKey),
   ]
 }
 
 /**
- * Changes grouped project › sheet › object, in the changes' order, with how
- * many changes each group holds. With `showProjects: false` the roots are
- * the sheets (one project).
+ * The keys of the groups a change is in (see `changeSteps`). A change
+ * matches a tree node when the node's key is one of these.
+ */
+export const groupKeysOf = (
+  c: Pick<UnsavedChange, 'projectId' | 'sheetId' | 'objectKey'>,
+): string[] => changeSteps(c).map((s) => s.key)
+
+/**
+ * Changes grouped project › sheet › folders › object, in the changes'
+ * order, with how many changes each group holds. With `showProjects: false`
+ * the roots are the sheets (one project).
  */
 export function buildChangeTree(
   changes: UnsavedChange[],
   {showProjects}: {showProjects: boolean},
 ): ChangeTreeNode[] {
-  const nodes = new Map<string, ChangeTreeNode>()
-  const roots: ChangeTreeNode[] = []
-  const levels = ['project', 'sheet', 'object'] as const
-  for (const c of changes) {
-    const keys = groupKeysOf(c)
-    const labels = [c.projectId, c.sheetId, objectLabel(c)]
-    let parent: ChangeTreeNode | undefined
-    for (let i = showProjects ? 0 : 1; i < 3; i++) {
-      let node = nodes.get(keys[i])
-      if (!node) {
-        node = {
-          key: keys[i],
-          level: levels[i],
-          label: labels[i],
-          count: 0,
-          children: [],
-        }
-        nodes.set(keys[i], node)
-        ;(parent ? parent.children : roots).push(node)
-      }
-      node.count++
-      parent = node
-    }
-  }
-  return roots
-}
-
-/** Every node in the tree, depth first. */
-export function flattenTree(
-  nodes: ChangeTreeNode[],
-  isOpen: (node: ChangeTreeNode) => boolean = () => true,
-  depth = 0,
-  out: Array<{node: ChangeTreeNode; depth: number}> = [],
-) {
-  for (const node of nodes) {
-    out.push({node, depth})
-    if (node.children.length && isOpen(node))
-      flattenTree(node.children, isOpen, depth + 1, out)
-  }
-  return out
+  return buildChangeTreeFrom(changes, (c) =>
+    showProjects ? changeSteps(c) : changeSteps(c).slice(1),
+  )
 }
 
 /**

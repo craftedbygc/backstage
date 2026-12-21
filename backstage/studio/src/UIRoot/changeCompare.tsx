@@ -5,6 +5,10 @@
  */
 import React, {useState} from 'react'
 import styles from './MergeDialog.module.css'
+import treeStyles from './ChangeTree.module.css'
+import {flattenTree} from '@unseenco/backstage/studio/remoteVersions/changeTree'
+import type {ChangeTreeNode} from '@unseenco/backstage/studio/remoteVersions/changeTree'
+import ChevronDown from '@unseenco/backstage/studio/uiComponents/icons/ChevronDown'
 import type {MergeSideName} from '@unseenco/backstage/studio/remoteVersions/merge/describe'
 import {
   isColourValue,
@@ -261,6 +265,7 @@ export function TreeButton({
   label,
   count,
   unresolved,
+  unresolvedLabel = 'Has unresolved conflicts',
   active,
   onClick,
   className,
@@ -270,6 +275,8 @@ export function TreeButton({
   label: string
   count: number
   unresolved?: boolean
+  /** What the unresolved dot means. */
+  unresolvedLabel?: string
   active: boolean
   onClick: () => void
   className?: string
@@ -292,7 +299,7 @@ export function TreeButton({
         <i
           className={styles.unresolvedDot}
           role="img"
-          aria-label="Has unresolved conflicts"
+          aria-label={unresolvedLabel}
         />
       )}
       <span className={styles.treeCount}>{count}</span>
@@ -328,4 +335,100 @@ export function useResizableColumn(
     window.addEventListener('pointercancel', up)
   }
   return [width, startResize]
+}
+
+/**
+ * The grouping tree: "All", then each group, its children indented under it.
+ * A group with children has a chevron that collapses it; pressing a group
+ * filters the changes to it (again: back to all).
+ */
+export function ChangeTree({
+  tree,
+  total,
+  filter,
+  onFilter,
+  collapsed,
+  onToggle,
+  flagLabel,
+  className,
+}: {
+  tree: ChangeTreeNode[]
+  /** The "All" row's count. */
+  total: number
+  /** The selected group's key; `null` for all. */
+  filter: string | null
+  onFilter: (key: string | null) => void
+  /** Keys of the collapsed groups. */
+  collapsed: ReadonlySet<string>
+  onToggle: (key: string) => void
+  /** What a flagged group's dot means. */
+  flagLabel?: string
+  className?: string
+}) {
+  const rows = flattenTree(tree, (n) => !collapsed.has(n.key))
+  return (
+    <div
+      className={cx(treeStyles.treeList, className)}
+      role="tree"
+      aria-label="Changed objects"
+    >
+      <TreeButton
+        depth={0}
+        label="All"
+        count={total}
+        active={filter === null}
+        onClick={() => onFilter(null)}
+      />
+      {rows.map(({node, depth}) => {
+        const open = !collapsed.has(node.key)
+        return (
+          <div
+            key={node.key}
+            className={treeStyles.treeRow}
+            role="treeitem"
+            aria-expanded={node.children.length ? open : undefined}
+            data-level={node.level}
+          >
+            {node.children.length > 0 && (
+              <button
+                type="button"
+                className={treeStyles.chevron}
+                style={{'--d': depth} as React.CSSProperties}
+                data-open={on(open)}
+                aria-label={
+                  open ? `Collapse ${node.label}` : `Expand ${node.label}`
+                }
+                onClick={() => onToggle(node.key)}
+              >
+                <ChevronDown />
+              </button>
+            )}
+            <TreeButton
+              depth={depth + 1}
+              label={node.label}
+              count={node.count}
+              unresolved={node.flagged}
+              unresolvedLabel={flagLabel}
+              active={filter === node.key}
+              onClick={() => onFilter(filter === node.key ? null : node.key)}
+            />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Collapsed groups: starts as `initial`, toggled per key. */
+export function useCollapsedGroups(
+  initial: () => Set<string>,
+): [ReadonlySet<string>, (key: string) => void] {
+  const [collapsed, setCollapsed] = useState(initial)
+  const toggle = (key: string) =>
+    setCollapsed((s) => {
+      const out = new Set(s)
+      if (!out.delete(key)) out.add(key)
+      return out
+    })
+  return [collapsed, toggle]
 }

@@ -21,58 +21,11 @@
   margin: 0 8px;
 }
 
-.treeList {
+.tree {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
   padding: 0 6px 8px;
-}
-
-.treeRow {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
-
-.treeRow[data-level='project'] > button:last-child,
-.treeRow[data-level='sheet'] > button:last-child {
-  color: var(--studio-text);
-}
-
-.chevron {
-  position: absolute;
-  z-index: 1;
-  top: 5px;
-  left: calc(4px + var(--d, 0) * 12px);
-  width: 16px;
-  height: 16px;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--studio-text-3);
-  cursor: pointer;
-}
-.chevron > svg {
-  transform: rotate(-90deg);
-  transition: transform var(--studio-t-fast) var(--studio-ease);
-}
-.chevron[data-open] > svg {
-  transform: none;
-}
-.chevron:hover {
-  color: var(--studio-text);
-  background: var(--studio-hover);
-}
-.chevron:focus-visible {
-  outline: 1.5px solid var(--studio-accent-ring);
-  outline-offset: -1.5px;
 }
 
 /* ---- Table ---- */

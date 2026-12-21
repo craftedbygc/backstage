@@ -4,11 +4,18 @@ import styles from './MergeDialog.module.css'
 import {
   FieldCompare,
   KeyframeCompare,
+  ChangeTree,
   Swatch,
-  TreeButton,
   on,
+  useCollapsedGroups,
   useResizableColumn,
 } from './changeCompare'
+import {
+  buildChangeTreeFrom,
+  initiallyCollapsed,
+  objectSteps,
+} from '@unseenco/backstage/studio/remoteVersions/changeTree'
+import type {ChangeTreeStep} from '@unseenco/backstage/studio/remoteVersions/changeTree'
 import type {CompareSide} from './changeCompare'
 import {
   basedOn,
@@ -76,8 +83,6 @@ const asRecord = (v: unknown): Record<string, unknown> | undefined =>
 // ---------------------------------------------------------------------------
 // Labels and tree
 
-const SHEET_SETTINGS = '(sheet)'
-
 const propLabel = (c: MergeChange) => (c.path.prop ?? []).join('.')
 
 function changeLabel(c: MergeChange): string {
@@ -125,57 +130,28 @@ function kindTag(c: MergeChange): string {
   }
 }
 
-type TreeNode = {
-  key: string
-  label: string
-  count: number
-  unresolved: boolean
-  children: TreeNode[]
-}
-
-/** Filter keys of a change, shallow to deep: sheet, sheet/object, sheet/object/prop. */
-function chainKeys(c: MergeChange): string[] {
-  const sheet = JSON.stringify([c.path.sheetId])
-  const keys = [sheet]
-  const obj = c.path.objectKey ?? SHEET_SETTINGS
-  keys.push(JSON.stringify([c.path.sheetId, obj]))
+/** The groups a change is in, shallow to deep: sheet, folders, object, prop. */
+function changeSteps(c: MergeChange): ChangeTreeStep[] {
+  const {sheetId, objectKey} = c.path
+  const steps: ChangeTreeStep[] = [
+    {key: JSON.stringify([sheetId]), label: sheetId, level: 'sheet'},
+    ...objectSteps([sheetId], objectKey),
+  ]
   const prop = propLabel(c)
-  if (prop) keys.push(JSON.stringify([c.path.sheetId, obj, prop]))
-  return keys
+  if (prop)
+    steps.push({
+      key: JSON.stringify([sheetId, objectKey ?? 0, prop]),
+      label: prop,
+      level: 'prop',
+    })
+  return steps
 }
 
-function buildTree(changes: MergeChange[]): TreeNode[] {
-  const nodes = new Map<string, TreeNode>()
-  const roots: TreeNode[] = []
-  for (const c of changes) {
-    const labels = [
-      c.path.sheetId,
-      c.path.objectKey ?? SHEET_SETTINGS,
-      propLabel(c),
-    ]
-    chainKeys(c).forEach((key, i, all) => {
-      let node = nodes.get(key)
-      if (!node) {
-        node = {
-          key,
-          label:
-            i === 1 && labels[1] === SHEET_SETTINGS
-              ? 'Sheet settings'
-              : labels[i],
-          count: 0,
-          unresolved: false,
-          children: [],
-        }
-        nodes.set(key, node)
-        if (i === 0) roots.push(node)
-        else nodes.get(all[i - 1])!.children.push(node)
-      }
-      node.count++
-      if (c.pick === null) node.unresolved = true
-    })
-  }
-  return roots
-}
+/** Filter keys of a change: see `changeSteps`. */
+const chainKeys = (c: MergeChange) => changeSteps(c).map((s) => s.key)
+
+const buildTree = (changes: MergeChange[]) =>
+  buildChangeTreeFrom(changes, changeSteps, (c) => c.pick === null)
 
 // ---------------------------------------------------------------------------
 // Pieces
@@ -294,41 +270,6 @@ function PickControl({change}: {change: MergeChange}) {
   )
 }
 
-function TreeItems({
-  nodes,
-  depth,
-  filter,
-  onSelect,
-}: {
-  nodes: TreeNode[]
-  depth: number
-  filter: string | null
-  onSelect: (key: string | null) => void
-}) {
-  return (
-    <>
-      {nodes.map((n) => (
-        <React.Fragment key={n.key}>
-          <TreeButton
-            depth={depth}
-            label={n.label}
-            count={n.count}
-            unresolved={n.unresolved}
-            active={filter === n.key}
-            onClick={() => onSelect(filter === n.key ? null : n.key)}
-          />
-          <TreeItems
-            nodes={n.children}
-            depth={depth + 1}
-            filter={filter}
-            onSelect={onSelect}
-          />
-        </React.Fragment>
-      ))}
-    </>
-  )
-}
-
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`
 
@@ -348,6 +289,9 @@ function MergeReady({session}: {session: Ready}) {
 
   const unresolved = unresolvedCount(plan)
   const tree = useMemo(() => buildTree(plan.changes), [plan.changes])
+  const [collapsed, toggle] = useCollapsedGroups(() =>
+    initiallyCollapsed(buildTree(plan.changes)),
+  )
   const conflictCount = plan.changes.filter((c) => c.side === 'conflict').length
 
   const visible = plan.changes.filter((c) => {
@@ -444,18 +388,14 @@ function MergeReady({session}: {session: Ready}) {
             style={{gridTemplateColumns: `${sideWidth}px minmax(0, 1fr)`}}
           >
             <nav className={styles.side} aria-label="Changed objects">
-              <TreeButton
-                depth={0}
-                label="All"
-                count={plan.changes.length}
-                active={filter === null}
-                onClick={() => setFilter(null)}
-              />
-              <TreeItems
-                nodes={tree}
-                depth={0}
+              <ChangeTree
+                tree={tree}
+                total={plan.changes.length}
                 filter={filter}
-                onSelect={setFilter}
+                onFilter={setFilter}
+                collapsed={collapsed}
+                onToggle={toggle}
+                flagLabel="Has unresolved conflicts"
               />
             </nav>
             <div

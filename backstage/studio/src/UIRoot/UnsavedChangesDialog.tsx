@@ -3,13 +3,15 @@ import React, {useLayoutEffect, useMemo, useRef, useState} from 'react'
 import mg from './MergeDialog.module.css'
 import styles from './UnsavedChangesDialog.module.css'
 import {
+  ChangeTree,
   CompareHead,
   CompareValue,
   KeyframeCompare,
-  TreeButton,
   on,
+  useCollapsedGroups,
   useResizableColumn,
 } from './changeCompare'
+import {initiallyCollapsed} from '@unseenco/backstage/studio/remoteVersions/changeTree'
 import type {CompareSide} from './changeCompare'
 import {
   closeUnsavedChanges,
@@ -22,15 +24,11 @@ import {
   buildChangeTree,
   describeTrackChange,
   filterChanges,
-  flattenTree,
   groupKeysOf,
   objectLabel,
   summarizeTrackChange,
 } from '@unseenco/backstage/studio/remoteVersions/unsavedChanges'
-import type {
-  ChangeTreeNode,
-  UnsavedChange,
-} from '@unseenco/backstage/studio/remoteVersions/unsavedChanges'
+import type {UnsavedChange} from '@unseenco/backstage/studio/remoteVersions/unsavedChanges'
 import {formatChangedValue} from '@unseenco/backstage/studio/remoteVersions/changedProps'
 import {
   colourToHex,
@@ -42,12 +40,12 @@ import {
   CloseIcon,
   Dialog,
   IconButton,
+  Popover,
   SearchInput,
   SegmentedControl,
 } from '@unseenco/backstage/studio/primitives'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import ArrowClockwise from '@unseenco/backstage/studio/uiComponents/icons/ArrowClockwise'
-import ChevronDown from '@unseenco/backstage/studio/uiComponents/icons/ChevronDown'
 
 type Kind = 'all' | 'value' | 'keyframes'
 
@@ -261,83 +259,6 @@ function TrackDetail({change}: {change: UnsavedChange}) {
 }
 
 // ---------------------------------------------------------------------------
-// Tree
-
-function Tree({
-  tree,
-  total,
-  filter,
-  onFilter,
-  collapsed,
-  onToggle,
-}: {
-  tree: ChangeTreeNode[]
-  total: number
-  filter: string | null
-  onFilter: (key: string | null) => void
-  collapsed: Set<string>
-  onToggle: (key: string) => void
-}) {
-  const rows = flattenTree(tree, (n) => !collapsed.has(n.key))
-  return (
-    <div className={styles.treeList} role="tree" aria-label="Changed objects">
-      <TreeButton
-        depth={0}
-        label="All"
-        count={total}
-        active={filter === null}
-        onClick={() => onFilter(null)}
-      />
-      {rows.map(({node, depth}) => {
-        const open = !collapsed.has(node.key)
-        return (
-          <div
-            key={node.key}
-            className={styles.treeRow}
-            role="treeitem"
-            aria-expanded={node.children.length ? open : undefined}
-            data-level={node.level}
-          >
-            {node.children.length > 0 && (
-              <button
-                type="button"
-                className={styles.chevron}
-                style={{'--d': depth} as React.CSSProperties}
-                data-open={on(open)}
-                aria-label={
-                  open ? `Collapse ${node.label}` : `Expand ${node.label}`
-                }
-                onClick={() => onToggle(node.key)}
-              >
-                <ChevronDown />
-              </button>
-            )}
-            <TreeButton
-              depth={depth + 1}
-              label={node.label}
-              count={node.count}
-              active={filter === node.key}
-              onClick={() => onFilter(filter === node.key ? null : node.key)}
-            />
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-/**
- * Sheets start collapsed when the whole tree would be long and there's more
- * than one of them (one sheet open is what you'd open first anyway).
- */
-function initialCollapsed(tree: ChangeTreeNode[]): Set<string> {
-  const all = flattenTree(tree)
-  const sheets = all.filter((r) => r.node.level === 'sheet')
-  if (all.length <= TREE_COLLAPSE_AT || sheets.length < 2) return new Set()
-  return new Set(sheets.map((r) => r.node.key))
-}
-
-// ---------------------------------------------------------------------------
 // Rows
 
 /** The rows in view (plus overscan) of a fixed-row-height list. */
@@ -418,6 +339,75 @@ function Row({
   )
 }
 
+/**
+ * Reverts every change the list shows ("Revert all" when nothing narrows
+ * it), after a confirm: it can be undone, but it can be hundreds of changes.
+ */
+function RevertShownButton({
+  changes,
+  narrowed,
+}: {
+  changes: UnsavedChange[]
+  narrowed: boolean
+}) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const [confirming, setConfirming] = useState(false)
+  const count = plural(changes.length, 'change')
+  const revert = () => {
+    setConfirming(false)
+    revertUnsavedChanges(changes)
+  }
+  return (
+    <>
+      <Button
+        ref={ref}
+        className={mg.smallButton}
+        icon={<ArrowClockwise />}
+        disabled={changes.length === 0}
+        data-testid="UnsavedChanges-RevertShown"
+        onClick={() =>
+          // One change needs no confirm, as its own Revert doesn't.
+          changes.length === 1 ? revert() : setConfirming(true)
+        }
+      >
+        {narrowed
+          ? `Revert ${plural(changes.length, 'shown change', 'shown changes')}`
+          : 'Revert all'}
+      </Button>
+      <Popover
+        open={confirming}
+        onOpenChange={setConfirming}
+        anchor={ref}
+        finalFocus={ref}
+        side="bottom"
+        align="end"
+        width={300}
+        title={narrowed ? `Revert ${count}?` : `Revert all ${count}?`}
+        closeButton
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              data-testid="UnsavedChanges-RevertConfirm"
+              onClick={revert}
+            >
+              Revert
+            </Button>
+          </>
+        }
+      >
+        {narrowed
+          ? 'The changes shown go back to the saved state. '
+          : 'Every change goes back to the saved state. '}
+        Undo (Ctrl+Z) brings them back once this dialog is closed.
+      </Popover>
+    </>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Dialog
 
@@ -449,8 +439,11 @@ function UnsavedChangesBody() {
     () => buildChangeTree(ofKind, {showProjects}),
     [ofKind, showProjects],
   )
-  const [collapsed, setCollapsed] = useState(() =>
-    initialCollapsed(buildChangeTree(changes, {showProjects})),
+  const [collapsed, toggle] = useCollapsedGroups(() =>
+    initiallyCollapsed(
+      buildChangeTree(changes, {showProjects}),
+      TREE_COLLAPSE_AT,
+    ),
   )
   const visible = useMemo(
     () =>
@@ -499,19 +492,14 @@ function UnsavedChangesBody() {
     select(Math.min(visible.length - 1, next))
   }
 
-  const toggle = (key: string) =>
-    setCollapsed((s) => {
-      const out = new Set(s)
-      if (!out.delete(key)) out.add(key)
-      return out
-    })
-
   const counts = {
     all: matching.length,
     value: matching.filter((c) => c.kind === 'value').length,
     keyframes: matching.filter((c) => c.kind === 'keyframes').length,
   }
-  const objects = new Set(changes.map((c) => groupKeysOf(c)[2])).size
+  const objects = new Set(
+    changes.map((c) => JSON.stringify([c.projectId, c.sheetId, c.objectKey])),
+  ).size
   const sheets = new Set(changes.map((c) => groupKeysOf(c)[1])).size
   const narrowed = visible.length !== changes.length
 
@@ -559,7 +547,8 @@ function UnsavedChangesBody() {
               onChange={(e) => setQuery(e.target.value)}
               onClear={() => setQuery('')}
             />
-            <Tree
+            <ChangeTree
+              className={styles.tree}
               tree={tree}
               total={ofKind.length}
               filter={filter}
@@ -593,21 +582,7 @@ function UnsavedChangesBody() {
                 ]}
               />
               <span className={mg.spacer} />
-              <Button
-                className={mg.smallButton}
-                icon={<ArrowClockwise />}
-                disabled={visible.length === 0}
-                data-testid="UnsavedChanges-RevertShown"
-                onClick={() => revertUnsavedChanges(visible)}
-              >
-                {narrowed
-                  ? `Revert ${plural(
-                      visible.length,
-                      'shown change',
-                      'shown changes',
-                    )}`
-                  : 'Revert all'}
-              </Button>
+              <RevertShownButton changes={visible} narrowed={narrowed} />
             </div>
             <div
               ref={tableRef}
