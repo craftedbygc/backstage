@@ -60,6 +60,7 @@ import {
   versionsPanelOpen,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {closeStudio, visibilityShortcutLabel} from './StudioHiddenHint'
+import {shortcutLabel} from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import styles from './toolbar.module.css'
 import {studioLayers} from '@unseenco/backstage/studio/styles/layers'
 
@@ -81,10 +82,10 @@ const Cap: React.FC<{
 )
 
 /** An icon button that names itself in a tooltip. */
-const ToolButton: React.FC<React.ComponentProps<typeof IconButton>> = (
-  props,
-) => (
-  <Tooltip content={props.label}>
+const ToolButton: React.FC<
+  React.ComponentProps<typeof IconButton> & {shortcut?: string}
+> = ({shortcut, ...props}) => (
+  <Tooltip content={props.label} shortcut={shortcut}>
     <IconButton {...props} />
   </Tooltip>
 )
@@ -293,6 +294,7 @@ const RightPaneSwitch: React.FC<{
     return (
       <ToolButton
         label="Details"
+        shortcut={shortcutLabel('toggleDetails')}
         data-testid="GlobalToolbar-DetailsButton"
         selected={areaVisible}
         onClick={() => setRightAreaVisible(!areaVisible)}
@@ -357,6 +359,7 @@ const GlobalToolbar: React.FC = () => {
       <Cap>
         <ToolButton
           label="Outline"
+          shortcut={shortcutLabel('toggleOutline')}
           data-testid="OutlinePanel-TriggerButton"
           selected={outlinePinned}
           onClick={() => {
@@ -372,6 +375,7 @@ const GlobalToolbar: React.FC = () => {
         {!isBackstageLiteStudio() && (
           <ToolButton
             label="Sequencer"
+            shortcut={shortcutLabel('toggleSequencer')}
             selected={sequenceEditorPinned}
             onClick={() => {
               getStudio().transaction(({stateEditors, drafts}) => {
