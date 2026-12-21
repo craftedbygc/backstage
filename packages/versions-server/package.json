@@ -50,6 +50,7 @@
     "build:admin-ui": "node -r esbuild-register ./devEnv/buildAdminUi.ts"
   },
   "devDependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
     "@types/node": "^15.6.2",
     "esbuild": "^0.18.18",
     "esbuild-register": "^2.5.0",

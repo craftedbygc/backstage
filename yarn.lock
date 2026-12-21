@@ -1485,6 +1485,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@cloudflare/workers-oauth-provider@npm:^1.5.0":
+  version: 1.5.0
+  resolution: "@cloudflare/workers-oauth-provider@npm:1.5.0"
+  checksum: 4346c5e26fc5fb68cd1b4673ee2a53f3797bc16617901ad0d86931e574ec6289002cf2b1f16c42a7556094d0b4045ee983009a5b94881a4df1fd2d9471597921
+  languageName: node
+  linkType: hard
+
 "@cloudflare/workers-types@npm:5.20261216.1":
   version: 5.20261216.1
   resolution: "@cloudflare/workers-types@npm:5.20261216.1"
@@ -5133,6 +5140,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@unseenco/backstage-versions-server@workspace:packages/versions-server"
   dependencies:
+    "@cloudflare/workers-oauth-provider": ^1.5.0
     "@types/node": ^15.6.2
     esbuild: ^0.18.18
     esbuild-register: ^2.5.0

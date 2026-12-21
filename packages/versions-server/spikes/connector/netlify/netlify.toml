@@ -1,0 +1,29 @@
+# A throwaway Netlify site with the same proxy rules backstage.unseen.co would
+# get. Netlify only allows `*` at the end of a path, so the well-known
+# documents are listed one by one.
+[build]
+  publish = "public"
+
+[[redirects]]
+  from = "/v1/*"
+  to = "https://backstage-connector-spike.unseen-studio.workers.dev/v1/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/oauth/*"
+  to = "https://backstage-connector-spike.unseen-studio.workers.dev/oauth/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-authorization-server"
+  to = "https://backstage-connector-spike.unseen-studio.workers.dev/.well-known/oauth-authorization-server"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource/*"
+  to = "https://backstage-connector-spike.unseen-studio.workers.dev/.well-known/oauth-protected-resource/:splat"
+  status = 200
+  force = true

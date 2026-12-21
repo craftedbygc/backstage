@@ -134,10 +134,31 @@ Follows decision 1:
 
 ## Next steps
 
-1. Phases 1 and 2: build plan in `planning/ai-support-side2-poc-plan.md`, run in its own worktree session.
-2. Build phase 1 with tests.
-3. Build phase 2 against the playground and try it with Claude Code; record findings here.
-4. Decide from that whether to go on to evals (3) or straight to the remote connector (4 and 5).
+1. ~~Phases 1 and 2~~ built on `feature/ai-support` (`planning/ai-support-side2-poc-plan.md`). Ash tried them locally: everything worked (reported 2026-12-21, no detailed findings kept).
+2. **Phase 4 and 5 (chosen 2026-12-21, before evals).** Order: the proxy spike below; rename the Worker and fix the relay message format; then the Worker side (sign-in, MCP route, relay, limits, audit log, admin) and the Studio side (relay connection, consent prompt, disconnect) in parallel; then `saveVersion` and an end-to-end check on a staging site.
+3. Evals (phase 3) after that.
+
+## Phase 4 spike: connector through the proxy
+
+Code: `packages/versions-server/spikes/connector/`. A throwaway Worker and a throwaway Netlify site, so neither the live versions Worker nor `backstage.unseen.co` is touched. Tools: `whoami` and `slowPing(seconds)`.
+
+Built, and `check.mjs` passes locally (2026-12-21) with Wrangler behind a small proxy that changes the Host header as Netlify does: discovery, client registration, consent, PKCE, refresh, tool calls. **Not yet tested:** Netlify itself, Google sign-in, Claude as the client.
+
+Findings so far:
+
+- `@cloudflare/workers-oauth-provider` compares exact URLs, and behind the proxy the Worker sees its own host. The Worker therefore rebuilds each request on `PUBLIC_ORIGIN` before the provider sees it.
+- Netlify allows `*` only at the end of a path, so `/.well-known/oauth-*` can't be one rule: the authorization server document and `/.well-known/oauth-protected-resource/*` get a rule each.
+- The provider keeps clients, grants and tokens in a KV namespace (`OAUTH_KV`), a new binding for the real Worker. Check the Free plan's daily KV writes.
+- Google accounts are checked on the `hd` claim, not the email ending, which a personal Google account can also have.
+
+To finish it (from `packages/versions-server`):
+
+1. Google Cloud console: an OAuth client of type "Web application", consent screen "Internal", redirect URI `https://backstage-connector-spike.netlify.app/oauth/callback`. Put the client id in `GOOGLE_CLIENT_ID` in the spike's `wrangler.toml`.
+2. `yarn wrangler deploy -c spikes/connector/wrangler.toml`, then `yarn wrangler secret put GOOGLE_CLIENT_SECRET -c spikes/connector/wrangler.toml`.
+3. Create the Netlify site `backstage-connector-spike` and deploy `spikes/connector/netlify` to it. If the name is taken, change `PUBLIC_ORIGIN` and the redirect URI to match.
+4. `node spikes/connector/check.mjs https://backstage-connector-spike.netlify.app --discovery-only`.
+5. Add `https://backstage-connector-spike.netlify.app/v1/mcp` to Claude as a custom connector, sign in, ask it to call `whoami`, then `slowPing` with 10, 25 and 35 seconds. Also try a non-Unseen Google account: it must be refused.
+6. Record the results here, then delete the Worker, its KV namespace, the Netlify site and the redirect URI.
 
 ## Parked: chat inside Studio
 
