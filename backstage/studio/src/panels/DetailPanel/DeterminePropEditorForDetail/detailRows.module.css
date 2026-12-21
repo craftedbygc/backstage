@@ -85,7 +85,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
+  /* number editors inside inset their own content by the same amount */
+  --studio-chip-pad-x: 10px;
+  padding: 0 var(--studio-chip-pad-x);
   overflow: hidden;
   border-radius: var(--studio-radius);
   background: var(--studio-chip);
