@@ -1,5 +1,10 @@
 # Backstage.js changelog
 
+## 0.8.1-dev.0
+
+- Repo
+  - **Release:** Published from GitHub Actions with npm trusted publishing.
+
 ## 0.8.0
 
 - New features
