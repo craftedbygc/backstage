@@ -119,6 +119,57 @@
   background: var(--sequencer-pbar-active);
 }
 
+/* Levels: the top level is the strongest tint and each level down fades
+   towards the panel, so a bar's depth reads at a glance. Hover and active
+   steps fade with it. It scales the track's tokens, so it follows the
+   emphasis modes. */
+.bar[data-scheme='backstage'] {
+  --lvl: 100%;
+  --bar-bg: var(--sequencer-pbar);
+  --bar-hover: var(--sequencer-pbar-hover);
+  --bar-active: var(--sequencer-pbar-active);
+  background: color-mix(in srgb, var(--bar-bg) var(--lvl), var(--studio-panel));
+}
+
+.bar[data-scheme='backstage'][data-depth='0'] {
+  --bar-bg: var(--sequencer-pbar-active);
+  --bar-hover: color-mix(
+    in srgb,
+    var(--sequencer-pbar-active) 88%,
+    var(--studio-text)
+  );
+  --bar-active: color-mix(
+    in srgb,
+    var(--sequencer-pbar-active) 78%,
+    var(--studio-text)
+  );
+  font-weight: 600;
+}
+
+.bar[data-scheme='backstage'][data-depth='2'] {
+  --lvl: 60%;
+}
+
+.bar[data-scheme='backstage'][data-depth='3'] {
+  --lvl: 36%;
+}
+
+.bar[data-scheme='backstage']:hover {
+  background: color-mix(
+    in srgb,
+    var(--bar-hover) var(--lvl),
+    var(--studio-panel)
+  );
+}
+
+.bar[data-scheme='backstage']:active {
+  background: color-mix(
+    in srgb,
+    var(--bar-active) var(--lvl),
+    var(--studio-panel)
+  );
+}
+
 /* GSAP clips (Tray-GSAP `.clip`): a tween or timeline. */
 .bar[data-scheme='gsap'],
 .bar[data-scheme='gsapTimeline'] {

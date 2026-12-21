@@ -32,6 +32,7 @@
 }
 
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -45,6 +46,20 @@
   white-space: nowrap;
   transition: background-color var(--studio-t-fast) var(--studio-ease);
   cursor: default;
+}
+
+/* Hierarchy guides, as in the Outline: a 1px vertical line through each
+   ancestor's twist, one per level. Rows touch, so the lines run unbroken. */
+.row::before {
+  content: '';
+  position: absolute;
+  left: 9.5px;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--depth, 0) * 14px);
+  background: linear-gradient(to right, var(--studio-line) 1px, transparent 1px)
+    0 0 / 14px 100% repeat-x;
+  pointer-events: none;
 }
 
 .row:hover {

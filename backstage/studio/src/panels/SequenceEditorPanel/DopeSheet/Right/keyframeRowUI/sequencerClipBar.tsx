@@ -24,6 +24,7 @@ export function SequencerClipBar({
   $colorScheme,
   $interactive,
   $selected,
+  $depth,
   ref,
   ...rest
 }: React.HTMLAttributes<HTMLDivElement> & {
@@ -31,6 +32,8 @@ export function SequencerClipBar({
   $interactive?: boolean
   /** Its object is in the sequencer selection (`.clip.sel`). */
   $selected?: boolean
+  /** Nesting level of a parent-row bar; deeper levels are tinted lighter. */
+  $depth?: number
   ref?: React.Ref<HTMLDivElement>
 }) {
   return (
@@ -41,6 +44,7 @@ export function SequencerClipBar({
       data-scheme={$colorScheme}
       data-interactive={$interactive !== false ? '' : undefined}
       data-sel={$selected ? '' : undefined}
+      data-depth={$depth === undefined ? undefined : Math.min($depth, 3)}
     />
   )
 }
