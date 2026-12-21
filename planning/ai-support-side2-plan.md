@@ -145,9 +145,12 @@ First thing to check when building: that Google's sign-in page leaves the popup'
 
 ## Next steps
 
-1. ~~Phases 1 and 2~~ built on `feature/ai-support` (`planning/ai-support-side2-poc-plan.md`). Ash tried them locally: everything worked (reported 2026-12-21, no detailed findings kept).
-2. **Phase 4 and 5 (chosen 2026-12-21, before evals).** Order: the proxy spike below; ~~rename the Worker in code and fix the relay message format~~ (done, see "Relay design"); then the Worker side (sign-in, MCP route, relay, limits, audit log, admin) and the Studio side (sign-in, relay connection, disconnect) in parallel; then `saveVersion` and an end-to-end check on a staging site.
-3. Evals (phase 3) after that.
+1. ~~Phase 4 spike, relay design, both halves built.~~ Done, and merged into `feature/ai-support` on 2026-12-21.
+2. ~~Both halves together, locally.~~ Done 2026-12-21 with the real Worker bundle (Miniflare), the real Studio in Chrome and a stand-in for Google: the sign-in popup, an outside account refused, an agent edit shown as a preview, 40 calls at once, another person's agent seeing nothing, agents switched off and on, allowed origins changed, saving as the signed-in person, signing out. **Not covered:** real Google, Netlify and Claude, and how the admin page looks.
+3. Deploy ("Deploying the server" below), then repeat that check on a staging site with real Google and Claude. Watch that the popup keeps `window.opener` through Google's pages.
+4. A `saveVersion` tool.
+5. Delete the spike (Worker, KV, Netlify site) and the old `backstage-versions` Worker, keeping D1 and R2.
+6. Evals (phase 3) after that.
 
 ## Phase 4 spike: connector through the proxy
 

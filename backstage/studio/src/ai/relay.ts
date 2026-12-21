@@ -478,6 +478,8 @@ export function startAiRelayWhenSignedIn(): () => void {
         },
         onNotAllowed: () => {
           refused = wanted.session
+          // Forgets this connection, so a later recheck can make a new one.
+          update()
           void probe(provider).then((verdict) => {
             if (verdict === 'ended') provider.signIn?.expire()
             else if (verdict === 'off') {

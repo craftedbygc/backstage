@@ -1,5 +1,9 @@
 import {usePrism, useVal} from '@unseenco/backstage/react'
-import React, {useRef, useState} from 'react'
+import React, {useEffect, useReducer, useRef, useState} from 'react'
+import {aiBridgeState} from '@unseenco/backstage/studio/ai/bridge'
+import {displayAgentName} from '@unseenco/backstage/studio/ai/callRunner'
+import {getAiPreviewSession} from '@unseenco/backstage/studio/ai/previewSession'
+import getStudio from '@unseenco/backstage/studio/getStudio'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {
   getAuthorName,
@@ -89,8 +93,18 @@ const SaveVersionForm: React.FC<{
   const props = pending.flatMap((p) => p.props)
 
   const person = useVal(signedInPerson.pointer)
+  // An agent's preview isn't part of the saved state, though it shows on the
+  // page and in the summary: saving now would quietly leave it out.
+  const aiPreview = getAiPreviewSession(getStudio())
+  const [, rerender] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => aiPreview.subscribe(rerender), [aiPreview])
+  const agent = displayAgentName(useVal(aiBridgeState.pointer.mcpClient)?.name)
+
   const canSave =
-    !saving && (!!person || authorName.trim() !== '') && label.trim() !== ''
+    !saving &&
+    !aiPreview.hasPending &&
+    (!!person || authorName.trim() !== '') &&
+    label.trim() !== ''
 
   const submit = async () => {
     if (!canSave) return
@@ -178,6 +192,12 @@ const SaveVersionForm: React.FC<{
           </div>
           {props.length > 0 && <ChangeList props={props} />}
         </div>
+        {aiPreview.hasPending && (
+          <p className={styles.note} role="status">
+            Apply or discard {agent}'s preview first: a preview isn’t saved with
+            the version.
+          </p>
+        )}
         <p className={styles.note}>
           Everyone on this site will see it. The live site doesn’t change until
           a developer merges it.
