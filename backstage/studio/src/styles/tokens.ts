@@ -85,8 +85,8 @@ export const studioTokenDefaults: Readonly<StudioTokenKnobs> = Object.freeze({
   unsaved: '#f5d36b',
   danger: '#ff8f86',
   ok: '#9fd3a6',
-  sideRemote: '#7fb2f0',
-  sideLocal: '#f4b06a',
+  sideRemote: '#e8846f',
+  sideLocal: '#6fc3e8',
   sidePublished: '#868688',
 
   trayBg: '#09090a',

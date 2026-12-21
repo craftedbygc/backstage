@@ -4,7 +4,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {useVal} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
-import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
@@ -31,8 +31,7 @@ export {
   parseOutlineNamespacePath,
 } from '@unseenco/backstage-shared/utils/outlineNamespaces'
 
-/** Internal project used by Studio extensions via `studio.getStudioProject()`. */
-export const STUDIO_PROJECT_ID = 'Studio' as ProjectId
+export {STUDIO_PROJECT_ID}
 
 export function shouldShowSequenceVariantsInOutline(sheet: Sheet): boolean {
   return sheet.address.projectId !== STUDIO_PROJECT_ID

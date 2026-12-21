@@ -94,6 +94,21 @@
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
   min-height: 0;
+  position: relative;
+}
+
+/* Drag handle on the tree column's right edge. */
+.resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 1;
+}
+.resizer:hover {
+  background: var(--studio-accent-soft);
 }
 
 .side {
