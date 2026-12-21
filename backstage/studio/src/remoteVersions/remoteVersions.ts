@@ -8,6 +8,7 @@ import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/saved
 import {takeKeyFromUrl} from './accessKey'
 import {summarizeChangedProps} from './summarizeChanges'
 import {listChangedProps} from './changedProps'
+import {versionedProjects} from './versionedProjects'
 import type {ChangedProp} from './changedProps'
 import type {
   RemoteVersion,
@@ -363,7 +364,7 @@ export function currentProjectState(
 export function pendingProjectChanges({
   forSave = false,
 }: {forSave?: boolean} = {}): PendingProjectChange[] {
-  const projects = val(getStudio().projectsP)
+  const projects = versionedProjects(val(getStudio().projectsP))
   const out: PendingProjectChange[] = []
   for (const project of Object.values(projects)) {
     if (!project) continue

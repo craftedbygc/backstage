@@ -79,6 +79,7 @@ import {
 } from '@unseenco/backstage/studio/remoteVersions/mergeSession'
 import type {VersionChangeSummary} from '@unseenco/backstage/studio/remoteVersions/mergeSession'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import {versionedProjects} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import type {
   RemoteVersionMeta,
   VersionStatus,
@@ -676,7 +677,7 @@ const TAB_NAMES: [VersionStatus, string][] = [
 const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const pinned = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
   const visible = pinned
-  const projects = useVal(getStudio().projectsP)
+  const projects = versionedProjects(useVal(getStudio().projectsP))
   const projectIds = Object.keys(projects).sort()
   const {lists, refresh, clear} = useVersionLists(projectIds)
   const panel = usePanel()

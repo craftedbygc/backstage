@@ -179,6 +179,10 @@ function buildTree(changes: MergeChange[]): TreeNode[] {
 // Pieces
 
 /** Each side's colour class (sets --c). */
+const SIDE_DEFAULT = 190
+const SIDE_MIN = 120
+const SIDE_MAX = 480
+
 const SIDE_CLASS: Record<Side, string> = {
   base: styles.sidePublished,
   theirs: styles.sideRemote,
@@ -570,6 +574,7 @@ const plural = (n: number, one: string, many: string) =>
 function MergeReady({session}: {session: Ready}) {
   const {plan, version, mine, applying} = session
   const [tab, setTab] = useState<Tab>('all')
+  const [sideWidth, setSideWidth] = useState(SIDE_DEFAULT)
   const [filter, setFilter] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
@@ -610,6 +615,27 @@ function MergeReady({session}: {session: Ready}) {
   ].filter(Boolean)
 
   const blocked = unresolved > 0 || !!applying
+
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const startX = e.clientX
+    const startW = sideWidth
+    const move = (ev: PointerEvent) =>
+      setSideWidth(
+        Math.min(
+          SIDE_MAX,
+          Math.max(SIDE_MIN, Math.round(startW + ev.clientX - startX)),
+        ),
+      )
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+  }
   // Each bulk action is off while the picks already match what it would do.
   const bulkState = {
     allTheirs: plan.changes.every((c) => c.pick === 'theirs'),
@@ -665,7 +691,10 @@ function MergeReady({session}: {session: Ready}) {
             Nothing to merge: this version matches your local state.
           </div>
         ) : (
-          <div className={styles.body}>
+          <div
+            className={styles.body}
+            style={{gridTemplateColumns: `${sideWidth}px minmax(0, 1fr)`}}
+          >
             <nav className={styles.side} aria-label="Changed objects">
               <TreeButton
                 depth={0}
@@ -681,6 +710,14 @@ function MergeReady({session}: {session: Ready}) {
                 onSelect={setFilter}
               />
             </nav>
+            <div
+              className={styles.resizer}
+              style={{left: sideWidth - 3}}
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize changed objects column"
+              onPointerDown={startResize}
+            />
             <div className={styles.main}>
               <div className={styles.toolbar}>
                 <SegmentedControl
@@ -793,9 +830,11 @@ function MergeReady({session}: {session: Ready}) {
                   )}
                 </div>
               </div>
-              {selected && <DetailPane change={selected} session={session} />}
             </div>
           </div>
+        )}
+        {plan.changes.length > 0 && selected && (
+          <DetailPane change={selected} session={session} />
         )}
 
         <footer className={styles.foot}>

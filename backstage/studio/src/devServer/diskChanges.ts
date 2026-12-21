@@ -1,6 +1,7 @@
 import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import {isVersionedProject} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {
@@ -44,6 +45,7 @@ export function pendingDiskChanges(): DiskChange[] {
   for (const [id, revision] of Object.entries(status.revisions)) {
     if (revision === null) continue
     const projectId = id as ProjectId
+    if (!isVersionedProject(projectId)) continue
     const project = projects[projectId]
     if (!project) continue
     // Still loading, or waiting on the browser-vs-file dialog.

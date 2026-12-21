@@ -24,7 +24,7 @@ describe('studio design tokens', () => {
     expect(t['--studio-r-sm']).toBe('7px')
     expect(t['--studio-tree-row']).toBe('28px')
     expect(t['--studio-track-row']).toBe('26px')
-    expect(t['--studio-side-remote']).toBe('#7fb2f0')
+    expect(t['--studio-side-remote']).toBe('#e8846f')
     expect(t['--studio-t-slow']).toBe('240ms')
   })
 

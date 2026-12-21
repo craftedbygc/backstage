@@ -1,6 +1,7 @@
 import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import {versionedProjects} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {projectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
@@ -45,7 +46,7 @@ function showSaved(paths: string[]) {
 
 /** Projects with changes that aren't in their state file yet. */
 export function changedProjectIds(): ProjectId[] {
-  const projects = val(getStudio().projectsP)
+  const projects = versionedProjects(val(getStudio().projectsP))
   return Object.values(projects)
     .filter((p) => p && projectHasDivergedFromSavedState(p))
     .map((p) => p!.address.projectId as ProjectId)

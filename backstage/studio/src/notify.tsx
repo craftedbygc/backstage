@@ -243,7 +243,7 @@ const Toasts: React.FC<{panelOpen: boolean}> = ({panelOpen}) => {
       aria-label="New notifications"
       style={
         isDocked
-          ? {zIndex: studioLayers.notifications, top: `${toolbarHeight + 8}px`}
+          ? {zIndex: studioLayers.notifications, top: `${toolbarHeight + 16}px`}
           : {zIndex: studioLayers.notifications}
       }
     >
