@@ -23,6 +23,8 @@ beforeAll(async () => {
     bundle: true,
     format: 'esm',
     platform: 'neutral',
+    mainFields: ['module', 'main'],
+    external: ['cloudflare:*'],
     target: 'es2022',
     write: false,
   })
