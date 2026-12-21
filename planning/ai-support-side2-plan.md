@@ -195,7 +195,7 @@ Work split, once this is agreed:
 
 ## Moving to the renamed Worker
 
-The code now says `packages/server`, `@unseenco/backstage-server` and Worker `backstage-server`; the live Worker is still `backstage-versions` and hasn't been touched. Kept on purpose: the `backstage-versions` CLI, the `BACKSTAGE_VERSIONS_*` settings, the health check's name, the D1 and R2 names, and the label in the key encryption (changing it would lock every stored default key).
+The code now says `packages/server`, `@unseenco/backstage-server` and Worker `backstage-server`; the old Worker `backstage-versions` still runs beside it. Kept on purpose: the `backstage-versions` CLI, the `BACKSTAGE_VERSIONS_*` settings, the health check's name, the D1 and R2 names, and the label in the key encryption (changing it would lock every stored default key).
 
 When phase 4 is ready to go live (needs Ash's go-ahead):
 
@@ -204,7 +204,7 @@ When phase 4 is ready to go live (needs Ash's go-ahead):
 3. Check the admin page and a save on the new URL, then change `DEFAULT_VERSIONS_ENDPOINT` (both copies) and the docs, and release.
 4. Delete the old `backstage-versions` Worker (not its D1 or R2, which the new one uses). No live sites use it (Ash, 2026-12-21), so nothing has to keep its URL. Check that again before deleting.
 
-## Server half of phases 4 and 5 (built 2026-12-21, not deployed)
+## Server half of phases 4 and 5 (built and deployed 2026-12-21)
 
 Code: `packages/server` (`src/identity`, `src/relay`, `src/connector`, `migrations/0003_identity.sql`). Tests: `src/hosted.test.ts` (Miniflare, fake Google, fake tabs), `src/relay/*.test.ts`.
 
@@ -222,6 +222,8 @@ Decisions:
 - **Not done:** `saveVersion` as a tool, the Studio UI, evals; an end-to-end check against real Google, Netlify and Claude; the Free plan's CPU and KV limits are unmeasured; the fallback for a popup whose `window.opener` Google cuts (Studio's side). Google's sign-in pages currently send `Cross-Origin-Opener-Policy-Report-Only: same-origin` (checked 2026-12-21), so the popup should work today, but it would break if Google starts enforcing that; the fallback (finish the popup on the site's own origin and pass the code back over `BroadcastChannel`) stays relevant.
 
 ### Deploying the server
+
+**Status, 2026-12-21:** steps 1, 2 and 5 are done with Ash's go-ahead: migration 0003 applied (row counts unchanged), KV `backstage-server-oauth` created, and `backstage-server` deployed at `https://backstage-server.unseen-studio.workers.dev` beside the old Worker. It has **no secrets yet**, so Google sign-in and the admin page's default keys don't work there. Left: the redirect URIs, the secrets, the domain row, the sites and Netlify.
 
 All of this needs Ash's go-ahead. From `packages/server`:
 
