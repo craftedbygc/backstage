@@ -20,6 +20,9 @@
   min-width: 0;
   min-height: 0;
   outline: none;
+  /* its own stacking context, so z-indexed content (the sequencer's bars,
+     sticky heads) stays under the scrollbars */
+  isolation: isolate;
   /* Base UI hides it with a hoisted <style>; do it here too so it holds in
      any shadow root */
   scrollbar-width: none;
