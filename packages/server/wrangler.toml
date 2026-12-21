@@ -86,6 +86,6 @@ id = "00000000000000000000000000000000"
 #     (the connector) and <this Worker's host> + /v1/sign-in/callback (Studio's
 #     popup; or set STUDIO_SIGN_IN_REDIRECT_URI to another registered one).
 #   RELAY_CALL_TIMEOUT_MS (default and maximum 20000),
-#   RELAY_PERSON_LIMIT_PER_MINUTE (30) and RELAY_SITE_LIMIT_PER_MINUTE (90).
+#   RELAY_PERSON_LIMIT_PER_MINUTE (120) and RELAY_SITE_LIMIT_PER_MINUTE (300).
 # More secrets:
 #     wrangler secret put GOOGLE_CLIENT_SECRET

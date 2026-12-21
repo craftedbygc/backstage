@@ -48,6 +48,7 @@ export function createRelayGateway(ns: RelayNamespaceLike): RelayGateway {
               personId: who.personId,
               siteId: who.siteId,
               authSessionId: who.authSessionId,
+              expiresAt: who.expiresAt,
             }),
           },
         }),

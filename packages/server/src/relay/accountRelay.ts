@@ -65,6 +65,12 @@ type Attachment = {
   /** The tab's own id, once it has said hello. */
   tabId?: string
   connectedAt: number
+  /** This connection's own id: a tab that reconnects gets a new one. */
+  connId: string
+  /** When the Studio session it connected with ends (ms since epoch). */
+  expiresAt: number
+  /** Being closed: no longer listed or called, whatever the runtime still says. */
+  closing?: boolean
 }
 
 type StoredInfo = {info: RelayTabInfo}
@@ -90,13 +96,14 @@ export type RelayCallRequest = {
 export type RelayCallResponse = {siteId?: string; result: RelayToolResult}
 
 type Pending = {
-  tabKey: string
+  /** The connection the call was sent on; only its closing fails the call. */
+  connId: string
   resolve: (result: RelayToolResult) => void
   timer: ReturnType<typeof setTimeout>
 }
 
-const DEFAULT_PERSON_LIMIT = 30
-const DEFAULT_SITE_LIMIT = 90
+const DEFAULT_PERSON_LIMIT = 120
+const DEFAULT_SITE_LIMIT = 300
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -139,14 +146,42 @@ export class AccountRelay {
     return (socket.deserializeAttachment() as Attachment | null) ?? undefined
   }
 
-  /** The person's sockets that have said hello. */
+  /**
+   * A socket's attachment, unless it is on its way out. A socket whose Studio
+   * session has ended is closed here and counts as gone, so a tab left open
+   * past its session can't be listed or called.
+   */
+  private live(socket: RelaySocket): Attachment | undefined {
+    const att = this.attachmentOf(socket)
+    if (!att || att.closing) return undefined
+    if (!(att.expiresAt > Date.now())) {
+      this.retire(socket, att, RELAY_CLOSE.notAllowed, 'Session ended')
+      return undefined
+    }
+    return att
+  }
+
+  /** Closes a socket and fails the calls that went out on it. */
+  private retire(
+    socket: RelaySocket,
+    att: Attachment,
+    code: number,
+    reason: string,
+  ) {
+    // Marked first: the runtime may keep listing it until the close lands.
+    socket.serializeAttachment({...att, closing: true})
+    this.release(socket, att)
+    socket.close(code, reason)
+  }
+
+  /** The person's live sockets that have said hello. */
   private tabsOf(
     personId: string,
   ): Array<{socket: RelaySocket; att: Attachment & {tabId: string}}> {
     const out: Array<{socket: RelaySocket; att: Attachment & {tabId: string}}> =
       []
     for (const socket of this.state.getWebSockets(`p:${personId}`)) {
-      const att = this.attachmentOf(socket)
+      const att = this.live(socket)
       if (att?.tabId && att.personId === personId)
         out.push({socket, att: att as Attachment & {tabId: string}})
     }
@@ -195,17 +230,19 @@ export class AccountRelay {
   private connect(request: Request): Response {
     if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket')
       return new Response('Expected a WebSocket', {status: 426})
-    let who: Partial<Attachment> | undefined
+    let who: (Partial<Attachment> & {expiresAt?: unknown}) | undefined
     try {
       who = JSON.parse(request.headers.get('x-relay-who') ?? '')
     } catch {
       /* handled below */
     }
+    const expiresAt = Date.parse(String(who?.expiresAt))
     if (
       !who ||
       !isString(who.personId) ||
       !isString(who.siteId) ||
-      !isString(who.authSessionId)
+      !isString(who.authSessionId) ||
+      !(expiresAt > Date.now())
     )
       return new Response('Bad request', {status: 400})
     const pair = new WebSocketPair()
@@ -215,6 +252,8 @@ export class AccountRelay {
       siteId: who.siteId,
       authSessionId: who.authSessionId,
       connectedAt: Date.now(),
+      connId: randomToken(8),
+      expiresAt,
     }
     this.state.acceptWebSocket(server, [
       `p:${attachment.personId}`,
@@ -333,7 +372,7 @@ export class AccountRelay {
         )
       }, timeoutMs)
       this.pending.set(callId, {
-        tabKey: tabKey(att.personId, att.tabId),
+        connId: att.connId,
         resolve,
         timer,
       })
@@ -363,11 +402,11 @@ export class AccountRelay {
     let closed = 0
     for (const socket of this.state.getWebSockets(tag)) {
       const att = this.attachmentOf(socket)
-      if (match.siteId && att?.siteId !== match.siteId) continue
-      if (match.authSessionId && att?.authSessionId !== match.authSessionId)
+      if (!att || att.closing) continue
+      if (match.siteId && att.siteId !== match.siteId) continue
+      if (match.authSessionId && att.authSessionId !== match.authSessionId)
         continue
-      this.release(socket, att)
-      socket.close(RELAY_CLOSE.notAllowed, 'Access ended')
+      this.retire(socket, att, RELAY_CLOSE.notAllowed, 'Access ended')
       closed++
     }
     return closed
@@ -380,7 +419,9 @@ export class AccountRelay {
       socket.send(RELAY_PONG)
       return
     }
-    const att = this.attachmentOf(socket)
+    const att = this.live(socket)
+    // Closing or expired: nothing it says counts any more.
+    if (!att) return
     const message =
       typeof data === 'string' ? parseRelayTabMessage(data) : undefined
     if (!att || !message) {
@@ -393,15 +434,20 @@ export class AccountRelay {
         socket.close(RELAY_CLOSE.badMessage, 'Already said hello')
         return
       }
-      // The same tab, back again: the older socket goes.
-      for (const other of this.tabsOf(att.personId))
-        if (other.att.tabId === message.sessionId && other.socket !== socket)
-          other.socket.close(RELAY_CLOSE.replaced, 'Replaced')
       socket.serializeAttachment({...att, tabId: message.sessionId})
       await this.state.storage.put(
         infoKey(att.personId, message.sessionId),
         stored(message.info),
       )
+      // The same tab, back again: the older socket goes, and only the calls
+      // sent on it fail. This socket is already the tab, so the tab's info
+      // isn't forgotten.
+      for (const other of this.tabsOf(att.personId))
+        if (
+          other.att.tabId === message.sessionId &&
+          other.att.connId !== att.connId
+        )
+          this.retire(other.socket, other.att, RELAY_CLOSE.replaced, 'Replaced')
       socket.send(JSON.stringify({type: 'welcome'}))
       return
     }
@@ -419,7 +465,7 @@ export class AccountRelay {
     }
     // A result, and only from the tab the call went to.
     const call = this.pending.get(message.callId)
-    if (call && call.tabKey === tabKey(att.personId, att.tabId)) {
+    if (call && call.connId === att.connId) {
       clearTimeout(call.timer)
       this.pending.delete(message.callId)
       call.resolve(message.result)
@@ -437,9 +483,8 @@ export class AccountRelay {
   /** A socket is going: fail its calls and forget the tab unless it came back on another. */
   private release(socket: RelaySocket, att: Attachment | undefined) {
     if (!att?.tabId) return
-    const key = tabKey(att.personId, att.tabId)
     for (const [callId, call] of this.pending)
-      if (call.tabKey === key) {
+      if (call.connId === att.connId) {
         clearTimeout(call.timer)
         this.pending.delete(callId)
         call.resolve(
@@ -447,7 +492,7 @@ export class AccountRelay {
         )
       }
     const stillOpen = this.tabsOf(att.personId).some(
-      (t) => t.att.tabId === att.tabId && t.socket !== socket,
+      (t) => t.att.tabId === att.tabId && t.att.connId !== att.connId,
     )
     if (!stillOpen)
       void this.state.storage.delete(infoKey(att.personId, att.tabId))

@@ -51,11 +51,22 @@ class FakeWebSocketPair {
 }
 ;(globalThis as any).WebSocketPair = FakeWebSocketPair
 
+let connCount = 0
 const openTab = (
   state: FakeState,
-  opts: {personId?: string; siteId?: string; authSessionId?: string} = {},
+  opts: {
+    personId?: string
+    siteId?: string
+    authSessionId?: string
+    expiresAt?: number
+  } = {},
 ) => {
-  const {personId = 'alice', siteId = 'site1', authSessionId = 'auth1'} = opts
+  const {
+    personId = 'alice',
+    siteId = 'site1',
+    authSessionId = 'auth1',
+    expiresAt = Date.now() + 3600_000,
+  } = opts
   const socket = new FakeSocket()
   state.acceptWebSocket(socket, [
     `p:${personId}`,
@@ -66,6 +77,8 @@ const openTab = (
     personId,
     siteId,
     authSessionId,
+    connId: `c${++connCount}`,
+    expiresAt,
     connectedAt: Date.now(),
   })
   return socket
@@ -404,5 +417,97 @@ describe('AccountRelay', () => {
       expect(bySite.result.error.code).toBe('RATE_LIMITED')
       expect(sentCalls(bob)).toHaveLength(1)
     })
+  })
+
+  describe('reconnects and expiry', () => {
+    it("keeps a call sent on the new socket when the old one's close arrives", async () => {
+      const older = openTab(state)
+      await relay.webSocketMessage(older, hello('tab1', 'old'))
+      const newer = openTab(state)
+      await relay.webSocketMessage(newer, hello('tab1', 'new'))
+      const {response, callId} = await startCall(relay, newer, 'alice', 'tab1')
+      await relay.webSocketClose(older)
+      await relay.webSocketMessage(newer, resultMessage(callId))
+      expect((await response).result.ok).toBe(true)
+    })
+
+    it('fails only the calls sent on the socket that went away', async () => {
+      const older = openTab(state)
+      await relay.webSocketMessage(older, hello())
+      const {response} = await startCall(relay, older, 'alice', 'tab1')
+      const newer = openTab(state)
+      await relay.webSocketMessage(newer, hello())
+      const other = await startCall(relay, newer, 'alice', 'tab1')
+      await relay.webSocketClose(older)
+      expect((await response).result.error.code).toBe('SESSION_GONE')
+      await relay.webSocketMessage(newer, resultMessage(other.callId))
+      expect((await other.response).result.ok).toBe(true)
+    })
+
+    it('does not call a replaced socket that is still closing', async () => {
+      const older = openTab(state)
+      await relay.webSocketMessage(older, hello('tab1', 'old'))
+      const newer = openTab(state)
+      await relay.webSocketMessage(newer, hello('tab1', 'new'))
+      // `older` is still listed by getWebSockets until its close event runs.
+      const {tabs} = await postJson(relay, '/tabs', {personId: 'alice'})
+      expect(tabs).toHaveLength(1)
+      const {callId} = await startCall(relay, newer, 'alice', 'tab1')
+      expect(sentCalls(older)).toHaveLength(0)
+      await relay.webSocketMessage(newer, resultMessage(callId))
+    })
+
+    it('treats a socket past its session expiry as gone', async () => {
+      const socket = openTab(state, {expiresAt: Date.now() + 40})
+      await relay.webSocketMessage(socket, hello())
+      expect(
+        (await postJson(relay, '/tabs', {personId: 'alice'})).tabs,
+      ).toHaveLength(1)
+      await new Promise((r) => setTimeout(r, 60))
+      expect(
+        (await postJson(relay, '/tabs', {personId: 'alice'})).tabs,
+      ).toHaveLength(0)
+      expect(socket.closes).toEqual([4403])
+      const answer = await postJson(relay, '/call', callBody('alice', 'tab1'))
+      expect(answer.result.error.code).toBe('UNKNOWN_SESSION')
+      expect(sentCalls(socket)).toHaveLength(0)
+    })
+
+    it('ignores messages from an expired socket', async () => {
+      const socket = openTab(state, {expiresAt: Date.now() - 1})
+      await relay.webSocketMessage(socket, hello())
+      expect(socket.closes).toEqual([4403])
+      expect(
+        (await postJson(relay, '/tabs', {personId: 'alice'})).tabs,
+      ).toHaveLength(0)
+    })
+  })
+
+  it('defaults to 120 calls a minute per person and 300 per site', async () => {
+    relay = new AccountRelay(state, {RELAY_CALL_TIMEOUT_MS: '1'})
+    const alice = openTab(state)
+    await relay.webSocketMessage(alice, hello())
+    const answers: any[] = []
+    for (let i = 0; i < 121; i++)
+      answers.push(await postJson(relay, '/call', callBody('alice', 'tab1')))
+    const limited = answers.filter(
+      (a) => a.result.error?.code === 'RATE_LIMITED',
+    )
+    expect(limited).toHaveLength(1)
+    expect(sentCalls(alice)).toHaveLength(120)
+
+    // 300 per site: three more people at 120 each exhausts it at the 300th call.
+    const sockets = ['b', 'c', 'd'].map((id) =>
+      openTab(state, {personId: id, authSessionId: `auth-${id}`}),
+    )
+    for (const s of sockets) await relay.webSocketMessage(s, hello())
+    let site = 0
+    for (const id of ['b', 'c', 'd'])
+      for (let i = 0; i < 120; i++) {
+        const a = await postJson(relay, '/call', callBody(id, 'tab1'))
+        if (a.result.error?.code === 'RATE_LIMITED') site++
+      }
+    // 120 (alice) + 360 attempted = 480; only 180 more fit under 300.
+    expect(site).toBe(180)
   })
 })

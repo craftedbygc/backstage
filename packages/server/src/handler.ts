@@ -103,6 +103,8 @@ export type RelayWho = {
   personId: string
   /** The Studio session the tab connected with: revoking it closes the socket. */
   authSessionId: string
+  /** When that session ends (ISO date): the socket is closed then, not only at the upgrade. */
+  expiresAt: string
 }
 
 /** The hosted Worker's relay, as the handler sees it. */
@@ -956,6 +958,7 @@ export function createVersionsHandler(
       siteId: site.id,
       personId: auth.person.id,
       authSessionId: auth.session.id,
+      expiresAt: auth.session.expiresAt,
     })
   }
 
