@@ -12,9 +12,9 @@ preview_urls = false
 [vars]
 # What people and Claude see: the Netlify site that proxies to this Worker.
 PUBLIC_ORIGIN = "https://backstage-connector-spike.netlify.app"
-# Google sign-in, both needed:
-#   GOOGLE_CLIENT_ID (var or secret) and GOOGLE_CLIENT_SECRET (secret):
-#     yarn wrangler secret put GOOGLE_CLIENT_SECRET -c spikes/connector/wrangler.toml
+# Google sign-in. The client id is public; the secret is set with:
+#   yarn wrangler secret put GOOGLE_CLIENT_SECRET -c spikes/connector/wrangler.toml
+GOOGLE_CLIENT_ID = "412621989588-q45966vie98bg85c9945af6o2o6hdmhv.apps.googleusercontent.com"
 
 # No id: `wrangler deploy` creates the namespace.
 [[kv_namespaces]]

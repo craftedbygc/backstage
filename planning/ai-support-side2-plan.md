@@ -140,7 +140,7 @@ Follows decision 1:
 
 ## Phase 4 spike: connector through the proxy
 
-Code: `packages/versions-server/spikes/connector/`. A throwaway Worker and a throwaway Netlify site, so neither the live versions Worker nor `backstage.unseen.co` is touched. Tools: `whoami` and `slowPing(seconds)`.
+Code: `packages/versions-server/spikes/connector/`. Worker deployed 2026-12-21 at `https://backstage-connector-spike.unseen-studio.workers.dev`. A throwaway Worker and a throwaway Netlify site, so neither the live versions Worker nor `backstage.unseen.co` is touched. Tools: `whoami` and `slowPing(seconds)`.
 
 Built, and `check.mjs` passes locally (2026-12-21) with Wrangler behind a small proxy that changes the Host header as Netlify does: discovery, client registration, consent, PKCE, refresh, tool calls. **Not yet tested:** Netlify itself, Google sign-in, Claude as the client.
 
