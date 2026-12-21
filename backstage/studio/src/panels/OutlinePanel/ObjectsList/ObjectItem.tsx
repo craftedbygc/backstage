@@ -32,6 +32,12 @@ import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackDat
 import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap/gsapStudioRegistryRevision'
 import {val} from '@unseenco/backstage/dataverse'
 import {
+  copyStatePointer,
+  getCopyPasteMenuItems,
+  toggleCopyTarget,
+} from '@unseenco/backstage/studio/propEditors/copyPasteValues'
+import {CopyCheckbox} from './CopyCheckbox'
+import {
   gsapKindBadgeForSheetObject,
   renderGsapListLabel,
 } from '@unseenco/backstage/studio/gsap/GsapKindBadge'
@@ -71,6 +77,15 @@ export const ObjectItem: React.FC<{
     [sheetObject],
   )
 
+  const copyBox = usePrism(() => {
+    const s = val(copyStatePointer)
+    if (!s || isGsapSheetObjectKey(sheetObject.address.objectKey)) return null
+    return {
+      isSource: s.source === sheetObject,
+      checked: s.targets.includes(sheetObject),
+    }
+  }, [sheetObject])
+
   const contextMenuItems = usePrism((): IContextMenuItem[] => {
     const sheetAddress = sheetObject.sheet.address
     const objectKey = sheetObject.address.objectKey
@@ -87,6 +102,7 @@ export const ObjectItem: React.FC<{
     const gsapItems = [
       ...getGsapStudioOutlineMenuItems(sheetObject),
       ...getObjectResetMenuItems(sheetObject, variant),
+      ...getCopyPasteMenuItems(sheetObject),
       ...openInEditorMenuItems(sheetAddress.projectId, {
         sheetId: sheetAddress.sheetId,
         objectKey,
@@ -186,7 +202,17 @@ export const ObjectItem: React.FC<{
         selectionStatus={selectionStatus}
         headerRef={headerRef}
         tooltip={`Object: ${sheetObject.address.objectKey}`}
-        icon={<ObjectIcon />}
+        icon={
+          copyBox ? (
+            <CopyCheckbox
+              checked={copyBox.checked}
+              isSource={copyBox.isSource}
+              onToggle={() => toggleCopyTarget(sheetObject)}
+            />
+          ) : (
+            <ObjectIcon />
+          )
+        }
         end={
           hasDivergedFromSavedState || variant !== DEFAULT_SEQUENCE_VARIANT ? (
             <>
