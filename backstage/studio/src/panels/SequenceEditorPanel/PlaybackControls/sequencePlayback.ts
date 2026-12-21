@@ -1,10 +1,14 @@
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {IPlaybackRange} from '@unseenco/backstage/sequences/Sequence'
 import type Sequence from '@unseenco/backstage/sequences/Sequence'
-import {maxGsapClipEndTime} from '@unseenco/backstage-shared/sequence/trackData'
+import {
+  isBasicKeyframedTrack,
+  maxGsapClipEndTime,
+} from '@unseenco/backstage-shared/sequence/trackData'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import type {Prism} from '@unseenco/backstage/dataverse'
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
+import {getSequenceStateFromSheet} from '@unseenco/backstage/sequences/sequenceVariants'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
 import type {
   SheetAddress,
@@ -155,12 +159,65 @@ export function jumpToEnd(sequence: Sequence) {
   syncPageScrollAfterTransportSeek(sequence)
 }
 
-export function stepFrame(sequence: Sequence, direction: -1 | 1) {
+/** Moves the playhead by `count` frames (negative: back), snapped to the grid. */
+export function stepFrame(
+  sequence: Sequence,
+  direction: -1 | 1,
+  count: number = 1,
+) {
   const frame = 1 / sequence.subUnitsPerUnit
-  sequence.position = sequence.closestGridPosition(
-    sequence.position + direction * frame,
+  const target = sequence.closestGridPosition(
+    sequence.position + direction * count * frame,
   )
+  sequence.position = Math.min(Math.max(target, 0), sequence.length)
   syncPageScrollAfterTransportSeek(sequence)
+}
+
+/** Sorted positions of every keyframe in the sequence (basic tracks only). */
+export function getKeyframePositions(sequence: Sequence): number[] {
+  const sheetState = val(
+    sequence._project.pointers.historic.sheetsById[
+      sequence._sheet.address.sheetId
+    ],
+  )
+  const state = getSequenceStateFromSheet(sheetState, sequence._sequenceVariant)
+  if (!state) return []
+  const positions = new Set<number>()
+  for (const tracks of Object.values(state.tracksByObject)) {
+    if (!tracks) continue
+    for (const track of Object.values(tracks.trackData)) {
+      if (track && isBasicKeyframedTrack(track)) {
+        for (const kf of track.keyframes) positions.add(kf.position)
+      }
+    }
+  }
+  return [...positions].sort((a, b) => a - b)
+}
+
+/** The nearest position in `sorted` strictly before/after `from`. */
+export function neighbourPosition(
+  sorted: readonly number[],
+  from: number,
+  direction: -1 | 1,
+): number | undefined {
+  // Half a millisecond of slack, so a playhead sitting on a keyframe moves on
+  const eps = 0.0005
+  return direction === 1
+    ? sorted.find((p) => p > from + eps)
+    : [...sorted].reverse().find((p) => p < from - eps)
+}
+
+/** Moves the playhead to the previous/next keyframe, if there is one. */
+export function jumpToKeyframe(sequence: Sequence, direction: -1 | 1): boolean {
+  const target = neighbourPosition(
+    getKeyframePositions(sequence),
+    sequence.position,
+    direction,
+  )
+  if (target === undefined) return false
+  sequence.position = target
+  syncPageScrollAfterTransportSeek(sequence)
+  return true
 }
 
 export function toggleSequencePlayback(seq: Sequence) {

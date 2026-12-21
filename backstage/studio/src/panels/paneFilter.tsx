@@ -1,6 +1,7 @@
 import React from 'react'
 import {Atom, val} from '@unseenco/backstage/dataverse'
 import {useVal} from '@unseenco/backstage/react'
+import {registerFilterField} from '@unseenco/backstage/studio/shortcuts/filterFocus'
 import {SearchInput} from '@unseenco/backstage/studio/primitives/Field/Field'
 
 /**
@@ -19,6 +20,7 @@ export function createPaneFilter(opts: {label: string; testid: string}) {
     const raw = useVal(atom.pointer.query)
     return (
       <SearchInput
+        ref={(node) => (node ? registerFilterField(node) : undefined)}
         wrapperClassName={className}
         data-testid={opts.testid}
         placeholder={opts.label}

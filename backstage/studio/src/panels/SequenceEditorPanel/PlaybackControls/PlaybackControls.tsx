@@ -1,3 +1,4 @@
+import {shortcutLabel} from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import {usePrism} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
@@ -154,11 +155,16 @@ const Transport: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
 
     return (
       <div className={styles.transport} onMouseDown={stopPanelDrag}>
-        <BarButton title="Jump to start" onClick={() => jumpToStart(sequence)}>
+        <BarButton
+          title="Jump to start"
+          shortcut={pageMode ? undefined : shortcutLabel('jumpToStart')}
+          onClick={() => jumpToStart(sequence)}
+        >
           <JumpToStart />
         </BarButton>
         <BarButton
           title="Previous frame"
+          shortcut={pageMode ? undefined : shortcutLabel('prevFrame')}
           onClick={() => stepFrame(sequence, -1)}
         >
           <StepPrev />
@@ -171,17 +177,25 @@ const Transport: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
               ? 'Pause'
               : 'Play'
           }
-          shortcut={pageMode ? undefined : 'Space'}
+          shortcut={pageMode ? undefined : shortcutLabel('playPause')}
           variant="play"
           disabled={pageMode}
           onClick={() => toggleSequencePlayback(sequence)}
         >
           {playing ? <Pause /> : <Play />}
         </BarButton>
-        <BarButton title="Next frame" onClick={() => stepFrame(sequence, 1)}>
+        <BarButton
+          title="Next frame"
+          shortcut={pageMode ? undefined : shortcutLabel('nextFrame')}
+          onClick={() => stepFrame(sequence, 1)}
+        >
           <StepNext />
         </BarButton>
-        <BarButton title="Jump to end" onClick={() => jumpToEnd(sequence)}>
+        <BarButton
+          title="Jump to end"
+          shortcut={pageMode ? undefined : shortcutLabel('jumpToEnd')}
+          onClick={() => jumpToEnd(sequence)}
+        >
           <JumpToEnd />
         </BarButton>
         <BarButton

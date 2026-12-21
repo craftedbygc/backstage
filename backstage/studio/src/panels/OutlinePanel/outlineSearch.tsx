@@ -3,6 +3,8 @@ import {val} from '@unseenco/backstage/dataverse'
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {SearchInput} from '@unseenco/backstage/studio/primitives/Field/Field'
+import {registerFilterField} from '@unseenco/backstage/studio/shortcuts/filterFocus'
+import {shortcutLabel} from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import {fuzzyMatch, splitByMatchIndices} from './outlineSearchMatcher'
 import styles from './OutlinePanel.module.css'
 
@@ -43,34 +45,12 @@ export const HighlightedText: React.FC<{text: string; query: string}> = ({
   )
 }
 
-/** The mounted filter field, for the "/" shortcut. */
-let searchInput: HTMLInputElement | null = null
-
-/**
- * Focuses the outline's filter field and selects its text. Returns false when
- * there's no visible field (the outline is closed or Studio is hidden).
- */
-export function focusOutlineSearch(): boolean {
-  const input = searchInput
-  if (!input || !input.isConnected || input.getClientRects().length === 0) {
-    return false
-  }
-  input.focus()
-  input.select()
-  return true
-}
-
 export const OutlineSearchField: React.FC<{}> = () => {
   const raw = useVal(getStudio().atomP.ahistoric.outlineSearchQuery) ?? ''
   return (
     <SearchInput
-      ref={(node) => {
-        searchInput = node
-        return () => {
-          if (searchInput === node) searchInput = null
-        }
-      }}
-      shortcut="/"
+      ref={(node) => (node ? registerFilterField(node) : undefined)}
+      shortcut={shortcutLabel('focusFilter')}
       wrapperClassName={styles.search}
       data-testid="outline-search"
       placeholder="Filter objects"

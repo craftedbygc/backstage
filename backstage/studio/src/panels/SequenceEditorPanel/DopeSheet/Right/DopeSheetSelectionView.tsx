@@ -1,3 +1,4 @@
+import {matchesShortcut} from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import {getSequenceStateFromSheet} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {
@@ -66,8 +67,7 @@ const DopeSheetSelectionView: React.FC<{
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.defaultPrevented || !matchesShortcut(e, 'deleteKeyframes')) return
       if (isTextEditableTarget(e.composedPath()[0] ?? null)) return
       const selection = getDopeSheetSelectionFromLayoutP(layoutP)
       if (!selection || !dopeSheetSelectionHasAnyKeyframes(selection)) return
