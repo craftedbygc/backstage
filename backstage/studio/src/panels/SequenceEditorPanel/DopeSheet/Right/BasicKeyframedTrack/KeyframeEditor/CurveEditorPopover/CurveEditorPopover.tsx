@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react'
 import fuzzy from 'fuzzy'
+import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import CurveSegmentEditor from './CurveSegmentEditor'
@@ -38,28 +39,9 @@ const APPROX_TOOLTIP_HEIGHT = 25
 const CANVAS_MIN_HEIGHT = 100
 const CANVAS_MAX_HEIGHT = 400
 const CANVAS_DEFAULT_HEIGHT = 140
-const CANVAS_HEIGHT_STORAGE_KEY = 'backstage-studio.easingCanvasHeight'
 
 const clampCanvasHeight = (h: number) =>
   Math.min(CANVAS_MAX_HEIGHT, Math.max(CANVAS_MIN_HEIGHT, Math.round(h)))
-
-function readStoredCanvasHeight(): number {
-  try {
-    const raw = window.localStorage.getItem(CANVAS_HEIGHT_STORAGE_KEY)
-    const n = raw === null ? NaN : Number(raw)
-    return Number.isFinite(n) ? clampCanvasHeight(n) : CANVAS_DEFAULT_HEIGHT
-  } catch {
-    return CANVAS_DEFAULT_HEIGHT
-  }
-}
-
-function storeCanvasHeight(h: number) {
-  try {
-    window.localStorage.setItem(CANVAS_HEIGHT_STORAGE_KEY, String(h))
-  } catch {
-    // storage unavailable; the height just won't persist
-  }
-}
 
 /**
  * Tracking for what kinds of events are allowed to change the input's value.
@@ -116,7 +98,17 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
   }, [tempTransaction])
 
   ////// Resizable curve canvas //////
-  const [canvasHeight, setCanvasHeight] = useState(readStoredCanvasHeight)
+  // Persisted with the rest of Studio's UI state; `dragHeight` is the live
+  // value while the handle is being dragged.
+  const persistedHeight = useVal(
+    getStudio().atomP.historic.panels.sequenceEditor.easingCanvasHeight,
+  )
+  const [dragHeight, setCanvasHeight] = useState<number | null>(null)
+  const canvasHeight =
+    dragHeight ??
+    (persistedHeight === undefined
+      ? CANVAS_DEFAULT_HEIGHT
+      : clampCanvasHeight(persistedHeight))
   const canvasHeightRef = useRef(canvasHeight)
   canvasHeightRef.current = canvasHeight
   const onResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -131,7 +123,13 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
       handle.removeEventListener('pointermove', onMove)
       handle.removeEventListener('pointerup', onEnd)
       handle.removeEventListener('pointercancel', onEnd)
-      storeCanvasHeight(canvasHeightRef.current)
+      const height = canvasHeightRef.current
+      getStudio().transaction(({stateEditors}) => {
+        stateEditors.studio.historic.panels.sequenceEditor.setEasingCanvasHeight(
+          {height},
+        )
+      })
+      setCanvasHeight(null)
     }
     handle.addEventListener('pointermove', onMove)
     handle.addEventListener('pointerup', onEnd)

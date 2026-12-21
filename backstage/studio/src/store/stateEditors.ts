@@ -222,6 +222,9 @@ namespace stateEditors {
           export function setLeftWidth(p: {width: number}) {
             _ensure().leftWidth = p.width
           }
+          export function setEasingCanvasHeight(p: {height: number}) {
+            _ensure().easingCanvasHeight = p.height
+          }
           export namespace graphEditor {
             function _ensure() {
               const s = sequenceEditor._ensure()

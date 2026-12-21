@@ -58,6 +58,8 @@ type Panels = {
   sequenceEditor?: {
     /** Width in px of the sequencer's left (names) column. Unset = auto. */
     leftWidth?: number
+    /** Height in px of the easing popover's curve canvas. Unset = default. */
+    easingCanvasHeight?: number
     graphEditor?: {
       isOpen?: boolean
       height?: number
