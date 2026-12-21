@@ -31,9 +31,11 @@ import PublishConflictDialog from './PublishConflictDialog'
 import DiskChangeDialog from './DiskChangeDialog'
 import AccessKeyDialog from './AccessKeyDialog'
 import PreviewBar from './PreviewBar'
+import AiBar from './AiBar'
 import MergeDialog from './MergeDialog'
 import UnsavedChangesDialog from './UnsavedChangesDialog'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
+import {startAiBridgeWhenConnected} from '@unseenco/backstage/studio/ai/bridge'
 
 const INTERNAL_LOGGING = /Playground.+Backstage\.js/.test(
   (typeof document !== 'undefined' ? document?.title : null) ?? '',
@@ -87,6 +89,7 @@ export default function UIRoot(props: {
 
   // Look for a local Backstage dev server (Publish, Save to project).
   useEffect(() => startDevServerDetection(), [])
+  useEffect(() => startAiBridgeWhenConnected(), [])
 
   const chordialRootRef = useChordialCaptureEvents()
 
@@ -147,6 +150,7 @@ export default function UIRoot(props: {
                       <DiskChangeDialog />
                       <AccessKeyDialog />
                       <PreviewBar />
+                      <AiBar />
                       <MergeDialog />
                       <UnsavedChangesDialog />
                     </PointerEventsHandler>

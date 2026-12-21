@@ -2,7 +2,8 @@ import http from 'http'
 import path from 'path'
 import {DEV_SERVER_BASE_PATH, DEV_SERVER_DEFAULT_PORT} from './protocol'
 import {loadConfig} from './config'
-import {createDevStateMiddleware} from './node'
+import {toNodeMiddleware} from './node'
+import {createDevStateHandler} from './handler'
 import {DEFAULT_TOKEN_ENV_KEY, ENV_FILE, ensureEnvToken} from './envFile'
 import {DEFAULT_BACKUP_COUNT} from './backups'
 import {agentsHint, findInstalledPackage, runAgents} from './agents'
@@ -207,7 +208,7 @@ function dev(args: Args) {
     )
   }
 
-  const middleware = createDevStateMiddleware({
+  const handler = createDevStateHandler({
     configFile: args.config,
     cwd,
     allowedOrigins: args.origins,
@@ -218,6 +219,7 @@ function dev(args: Args) {
       console.log(`  saved ${projectId} → ${file}`)
     },
   })
+  const middleware = toNodeMiddleware(handler)
 
   const server = http.createServer((req, res) => middleware(req, res))
   // Loopback only: nothing else on the network can reach it.
@@ -232,6 +234,13 @@ function dev(args: Args) {
     }
     const hint = agentsHint(loaded.file ? path.dirname(loaded.file) : cwd)
     if (hint) console.log(hint)
+    if (handler.mcp) {
+      console.log(
+        `Claude can edit open Studio tabs over MCP. Add it to Claude Code with:\n  ${handler.mcp.command(
+          `http://127.0.0.1:${args.port}${DEV_SERVER_BASE_PATH}/mcp`,
+        )}`,
+      )
+    }
   })
   server.on('error', (err: NodeJS.ErrnoException) => {
     if (err.code === 'EADDRINUSE') {

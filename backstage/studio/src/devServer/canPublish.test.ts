@@ -6,6 +6,7 @@ const connected: DevServerStatus = {
   url: 'u',
   projects: [],
   revisions: {},
+  bridge: false,
 }
 
 describe('canPublish', () => {

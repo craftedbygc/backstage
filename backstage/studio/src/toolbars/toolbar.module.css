@@ -179,6 +179,19 @@
   background: var(--studio-unsaved);
 }
 
+/* Claude connection dot. */
+.cdot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  background: var(--studio-accent);
+}
+.cdotOff {
+  background: var(--studio-text-3);
+}
+
 /* ---- Publish ---- */
 
 /* Two classes beat Button's own `[data-variant]` rules. */

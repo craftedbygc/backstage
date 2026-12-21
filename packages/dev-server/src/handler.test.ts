@@ -212,7 +212,7 @@ describe('createDevStateHandler', () => {
     const handle = createDevStateHandler({cwd: root, backups: 0})
     await handle(put(state('r1')))
     await handle(put(state('r2')))
-    expect(fs.existsSync(path.join(root, '.backstage'))).toBe(false)
+    expect(fs.existsSync(path.join(root, '.backstage', 'backups'))).toBe(false)
   })
 
   it('answers 409 when the file changed on disk since it was loaded', async () => {

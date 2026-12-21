@@ -44,6 +44,8 @@ export type DevServerStatus =
       configError?: string
       /** Each project's latest revision on disk; `null` when it has no file. */
       revisions: Record<string, string | null>
+      /** The server relays Claude's MCP calls to Studio tabs. */
+      bridge: boolean
     }
 
 export const devServerStatus = new Atom<DevServerStatus>({state: 'disabled'})
@@ -92,6 +94,13 @@ function candidateUrls(): string[] {
     `http://127.0.0.1:${DEV_SERVER_DEFAULT_PORT}${DEV_SERVER_BASE_PATH}`,
   )
   return urls
+}
+
+/** Headers every dev server request carries (and the token, when set). */
+export function devServerRequestHeaders(
+  extra: Record<string, string> = {},
+): Record<string, string> {
+  return requestHeaders(extra)
 }
 
 function requestHeaders(extra: Record<string, string> = {}) {
@@ -186,6 +195,7 @@ export function checkDevServer(): Promise<DevServerStatus> {
           projects: health.projects,
           configError: health.configError,
           revisions: health.revisions ?? {},
+          bridge: health.bridge === true,
         }
         // Polling mostly finds nothing new; don't wake every subscriber.
         const prev = devServerStatus.get()

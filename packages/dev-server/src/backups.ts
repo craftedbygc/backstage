@@ -20,17 +20,17 @@ function timestamp(date: Date): string {
 
 /**
  * Makes `<root>/.backstage/` with a `.gitignore` that ignores everything in
- * it, so backups never end up in a commit without touching the project's own
+ * it, so backups and the MCP token never end up in a commit without touching the project's own
  * `.gitignore`.
  */
-function ensureDataDir(root: string): string {
+export function ensureDataDir(root: string): string {
   const dir = path.join(root, DEV_SERVER_DATA_DIR)
   fs.mkdirSync(dir, {recursive: true})
   const ignore = path.join(dir, '.gitignore')
   if (!fs.existsSync(ignore)) {
     fs.writeFileSync(
       ignore,
-      '# Written by the Backstage dev server: local backups, never committed.\n*\n',
+      '# Written by the Backstage dev server: local files, never committed.\n*\n',
       'utf8',
     )
   }

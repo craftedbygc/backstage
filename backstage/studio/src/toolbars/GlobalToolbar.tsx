@@ -63,6 +63,10 @@ import {
 import {closeStudio, visibilityShortcutLabel} from './StudioHiddenHint'
 import {shortcutLabel} from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import styles from './toolbar.module.css'
+import {
+  aiBridgeDisconnected,
+  aiBridgeState,
+} from '@unseenco/backstage/studio/ai/bridge'
 import {studioLayers} from '@unseenco/backstage/studio/styles/layers'
 
 /** A capsule: controls on a card, the same card as the panes. */
@@ -179,6 +183,44 @@ const UnsavedStatus: React.FC = () => {
         {count > 0
           ? `${count} unsaved ${count === 1 ? 'change' : 'changes'}`
           : 'Unsaved changes'}
+      </button>
+    </Tooltip>
+  )
+}
+
+/**
+ * Shows once Claude Code has talked to the dev server's MCP endpoint while
+ * this tab listens for its calls. Clicking it stops (or resumes) listening.
+ */
+const ClaudeIndicator: React.FC = () => {
+  const state = useVal(aiBridgeState.pointer)
+  const disconnected = state.status === 'disconnected'
+  if (!disconnected && (state.status === 'off' || !state.mcpClient)) {
+    return null
+  }
+  const label = disconnected
+    ? 'Claude disconnected'
+    : state.status === 'retrying'
+    ? 'Claude reconnecting'
+    : 'Claude connected'
+  return (
+    <Tooltip
+      wrap
+      content={
+        disconnected
+          ? 'Claude can no longer edit this tab. Click to let it again.'
+          : 'Claude Code can read and preview edits in this tab over MCP. Click to disconnect this tab.'
+      }
+    >
+      <button
+        type="button"
+        className={styles.status}
+        data-testid="GlobalToolbar-ClaudeIndicator"
+        aria-pressed={!disconnected}
+        onClick={() => aiBridgeDisconnected.set(!disconnected)}
+      >
+        <span className={cx(styles.cdot, disconnected && styles.cdotOff)} />
+        {label}
       </button>
     </Tooltip>
   )
@@ -437,6 +479,7 @@ const GlobalToolbar: React.FC = () => {
       </div>
       <Breadcrumbs />
       <div className={cx(styles.side, styles.sideEnd)}>
+        <ClaudeIndicator />
         {statusOnTray && <UnsavedStatus />}
         <Cap wide={statusInCap}>
           {statusInCap && <UnsavedStatus />}

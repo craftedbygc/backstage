@@ -20,3 +20,12 @@ export {AiPreviewSession, getAiPreviewSession} from './previewSession'
 export type {AiPreviewJson} from './previewSession'
 export type {AiToolErrorCode, AiToolErrorJson} from './errors'
 export {ADDRESS_SEPARATOR} from './addresses'
+export {
+  AiBridge,
+  aiBridgeDisconnected,
+  aiBridgeState,
+  describeCallForActivity,
+  fetchBridgeTransport,
+  startAiBridgeWhenConnected,
+} from './bridge'
+export type {AiActivity, AiBridgeState, BridgeTransport} from './bridge'

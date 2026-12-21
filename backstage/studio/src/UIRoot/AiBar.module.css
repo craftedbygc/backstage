@@ -1,0 +1,87 @@
+/* Claude's preview bar: same capsule as PreviewBar, with an edit list. */
+
+.bar {
+  position: fixed;
+  top: calc(var(--studio-tb-h) + var(--studio-gap) * 2 + 12px);
+  left: 50%;
+  z-index: 50;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  padding: 0 4px 0 12px;
+  border-radius: var(--studio-cap-r);
+  background: var(--studio-panel);
+  box-shadow: var(--studio-edge);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  color: var(--studio-text-2);
+  -webkit-font-smoothing: antialiased;
+}
+
+.shifted {
+  top: calc(var(--studio-tb-h) + var(--studio-gap) * 2 + 56px);
+}
+
+:global(#pointer-root) .bar {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .bar {
+  pointer-events: auto;
+}
+
+.head {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--studio-accent);
+}
+
+.dotError {
+  background: var(--studio-danger);
+}
+
+.text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.text strong {
+  font-weight: 500;
+  color: var(--studio-text);
+}
+
+.warning {
+  color: var(--studio-danger);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.list {
+  margin: 0;
+  padding: 0 12px 10px 16px;
+  list-style: none;
+}
+
+.list li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

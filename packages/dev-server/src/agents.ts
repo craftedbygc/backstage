@@ -61,7 +61,7 @@ export function skillsDir(docsIndex: string) {
 /** How to install the workflow skills; `backstage agents` never installs them. */
 export function skillsHint(docsIndex: string) {
   const dir = skillsDir(docsIndex)
-  return `Workflow skills (backstage-setup, backstage-threejs, backstage-extension) ship in ${dir}/. The block above points agents at them. To install them into your agent, run \`npx @tanstack/intent@latest install\` or \`npx skills add ./${dir}\`. This command doesn't install them.`
+  return `Workflow skills (backstage-setup, backstage-threejs, backstage-extension, backstage-studio) ship in ${dir}/. The block above points agents at them. To install them into your agent, run \`npx @tanstack/intent@latest install\` or \`npx skills add ./${dir}\`. This command doesn't install them.`
 }
 
 export function agentsBlock(opts: {version: string; docsIndex: string}) {
@@ -75,7 +75,7 @@ export function agentsBlock(opts: {version: string; docsIndex: string}) {
     '',
     '- Never hand-edit sequence or keyframe data in Backstage state JSON files; change animation in Studio.',
     '- After editing a state JSON file, run `npx backstage validate`.',
-    `- Workflow skills for setup, Three.js and Studio extensions: \`${skillsDir(
+    `- Workflow skills for setup, Three.js, Studio extensions and editing Studio over MCP: \`${skillsDir(
       opts.docsIndex,
     )}/*/SKILL.md\`.`,
     BLOCK_END,

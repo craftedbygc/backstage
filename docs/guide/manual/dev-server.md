@@ -309,13 +309,45 @@ the block.
 Installing the package never writes these files; `backstage dev` prints a
 reminder while the block is missing.
 
-The package also ships three workflow skills, in
+The package also ships four workflow skills, in
 `node_modules/@unseenco/backstage/skills/`: `backstage-setup`,
-`backstage-threejs` and `backstage-extension`. Each one walks through a task
+`backstage-threejs`, `backstage-extension` and `backstage-studio` (editing
+Studio over MCP, below). Each one walks through a task
 and points to the docs above. The block already points agents at them. To
 install them into an agent's skill list, use
 `npx @tanstack/intent@latest install` or
 `npx skills add ./node_modules/@unseenco/backstage/skills`.
+
+## Connect Claude Code
+
+The dev server is also an MCP server: Claude Code can read the project open in
+Studio and preview edits to it. When the dev server starts, it prints the
+command to add it, for example:
+
+```sh
+claude mcp add --transport http backstage http://localhost:5173/__backstage/mcp --header "Authorization: Bearer <token>"
+```
+
+Run it once from your project. The token is made on first start and kept in
+`.backstage/mcp-token`, next to `backstage.config.json` (the folder gets its own
+`.gitignore`, so it isn't committed). Set `BACKSTAGE_MCP_TOKEN` to use your own.
+The endpoint only takes requests with that token and without a browser
+`Origin`, so web pages can't call it.
+
+Then open the page with Studio and ask Claude for a change ("fade the title in
+over half a second"). Claude's tools run in the Studio tab:
+
+- **Claude connected** shows in the toolbar while the tab listens. Click it to
+  disconnect this tab, and again to reconnect.
+- Edits are a **preview**: a bar at the top lists them, marking any that replace
+  existing keyframes. **Apply** keeps them as one undo step; **Discard** drops
+  them. Claude can't apply, save or publish.
+- Playhead moves, selections and errors show briefly in the same place.
+
+With several tabs open, Claude talks to the one focused last; its `listSessions`
+and `useSession` tools pick another. Pass `mcp: false` to the Vite plugin or the
+middleware to turn the endpoint off. The `backstage-studio` skill tells Claude
+how to use the tools.
 
 ## Protocol
 
@@ -327,6 +359,8 @@ All routes live under `/__backstage`:
 | `GET /state/:projectId` | the project's state file                                                                                                                                             |
 | `PUT /state/:projectId` | writes the body (pretty-printed) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                |
 | `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                   |
+| `POST /mcp`             | MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                                         |
+| `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                      |
 
 ## API reference
 

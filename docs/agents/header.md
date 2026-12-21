@@ -54,7 +54,7 @@ Without `{state}`, edits live only in the browser's localStorage. Object keys an
 
 ## Workflow skills
 
-Before setup, Three.js or Studio-extension work, read `skills/<name>/SKILL.md` (next to `dist/`): `backstage-setup`, `backstage-threejs`, `backstage-extension`.
+Before setup, Three.js or Studio-extension work, or editing Studio over MCP, read `skills/<name>/SKILL.md` (next to `dist/`): `backstage-setup`, `backstage-threejs`, `backstage-extension`, `backstage-studio`.
 
 ## State file rules
 

@@ -21,6 +21,16 @@ import {locateJsonPath} from './jsonLocate'
 import {createEditorLauncher} from './openInEditor'
 import type {LaunchEditor} from './openInEditor'
 import {formatStateProblems, validateProjectState} from './validateState'
+import {BridgeRelay} from './relay'
+import type {RelayTimings} from './relay'
+import {handleMcpRequest} from './mcp'
+import {claudeMcpAddCommand, ensureMcpToken} from './mcpToken'
+import type {
+  BridgeEventRequest,
+  BridgePollRequest,
+  BridgePollResponse,
+  BridgeResultRequest,
+} from './protocol'
 
 export interface DevStateHandlerOptions {
   /**
@@ -66,10 +76,41 @@ export interface DevStateHandlerOptions {
   editor?: string
   /** Replaces how editors are started; `false` turns "Open in editor" off. */
   launchEditor?: LaunchEditor | false
+  /**
+   * Claude over MCP: `POST <basePath>/mcp` for the MCP client, relayed to
+   * open Studio tabs through `<basePath>/bridge/*`. On by default; `false`
+   * turns it off. The MCP client must send `Authorization: Bearer <token>`;
+   * the token defaults to the one in `.backstage/mcp-token` next to the config
+   * file (or `BACKSTAGE_MCP_TOKEN`), created on first start.
+   */
+  mcp?: false | DevServerMcpOptions
+}
+
+/** Options of the MCP endpoint. */
+export interface DevServerMcpOptions {
+  /** Token the MCP client must send. Default: the saved one. */
+  token?: string
+  /** Relay timeouts, for tests. */
+  timings?: Partial<RelayTimings>
+}
+
+/** What a handler with MCP on tells its host, to print the setup command. */
+export interface DevServerMcpInfo {
+  token: string
+  /** Where the token is kept, or the environment variable it came from. */
+  tokenFile: string | undefined
+  /** `claude mcp add …` for the MCP endpoint at `mcpUrl`. */
+  command(mcpUrl: string): string
+  /** Fails pending calls and releases held polls. */
+  close(): void
 }
 
 /** A web-standard handler: works anywhere `Request`/`Response` exist (Node 18+). */
-export type DevStateHandler = (request: Request) => Promise<Response>
+export type DevStateHandler = {
+  (request: Request): Promise<Response>
+  /** Set when the MCP endpoint is on. */
+  mcp?: DevServerMcpInfo
+}
 
 export const DEFAULT_MAX_BODY_BYTES = 32 * 1024 * 1024
 
@@ -192,7 +233,39 @@ export function createDevStateHandler(
     return isLoopbackHostname(hostname) || extraHosts.has(hostname)
   }
 
-  return async (request) => {
+  let relay: BridgeRelay | undefined
+  let mcpToken = ''
+  let mcpInfo: DevServerMcpInfo | undefined
+  if (options.mcp !== false) {
+    const mcpOptions = options.mcp ?? {}
+    relay = new BridgeRelay(mcpOptions.timings)
+    let tokenFile: string | undefined
+    if (mcpOptions.token !== undefined) {
+      mcpToken = mcpOptions.token
+    } else {
+      const loaded = loadConfig({
+        inline: options.config,
+        configFile: options.configFile,
+        root: options.root,
+        cwd: options.cwd ?? process.cwd(),
+      })
+      const dir = loaded.file
+        ? path.dirname(loaded.file)
+        : loaded.root ?? path.resolve(options.cwd ?? process.cwd())
+      const saved = ensureMcpToken(dir)
+      mcpToken = saved.token
+      tokenFile = saved.file
+    }
+    const r = relay
+    mcpInfo = {
+      token: mcpToken,
+      tokenFile,
+      command: (mcpUrl) => claudeMcpAddCommand(mcpUrl, mcpToken),
+      close: () => r.close(),
+    }
+  }
+
+  const handler: DevStateHandler = async (request) => {
     const origin = request.headers.get('origin')
     const originAllowed = origin !== null && isAllowedOrigin(origin)
 
@@ -235,6 +308,28 @@ export function createDevStateHandler(
         'forbidden',
         'Host not allowed. Add it to allowedHosts if you reach the dev server by another name.',
       )
+    }
+
+    if (route === '/mcp') {
+      if (!relay) return fail(404, 'not-found', 'The MCP endpoint is off.')
+      // MCP clients send no Origin; a browser always does. No page may call
+      // this, not even a local one.
+      if (origin !== null) {
+        return fail(403, 'forbidden', 'Browsers may not call the MCP endpoint.')
+      }
+      const auth = request.headers.get('authorization') ?? ''
+      const sent = /^Bearer\s+(.+)$/i.exec(auth)?.[1]?.trim() ?? ''
+      if (!safeEqual(sent, mcpToken)) {
+        return fail(
+          403,
+          'forbidden',
+          'Missing or wrong MCP token. Send Authorization: Bearer <token>; the dev server prints the command to add it to Claude Code when it starts.',
+        )
+      }
+      return handleMcpRequest(request, {
+        relay,
+        serverVersion: `api-${DEV_SERVER_API_VERSION}`,
+      })
     }
 
     if (origin !== null && !originAllowed) {
@@ -300,8 +395,70 @@ export function createDevStateHandler(
         apiVersion: DEV_SERVER_API_VERSION,
         projects: loaded.ok ? Object.keys(loaded.config.projects) : [],
         ...(loaded.ok ? {revisions} : {configError: loaded.error}),
+        ...(relay ? {bridge: true} : {}),
       }
       return json(200, body)
+    }
+
+    if (route.startsWith('/bridge/')) {
+      if (!relay) return fail(404, 'not-found', 'The MCP bridge is off.')
+      if (request.method !== 'POST') {
+        return fail(404, 'not-found', `No route ${request.method} ${route}.`)
+      }
+      let body: Record<string, unknown>
+      try {
+        body = (await request.json()) as Record<string, unknown>
+      } catch {
+        return fail(400, 'bad-request', 'Body must be JSON.')
+      }
+      const sessionId = body?.sessionId
+      if (
+        typeof sessionId !== 'string' ||
+        sessionId.length === 0 ||
+        sessionId.length > 100
+      ) {
+        return fail(400, 'bad-request', 'sessionId is required.')
+      }
+      if (route === '/bridge/poll') {
+        const info = (body as Partial<BridgePollRequest>).info
+        const str = (v: unknown, max: number) =>
+          typeof v === 'string' ? v.slice(0, max) : ''
+        const calls = await relay.poll(sessionId, {
+          pageUrl: str(info?.pageUrl, 2000),
+          title: str(info?.title, 300),
+          projects: Array.isArray(info?.projects)
+            ? info!.projects.filter((p) => typeof p === 'string').slice(0, 100)
+            : [],
+          focusedAt: typeof info?.focusedAt === 'number' ? info.focusedAt : 0,
+        })
+        const response: BridgePollResponse = {
+          ok: true,
+          calls,
+          ...(relay.mcpClient ? {mcpClient: relay.mcpClient} : {}),
+        }
+        return json(200, response)
+      }
+      if (route === '/bridge/result') {
+        const {callId, result} = body as Partial<BridgeResultRequest>
+        if (
+          typeof callId !== 'string' ||
+          !result ||
+          typeof result !== 'object'
+        ) {
+          return fail(400, 'bad-request', 'callId and result are required.')
+        }
+        const known = relay.result(sessionId, callId, result)
+        return json(200, {ok: true, known})
+      }
+      if (route === '/bridge/event') {
+        const {event} = body as Partial<BridgeEventRequest>
+        if (event !== 'focus' && event !== 'bye') {
+          return fail(400, 'bad-request', 'event must be focus or bye.')
+        }
+        relay.event(sessionId, event)
+        return json(200, {ok: true})
+      }
+      return fail(404, 'not-found', `No route ${request.method} ${route}.`)
     }
 
     const stateMatch = /^\/(state|open)\/([^/]+)$/.exec(route)
@@ -505,4 +662,6 @@ export function createDevStateHandler(
     }
     return json(200, body)
   }
+  if (mcpInfo) handler.mcp = mcpInfo
+  return handler
 }

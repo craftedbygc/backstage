@@ -1,0 +1,108 @@
+import {useVal} from '@unseenco/backstage/react'
+import React, {useEffect, useReducer, useState} from 'react'
+import styles from './AiBar.module.css'
+import {Button} from '@unseenco/backstage/studio/primitives'
+import getStudio from '@unseenco/backstage/studio/getStudio'
+import {aiBridgeState} from '@unseenco/backstage/studio/ai/bridge'
+import {getAiPreviewSession} from '@unseenco/backstage/studio/ai/previewSession'
+import {previewState} from '@unseenco/backstage/studio/remoteVersions/preview'
+
+const ACTIVITY_MS = 5000
+const MAX_LINES = 6
+
+/**
+ * Claude's pending edits, with Apply and Discard. Between previews it shows
+ * Claude's last UI action or error for a few seconds; reads stay quiet.
+ */
+const AiBar: React.FC = () => {
+  const session = getAiPreviewSession(getStudio())
+  const [, rerender] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => session.subscribe(rerender), [session])
+
+  const activity = useVal(aiBridgeState.pointer.activity)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!activity) return
+    setNow(Date.now())
+    const left = activity.at + ACTIVITY_MS - Date.now()
+    if (left <= 0) return
+    const t = setTimeout(() => setNow(Date.now()), left + 10)
+    return () => clearTimeout(t)
+  }, [activity])
+
+  // Sits below the version preview bar when both show.
+  const shifted = !!useVal(previewState.pointer)
+  const barClass = shifted ? `${styles.bar} ${styles.shifted}` : styles.bar
+
+  if (session.hasPending) {
+    const edits = session.edits
+    const destructive = edits.filter((e) => e.destructive).length
+    return (
+      <div className={barClass} role="status" data-testid="AiBar">
+        <div className={styles.head}>
+          <span className={styles.dot} />
+          <span className={styles.text}>
+            <strong>Claude's preview</strong> · {edits.length} edit
+            {edits.length === 1 ? '' : 's'}
+            {destructive > 0 && (
+              <span className={styles.warning}>
+                {' '}
+                · {destructive} replace{destructive === 1 ? 's' : ''} existing
+                keyframes
+              </span>
+            )}
+          </span>
+          <span className={styles.actions}>
+            <Button
+              variant="quiet"
+              data-testid="AiBar-Apply"
+              title="Apply Claude's edits (one undo step)"
+              onClick={() => session.commit()}
+            >
+              Apply
+            </Button>
+            <Button
+              variant="quiet"
+              data-testid="AiBar-Discard"
+              onClick={() => session.discard()}
+            >
+              Discard
+            </Button>
+          </span>
+        </div>
+        <ul className={styles.list}>
+          {edits.slice(0, MAX_LINES).map((e, i) => (
+            <li key={i} className={e.destructive ? styles.warning : undefined}>
+              {e.destructive ? 'Replaces: ' : ''}
+              {e.summary}
+            </li>
+          ))}
+          {edits.length > MAX_LINES && (
+            <li>and {edits.length - MAX_LINES} more</li>
+          )}
+        </ul>
+      </div>
+    )
+  }
+
+  if (activity && now - activity.at < ACTIVITY_MS) {
+    return (
+      <div className={barClass} role="status" data-testid="AiBar-Activity">
+        <div className={styles.head}>
+          <span
+            className={
+              activity.kind === 'error'
+                ? `${styles.dot} ${styles.dotError}`
+                : styles.dot
+            }
+          />
+          <span className={styles.text}>{activity.text}</span>
+        </div>
+      </div>
+    )
+  }
+
+  return null
+}
+
+export default AiBar
