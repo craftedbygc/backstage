@@ -1,3 +1,4 @@
+import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import React, {useCallback, useEffect} from 'react'
 import usePopover from '@unseenco/backstage/studio/uiComponents/Popover/usePopover'
 import type {
@@ -40,7 +41,7 @@ const KeyframeValueHead: React.FC<{trees: EditingOptionsTree[]}> = ({
   if (!first) return null
   const single = trees.length === 1 && trees[0] === first
   const path = first.pathToProp.map(String)
-  const objectKey = first.sheetObject.address.objectKey
+  const objectKey = sheetObjectDisplayName(first.sheetObject.address.objectKey)
   return (
     <div className={styles.head}>
       <b className={styles.name}>

@@ -119,6 +119,35 @@
   overflow: visible;
 }
 
+/* drag handle on the canvas' bottom edge */
+.resizeHandle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  cursor: ns-resize;
+  touch-action: none;
+  border-radius: 0 0 var(--studio-r-sm) var(--studio-r-sm);
+}
+
+.resizeHandle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 24px;
+  height: 2px;
+  margin-left: -12px;
+  border-radius: 1px;
+  background: var(--studio-text-3);
+  opacity: 0.5;
+}
+
+.resizeHandle:hover::after {
+  opacity: 1;
+}
+
 /* The curve is drawn in CSS px (see CurveSegmentEditor). */
 .line {
   fill: none;

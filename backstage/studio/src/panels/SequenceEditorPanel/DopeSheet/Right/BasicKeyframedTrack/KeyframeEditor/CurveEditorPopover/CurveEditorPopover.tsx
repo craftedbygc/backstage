@@ -35,6 +35,32 @@ const PRESET_SIZE = 58
 
 const APPROX_TOOLTIP_HEIGHT = 25
 
+const CANVAS_MIN_HEIGHT = 100
+const CANVAS_MAX_HEIGHT = 400
+const CANVAS_DEFAULT_HEIGHT = 140
+const CANVAS_HEIGHT_STORAGE_KEY = 'backstage-studio.easingCanvasHeight'
+
+const clampCanvasHeight = (h: number) =>
+  Math.min(CANVAS_MAX_HEIGHT, Math.max(CANVAS_MIN_HEIGHT, Math.round(h)))
+
+function readStoredCanvasHeight(): number {
+  try {
+    const raw = window.localStorage.getItem(CANVAS_HEIGHT_STORAGE_KEY)
+    const n = raw === null ? NaN : Number(raw)
+    return Number.isFinite(n) ? clampCanvasHeight(n) : CANVAS_DEFAULT_HEIGHT
+  } catch {
+    return CANVAS_DEFAULT_HEIGHT
+  }
+}
+
+function storeCanvasHeight(h: number) {
+  try {
+    window.localStorage.setItem(CANVAS_HEIGHT_STORAGE_KEY, String(h))
+  } catch {
+    // storage unavailable; the height just won't persist
+  }
+}
+
 /**
  * Tracking for what kinds of events are allowed to change the input's value.
  */
@@ -88,6 +114,29 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
       tempTransaction.current?.commit()
     }
   }, [tempTransaction])
+
+  ////// Resizable curve canvas //////
+  const [canvasHeight, setCanvasHeight] = useState(readStoredCanvasHeight)
+  const canvasHeightRef = useRef(canvasHeight)
+  canvasHeightRef.current = canvasHeight
+  const onResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const handle = e.currentTarget
+    handle.setPointerCapture(e.pointerId)
+    const startY = e.clientY
+    const startHeight = canvasHeightRef.current
+    const onMove = (ev: PointerEvent) =>
+      setCanvasHeight(clampCanvasHeight(startHeight + ev.clientY - startY))
+    const onEnd = () => {
+      handle.removeEventListener('pointermove', onMove)
+      handle.removeEventListener('pointerup', onEnd)
+      handle.removeEventListener('pointercancel', onEnd)
+      storeCanvasHeight(canvasHeightRef.current)
+    }
+    handle.addEventListener('pointermove', onMove)
+    handle.addEventListener('pointerup', onEnd)
+    handle.addEventListener('pointercancel', onEnd)
+  }
 
   ////// Keyframe and trackdata //////
   const easing: CubicBezierHandles = [
@@ -347,6 +396,7 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
         </div>
         <div
           className={styles.canvas}
+          style={{height: canvasHeight}}
           onClick={() => inputRef.current?.focus()}
         >
           <CurveSegmentEditor
@@ -354,6 +404,12 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
             backgroundConnections={props.additionalConnections}
             onCurveChange={onCurveChange}
             onCancelCurveChange={onCancelCurveChange}
+          />
+          <div
+            className={styles.resizeHandle}
+            data-testid="easing-canvas-resize"
+            onPointerDown={onResizePointerDown}
+            onClick={(e) => e.stopPropagation()}
           />
         </div>
       </PopoverBody>

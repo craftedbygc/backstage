@@ -1,3 +1,4 @@
+import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import React, {useRef} from 'react'
 import styles from './KeyframeValuePopover.module.css'
 
@@ -80,7 +81,7 @@ export function DeterminePropEditorForKeyframeTree(
     return (
       <>
         <HierarchySectionLabel indent={p.indent}>
-          {p.sheetObject.address.objectKey}
+          {sheetObjectDisplayName(p.sheetObject.address.objectKey)}
         </HierarchySectionLabel>
         {p.children.map((c, i) => (
           <DeterminePropEditorForKeyframeTree
