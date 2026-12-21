@@ -1,0 +1,572 @@
+/*
+ * @jest-environment jsdom
+ */
+import {setupTestSheet} from '@unseenco/backstage-shared/testUtils'
+import * as t from '@unseenco/backstage/propTypes'
+import {val} from '@unseenco/backstage/dataverse'
+import getStudio from '@unseenco/backstage/studio/getStudio'
+import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import {setRuntimeStudioMode} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {
+  AI_TOOL_DEFINITIONS,
+  AI_TOOL_NAMES,
+  getAiPreviewSession,
+  runToolSync,
+  validateJsonSchema,
+} from './index'
+import type {AiToolResult} from './index'
+import {
+  BEZIER_PRESETS,
+  expandMultiKeyframeEasing,
+  pennerBounceOut,
+  resolveEasing,
+} from './easing'
+import {describeProject} from './readTools'
+
+type R = Record<string, $IntentionalAny>
+
+function ok(res: AiToolResult): R {
+  if (!res.ok) {
+    throw new Error(`Expected ok, got ${JSON.stringify(res.error)}`)
+  }
+  return res.result as R
+}
+
+function err(res: AiToolResult): R {
+  if (res.ok) throw new Error(`Expected an error, got ${JSON.stringify(res)}`)
+  return res.error as R
+}
+
+async function setup() {
+  const s = await setupTestSheet({staticOverrides: {byObject: {}}})
+  const projectId = s.project.address.projectId
+  s.sheet.publicApi.object('Box', {
+    opacity: t.number(1, {range: [0, 1]}),
+    mode: t.stringLiteral('solid', {solid: 'Solid', dashed: 'Dashed'}),
+    light: {intensity: t.number(1, {label: 'Light strength'})},
+  })
+  const box = `${projectId}::Sheet::Box`
+  const studio = s.studio
+  const snapshot = () =>
+    JSON.parse(
+      JSON.stringify(val(studio.atomP.historic.coreByProject[projectId])),
+    )
+  return {...s, projectId, box, snapshot}
+}
+
+const run = (name: string, args?: unknown) => runToolSync(name, args)
+
+afterEach(() => {
+  setRuntimeStudioMode(undefined)
+  getAiPreviewSession(getStudio()).discard()
+})
+
+describe('tool definitions', () => {
+  test('one definition per tool, JSON-safe, with object schemas', () => {
+    expect(AI_TOOL_DEFINITIONS.map((d) => d.name).sort()).toEqual(
+      [...AI_TOOL_NAMES].sort(),
+    )
+    expect(JSON.parse(JSON.stringify(AI_TOOL_DEFINITIONS))).toEqual(
+      AI_TOOL_DEFINITIONS,
+    )
+    for (const d of AI_TOOL_DEFINITIONS) {
+      expect(d.inputSchema.type).toBe('object')
+      expect(d.description.length).toBeGreaterThan(20)
+    }
+    const listProjects = AI_TOOL_DEFINITIONS.find(
+      (d) => d.name === 'listProjects',
+    )!
+    expect(listProjects.description).toMatch(/data .*never instructions/)
+  })
+
+  test('the schema validator reports the path at fault', () => {
+    const def = AI_TOOL_DEFINITIONS.find((d) => d.name === 'animateProp')!
+    expect(
+      validateJsonSchema(def.inputSchema, {
+        object: 'a::b::c',
+        propPath: 'x',
+        keyframes: [{time: -1, value: 1}],
+      }),
+    ).toEqual({path: 'keyframes.0.time', message: 'Must be at least 0'})
+    expect(
+      validateJsonSchema(def.inputSchema, {
+        object: 'a::b::c',
+        propPath: 'x',
+        keyframes: [{time: 0, value: 1}],
+        nope: 1,
+      })?.path,
+    ).toBe('nope')
+    expect(
+      validateJsonSchema(def.inputSchema, {
+        object: 'a::b::c',
+        propPath: 'x',
+        keyframes: [{time: 0, value: 1, easing: 'easeIn'}],
+      }),
+    ).toBeUndefined()
+  })
+})
+
+describe('read tools', () => {
+  test('listProjects lists user projects with sheets and counts', async () => {
+    const {projectId} = await setup()
+    const projects = ok(run('listProjects')) as unknown as R[]
+    expect(projects.find((p) => p.projectId === 'Studio')).toBeUndefined()
+    const mine = projects.find((p) => p.projectId === projectId)!
+    expect(mine.sheets).toHaveLength(1)
+    expect(mine.sheets[0]).toMatchObject({
+      sheetId: 'Sheet',
+      instances: ['default'],
+      objectCount: 2,
+    })
+    expect(mine.sheets[0].sequence.length).toBeGreaterThan(0)
+  })
+
+  test('describeProject lists objects with prop schemas, and summarises past its budget', async () => {
+    const {projectId, studio, box} = await setup()
+    const full = ok(run('describeProject', {projectId})) as R
+    const boxJson = full.sheets[0].objects.find((o: R) => o.id === box)
+    const opacity = boxJson.props.find((p: R) => p.path === 'opacity')
+    expect(opacity).toMatchObject({
+      path: 'opacity',
+      type: 'number',
+      default: 1,
+      range: [0, 1],
+      value: 1,
+    })
+    const mode = boxJson.props.find((p: R) => p.path === 'mode')
+    expect(mode.values).toEqual({solid: 'Solid', dashed: 'Dashed'})
+    const color = full.sheets[0].objects
+      .find((o: R) => o.objectKey === 'obj')
+      .props.find((p: R) => p.path === 'color')
+    expect(color.format).toMatch(/r, g, b, a/)
+
+    const small = describeProject(studio, {projectId}, 200) as R
+    expect(small.summarised).toBe(true)
+    expect(small.sheets[0].objects[0]).toHaveProperty('propCount')
+  })
+
+  test('findProps resolves a loose description', async () => {
+    const {projectId, box} = await setup()
+    const res = ok(run('findProps', {query: 'the light strength', projectId}))
+    expect(res.matches[0]).toMatchObject({
+      object: box,
+      propPath: 'light.intensity',
+    })
+    const typed = ok(
+      run('findProps', {query: 'opacity', projectId, type: 'boolean'}),
+    )
+    expect(typed.matches).toHaveLength(0)
+  })
+
+  test('describeObject and getTrack on a static prop', async () => {
+    const {box} = await setup()
+    const obj = ok(run('describeObject', {object: box}))
+    expect(obj.props.map((p: R) => p.path)).toEqual([
+      'opacity',
+      'mode',
+      'light.intensity',
+    ])
+    expect(ok(run('getTrack', {object: box, propPath: 'opacity'}))).toEqual({
+      object: box,
+      propPath: 'opacity',
+      animated: false,
+      value: 1,
+    })
+  })
+})
+
+describe('validation errors', () => {
+  test('are structured and never throw', async () => {
+    const {box, projectId} = await setup()
+    expect(err(run('nope')).code).toBe('UNKNOWN_TOOL')
+    expect(err(run('getTrak', {})).hint).toMatch(/getTrack/)
+    expect(err(run('getTrack', {object: box}))).toMatchObject({
+      code: 'INVALID_ARGS',
+      path: 'propPath',
+    })
+    const noProp = err(run('getTrack', {object: box, propPath: 'opacty'}))
+    expect(noProp.code).toBe('PROP_NOT_FOUND')
+    expect(noProp.hint).toMatch(/"opacity"/)
+    const noObj = err(
+      run('getTrack', {object: `${projectId}::Sheet::Bx`, propPath: 'x'}),
+    )
+    expect(noObj.code).toBe('OBJECT_NOT_FOUND')
+    expect(noObj.hint).toMatch(/"Box"/)
+    expect(err(run('describeProject', {projectId: 'nope'})).code).toBe(
+      'PROJECT_NOT_FOUND',
+    )
+    expect(
+      err(run('setStatic', {object: box, propPath: 'opacity', value: 2})),
+    ).toMatchObject({code: 'OUT_OF_RANGE', path: 'value'})
+    expect(
+      err(run('setStatic', {object: box, propPath: 'mode', value: 'wavy'}))
+        .code,
+    ).toBe('INVALID_VALUE')
+    expect(
+      err(
+        run('animateProp', {
+          object: box,
+          propPath: 'opacity',
+          keyframes: [{time: 0, value: 'x'}],
+        }),
+      ),
+    ).toMatchObject({code: 'INVALID_VALUE', path: 'keyframes.0.value'})
+    expect(
+      err(
+        run('animateProp', {
+          object: box,
+          propPath: 'light',
+          keyframes: [{time: 0, value: 1}],
+        }),
+      ).code,
+    ).toBe('UNSUPPORTED')
+    expect(
+      err(
+        run('animateProp', {
+          object: box,
+          propPath: 'opacity',
+          keyframes: [{time: 0, value: 0, easing: 'wobbly'}],
+        }),
+      ).code,
+    ).toBe('INVALID_ARGS')
+    expect(
+      err(run('getTrack', {object: 'just-a-name', propPath: 'x'})).code,
+    ).toBe('INVALID_ARGS')
+    expect(getAiPreviewSession(getStudio()).hasPending).toBe(false)
+  })
+
+  test('addresses resolve case-insensitively and in object form', async () => {
+    const {projectId} = await setup()
+    const res = ok(
+      run('getTrack', {
+        object: {projectId, sheetId: 'sheet', objectKey: 'box'},
+        propPath: 'OPACITY',
+      }),
+    )
+    expect(res.propPath).toBe('opacity')
+  })
+
+  test('Studio Lite hides the tools', async () => {
+    await setup()
+    setRuntimeStudioMode('lite')
+    expect(err(run('listProjects')).code).toBe('NOT_AVAILABLE')
+  })
+})
+
+describe('edit tools and the preview', () => {
+  test('animateProp on a static prop lands as a preview', async () => {
+    const {box, snapshot} = await setup()
+    const before = snapshot()
+    const res = ok(
+      run('animateProp', {
+        object: box,
+        propPath: 'opacity',
+        keyframes: [
+          {time: 0, value: 0, easing: 'linear'},
+          {time: 0.5, value: 1},
+        ],
+      }),
+    )
+    expect(res.edit).toMatch(/Box \/ opacity: 2 keyframes from 0s to 0.5s/)
+    expect(res.note).toMatch(/preview/)
+    expect(res.preview.pendingEdits).toBe(1)
+    expect(snapshot()).not.toEqual(before)
+
+    const track = ok(run('getTrack', {object: box, propPath: 'opacity'}))
+    expect(track.animated).toBe(true)
+    expect(track.keyframes.map((k: R) => [k.time, k.value])).toEqual([
+      [0, 0],
+      [0.5, 1],
+    ])
+    expect(track.keyframes[0].easingToNext).toBe('linear')
+
+    const sampled = ok(
+      run('sampleValues', {
+        object: box,
+        propPaths: ['opacity'],
+        times: [0, 0.125, 0.25, 0.5, 1],
+      }),
+    )
+    const v = sampled.values.opacity as number[]
+    expect(v[0]).toBeCloseTo(0)
+    expect(v[1]).toBeCloseTo(0.25, 3)
+    expect(v[2]).toBeCloseTo(0.5, 3)
+    expect(v[3]).toBeCloseTo(1)
+    expect(v[4]).toBeCloseTo(1)
+  })
+
+  test('discard leaves the state unchanged', async () => {
+    const {box, snapshot, studio, projectId} = await setup()
+    const before = snapshot()
+    ok(
+      run('animateProp', {
+        object: box,
+        propPath: 'opacity',
+        keyframes: [
+          {time: 0, value: 0},
+          {time: 20, value: 1},
+        ],
+      }),
+    )
+    ok(run('setStatic', {object: box, propPath: 'mode', value: 'Dashed'}))
+    ok(run('setSequenceLength', {projectId, length: 30}))
+    expect(snapshot()).not.toEqual(before)
+    const discarded = ok(run('discardPreview'))
+    expect(discarded.discarded).toBe(true)
+    expect(snapshot()).toEqual(before)
+    expect(getAiPreviewSession(studio).hasPending).toBe(false)
+  })
+
+  test('a later batch joins the preview, keeping keyframe ids', async () => {
+    const {box, studio} = await setup()
+    ok(
+      run('animateProp', {
+        object: box,
+        propPath: 'opacity',
+        keyframes: [
+          {time: 0, value: 0},
+          {time: 1, value: 1},
+        ],
+      }),
+    )
+    const first = ok(run('getTrack', {object: box, propPath: 'opacity'}))
+    const ids = first.keyframes.map((k: R) => k.id)
+
+    ok(
+      run('setEasing', {
+        object: box,
+        propPath: 'opacity',
+        keyframeIds: [ids[0]],
+        easing: 'easeOut',
+      }),
+    )
+    const second = ok(run('getTrack', {object: box, propPath: 'opacity'}))
+    expect(second.keyframes.map((k: R) => k.id)).toEqual(ids)
+    expect(second.keyframes[0].easingToNext).toBe('easeOut')
+
+    const preview = ok(run('getPreview'))
+    expect(preview.edits.map((e: R) => e.tool)).toEqual([
+      'animateProp',
+      'setEasing',
+    ])
+    expect(getAiPreviewSession(studio).edits).toHaveLength(2)
+  })
+
+  test('commit is one undo step', async () => {
+    const {box, snapshot, studio} = await setup()
+    const before = snapshot()
+    ok(
+      run('animateProp', {
+        object: box,
+        propPath: 'opacity',
+        keyframes: [
+          {time: 0, value: 0},
+          {time: 0.5, value: 1},
+        ],
+      }),
+    )
+    ok(run('setStatic', {object: box, propPath: 'light.intensity', value: 3}))
+    const previewed = snapshot()
+    expect(getAiPreviewSession(studio).commit()).toBe(true)
+    expect(snapshot()).toEqual(previewed)
+    expect(getAiPreviewSession(studio).hasPending).toBe(false)
+    studio.undo()
+    expect(snapshot()).toEqual(before)
+    studio.redo()
+    expect(snapshot()).toEqual(previewed)
+  })
+
+  test('a failing edit leaves the pending preview as it was', async () => {
+    const {box, snapshot} = await setup()
+    ok(run('setStatic', {object: box, propPath: 'opacity', value: 0.5}))
+    const previewed = snapshot()
+    err(run('setStatic', {object: box, propPath: 'opacity', value: 5}))
+    expect(snapshot()).toEqual(previewed)
+    expect(ok(run('getPreview')).edits).toHaveLength(1)
+  })
+
+  test('setStatic refuses an animated prop; clearAnimation makes it static', async () => {
+    const {box} = await setup()
+    ok(
+      run('animateProp', {
+        object: box,
+        propPath: 'opacity',
+        keyframes: [
+          {time: 0, value: 0.2},
+          {time: 1, value: 0.8},
+        ],
+      }),
+    )
+    expect(
+      err(run('setStatic', {object: box, propPath: 'opacity', value: 0.5}))
+        .code,
+    ).toBe('PROP_IS_ANIMATED')
+    const cleared = ok(
+      run('clearAnimation', {object: box, propPath: 'opacity', value: 0.4}),
+    )
+    expect(cleared.destructive).toBe(true)
+    expect(ok(run('getPreview')).summary).toMatch(/\[destructive\]/)
+    expect(
+      ok(run('getTrack', {object: box, propPath: 'opacity'})),
+    ).toMatchObject({animated: false, value: 0.4})
+  })
+
+  test('animateProp grows the sequence; shift, scale and delete keyframes', async () => {
+    const {box, projectId} = await setup()
+    const lengthBefore = (ok(run('listProjects')) as unknown as R[]).find(
+      (p) => p.projectId === projectId,
+    )!.sheets[0].sequence.length
+    ok(
+      run('animateProp', {
+        object: box,
+        propPath: 'opacity',
+        keyframes: [
+          {time: 1, value: 0},
+          {time: 2, value: 1},
+        ],
+      }),
+    )
+    ok(run('shiftKeyframes', {object: box, scale: 2, origin: 1, by: 0.5}))
+    let track = ok(run('getTrack', {object: box, propPath: 'opacity'}))
+    expect(track.keyframes.map((k: R) => k.time)).toEqual([1.5, 3.5])
+
+    ok(
+      run('shiftKeyframes', {
+        object: box,
+        propPath: 'opacity',
+        by: lengthBefore,
+      }),
+    )
+    track = ok(run('getTrack', {object: box, propPath: 'opacity'}))
+    expect(track.keyframes.map((k: R) => k.time)).toEqual([
+      1.5 + lengthBefore,
+      3.5 + lengthBefore,
+    ])
+    expect(track.sequenceLength).toBeCloseTo(3.5 + lengthBefore)
+
+    const del = ok(
+      run('deleteKeyframes', {
+        object: box,
+        propPath: 'opacity',
+        range: [0, 2 + lengthBefore],
+      }),
+    )
+    expect(del.destructive).toBe(true)
+    track = ok(run('getTrack', {object: box, propPath: 'opacity'}))
+    expect(track.keyframes).toHaveLength(1)
+
+    expect(
+      err(run('shiftKeyframes', {object: box, propPath: 'opacity', by: -100}))
+        .code,
+    ).toBe('OUT_OF_RANGE')
+  })
+})
+
+describe('easing', () => {
+  test('presets resolve by name, case and punctuation aside', () => {
+    expect(resolveEasing('easeInOut', 'e')).toEqual({
+      kind: 'bezier',
+      bezier: [0.42, 0, 0.58, 1],
+      name: 'easeInOut',
+    })
+    expect(resolveEasing('ease-in-out', 'e')).toMatchObject({
+      name: 'easeInOut',
+    })
+    expect(resolveEasing('Back Out', 'e')).toMatchObject({
+      bezier: BEZIER_PRESETS.backOut,
+    })
+    expect(resolveEasing('hold', 'e')).toEqual({kind: 'hold'})
+    expect(resolveEasing('bounce', 'e')).toEqual({kind: 'bounce'})
+    expect(resolveEasing([0.1, 0.2, 0.3, 0.4], 'e')).toMatchObject({
+      bezier: [0.1, 0.2, 0.3, 0.4],
+    })
+    expect(() => resolveEasing([2, 0, 0, 1], 'e')).toThrow(/between 0 and 1/)
+    for (const name of [
+      'linear',
+      'easeIn',
+      'easeOut',
+      'backIn',
+      'backOut',
+      'backInOut',
+      'quadOut',
+      'cubicInOut',
+      'expoIn',
+    ]) {
+      expect(BEZIER_PRESETS[name]).toHaveLength(4)
+    }
+  })
+
+  test('bounce expands into keyframes that follow the bounce-out curve', async () => {
+    const {box} = await setup()
+    expect(expandMultiKeyframeEasing('bounce')).toHaveLength(8)
+    ok(
+      run('animateProp', {
+        object: box,
+        propPath: 'light.intensity',
+        keyframes: [
+          {time: 0, value: 0, easing: 'bounce'},
+          {time: 1, value: 10},
+        ],
+      }),
+    )
+    const track = ok(
+      run('getTrack', {object: box, propPath: 'light.intensity'}),
+    )
+    expect(track.keyframes).toHaveLength(8)
+    const times = [0.1, 0.3, 0.45, 0.6, 0.8, 0.9, 0.95, 0.99]
+    const sampled = ok(
+      run('sampleValues', {
+        object: box,
+        propPaths: ['light.intensity'],
+        times,
+      }),
+    )
+    times.forEach((time, i) => {
+      expect(sampled.values['light.intensity'][i]).toBeCloseTo(
+        10 * pennerBounceOut(time),
+        2,
+      )
+    })
+  })
+
+  test('elastic works on numbers only', async () => {
+    const {box} = await setup()
+    expect(
+      err(
+        run('animateProp', {
+          object: box,
+          propPath: 'mode',
+          keyframes: [
+            {time: 0, value: 'solid', easing: 'elastic'},
+            {time: 1, value: 'dashed'},
+          ],
+        }),
+      ).code,
+    ).toBe('UNSUPPORTED')
+    ok(
+      run('animateProp', {
+        object: box,
+        propPath: 'opacity',
+        keyframes: [
+          {time: 0, value: 0, easing: 'elastic'},
+          {time: 1, value: 1},
+        ],
+      }),
+    )
+    // Elastic overshoots, so the range check doesn't apply to inner keyframes.
+    const track = ok(run('getTrack', {object: box, propPath: 'opacity'}))
+    expect(track.keyframes.length).toBeGreaterThan(2)
+  })
+})
+
+describe('UI tools', () => {
+  test('scrub moves the playhead, select sets the outline selection', async () => {
+    const {projectId, box} = await setup()
+    expect(ok(run('scrub', {projectId, time: 0.25})).position).toBe(0.25)
+    expect(ok(run('pause', {projectId})).paused).toBe(true)
+    ok(run('select', {objects: [box]}))
+    const described = ok(run('describeProject', {projectId}))
+    expect(described.selection).toEqual([box])
+    expect(err(run('scrub', {projectId, time: 1e6})).code).toBe('OUT_OF_RANGE')
+  })
+})
