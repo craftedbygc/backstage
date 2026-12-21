@@ -1,5 +1,17 @@
 # Backstage.js changelog
 
+## 0.8.0-dev.2
+
+- New features
+  - **Studio:** Unsaved changes dialog, opened from the toolbar's unsaved count: see every changed prop against the saved state file and revert changes one by one or in bulk.
+  - **Studio:** Keyboard shortcuts for frame and keyframe stepping (Shift+arrows jump between keyframes) and for toggling panes.
+  - **Studio:** Copy all values from one object and paste them onto others.
+  - **Studio:** Filters in the sequencer and Details lists, hierarchy guides in the sequencer, and folder levels in the merge and unsaved changes trees.
+  - **Studio:** Pane minimise buttons, a resizable easing canvas and a resizable merge dialog tree.
+- Bug fixes
+  - **Studio:** Publish only shows on local pages with a dev server, never on hosted sites; pane close buttons are back.
+  - **Studio:** Scrollbar and sticky-header fixes in the sequencer and Details panes; Shift+click collapses only the clicked row and its children.
+
 ## 0.8.0-dev.1
 
 - Bug fixes
