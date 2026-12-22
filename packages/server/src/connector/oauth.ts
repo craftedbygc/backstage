@@ -4,17 +4,20 @@
  *
  * People get here the same way Studio's popup does: a Google Workspace domain
  * that an account lists in `account_domains`, then a membership. Nothing in
- * this file names a company or a domain.
+ * this file names a company or a domain. The other way in is Claude's
+ * organisation auto-connect, in `claude.ts`.
  */
 import {
   AuthorizationError,
   CimdFetchError,
   OAuthProvider,
   authorizationErrorRedirect,
+  getOAuthApi,
 } from '@cloudflare/workers-oauth-provider'
 import type {
   ConsentDescription,
   OAuthHelpers,
+  OAuthProviderOptions,
 } from '@cloudflare/workers-oauth-provider'
 import {handleMcpJsonRpc} from '@unseenco/backstage/dev-server/mcp-core'
 import {randomToken, sha256Base64Url} from '../crypto'
@@ -22,9 +25,11 @@ import {exchangeGoogleCode, googleAuthorizeUrl} from '../identity/google'
 import type {GoogleConfig} from '../identity/google'
 import {personForGoogle} from '../identity/people'
 import type {IdentityStore} from '../identity/types'
+import {escapeHtml, messagePage, signInPage} from '../pages'
 import type {RelayClient} from '../relay/gateway'
 import type {Directory} from '../storage/types'
-import {createConnectorBackend} from './backend'
+import {createConnectorBackend, reachableAccounts} from './backend'
+import {claudeAutoConnect, hasConnectedClaude} from './claude'
 
 /** What the Worker gives the connector. */
 export type ConnectorDeps = {
@@ -45,38 +50,55 @@ export interface ConnectorEnv {
 }
 
 /** Sent with each token: who it is for. */
-type Props = {personId: string; agentName: string}
+type Props = {
+  personId: string
+  agentName: string
+  /** Set by Claude's auto-connect: this account's sites and no others. */
+  accountId?: string
+}
 
 const SCOPE = 'studio'
 
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
-
-function consentPage(details: ConsentDescription, handle: string): string {
-  const name = escapeHtml(details.clientName)
-  return `<!doctype html>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Connect ${name} to Backstage</title>
-<style>body{font:16px/1.5 system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem}</style>
-<h1>Connect ${name} to Backstage?</h1>
-<p>${
-    details.clientDomain
-      ? `Published by <strong>${escapeHtml(details.clientDomain)}</strong>.`
-      : 'This app registered itself; its name is not verified.'
-  } Access will be sent to <strong>${escapeHtml(
-    details.redirectHost,
-  )}</strong>.</p>
-<p>It will be able to see and edit the Backstage Studio tabs you have open, as you. Edits arrive in Studio as previews that you apply or discard.</p>
+function consentPage(
+  details: ConsentDescription,
+  handle: string,
+  headers: Headers,
+): Response {
+  const row = (label: string, value: string, warn = false) =>
+    `<div><dt>${label}</dt><dd${
+      warn ? ' class="warn"' : ''
+    }>${value}</dd></div>`
+  return signInPage({
+    title: `Connect ${details.clientName} to Backstage?`,
+    headers,
+    body: `<p>It can work in the Studio tabs you have open, as you:</p>
+<ul>
+<li>See the projects, objects and keyframes in them.</li>
+<li>Suggest edits. Each one is a preview until you apply or discard it.</li>
+</ul>
+<dl>
+${
+  details.clientDomain
+    ? row(
+        'Published by',
+        `<strong>${escapeHtml(details.clientDomain)}</strong>`,
+      )
+    : row('Published by', 'Not verified: the app gave its own name', true)
+}
+${row('Access goes to', `<strong>${escapeHtml(details.redirectHost)}</strong>`)}
+</dl>
 ${
   details.redirectIsLoopback
-    ? '<p><strong>This sends access to an app on your computer.</strong> Continue only if you just started signing in from it.</p>'
+    ? '<p class="warn">This sends access to an app on your computer. Continue only if you just started signing in from it.</p>'
     : ''
 }
 <form method="post">
 <input type="hidden" name="handle" value="${escapeHtml(handle)}">
-<button name="decision" value="approve">Continue with Google</button>
+<button class="primary" name="decision" value="approve">Continue with Google</button>
 <button name="decision" value="deny">Cancel</button>
-</form>`
+</form>
+<p>Use the Google account you sign in to Studio with.</p>`,
+  })
 }
 
 const redirect = (location: string, headers = new Headers()) => {
@@ -84,10 +106,7 @@ const redirect = (location: string, headers = new Headers()) => {
   return new Response(null, {status: 302, headers})
 }
 
-const plain = (message: string, status: number, headers = new Headers()) => {
-  headers.set('content-type', 'text/plain; charset=utf-8')
-  return new Response(message, {status, headers})
-}
+const CANT_CONNECT = "Couldn't connect"
 
 type UpstreamData = {verifier: string; nonce: string}
 
@@ -110,10 +129,7 @@ export function createConnector(
       const authRequest = await oauth.parseAuthRequest(request)
       const details = await oauth.describeConsent(authRequest)
       const consent = await oauth.beginConsent(authRequest)
-      consent.headers.set('content-type', 'text/html; charset=utf-8')
-      return new Response(consentPage(details, consent.handle), {
-        headers: consent.headers,
-      })
+      return consentPage(details, consent.handle, consent.headers)
     }
 
     if (url.pathname === '/oauth/authorize' && request.method === 'POST') {
@@ -124,7 +140,11 @@ export function createConnector(
         return new Response(null, {status: 302, headers: denied.headers})
       }
       if (!deps.google)
-        return plain('Google sign-in is not set up on this server.', 503)
+        return messagePage(
+          CANT_CONNECT,
+          'Google sign-in is not set up on this server.',
+          503,
+        )
 
       const approved = await oauth.approveConsent(request, handle)
       const verifier = randomToken(32)
@@ -191,7 +211,7 @@ export function createConnector(
       return redirect(redirectTo, headers)
     }
 
-    return plain('Not found', 404)
+    return messagePage('Not found', 'There is no page at this address.', 404)
   }
 
   async function mcp(
@@ -201,7 +221,7 @@ export function createConnector(
   ): Promise<Response> {
     const deps = getDeps(env)
     // The token outlives a membership; the access doesn't.
-    if ((await deps.store.listMemberships(props.personId)).length === 0)
+    if ((await reachableAccounts(deps.store, props)).length === 0)
       return new Response(
         JSON.stringify({
           jsonrpc: '2.0',
@@ -220,6 +240,7 @@ export function createConnector(
       backend: createConnectorBackend({
         personId: props.personId,
         agentName: props.agentName,
+        accountId: props.accountId,
         store: deps.store,
         directory: deps.directory,
         relay: deps.relay,
@@ -230,7 +251,10 @@ export function createConnector(
     })
   }
 
-  const provider = new OAuthProvider<ConnectorEnv>({
+  /** Why an auto-connect was refused, for its answer. */
+  const refusals = new WeakMap<Request, string>()
+
+  const options: OAuthProviderOptions<ConnectorEnv> = {
     apiRoute: '/v1/mcp',
     apiHandler: {
       fetch: (request: Request, env: ConnectorEnv, ctx: {props: Props}) =>
@@ -244,9 +268,17 @@ export function createConnector(
           if (error instanceof AuthorizationError && error.redirectTo)
             return redirect(error.redirectTo)
           if (error instanceof AuthorizationError)
-            return plain(error.description, 400)
+            return messagePage(
+              CANT_CONNECT,
+              `Go back to the app and connect again. (${error.description})`,
+              400,
+            )
           if (error instanceof CimdFetchError)
-            return plain('This app could not be verified.', 400)
+            return messagePage(
+              CANT_CONNECT,
+              'This app could not be verified.',
+              400,
+            )
           throw error
         }
       },
@@ -262,23 +294,52 @@ export function createConnector(
       authorization_servers: [publicOrigin],
       resource_name: 'Backstage',
     },
-  })
+    enterpriseManagedAuthorization: claudeAutoConnect(
+      getDeps,
+      SCOPE,
+      (request, why) => refusals.set(request, why),
+    ),
+  }
+  const provider = new OAuthProvider<ConnectorEnv>(options)
 
   return {
+    /** Whether this person has connected Claude (see `hasConnectedClaude`). */
+    hasConnectedClaude(
+      env: ConnectorEnv,
+      personId: string,
+      accountId: string,
+    ): Promise<boolean> {
+      return hasConnectedClaude(
+        getOAuthApi(options, env),
+        personId,
+        accountId,
+        (getDeps(env).now ?? (() => new Date()))(),
+      )
+    },
+
     /**
      * Netlify calls the Worker on its own host, but OAuth compares exact
      * URLs, so the provider gets the address the agent used.
      */
-    fetch(
+    async fetch(
       request: Request,
       env: ConnectorEnv,
       ctx: unknown,
     ): Promise<Response> {
       const {pathname, search} = new URL(request.url)
-      return provider.fetch(
-        new Request(publicOrigin + pathname + search, request as RequestInit),
-        env,
-        ctx as never,
+      const forwarded = new Request(
+        publicOrigin + pathname + search,
+        request as RequestInit,
+      )
+      const response = await provider.fetch(forwarded, env, ctx as never)
+      const why = refusals.get(forwarded)
+      if (why === undefined || response.ok) return response
+      // Claude shows its admins the description when they test the connection.
+      const headers = new Headers(response.headers)
+      headers.delete('content-length')
+      return new Response(
+        JSON.stringify({error: 'access_denied', error_description: why}),
+        {status: response.status, headers},
       )
     },
   }

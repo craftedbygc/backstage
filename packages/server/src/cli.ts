@@ -30,6 +30,15 @@ Against a running server (any deployment, e.g. the Cloudflare Worker):
   backstage-versions account domain list <account>
   backstage-versions account domain remove <account> <domain>
 
+  And to let Claude's organisation auto-connect sign those people in (the
+  issuer URL is the one Claude shows when an owner sets it up):
+  backstage-versions account issuer add <account> <issuer>
+  backstage-versions account issuer list <account>
+  backstage-versions account issuer remove <account> <issuer>
+  backstage-versions account issuer reset <account> <email>
+      For an address that changed hands: auto-connect waits until someone
+      signs in to Studio with it again.
+
   Needing an admin key in BACKSTAGE_VERSIONS_ADMIN_KEY:
   backstage-versions site list
   backstage-versions site create <id> [--name <name>] [--origins <a,b>]
@@ -167,6 +176,22 @@ async function remote(server: string, args: string[]): Promise<number> {
       return print(await root.listAccountDomains(account)), 0
     if (action === 'remove' && account && domain)
       return print(await root.removeAccountDomain(account, domain)), 0
+  }
+
+  if (group === 'account' && command === 'issuer') {
+    const [action, account, issuer] = rest.filter((a) => !a.startsWith('--'))
+    const root = adminClient({
+      server,
+      key: secret('BACKSTAGE_VERSIONS_ROOT_KEY'),
+    })
+    if (action === 'add' && account && issuer)
+      return print(await root.addAccountIssuer(account, issuer)), 0
+    if (action === 'list' && account)
+      return print(await root.listAccountIssuers(account)), 0
+    if (action === 'remove' && account && issuer)
+      return print(await root.removeAccountIssuer(account, issuer)), 0
+    if (action === 'reset' && account && issuer)
+      return print(await root.resetClaudeLinks(account, issuer)), 0
   }
 
   const client = adminClient({

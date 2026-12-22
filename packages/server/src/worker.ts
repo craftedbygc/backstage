@@ -84,19 +84,6 @@ function build(env: VersionsWorkerEnv): Built {
           clientSecret: env.GOOGLE_CLIENT_SECRET,
         }
       : undefined
-  const handler = createVersionsHandler({
-    storage,
-    rootKey: env.BACKSTAGE_VERSIONS_ROOT_KEY || undefined,
-    keySecret: env.BACKSTAGE_VERSIONS_KEY_SECRET || undefined,
-    basePath: env.BACKSTAGE_VERSIONS_BASE_PATH || undefined,
-    maxBodyBytes: Number(env.BACKSTAGE_VERSIONS_MAX_BODY_BYTES) || undefined,
-    identity: {
-      store,
-      google,
-      signInRedirectUri: env.STUDIO_SIGN_IN_REDIRECT_URI || undefined,
-    },
-    relay: env.RELAY && createRelayGateway(env.RELAY),
-  })
   const relayNs = env.RELAY
   const connector =
     relayNs && env.OAUTH_KV && env.PUBLIC_ORIGIN
@@ -110,6 +97,27 @@ function build(env: VersionsWorkerEnv): Built {
           }),
         )
       : undefined
+  const handler = createVersionsHandler({
+    storage,
+    rootKey: env.BACKSTAGE_VERSIONS_ROOT_KEY || undefined,
+    keySecret: env.BACKSTAGE_VERSIONS_KEY_SECRET || undefined,
+    basePath: env.BACKSTAGE_VERSIONS_BASE_PATH || undefined,
+    maxBodyBytes: Number(env.BACKSTAGE_VERSIONS_MAX_BODY_BYTES) || undefined,
+    identity: {
+      store,
+      google,
+      signInRedirectUri: env.STUDIO_SIGN_IN_REDIRECT_URI || undefined,
+    },
+    relay: relayNs && createRelayGateway(relayNs),
+    hasConnectedClaude:
+      connector &&
+      ((personId, accountId) =>
+        connector.hasConnectedClaude(
+          env as Parameters<typeof connector.fetch>[1],
+          personId,
+          accountId,
+        )),
+  })
   return {handler, connector}
 }
 

@@ -1,8 +1,11 @@
 // Whether the toolbar still offers "Connect Claude". Nothing else tells people
 // they have to connect it themselves: an organisation adding the connector
-// doesn't connect its members.
+// doesn't connect its members, unless it also turns auto-connect on. Someone
+// who needn't connect it is told how to start instead.
 
 import {Atom} from '@unseenco/backstage/dataverse'
+import {remoteVersionsConfig} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
+import type {RemoteVersionsAccess} from '@unseenco/backstage/studio/remoteVersions/types'
 import type {AiBridgeState} from './bridge'
 
 const STORAGE_KEY = 'backstage.ai.connectPromptDone'
@@ -20,6 +23,22 @@ function readDone(): boolean {
  * prompt. Remembered, as `mcpClient` is only known after a call to this page.
  */
 export const connectPromptDone = new Atom<boolean>(readDone())
+
+/**
+ * What the server says about this person and Claude. Undefined: nothing known,
+ * so the prompt shows every step.
+ */
+export const claudeSetup = new Atom<RemoteVersionsAccess['claude']>(undefined)
+
+/** Asks again, as the person may have just connected it in another tab. */
+export async function refreshClaudeSetup(): Promise<void> {
+  try {
+    const access = await remoteVersionsConfig.get()?.provider.checkAccess()
+    if (access) claudeSetup.set(access.claude)
+  } catch {
+    // Keep what we had: the prompt works either way.
+  }
+}
 
 export function finishConnectPrompt() {
   if (connectPromptDone.get()) return

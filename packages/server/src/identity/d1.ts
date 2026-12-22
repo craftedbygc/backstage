@@ -1,11 +1,12 @@
 /**
  * {@link IdentityStore} on D1, with the tables from
- * `migrations/0003_identity.sql`.
+ * `migrations/0003_identity.sql` and `0004_claude_auto_connect.sql`.
  */
 import type {D1DatabaseLike} from '../storage/cloudflare'
 import {StorageConflictError} from '../storage/types'
 import type {
   AuditRecord,
+  ClaudeLinkRecord,
   IdentityStore,
   MembershipRecord,
   PersonRecord,
@@ -14,7 +15,21 @@ import type {
   StudioSessionRecord,
 } from './types'
 
-type PersonRow = {id: string; name: string; email: string; created_at: string}
+type PersonRow = {
+  id: string
+  name: string
+  email: string
+  created_at: string
+  email_verified_at: string | null
+}
+
+type ClaudeLinkRow = {
+  issuer: string
+  subject: string
+  email: string
+  person_id: string | null
+  seen_at: string
+}
 
 type SessionRow = {
   id: string
@@ -32,6 +47,16 @@ const person = (r: PersonRow): PersonRecord => ({
   name: r.name,
   email: r.email,
   createdAt: r.created_at,
+  // Making a person takes a sign-in too.
+  emailVerifiedAt: r.email_verified_at ?? r.created_at,
+})
+
+const claudeLink = (r: ClaudeLinkRow): ClaudeLinkRecord => ({
+  issuer: r.issuer,
+  subject: r.subject,
+  email: r.email,
+  ...(r.person_id === null ? {} : {personId: r.person_id}),
+  seenAt: r.seen_at,
 })
 
 const session = (r: SessionRow): StudioSessionRecord => ({
@@ -90,9 +115,9 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
         await db.batch([
           db
             .prepare(
-              'INSERT INTO people (id, name, email, created_at) VALUES (?, ?, ?, ?)',
+              'INSERT INTO people (id, name, email, created_at, email_verified_at) VALUES (?, ?, ?, ?, ?)',
             )
-            .bind(p.id, p.name, p.email, p.createdAt),
+            .bind(p.id, p.name, p.email, p.createdAt, p.emailVerifiedAt),
           db
             .prepare(
               'INSERT INTO identities (provider, subject, person_id, created_at) VALUES (?, ?, ?, ?)',
@@ -106,9 +131,10 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
     },
     async updatePerson(id, patch) {
       await run(
-        'UPDATE people SET name = ?, email = ? WHERE id = ?',
+        'UPDATE people SET name = ?, email = ?, email_verified_at = ? WHERE id = ?',
         patch.name,
         patch.email,
+        patch.emailVerifiedAt,
         id,
       )
     },
@@ -146,6 +172,109 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
         .bind(accountId)
         .all<{domain: string}>()
       return results.map((r) => r.domain)
+    },
+
+    async accountForIssuer(issuer) {
+      const row = await db
+        .prepare('SELECT account_id FROM account_issuers WHERE issuer = ?')
+        .bind(issuer)
+        .first<{account_id: string}>()
+      return row?.account_id
+    },
+    async addIssuer(issuer, accountId, at) {
+      const result = await run(
+        'INSERT INTO account_issuers (issuer, account_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+        issuer,
+        accountId,
+        at,
+      )
+      if (result.meta.changes === 0)
+        throw new StorageConflictError(`Issuer ${issuer} exists`)
+    },
+    async removeIssuer(issuer, accountId) {
+      const result = await run(
+        'DELETE FROM account_issuers WHERE issuer = ? AND account_id = ?',
+        issuer,
+        accountId,
+      )
+      return result.meta.changes > 0
+    },
+    async listIssuers(accountId) {
+      const {results} = await db
+        .prepare(
+          'SELECT issuer FROM account_issuers WHERE account_id = ? ORDER BY issuer',
+        )
+        .bind(accountId)
+        .all<{issuer: string}>()
+      return results.map((r) => r.issuer)
+    },
+    async markAssertionUsed(id, expiresAt) {
+      await sweep('used_assertions')
+      const result = await run(
+        'INSERT INTO used_assertions (id, expires_at) VALUES (?, ?) ON CONFLICT DO NOTHING',
+        id,
+        expiresAt,
+      )
+      return result.meta.changes === 1
+    },
+
+    async findPersonByEmail(email) {
+      const row = await db
+        .prepare(
+          'SELECT * FROM people WHERE email = ? ORDER BY COALESCE(email_verified_at, created_at) DESC LIMIT 1',
+        )
+        .bind(email)
+        .first<PersonRow>()
+      return row ? person(row) : undefined
+    },
+
+    async findClaudeLinks(issuer, {subject, email, personId}) {
+      const {results} = await db
+        .prepare(
+          'SELECT * FROM claude_links WHERE issuer = ? AND (subject = ? OR email = ? OR person_id = ?)',
+        )
+        .bind(issuer, subject, email, personId)
+        .all<ClaudeLinkRow>()
+      return results.map(claudeLink)
+    },
+    async saveClaudeLink(l) {
+      const save = db
+        .prepare(
+          'INSERT INTO claude_links (issuer, subject, email, person_id, seen_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (issuer, subject) DO UPDATE SET email = excluded.email, person_id = excluded.person_id, seen_at = excluded.seen_at',
+        )
+        .bind(l.issuer, l.subject, l.email, l.personId ?? null, l.seenAt)
+      if (l.personId === undefined) {
+        await save.run()
+        return
+      }
+      await db.batch([
+        db
+          .prepare(
+            'UPDATE claude_links SET person_id = NULL, seen_at = ? WHERE issuer = ? AND person_id = ? AND subject <> ?',
+          )
+          .bind(new Date().toISOString(), l.issuer, l.personId, l.subject),
+        save,
+      ])
+    },
+    async resetClaudeLinks(accountId, email, at) {
+      const member = await db
+        .prepare(
+          'SELECT 1 AS x FROM people p JOIN memberships m ON m.person_id = p.id WHERE p.email = ? AND m.account_id = ?',
+        )
+        .bind(email, accountId)
+        .first()
+      if (!member) return false
+      await db.batch([
+        db
+          .prepare('UPDATE people SET email_verified_at = ? WHERE email = ?')
+          .bind(new Date(0).toISOString(), email),
+        db
+          .prepare(
+            'UPDATE claude_links SET person_id = NULL, seen_at = ? WHERE email = ?',
+          )
+          .bind(at, email),
+      ])
+      return true
     },
 
     async addMembership(m, at) {
@@ -299,11 +428,16 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
     async listSessions(siteId, now) {
       const {results} = await db
         .prepare(
-          'SELECT s.*, p.name AS p_name, p.email AS p_email, p.created_at AS p_created FROM studio_sessions s JOIN people p ON p.id = s.person_id WHERE s.site_id = ? AND s.revoked_at IS NULL AND s.expires_at >= ? ORDER BY s.created_at DESC, s.id',
+          'SELECT s.*, p.name AS p_name, p.email AS p_email, p.created_at AS p_created, p.email_verified_at AS p_verified FROM studio_sessions s JOIN people p ON p.id = s.person_id WHERE s.site_id = ? AND s.revoked_at IS NULL AND s.expires_at >= ? ORDER BY s.created_at DESC, s.id',
         )
         .bind(siteId, now)
         .all<
-          SessionRow & {p_name: string; p_email: string; p_created: string}
+          SessionRow & {
+            p_name: string
+            p_email: string
+            p_created: string
+            p_verified: string | null
+          }
         >()
       return results.map((r) => ({
         ...session(r),
@@ -312,6 +446,7 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
           name: r.p_name,
           email: r.p_email,
           created_at: r.p_created,
+          email_verified_at: r.p_verified,
         }),
       }))
     },

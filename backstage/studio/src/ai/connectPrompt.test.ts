@@ -1,9 +1,16 @@
 /*
  * @jest-environment jsdom
  */
+import {setRemoteVersionsOption} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
+import type {
+  RemoteVersionsAccess,
+  RemoteVersionsProvider,
+} from '@unseenco/backstage/studio/remoteVersions/types'
 import {
+  claudeSetup,
   connectPromptDone,
   finishConnectPrompt,
+  refreshClaudeSetup,
   shouldOfferConnect,
 } from './connectPrompt'
 
@@ -47,4 +54,30 @@ test('finishing is remembered in this browser', () => {
   finishConnectPrompt()
   expect(connectPromptDone.get()).toBe(true)
   expect(localStorage.length).toBe(1)
+})
+
+test('asks the server how far the person is, and keeps the answer if it fails', async () => {
+  let answer: () => Promise<RemoteVersionsAccess>
+  setRemoteVersionsOption({
+    mode: 'remote',
+    provider: {
+      site: 's',
+      checkAccess: () => answer(),
+    } as unknown as RemoteVersionsProvider,
+  })
+  const site = {id: 's', name: 'S'}
+
+  answer = async () => ({site, agents: true, claude: 'connected'})
+  await refreshClaudeSetup()
+  expect(claudeSetup.get()).toBe('connected')
+
+  answer = async () => Promise.reject(new Error('offline'))
+  await refreshClaudeSetup()
+  expect(claudeSetup.get()).toBe('connected')
+
+  // Disconnected since: back to every step.
+  answer = async () => ({site, agents: true})
+  await refreshClaudeSetup()
+  expect(claudeSetup.get()).toBeUndefined()
+  setRemoteVersionsOption(undefined)
 })

@@ -10,6 +10,19 @@ export type PersonRecord = {
   name: string
   email: string
   createdAt: string
+  /** When Google last showed they hold `email`: their latest sign-in. */
+  emailVerifiedAt: string
+}
+
+/** A Claude account (an auto-connect assertion's `iss` and `sub`). */
+export type ClaudeLinkRecord = {
+  issuer: string
+  subject: string
+  /** The address it came with, lowercase. */
+  email: string
+  /** Who it is; absent until a Google sign-in after `seenAt` confirms it. */
+  personId?: string
+  seenAt: string
 }
 
 export type MembershipRecord = {
@@ -81,7 +94,10 @@ export interface IdentityStore {
     person: PersonRecord,
     identity: {provider: string; subject: string},
   ): Promise<void>
-  updatePerson(id: string, patch: {name: string; email: string}): Promise<void>
+  updatePerson(
+    id: string,
+    patch: {name: string; email: string; emailVerifiedAt: string},
+  ): Promise<void>
 
   /** The account a verified Workspace domain (lowercase) belongs to. */
   accountForDomain(domain: string): Promise<string | undefined>
@@ -89,6 +105,38 @@ export interface IdentityStore {
   addDomain(domain: string, accountId: string, at: string): Promise<void>
   removeDomain(domain: string, accountId: string): Promise<boolean>
   listDomains(accountId: string): Promise<string[]>
+
+  /** The account that trusts a Claude organisation's issuer URL. */
+  accountForIssuer(issuer: string): Promise<string | undefined>
+  /** Throws {@link StorageConflictError} if an account already trusts it. */
+  addIssuer(issuer: string, accountId: string, at: string): Promise<void>
+  removeIssuer(issuer: string, accountId: string): Promise<boolean>
+  listIssuers(accountId: string): Promise<string[]>
+  /** `true` the first time it's called with this id, `false` after. */
+  markAssertionUsed(id: string, expiresAt: string): Promise<boolean>
+
+  /**
+   * Who holds this email (lowercase): of everyone who signed in with it, the
+   * latest, since a Workspace can give an address to someone new.
+   */
+  findPersonByEmail(email: string): Promise<PersonRecord | undefined>
+
+  /** The issuer's links that share the subject, the email or the person. */
+  findClaudeLinks(
+    issuer: string,
+    match: {subject: string; email: string; personId: string},
+  ): Promise<ClaudeLinkRecord[]>
+  /** Adds or replaces it. A person keeps one linked Claude account per issuer. */
+  saveClaudeLink(link: ClaudeLinkRecord): Promise<void>
+  /**
+   * Forgets who holds this email until Google shows it again, so auto-connect
+   * needs a fresh sign-in. `false` if no member of the account has it.
+   */
+  resetClaudeLinks(
+    accountId: string,
+    email: string,
+    at: string,
+  ): Promise<boolean>
 
   /** Does nothing if the person already belongs. */
   addMembership(membership: MembershipRecord, at: string): Promise<void>

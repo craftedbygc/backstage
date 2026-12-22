@@ -37,7 +37,7 @@ import {
   setAiBridgeState,
 } from './bridge'
 import type {AiCallRunner} from './callRunner'
-import {finishConnectPrompt} from './connectPrompt'
+import {claudeSetup, finishConnectPrompt} from './connectPrompt'
 import {isAiActionLayerAvailable} from './runTool'
 
 /** The part of a browser `WebSocket` the relay uses, so tests can fake it. */
@@ -429,7 +429,9 @@ export function startAiRelayWhenSignedIn(): () => void {
   ): Promise<RelayGate> => {
     lastCheckAt = Date.now()
     try {
-      return (await provider.checkAccess()).agents ? 'go' : 'off'
+      const access = await provider.checkAccess()
+      claudeSetup.set(access.claude)
+      return access.agents ? 'go' : 'off'
     } catch (e) {
       if (e instanceof RemoteVersionsError) {
         if (e.code === 'unauthorized') return 'ended'

@@ -107,6 +107,35 @@ export function adminClient(options: AdminClientOptions) {
           accountId,
         )}/domains/${encodeURIComponent(domain)}`,
       ),
+    /** Root key only: a Claude organisation that may connect this account's people. */
+    addAccountIssuer: (accountId: string, issuer: string) =>
+      call<{issuer: string}>(
+        'POST',
+        `/admin/accounts/${encodeURIComponent(accountId)}/issuers`,
+        {issuer},
+      ),
+    listAccountIssuers: async (accountId: string) =>
+      (
+        await call<{issuers: string[]}>(
+          'GET',
+          `/admin/accounts/${encodeURIComponent(accountId)}/issuers`,
+        )
+      ).issuers,
+    removeAccountIssuer: (accountId: string, issuer: string) =>
+      call(
+        'DELETE',
+        `/admin/accounts/${encodeURIComponent(
+          accountId,
+        )}/issuers/${encodeURIComponent(issuer)}`,
+      ),
+    /** Root key only: an address changed hands; its next sign-in decides whose it is. */
+    resetClaudeLinks: (accountId: string, email: string) =>
+      call(
+        'DELETE',
+        `/admin/accounts/${encodeURIComponent(
+          accountId,
+        )}/claude-links/${encodeURIComponent(email)}`,
+      ),
     listSites: async () =>
       (await call<{sites: AdminSite[]}>('GET', '/admin/sites')).sites,
     /** The site, and its default key when the server has a key secret. */
