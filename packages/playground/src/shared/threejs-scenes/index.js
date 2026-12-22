@@ -66,7 +66,8 @@ const extraUniforms = [
   'uHalo',
   'uCore',
   // Planet: its weather, its glow, its rings and the sun's colour.
-  'uSpin',
+  'uTurn',
+  'uDrift',
   'uStormScale',
   'uDetail',
   'uPolar',

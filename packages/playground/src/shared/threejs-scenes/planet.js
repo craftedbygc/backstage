@@ -24,6 +24,8 @@ import {
 
 const RADIUS = 3
 const RINGS = {inner: 3.9, outer: 7.4}
+// How far, in radians, one latitude's clouds may drift ahead of another's.
+const MAX_DRIFT = 0.4
 
 /** Shader materials all the way, lit by the sheet's own props. */
 export function createPlanet(sheet) {
@@ -87,9 +89,9 @@ export function createPlanet(sheet) {
         uShade: {value: new Color(0x1d2b4a)},
         uBands: {value: 5.5},
         uStorm: {value: 0.5},
-        uTime: {value: 0},
+        uTurn: {value: 0},
+        uDrift: {value: 0},
         uTint,
-        uSpin: {value: 0.02},
         uStormScale: {value: 1},
         uDetail: {value: 0.42},
         uPolar: {value: 0.6},
@@ -102,13 +104,13 @@ export function createPlanet(sheet) {
       vertexShader,
       fragmentShader: /* glsl */ `
         uniform vec3 uSun, uPale, uDeep, uShade, uTint, uRimColor, uEdgeColor;
-        uniform float uPower, uBands, uStorm, uTime;
-        uniform float uSpin, uStormScale, uDetail, uPolar, uRimGlow, uEdgeGlow, uNightReach;
+        uniform float uPower, uBands, uStorm, uTurn, uDrift;
+        uniform float uStormScale, uDetail, uPolar, uRimGlow, uEdgeGlow, uNightReach;
         varying vec3 vLocal, vWorld, vNormalWorld;
         ${noise}
         void main() {
           vec3 p = normalize(vLocal);
-          float turn = uTime * uSpin * (1.0 + 0.4 * sin(p.y * 9.0));
+          float turn = uTurn + uDrift * sin(p.y * 9.0);
           vec3 q = vec3(p.x * cos(turn) - p.z * sin(turn), p.y, p.x * sin(turn) + p.z * cos(turn));
           // Bands, pulled out of line by the storms between them.
           float swirl = fbm(q * vec3(3.0, 9.0, 3.0) * uStormScale + fbm(q * vec3(4.0, 14.0, 4.0) * uStormScale) * 2.0) - 0.5;
@@ -271,6 +273,7 @@ export function createPlanet(sheet) {
 
   // What a planet is like to look at: its weather, its glow, its rings.
   const planetUniforms = planet.material.uniforms
+  let spin = 0.02
   const ringUniforms = rings.material.uniforms
   sheet
     .object(
@@ -284,7 +287,7 @@ export function createPlanet(sheet) {
       ]),
     )
     .onValuesChange((v) => {
-      planetUniforms.uSpin.value = v.spin
+      spin = v.spin
       planetUniforms.uStormScale.value = v.stormScale
       planetUniforms.uDetail.value = v.detail
       planetUniforms.uPolar.value = v.polarShade
@@ -374,7 +377,12 @@ export function createPlanet(sheet) {
     camera,
     look,
     onFrame(elapsed) {
-      planet.material.uniforms.uTime.value = elapsed
+      const turned = elapsed * spin
+      planetUniforms.uTurn.value = turned % (Math.PI * 2)
+      // Some latitudes turn up to 40% faster than others, and take turns at it.
+      // Left to run one way, the drift winds the clouds into ever finer lines.
+      planetUniforms.uDrift.value =
+        MAX_DRIFT * Math.sin((turned * 0.4) / MAX_DRIFT)
       moons(elapsed)
     },
   }
