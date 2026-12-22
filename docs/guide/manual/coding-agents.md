@@ -17,7 +17,7 @@ It adds a marked block to `AGENTS.md` (creating the file if needed) that tells a
 | `--check` | exits non-zero if the block is missing or names another version (for CI) |
 | `--print` | prints the block without writing anything |
 
-Installing the package never writes these files. `backstage dev` prints a reminder while the block is missing.
+Installing the package never writes these files. `backstage dev` prints a reminder while the block is missing or names an older version.
 
 ## Shipped docs
 

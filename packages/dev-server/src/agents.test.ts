@@ -169,6 +169,10 @@ describe('helpers', () => {
     expect(agentsHint(dir)).toMatch(/npx backstage agents/)
     runAgents({projectDir: dir, version: '1.0.0', mode: 'write'})
     expect(agentsHint(dir)).toBeUndefined()
+    expect(agentsHint(dir, '1.0.0')).toBeUndefined()
+    expect(agentsHint(dir, '1.1.0')).toMatch(
+      /Backstage 1\.0\.0, but 1\.1\.0 is installed\. Run `npx backstage agents`/,
+    )
   })
 })
 

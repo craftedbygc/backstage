@@ -52,4 +52,4 @@ A smaller Backstage.js stack for apps that ship static prop values and sheet-lev
 
 - [GitHub](https://github.com/craftedbygc/backstage) — source and issues
 
-Moving between versions: [Upgrading](./upgrading.md). Release notes live in the repository [CHANGELOG](https://github.com/craftedbygc/backstage/blob/main/CHANGELOG.md).
+Release notes live in the repository [CHANGELOG](https://github.com/craftedbygc/backstage/blob/main/CHANGELOG.md).

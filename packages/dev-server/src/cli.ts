@@ -230,7 +230,10 @@ function dev(args: Args) {
         console.log(`  ${id} → ${file}`)
       }
     }
-    const hint = agentsHint(loaded.file ? path.dirname(loaded.file) : cwd)
+    const hint = agentsHint(
+      loaded.file ? path.dirname(loaded.file) : cwd,
+      findInstalledPackage(__dirname)?.version,
+    )
     if (hint) console.log(hint)
   })
   server.on('error', (err: NodeJS.ErrnoException) => {

@@ -209,14 +209,24 @@ export function runAgents(opts: {
 }
 
 /**
- * One-line hint for `backstage dev` startup, or `undefined` when the block
- * is present (any version) in `projectDir/AGENTS.md`.
+ * One-line hint for `backstage dev` startup, or `undefined` when
+ * `projectDir/AGENTS.md` already has the block for `version`. Without
+ * `version`, any block counts as up to date.
  */
-export function agentsHint(projectDir: string): string | undefined {
+export function agentsHint(
+  projectDir: string,
+  version?: string,
+): string | undefined {
   const file = path.join(projectDir, 'AGENTS.md')
   const content = fs.existsSync(file)
     ? fs.readFileSync(file, 'utf8')
     : undefined
-  if (blockVersion(content) !== undefined) return undefined
-  return 'Tip: run `npx backstage agents` so coding agents find the Backstage docs for this version.'
+  const found = blockVersion(content)
+  if (found === undefined) {
+    return 'Tip: run `npx backstage agents` so coding agents find the Backstage docs for this version.'
+  }
+  if (version === undefined || found === version) return undefined
+  return `Tip: AGENTS.md points coding agents at Backstage ${
+    found ?? '(no version)'
+  }, but ${version} is installed. Run \`npx backstage agents\` to update it.`
 }

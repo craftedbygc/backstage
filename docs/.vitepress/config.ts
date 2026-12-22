@@ -6,7 +6,6 @@ import {buildLlmsFiles} from '../../devEnv/agentDocs'
 const guideSidebar = [
   {text: 'Overview', link: '/guide/'},
   {text: 'Concepts', link: '/guide/concepts'},
-  {text: 'Upgrading', link: '/guide/upgrading'},
   {
     text: 'Getting started',
     collapsed: false,
