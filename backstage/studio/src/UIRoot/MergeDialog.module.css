@@ -93,6 +93,9 @@
   flex: 1;
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
+  /* The one row takes the body's height; an auto row would grow with a long
+     list and push the footer out of the dialog. */
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
   position: relative;
 }
