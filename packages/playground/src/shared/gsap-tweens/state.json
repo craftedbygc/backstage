@@ -6,7 +6,7 @@
       },
       "sequencesById": {
         "default": {
-          "subUnitsPerUnit": 30,
+          "subUnitsPerUnit": 60,
           "length": 10.8,
           "type": "PositionalSequence",
           "tracksByObject": {

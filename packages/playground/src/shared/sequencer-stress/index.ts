@@ -110,7 +110,7 @@ function buildState() {
         sequence: {
           type: 'PositionalSequence',
           length,
-          subUnitsPerUnit: 30,
+          subUnitsPerUnit: 60,
           tracksByObject,
         },
       },
