@@ -23,6 +23,11 @@ import {
 } from './easing'
 import {describeProject} from './readTools'
 
+/** The tools are off in Studio Lite, so tests that run them need full Studio. */
+const isLite = process.env.BACKSTAGE_LITE_TEST === '1'
+const describeFull = isLite ? describe.skip : describe
+const testFull = isLite ? test.skip : test
+
 type R = Record<string, $IntentionalAny>
 
 function ok(res: AiToolResult): R {
@@ -106,7 +111,7 @@ describe('tool definitions', () => {
   })
 })
 
-describe('read tools', () => {
+describeFull('read tools', () => {
   test('listProjects lists user projects with sheets and counts', async () => {
     const {projectId} = await setup()
     const projects = ok(run('listProjects')) as unknown as R[]
@@ -175,7 +180,7 @@ describe('read tools', () => {
   })
 })
 
-describe('validation errors', () => {
+describeFull('validation errors', () => {
   test('are structured and never throw', async () => {
     const {box, projectId} = await setup()
     expect(err(run('nope')).code).toBe('UNKNOWN_TOOL')
@@ -245,7 +250,9 @@ describe('validation errors', () => {
     )
     expect(res.propPath).toBe('opacity')
   })
+})
 
+describe('Studio Lite', () => {
   test('Studio Lite hides the tools', async () => {
     await setup()
     setRuntimeStudioMode('lite')
@@ -253,7 +260,7 @@ describe('validation errors', () => {
   })
 })
 
-describe('edit tools and the preview', () => {
+describeFull('edit tools and the preview', () => {
   test('animateProp on a static prop lands as a preview', async () => {
     const {box, snapshot} = await setup()
     const before = snapshot()
@@ -496,40 +503,43 @@ describe('easing', () => {
     }
   })
 
-  test('bounce expands into keyframes that follow the bounce-out curve', async () => {
-    const {box} = await setup()
-    expect(expandMultiKeyframeEasing('bounce')).toHaveLength(8)
-    ok(
-      run('animateProp', {
-        object: box,
-        propPath: 'light.intensity',
-        keyframes: [
-          {time: 0, value: 0, easing: 'bounce'},
-          {time: 1, value: 10},
-        ],
-      }),
-    )
-    const track = ok(
-      run('getTrack', {object: box, propPath: 'light.intensity'}),
-    )
-    expect(track.keyframes).toHaveLength(8)
-    const times = [0.1, 0.3, 0.45, 0.6, 0.8, 0.9, 0.95, 0.99]
-    const sampled = ok(
-      run('sampleValues', {
-        object: box,
-        propPaths: ['light.intensity'],
-        times,
-      }),
-    )
-    times.forEach((time, i) => {
-      expect(sampled.values['light.intensity'][i]).toBeCloseTo(
-        10 * pennerBounceOut(time),
-        2,
+  testFull(
+    'bounce expands into keyframes that follow the bounce-out curve',
+    async () => {
+      const {box} = await setup()
+      expect(expandMultiKeyframeEasing('bounce')).toHaveLength(8)
+      ok(
+        run('animateProp', {
+          object: box,
+          propPath: 'light.intensity',
+          keyframes: [
+            {time: 0, value: 0, easing: 'bounce'},
+            {time: 1, value: 10},
+          ],
+        }),
       )
-    })
-  })
+      const track = ok(
+        run('getTrack', {object: box, propPath: 'light.intensity'}),
+      )
+      expect(track.keyframes).toHaveLength(8)
+      const times = [0.1, 0.3, 0.45, 0.6, 0.8, 0.9, 0.95, 0.99]
+      const sampled = ok(
+        run('sampleValues', {
+          object: box,
+          propPaths: ['light.intensity'],
+          times,
+        }),
+      )
+      times.forEach((time, i) => {
+        expect(sampled.values['light.intensity'][i]).toBeCloseTo(
+          10 * pennerBounceOut(time),
+          2,
+        )
+      })
+    },
+  )
 
-  test('elastic works on numbers only', async () => {
+  testFull('elastic works on numbers only', async () => {
     const {box} = await setup()
     expect(
       err(
@@ -559,7 +569,7 @@ describe('easing', () => {
   })
 })
 
-describe('UI tools', () => {
+describeFull('UI tools', () => {
   test('scrub moves the playhead, select sets the outline selection', async () => {
     const {projectId, box} = await setup()
     expect(ok(run('scrub', {projectId, time: 0.25})).position).toBe(0.25)
