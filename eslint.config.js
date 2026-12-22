@@ -57,13 +57,13 @@ module.exports = tseslint.config(
   includeIgnoreFile(path.join(__dirname, '.gitignore')),
   {
     ignores: [
-      '.yarn/**',
+      // Folders such as .yarn, .claude/worktrees and docs/.vitepress
+      '**/.*/**',
       '**/*.d.ts',
       '**/*.ignore.ts',
       'compat-tests/*',
       'packages/*/spikes/*',
-      // Not in any tsconfig
-      'docs/.vitepress/config.ts',
+      'packages/playground/build/**',
     ],
   },
   {
