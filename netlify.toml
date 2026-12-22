@@ -12,7 +12,8 @@
   publish = "deploy"
   # Diff the full repo (no path filter). Do not append " .." — git treats that as revision
   # range syntax and can make PRs look unchanged.
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF"
+  # Without a build cache both refs are the same commit, so the diff is empty: build then.
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF"
 
 # Deploy previews must always build: PRs need a preview URL even when the ignore diff above
 # would skip (e.g. CACHED_COMMIT_REF equals COMMIT_REF on a re-run).
