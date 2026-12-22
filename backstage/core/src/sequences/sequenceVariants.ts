@@ -145,7 +145,7 @@ export function ensureVariantStaticOverridesByObjectInSheet(
 const defaultEmptySequence = (): HistoricPositionalSequence => ({
   type: 'PositionalSequence',
   length: 10,
-  subUnitsPerUnit: 30,
+  subUnitsPerUnit: 60,
   tracksByObject: {},
 })
 

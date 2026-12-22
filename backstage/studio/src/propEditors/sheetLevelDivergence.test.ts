@@ -13,7 +13,7 @@ const sheet = (length: number, overrides = {}): SheetState_Historic =>
       default: {
         type: 'PositionalSequence',
         length,
-        subUnitsPerUnit: 30,
+        subUnitsPerUnit: 60,
         tracksByObject: {},
       },
     },
@@ -44,7 +44,7 @@ describe('leftovers after clearing every object', () => {
       default: {
         type: 'PositionalSequence',
         length: 10,
-        subUnitsPerUnit: 30,
+        subUnitsPerUnit: 60,
         tracksByObject: {
           'Box / 0': {trackData: {}, trackIdByPropPath: {}},
         },
@@ -119,7 +119,7 @@ describe('sheetOwnStateDivergesFromSavedState', () => {
             default: {
               type: 'PositionalSequence',
               length: 10,
-              subUnitsPerUnit: 30,
+              subUnitsPerUnit: 60,
               tracksByObject: {
                 __backstage_sheet_props__: {
                   trackData: {},

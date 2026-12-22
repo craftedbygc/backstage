@@ -70,7 +70,7 @@ test('a sequenced prop is one change, by its decoded path', () => {
     sequence: {
       type: 'PositionalSequence',
       length,
-      subUnitsPerUnit: 30,
+      subUnitsPerUnit: 60,
       tracksByObject: {
         Box: {
           trackIdByPropPath: Object.fromEntries(
@@ -179,7 +179,7 @@ test('an untouched default sequence left by a reset is not a change', () => {
           default: {
             type: 'PositionalSequence',
             length: 10,
-            subUnitsPerUnit: 30,
+            subUnitsPerUnit: 60,
             tracksByObject: {
               'Box / 0': {trackData: {}, trackIdByPropPath: {}},
             },

@@ -34,6 +34,9 @@ import {
   unblockInheritedSequencePropOnVariantInSheet,
 } from '@unseenco/backstage/sequences/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+
+/** Upper bound for the sequencer grid; past this the stamps can't be drawn. */
+const MAX_SUB_UNITS_PER_UNIT = 1000
 import type {Drafts} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import type {
   ProjectAddress,
@@ -883,6 +886,25 @@ namespace stateEditors {
               parseFloat(p.length.toFixed(2)),
               0.01,
               Infinity,
+            )
+          }
+
+          /**
+           * Sub-units per unit is the sequencer's grid (frames per second in
+           * time mode). It only changes where the playhead and keyframes snap
+           * and how positions are labelled; stored positions are in units and
+           * don't move.
+           */
+          export function setSubUnitsPerUnit(
+            p: WithoutSheetInstance<SheetAddress> & {
+              subUnitsPerUnit: number
+              sequenceVariant?: SequenceVariantId
+            },
+          ) {
+            _ensure(p).subUnitsPerUnit = clamp(
+              Math.round(p.subUnitsPerUnit),
+              1,
+              MAX_SUB_UNITS_PER_UNIT,
             )
           }
 

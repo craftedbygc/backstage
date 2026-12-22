@@ -34,6 +34,7 @@ import {
 } from './sequencePlayback'
 import {rangeFromZoomLevel, zoomLevelFromRange} from './sequenceZoom'
 import {transportStripHeight} from './constants'
+import SubUnitsEditor from './SubUnitsEditor'
 
 export {transportStripHeight}
 
@@ -221,6 +222,7 @@ const Transport: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
           <Loop />
         </BarButton>
         <Timecode layoutP={layoutP} />
+        <SubUnitsEditor layoutP={layoutP} />
       </div>
     )
   }, [layoutP])

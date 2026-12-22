@@ -13,7 +13,7 @@ const sanitizeSequenceLength = (len: number | undefined): number =>
   typeof len === 'number' && isFinite(len) && len > 0 ? len : 10
 
 const sanitizeSequenceSubUnitsPerUnit = (subs: number | undefined): number =>
-  typeof subs === 'number' && isInteger(subs) && subs > 0 ? subs : 30
+  typeof subs === 'number' && isInteger(subs) && subs > 0 ? subs : 60
 
 export function getOrCreateFullSequence(
   sheet: Sheet,

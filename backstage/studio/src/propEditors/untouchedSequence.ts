@@ -1,6 +1,6 @@
 // Keep in sync with `defaultEmptySequence` in core's sequenceVariants.ts.
 export const DEFAULT_SEQUENCE_LENGTH = 10
-export const DEFAULT_SEQUENCE_SUB_UNITS = 30
+export const DEFAULT_SEQUENCE_SUB_UNITS = 60
 
 /**
  * Core creates a default empty sequence as a side effect of touching tracks
