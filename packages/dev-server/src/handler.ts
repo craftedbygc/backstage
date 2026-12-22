@@ -18,6 +18,7 @@ import type {DevServerConfig} from './config'
 import {loadConfig, resolveStateFile} from './config'
 import {DEFAULT_BACKUP_COUNT, backupBeforeWrite} from './backups'
 import {locateJsonPath} from './jsonLocate'
+import {stringifyProjectState} from './stringifyProjectState'
 import {createEditorLauncher} from './openInEditor'
 import type {LaunchEditor} from './openInEditor'
 import {formatStateProblems, validateProjectState} from './validateState'
@@ -629,7 +630,7 @@ export function createDevStateHandler(
       }
     }
 
-    const contents = JSON.stringify(state, null, 2) + '\n'
+    const contents = stringifyProjectState(state) + '\n'
     try {
       backupBeforeWrite({
         root: loaded.root,

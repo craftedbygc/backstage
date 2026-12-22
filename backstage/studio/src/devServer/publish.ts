@@ -2,6 +2,7 @@ import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 import {projectStateContentHash} from '@unseenco/backstage-shared/utils/projectStateContentHash'
+import {stringifyProjectState} from '@unseenco/backstage-shared/utils/stringifyProjectState'
 import {versionedProjects} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {notify} from '@unseenco/backstage/studio/notify'
@@ -55,10 +56,7 @@ function changedProjectIds(): ProjectId[] {
 function download(projectIds: ProjectId[]) {
   for (const projectId of projectIds) {
     const state = getStudio().createContentOfSaveFile(projectId)
-    downloadFile(
-      JSON.stringify(state, null, 2),
-      projectStateFileName(projectId),
-    )
+    downloadFile(stringifyProjectState(state), projectStateFileName(projectId))
   }
   notify.info(
     'Downloaded project state',

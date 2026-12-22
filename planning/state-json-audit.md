@@ -2,6 +2,9 @@
 
 Ticket `mxz56iuk2xlxo`: "is this as optimised as possible? are there better ways to store this data?"
 
+**Status:** 1, 2 and 3 below are implemented on this branch. 4 is dropped (Ash, 2026-12-22). The rest of this document
+describes the code before those changes.
+
 ## Answer
 
 **Is it as optimised as possible? No, but the waste is too small to justify a new format.** Between 24% and 75% of the
@@ -211,10 +214,14 @@ is reformatted the next time it is published. Stored remote versions aren't touc
 If the schema ever has to change for another reason, build the upgrader first. Released versions of core reject any
 other version number, and deployed review sites will keep saving the old shape.
 
-## Decisions for Ash
+## What was built
 
-1. Should the data-loss fix go ahead now, as its own ticket? I recommend yes, before anything else here.
-2. Is one keyframe per line fine as the default, given one noisy diff per file and more conflicts between neighbouring
-   keyframes? I recommend yes.
-3. Is a `resolve` command worth adding? I recommend yes, after 1 and 2.
-4. Is build-time slimming fine to leave until a site needs it? I recommend yes.
+- **Data-loss fix.** Studio stores a hash of the file's content for each revision (`contentHashByRevision`, kept in the
+  browser and never in the file). On load, a known revision with other content now counts as a changed file. If the
+  browser has nothing unsaved, Studio loads the file. Otherwise it shows the existing dialog. Publish makes the same check
+  first, so a file edited while Studio is open isn't overwritten either. The first load after upgrading has no hash to
+  compare, so it behaves as before.
+- **One keyframe per line.** `stringifyProjectState()`, used by the dev server and by every download in Studio. The dev
+  server has its own copy, as it does for the protocol, and a test keeps the two equal.
+- **`npx backstage resolve [file...]`.** Replaying the client project's 13 merges, it resolved 9, left 2 alone that had
+  no conflict, and refused 2 where git couldn't merge the animation data either.

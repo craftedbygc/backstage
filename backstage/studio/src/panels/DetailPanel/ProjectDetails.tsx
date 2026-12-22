@@ -1,3 +1,4 @@
+import {stringifyProjectState} from '@unseenco/backstage-shared/utils/stringifyProjectState'
 import type Project from '@unseenco/backstage/projects/Project'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
@@ -98,10 +99,8 @@ const ProjectDetails: React.FC<{
       saveFile(assetsFile, `${slugifiedProjectId}.assets.zip`)
     }
 
-    const str = JSON.stringify(
+    const str = stringifyProjectState(
       getStudio().createContentOfSaveFile(project.address.projectId),
-      null,
-      2,
     )
 
     saveFile(str, suggestedFileName)

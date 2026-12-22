@@ -48,6 +48,22 @@ Without a dev server, **Publish** on a localhost page does the same download.
 
 From code, `studio.createContentOfSaveFile(projectId)` returns the same JSON, for example to post it to your own backend.
 
+## Merge branches
+
+When two branches both saved a state file, git usually merges the animation data, since each keyframe is on its own line. It almost always reports a conflict in `revisionHistory`, because every save adds an id at the top of that list. Resolve it with:
+
+```sh
+npx backstage resolve
+```
+
+It keeps both sides' revisions and puts a new one on top, so Studio then asks each of you whether to use the merged file or keep what's in your browser. If git couldn't merge some of the animation data either, it changes nothing and tells you where to look.
+
+If you format JSON with Prettier, add your state files to `.prettierignore`. Otherwise it splits the keyframes up again after every save.
+
+## Edit the file by hand
+
+Static values under `staticOverrides` are safe to change by hand. Leave `revisionHistory` alone. When Studio next loads the file, it uses your edit, or asks which to keep if the browser has unsaved changes.
+
 ## Collect edits from a deployed site
 
 When clients or designers review on staging, turn on [remote versions](./remote-versions.md). They press **Save version** on the deployed page; you open **Versions** locally, preview a version, and merge it into your state, then Publish as usual.

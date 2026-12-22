@@ -1,3 +1,4 @@
+import {stringifyProjectState} from '@unseenco/backstage-shared/utils/stringifyProjectState'
 import {Atom} from '@unseenco/backstage/dataverse'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
@@ -138,7 +139,7 @@ export function downloadMergedJson() {
   if (s?.type !== 'ready') return
   const merged = mergedState(s)
   if (!merged) return
-  downloadFile(JSON.stringify(merged, null, 2), `${s.projectId}-merged.json`)
+  downloadFile(stringifyProjectState(merged), `${s.projectId}-merged.json`)
 }
 
 /**

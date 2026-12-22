@@ -272,6 +272,9 @@ exits non-zero, so it works in CI. Unknown properties are warnings. The dev
 server runs the same check on every save and rejects invalid state with the same
 messages.
 
+After a git merge, `npx backstage resolve` fixes the conflict in
+`revisionHistory`; see [Merge branches](./saving-state.md#merge-branches).
+
 The JSON Schema ships with the package as
 `@unseenco/backstage/schema/project-state.json`. For completion and checks in VS
 Code, map your state files to it in `.vscode/settings.json` (Studio rewrites the
@@ -358,7 +361,7 @@ All routes live under `/__backstage`:
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file) |
 | `GET /state/:projectId` | the project's state file                                                                                                                                             |
-| `PUT /state/:projectId` | writes the body (pretty-printed) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                |
+| `PUT /state/:projectId` | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                |
 | `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                   |
 | `POST /mcp`             | with `mcp: true`: MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                       |
 | `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                      |
