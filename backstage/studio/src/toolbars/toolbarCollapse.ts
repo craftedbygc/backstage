@@ -4,6 +4,7 @@ import {createContext, useContext, useLayoutEffect, useState} from 'react'
 /**
  * What the toolbar gives up as it runs out of room, first to last:
  *
+ * - `connect`: Connect Claude becomes an icon
  * - `unsaved`: "12 unsaved changes" becomes "12"
  * - `panes`: Details and Versions become icons
  * - `save`: Save version becomes an icon
@@ -16,6 +17,7 @@ import {createContext, useContext, useLayoutEffect, useState} from 'react'
  * toolbar.module.css does the hiding.
  */
 export const collapseSteps = [
+  'connect',
   'unsaved',
   'panes',
   'save',

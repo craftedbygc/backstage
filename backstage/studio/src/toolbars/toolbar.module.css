@@ -200,6 +200,7 @@
    the toolbar works out how many it needs (see toolbarCollapse.ts). */
 
 /* Hidden from view only: a label is still its button's accessible name. */
+.toolbar[data-collapse~='connect'] .connect [data-label],
 .toolbar[data-collapse~='unsaved'] .status [data-label],
 .toolbar[data-collapse~='panes'] .paneSwitch [data-label],
 .toolbar[data-collapse~='save'] .save [data-label],
@@ -218,6 +219,7 @@
   justify-content: center;
 }
 
+.toolbar[data-collapse~='connect'] .connect,
 .toolbar[data-collapse~='save'] .save {
   padding: 0 7px;
 }

@@ -53,6 +53,7 @@ import {
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import AccountButton from './AccountButton'
 import AgentButton from './AgentButton'
+import ConnectAgentButton from './ConnectAgentButton'
 import SaveVersionPopover from './SaveVersionPopover'
 import {
   ToolbarCollapseContext,
@@ -498,6 +499,7 @@ const GlobalToolbar: React.FC = () => {
           <PublishButton hasUnsavedChanges={hasUnsavedChanges} />
           <Cap>
             {/* First, so nothing moves when an agent connects. */}
+            <ConnectAgentButton />
             <AgentButton />
             <Tooltip
               wrap

@@ -37,6 +37,7 @@ import {
   setAiBridgeState,
 } from './bridge'
 import type {AiCallRunner} from './callRunner'
+import {finishConnectPrompt} from './connectPrompt'
 import {isAiActionLayerAvailable} from './runTool'
 
 /** The part of a browser `WebSocket` the relay uses, so tests can fake it. */
@@ -326,6 +327,7 @@ export class RelayClient {
     setAiBridgeState({
       mcpClient: {name: call.agent.name, lastSeenAt: this.now()},
     })
+    finishConnectPrompt()
     const run = await this.runner.run(
       {name: call.name, args: call.args, agentName: call.agent.name},
       {deadlineAt},

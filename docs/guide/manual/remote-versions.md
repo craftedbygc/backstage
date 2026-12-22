@@ -115,11 +115,20 @@ An AI agent such as Claude can edit the Studio tab you have open on a remote
 site. You need to be signed in there, and the site needs **agents turned on** on
 the [admin page](#the-admin-page) (they're off by default).
 
+Once you're signed in on a site with agents turned on, the toolbar shows
+**Connect Claude** with these steps, until an agent first reaches your tab or you
+hide it.
+
+If your organisation has already added Backstage to Claude, you still connect it
+yourself, once: open [your connectors](https://claude.ai/customize/connectors/yours),
+find **Backstage** and press **Connect**, then carry on from step 2. Claude can't
+use Backstage until you do.
+
 1. In your agent, add a custom connector (a remote MCP server) with the URL
    `https://backstage.unseen.co/v1/mcp`. In Claude that's **Settings →
    Connectors → Add custom connector**. Name it **Backstage**: Claude may suggest
    another name.
-2. Connect it, and sign in with the Google account you use in Studio.
+2. Press **Connect**, and sign in with the Google account you use in Studio.
 3. Open the remote site with Studio and sign in there too.
 4. Start a new chat and ask for a change, for example "Using Backstage, fade the
    title in over half a second".
