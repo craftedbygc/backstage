@@ -223,7 +223,7 @@ const pointerPositionInUnitSpace = (
     const mousePos = val(mousePositionD)
     if (!mousePos) return [-1, FrameStampPositionType.hidden]
 
-    for (const el of mousePos.composedPath()) {
+    for (const el of mousePos.path) {
       if (!(el instanceof HTMLElement || el instanceof SVGElement)) break
 
       if (el.hasAttribute(ATTR_LOCK_FRAMESTAMP)) {

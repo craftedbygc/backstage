@@ -17,6 +17,12 @@ export default class UINonSSRBits {
   constructor() {
     // @todo we can't bootstrap Backstage.js (as in, to design Backstage.js using backstage), if we rely on IDed elements
     this.containerEl.id = 'backstagejs-studio-root'
+    // Wheel and touch events inside Studio's panes are Studio's own: a host
+    // page's Lenis would otherwise smooth-scroll the page instead of the pane.
+    // Lenis only skips its handling (it does not cancel the event), so the
+    // sequencer's zoom and pan still see the wheel. Events over the page
+    // don't pass through this element, so page scrolling is unchanged.
+    this.containerEl.setAttribute('data-lenis-prevent', '')
 
     this.containerEl.style.cssText = `
       position: fixed;

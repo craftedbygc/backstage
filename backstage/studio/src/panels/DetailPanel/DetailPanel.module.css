@@ -89,7 +89,19 @@
   background: var(--studio-panel);
 }
 
-.head[data-has-mark] {
+/* The mark leads the bar and brings its own inset. Some marks render nothing
+   (a GSAP ScrollTrigger has none), so the wrapper is empty then and the
+   head keeps its 14px. */
+.mark {
+  display: flex;
+  align-items: center;
+}
+
+.mark:empty {
+  display: none;
+}
+
+.head:has(> .mark:not(:empty)) {
   padding-left: 4px;
 }
 
