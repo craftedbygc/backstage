@@ -10,8 +10,8 @@
 # with the root key in .dev.vars (copy .dev.vars.example).
 
 # Renamed from backstage-versions. Deployed beside the old Worker, on the same
-# D1 and R2; Studio's default endpoint is still the old one until the move is
-# finished: follow
+# D1 and R2, until a release with this one as Studio's default endpoint is out:
+# follow
 # "Moving to the renamed Worker" in planning/ai-support-side2-plan.md.
 name = "backstage-server"
 main = "src/worker.ts"

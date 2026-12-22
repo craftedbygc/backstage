@@ -7,7 +7,7 @@ Studio, preview it, merge it with your own local changes and save the result
 into the project through the [dev server](./dev-server.md).
 
 Versions live on a **versions server**. Unseen hosts one at
-`https://backstage-versions.unseen-studio.workers.dev/v1`, which Studio uses by
+`https://backstage-server.unseen-studio.workers.dev/v1`, which Studio uses by
 default; you can also [run your own](#run-the-versions-server). The live site
 never changes until you merge a version, commit and deploy.
 
@@ -49,9 +49,9 @@ there's no project picker.
 ## 2. Access keys
 
 Anyone holding a site's **access key** (`bs_site_…`) can list, save, rename,
-delete and merge that site's versions. There are no per-person accounts. A
-reviewer types their name the first time they save, and it's remembered in their
-browser.
+delete and merge that site's versions. With a key, a reviewer types their name
+the first time they save, and it's remembered in their browser. Where it's set
+up, people can [sign in](#sign-in-instead-of-a-key) instead.
 
 Keys never go in a build. They arrive three ways:
 
@@ -84,12 +84,13 @@ per site (one per reviewer, say) and revoke them one by one.
 
 ### Sign in instead of a key
 
-::: warning Needs a newer versions server
-Signing in needs the Backstage versions server release that adds it. Servers
-without it don't offer it, and Studio keeps asking for the key as described above.
+::: info Where it works
+Signing in works on Unseen's hosted server and on your own Cloudflare Worker
+with Google set up, for Google Workspace accounts whose domain the server lists
+for your account. The Node server only has keys.
 :::
 
-Where the server supports it, the dialog leads with **Sign in with Google** and
+The dialog leads with **Sign in with Google** and
 keeps **Use a key instead** below it. Signing in:
 
 - opens a pop-up from your click (allow pop-ups for the site if your browser
@@ -106,6 +107,31 @@ Sign-in only works from page origins listed in the site's allowed origins. A
 site with none listed keeps using its key. Don't send a
 `Cross-Origin-Opener-Policy: same-origin` header on the page that hosts Studio:
 it cuts the pop-up off from the page.
+
+### Connect an AI agent
+
+An AI agent such as Claude can edit the Studio tab you have open on a remote
+site. You need to be signed in there, and the site needs **agents turned on** on
+the [admin page](#the-admin-page) (they're off by default).
+
+1. In your agent, add a custom connector (a remote MCP server) with the URL
+   `https://backstage.unseen.co/v1/mcp`. In Claude that's **Settings →
+   Connectors → Add custom connector**. Name it **Backstage**: Claude may suggest
+   another name.
+2. Connect it, and sign in with the Google account you use in Studio.
+3. Open the remote site with Studio and sign in there too.
+4. Start a new chat and ask for a change, for example "Using Backstage, fade the
+   title in over half a second".
+
+The toolbar shows the agent while it's connected; click it to disconnect this
+tab. Edits arrive as a preview that you **Apply** or **Discard**, exactly as with
+the [local dev server](./dev-server.md#connect-claude-code). Apply or discard it
+before you save a version: a preview isn't saved with it. The agent can't apply,
+save or publish.
+
+With several tabs open, the agent works in the one you focused last, and can
+switch with its `listSessions` and `useSession` tools. When you're developing
+locally with the dev server's own MCP turned on, the tab uses that instead.
 
 ## 3. What reviewers see
 
@@ -240,7 +266,7 @@ backstage-versions account create acme              # prints the admin key
 
 Open the server's root URL (the Worker's URL, or `http://127.0.0.1:4719/` for
 `serve`) and sign in with the admin key. From there you can create sites, edit
-their allowed origins, show, copy or rotate each site's default key, copy the
+their allowed origins, turn agents on, end people's Studio sign-ins, show, copy or rotate each site's default key, copy the
 `studio.initialize` snippet, the `.env.local` line and the reviewer link, look
 through each site's projects and versions (delete and restore), and manage named
 keys. The key is kept for the browser tab only.

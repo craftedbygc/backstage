@@ -476,6 +476,10 @@ manual page, changelog and compat coverage".
 
 ## Deployment (Unseen's hosted server)
 
+Since 2026-12-22 the default is the renamed Worker, `backstage-server` (same D1,
+R2 and key secret; see `ai-support-side2-plan.md`). The rest of this section is
+the original setup.
+
 Agreed setup (2026-12-19). Studio's `httpVersionsProvider` defaults to the
 Worker's URL (`DEFAULT_VERSIONS_ENDPOINT`); self-hosters pass `endpoint`.
 

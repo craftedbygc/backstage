@@ -22,7 +22,7 @@ export const VERSIONS_SERVER_NAME = 'backstage-versions-server'
 
 /** Unseen's hosted versions server: Studio's default `endpoint`. */
 export const DEFAULT_VERSIONS_ENDPOINT =
-  'https://backstage-versions.unseen-studio.workers.dev/v1'
+  'https://backstage-server.unseen-studio.workers.dev/v1'
 
 /** Site access keys: `bs_site_<keyId>_<secret>`. Never shipped in builds. */
 export const SITE_KEY_PREFIX = 'bs_site_'

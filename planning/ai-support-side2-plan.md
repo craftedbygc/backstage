@@ -149,7 +149,7 @@ First thing to check when building: that Google's sign-in page leaves the popup'
 2. ~~Both halves together, locally.~~ Done 2026-12-21 with the real Worker bundle (Miniflare), the real Studio in Chrome and a stand-in for Google: the sign-in popup, an outside account refused, an agent edit shown as a preview, 40 calls at once, another person's agent seeing nothing, agents switched off and on, allowed origins changed, saving as the signed-in person, signing out. **Not covered:** real Google, Netlify and Claude, and how the admin page looks.
 3. ~~Deploy, then real Google and Claude.~~ Done 2026-12-22: `backstage-server` is live behind `https://backstage.unseen.co/v1/mcp`. Ash signed in to Studio with Google (the popup keeps `window.opener`) on a local page against the live server, connected Claude, and moved the Box with an agent edit; stored default keys still show. Not tried on a deployed site. Claude suggested the connector name "Unseen MCP"; nothing in our server says that, so it probably comes from the domain. People can type another name when adding it.
 4. A `saveVersion` tool.
-5. Point `DEFAULT_VERSIONS_ENDPOINT` (both copies) and the docs at the new Worker, merge into `main` and release.
+5. ~~Point `DEFAULT_VERSIONS_ENDPOINT` (both copies) and the docs at the new Worker~~ (done 2026-12-22), merge into `main` and release. Redeploy the Worker **after** the release: its admin page then leaves `endpoint` out of the setup snippet, which older Studio releases still need.
 6. Delete the spike (Worker, KV, Netlify site) and the old `backstage-versions` Worker, keeping D1 and R2.
 7. Evals (phase 3) after that.
 
