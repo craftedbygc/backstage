@@ -147,12 +147,18 @@ First thing to check when building: that Google's sign-in page leaves the popup'
 
 1. ~~Phase 4 spike, relay design, both halves built.~~ Done, and merged into `feature/ai-support` on 2026-12-21.
 2. ~~Both halves together, locally.~~ Done 2026-12-21 with the real Worker bundle (Miniflare), the real Studio in Chrome and a stand-in for Google: the sign-in popup, an outside account refused, an agent edit shown as a preview, 40 calls at once, another person's agent seeing nothing, agents switched off and on, allowed origins changed, saving as the signed-in person, signing out. **Not covered:** real Google, Netlify and Claude, and how the admin page looks.
-3. ~~Deploy, then real Google and Claude.~~ Done 2026-12-22: `backstage-server` is live behind `https://backstage.unseen.co/v1/mcp`. Ash signed in to Studio with Google (the popup keeps `window.opener`) on a local page against the live server, connected Claude, and moved the Box with an agent edit; stored default keys still show. Not tried on a deployed site. Claude suggested the connector name "Unseen MCP"; nothing in our server says that, so it probably comes from the domain. People can type another name when adding it.
-4. Try it on the deployed playground's Remote versions demo (Ash's choice, 2026-12-22): `netlify.toml` points it at `backstage-demo` on the hosted server. Merge the rewritten demos first; a trial merge with them passed every check and a sign-in, agent edit and save on the production build. Needs `https://backstage.unseen.co` in `backstage-demo`'s allowed origins.
+3. ~~Deploy, then real Google and Claude.~~ Done 2026-12-22: `backstage-server` is live behind `https://backstage.unseen.co/v1/mcp`. Ash signed in to Studio with Google (the popup keeps `window.opener`) on a local page against the live server, connected Claude, and moved the Box with an agent edit; stored default keys still show. Claude suggested the connector name "Unseen MCP"; nothing in our server says that, so it probably comes from the domain. People can type another name when adding it.
+4. ~~Try it on a deployed site.~~ Done 2026-12-22: the deployed playground's Remote versions demo, pointed at `backstage-demo` by `netlify.toml`. Ash tested it and everything works.
 5. A `saveVersion` tool.
-6. ~~Point `DEFAULT_VERSIONS_ENDPOINT` (both copies) and the docs at the new Worker~~ (done 2026-12-22), merge into `main` and release. Redeploy the Worker **after** the release: its admin page then leaves `endpoint` out of the setup snippet, which older Studio releases still need.
+6. Release. `DEFAULT_VERSIONS_ENDPOINT` and the docs already point at the new Worker, and everything is on `main` (2026-12-22). Redeploy the Worker **after** the release: its admin page then leaves `endpoint` out of the setup snippet, which older Studio releases still need.
 7. Delete the spike (Worker, KV, Netlify site) and the old `backstage-versions` Worker, keeping D1 and R2.
 8. Evals (phase 3) after that.
+9. **Wildcards in a site's allowed origins** (asked for by Ash 2026-12-22). Two forms only, checked on the parsed origin, never as a plain text prefix (`localhost*` would match `localhost.evil.com`, and a listed page can start a sign-in and gets the session):
+   - `http://localhost:*`: any port on the person's own machine.
+   - `https://deploy-preview-*--acme.netlify.app`: one `*` inside the first label, with the site's own name after it. Refuse a bare `*.netlify.app`, which is anyone's site.
+
+   Sessions stay tied to the exact origin they were made on. Start in `packages/server/src/handler.ts` and `identity/studioSignIn.ts`. Needs a redeploy of the Worker.
+10. **Hosting it outside Unseen** (not decided): a setup guide for sign-in and the connector, a `wrangler.toml` template without Unseen's ids, and a sign-in option besides Google Workspace. The connector needs Cloudflare Workers; the Node server only has versions and keys.
 
 ## Phase 4 spike: connector through the proxy
 
