@@ -94,9 +94,18 @@ below it. Signing in:
 - opens a pop-up from your click (allow pop-ups for the site if your browser
   blocks it) and keeps you signed in on that site for up to 30 days;
 - puts your name on versions you save, so Studio doesn't ask for it;
+- lets you rename and delete the versions you saved while signed in, but not
+  other people's (see below);
 - is what lets an AI agent you use connect to your open tab. A key can save
   versions but can't connect an agent, and an agent only ever reaches its own
   person's tabs.
+
+**Who can rename and delete.** Any of the site's access keys, and the admin key,
+can rename, delete and restore every version. Someone who is only signed in can
+do that for their own versions; versions saved with a key belong to nobody, so
+they need a key too. If you're signed in and this browser also has a key (from a
+link, the dialog or `devKey`), you can change all of them. Everyone can still
+preview, merge and dismiss any version.
 
 The account button, next to the bell in the toolbar, is where you **Sign in**
 and **Sign out**; signed in, it shows your initials. If the session ends or is
@@ -251,7 +260,8 @@ it, who saved it, when, and how many changes it holds. Per row:
   and come back when you press **Exit preview** in the bar at the top. **Edit
   from this version** makes it your working state instead; save it again as a
   new version when you're done.
-- **Rename** edits the name inline.
+- **Rename** edits the name inline. Signed in without a key, you see **Rename**
+  and **Delete** only on [your own versions](#sign-in-instead-of-a-key).
 - **Delete** asks inline, then shows a **Deleted…** toast with **Undo**. Deleted
   versions can be restored for 30 days.
 

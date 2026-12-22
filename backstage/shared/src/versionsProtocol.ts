@@ -89,7 +89,10 @@ export type RemoteVersionMeta = {
   projectId: string
   label: string
   note?: string
-  /** Self-declared: there is no per-user sign-in. */
+  /**
+   * The signed-in person, with their `id`. Self-declared when saved with a
+   * key.
+   */
   author: VersionAuthor
   createdAt: string
   /** Bumps on rename, note and status changes. */

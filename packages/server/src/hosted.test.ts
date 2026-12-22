@@ -188,6 +188,94 @@ describe('Studio sign-in', () => {
     })
   })
 
+  test('a session changes only its own versions; a key changes any', async () => {
+    const at = {siteId: 'web', origin: REVIEW}
+    const a = await studioSession(h, {...at, account: alice})
+    const b = await studioSession(h, {...at, account: bob})
+    const c = await studioSession(h, {
+      siteId: 'other-web',
+      origin: OTHER,
+      account: carol,
+    })
+    const siteKey = (
+      await h.api('POST', '/admin/sites/web/keys', {
+        key: adminUnseen,
+        body: {name: 'Main'},
+      })
+    ).key.key as string
+    const base = '/sites/web/projects/Owned/versions'
+    const save = async (key: string, author?: {name: string; id?: string}) =>
+      (
+        await h.api('POST', base, {
+          key,
+          body: {
+            state: state('r2'),
+            baseState: state('r1'),
+            label: 'v',
+            author,
+          },
+        })
+      ).version.id as string
+    const attempts = [
+      ['PATCH', '', {label: 'new'}],
+      ['PATCH', '', {note: 'new'}],
+      ['PATCH', '', {status: 'merged', label: 'new'}],
+      ['DELETE', '', undefined],
+      ['POST', '/restore', undefined],
+    ] as const
+    const statuses = async (key: string, id: string) => {
+      const out: number[] = []
+      for (const [method, suffix, body] of attempts)
+        out.push(
+          (await h.api(method, `${base}/${id}${suffix}`, {key, body})).status,
+        )
+      return out
+    }
+    const allowed = [200, 200, 200, 200, 200]
+    const refused = [403, 403, 403, 403, 403]
+
+    const byAlice = await save(a.token)
+    const byBob = await save(b.token)
+    // Saved with a key: no author id, even under a signed-in person's name.
+    const byKey = await save(siteKey, {name: 'Alice'})
+
+    expect(await statuses(a.token, byAlice)).toEqual(allowed)
+    expect(await statuses(a.token, byBob)).toEqual(refused)
+    expect(await statuses(a.token, byKey)).toEqual(refused)
+    // Another account's session doesn't reach the site at all.
+    expect(await statuses(c.token, byAlice)).toEqual(refused)
+
+    // Refusals say why and changed nothing.
+    expect(
+      await h.api('DELETE', `${base}/${byBob}`, {key: a.token}),
+    ).toMatchObject({
+      error: 'forbidden',
+      message: expect.stringContaining('only delete versions you saved'),
+    })
+    expect(
+      await h.api('GET', `${base}/${byBob}`, {key: a.token}),
+    ).toMatchObject({status: 200, version: {label: 'v', status: 'open'}})
+
+    // A deleted version of someone else's stays deleted.
+    await h.api('DELETE', `${base}/${byBob}`, {key: b.token})
+    expect(
+      await h.api('POST', `${base}/${byBob}/restore`, {key: a.token}),
+    ).toMatchObject({status: 403})
+    await h.api('POST', `${base}/${byBob}/restore`, {key: b.token})
+
+    // Marking merged or dismissed isn't renaming: open to everyone.
+    expect(
+      await h.api('PATCH', `${base}/${byBob}`, {
+        key: a.token,
+        body: {status: 'dismissed'},
+      }),
+    ).toMatchObject({status: 200, version: {status: 'dismissed', label: 'v'}})
+
+    for (const key of [siteKey, adminUnseen])
+      for (const id of [byAlice, byBob, byKey])
+        expect(await statuses(key, id)).toEqual(allowed)
+  })
+
   test('a site key cannot sign out and a made-up session is refused', async () => {
     const key = (
       await h.api('POST', '/admin/sites/web/keys', {
