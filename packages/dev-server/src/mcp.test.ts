@@ -94,7 +94,10 @@ describe('MCP endpoint', () => {
         protocolVersion: '2025-03-26',
         capabilities: {tools: {listChanged: false}},
         serverInfo: {name: 'backstage'},
-        instructions: expect.stringContaining('listProjects'),
+        instructions: expect.stringMatching(
+          // Claude Code cuts it at 4,096 characters.
+          /^(?=[^]*listProjects)[^]{1,4096}$/,
+        ),
       },
     })
 
