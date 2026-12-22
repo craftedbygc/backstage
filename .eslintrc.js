@@ -48,7 +48,12 @@ module.exports = {
       },
     ],
   },
-  ignorePatterns: ['*.d.ts', '*.ignore.ts', 'compat-tests/*'],
+  ignorePatterns: [
+    '*.d.ts',
+    '*.ignore.ts',
+    'compat-tests/*',
+    'packages/*/spikes/*',
+  ],
   overrides: [
     {
       files: ['*.ts', '*.tsx'],

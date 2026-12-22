@@ -6,13 +6,20 @@
  */
 import path from 'path'
 import type {DevStateHandlerOptions} from './handler'
-import {createDevStateMiddleware} from './node'
+import {createDevStateHandler} from './handler'
+import {toNodeMiddleware} from './node'
 import type {NodeMiddleware} from './node'
+import {DEV_SERVER_BASE_PATH} from './protocol'
 
 /** The parts of Vite's dev server this plugin uses (keeps `vite` out of our types). */
 export interface ViteDevServerLike {
   middlewares: {use(fn: NodeMiddleware): unknown}
   config: {root: string}
+  /** Used to print the Claude Code setup command once Vite listens. */
+  httpServer?: {
+    once(event: 'listening' | 'close', fn: () => void): unknown
+    address(): {port: number} | string | null
+  } | null
 }
 
 /** Structurally compatible with Vite's `Plugin` (Vite 4 and later). */
@@ -53,16 +60,39 @@ export function backstageDevServer(
     name: 'backstage-dev-server',
     apply: 'serve',
     configureServer(server) {
+      const handler = createDevStateHandler({
+        cwd: server.config.root,
+        ...options,
+        onWrite(file, projectId) {
+          recentWrites.set(normalise(file), Date.now())
+          options.onWrite?.(file, projectId)
+        },
+      })
       server.middlewares.use(
-        createDevStateMiddleware({
-          cwd: server.config.root,
-          ...options,
-          onWrite(file, projectId) {
-            recentWrites.set(normalise(file), Date.now())
-            options.onWrite?.(file, projectId)
-          },
+        toNodeMiddleware(handler, {
+          basePath: options.basePath,
+          maxBodyBytes: options.maxBodyBytes,
         }),
       )
+      const mcp = handler.mcp
+      const httpServer = server.httpServer
+      if (mcp && httpServer) {
+        httpServer.once('listening', () => {
+          const address = httpServer.address()
+          if (!address || typeof address === 'string') return
+          const base = (options.basePath ?? DEV_SERVER_BASE_PATH).replace(
+            /\/$/,
+            '',
+          )
+          const url = `http://localhost:${address.port}${base}/mcp`
+          console.log(
+            `\n  Backstage: Claude can edit open Studio tabs over MCP. Add it to Claude Code with:\n  ${mcp.command(
+              url,
+            )}\n`,
+          )
+        })
+        httpServer.once('close', () => mcp.close())
+      }
     },
     handleHotUpdate(ctx) {
       const key = normalise(ctx.file)
@@ -78,7 +108,8 @@ export function backstageDevServer(
 export default backstageDevServer
 
 // Types the plugin's options refer to, so its docs page can link them.
-export type {DevStateHandlerOptions} from './handler'
+export type {DevStateHandlerOptions, DevServerMcpOptions} from './handler'
 export type {DevServerConfig} from './config'
+export type {RelayTimings} from './relay'
 export type {LaunchEditor, EditorLaunch} from './openInEditor'
 export type {NodeMiddleware} from './node'

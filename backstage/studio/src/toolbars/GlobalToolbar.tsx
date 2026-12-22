@@ -1,6 +1,7 @@
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import React, {useEffect, useRef, useState} from 'react'
+import {displayAgentName} from '@unseenco/backstage/studio/ai/callRunner'
 import {Popover} from '@unseenco/backstage/studio/primitives/Popover/Popover'
 import {
   Tooltip,
@@ -54,7 +55,10 @@ import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/a
 import SaveVersionPopover from './SaveVersionPopover'
 import {openUnsavedChanges} from '@unseenco/backstage/studio/remoteVersions/unsavedChangesDialog'
 import {
+  openSignIn,
   remoteVersionsConfig,
+  signedInPerson,
+  signOutOfStudio,
   saveVersionPhase,
   unsavedPropCount,
   toggleVersionsPanel,
@@ -63,6 +67,10 @@ import {
 import {closeStudio, visibilityShortcutLabel} from './StudioHiddenHint'
 import {shortcutLabel} from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import styles from './toolbar.module.css'
+import {
+  aiBridgeDisconnected,
+  aiBridgeState,
+} from '@unseenco/backstage/studio/ai/bridge'
 import {studioLayers} from '@unseenco/backstage/studio/styles/layers'
 
 /** A capsule: controls on a card, the same card as the panes. */
@@ -181,6 +189,120 @@ const UnsavedStatus: React.FC = () => {
           : 'Unsaved changes'}
       </button>
     </Tooltip>
+  )
+}
+
+/**
+ * Shows once an agent has made a call to this tab (over the dev server's MCP
+ * endpoint or the hosted relay). It names the agent as the agent reports itself,
+ * which is untrusted text: it's only ever shown as text, trimmed. Clicking
+ * stops (or resumes) listening.
+ */
+const AgentIndicator: React.FC = () => {
+  const state = useVal(aiBridgeState.pointer)
+  const disconnected = state.status === 'disconnected'
+  if (!disconnected && (state.status === 'off' || !state.mcpClient)) {
+    return null
+  }
+  const name = displayAgentName(state.mcpClient?.name, 'The agent')
+  const label = disconnected
+    ? `${name} disconnected`
+    : state.status === 'retrying'
+    ? `${name} reconnecting`
+    : `${name} connected`
+  return (
+    <Tooltip
+      wrap
+      content={
+        disconnected
+          ? `${name} can no longer edit this tab. Click to let it again.`
+          : `${name} can read and preview edits in this tab. Click to disconnect this tab.`
+      }
+    >
+      <button
+        type="button"
+        className={styles.status}
+        data-testid="GlobalToolbar-ClaudeIndicator"
+        aria-pressed={!disconnected}
+        onClick={() => aiBridgeDisconnected.set(!disconnected)}
+      >
+        <span className={cx(styles.cdot, disconnected && styles.cdotOff)} />
+        <span className={styles.agentName}>{label}</span>
+      </button>
+    </Tooltip>
+  )
+}
+
+/**
+ * Who is signed in to the versions server, with Sign out; or Sign in, which is
+ * what lets an agent connect. Only where the provider has sign-in.
+ */
+const AccountIndicator: React.FC = () => {
+  const config = useVal(remoteVersionsConfig.pointer)
+  const person = useVal(signedInPerson.pointer)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  if (!config?.provider.signIn) return null
+  if (!person) {
+    return (
+      <Tooltip wrap content="Sign in to let an AI agent edit this tab">
+        <button
+          type="button"
+          className={styles.status}
+          data-testid="GlobalToolbar-SignIn"
+          onClick={() => void openSignIn()}
+        >
+          Sign in
+        </button>
+      </Tooltip>
+    )
+  }
+  return (
+    <>
+      <Tooltip wrap content="Signed in">
+        <button
+          ref={buttonRef}
+          type="button"
+          className={styles.status}
+          data-testid="GlobalToolbar-Account"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        >
+          <span className={styles.agentName}>
+            {person.name || person.email}
+          </span>
+        </button>
+      </Tooltip>
+      <Popover
+        open={open}
+        onOpenChange={setOpen}
+        anchor={buttonRef}
+        finalFocus={buttonRef}
+        side="bottom"
+        align="end"
+        width={260}
+        title="Signed in"
+        closeButton
+        footer={
+          <Button
+            variant="ghost"
+            data-testid="GlobalToolbar-SignOut"
+            onClick={() => {
+              setOpen(false)
+              void signOutOfStudio()
+            }}
+          >
+            Sign out
+          </Button>
+        }
+      >
+        <div className={styles.account}>
+          <strong>{person.name}</strong>
+          <span>{person.email}</span>
+        </div>
+      </Popover>
+    </>
   )
 }
 
@@ -437,6 +559,8 @@ const GlobalToolbar: React.FC = () => {
       </div>
       <Breadcrumbs />
       <div className={cx(styles.side, styles.sideEnd)}>
+        <AccountIndicator />
+        <AgentIndicator />
         {statusOnTray && <UnsavedStatus />}
         <Cap wide={statusInCap}>
           {statusInCap && <UnsavedStatus />}

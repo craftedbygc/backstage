@@ -1,0 +1,63 @@
+{
+  "name": "@unseenco/backstage-server",
+  "version": "0.7.6",
+  "license": "AGPL-3.0-only",
+  "description": "Backstage server for remote sites: named versions of project state, and the Claude connector",
+  "author": {
+    "name": "Unseen Studio",
+    "url": "https://backstage.unseen.co"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/craftedbygc/backstage",
+    "directory": "packages/server"
+  },
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "backstage-versions": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "require": "./dist/node.js"
+    },
+    "./worker": {
+      "types": "./dist/worker.d.ts",
+      "import": "./dist/worker.mjs"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist/**/*",
+    "migrations/**/*",
+    "wrangler.toml"
+  ],
+  "scripts": {
+    "typecheck": "yarn run build:ts",
+    "build": "run-s build:ts build:js",
+    "build:ts": "tsc --build ./tsconfig.json",
+    "build:js": "node -r esbuild-register ./devEnv/build.ts",
+    "clean": "rm -rf ./dist && rm -f tsconfig.tsbuildinfo",
+    "cf:dev": "wrangler dev --port 8787",
+    "cf:migrate:local": "wrangler d1 migrations apply DB --local",
+    "build:admin-ui": "node -r esbuild-register ./devEnv/buildAdminUi.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
+    "@types/node": "^15.6.2",
+    "esbuild": "^0.18.18",
+    "esbuild-register": "^2.5.0",
+    "miniflare": "^5.20261216.0",
+    "npm-run-all": "^4.1.5",
+    "typescript": "5.1.6",
+    "wrangler": "^4.176.0"
+  },
+  "private": true
+}

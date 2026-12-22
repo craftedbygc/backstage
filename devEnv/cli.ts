@@ -114,7 +114,7 @@ prog
       '@unseenco/backstage-threejs',
       '@unseenco/backstage-gsap',
       '@unseenco/backstage-dev-server',
-      '@unseenco/backstage-versions-server',
+      '@unseenco/backstage-server',
       '@unseenco/backstage',
     ]
 
@@ -132,7 +132,7 @@ prog.command('build', 'Builds all the main packages').action(async () => {
     '@unseenco/backstage-threejs',
     '@unseenco/backstage-gsap',
     '@unseenco/backstage-dev-server',
-    '@unseenco/backstage-versions-server',
+    '@unseenco/backstage-server',
   ]
   async function build() {
     await Promise.all([

@@ -7,6 +7,7 @@ import type {
 } from '@unseenco/backstage-shared/versionsProtocol'
 import {DEFAULT_VERSIONS_ENDPOINT} from '@unseenco/backstage-shared/versionsProtocol'
 import {readStoredKey, writeStoredKey} from './accessKey'
+import {createStudioSignIn} from './signIn'
 import type {RemoteVersionsProvider} from './types'
 import {RemoteVersionsError} from './types'
 
@@ -47,6 +48,12 @@ export function httpVersionsProvider(
 
   // A dev key wins over a stored one, so a fresh .env.local takes effect.
   let key: string | undefined = options.devKey || readStoredKey(storageId)
+  const signIn = createStudioSignIn({
+    endpoint,
+    site,
+    storageId,
+    fetch: doFetch,
+  })
 
   async function request<T>(
     method: string,
@@ -54,7 +61,9 @@ export function httpVersionsProvider(
     body?: unknown,
     keyOverride?: string,
   ): Promise<T> {
-    const useKey = keyOverride ?? key
+    // A signed-in person's session is what the server knows them by; a key
+    // being tried (`keyOverride`) is checked as it is.
+    const useKey = keyOverride ?? signIn.session() ?? key
     if (!useKey)
       throw new RemoteVersionsError('no-key', 'This needs a site access key.')
     let res: Response
@@ -103,6 +112,7 @@ export function httpVersionsProvider(
 
   return {
     site,
+    signIn,
     accessKey: {
       has: () => !!key,
       set(value) {
@@ -117,7 +127,12 @@ export function httpVersionsProvider(
         undefined,
         candidateKey,
       )
-      return {site: res.site, key: {id: res.key.id, name: res.key.name}}
+      // A session has no key: the server may leave `key` out.
+      return {
+        site: res.site,
+        ...(res.key ? {key: {id: res.key.id, name: res.key.name}} : {}),
+        agents: res.mcpEnabled === true,
+      }
     },
     async list(projectId, query = {}) {
       const params = new URLSearchParams()

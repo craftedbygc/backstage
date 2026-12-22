@@ -44,11 +44,13 @@
 }
 
 :global(#pointer-root) .cap,
+:global(#pointer-root) .status,
 :global(#pointer-root) .publish {
   pointer-events: none;
 }
 
 :global(#pointer-root.normal) .cap,
+:global(#pointer-root.normal) .status,
 :global(#pointer-root.normal) .publish {
   pointer-events: auto;
 }
@@ -179,6 +181,19 @@
   background: var(--studio-unsaved);
 }
 
+/* Claude connection dot. */
+.cdot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  background: var(--studio-accent);
+}
+.cdotOff {
+  background: var(--studio-text-3);
+}
+
 /* ---- Publish ---- */
 
 /* Two classes beat Button's own `[data-variant]` rules. */
@@ -194,4 +209,23 @@
 /* The Details/Versions switch's click catcher; no box of its own. */
 .paneSwitch {
   display: contents;
+}
+
+/* An agent's or person's name: it's other people's text, so it can't push
+   the toolbar around. */
+.agentName {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.account span {
+  color: var(--studio-text-3);
 }

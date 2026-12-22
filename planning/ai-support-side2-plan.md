@@ -18,13 +18,13 @@ Yes, with today's pieces.
 
 ## Decisions (settled by Ash, 2026-12-21)
 
-1. **Identity: per-person sign-in.** The connector's OAuth sign-in is Google, limited to `unseen.co` accounts. Every signed-in Unseen person reaches every site in account `unseen` (the same reach as today's "Everyone" keys); per-site grants come later. This changes the remote versions rule "no per-user auth" for the MCP connector only; Studio's site keys stay as they are.
+1. **Identity: per-person sign-in, for the connector and for Studio** (Studio added 2026-12-21). Both sign in with Google, `unseen.co` accounts for now, and an agent only ever sees and edits its own person's tabs. This changes the remote versions rule "no per-user auth": Studio asks people to sign in instead of asking for the shared site key. The key stays as a fallback ("Use a key instead") for people without an account and for local dev; it can save versions but can't connect an agent.
 2. **Live first, headless later.** Claude edits the open Studio tab, so the person sees the change at once. Saving a version without a tab open comes later (needs the schema manifest, phase 6).
 3. **Claude plan: Team.** An owner adds the connector once for the organisation; each person signs in to it once.
 4. **Saving: a `saveVersion` tool**, allowed only for edits the person has applied. The Studio button stays.
 5. **No auto-apply.** Every batch is a preview the person applies or discards.
 
-6. **One general Backstage Worker** (settled 2026-12-21). The versions Worker becomes the Backstage server: versions, MCP, sign-in, the admin page and later APIs. Rename the Worker and the package (`packages/versions-server` → e.g. `packages/server`) before phase 4. The relay and sign-in sit behind interfaces, as storage does, so a self-hosted Node server still serves versions without MCP. Docs and playground stay on the static Netlify site.
+6. **One general Backstage Worker** (settled 2026-12-21). The versions Worker becomes the Backstage server: versions, MCP, sign-in, the admin page and later APIs. Rename the Worker and the package (`packages/server` → e.g. `packages/server`) before phase 4. The relay and sign-in sit behind interfaces, as storage does, so a self-hosted Node server still serves versions without MCP. Docs and playground stay on the static Netlify site.
 
 ## URLs
 
@@ -63,7 +63,7 @@ Claude ──MCP──▶ MCP endpoint ──relay──▶ Studio tab ──▶
 - **Reading.** Prop configs from `corePrivateAPI(obj).template.staticConfig` with `getMapOfValidSequenceTracks_forStudio`; walkers `iteratePropType` and `getPropConfigByPath` (`backstage/shared/src/propTypes/utils.ts`); values from `obj.value`; keyframes from `sequence.getKeyframes(pointer)`.
 - **Easing presets** in `CurveEditorPopover/shared.ts`: cubic-bezier only, no bounce or elastic.
 - **Dev server** (`packages/dev-server`): mounted in the playground by `backstageDevServer` in `packages/playground/vite.config.ts`; routes under `/__backstage` with Host, origin, `x-backstage-dev` and optional token checks (`handler.ts`). Side 1 added `stateSchema.ts` (JSON Schema for the on-disk state) and `backstage validate`.
-- **Versions Worker** (`packages/versions-server`): site and admin keys, `allowedOrigins`, D1 + R2, admin page. Studio's `httpVersionsProvider` and `remoteVersions/types.ts` (`RemoteVersionsProvider`) are the pattern for a pluggable provider.
+- **Versions Worker** (`packages/server`): site and admin keys, `allowedOrigins`, D1 + R2, admin page. Studio's `httpVersionsProvider` and `remoteVersions/types.ts` (`RemoteVersionsProvider`) are the pattern for a pluggable provider.
 - **Watch out for:** Studio Lite has no sequencer (`isBackstageLiteStudio()`); skip the Studio project and the `Extension: backstage-threejs` sheet; shared three.js materials live under `Shared Materials / <name>`; keyframe ids are random; `createContentOfSaveFile` adds a revision entry, so don't use it for reads.
 
 ## Phases
@@ -103,20 +103,30 @@ The question it answers: what does the flow feel like?
 ### 4. Remote connector (Claude → Worker → Studio tab on a remote site)
 
 - **MCP route `/v1/mcp` on the Backstage Worker**, behind an OAuth provider. The connector URL is `https://backstage.unseen.co/v1/mcp`, proxied by Netlify (see URLs). Starts with the proxy spike.
-- **Relay:** a Durable Object per site holds WebSockets from open Studio tabs (Studio authenticates with the site key it already has). MCP calls route through it to the chosen tab. Check Durable Objects and WebSocket limits on the Workers Free plan.
-- **Pairing and consent:** Claude's `listSessions` shows open tabs on sites the person can reach (site, page URL, who opened it). The first call into a tab shows "Claude (Ash) wants to edit this page: Allow?" in Studio; nothing runs until it's allowed. The person can disconnect from the toolbar.
-- **Studio side:** connect only in remote mode when a site key is present and the Worker says MCP is on for that site (`mcpEnabled` per site on the admin page).
+- **Relay:** a Durable Object per account holds WebSockets from open Studio tabs, each opened with its person's Studio sign-in. MCP calls route through it to that person's chosen tab. See "Relay design".
+- **Pairing:** by person. `listSessions` shows only the signed-in person's own open tabs (site, page URL, title), so there is no approval prompt. The person can disconnect from the toolbar.
+- **Studio side:** connect only in remote mode, when the person is signed in and the Worker says MCP is on for that site (`mcpEnabled` per site on the admin page). The toolbar shows the connected agent's own name, not a fixed "Claude connected".
 - **`saveVersion` tool** (decision 4): saves the tab's applied state as a version, authored by the signed-in person; refuses while a preview is pending.
 - **Controls:** per-person and per-site rate limits, an audit log in D1 (who, site, tool, when), and tokens that can be revoked from the admin page.
 
 ### 5. Identity (needed by 4)
 
-Follows decision 1:
+Messages for Studio's sign-in: `backstage/shared/src/studioAuthProtocol.ts` (copied to `packages/server/src/`).
 
-- The OAuth provider's sign-in page hands off to Google, limited to `unseen.co`. Tokens carry the email.
-- Access: every signed-in Unseen account reaches every site in account `unseen`; a per-site list of people comes later if clients get their own access.
-- `listProjects` on the remote side then lists sites and project ids from D1, marking which have an open tab.
-- Saved versions get a real author (the signed-in email), not a self-declared name, when saved through Claude.
+- **Two sign-ins, one identity.** The connector's OAuth page and Studio's popup both hand off to Google and end at the same person record.
+- **Studio:** saving a version or connecting an agent opens a Google popup; the site then remembers the person for 30 days. Sign-in only works on origins listed in the site's `allowedOrigins`; a site with none listed keeps using its key.
+- **Saved versions** made while signed in take their author from the session, set by the server, not from the name in the request.
+- **Leaving Unseen:** a session ends within 30 days at most, or at once when revoked on the admin page.
+- `listProjects` on the remote side lists sites and project ids from D1, marking which have one of the person's tabs open.
+
+Built so other organisations can use it later (agreed 2026-12-21), without building that now:
+
+- **People have Backstage's own id**, with sign-in providers linked to it (`people`, `identities(provider, subject → person)`), so other providers can be added.
+- **Membership is data** (`memberships(account, person, role)`). One rule fills it for now: a verified Google Workspace domain linked to an account (`account_domains`: `unseen.co` → `unseen`). No `unseen.co` check anywhere else in the code.
+- **Accounts never see each other:** every lookup starts from the person's memberships, and the relay object is per account. Test this with two accounts.
+- **No agent is special:** standard MCP with OAuth, and neutral wording (the agent's own name). Only Claude has been tested.
+
+First thing to check when building: that Google's sign-in page leaves the popup's link to its opener intact (`window.opener` can be cut by cross-origin opener policies). If it doesn't, finish the popup on the site's own origin and pass the code with a `BroadcastChannel`.
 
 ### 6. Later options
 
@@ -124,20 +134,108 @@ Follows decision 1:
 - **Visual feedback:** a screenshot of the page or the three.js canvas returned as an image result, so Claude can see what it changed.
 - **Hand-off to the coding agent (local only)** for requests that need code (new objects, new sheets).
 - **In-Studio chat**, using the same action layer: see Parked.
+- **Opening it to other organisations:** sign-up, invitations and roles; sign-in beyond Google Workspace; Google's consent screen from "Internal" to "External" (with Google's verification); usage limits, billing, terms and privacy; probably a paid Cloudflare plan; access tokens for agents that can't do OAuth; the relay for self-hosted servers.
 
 ## Security rules (every phase)
 
 - **Project content is untrusted input:** object names, string props, imported JSON and GLTF metadata. The tools are a closed set: no network, file system or code execution.
 - **Every edit is a preview** until the person applies it in Studio; destructive tools say so.
-- **A tab only runs calls after its person allows the connection**, and only for the site it's on.
-- **Tokens:** MCP tokens never reach builds; site keys never reach Claude. The dev-server token is local only.
+- **A tab only gets calls from its own person's agent.** The server matches the two sign-ins; a tab opened with a shared key gets none.
+- **Tokens:** MCP tokens never reach builds; site keys and Studio sessions never reach the agent. The dev-server token is local only.
 
 ## Next steps
 
-1. Phases 1 and 2: build plan in `planning/ai-support-side2-poc-plan.md`, run in its own worktree session.
-2. Build phase 1 with tests.
-3. Build phase 2 against the playground and try it with Claude Code; record findings here.
-4. Decide from that whether to go on to evals (3) or straight to the remote connector (4 and 5).
+1. ~~Phase 4 spike, relay design, both halves built.~~ Done, and merged into `feature/ai-support` on 2026-12-21.
+2. ~~Both halves together, locally.~~ Done 2026-12-21 with the real Worker bundle (Miniflare), the real Studio in Chrome and a stand-in for Google: the sign-in popup, an outside account refused, an agent edit shown as a preview, 40 calls at once, another person's agent seeing nothing, agents switched off and on, allowed origins changed, saving as the signed-in person, signing out. **Not covered:** real Google, Netlify and Claude, and how the admin page looks.
+3. ~~Deploy, then real Google and Claude.~~ Done 2026-12-22: `backstage-server` is live behind `https://backstage.unseen.co/v1/mcp`. Ash signed in to Studio with Google (the popup keeps `window.opener`) on a local page against the live server, connected Claude, and moved the Box with an agent edit; stored default keys still show. Not tried on a deployed site. Claude suggested the connector name "Unseen MCP"; nothing in our server says that, so it probably comes from the domain. People can type another name when adding it.
+4. A `saveVersion` tool.
+5. ~~Point `DEFAULT_VERSIONS_ENDPOINT` (both copies) and the docs at the new Worker~~ (done 2026-12-22), merge into `main` and release. Redeploy the Worker **after** the release: its admin page then leaves `endpoint` out of the setup snippet, which older Studio releases still need.
+6. Delete the spike (Worker, KV, Netlify site) and the old `backstage-versions` Worker, keeping D1 and R2.
+7. Evals (phase 3) after that.
+
+## Phase 4 spike: connector through the proxy
+
+Code: `packages/server/spikes/connector/`. Worker deployed 2026-12-21 at `https://backstage-connector-spike.unseen-studio.workers.dev`. A throwaway Worker and a throwaway Netlify site, so neither the live versions Worker nor `backstage.unseen.co` is touched. Tools: `whoami` and `slowPing(seconds)`.
+
+Built, and `check.mjs` passes locally (2026-12-21) with Wrangler behind a small proxy that changes the Host header as Netlify does: discovery, client registration, consent, PKCE, refresh, tool calls. The Worker, Google client and Netlify site (team Unseen Studio) are live since 2026-12-21, so steps 1 to 4 below are done: discovery, client registration and the consent page with its cookie work through Netlify's real proxy.
+
+**Result (2026-12-21): the design works.** Ash added the connector in Claude and signed in with Google; from a Claude desktop Code session `whoami` returned the signed-in account, `slowPing` answered at 10 and 25 seconds, and 35 seconds failed with a 502, in line with Netlify's 26-second limit. **Not yet tested:** a non-Unseen Google account being refused, and the connection after the first access token expires.
+
+Findings so far:
+
+- Name clash: the local dev-server MCP is also called `backstage`, so with the playground stopped its "ECONNREFUSED" looks like the hosted connector failing. Give the two clearly different names (e.g. `backstage-local`).
+- A call cut off by the proxy reaches Claude as "not known if the call ran", so the relay must time out well before 26 seconds and return its own error.
+- `@cloudflare/workers-oauth-provider` compares exact URLs, and behind the proxy the Worker sees its own host. The Worker therefore rebuilds each request on `PUBLIC_ORIGIN` before the provider sees it.
+- Netlify allows `*` only at the end of a path, so `/.well-known/oauth-*` can't be one rule: the authorization server document and `/.well-known/oauth-protected-resource/*` get a rule each.
+- The provider keeps clients, grants and tokens in a KV namespace (`OAUTH_KV`), a new binding for the real Worker. Check the Free plan's daily KV writes.
+- Google accounts are checked on the `hd` claim, not the email ending, which a personal Google account can also have.
+
+To finish it (from `packages/server`):
+
+1. Google Cloud console: an OAuth client of type "Web application", consent screen "Internal", redirect URI `https://backstage-connector-spike.netlify.app/oauth/callback`. Put the client id in `GOOGLE_CLIENT_ID` in the spike's `wrangler.toml`.
+2. `yarn wrangler deploy -c spikes/connector/wrangler.toml`, then `yarn wrangler secret put GOOGLE_CLIENT_SECRET -c spikes/connector/wrangler.toml`.
+3. Create the Netlify site `backstage-connector-spike` and deploy `spikes/connector/netlify` to it. If the name is taken, change `PUBLIC_ORIGIN` and the redirect URI to match.
+4. `node spikes/connector/check.mjs https://backstage-connector-spike.netlify.app --discovery-only`.
+5. Add `https://backstage-connector-spike.netlify.app/v1/mcp` to Claude as a custom connector, sign in, ask it to call `whoami`, then `slowPing` with 10, 25 and 35 seconds. Also try a non-Unseen Google account: it must be refused.
+6. Record the results here, then delete the Worker, its KV namespace, the Netlify site and the redirect URI.
+
+## Relay design (phase 4, 2026-12-21)
+
+Messages, limits and parsers: `backstage/shared/src/relayProtocol.ts`, with a copy in `packages/server/src/` that a test keeps equal. The local dev server keeps its own long-polling bridge; the call and result shapes match, so Studio runs both on the same action layer.
+
+- **Connecting:** `wss://<server>/v1/sites/<siteId>/relay`. The person's Studio session travels as a WebSocket subprotocol, not in the URL, so it stays out of logs. The server checks the session, the page's `Origin` against the site's allowed origins, and `mcpEnabled` before accepting. A shared site key is refused, as it doesn't say whose tab it is.
+- **One Durable Object per account, not per site** (changes the earlier plan): `listSessions` covers every site the person can reach, which per-site objects could only answer by asking each one. The server tags each socket with its person and site from the session; a tab can't name its own.
+- **No approval prompt.** An earlier version had the tab ask "Allow this account?" on each page load, because with a shared key nobody knows whose tab is whose. Studio sign-in replaces it: people never see each other's names while editing.
+- **Choosing a tab:** the person's last-focused tab, or the one picked with `useSession`, as on the local server. The choice is kept per person.
+- **Deadlines:** 20 seconds on the server, under Netlify's 26-second cut-off. A tab never starts a call past its deadline.
+
+Work split, once this is agreed:
+
+- **Worker session** (`packages/server`, plus moving the dev server's `mcp.ts` JSON-RPC handling somewhere both can use): people and memberships, the connector's OAuth from the spike, Studio's sign-in routes, `/v1/mcp`, the Durable Object, `mcpEnabled` and session revoking on the admin page, limits, audit log. Tests with a fake tab.
+- **Studio session** (`backstage/studio`): sign in and out, with the key as fallback; the version author from the sign-in; the WebSocket client with reconnect; the agent's name and disconnect in the toolbar. Tests with a fake server.
+
+## Moving to the renamed Worker
+
+The code now says `packages/server`, `@unseenco/backstage-server` and Worker `backstage-server`; the old Worker `backstage-versions` still runs beside it. Kept on purpose: the `backstage-versions` CLI, the `BACKSTAGE_VERSIONS_*` settings, the health check's name, the D1 and R2 names, and the label in the key encryption (changing it would lock every stored default key).
+
+When phase 4 is ready to go live (needs Ash's go-ahead):
+
+1. Deploy `backstage-server`. It binds the same D1 and R2, so all sites and versions are there.
+2. Set `BACKSTAGE_VERSIONS_KEY_SECRET` on it to the **same value** (1Password); a new value would make stored default keys unreadable.
+3. Check the admin page and a save on the new URL, then change `DEFAULT_VERSIONS_ENDPOINT` (both copies) and the docs, and release.
+4. Delete the old `backstage-versions` Worker (not its D1 or R2, which the new one uses). No live sites use it (Ash, 2026-12-21), so nothing has to keep its URL. Check that again before deleting.
+
+## Server half of phases 4 and 5 (built and deployed 2026-12-21)
+
+Code: `packages/server` (`src/identity`, `src/relay`, `src/connector`, `migrations/0003_identity.sql`). Tests: `src/hosted.test.ts` (Miniflare, fake Google, fake tabs), `src/relay/*.test.ts`.
+
+Decisions:
+
+- **The first domain row** is made with the root key, like the first account: `backstage-versions account domain add <account> <domain> --server <url>` (`POST /v1/admin/accounts/<id>/domains`, root key only; an account's admin key can't, because nobody here verifies domain ownership, Google's `hd` claim does). The `unseen.co` rule is that row; no code names a domain.
+- **Membership:** signing in with a listed domain makes the person a member (role `member`) of its account, and people with no listed domain and no earlier record get nothing stored. Removing someone: delete their membership; while their domain stays listed they come back at their next sign-in (unlist the domain, or add blocking later).
+- **Sessions** (`bs_user_<id>_<secret>`, 30 days) are checked on every request: live row, secret hash, person, membership, the page's origin (the one it was made for, still in `allowedOrigins`). They work wherever a site key does for their one site, plus `DELETE /v1/sites/<id>/session`; they never work on admin routes and never connect over a key. `GET /v1/sites/<id>` answers `key.kind: 'user'`, `person` and `mcpEnabled` for them.
+- **Google redirect URIs:** the connector's is `<PUBLIC_ORIGIN>/oauth/callback`; Studio's popup is `<the Worker's own host>/v1/sign-in/callback` (the popup's cookie must stay on one host), or `STUDIO_SIGN_IN_REDIRECT_URI`. Both are added to the same Google client.
+- **Relay:** one Durable Object (`AccountRelay`, SQLite-backed, WebSocket hibernation) per account. Sockets carry who/site/session in attachments, tabs' last info and each person's chosen tab are in storage; only calls in flight are in memory (a call in flight is a request, so the object isn't evicted under it). Calls list and reach only the caller's own tabs, via every account the person belongs to. `RELAY_CALL_TIMEOUT_MS` is read from the environment too, capped at the protocol's 20 s (tests use less).
+- **Rate limits:** per person (120 a minute) and per site (300), counted in the account's relay object on calls that reach a tab (`RATE_LIMITED`); in memory, so an evicted object forgets its counts. `listSessions` and `useSession` aren't counted.
+- **Audit log:** one `audit_log` row per tool call (person, site if any, tool, time, `ok` or the error code), never arguments.
+- **Turning `mcp_enabled` off, changing a site's allowed origins, signing out or revoking a session** close the matching sockets with 4403.
+- **Without the bindings** (`RELAY`, `OAUTH_KV`, `PUBLIC_ORIGIN`) the Worker is the versions server plus sign-in; without Google settings the popup says sign-in isn't set up. The self-hosted Node server passes no `identity` or `relay`, so none of these routes exist there. The MCP JSON-RPC handling and tool list are `packages/dev-server/src/mcpCore.ts`, imported by the Worker through the `@unseenco/backstage/dev-server/mcp-core` path alias and bundled in.
+- **Not done:** `saveVersion` as a tool, the Studio UI, evals; an end-to-end check against real Google, Netlify and Claude; the Free plan's CPU and KV limits are unmeasured; the fallback for a popup whose `window.opener` Google cuts (Studio's side). Google's sign-in pages currently send `Cross-Origin-Opener-Policy-Report-Only: same-origin` (checked 2026-12-21), so the popup should work today, but it would break if Google starts enforcing that; the fallback (finish the popup on the site's own origin and pass the code back over `BroadcastChannel`) stays relevant.
+
+### Deploying the server
+
+**Status, 2026-12-21:** steps 1, 2 and 5 are done with Ash's go-ahead: migration 0003 applied (row counts unchanged), KV `backstage-server-oauth` created, and `backstage-server` deployed at `https://backstage-server.unseen-studio.workers.dev` beside the old Worker. On 2026-12-22 Ash set the redirect URIs and both secrets, and the `unseen.co` row was added straight to D1 (no root key was used). The proxy rules went out on `main` the same day.
+
+All of this needs Ash's go-ahead. From `packages/server`:
+
+1. **Database:** `yarn wrangler d1 migrations apply DB --remote`. Migration 0003 only adds tables and one column with a default, so the old `backstage-versions` Worker keeps working on the same database.
+2. **KV:** `yarn wrangler kv namespace create OAUTH_KV`, then put the id it prints in `wrangler.toml` (the file holds a placeholder).
+3. **Google:** an OAuth client of type "Web application", consent screen "Internal", with the two redirect URIs above. Put its id in `GOOGLE_CLIENT_ID` and set `PUBLIC_ORIGIN = "https://backstage.unseen.co"` under `[vars]` (both are listed as comments in `wrangler.toml`).
+4. **Secrets:** `yarn wrangler secret put GOOGLE_CLIENT_SECRET`; `BACKSTAGE_VERSIONS_KEY_SECRET` with the **same value** as on the old Worker (see "Moving to the renamed Worker"); `BACKSTAGE_VERSIONS_ROOT_KEY` only while adding the domain.
+5. `yarn wrangler deploy` (the first deploy creates the `AccountRelay` class from the `[[migrations]]` entry).
+6. **First domain:** `BACKSTAGE_VERSIONS_ROOT_KEY=… yarn backstage-versions account domain add <account> unseen.co --server https://<worker host>/v1`, then delete the root key secret.
+7. **Sites:** on the admin page (or `backstage-versions site update <id> --origins … --agents on`) list each site's Studio origins and switch agents on; sign-in refuses sites with no origins.
+8. **Netlify:** the proxy rewrites from the spike (`/v1/mcp`, `/oauth/*`, the two `/.well-known/` rules) pointed at the new Worker, then add `https://backstage.unseen.co/v1/mcp` in Claude as before.
 
 ## Parked: chat inside Studio
 

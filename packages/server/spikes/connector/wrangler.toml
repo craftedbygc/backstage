@@ -1,0 +1,21 @@
+# Phase 4 spike (planning/ai-support-side2-plan.md): a throwaway Worker, apart
+# from backstage-versions so its data and settings are never touched.
+name = "backstage-connector-spike"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+# Needed to fetch Client ID Metadata Documents safely.
+compatibility_flags = ["global_fetch_strictly_public"]
+account_id = "c3610f8b7302b9bf9e9105d0d1f8ffc8"
+workers_dev = true
+preview_urls = false
+
+[vars]
+# What people and Claude see: the Netlify site that proxies to this Worker.
+PUBLIC_ORIGIN = "https://backstage-connector-spike.netlify.app"
+# Google sign-in. The client id is public; the secret is set with:
+#   yarn wrangler secret put GOOGLE_CLIENT_SECRET -c spikes/connector/wrangler.toml
+GOOGLE_CLIENT_ID = "412621989588-q45966vie98bg85c9945af6o2o6hdmhv.apps.googleusercontent.com"
+
+# No id: `wrangler deploy` creates the namespace.
+[[kv_namespaces]]
+binding = "OAUTH_KV"

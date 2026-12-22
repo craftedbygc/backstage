@@ -285,7 +285,7 @@ and multiplies the render count, so measure with nothing selected.
   - `yarn test:compat:install`, then `yarn test:compat:run`; restore the
     fixtures with `git checkout -- compat-tests` afterwards.
 
-  On Node 22.18, `yarn test` fails the two `packages/versions-server` Worker
+  On Node 22.18, `yarn test` fails the two `packages/server` Worker
   suites (undici 8 needs Node ≥ 22.19); run `yarn test` on Node 26 instead.
   On Node 26, verdaccio crashes in the compat install, so that one needs 22.
 - **Git:** `yarn` rewrites `.husky/.gitignore`'s line endings; leave it out of

@@ -1,0 +1,812 @@
+/**
+ * The hosted Worker in Miniflare: Studio sign-in, the relay's Durable Object
+ * and the connector, with a fake Google and fake tabs.
+ */
+import {
+  FakeTab,
+  PUBLIC,
+  ROOT,
+  WORKER,
+  connectorToken,
+  mcp,
+  popupSignIn,
+  s256,
+  startHosted,
+  studioSession,
+  tool,
+} from './hosted.harness'
+import type {GoogleAccount, Hosted} from './hosted.harness'
+
+jest.setTimeout(60_000)
+
+const REVIEW = 'https://review.test'
+const OTHER = 'https://other.test'
+
+const person = (name: string, domain: string): GoogleAccount => ({
+  sub: `g-${name.toLowerCase()}`,
+  email: `${name.toLowerCase()}@${domain}`,
+  name,
+  hd: domain,
+})
+const alice = person('Alice', 'unseen.test')
+const bob = person('Bob', 'unseen.test')
+const carol = person('Carol', 'other.test')
+const stranger = person('Eve', 'stranger.test')
+const personal: GoogleAccount = {
+  sub: 'g-personal',
+  email: 'pat@unseen.test',
+  name: 'Pat',
+}
+
+let h: Hosted
+let adminUnseen: string
+let adminOther: string
+
+const state = (r: string) => ({
+  sheetsById: {Home: {}},
+  revisionHistory: [r],
+  definitionVersion: '0.4.0',
+})
+
+async function makeAccount(
+  id: string,
+  domain: string | undefined,
+  site: string,
+  origin: string,
+) {
+  const account = await h.api('POST', '/admin/accounts', {
+    key: ROOT,
+    body: {id},
+  })
+  expect(account.status).toBe(201)
+  const admin = account.adminKey.key as string
+  // The rule that makes people members is data, added with the root key.
+  if (domain)
+    expect(
+      await h.api('POST', `/admin/accounts/${id}/domains`, {
+        key: ROOT,
+        body: {domain},
+      }),
+    ).toMatchObject({status: 201})
+  expect(
+    await h.api('POST', '/admin/sites', {
+      key: admin,
+      body: {id: site, name: site, allowedOrigins: [origin]},
+    }),
+  ).toMatchObject({status: 201})
+  expect(
+    await h.api('PATCH', `/admin/sites/${site}`, {
+      key: admin,
+      body: {mcpEnabled: true},
+    }),
+  ).toMatchObject({status: 200, site: {mcpEnabled: true}})
+  return admin
+}
+
+beforeAll(async () => {
+  h = await startHosted({
+    RELAY_CALL_TIMEOUT_MS: '700',
+    RELAY_PERSON_LIMIT_PER_MINUTE: '5',
+    RELAY_SITE_LIMIT_PER_MINUTE: '8',
+  })
+  adminUnseen = await makeAccount('unseen', 'unseen.test', 'web', REVIEW)
+  adminOther = await makeAccount('other', 'other.test', 'other-web', OTHER)
+  // More sites of the first account: agents off, no origins, and one for
+  // the rate limits.
+  await h.api('POST', '/admin/sites', {
+    key: adminUnseen,
+    body: {id: 'quiet', name: 'Quiet', allowedOrigins: [REVIEW]},
+  })
+  await h.api('POST', '/admin/sites', {
+    key: adminUnseen,
+    body: {id: 'no-origins', name: 'No origins'},
+  })
+  await h.api('POST', '/admin/sites', {
+    key: adminUnseen,
+    body: {id: 'limited', name: 'Limited', allowedOrigins: [REVIEW]},
+  })
+  await h.api('PATCH', '/admin/sites/limited', {
+    key: adminUnseen,
+    body: {mcpEnabled: true},
+  })
+})
+
+afterAll(async () => {
+  await h?.dispose()
+})
+
+describe('Studio sign-in', () => {
+  test('signs a member in, and the session works for its one site', async () => {
+    const s = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: alice,
+    })
+    expect(s.token).toMatch(/^bs_user_[0-9a-z]{10}_[0-9a-z]{32}$/)
+    expect(s.person).toMatchObject({name: 'Alice', email: alice.email})
+    expect(s.person.id).toMatch(/^p_/)
+    expect(s.person.id).not.toContain('g-alice')
+
+    const info = await h.api('GET', '/sites/web', {
+      key: s.token,
+      origin: REVIEW,
+    })
+    expect(info).toMatchObject({
+      status: 200,
+      site: {id: 'web'},
+      key: {kind: 'user', name: 'Alice'},
+      person: {id: s.person.id},
+      mcpEnabled: true,
+    })
+
+    // The author comes from the sign-in, not from the request.
+    const saved = await h.api('POST', '/sites/web/projects/Home/versions', {
+      key: s.token,
+      origin: REVIEW,
+      body: {
+        state: state('r2'),
+        baseState: state('r1'),
+        label: 'By session',
+        author: {name: 'Mallory', id: 'someone-else'},
+      },
+    })
+    expect(saved).toMatchObject({
+      status: 201,
+      version: {author: {name: 'Alice', id: s.person.id}},
+    })
+    expect(
+      (await h.api('GET', '/sites/web/projects/Home/versions', {key: s.token}))
+        .items,
+    ).toHaveLength(1)
+
+    // One site only: not the account's other sites, nothing in admin.
+    expect(await h.api('GET', '/sites/quiet', {key: s.token})).toMatchObject({
+      status: 403,
+    })
+    expect(await h.api('GET', '/admin/sites', {key: s.token})).toMatchObject({
+      status: 403,
+    })
+    // And only from the page it was made on.
+    expect(
+      await h.api('GET', '/sites/web', {
+        key: s.token,
+        origin: 'https://evil.test',
+      }),
+    ).toMatchObject({status: 403})
+
+    // Signing out ends it.
+    expect(
+      await h.api('DELETE', '/sites/web/session', {
+        key: s.token,
+        origin: REVIEW,
+      }),
+    ).toMatchObject({status: 200})
+    expect(await h.api('GET', '/sites/web', {key: s.token})).toMatchObject({
+      status: 401,
+    })
+  })
+
+  test('a site key cannot sign out and a made-up session is refused', async () => {
+    const key = (
+      await h.api('POST', '/admin/sites/web/keys', {
+        key: adminUnseen,
+        body: {name: 'Reviewers'},
+      })
+    ).key.key
+    expect(await h.api('DELETE', '/sites/web/session', {key})).toMatchObject({
+      status: 400,
+    })
+    expect(
+      await h.api('GET', '/sites/web', {
+        key: 'bs_user_abcdefghij_abcdefghijklmnopqrstuvwxyzabcdef',
+      }),
+    ).toMatchObject({status: 401})
+  })
+
+  test('refuses origins the site does not list, and sites that list none', async () => {
+    const wrong = await popupSignIn(h, {
+      siteId: 'web',
+      origin: 'https://evil.test',
+      account: alice,
+    })
+    expect(wrong.first.status).toBe(403)
+    expect(wrong.first.headers.get('location')).toBeNull()
+    expect(await wrong.first.text()).not.toContain('postMessage')
+
+    for (const siteId of ['no-origins', 'nope'])
+      expect(
+        (await popupSignIn(h, {siteId, origin: REVIEW, account: alice})).first
+          .status,
+      ).toBe(403)
+  })
+
+  test('refuses bad state, a missing cookie and a reused attempt', async () => {
+    const start = (state: string) =>
+      h.fetch(
+        `${WORKER}/v1/sites/web/sign-in?${new URLSearchParams({
+          origin: REVIEW,
+          state,
+          code_challenge: s256('v'.repeat(43)),
+        })}`,
+      )
+    const callback = (query: Record<string, string>, headers = {}) =>
+      h.fetch(`${WORKER}/v1/sign-in/callback?${new URLSearchParams(query)}`, {
+        headers,
+      })
+    expect((await start('x')).status).toBe(400)
+
+    const first = await start('state-state-1')
+    const attempt = new URL(first.headers.get('location')!).searchParams.get(
+      'state',
+    )!
+    const cookie = first.headers.get('set-cookie')!.split(';')[0]
+    const code = h.google.approve(first.headers.get('location')!, alice)
+
+    // Unknown state, then the right state without the popup's cookie.
+    expect((await callback({code, state: 'unknown'}, {cookie})).status).toBe(
+      400,
+    )
+    const before = h.google.tokenRequests
+    expect((await callback({code, state: attempt})).status).toBe(400)
+    expect(h.google.tokenRequests).toBe(before)
+    // The try above spent the attempt: even the right cookie can't revive it.
+    expect((await callback({code, state: attempt}, {cookie})).status).toBe(400)
+
+    // A fresh attempt works once, never twice.
+    const again = await start('state-state-2')
+    const attempt2 = new URL(again.headers.get('location')!).searchParams.get(
+      'state',
+    )!
+    const cookie2 = again.headers.get('set-cookie')!.split(';')[0]
+    const code2 = h.google.approve(again.headers.get('location')!, alice)
+    expect(
+      (await callback({code: code2, state: attempt2}, {cookie: cookie2}))
+        .status,
+    ).toBe(200)
+    expect(
+      (await callback({code: code2, state: attempt2}, {cookie: cookie2}))
+        .status,
+    ).toBe(400)
+  })
+
+  test('the popup tells only the checked origin, and says why it failed', async () => {
+    const ok = await popupSignIn(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: bob,
+    })
+    expect(ok.targetOrigin).toBe(REVIEW)
+    expect(ok.message).toMatchObject({
+      type: 'backstage-sign-in',
+      state: ok.state,
+      ok: true,
+    })
+    // Another account's person, a stranger's Workspace, a personal account.
+    for (const account of [carol, stranger, personal]) {
+      const r = await popupSignIn(h, {siteId: 'web', origin: REVIEW, account})
+      expect(r.targetOrigin).toBe(REVIEW)
+      expect(r.message).toEqual({
+        type: 'backstage-sign-in',
+        state: r.state,
+        ok: false,
+        error: 'no-access',
+      })
+    }
+    // Nobody is recorded for people who belong nowhere.
+    const rows = await h.db.prepare('SELECT email FROM people').all()
+    const emails = rows.results.map((r: any) => r.email)
+    expect(emails).not.toContain(stranger.email)
+    expect(emails).not.toContain(personal.email)
+  })
+
+  test('the code works once, from the right page, with the right verifier', async () => {
+    const exchange = (
+      popup: Awaited<ReturnType<typeof popupSignIn>>,
+      options: {origin?: string; verifier?: string; site?: string} = {},
+    ) =>
+      h.api('POST', `/sites/${options.site ?? 'web'}/session`, {
+        origin: options.origin ?? REVIEW,
+        body: {
+          code: popup.message!.code,
+          codeVerifier: options.verifier ?? popup.verifier,
+        },
+      })
+    const fresh = () =>
+      popupSignIn(h, {siteId: 'web', origin: REVIEW, account: alice})
+
+    const reused = await fresh()
+    expect(await exchange(reused)).toMatchObject({status: 201})
+    expect(await exchange(reused)).toMatchObject({
+      status: 401,
+      error: 'unauthorized',
+    })
+
+    expect(
+      await exchange(await fresh(), {origin: 'https://evil.test'}),
+    ).toMatchObject({status: 403})
+    expect(
+      await exchange(await fresh(), {verifier: 'x'.repeat(43)}),
+    ).toMatchObject({status: 401})
+    // A code for one site is no good for another.
+    expect(await exchange(await fresh(), {site: 'quiet'})).toMatchObject({
+      status: 403,
+    })
+    // And it needs a page: no Origin header, no session.
+    const noOrigin = await fresh()
+    expect(
+      await h.api('POST', '/sites/web/session', {
+        body: {code: noOrigin.message!.code, codeVerifier: noOrigin.verifier},
+      }),
+    ).toMatchObject({status: 400})
+  })
+
+  test('an expired code is refused', async () => {
+    const popup = await popupSignIn(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: alice,
+    })
+    await h.db
+      .prepare('UPDATE sign_in_codes SET expires_at = ?')
+      .bind(new Date(Date.now() - 1000).toISOString())
+      .run()
+    expect(
+      await h.api('POST', '/sites/web/session', {
+        origin: REVIEW,
+        body: {code: popup.message!.code, codeVerifier: popup.verifier},
+      }),
+    ).toMatchObject({status: 401})
+  })
+
+  test('only the secret hash of a session is stored', async () => {
+    const s = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: alice,
+    })
+    const rows = await h.db.prepare('SELECT * FROM studio_sessions').all()
+    const dump = JSON.stringify(rows.results)
+    expect(dump).not.toContain(s.token.split('_')[3])
+  })
+
+  test("removing a membership ends the person's sessions at once", async () => {
+    const s = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: person('Dave', 'unseen.test'),
+    })
+    expect(await h.api('GET', '/sites/web', {key: s.token})).toMatchObject({
+      status: 200,
+    })
+    await h.db
+      .prepare('DELETE FROM memberships WHERE person_id = ?')
+      .bind(s.person.id)
+      .run()
+    expect(await h.api('GET', '/sites/web', {key: s.token})).toMatchObject({
+      status: 403,
+    })
+  })
+
+  test('which domains belong to an account is data, set with the root key', async () => {
+    const admin = await makeAccount('late', undefined, 'late-web', REVIEW)
+    const lee = person('Lee', 'late.test')
+    const signIn = () =>
+      popupSignIn(h, {siteId: 'late-web', origin: REVIEW, account: lee})
+    // No domain row: no way in.
+    expect((await signIn()).message).toMatchObject({
+      ok: false,
+      error: 'no-access',
+    })
+    // Neither an account's admin key nor anyone else can add one.
+    expect(
+      await h.api('POST', '/admin/accounts/late/domains', {
+        key: admin,
+        body: {domain: 'late.test'},
+      }),
+    ).toMatchObject({status: 403})
+    expect(
+      await h.api('POST', '/admin/accounts/late/domains', {
+        key: ROOT,
+        body: {domain: 'late.test'},
+      }),
+    ).toMatchObject({status: 201})
+    // A domain belongs to one account.
+    expect(
+      await h.api('POST', '/admin/accounts/unseen/domains', {
+        key: ROOT,
+        body: {domain: 'late.test'},
+      }),
+    ).toMatchObject({status: 409})
+    expect((await signIn()).message).toMatchObject({ok: true})
+    expect(
+      await h.api('GET', '/admin/accounts/late/domains', {key: ROOT}),
+    ).toMatchObject({domains: ['late.test']})
+  })
+})
+
+describe('the relay', () => {
+  test('refuses a shared key, a missing or wrong origin, and a site with agents off', async () => {
+    const s = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: alice,
+    })
+    const siteKey = (
+      await h.api('POST', '/admin/sites/web/keys', {
+        key: adminUnseen,
+        body: {name: 'K'},
+      })
+    ).key.key
+    const refused = async (
+      options: Partial<Parameters<FakeTab['connect']>[0]>,
+    ) =>
+      (
+        await new FakeTab(h, 'x').connect({
+          siteId: 'web',
+          session: s.token,
+          origin: REVIEW,
+          ...options,
+        })
+      ).status
+
+    expect(await refused({session: siteKey})).toBe(403)
+    expect(await refused({origin: null})).toBe(403)
+    expect(await refused({origin: 'https://evil.test'})).toBe(403)
+    expect(await refused({protocols: ['backstage-relay.v1']})).toBe(401)
+    expect(
+      await refused({session: 'bs_user_aaaaaaaaaa_' + 'a'.repeat(32)}),
+    ).toBe(401)
+    // A session for another site.
+    expect(await refused({siteId: 'other-web'})).toBe(403)
+    // Agents off for the site.
+    const quiet = await studioSession(h, {
+      siteId: 'quiet',
+      origin: REVIEW,
+      account: alice,
+    })
+    expect(await refused({siteId: 'quiet', session: quiet.token})).toBe(403)
+    // Not a WebSocket.
+    expect(
+      (
+        await h.fetch(`${WORKER}/v1/sites/web/relay`, {
+          headers: {origin: REVIEW},
+        })
+      ).status,
+    ).toBe(426)
+  })
+
+  test('closes the socket when the session is revoked or signed out, or agents are turned off', async () => {
+    const connect = async (account: GoogleAccount, id: string) => {
+      const s = await studioSession(h, {siteId: 'web', origin: REVIEW, account})
+      const tab = new FakeTab(h, id)
+      expect(
+        (await tab.connect({siteId: 'web', session: s.token, origin: REVIEW}))
+          .status,
+      ).toBe(101)
+      return {s, tab}
+    }
+
+    // Revoked on the admin page.
+    const a = await connect(alice, 'rev-a')
+    const live = await h.api('GET', '/admin/sites/web/sessions', {
+      key: adminUnseen,
+    })
+    const mine = live.sessions.find((x: any) => x.person.id === a.s.person.id)
+    expect(mine).toMatchObject({origin: REVIEW, person: {name: 'Alice'}})
+    // Another account's admin can't revoke it.
+    expect(
+      await h.api('DELETE', `/admin/sites/web/sessions/${mine.id}`, {
+        key: adminOther,
+      }),
+    ).toMatchObject({status: 404})
+    expect(a.tab.closed).toBeUndefined()
+    expect(
+      await h.api('DELETE', `/admin/sites/web/sessions/${mine.id}`, {
+        key: adminUnseen,
+      }),
+    ).toMatchObject({status: 200})
+    await a.tab.until(() => !!a.tab.closed)
+    expect(a.tab.closed!.code).toBe(4403)
+
+    // Signed out by the person.
+    const b = await connect(alice, 'rev-b')
+    await h.api('DELETE', '/sites/web/session', {key: b.s.token})
+    await b.tab.until(() => !!b.tab.closed)
+    expect(b.tab.closed!.code).toBe(4403)
+
+    // Agents turned off: every socket of the site closes.
+    const c = await connect(alice, 'rev-c')
+    const d = await connect(bob, 'rev-d')
+    expect(
+      await h.api('PATCH', '/admin/sites/web', {
+        key: adminUnseen,
+        body: {mcpEnabled: false},
+      }),
+    ).toMatchObject({status: 200})
+    await Promise.all([
+      c.tab.until(() => !!c.tab.closed),
+      d.tab.until(() => !!d.tab.closed),
+    ])
+    expect([c.tab.closed!.code, d.tab.closed!.code]).toEqual([4403, 4403])
+    expect(
+      (
+        await new FakeTab(h, 'again').connect({
+          siteId: 'web',
+          session: c.s.token,
+          origin: REVIEW,
+        })
+      ).status,
+    ).toBe(403)
+    // The session still works for versions: only agents are off.
+    expect(
+      await h.api('GET', '/sites/web', {key: c.s.token, origin: REVIEW}),
+    ).toMatchObject({status: 200})
+    await h.api('PATCH', '/admin/sites/web', {
+      key: adminUnseen,
+      body: {mcpEnabled: true},
+    })
+  })
+
+  test('closes a tab that sends rubbish', async () => {
+    const s = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: alice,
+    })
+    const tab = new FakeTab(h, 'rubbish')
+    await tab.connect({siteId: 'web', session: s.token, origin: REVIEW})
+    tab.send('{"type":"result","callId":"a"}')
+    await tab.until(() => !!tab.closed)
+    expect(tab.closed!.code).toBe(4400)
+  })
+})
+
+describe('the connector', () => {
+  test('discovery, and a 401 that points at it', async () => {
+    const res = await mcp(h, undefined, 'initialize', {})
+    expect(res.status).toBe(401)
+    expect(res.headers.get('www-authenticate')).toContain(
+      `resource_metadata="${PUBLIC}/`,
+    )
+    const meta = await (
+      await h.fetch(`${PUBLIC}/.well-known/oauth-authorization-server`)
+    ).json()
+    expect(meta).toMatchObject({issuer: PUBLIC})
+  })
+
+  test('refuses Google accounts that belong nowhere', async () => {
+    expect(await connectorToken(h, stranger)).toEqual({denied: 'access_denied'})
+    expect(await connectorToken(h, personal)).toEqual({denied: 'access_denied'})
+  })
+
+  test('has the local tools plus the session tools, and no saveVersion', async () => {
+    const {token} = await connectorToken(h, alice)
+    const list = await mcp(h, token, 'tools/list')
+    const names = list.result.tools.map((t: any) => t.name)
+    expect(names).toEqual(
+      expect.arrayContaining(['listSessions', 'useSession', 'describeProject']),
+    )
+    expect(names).not.toContain('saveVersion')
+    const init = await mcp(h, token, 'initialize', {
+      protocolVersion: '2025-11-25',
+      clientInfo: {name: 'Test Agent'},
+    })
+    expect(init.result).toMatchObject({
+      protocolVersion: '2025-11-25',
+      serverInfo: {name: 'backstage'},
+    })
+  })
+
+  test("people in one account never see each other's tabs, nor do accounts", async () => {
+    const connect = async (
+      who: GoogleAccount,
+      siteId: string,
+      origin: string,
+      tabId: string,
+    ) => {
+      const s = await studioSession(h, {siteId, origin, account: who})
+      const tab = new FakeTab(h, tabId)
+      await tab.connect({siteId, session: s.token, origin})
+      return tab
+    }
+    const tabs = {
+      alice: await connect(alice, 'web', REVIEW, 'tab-alice'),
+      bob: await connect(bob, 'web', REVIEW, 'tab-bob'),
+      carol: await connect(carol, 'other-web', OTHER, 'tab-carol'),
+    }
+    const agent = {
+      alice: (await connectorToken(h, alice, 'Alice agent')).token!,
+      bob: (await connectorToken(h, bob)).token!,
+      carol: (await connectorToken(h, carol)).token!,
+    }
+
+    for (const who of ['alice', 'bob', 'carol'] as const) {
+      const listed = await tool(h, agent[who], 'listSessions')
+      expect(listed.value.sessions.map((s: any) => s.sessionId)).toEqual([
+        `tab-${who}`,
+      ])
+      expect(listed.value.sessions[0]).toMatchObject({
+        selected: true,
+        siteId: who === 'carol' ? 'other-web' : 'web',
+      })
+      const called = await tool(h, agent[who], 'describeProject', {
+        projectId: 'Home',
+      })
+      expect(called.value).toEqual({
+        handledBy: `tab-${who}`,
+        name: 'describeProject',
+      })
+    }
+    // The agent's own name reaches the tab, and each call reached one tab.
+    expect(tabs.alice.calls[0].agent).toEqual({name: 'Alice agent'})
+    for (const t of Object.values(tabs)) expect(t.calls).toHaveLength(1)
+
+    // Choosing another person's or another account's tab: unknown.
+    for (const [who, other] of [
+      ['alice', 'tab-bob'],
+      ['alice', 'tab-carol'],
+      ['carol', 'tab-alice'],
+    ] as const)
+      expect(
+        await tool(h, agent[who], 'useSession', {sessionId: other}),
+      ).toMatchObject({isError: true, value: {code: 'UNKNOWN_SESSION'}})
+    expect(
+      await tool(h, agent.alice, 'useSession', {sessionId: 'tab-alice'}),
+    ).toMatchObject({isError: false, value: {selected: 'tab-alice'}})
+    for (const t of Object.values(tabs)) {
+      expect(t.calls).toHaveLength(1)
+      t.close()
+    }
+  })
+
+  test('goes to the chosen tab, else the last focused', async () => {
+    const s = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: alice,
+    })
+    const older = new FakeTab(h, 'older')
+    const newer = new FakeTab(h, 'newer')
+    await older.connect({siteId: 'web', session: s.token, origin: REVIEW})
+    await newer.connect({siteId: 'web', session: s.token, origin: REVIEW})
+    const info = (title: string, focusedAt: number) =>
+      JSON.stringify({
+        type: 'info',
+        info: {
+          pageUrl: `https://review.test/${title}`,
+          title,
+          projects: [],
+          focusedAt,
+        },
+      })
+    older.send(info('o', 100))
+    newer.send(info('n', 200))
+    const {token} = await connectorToken(h, alice)
+    // The info messages are in flight: wait until the listing shows them.
+    for (let i = 0; i < 40; i++) {
+      const l = await tool(h, token!, 'listSessions')
+      if (l.value.sessions.some((x: any) => x.focusedAt === 200)) break
+      await new Promise((r) => setTimeout(r, 50))
+    }
+    const selected = async () =>
+      (await tool(h, token!, 'listSessions')).value.sessions.find(
+        (x: any) => x.selected,
+      ).sessionId
+    expect(await selected()).toBe('newer')
+    await tool(h, token!, 'useSession', {sessionId: 'older'})
+    expect(await selected()).toBe('older')
+    older.close()
+    newer.close()
+  })
+
+  test('a call the tab never answers fails with TIMEOUT, before the proxy gives up', async () => {
+    const s = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: bob,
+    })
+    const tab = new FakeTab(h, 'silent')
+    tab.answer = () => undefined
+    await tab.connect({siteId: 'web', session: s.token, origin: REVIEW})
+    const {token} = await connectorToken(h, bob)
+    const started = Date.now()
+    const res = await tool(h, token!, 'describeProject', {})
+    expect(res).toMatchObject({isError: true, value: {code: 'TIMEOUT'}})
+    expect(Date.now() - started).toBeGreaterThanOrEqual(600)
+    expect(Date.now() - started).toBeLessThan(5000)
+    expect(tab.calls[0].timeoutMs).toBe(700)
+    tab.close()
+  })
+
+  test('a tab that closes mid-call, and no tab at all', async () => {
+    const s = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: bob,
+    })
+    const tab = new FakeTab(h, 'vanishing')
+    tab.answer = () => {
+      tab.close()
+      return undefined
+    }
+    await tab.connect({siteId: 'web', session: s.token, origin: REVIEW})
+    const {token} = await connectorToken(h, bob)
+    expect(await tool(h, token!, 'describeProject', {})).toMatchObject({
+      isError: true,
+      value: {code: 'SESSION_GONE'},
+    })
+    await new Promise((r) => setTimeout(r, 300))
+    expect(await tool(h, token!, 'describeProject', {})).toMatchObject({
+      isError: true,
+      value: {code: 'NO_SESSION'},
+    })
+  })
+
+  test('a token stops working when its person loses every membership', async () => {
+    const {token} = await connectorToken(h, person('Erin', 'unseen.test'))
+    expect((await mcp(h, token, 'tools/list')).status).toBe(200)
+    await h.db
+      .prepare(
+        'DELETE FROM memberships WHERE person_id = (SELECT person_id FROM identities WHERE subject = ?)',
+      )
+      .bind('g-erin')
+      .run()
+    expect((await mcp(h, token, 'tools/list')).status).toBe(403)
+  })
+
+  test('limits calls per person and per site', async () => {
+    const setups: Array<{tab: FakeTab; token: string}> = []
+    for (const name of ['L1', 'L2']) {
+      const account = person(name, 'unseen.test')
+      const s = await studioSession(h, {
+        siteId: 'limited',
+        origin: REVIEW,
+        account,
+      })
+      const tab = new FakeTab(h, `limited-${name}`)
+      await tab.connect({siteId: 'limited', session: s.token, origin: REVIEW})
+      setups.push({tab, token: (await connectorToken(h, account)).token!})
+    }
+    const call = (i: number) => tool(h, setups[i].token, 'describeProject', {})
+    // 5 a minute each: the sixth is turned away and never reaches the tab.
+    for (let n = 0; n < 5; n++) expect((await call(0)).isError).toBe(false)
+    expect(await call(0)).toMatchObject({
+      isError: true,
+      value: {code: 'RATE_LIMITED'},
+    })
+    expect(setups[0].tab.calls).toHaveLength(5)
+    // The site allows 8 in all: 3 more, then the second person is stopped
+    // although they are well under their own 5.
+    for (let n = 0; n < 3; n++) expect((await call(1)).isError).toBe(false)
+    expect(await call(1)).toMatchObject({
+      isError: true,
+      value: {code: 'RATE_LIMITED'},
+    })
+    expect(setups[1].tab.calls).toHaveLength(3)
+    for (const {tab} of setups) tab.close()
+  })
+
+  test('keeps an audit log of who called what, never the arguments', async () => {
+    const rows = (
+      await h.db.prepare('SELECT * FROM audit_log ORDER BY id').all()
+    ).results as any[]
+    expect(rows.length).toBeGreaterThan(5)
+    const call = rows.find(
+      (r) => r.tool === 'describeProject' && r.outcome === 'ok',
+    )
+    expect(call).toMatchObject({
+      site_id: expect.any(String),
+      person_id: expect.stringMatching(/^p_/),
+    })
+    expect(Date.parse(call.at)).toBeGreaterThan(0)
+    expect(rows.map((r) => r.outcome)).toEqual(
+      expect.arrayContaining([
+        'ok',
+        'TIMEOUT',
+        'RATE_LIMITED',
+        'UNKNOWN_SESSION',
+      ]),
+    )
+    expect(JSON.stringify(rows)).not.toContain('projectId')
+  })
+})

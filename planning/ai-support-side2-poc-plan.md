@@ -8,7 +8,7 @@ Written 2026-12-21 for a fresh session in its own worktree. It covers phases 1 a
 
 - Work on a `twig/` branch in this session's worktree. One commit per step below. Don't push, publish, release or merge into main: those are Ash's calls.
 - Each commit leaves `yarn typecheck`, `yarn lint:all --max-warnings 0` and `yarn test` green; run `yarn cli build` before the last commit.
-- Don't touch `packages/versions-server`, remote mode, or the Worker; don't rename packages. Those belong to phase 4.
+- Don't touch `packages/server`, remote mode, or the Worker; don't rename packages. Those belong to phase 4.
 - Browser checks use the veamos MCP server (default `desktop` preset), never real mouse or keyboard input. Check for a running playground before starting one, start it as a background task, and stop it (whole process tree) when done.
 - Model delegation: hand bulk, mechanical or search work to subagents on Sonnet or Haiku; keep design calls and small edits yourself. Pass this rule on to any session you start.
 - When a choice below says "decide", pick, note why in the commit message, and list it in the final summary.
@@ -85,3 +85,50 @@ No transport and no model in this step. Everything is callable from tests.
 ## Final summary for Ash
 
 Branch name, commits, decisions made under "decide", test results, what the end-to-end check showed, anything skipped, and the commands to try it.
+
+## Trying it
+
+Built and checked on `twig/ai-support-poc` (not merged). From the worktree (or main, once merged):
+
+MCP is opt-in (`mcp: true` on the Vite plugin, or `backstage dev --mcp`); the playground's `vite.config.ts` turns it on.
+
+1. Start the playground and note the port it prints (it isn't always 8080):
+
+   ```sh
+   yarn playground
+   ```
+
+   The dev server also prints a line like this, with your own token:
+
+   ```sh
+   claude mcp add --transport http backstage-local http://localhost:8082/__backstage/mcp --header "Authorization: Bearer <token>"
+   ```
+
+2. Run that command once, from the folder you'll start Claude Code in. The token lives in `packages/playground/.backstage/mcp-token` and stays the same across restarts, so the command keeps working. If Vite picks another port next time, remove and re-add the server (`claude mcp remove backstage-local`).
+3. Open `http://localhost:<port>/shared/dom/` (Studio opens with it). After a few seconds the toolbar shows **Claude connected** (once Claude Code has called the server).
+4. Start `claude` and ask for something, for example "make the box fade in over half a second", "make the box bounce in from the left", "slow the whole thing down by half". Claude previews its edits: the bar at the top of Studio lists them. **Apply** keeps them as one undo step (Ctrl+Z reverts it), **Discard** drops them.
+5. Optional: give Claude the skill. In a project that installs the package, `npx backstage agents` copies it to `.claude/skills/backstage-studio/`; in this repo, copy `packages/backstage/skills/backstage-studio/SKILL.md` to `.claude/skills/backstage-studio/SKILL.md` yourself. With it, Claude asks which object you mean when a request matches more than one (the DOM demo has two boxes).
+
+Things to know:
+
+- If the first load shows a blank Studio or a "504 Outdated Optimize Dep" error in the console, reload: Vite was still optimising dependencies.
+- With several Studio tabs open, Claude talks to the one focused last; ask it to "list the sessions" to choose another.
+- Click **Claude connected** to stop this tab answering, and again to reconnect.
+- To try it in your own project: `backstageDevServer({mcp: true})` in `vite.config.ts` (or `npx backstage dev --mcp`), then `npx backstage agents` for the skill.
+- Sheet props (for example the DOM demo's "Scene opacity") aren't reachable by the tools yet; objects are.
+
+### Findings template
+
+Copy this per session:
+
+```md
+#### <date>, <demo page>
+
+- Requests tried (exact words) and what Claude did:
+  - "<request>": <tool calls, result, applied or discarded>
+- Where Claude got stuck (wrong object or prop, retries, errors it couldn't fix):
+- Tools it wanted that don't exist (or arguments it reached for):
+- The preview: was it clear what would change? Did Apply/Discard/undo behave? Anything surprising on screen?
+- Speed: rough time from request to preview.
+- Anything that felt unsafe or out of place:
+```

@@ -1,0 +1,120 @@
+/**
+ * People, how they sign in, what they belong to, their Studio sessions and
+ * the audit log. Separate from `VersionsStorage` so a server without sign-in
+ * (the self-hosted Node one) needs none of it; D1 is the only backend so far.
+ */
+
+/** A person, by Backstage's own id. */
+export type PersonRecord = {
+  id: string
+  name: string
+  email: string
+  createdAt: string
+}
+
+export type MembershipRecord = {
+  accountId: string
+  personId: string
+  role: string
+}
+
+/** A Studio sign-in for one site. */
+export type StudioSessionRecord = {
+  /** The `<sessionId>` part of `bs_user_<sessionId>_<secret>`. */
+  id: string
+  /** SHA-256 of the secret part, hex. The secret itself is never stored. */
+  secretHash: string
+  personId: string
+  siteId: string
+  /** The page origin it was made for. */
+  origin: string
+  createdAt: string
+  expiresAt: string
+  revokedAt?: string
+}
+
+/** A sign-in in progress, between Studio's popup and Google's answer. */
+export type SignInAttemptRecord = {
+  id: string
+  cookieHash: string
+  siteId: string
+  origin: string
+  /** Studio's own `state`, handed back in the popup's message. */
+  state: string
+  codeChallenge: string
+  googleVerifier: string
+  nonce: string
+  expiresAt: string
+}
+
+/** The one-time code from the popup. Stored by hash. */
+export type SignInCodeRecord = {
+  hash: string
+  personId: string
+  siteId: string
+  origin: string
+  codeChallenge: string
+  expiresAt: string
+}
+
+export type AuditRecord = {
+  at: string
+  personId: string
+  siteId?: string
+  tool: string
+  /** `ok`, or the error code. */
+  outcome: string
+}
+
+export interface IdentityStore {
+  findPersonByIdentity(
+    provider: string,
+    subject: string,
+  ): Promise<PersonRecord | undefined>
+  getPerson(id: string): Promise<PersonRecord | undefined>
+  /**
+   * Makes a person and the identity that finds them. Throws
+   * {@link StorageConflictError} if the identity already belongs to someone
+   * (a sign-in raced another): look it up again.
+   */
+  createPerson(
+    person: PersonRecord,
+    identity: {provider: string; subject: string},
+  ): Promise<void>
+  updatePerson(id: string, patch: {name: string; email: string}): Promise<void>
+
+  /** The account a verified Workspace domain (lowercase) belongs to. */
+  accountForDomain(domain: string): Promise<string | undefined>
+  /** Throws {@link StorageConflictError} if the domain is taken. */
+  addDomain(domain: string, accountId: string, at: string): Promise<void>
+  removeDomain(domain: string, accountId: string): Promise<boolean>
+  listDomains(accountId: string): Promise<string[]>
+
+  /** Does nothing if the person already belongs. */
+  addMembership(membership: MembershipRecord, at: string): Promise<void>
+  listMemberships(personId: string): Promise<MembershipRecord[]>
+  isMember(accountId: string, personId: string): Promise<boolean>
+
+  createAttempt(attempt: SignInAttemptRecord): Promise<void>
+  /** Marks it used and returns it, once; `undefined` if unknown, used or expired. */
+  consumeAttempt(
+    id: string,
+    now: string,
+  ): Promise<SignInAttemptRecord | undefined>
+  createCode(code: SignInCodeRecord): Promise<void>
+  /** Marks it used and returns it, once; `undefined` if unknown, used or expired. */
+  consumeCode(hash: string, now: string): Promise<SignInCodeRecord | undefined>
+
+  createSession(session: StudioSessionRecord): Promise<void>
+  getSession(id: string): Promise<StudioSessionRecord | undefined>
+  /** Sessions not revoked or expired, newest first. */
+  listSessions(
+    siteId: string,
+    now: string,
+  ): Promise<Array<StudioSessionRecord & {person: PersonRecord}>>
+  /** `false` if there's no such live session. */
+  revokeSession(id: string, at: string): Promise<boolean>
+
+  addAudit(record: AuditRecord): Promise<void>
+  listAudit(query: {siteId?: string; limit: number}): Promise<AuditRecord[]>
+}

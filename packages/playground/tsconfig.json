@@ -15,7 +15,7 @@
     {"path": "../dev-server"},
     {"path": "../gsap"},
     {"path": "../threejs"},
-    {"path": "../versions-server"}
+    {"path": "../server"}
   ],
   "include": [
     "./src/**/*",

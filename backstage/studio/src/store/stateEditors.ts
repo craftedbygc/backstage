@@ -909,6 +909,8 @@ namespace stateEditors {
           export function setPrimitivePropAsSequenced(
             p: WithoutSheetInstance<PropAddress> & {
               sequenceVariant?: SequenceVariantId
+              /** Id for a new track; a random one when left out. */
+              trackId?: SequenceTrackId
             },
             config: PropTypeConfig,
           ) {
@@ -934,7 +936,7 @@ namespace stateEditors {
             const possibleTrackId = tracks.trackIdByPropPath[pathEncoded]
             if (typeof possibleTrackId === 'string') return
 
-            const trackId = generateSequenceTrackId()
+            const trackId = p.trackId ?? generateSequenceTrackId()
 
             const track: BasicKeyframedTrack = {
               type: 'BasicKeyframedTrack',
@@ -1358,11 +1360,20 @@ namespace stateEditors {
               keyframes: Array<Keyframe>
               snappingFunction: SnappingFunction
               sequenceVariant?: SequenceVariantId
+              /**
+               * Clamp positions to this length instead of the live sequence
+               * length. For callers that grow the sequence in the same
+               * transaction, where the live length is still the old one.
+               */
+              lengthCap?: number
             },
           ) {
             const track = _getBasicKeyframedTrack(p)
             if (!track) return
-            const initialKeyframes = current(track.keyframes)
+            // A track made earlier in the same transaction isn't a draft yet.
+            const initialKeyframes = isDraft(track.keyframes)
+              ? current(track.keyframes)
+              : track.keyframes.slice()
             const sanitizedKeyframes = p.keyframes
               .filter((kf) => {
                 if (typeof kf.value === 'number' && !isFinite(kf.value))
@@ -1375,7 +1386,9 @@ namespace stateEditors {
               .map((kf) => {
                 const sheet = _sheetForObjectAddress(p)
                 let position = p.snappingFunction(kf.position)
-                if (sheet) {
+                if (p.lengthCap !== undefined) {
+                  position = Math.min(Math.max(position, 0), p.lengthCap)
+                } else if (sheet) {
                   position = clampSequenceEditorPosition(position, sheet)
                 }
                 return {...kf, position}

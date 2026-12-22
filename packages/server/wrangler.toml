@@ -1,0 +1,92 @@
+# Backstage server (versions, Studio sign-in, the Claude connector) on
+# Cloudflare Workers + D1 + R2 + a Durable Object + KV: Unseen's hosted
+# instance. The deploy runbook is in planning/remote-versions.md
+# ("Deployment"); the steps for the connector are in
+# planning/ai-support-side2-plan.md ("Deploying the server").
+#
+# Local runs need none of that:
+#   yarn workspace @unseenco/backstage-server run cf:migrate:local
+#   yarn workspace @unseenco/backstage-server run cf:dev
+# with the root key in .dev.vars (copy .dev.vars.example).
+
+# Renamed from backstage-versions. Deployed beside the old Worker, on the same
+# D1 and R2, until a release with this one as Studio's default endpoint is out:
+# follow
+# "Moving to the renamed Worker" in planning/ai-support-side2-plan.md.
+name = "backstage-server"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+# Lets the OAuth library fetch Client ID Metadata Documents (how Claude and
+# other agents identify themselves) safely.
+compatibility_flags = ["global_fetch_strictly_public"]
+# developers@unseen.co's account (`wrangler whoami`).
+account_id = "c3610f8b7302b9bf9e9105d0d1f8ffc8"
+
+# Served on backstage-server.<account subdomain>.workers.dev. A custom
+# domain needs its zone in this account; unseen.co's DNS is at GoDaddy, so
+# that would mean moving the whole domain. A separate domain registered in
+# Cloudflare can come later:
+# routes = [{ pattern = "versions.<domain>", custom_domain = true }]
+workers_dev = true
+# No per-version preview URLs: they'd be more public hosts with the same
+# D1 and R2 bindings.
+preview_urls = false
+
+[vars]
+# Empty: the Worker owns the whole host (API at /v1).
+BACKSTAGE_VERSIONS_BASE_PATH = ""
+# Workers Free plan: 10 ms CPU per request, and a save costs ~6-7 ms per MB of
+# request, so cap requests at 1.5 MB to fail cleanly ("too large") instead of
+# hitting the CPU limit. Remove this line on Workers Paid (default 32 MiB).
+BACKSTAGE_VERSIONS_MAX_BODY_BYTES = "1500000"
+# The origin people and agents use for the connector (the Netlify proxy). The
+# connector URL is <PUBLIC_ORIGIN>/v1/mcp.
+PUBLIC_ORIGIN = "https://backstage.unseen.co"
+# A Google OAuth client of type "Web application", consent screen "Internal".
+# Its redirect URIs are PUBLIC_ORIGIN + /oauth/callback (the connector) and
+# <this Worker's host> + /v1/sign-in/callback (Studio's popup; or set
+# STUDIO_SIGN_IN_REDIRECT_URI to another registered one).
+GOOGLE_CLIENT_ID = "412621989588-q45966vie98bg85c9945af6o2o6hdmhv.apps.googleusercontent.com"
+# Secrets, not vars:
+# - BACKSTAGE_VERSIONS_KEY_SECRET, for good: encrypts each site's default key
+#   so the admin page (at the Worker's root) can show it again.
+#     wrangler secret put BACKSTAGE_VERSIONS_KEY_SECRET
+# - BACKSTAGE_VERSIONS_ROOT_KEY, only while creating accounts:
+#     wrangler secret put BACKSTAGE_VERSIONS_ROOT_KEY
+#     wrangler secret delete BACKSTAGE_VERSIONS_ROOT_KEY
+
+[[d1_databases]]
+binding = "DB"
+# Created with: wrangler d1 create backstage-versions --location weur
+database_name = "backstage-versions"
+database_id = "ed61de0b-c057-4feb-9c78-9f2813b1353f"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "VERSIONS_BUCKET"
+# Created with: wrangler r2 bucket create backstage-versions --location weur
+bucket_name = "backstage-versions"
+
+# --- Claude connector and Studio sign-in -------------------------------------
+
+[[durable_objects.bindings]]
+# One relay object per account, holding the open Studio tabs' WebSockets.
+name = "RELAY"
+class_name = "AccountRelay"
+
+[[migrations]]
+tag = "v1"
+# SQLite-backed, the kind the Workers Free plan allows.
+new_sqlite_classes = ["AccountRelay"]
+
+[[kv_namespaces]]
+# The OAuth library's clients, grants and tokens. Created with:
+#   wrangler kv namespace create backstage-server-oauth
+binding = "OAUTH_KV"
+id = "04724bf786d94366aaabc9a9fdc1c85c"
+
+# Optional [vars]:
+#   RELAY_CALL_TIMEOUT_MS (default and maximum 20000),
+#   RELAY_PERSON_LIMIT_PER_MINUTE (120) and RELAY_SITE_LIMIT_PER_MINUTE (300).
+# More secrets:
+#     wrangler secret put GOOGLE_CLIENT_SECRET
