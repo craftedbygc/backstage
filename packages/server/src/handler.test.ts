@@ -256,6 +256,14 @@ describe('auth', () => {
         })
       ).status,
     ).toBe(400)
+    await callJson('PATCH', '/v1/admin/sites/web', {
+      key: admin,
+      body: {allowedOrigins: ['http://localhost:*']},
+    })
+    const from = async (origin: string) =>
+      (await callJson('GET', P, {key: siteKey, origin})).status
+    expect(await from('http://localhost:8083')).toBe(200)
+    expect(await from('http://localhost.evil.example')).toBe(403)
   })
 })
 

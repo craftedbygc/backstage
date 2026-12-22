@@ -220,6 +220,31 @@ describe('Studio sign-in', () => {
       ).toBe(403)
   })
 
+  test('a wildcard origin works, and its session stays on the exact page origin', async () => {
+    expect(
+      await h.api('POST', '/admin/sites', {
+        key: adminUnseen,
+        body: {
+          id: 'wild',
+          name: 'Wild',
+          allowedOrigins: ['http://localhost:*'],
+        },
+      }),
+    ).toMatchObject({status: 201})
+    const origin = 'http://localhost:8083'
+    const s = await studioSession(h, {siteId: 'wild', origin, account: alice})
+    const from = async (o: string) =>
+      (await h.api('GET', '/sites/wild', {key: s.token, origin: o})).status
+    expect(await from(origin)).toBe(200)
+    expect(await from('http://localhost:8084')).toBe(403)
+    const evil = await popupSignIn(h, {
+      siteId: 'wild',
+      origin: 'http://localhost.evil.test',
+      account: alice,
+    })
+    expect(evil.first.status).toBe(403)
+  })
+
   test('refuses bad state, a missing cookie and a reused attempt', async () => {
     const start = (state: string) =>
       h.fetch(

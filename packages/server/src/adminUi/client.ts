@@ -8,6 +8,7 @@ import {
   ID_PATTERN_SOURCE,
   VERSIONS_LIMITS,
 } from '../protocol'
+import {isAllowedOriginEntry, isOriginPattern} from '../allowedOrigins'
 
 // ---------------------------------------------------------------- types
 
@@ -235,17 +236,9 @@ function parseOrigins(text: string): {origins?: string[]; error?: string} {
   for (const raw of text.split('\n')) {
     const line = raw.trim()
     if (!line) continue
-    let ok = false
-    try {
-      const u = new URL(line)
-      ok =
-        (u.protocol === 'https:' || u.protocol === 'http:') && u.origin === line
-    } catch {
-      ok = false
-    }
-    if (!ok)
+    if (!isAllowedOriginEntry(line))
       return {
-        error: `"${line}" isn't an origin. Use the form https://review.example.com (no path, no trailing slash).`,
+        error: `"${line}" isn't an origin. Use the form https://review.example.com (no path, no trailing slash). The only wildcards are http://localhost:* and previews like https://deploy-preview-*--your-site.netlify.app.`,
       }
     if (!origins.includes(line)) origins.push(line)
   }
@@ -916,9 +909,9 @@ ${endpointLine}      site: '${site.id}',
   },
 })
 `
-  const origins = site.allowedOrigins?.length
-    ? site.allowedOrigins
-    : ['https://<your review site>']
+  // A wildcard isn't an address anyone can open.
+  const listed = (site.allowedOrigins ?? []).filter((o) => !isOriginPattern(o))
+  const origins = listed.length ? listed : ['https://<your review site>']
   const out: Child[] = []
   if (!hasDefaultKey(ctx)) {
     out.push(h('p', {class: 'muted'}, 'Create the access key first.'))
@@ -1005,7 +998,7 @@ function originsCard(ctx: Ctx): Child[] {
     h(
       'p',
       {class: 'muted'},
-      'Only pages on these origins can use the key. Leave empty to allow any.',
+      "Only pages on these origins can use the key. Leave empty to allow any. http://localhost:* allows any local port, and https://deploy-preview-*--your-site.netlify.app allows one site's previews.",
     ),
     body,
   ]

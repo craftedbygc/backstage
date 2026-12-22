@@ -105,7 +105,10 @@ The account button, next to the bell in the toolbar, is where you **Sign in** an
 ends or is revoked, Studio asks you to sign in again the next time it needs to.
 
 Sign-in only works from page origins listed in the site's allowed origins. A
-site with none listed keeps using its key. Don't send a
+site with none listed keeps using its key. Two wildcards are allowed:
+`http://localhost:*` for any local port, and
+`https://deploy-preview-*--your-site.netlify.app` for one site's deploy previews
+(the `*` has to be followed by `--` and the site's name). Don't send a
 `Cross-Origin-Opener-Policy: same-origin` header on the page that hosts Studio:
 it cuts the pop-up off from the page.
 

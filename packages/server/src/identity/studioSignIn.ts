@@ -9,6 +9,7 @@ import {
   sha256Base64Url,
   sha256Hex,
 } from '../crypto'
+import {originIsAllowed} from '../allowedOrigins'
 import {HttpError} from '../httpError'
 import {
   STUDIO_SESSION_DAYS,
@@ -134,7 +135,7 @@ export function createStudioSignIn(options: StudioSignInOptions) {
     site: SiteRecord | undefined,
     origin: string | null,
   ): SiteRecord | undefined {
-    return site && origin && site.allowedOrigins?.includes(origin)
+    return site && origin && originIsAllowed(site.allowedOrigins, origin)
       ? site
       : undefined
   }
@@ -335,7 +336,7 @@ export function createStudioSignIn(options: StudioSignInOptions) {
       if (
         !site ||
         !person ||
-        !site.allowedOrigins?.includes(origin) ||
+        !originIsAllowed(site.allowedOrigins, origin) ||
         !(await store.isMember(site.accountId, person.id))
       )
         throw new HttpError(403, 'forbidden', 'No access to this site.')

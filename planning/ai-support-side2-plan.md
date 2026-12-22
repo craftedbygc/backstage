@@ -153,11 +153,11 @@ First thing to check when building: that Google's sign-in page leaves the popup'
 6. Release. `DEFAULT_VERSIONS_ENDPOINT` and the docs already point at the new Worker, and everything is on `main` (2026-12-22). Redeploy the Worker **after** the release: its admin page then leaves `endpoint` out of the setup snippet, which older Studio releases still need.
 7. Delete the spike (Worker, KV, Netlify site) and the old `backstage-versions` Worker, keeping D1 and R2.
 8. Evals (phase 3) after that.
-9. **Wildcards in a site's allowed origins** (asked for by Ash 2026-12-22). Two forms only, checked on the parsed origin, never as a plain text prefix (`localhost*` would match `localhost.evil.com`, and a listed page can start a sign-in and gets the session):
+9. ~~**Wildcards in a site's allowed origins**~~ (asked for by Ash and built 2026-12-22: `packages/server/src/allowedOrigins.ts`). Two forms only, checked on the parsed origin, never as a plain text prefix (`localhost*` would match `localhost.evil.com`, and a listed page can start a sign-in and gets the session):
    - `http://localhost:*`: any port on the person's own machine.
    - `https://deploy-preview-*--acme.netlify.app`: one `*` inside the first label, with the site's own name after it. Refuse a bare `*.netlify.app`, which is anyone's site.
 
-   Sessions stay tied to the exact origin they were made on. Start in `packages/server/src/handler.ts` and `identity/studioSignIn.ts`. Needs a redeploy of the Worker.
+   Sessions stay tied to the exact origin they were made on. Live once the Worker is redeployed.
 10. **Hosting it outside Unseen** (not decided): a setup guide for sign-in and the connector, a `wrangler.toml` template without Unseen's ids, and a sign-in option besides Google Workspace. The connector needs Cloudflare Workers; the Node server only has versions and keys.
 
 ## Phase 4 spike: connector through the proxy

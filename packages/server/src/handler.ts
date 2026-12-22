@@ -8,6 +8,7 @@ import {
   sha256Hex,
   ulid,
 } from './crypto'
+import {isAllowedOriginEntry, originIsAllowed} from './allowedOrigins'
 import {createStudioSignIn, studioPerson} from './identity/studioSignIn'
 import type {GoogleConfig} from './identity/google'
 import type {
@@ -395,7 +396,7 @@ export function createVersionsHandler(
     if (auth.kind === 'session') {
       // A session belongs to the page it was made on, and that page has to
       // still be on the site's list.
-      if (!site.allowedOrigins?.includes(auth.session.origin))
+      if (!originIsAllowed(site.allowedOrigins, auth.session.origin))
         throw forbidden('Sign-in is no longer allowed from that page.')
       if (origin && origin !== auth.session.origin)
         throw forbidden(`This session is for another origin than ${origin}.`)
@@ -403,7 +404,7 @@ export function createVersionsHandler(
       auth.kind === 'site' &&
       origin &&
       site.allowedOrigins?.length &&
-      !site.allowedOrigins.includes(origin)
+      !originIsAllowed(site.allowedOrigins, origin)
     )
       throw forbidden(`Origin ${origin} is not allowed for this site.`)
     return site
@@ -1090,17 +1091,10 @@ function allowedOrigins(value: unknown): string[] | undefined {
   if (
     !Array.isArray(value) ||
     value.length > 50 ||
-    !value.every((o) => {
-      if (typeof o !== 'string') return false
-      try {
-        return new URL(o).origin === o
-      } catch {
-        return false
-      }
-    })
+    !value.every((o) => typeof o === 'string' && isAllowedOriginEntry(o))
   )
     throw badRequest(
-      '`allowedOrigins` must be a list of origins like `https://review.example.com`.',
+      '`allowedOrigins` must be a list of origins like `https://review.example.com`, `http://localhost:*` or `https://deploy-preview-*--your-site.netlify.app`.',
     )
   return value.length ? (value as string[]) : undefined
 }
