@@ -411,7 +411,7 @@ function createStars(count) {
   return stars
 }
 
-/** Moons, lit by the same sun. There are none until `count` is raised. */
+/** Moons, lit by the same sun. Raise `count` for more than one. */
 function createMoons(sheet, system, {uSun, uPower, uTint, vertexShader}) {
   const material = new ShaderMaterial({
     name: 'Moon',
@@ -434,10 +434,10 @@ function createMoons(sheet, system, {uSun, uPower, uTint, vertexShader}) {
   system.add(group)
   const object = sheet.object('Moons', {
     ...numbers([
-      ['count', 0, 0, 10],
+      ['count', 1, 0, 10],
       ['orbit', 9.5, 4, 18, 'orbit (count > 0)'],
       ['size', 0.45, 0.1, 2, 'size (count > 0)'],
-      ['speed', 6, -60, 60, 'speed °/s (count > 0)'],
+      ['speed', 2, -60, 60, 'speed °/s (count > 0)'],
       ['tilt', 0, -60, 60, 'tilt ° (count > 0)'],
     ]),
     color: colorProp(material.uniforms.uColor.value),

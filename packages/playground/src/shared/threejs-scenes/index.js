@@ -150,13 +150,13 @@ async function main() {
     ],
   })
 
-  const sheets = ['Monolith', 'Still life', 'Planet'].map((name) =>
+  const sheets = ['Planet', 'Monolith', 'Still life'].map((name) =>
     project.sheet(name),
   )
   const scenes = [
-    await createMonolith(sheets[0], night),
-    createStillLife(sheets[1], daylight),
-    createPlanet(sheets[2]),
+    createPlanet(sheets[0]),
+    await createMonolith(sheets[1], night),
+    createStillLife(sheets[2], daylight),
   ]
 
   // Each scene has its own grade. Its layers sit on the page, so only the
