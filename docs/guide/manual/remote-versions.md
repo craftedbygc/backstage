@@ -184,10 +184,11 @@ server's root key (on the hosted server, that's Unseen):
 Claude then connects each member whose Claude email is the one they sign in to
 Studio with, if they signed in to Studio in the last 30 days. Anyone else sees
 Claude's usual **Connect** button until they sign in to Studio. Once matched,
-they stay matched. Access it gives reaches that
-account's sites only and is renewed hourly, so removing someone from the Claude
-organisation, or `account issuer remove`, takes effect within the hour. Removing
-them from the Backstage account ends it at once.
+they stay matched. Access it gives reaches that account's sites only and is
+renewed hourly, so removing someone from the Claude organisation, or
+`account issuer remove`, takes effect within the hour.
+[Removing them from the Backstage account](#remove-someone-from-an-account) ends
+it at once.
 
 If an email address passes to someone new, a different Claude account using it
 is refused until its holder signs in to Studio, and is then that person. When
@@ -201,6 +202,36 @@ backstage-versions account issuer reset <account> <email> --server <url>
 
 It makes auto-connect wait for a new Studio sign-in with that address. Access
 already given ends within the hour.
+
+### Remove someone from an account
+
+When someone leaves, whoever holds the server's root key takes them out of the
+account (on the hosted server, that's Unseen). List who is in it, with their
+person ids, then remove one:
+
+```sh
+export BACKSTAGE_VERSIONS_ROOT_KEY=…
+backstage-versions account member list <account> --server <url>
+backstage-versions account member remove <account> <email or person id> --server <url>
+```
+
+Removing someone takes their membership away and ends their Studio sessions for
+the account's sites: tabs they have open are disconnected and their sessions
+can't be used again. Any agent they connected, including through Claude's
+auto-connect, stops reaching the account's sites on its next request. Other
+accounts they belong to aren't touched. Versions they saved keep their name.
+
+**They can sign in again.** While their Workspace domain is listed for the
+account, a Google sign-in with it makes them a member again, and their old
+sessions stay ended. The command says when that is so. To close the door, run
+`account domain remove <account> <domain>` too. That also stops everyone else
+from that domain joining, so it fits an account whose people come from a domain
+you no longer trust, not one departure. Backstage has no block list for single
+people yet.
+
+An email address can belong to more than one person (when a Workspace gives it
+to someone new). If an email matches several, `member remove` removes nobody and
+lists them: run it again with the person id of the one you mean.
 
 ## 3. What reviewers see
 

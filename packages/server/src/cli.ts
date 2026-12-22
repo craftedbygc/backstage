@@ -2,7 +2,7 @@ import path from 'path'
 import {createVersionsServer, fileStorage} from './node'
 import {generateKey, sha256Hex} from './crypto'
 import {ID_PATTERN_SOURCE} from './protocol'
-import {adminClient} from './adminClient'
+import {adminClient, pickMember} from './adminClient'
 
 const HELP = `backstage-versions: the Backstage versions server
 
@@ -29,6 +29,14 @@ Against a running server (any deployment, e.g. the Cloudflare Worker):
   backstage-versions account domain add <account> <domain>
   backstage-versions account domain list <account>
   backstage-versions account domain remove <account> <domain>
+
+  backstage-versions account member list <account>
+      Who is in the account, with their person ids.
+  backstage-versions account member remove <account> <email|personId>
+      Takes someone out of the account and ends their Studio sessions for its
+      sites; connector tokens stop working for it at once. They can sign in
+      again while their domain is listed. An email shared by several people
+      removes nobody: pick one by person id from \`member list\`.
 
   And to let Claude's organisation auto-connect sign those people in (the
   issuer URL is the one Claude shows when an owner sets it up):
@@ -176,6 +184,44 @@ async function remote(server: string, args: string[]): Promise<number> {
       return print(await root.listAccountDomains(account)), 0
     if (action === 'remove' && account && domain)
       return print(await root.removeAccountDomain(account, domain)), 0
+  }
+
+  if (group === 'account' && command === 'member') {
+    const [action, account, who] = rest.filter((a) => !a.startsWith('--'))
+    const root = adminClient({
+      server,
+      key: secret('BACKSTAGE_VERSIONS_ROOT_KEY'),
+    })
+    if (action === 'list' && account)
+      return print(await root.listAccountMembers(account)), 0
+    if (action === 'remove' && account && who) {
+      const {member, matches} = pickMember(
+        await root.listAccountMembers(account),
+        who,
+      )
+      if (!member) {
+        process.stderr.write(
+          matches.length === 0
+            ? `Nobody in ${account} matches ${who}. \`account member list ${account}\` shows who is in it.\n`
+            : `${
+                matches.length
+              } people in ${account} have ${who}. Nobody was removed; run again with one person id:\n${matches
+                .map((m) => `  ${m.personId}  ${m.name}  joined ${m.joinedAt}`)
+                .join('\n')}\n`,
+        )
+        return 1
+      }
+      const result = await root.removeAccountMember(account, member.personId)
+      print(result)
+      process.stdout.write(
+        `Removed ${result.removed.name} <${result.removed.email}> from ${account}; ${result.sessionsEnded} Studio session(s) ended.\n`,
+      )
+      if (result.rejoinsThrough)
+        process.stdout.write(
+          `They are not locked out: ${result.rejoinsThrough} is still listed for ${account}, so signing in with Google makes them a member again. To stop that, remove the domain (\`account domain remove ${account} ${result.rejoinsThrough}\`), which also stops everyone else from it joining.\n`,
+        )
+      return 0
+    }
   }
 
   if (group === 'account' && command === 'issuer') {

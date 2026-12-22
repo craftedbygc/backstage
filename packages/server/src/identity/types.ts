@@ -31,6 +31,13 @@ export type MembershipRecord = {
   role: string
 }
 
+/** Someone in an account, with when they joined it. */
+export type AccountMember = {
+  person: PersonRecord
+  role: string
+  joinedAt: string
+}
+
 /** A Studio sign-in for one site. */
 export type StudioSessionRecord = {
   /** The `<sessionId>` part of `bs_user_<sessionId>_<secret>`. */
@@ -142,6 +149,23 @@ export interface IdentityStore {
   addMembership(membership: MembershipRecord, at: string): Promise<void>
   listMemberships(personId: string): Promise<MembershipRecord[]>
   isMember(accountId: string, personId: string): Promise<boolean>
+  /**
+   * Everyone in the account, by email then person id. Two people can share an
+   * email (an address that changed hands), so the person id is what names one.
+   */
+  listMembers(accountId: string): Promise<AccountMember[]>
+  /**
+   * Takes the person out of the account and revokes their live Studio sessions
+   * for the account's sites, together. Returns the ids of the sessions it
+   * revoked, or `undefined` if they weren't a member. Their other accounts
+   * are untouched. Signing in again adds the membership back while their
+   * Workspace domain is still listed.
+   */
+  removeMembership(
+    accountId: string,
+    personId: string,
+    at: string,
+  ): Promise<{revokedSessionIds: string[]} | undefined>
 
   createAttempt(attempt: SignInAttemptRecord): Promise<void>
   /** Marks it used and returns it, once; `undefined` if unknown, used or expired. */

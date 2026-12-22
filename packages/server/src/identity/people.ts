@@ -9,8 +9,10 @@ import {StorageConflictError} from '../storage/types'
  * that domain also makes them a member of its account. Anyone else gets
  * `undefined` and no record is made.
  *
- * Removing someone: delete their membership. While their domain is still
- * listed, signing in again adds it back; unlist the domain to stop that.
+ * Removing someone: `IdentityStore.removeMembership`, from the root key's
+ * `DELETE /admin/accounts/<id>/members/<personId>`. While their domain is
+ * still listed, signing in again adds the membership back; unlist the domain
+ * to stop that.
  */
 export async function personForGoogle(
   store: IdentityStore,

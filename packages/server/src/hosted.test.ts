@@ -451,6 +451,235 @@ describe('Studio sign-in', () => {
   })
 })
 
+describe('the people in an account', () => {
+  const members = async (account = 'unseen') =>
+    (await h.api('GET', `/admin/accounts/${account}/members`, {key: ROOT}))
+      .members as Array<{
+      personId: string
+      name: string
+      email: string
+      role: string
+      joinedAt: string
+    }>
+  const remove = (personId: string, account = 'unseen', key = ROOT) =>
+    h.api(
+      'DELETE',
+      `/admin/accounts/${account}/members/${encodeURIComponent(personId)}`,
+      {key},
+    )
+
+  test('lists them, for the root key only', async () => {
+    const s = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: person('Finn', 'unseen.test'),
+    })
+    const listed = await members()
+    expect(listed.find((m) => m.personId === s.person.id)).toMatchObject({
+      name: 'Finn',
+      email: 'finn@unseen.test',
+      role: 'member',
+    })
+    expect(listed.map((m) => m.email)).toEqual(
+      [...listed.map((m) => m.email)].sort(),
+    )
+    // Not another account's people.
+    expect(await members('other')).not.toContainEqual(
+      expect.objectContaining({personId: s.person.id}),
+    )
+
+    const path = '/admin/accounts/unseen/members'
+    for (const key of [adminUnseen, adminOther, s.token])
+      expect(await h.api('GET', path, {key})).toMatchObject({status: 403})
+    expect(await h.api('GET', path, {key: undefined})).toMatchObject({
+      status: 401,
+    })
+    expect(
+      await h.api('GET', '/admin/accounts/nope/members', {key: ROOT}),
+    ).toMatchObject({status: 404})
+  })
+
+  test('removing someone takes the membership and ends their sessions, tabs and agent access', async () => {
+    const fay = person('Fay', 'unseen.test')
+    const web = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: fay,
+    })
+    const quiet = await studioSession(h, {
+      siteId: 'quiet',
+      origin: REVIEW,
+      account: fay,
+    })
+    const tab = new FakeTab(h, 'fay-tab')
+    expect(
+      (await tab.connect({siteId: 'web', session: web.token, origin: REVIEW}))
+        .status,
+    ).toBe(101)
+    const {token: agent} = await connectorToken(h, fay)
+    expect((await mcp(h, agent!, 'tools/list')).status).toBe(200)
+    // Fay is in a second account too, which this must leave alone.
+    await h.db
+      .prepare(
+        'INSERT INTO memberships (account_id, person_id, role, created_at) VALUES (?, ?, ?, ?)',
+      )
+      .bind('other', web.person.id, 'member', new Date().toISOString())
+      .run()
+    const elsewhere = await studioSession(h, {
+      siteId: 'other-web',
+      origin: OTHER,
+      account: fay,
+    })
+
+    // Only the root key.
+    for (const key of [adminUnseen, adminOther, web.token])
+      expect(await remove(web.person.id, 'unseen', key)).toMatchObject({
+        status: 403,
+      })
+    expect((await members()).map((m) => m.personId)).toContain(web.person.id)
+
+    const removed = await remove(web.person.id)
+    expect(removed).toMatchObject({
+      status: 200,
+      removed: {personId: web.person.id, name: 'Fay', email: fay.email},
+      sessionsEnded: 2,
+      // Their domain is still listed, so they can come back.
+      rejoinsThrough: 'unseen.test',
+    })
+    expect((await members()).map((m) => m.personId)).not.toContain(
+      web.person.id,
+    )
+
+    // Their tab closes, and both sessions are revoked: over for good.
+    await tab.until(() => !!tab.closed)
+    expect(tab.closed!.code).toBe(4403)
+    for (const s of [web, quiet])
+      expect(
+        await h.api('GET', `/sites/${s === web ? 'web' : 'quiet'}`, {
+          key: s.token,
+        }),
+      ).toMatchObject({status: 401})
+    const live = await h.api('GET', '/admin/sites/web/sessions', {
+      key: adminUnseen,
+    })
+    expect(live.sessions.map((x: any) => x.person.id)).not.toContain(
+      web.person.id,
+    )
+    // The other account's session, and the agent token (Fay still belongs
+    // there), keep working.
+    expect(
+      await h.api('GET', '/sites/other-web', {key: elsewhere.token}),
+    ).toMatchObject({status: 200})
+    expect((await mcp(h, agent!, 'tools/list')).status).toBe(200)
+
+    // Signing in again makes them a member again, but the old sessions
+    // stay dead: they are not brought back to life.
+    const again = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: fay,
+    })
+    expect(again.person.id).toBe(web.person.id)
+    expect((await members()).map((m) => m.personId)).toContain(web.person.id)
+    expect(await h.api('GET', '/sites/web', {key: web.token})).toMatchObject({
+      status: 401,
+    })
+    expect(await h.api('GET', '/sites/web', {key: again.token})).toMatchObject({
+      status: 200,
+    })
+
+    // A second removal finds nobody.
+    expect(await remove(web.person.id)).toMatchObject({status: 200})
+    expect(await remove(web.person.id)).toMatchObject({status: 404})
+  })
+
+  test('a connector token is refused at once when its person was in only that account', async () => {
+    const gus = person('Gus', 'unseen.test')
+    const {token} = await connectorToken(h, gus)
+    expect((await mcp(h, token!, 'tools/list')).status).toBe(200)
+    const [{personId}] = (await members()).filter((m) => m.name === 'Gus')
+    expect(await remove(personId)).toMatchObject({status: 200})
+    expect((await mcp(h, token!, 'tools/list')).status).toBe(403)
+  })
+
+  test('says so when nobody is left to let back in', async () => {
+    // The domain is unlisted first: removal is then final.
+    const admin = await makeAccount('brief', 'brief.test', 'brief-web', REVIEW)
+    expect(admin).toBeTruthy()
+    const ivy = person('Ivy', 'brief.test')
+    const s = await studioSession(h, {
+      siteId: 'brief-web',
+      origin: REVIEW,
+      account: ivy,
+    })
+    await h.api('DELETE', '/admin/accounts/brief/domains/brief.test', {
+      key: ROOT,
+    })
+    expect(await remove(s.person.id, 'brief')).toMatchObject({
+      status: 200,
+      rejoinsThrough: null,
+    })
+    expect(
+      (
+        await popupSignIn(h, {
+          siteId: 'brief-web',
+          origin: REVIEW,
+          account: ivy,
+        })
+      ).message,
+    ).toMatchObject({ok: false, error: 'no-access'})
+  })
+
+  test('an unknown person, or one from another account, is a 404', async () => {
+    const carolId = (await members('other')).find(
+      (m) => m.name === 'Carol',
+    )!.personId
+    for (const [personId, account] of [
+      ['p_doesnotexist', 'unseen'],
+      [carolId, 'unseen'],
+    ])
+      expect(await remove(personId, account)).toMatchObject({status: 404})
+    expect(await remove(carolId, 'nope')).toMatchObject({status: 404})
+    // Nothing happened to Carol.
+    expect((await members('other')).map((m) => m.personId)).toContain(carolId)
+  })
+
+  test('two people can share an email: each is listed, and removed by person id', async () => {
+    const holder = (sub: string): GoogleAccount => ({
+      sub,
+      email: 'hal@unseen.test',
+      name: 'Hal',
+      hd: 'unseen.test',
+    })
+    const first = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: holder('g-hal-1'),
+    })
+    const second = await studioSession(h, {
+      siteId: 'web',
+      origin: REVIEW,
+      account: holder('g-hal-2'),
+    })
+    expect(first.person.id).not.toBe(second.person.id)
+    const hals = (await members()).filter((m) => m.email === 'hal@unseen.test')
+    expect(hals.map((m) => m.personId).sort()).toEqual(
+      [first.person.id, second.person.id].sort(),
+    )
+
+    expect(await remove(first.person.id)).toMatchObject({status: 200})
+    expect(
+      (await members())
+        .filter((m) => m.email === 'hal@unseen.test')
+        .map((m) => m.personId),
+    ).toEqual([second.person.id])
+    // The other one's session is untouched.
+    expect(await h.api('GET', '/sites/web', {key: second.token})).toMatchObject(
+      {status: 200},
+    )
+  })
+})
+
 describe('the relay', () => {
   test('refuses a shared key, a missing or wrong origin, and a site with agents off', async () => {
     const s = await studioSession(h, {

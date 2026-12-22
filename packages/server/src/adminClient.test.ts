@@ -1,4 +1,4 @@
-import {AdminApiError, adminClient} from './adminClient'
+import {AdminApiError, adminClient, pickMember} from './adminClient'
 import {createVersionsHandler} from './handler'
 import {memoryStorage} from './storage/memory'
 
@@ -64,5 +64,36 @@ test('admin client: API errors carry the code and message', async () => {
   await expect(client(ROOT).listSites()).rejects.toMatchObject({
     status: 403,
     code: 'forbidden',
+  })
+})
+
+test('picking a member by person id or email', () => {
+  const m = (personId: string, email: string) => ({
+    personId,
+    name: 'N',
+    email,
+    role: 'member',
+    joinedAt: '2026-01-01T00:00:00.000Z',
+  })
+  const members = [
+    m('p_1', 'hal@unseen.test'),
+    m('p_2', 'hal@unseen.test'),
+    m('p_3', 'Ann@Unseen.test'),
+  ]
+  // An email is case-insensitive, and only names one person if one has it.
+  expect(pickMember(members, 'ANN@unseen.test').member).toBe(members[2])
+  expect(pickMember(members, 'hal@unseen.test')).toEqual({
+    matches: [members[0], members[1]],
+  })
+  expect(pickMember(members, 'nobody@unseen.test')).toEqual({matches: []})
+  // A person id always names one, even when the address is shared.
+  expect(pickMember(members, 'p_2').member).toBe(members[1])
+  expect(pickMember(members, 'p_9')).toEqual({matches: []})
+})
+
+test('admin client: members need an identity store, so a plain server has none', async () => {
+  const {client} = setup()
+  await expect(client(ROOT).listAccountMembers('acme')).rejects.toMatchObject({
+    status: 404,
   })
 })

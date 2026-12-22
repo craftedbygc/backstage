@@ -5,6 +5,7 @@
 import type {D1DatabaseLike} from '../storage/cloudflare'
 import {StorageConflictError} from '../storage/types'
 import type {
+  AccountMember,
   AuditRecord,
   ClaudeLinkRecord,
   IdentityStore,
@@ -309,6 +310,46 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
         .bind(accountId, personId)
         .first()
       return !!row
+    },
+
+    async listMembers(accountId) {
+      const {results} = await db
+        .prepare(
+          'SELECT p.*, m.role AS m_role, m.created_at AS m_created FROM memberships m JOIN people p ON p.id = m.person_id WHERE m.account_id = ? ORDER BY p.email, p.id',
+        )
+        .bind(accountId)
+        .all<PersonRow & {m_role: string; m_created: string}>()
+      return results.map(
+        (r): AccountMember => ({
+          person: person(r),
+          role: r.m_role,
+          joinedAt: r.m_created,
+        }),
+      )
+    },
+    async removeMembership(accountId, personId, at) {
+      if (!(await this.isMember(accountId, personId))) return undefined
+      const live = await db
+        .prepare(
+          'SELECT id FROM studio_sessions WHERE person_id = ? AND revoked_at IS NULL AND site_id IN (SELECT id FROM sites WHERE account_id = ?)',
+        )
+        .bind(personId, accountId)
+        .all<{id: string}>()
+      // One batch, so there's no moment with the membership gone and its
+      // sessions alive, which signing in again would bring back to life.
+      await db.batch([
+        db
+          .prepare(
+            'UPDATE studio_sessions SET revoked_at = ? WHERE person_id = ? AND revoked_at IS NULL AND site_id IN (SELECT id FROM sites WHERE account_id = ?)',
+          )
+          .bind(at, personId, accountId),
+        db
+          .prepare(
+            'DELETE FROM memberships WHERE account_id = ? AND person_id = ?',
+          )
+          .bind(accountId, personId),
+      ])
+      return {revokedSessionIds: live.results.map((r) => r.id)}
     },
 
     async createAttempt(a: SignInAttemptRecord) {

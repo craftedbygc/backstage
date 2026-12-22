@@ -37,6 +37,35 @@ export type AdminKey = {
 /** A key as issued: the only time its secret is shown. */
 export type IssuedKey = {id: string; name: string; key: string}
 
+export type AccountMemberInfo = {
+  personId: string
+  name: string
+  email: string
+  role: string
+  joinedAt: string
+}
+
+/**
+ * The member a CLI argument names: a person id (`p_…`), or an email. An email
+ * can belong to several people (the address was reused), so it only names
+ * one when exactly one member has it; otherwise the matches come back and the
+ * caller picks by person id.
+ */
+export function pickMember(
+  members: AccountMemberInfo[],
+  who: string,
+):
+  | {member: AccountMemberInfo; matches?: undefined}
+  | {member?: undefined; matches: AccountMemberInfo[]} {
+  const wanted = who.trim().toLowerCase()
+  const matches = members.filter(
+    (m) =>
+      m.personId === who.trim() ||
+      (wanted.includes('@') && m.email.toLowerCase() === wanted),
+  )
+  return matches.length === 1 ? {member: matches[0]} : {matches}
+}
+
 export class AdminApiError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) {
     super(message)
@@ -135,6 +164,30 @@ export function adminClient(options: AdminClientOptions) {
         `/admin/accounts/${encodeURIComponent(
           accountId,
         )}/claude-links/${encodeURIComponent(email)}`,
+      ),
+    /** Root key only: everyone in the account. Two can share an email. */
+    listAccountMembers: async (accountId: string) =>
+      (
+        await call<{members: AccountMemberInfo[]}>(
+          'GET',
+          `/admin/accounts/${encodeURIComponent(accountId)}/members`,
+        )
+      ).members,
+    /**
+     * Root key only: takes the person out of the account and ends their
+     * Studio sessions for its sites. `rejoinsThrough` is the Workspace domain
+     * that lets them back in the next time they sign in, if it's still listed.
+     */
+    removeAccountMember: (accountId: string, personId: string) =>
+      call<{
+        removed: {personId: string; name: string; email: string}
+        sessionsEnded: number
+        rejoinsThrough: string | null
+      }>(
+        'DELETE',
+        `/admin/accounts/${encodeURIComponent(
+          accountId,
+        )}/members/${encodeURIComponent(personId)}`,
       ),
     listSites: async () =>
       (await call<{sites: AdminSite[]}>('GET', '/admin/sites')).sites,

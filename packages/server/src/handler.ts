@@ -819,6 +819,61 @@ export function createVersionsHandler(
       return json(request, 200, {ok: true})
     }
 
+    if (parts[0] === 'accounts' && parts[2] === 'members') {
+      // Who is in an account, and taking them out. Root key only, like the
+      // domains that let people in.
+      if (auth.kind !== 'root')
+        throw forbidden('Only the root key manages account members.')
+      if (!identity) throw notFound()
+      if (parts.length > 4) throw notFound()
+      const account = await directory.getAccount(parts[1])
+      if (!account) throw notFound('No such account.')
+      if (parts.length === 3) {
+        if (method !== 'GET') throw methodNotAllowed()
+        return json(request, 200, {
+          ok: true,
+          members: (await identity.store.listMembers(account.id)).map((m) => ({
+            personId: m.person.id,
+            name: m.person.name,
+            email: m.person.email,
+            role: m.role,
+            joinedAt: m.joinedAt,
+          })),
+        })
+      }
+      if (method !== 'DELETE') throw methodNotAllowed()
+      const personId = decodeURIComponent(parts[3])
+      const person = await identity.store.getPerson(personId)
+      const removed =
+        person &&
+        (await identity.store.removeMembership(
+          account.id,
+          personId,
+          now().toISOString(),
+        ))
+      if (!person || !removed) throw notFound('No such member of this account.')
+      // Their sessions are revoked, so they stop at the next request; this
+      // also closes the tabs connected right now.
+      // A relay that fails to answer mustn't hide that the removal happened.
+      await Promise.allSettled(
+        removed.revokedSessionIds.map((sessionId) =>
+          relay?.disconnect(account.id, {authSessionId: sessionId}),
+        ),
+      )
+      // Signing in again makes them a member again while their domain is
+      // listed, so the caller has to know.
+      const domain = person.email.split('@')[1]?.toLowerCase()
+      const rejoins =
+        !!domain &&
+        (await identity.store.accountForDomain(domain)) === account.id
+      return json(request, 200, {
+        ok: true,
+        removed: {personId, name: person.name, email: person.email},
+        sessionsEnded: removed.revokedSessionIds.length,
+        rejoinsThrough: rejoins ? domain : null,
+      })
+    }
+
     if (parts[0] === 'accounts' && parts[2] === 'claude-links') {
       // An address that changed hands: auto-connect waits for its next Google
       // sign-in instead of trusting the last one.
