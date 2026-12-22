@@ -35,6 +35,7 @@ import {
   resetStudioFieldsInPersistentState,
 } from './resetPersistentState'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
+import {rememberStateContent} from '@unseenco/backstage-shared/utils/projectStateContentHash'
 import {generateDiskStateRevision} from './generateDiskStateRevision'
 import {
   createTransientPropPathsLookup,
@@ -309,6 +310,16 @@ export default class StudioStore {
     if (isBackstageLiteStudio()) {
       onDisk = stripSequenceDataFromOnDiskState(onDisk)
     }
+
+    this.tempTransaction(({drafts}) => {
+      const ahistoric = (drafts.ahistoric.coreByProject[projectId] ??= {
+        ahistoricStuff: '',
+      })
+      ahistoric.contentHashByRevision = rememberStateContent(
+        ahistoric.contentHashByRevision,
+        onDisk,
+      )
+    }).commit()
 
     return onDisk
   }

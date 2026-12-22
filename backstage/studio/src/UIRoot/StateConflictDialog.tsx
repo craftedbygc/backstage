@@ -5,6 +5,7 @@ import React, {useRef} from 'react'
 import {AlertDialog, Button} from '@unseenco/backstage/studio/primitives'
 import {generateDiskStateRevision} from '@unseenco/backstage/studio/StudioStore/generateDiskStateRevision'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
+import {rememberStateContent} from '@unseenco/backstage-shared/utils/projectStateContentHash'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 
 type Conflict = {projectId: ProjectId; onDiskState: OnDiskState}
@@ -44,14 +45,28 @@ const ConflictDialog: React.FC<{conflict: Conflict}> = ({conflict}) => {
    */
   const keepMyChanges = () => {
     getStudio().transaction(({drafts, stateEditors}) => {
-      stateEditors.coreByProject.historic.revisionHistory.add({
-        projectId,
-        revision: onDiskState.revisionHistory[0],
-      })
+      const savedRevision = onDiskState.revisionHistory[0]
+      // A file edited by hand can have a revision Studio already has.
+      if (
+        !drafts.historic.coreByProject[projectId].revisionHistory.includes(
+          savedRevision,
+        )
+      ) {
+        stateEditors.coreByProject.historic.revisionHistory.add({
+          projectId,
+          revision: savedRevision,
+        })
+      }
       stateEditors.coreByProject.historic.revisionHistory.add({
         projectId,
         revision: generateDiskStateRevision(),
       })
+      const ahistoric = drafts.ahistoric.coreByProject[projectId]!
+      ahistoric.contentHashByRevision = rememberStateContent(
+        ahistoric.contentHashByRevision,
+        onDiskState,
+        drafts.historic.coreByProject[projectId].revisionHistory,
+      )
       drafts.ephemeral.coreByProject[projectId]!.loadingState = {
         type: 'loaded',
       }
@@ -61,6 +76,11 @@ const ConflictDialog: React.FC<{conflict: Conflict}> = ({conflict}) => {
   const useSavedChanges = () => {
     getStudio().transaction(({drafts}) => {
       drafts.historic.coreByProject[projectId] = onDiskState
+      const ahistoric = drafts.ahistoric.coreByProject[projectId]!
+      ahistoric.contentHashByRevision = rememberStateContent(
+        ahistoric.contentHashByRevision,
+        onDiskState,
+      )
       drafts.ephemeral.coreByProject[projectId]!.loadingState = {
         type: 'loaded',
       }

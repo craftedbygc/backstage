@@ -1,6 +1,7 @@
 import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import {projectStateContentHash} from '@unseenco/backstage-shared/utils/projectStateContentHash'
 import {versionedProjects} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {notify} from '@unseenco/backstage/studio/notify'
@@ -16,6 +17,7 @@ import {
 import {
   checkDevServer,
   devServerStatus,
+  readProjectStateFile,
   writeProjectStateFile,
 } from './devServerClient'
 
@@ -71,15 +73,42 @@ function download(projectIds: ProjectId[]) {
   )
 }
 
+/**
+ * Whether the file has the revision we expect but other content: a hand edit or
+ * a git merge that the dev server's revision check can't see.
+ */
+async function wasEditedByHand(
+  url: string,
+  projectId: ProjectId,
+  expected: OnDiskState,
+): Promise<boolean> {
+  const file = await readProjectStateFile(url, projectId)
+  // Missing or unreadable: the write itself reports what's wrong.
+  if (!file.ok) return false
+  return (
+    file.state.revisionHistory[0] === expected.revisionHistory[0] &&
+    projectStateContentHash(file.state) !== projectStateContentHash(expected)
+  )
+}
+
 async function writeAll(
   url: string,
-  items: Array<{projectId: ProjectId; state: OnDiskState; expect?: string}>,
+  items: Array<{
+    projectId: ProjectId
+    state: OnDiskState
+    /** What the file should still contain. Leave out to overwrite anything. */
+    expect?: OnDiskState
+  }>,
 ): Promise<{paths: string[]; conflicts: PublishConflict[]}> {
   const paths: string[] = []
   const conflicts: PublishConflict[] = []
   for (const {projectId, state, expect} of items) {
+    if (expect && (await wasEditedByHand(url, projectId, expect))) {
+      conflicts.push({projectId, state})
+      continue
+    }
     const res = await writeProjectStateFile(url, projectId, state, {
-      expectRevision: expect,
+      expectRevision: expect?.revisionHistory[0],
     })
     if (res.type === 'saved') {
       setWrittenProjectState(projectId, state)
@@ -159,9 +188,7 @@ export async function publishToProject(
         return {
           projectId,
           state: getStudio().createContentOfSaveFile(projectId),
-          expect: project
-            ? getSavedProjectState(project)?.revisionHistory[0]
-            : undefined,
+          expect: project ? getSavedProjectState(project) : undefined,
         }
       }),
     )

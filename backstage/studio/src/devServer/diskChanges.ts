@@ -1,8 +1,10 @@
 import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import {rememberStateContent} from '@unseenco/backstage-shared/utils/projectStateContentHash'
 import {isVersionedProject} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import getStudio from '@unseenco/backstage/studio/getStudio'
+import type {ITransactionPrivateApi} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {
   getSavedProjectState,
@@ -96,21 +98,33 @@ export async function resolveDiskChange(
   const onDisk: OnDiskState = res.state
   const diskRevision = onDisk.revisionHistory[0]
 
+  const rememberFile = (drafts: ITransactionPrivateApi['drafts']) => {
+    const ahistoric = drafts.ahistoric.coreByProject[change.projectId]
+    if (!ahistoric) return
+    ahistoric.contentHashByRevision = rememberStateContent(
+      ahistoric.contentHashByRevision,
+      onDisk,
+      drafts.historic.coreByProject[change.projectId].revisionHistory,
+    )
+  }
+
   if (choice === 'load') {
     getStudio().transaction(
       ({drafts}) => {
         drafts.historic.coreByProject[change.projectId] = onDisk as never
+        rememberFile(drafts)
       },
       {beneathPreview: true},
     )
   } else if (diskRevision !== undefined) {
     // Mark Studio's state as based on the file, as the browser-vs-file dialog
     // does, so it isn't asked about again.
-    getStudio().transaction(({stateEditors}) => {
+    getStudio().transaction(({drafts, stateEditors}) => {
       stateEditors.coreByProject.historic.revisionHistory.add({
         projectId: change.projectId,
         revision: diskRevision,
       })
+      rememberFile(drafts)
     })
   }
   setWrittenProjectState(change.projectId, onDisk)

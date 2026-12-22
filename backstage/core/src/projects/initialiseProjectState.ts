@@ -4,6 +4,10 @@ import {original} from 'immer'
 import type Project from './Project'
 import type {OnDiskState} from './store/storeTypes'
 import globals from '@unseenco/backstage-shared/globals'
+import {
+  projectStateContentHash,
+  rememberStateContent,
+} from '@unseenco/backstage-shared/utils/projectStateContentHash'
 
 /**
  * @remarks
@@ -53,6 +57,16 @@ export default async function initialiseProjectState(
       }
 
       drafts.historic.coreByProject[projectId] = state
+      rememberContent(state)
+    }
+
+    function rememberContent(state: OnDiskState, history?: string[]) {
+      const ahistoric = drafts.ahistoric.coreByProject[projectId]!
+      ahistoric.contentHashByRevision = rememberStateContent(
+        ahistoric.contentHashByRevision,
+        state,
+        history,
+      )
     }
 
     function useBrowserState() {
@@ -88,8 +102,28 @@ export default async function initialiseProjectState(
           ) == -1
         ) {
           browserStateIsNotBasedOnDiskState(onDiskState)
-        } else {
+          return
+        }
+
+        // Studio knows this revision, but a git merge or a hand edit can change
+        // the file without giving it a new one.
+        const knownHash =
+          drafts.ahistoric.coreByProject[projectId]!.contentHashByRevision?.[
+            onDiskState.revisionHistory[0]
+          ]
+        if (
+          knownHash === undefined ||
+          knownHash === projectStateContentHash(onDiskState)
+        ) {
           useBrowserState()
+          if (knownHash === undefined) {
+            rememberContent(onDiskState, browserState.revisionHistory)
+          }
+        } else if (projectStateContentHash(browserState) === knownHash) {
+          // Nothing unsaved in the browser, so there's nothing to ask about.
+          useOnDiskState(onDiskState)
+        } else {
+          browserStateIsNotBasedOnDiskState(onDiskState)
         }
       }
     }
