@@ -8,6 +8,7 @@ import {DEFAULT_TOKEN_ENV_KEY, ENV_FILE, ensureEnvToken} from './envFile'
 import {DEFAULT_BACKUP_COUNT} from './backups'
 import {agentsHint, findInstalledPackage, runAgents} from './agents'
 import {runValidate} from './validateCommand'
+import {runResolve} from './resolveCommand'
 
 const HELP = `Usage: backstage <command> [options]
 
@@ -19,12 +20,16 @@ Commands:
   backstage validate [file...]
                     Check project state files against the state schema. With no
                     files, checks the projects in backstage.config.json
+  backstage resolve [file...]
+                    After a git merge: resolve the conflict in a state file's
+                    revisionHistory. Changes nothing if animation data
+                    conflicts too. With no files, as for validate
 
 backstage agents options:
   --check           Exit non-zero if the block is missing or names another version
   --print           Print the block instead of writing files
 
-backstage validate options:
+backstage validate and resolve options:
   --config <file>   Config file (default: nearest backstage.config.json)
 
 backstage dev options:
@@ -133,7 +138,8 @@ function main() {
     console.error(`backstage: ${(e as Error).message}\n\n${HELP}`)
     process.exit(1)
   }
-  const commands = ['dev', 'agents', 'validate']
+  const takesFiles = args.command === 'validate' || args.command === 'resolve'
+  const commands = ['dev', 'agents', 'validate', 'resolve']
   if (args.help || !commands.includes(args.command ?? '')) {
     console.log(HELP)
     process.exit(args.help ? 0 : 1)
@@ -144,17 +150,19 @@ function main() {
     )
     process.exit(1)
   }
-  if (args.files.length && args.command !== 'validate') {
+  if (args.files.length && !takesFiles) {
     console.error(`backstage: unexpected argument ${args.files[0]}\n\n${HELP}`)
     process.exit(1)
   }
   if (args.command === 'agents') agents(args)
-  else if (args.command === 'validate') validate(args)
+  else if (takesFiles) checkFiles(args)
   else dev(args)
 }
 
-function validate(args: Args) {
-  const result = runValidate({
+/** `backstage validate` and `backstage resolve`. */
+function checkFiles(args: Args) {
+  const run = args.command === 'resolve' ? runResolve : runValidate
+  const result = run({
     cwd: process.cwd(),
     files: args.files,
     configFile: args.config,

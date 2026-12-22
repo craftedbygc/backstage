@@ -1,3 +1,4 @@
+import {stringifyProjectState} from '@unseenco/backstage-shared/utils/stringifyProjectState'
 import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
@@ -384,7 +385,7 @@ export async function downloadVersionJson(
   if (!r.ok) return
   const {label, state} = r.value
   const safeLabel = label.replace(/[^\w\d'_\-]+/g, ' ').trim() || id
-  downloadFile(JSON.stringify(state, null, 2), `${projectId}-${safeLabel}.json`)
+  downloadFile(stringifyProjectState(state), `${projectId}-${safeLabel}.json`)
 }
 
 // ---------------------------------------------------------------------------

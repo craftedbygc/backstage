@@ -9,11 +9,48 @@ export type ValidateResult = {
   output: string[]
 }
 
+/** Whether a file still has git's conflict markers in it. */
+export const hasConflictMarkers = (text: string) => /^<{7}( |\r?$)/m.test(text)
+
 const indent = (text: string) =>
   text
     .split('\n')
     .map((line) => `  ${line}`)
     .join('\n')
+
+/**
+ * The state files a command works on: the ones given, or else every project in
+ * `backstage.config.json` whose state file exists.
+ */
+export function listStateFiles(opts: {
+  cwd: string
+  files: string[]
+  configFile?: string
+}): {ok: boolean; files: string[]; output: string[]} {
+  const output: string[] = []
+  const files = opts.files.map((file) => path.resolve(opts.cwd, file))
+  if (files.length > 0) return {ok: true, files, output}
+
+  const loaded = loadConfig({cwd: opts.cwd, configFile: opts.configFile})
+  if (!loaded.ok) {
+    output.push(`${loaded.error} Pass state files to check them directly.`)
+    return {ok: false, files, output}
+  }
+  for (const [id, relative] of Object.entries(loaded.config.projects)) {
+    const file = resolveStateFile(loaded.root, relative)
+    if (!file) {
+      output.push(
+        `✗ ${id}: "${relative}" is not a .json file inside ${loaded.root}`,
+      )
+      return {ok: false, files, output}
+    }
+    if (fs.existsSync(file)) files.push(file)
+    else
+      output.push(`- ${id}: ${relative} does not exist yet (nothing to check)`)
+  }
+  if (files.length === 0) output.push('No state files to check.')
+  return {ok: true, files, output}
+}
 
 /**
  * `backstage validate [file...]`: checks state files against the project
@@ -25,49 +62,26 @@ export function runValidate(opts: {
   files: string[]
   configFile?: string
 }): ValidateResult {
-  const output: string[] = []
-  let files = opts.files.map((file) => path.resolve(opts.cwd, file))
-
-  if (files.length === 0) {
-    const loaded = loadConfig({cwd: opts.cwd, configFile: opts.configFile})
-    if (!loaded.ok) {
-      return {
-        exitCode: 1,
-        output: [`${loaded.error} Pass state files to check them directly.`],
-      }
-    }
-    for (const [id, relative] of Object.entries(loaded.config.projects)) {
-      const file = resolveStateFile(loaded.root, relative)
-      if (!file) {
-        output.push(
-          `✗ ${id}: "${relative}" is not a .json file inside ${loaded.root}`,
-        )
-        return {exitCode: 1, output}
-      }
-      if (fs.existsSync(file)) files.push(file)
-      else
-        output.push(
-          `- ${id}: ${relative} does not exist yet (nothing to check)`,
-        )
-    }
-    if (files.length === 0) {
-      output.push('No state files to check.')
-      return {exitCode: 0, output}
-    }
-  }
+  const listed = listStateFiles(opts)
+  const {files, output} = listed
+  if (!listed.ok) return {exitCode: 1, output}
 
   let failed = 0
   for (const file of files) {
     const shown = path.relative(opts.cwd, file) || file
     let state: unknown
+    let text = ''
     try {
-      state = JSON.parse(fs.readFileSync(file, 'utf8'))
+      text = fs.readFileSync(file, 'utf8')
+      state = JSON.parse(text)
     } catch (e) {
       failed++
       const reason =
         (e as NodeJS.ErrnoException).code === 'ENOENT'
           ? 'file not found'
-          : `not valid JSON: ${(e as Error).message}`
+          : hasConflictMarkers(text)
+            ? `has unresolved git conflicts. Try: npx backstage resolve ${shown}`
+            : `not valid JSON: ${(e as Error).message}`
       output.push(`✗ ${shown}\n  ${reason}`)
       continue
     }

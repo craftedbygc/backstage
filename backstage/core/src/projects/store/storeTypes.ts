@@ -6,6 +6,7 @@ import type {
   SerializableMap,
   StrictRecord,
 } from '@unseenco/backstage-shared/utils/types'
+import type {ContentHashByRevision} from '@unseenco/backstage-shared/utils/projectStateContentHash'
 import type {SheetState_Historic} from './types/SheetState_Historic'
 
 type ProjectLoadingState =
@@ -42,6 +43,12 @@ export interface SheetAhistoricState {
  */
 export interface ProjectAhistoricState {
   ahistoricStuff: string
+  /**
+   * What the project's state file contained at each revision Studio saved or
+   * loaded. A file with a known revision but other content was edited or merged
+   * by hand. See `initialiseProjectState()`.
+   */
+  contentHashByRevision?: ContentHashByRevision
   sheetsById?: StrictRecord<SheetId, SheetAhistoricState>
 }
 

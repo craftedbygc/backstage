@@ -2,10 +2,13 @@
 
 ## Unreleased
 
+- New features
+  - **Dev server:** `npx backstage resolve` resolves the `revisionHistory` conflict git reports when two branches both saved a state file.
 - Breaking changes
   - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page are gone. To follow a sound, set `sequence.position` from its current time.
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of `configureBackstageGsap()`, which did nothing.
 - Changes
+  - **Studio, dev server:** State files have one keyframe per line, so diffs are shorter. Each file is reformatted the next time you save it.
   - **Studio:** The sequencer's grid now defaults to 60 sub-units per unit (was 30), and the frame rate can be changed from the sequencer's title bar (undoable, saved with the sheet). Sequences that already store a value keep it. Sequences saved without one get the finer grid; keyframe positions are stored in units and don't move.
   - **Core:** Playing a sequence takes about a tenth of the CPU time per frame it did (16.1 ms to 1.6 ms for 2,600 animated props), and uses less memory.
   - **Studio:** The unsaved changes dialog tags the changes an agent made, and can show only those. A prop you edit yourself afterwards loses the tag.
@@ -13,6 +16,7 @@
   - **Studio:** Agents can edit every variant of a sheet, not only `default`: their tools work on the variant Studio shows, and the new `showVariant` tool switches it. Your own edits in a variant are kept when you discard an agent's preview, as in `default`.
   - **Dev server:** The MCP server tells agents more about how to work in Studio, for those without the `backstage-studio` skill.
 - Bug fixes
+  - **Studio:** A state file changed by a git merge or by hand is no longer ignored, then overwritten by the next Publish. Studio compares its content as well as its revision, and asks which to keep if you have unsaved changes.
   - **Core:** An error thrown in an `onChange()` or `onValuesChange()` callback no longer stops the animation loop, or permanently silences the other callbacks due on that frame. The error is still thrown.
   - **Core:** Waking up right after going idle no longer starts a second `requestAnimationFrame` loop.
   - **Core:** Sequenced sheet props keep their values when the sequence variant changes. They fell back to their static values.
