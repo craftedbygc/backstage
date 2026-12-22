@@ -19,9 +19,7 @@ import {
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 
-export function getSheetPropsObject(
-  sheet: Sheet,
-): SheetObject | undefined {
+export function getSheetPropsObject(sheet: Sheet): SheetObject | undefined {
   return sheet.getSheetPropsObject()
 }
 
@@ -142,13 +140,13 @@ export function getRegisteredSheetIds(project: Project): string[] {
   return Object.keys(val(project.sheetTemplatesP))
 }
 
+/**
+ * The sequence the sequencer is showing: the one the sequencer panel resolves,
+ * including its fallback to the project's first sheet when the outline selection
+ * names no single sheet. Keyboard shortcuts act on this.
+ */
 export function getSelectedSequence(): undefined | Sequence {
-  const selectedSheets = uniq(
-    getOutlineSelection()
-      .filter((s): s is SheetObject | Sheet => isSheet(s) || isSheetObject(s))
-      .map((s) => (isSheetObject(s) ? s.sheet : s)),
-  )
-  const sheet = selectedSheets[0]
+  const sheet = resolveSequenceEditorSheet({fallbackToProjectSheet: true})
   if (!sheet) return
 
   return getStudioSequence(sheet)

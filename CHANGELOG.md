@@ -1,5 +1,10 @@
 # Backstage.js changelog
 
+## Unreleased
+
+- Changes
+  - **Studio:** The sequencer's grid now defaults to 60 sub-units per unit (was 30), and the frame rate can be changed from the sequencer's title bar (undoable, saved with the sheet). Sequences that already store a value keep it. Sequences saved without one get the finer grid; keyframe positions are stored in units and don't move.
+
 ## 0.8.1-dev.0
 
 - Repo

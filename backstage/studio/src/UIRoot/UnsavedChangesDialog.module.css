@@ -33,6 +33,10 @@
 /* The list takes the room left above the detail. */
 .tableWrap.tableWrap {
   flex: 1 1 auto;
+  /* The list scrolls here, under the sticky head. It must not grow with the
+     row count: that pushed the rows over the footer. */
+  min-height: 0;
+  overflow: auto;
 }
 
 .table {

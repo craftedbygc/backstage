@@ -8,6 +8,8 @@ import Right from './Right/Right'
 import VerticalScrollContainer from '@unseenco/backstage/studio/panels/SequenceEditorPanel/VerticalScrollContainer'
 import {SequenceEditorPaneLayoutProvider} from './SequenceEditorPaneLayoutContext'
 import {useSequencerFilterQuery} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/sequencerFilter'
+import {transportStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/constants'
+import {topStripHeight} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/rulerConstants'
 import styles from './DopeSheet.module.css'
 
 const DopeSheet: React.FC<{
@@ -23,7 +25,12 @@ const DopeSheet: React.FC<{
     <div className={styles.dopeSheet} style={{height}}>
       <DopeSheetBackground layoutP={layoutP} />
       {isEmpty && (
-        <div className={styles.empty} style={{width: leftWidth}}>
+        <div
+          className={styles.empty}
+          // The dope sheet starts at the top of the panel; below the bar and
+          // the ruler strip, where the filter sits, is where the rows begin.
+          style={{width: leftWidth, top: transportStripHeight + topStripHeight}}
+        >
           {filtering ? (
             <strong>No matching objects</strong>
           ) : (
