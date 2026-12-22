@@ -24,6 +24,10 @@ import {
   toggleVersionsPanel,
   versionsPanelOpen,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
+import {
+  settingsPaneOpen,
+  toggleSettingsPane,
+} from '@unseenco/backstage/studio/settings/settingsStore'
 
 export {getIsPlayheadAttachedToFocusRange} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/sequencePlayback'
 
@@ -150,8 +154,10 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
     return true
   },
   toggleDetails: () => {
-    if (versionsPanelOpen.get() && remoteVersionsConfig.get()) {
+    const versionsShown = versionsPanelOpen.get() && remoteVersionsConfig.get()
+    if (versionsShown || settingsPaneOpen.get()) {
       toggleVersionsPanel(false)
+      toggleSettingsPane(false)
       setPin('pinDetails', true)
     } else {
       setPin('pinDetails', !isPinned('pinDetails'))
@@ -160,10 +166,15 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
   },
   toggleVersions: () => {
     if (!remoteVersionsConfig.get()) return false
-    if (versionsPanelOpen.get() && isPinned('pinDetails')) {
+    if (
+      versionsPanelOpen.get() &&
+      !settingsPaneOpen.get() &&
+      isPinned('pinDetails')
+    ) {
       setPin('pinDetails', false)
     } else {
       toggleVersionsPanel(true)
+      toggleSettingsPane(false)
       setPin('pinDetails', true)
     }
     return true

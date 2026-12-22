@@ -1,4 +1,5 @@
 import type React from 'react'
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 
 export const panelZIndexes = {
   get outlinePanel() {
@@ -36,14 +37,14 @@ export const floatingPaneBarHeight = 34
 
 /**
  * The part of the window panes can sit in: the window less the page's
- * scrollbars (Studio's overlay doesn't cover them).
+ * scrollbars (Studio's overlay doesn't cover them), in Studio px.
  */
 export function paneViewportSize(): {width: number; height: number} {
   if (typeof document === 'undefined') return {width: 1920, height: 1080}
   const root = document.documentElement
   return {
-    width: root.clientWidth || window.innerWidth,
-    height: root.clientHeight || window.innerHeight,
+    width: toStudioPx(root.clientWidth || window.innerWidth),
+    height: toStudioPx(root.clientHeight || window.innerHeight),
   }
 }
 

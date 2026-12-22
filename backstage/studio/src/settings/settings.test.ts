@@ -1,0 +1,171 @@
+/*
+ * @jest-environment jsdom
+ */
+import {setupTestSheet} from '@unseenco/backstage-shared/testUtils'
+import {DEV_SERVER_PROJECT_SETTINGS} from '@unseenco/backstage-shared/devServerProtocol'
+import {val} from '@unseenco/backstage/dataverse'
+import getStudio from '@unseenco/backstage/studio/getStudio'
+import {devServerStatus} from '@unseenco/backstage/studio/devServer/devServerClient'
+import {resetStudioFieldsInPersistentState} from '@unseenco/backstage/studio/StudioStore/resetPersistentState'
+import {getStudioScale} from '@unseenco/backstage/studio/styles/studioScale'
+import {
+  getStudioAccentHex,
+  studioAccentHex,
+} from '@unseenco/backstage/studio/styles/tokens'
+import {
+  defaultSettingValues,
+  isProjectSetting,
+  isValidSettingValue,
+  settingDefs,
+  settingIds,
+} from './definitions'
+import type {SettingDef} from './definitions'
+import {getSetting, resolveSettings} from './settings'
+import {
+  previewSetting,
+  saveSetting,
+  settingSource,
+  startSettings,
+} from './settingsStore'
+
+describe('setting definitions', () => {
+  test('every default is a valid value', () => {
+    for (const id of settingIds) {
+      expect([
+        id,
+        isValidSettingValue(id, (settingDefs[id] as SettingDef).default),
+      ]).toEqual([id, true])
+    }
+  })
+
+  test('the dev server knows every project setting, and no others', () => {
+    expect(settingIds.filter(isProjectSetting).sort()).toEqual(
+      Object.keys(DEV_SERVER_PROJECT_SETTINGS).sort(),
+    )
+  })
+
+  test('code beats stored, stored beats the default', () => {
+    const stored = {accentHex: '#112233', numberPrecision: 5}
+    const values = resolveSettings({accentHex: '#abcdef'}, stored)
+    expect(values.accentHex).toBe('#abcdef')
+    expect(values.numberPrecision).toBe(5)
+    expect(values.uiScale).toBe(100)
+  })
+
+  test('stored values that aren’t valid, or known, are ignored', () => {
+    expect(
+      resolveSettings(
+        {},
+        {uiScale: 37, tooltips: 'yes', accentHex: 'red', gone: true},
+      ),
+    ).toEqual(defaultSettingValues)
+  })
+})
+
+describe('storing settings', () => {
+  let stop: (() => void) | undefined
+
+  beforeEach(async () => {
+    await setupTestSheet({staticOverrides: {byObject: {}}})
+    stop = startSettings()
+  })
+
+  afterEach(async () => {
+    for (const id of settingIds) {
+      if (!isProjectSetting(id)) await saveSetting(id, undefined)
+    }
+    stop?.()
+    devServerStatus.set({state: 'disabled'})
+    jest.restoreAllMocks()
+  })
+
+  const userSettings = () => val(getStudio().atomP.ahistoric.userSettings)
+
+  test('a user setting is kept in Studio’s state and applies at once', async () => {
+    expect(settingSource('uiScale')).toBe('default')
+    await saveSetting('uiScale', 125)
+    expect(userSettings()).toEqual({uiScale: 125})
+    expect(getSetting('uiScale')).toBe(125)
+    expect(settingSource('uiScale')).toBe('stored')
+    expect(getStudioScale()).toBe(1.25)
+
+    await saveSetting('uiScale', undefined)
+    expect(userSettings()).toEqual({})
+    expect(getStudioScale()).toBe(1)
+  })
+
+  test('user settings aren’t undo steps', async () => {
+    const before = val(getStudio().atomP.historic)
+    await saveSetting('tooltips', false)
+    expect(val(getStudio().atomP.historic)).toBe(before)
+  })
+
+  test('“Reset state” keeps them', () => {
+    const state = {
+      historic: {innerState: {coreByProject: {}}},
+      ahistoric: {coreByProject: {}, pinOutline: true, userSettings: {a: 1}},
+    }
+    const {ahistoric} = resetStudioFieldsInPersistentState(state as any)
+    expect(ahistoric.userSettings).toEqual({a: 1})
+    expect(ahistoric.pinOutline).toBeUndefined()
+  })
+
+  test('a previewed value shows without being stored', () => {
+    previewSetting('accentHex', '#112233')
+    expect(getStudioAccentHex()).toBe('#112233')
+    previewSetting('accentHex', undefined)
+    expect(getStudioAccentHex()).toBe(studioAccentHex)
+  })
+
+  const connect = (settings: Record<string, unknown>) =>
+    devServerStatus.set({
+      state: 'connected',
+      url: 'http://localhost/__backstage',
+      projects: [],
+      settings,
+      settingsWritable: true,
+    } as any)
+
+  test('project settings follow the dev server, through every update', () => {
+    // More than one: a subscription that fires once would miss the second.
+    devServerStatus.set({state: 'checking'})
+    connect({numberPrecision: 4})
+    expect(getSetting('numberPrecision')).toBe(4)
+    connect({numberPrecision: 5})
+    expect(getSetting('numberPrecision')).toBe(5)
+    // Kept while the server restarts.
+    devServerStatus.set({state: 'absent'})
+    expect(getSetting('numberPrecision')).toBe(5)
+    connect({})
+    expect(getSetting('numberPrecision')).toBe(3)
+  })
+
+  test('a project setting is sent to the dev server, not stored here', async () => {
+    connect({})
+    const fetchMock = jest.fn(async (_url: string, _init: RequestInit) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ok: true, settings: {accentHex: '#112233'}}),
+    }))
+    const realFetch = globalThis.fetch
+    globalThis.fetch = fetchMock as any
+    try {
+      await saveSetting('accentHex', '#112233')
+    } finally {
+      globalThis.fetch = realFetch
+    }
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://localhost/__backstage/settings')
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(init.body as string)).toEqual({accentHex: '#112233'})
+    expect(getSetting('accentHex')).toBe('#112233')
+    expect(userSettings()?.accentHex).toBeUndefined()
+    connect({})
+  })
+
+  test('a failed save goes back to the old value', async () => {
+    devServerStatus.set({state: 'absent'})
+    await saveSetting('numberPrecision', 6)
+    expect(getSetting('numberPrecision')).toBe(3)
+  })
+})

@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {prism, val} from '@unseenco/backstage/dataverse'
 import {usePrism} from '@unseenco/backstage/react'
@@ -81,7 +82,7 @@ function useFocusRangeCreationGestureHandlers(
         const targetElement: HTMLElement = event.target as HTMLElement
         const rect = targetElement!.getBoundingClientRect()
         const startPosInUnitSpace = clippedSpaceToUnitSpace(
-          event.clientX - rect.left,
+          toStudioPx(event.clientX - rect.left),
         )
         const minFocusRangeStripWidth =
           scaledSpaceToUnitSpace(focusRangeMinWidthPx)

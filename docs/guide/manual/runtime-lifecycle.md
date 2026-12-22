@@ -79,6 +79,8 @@ To start every folder collapsed, pass `collapseOutlineFolders` to `studio.initia
 studio.initialize({collapseOutlineFolders: true})
 ```
 
+Or turn it on for the project in Studio's [Settings](./studio.md#project-settings).
+
 ## Outline order
 
 The outline sorts objects and folders alphabetically (case-insensitive, natural numbers, so `Box 2` comes before `Box 10`). Folders and objects are mixed in one list, not grouped.

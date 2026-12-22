@@ -398,6 +398,154 @@ describe('createDevStateMiddleware', () => {
   })
 })
 
+describe('project settings', () => {
+  const configFile = () => path.join(root, 'backstage.config.json')
+  const writeConfig = (text: string) => fs.writeFileSync(configFile(), text)
+  const readConfig = () => fs.readFileSync(configFile(), 'utf8')
+  const putSettings = (
+    body: unknown,
+    init: {method?: string; headers?: Record<string, string>} = {},
+  ) =>
+    req('/settings', {
+      method: 'PUT',
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+      ...init,
+    })
+  const everyFile = () =>
+    (fs.readdirSync(root, {recursive: true}) as string[]).sort()
+
+  it('reports the settings and the state files on /health', async () => {
+    writeConfig(
+      JSON.stringify({
+        projects: {home: 'src/state/home.json'},
+        settings: {numberPrecision: 4},
+      }),
+    )
+    const handle = createDevStateHandler({cwd: root})
+    expect(await (await handle(req('/health'))).json()).toMatchObject({
+      files: {home: 'src/state/home.json'},
+      settings: {numberPrecision: 4},
+      settingsWritable: true,
+    })
+  })
+
+  it('leaves out settings that are wrong, and says so', async () => {
+    writeConfig(
+      JSON.stringify({
+        projects: {home: 'src/state/home.json'},
+        settings: {accentHex: 'red', numberPrecision: 4, colour: 'blue'},
+      }),
+    )
+    const handle = createDevStateHandler({cwd: root})
+    const body = await (await handle(req('/health'))).json()
+    expect(body.projects).toEqual(['home'])
+    expect(body.settings).toEqual({numberPrecision: 4})
+    expect(body.settingsError).toMatch(/accentHex.*colour/)
+  })
+
+  it('writes a setting, changing nothing else in the file or folder', async () => {
+    const text = [
+      '{',
+      '    "$schema": "./x.json",',
+      '    "projects": {',
+      '        "home": "src/state/home.json"',
+      '    },',
+      '    "extra": [1, 2]',
+      '}',
+      '',
+    ]
+    writeConfig(text.join('\r\n').replace('[1, 2]', '1'))
+    const before = readConfig()
+    const files = everyFile()
+    const handle = createDevStateHandler({cwd: root})
+
+    const res = await handle(putSettings({accentHex: '#c026d3'}))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      ok: true,
+      settings: {accentHex: '#c026d3'},
+    })
+    expect(readConfig()).toBe(
+      before.replace(
+        '"extra": 1',
+        [
+          '"extra": 1,',
+          '    "settings": {',
+          '        "accentHex": "#c026d3"',
+          '    }',
+        ].join('\r\n'),
+      ),
+    )
+    expect(everyFile()).toEqual(files)
+
+    // `null` takes it out again, and the empty block with it.
+    await handle(putSettings({accentHex: null}))
+    expect(readConfig()).toBe(before)
+  })
+
+  it('keeps the settings it wasn’t asked to change', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    await handle(putSettings({numberPrecision: 2}))
+    await handle(putSettings({collapseOutlineFolders: true}))
+    expect(JSON.parse(readConfig()).settings).toEqual({
+      numberPrecision: 2,
+      collapseOutlineFolders: true,
+    })
+  })
+
+  it.each([
+    ['a value of the wrong type', {numberPrecision: '3'}],
+    ['a value out of range', {numberPrecision: 99}],
+    ['a colour that isn’t hex', {accentHex: 'red'}],
+    ['an unknown setting', {projects: {home: '../../evil.json'}}],
+    ['a valid setting next to a bad one', {numberPrecision: 2, nope: 1}],
+    ['an inherited key', '{"__proto__": {"accentHex": "#ffffff"}}'],
+    ['constructor', {constructor: 1}],
+    ['an array', []],
+    ['nothing', {}],
+    ['null', 'null'],
+    ['text that isn’t JSON', 'nope'],
+  ])('refuses %s', async (_name, body) => {
+    const before = readConfig()
+    const handle = createDevStateHandler({cwd: root})
+    const res = await handle(putSettings(body))
+    expect(res.status).toBe(400)
+    expect(readConfig()).toBe(before)
+  })
+
+  it('refuses other methods, other sites, and bodies too large', async () => {
+    const before = readConfig()
+    const handle = createDevStateHandler({cwd: root})
+    const change = {numberPrecision: 2}
+    expect((await handle(putSettings(change, {method: 'POST'}))).status).toBe(
+      405,
+    )
+    expect(
+      (
+        await handle(
+          putSettings(change, {headers: {origin: 'https://evil.example'}}),
+        )
+      ).status,
+    ).toBe(403)
+    expect(
+      (await handle(putSettings({accentHex: 'x'.repeat(5000)}))).status,
+    ).toBe(413)
+    expect(readConfig()).toBe(before)
+  })
+
+  it('can’t write when the config is set in code', async () => {
+    const before = readConfig()
+    const handle = createDevStateHandler({
+      cwd: root,
+      config: {projects: {home: 'src/state/home.json'}},
+    })
+    const health = await (await handle(req('/health'))).json()
+    expect(health.settingsWritable).toBe(false)
+    expect((await handle(putSettings({numberPrecision: 2}))).status).toBe(409)
+    expect(readConfig()).toBe(before)
+  })
+})
+
 describe('backstageDevServer (Vite)', () => {
   it('suppresses the hot update for a file it just wrote', async () => {
     const plugin = backstageDevServer()

@@ -3,6 +3,7 @@
  * tinted by side, field and keyframe comparisons, and the tree's buttons.
  * Styles are the merge dialog's (`MergeDialog.module.css`).
  */
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import React, {useState} from 'react'
 import styles from './MergeDialog.module.css'
 import treeStyles from './ChangeTree.module.css'
@@ -323,7 +324,10 @@ export function useResizableColumn(
     const startW = width
     const move = (ev: PointerEvent) =>
       setWidth(
-        Math.min(max, Math.max(min, Math.round(startW + ev.clientX - startX))),
+        Math.min(
+          max,
+          Math.max(min, Math.round(startW + toStudioPx(ev.clientX - startX))),
+        ),
       )
     const up = () => {
       window.removeEventListener('pointermove', move)

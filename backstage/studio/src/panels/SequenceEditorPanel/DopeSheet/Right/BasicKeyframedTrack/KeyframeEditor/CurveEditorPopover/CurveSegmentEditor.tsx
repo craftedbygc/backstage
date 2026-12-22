@@ -1,3 +1,4 @@
+import {getStudioRect} from '@unseenco/backstage/studio/styles/studioScale'
 import React, {useLayoutEffect, useState} from 'react'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
@@ -159,7 +160,7 @@ function useElementSize(node: Element | null): {
   useLayoutEffect(() => {
     if (!node) return
     const read = () => {
-      const {width, height} = node.getBoundingClientRect()
+      const {width, height} = getStudioRect(node)
       setSize((s) =>
         s.width === width && s.height === height ? s : {width, height},
       )

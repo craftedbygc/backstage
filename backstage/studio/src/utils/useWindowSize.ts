@@ -1,9 +1,11 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useMemo, useState} from 'react'
+import {useStudioScale} from '@unseenco/backstage/studio/styles/studioScale'
 
 type WindowSize = {width: number; height: number}
 
 /**
- * The window's inner size, updated on `resize`. The initial values are only
+ * The window's inner size in Studio px (see `studioScale.ts`), updated on
+ * `resize` and when the UI scale changes. The initial values are only
  * used where there's no `window` (SSR).
  */
 export default function useWindowSize(
@@ -30,5 +32,12 @@ export default function useWindowSize(
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  return size
+  const scale = useStudioScale()
+  return useMemo(
+    () =>
+      scale === 1
+        ? size
+        : {width: size.width / scale, height: size.height / scale},
+    [size, scale],
+  )
 }

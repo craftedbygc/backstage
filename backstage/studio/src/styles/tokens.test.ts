@@ -4,10 +4,13 @@ import {
   getStudioAccentHex,
   getStudioDesignTokens,
   setStudioAccentHex,
+  setStudioMotionReduced,
+  setStudioScale,
   studioAccentHex,
   studioReducedMotionTokens,
   studioTokensToCss,
 } from './tokens'
+import {getStudioStyles} from './styleRegistry'
 
 describe('studio design tokens', () => {
   test('defaults are C · Tray’s signed-off values', () => {
@@ -110,5 +113,29 @@ describe('accentHex and the design tokens', () => {
       deriveStudioTokens({durationScale: 0.5}),
     )
     expect(fast['--studio-t-fast']).toBe('70ms')
+  })
+})
+
+describe('user settings in the token sheet', () => {
+  const sheet = () => getStudioStyles('studio-tokens')!
+
+  afterEach(() => {
+    setStudioScale(1)
+    setStudioMotionReduced(false)
+  })
+
+  test('the UI scale zooms the host, and only when it isn’t 100%', () => {
+    setStudioScale(1.25)
+    expect(sheet()).toContain('--studio-scale:1.25;zoom:1.25')
+    setStudioScale(1)
+    expect(sheet()).not.toContain('zoom:')
+  })
+
+  test('reduced motion no longer waits for the system setting', () => {
+    setStudioMotionReduced(true)
+    expect(sheet()).not.toContain('prefers-reduced-motion')
+    expect(sheet()).toContain('--studio-rise:none')
+    setStudioMotionReduced(false)
+    expect(sheet()).toContain('prefers-reduced-motion')
   })
 })

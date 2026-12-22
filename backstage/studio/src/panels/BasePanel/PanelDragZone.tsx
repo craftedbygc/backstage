@@ -1,3 +1,7 @@
+import {
+  getStudioRect,
+  studioWindowSize,
+} from '@unseenco/backstage/studio/styles/studioScale'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import type {
   $IntentionalAny,
@@ -60,7 +64,7 @@ export function usePaneDrag(
           return false
         }
         const stuffBeforeDrag = panelStuffRef.current
-        const barRect = node?.getBoundingClientRect()
+        const barRect = node ? getStudioRect(node) : undefined
         const paneWidth = barRect?.width ?? stuffBeforeDrag.dims.width
         const barHeight = barRect?.height ?? floatingPaneBarHeight
         let tempTransaction: CommitOrDiscard | undefined
@@ -85,10 +89,7 @@ export function usePaneDrag(
             }
             const position = panelDimsToPanelPosition(
               newDims,
-              {
-                width: window.innerWidth,
-                height: window.innerHeight,
-              },
+              studioWindowSize(),
               stuffBeforeDrag.positionUnit,
               stuffBeforeDrag.autoHeight,
             )

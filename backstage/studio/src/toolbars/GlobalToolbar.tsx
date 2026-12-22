@@ -23,6 +23,7 @@ import {
   CrumbChevron,
   Variant,
   Close,
+  Gear,
 } from '@unseenco/backstage/studio/uiComponents/icons'
 import DoubleChevronLeft from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronLeft'
 import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
@@ -68,6 +69,11 @@ import {
   toggleVersionsPanel,
   versionsPanelOpen,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
+import {useSetting} from '@unseenco/backstage/studio/settings/settings'
+import {
+  settingsPaneOpen,
+  toggleSettingsPane,
+} from '@unseenco/backstage/studio/settings/settingsStore'
 import {closeStudio, visibilityShortcutLabel} from './StudioHiddenHint'
 import {shortcutLabel} from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import styles from './toolbar.module.css'
@@ -221,6 +227,7 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
   const connected = status.state === 'connected'
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [confirming, setConfirming] = useState(false)
+  const confirmFirst = useSetting('confirmPublish')
   if (!canPublish(status)) return null
 
   const tooltip =
@@ -250,7 +257,9 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
           data-testid="GlobalToolbar-PublishButton"
           aria-busy={phase.type === 'saving'}
           onClick={() => {
-            if (phase.type !== 'saving') setConfirming(true)
+            if (phase.type === 'saving') return
+            if (confirmFirst) setConfirming(true)
+            else publish()
           }}
         >
           <span data-label>
@@ -335,13 +344,15 @@ function setRightAreaVisible(visible: boolean) {
 /**
  * The right-hand area shows one pane at a time: details or (with remote
  * versions on) versions. Picking a pane shows it, and shows the area if it
- * was hidden; the chevron button hides and shows the area.
+ * was hidden; the chevron button hides and shows the area. While Settings has
+ * the area, neither is picked.
  */
 const RightPaneSwitch: React.FC<{
   remoteVersionsOn: boolean
   versionsShown: boolean
+  settingsShown: boolean
   areaVisible: boolean
-}> = ({remoteVersionsOn, versionsShown, areaVisible}) => {
+}> = ({remoteVersionsOn, versionsShown, settingsShown, areaVisible}) => {
   const collapsed = useIsCollapsed('panes')
   if (!remoteVersionsOn) {
     return (
@@ -349,8 +360,11 @@ const RightPaneSwitch: React.FC<{
         label="Details"
         shortcut={shortcutLabel('toggleDetails')}
         data-testid="GlobalToolbar-DetailsButton"
-        selected={areaVisible}
-        onClick={() => setRightAreaVisible(!areaVisible)}
+        selected={areaVisible && !settingsShown}
+        onClick={() => {
+          setRightAreaVisible(settingsShown || !areaVisible)
+          toggleSettingsPane(false)
+        }}
       >
         <Details />
       </ToolButton>
@@ -369,8 +383,12 @@ const RightPaneSwitch: React.FC<{
       <SegmentedControl
         size="bare"
         aria-label="Right pane"
-        value={versionsShown ? 'versions' : 'details'}
-        onChange={(pane) => toggleVersionsPanel(pane === 'versions')}
+        allowEmpty
+        value={settingsShown ? null : versionsShown ? 'versions' : 'details'}
+        onChange={(pane) => {
+          toggleVersionsPanel(pane === 'versions')
+          toggleSettingsPane(false)
+        }}
         options={[
           {
             value: 'details',
@@ -394,6 +412,7 @@ const GlobalToolbar: React.FC = () => {
   const remoteVersionsOn = useVal(remoteVersionsConfig.pointer) !== undefined
   const versionsOpen = useVal(versionsPanelOpen.pointer)
   const versionsShown = versionsOpen && remoteVersionsOn
+  const settingsShown = useVal(settingsPaneOpen.pointer)
   const hasUnsavedChanges = usePrism(
     () => studioHasDivergedFromSavedState(),
     [],
@@ -533,16 +552,32 @@ const GlobalToolbar: React.FC = () => {
             <RightPaneSwitch
               remoteVersionsOn={remoteVersionsOn}
               versionsShown={versionsShown}
+              settingsShown={settingsShown}
               areaVisible={detailsPinned}
             />
             <ToolButton
               label={`${detailsPinned ? 'Hide' : 'Show'} ${
-                versionsShown ? 'versions' : 'details'
+                settingsShown
+                  ? 'settings'
+                  : versionsShown
+                    ? 'versions'
+                    : 'details'
               }`}
               data-testid="GlobalToolbar-RightAreaToggle"
               onClick={() => setRightAreaVisible(!detailsPinned)}
             >
               {detailsPinned ? <DoubleChevronRight /> : <DoubleChevronLeft />}
+            </ToolButton>
+            <ToolButton
+              label="Settings"
+              data-testid="GlobalToolbar-SettingsButton"
+              selected={settingsShown && detailsPinned}
+              onClick={() => {
+                toggleSettingsPane(!(settingsShown && detailsPinned))
+                setRightAreaVisible(true)
+              }}
+            >
+              <Gear />
             </ToolButton>
             {!isRemoteEditorWindow() && (
               <Tooltip

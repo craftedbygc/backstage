@@ -59,6 +59,32 @@ import state from './backstage/homepage.json'
 const project = getProject('Homepage', {state})
 ```
 
+### Project settings
+
+The same file can hold a few Studio settings, shared by everyone on the project.
+Change them in Studio's [Settings](./studio.md#project-settings), or by hand:
+
+```json
+{
+  "projects": {"Homepage": "src/backstage/homepage.json"},
+  "settings": {
+    "accentHex": "#c026d3",
+    "collapseOutlineFolders": true,
+    "numberPrecision": 2
+  }
+}
+```
+
+All are optional. Studio reads them from the dev server, so they only apply where
+one is running; for a deployed site, pass `accentHex` and
+`collapseOutlineFolders` to `studio.initialize()`. A value passed there wins over
+the one in this file.
+
+When you change one in Studio, the dev server only touches the `settings` block:
+the rest of the file keeps its content and formatting. If you pass the config to
+the dev server in code instead of using a file, Studio shows these settings but
+can't change them.
+
 ## 2. Run the dev server
 
 Pick whichever fits your setup. Studio finds the server by itself when the page
@@ -252,7 +278,8 @@ The dev server writes files, so it only accepts requests that:
   sites,
 - carry the token, when you set one,
 - write a project listed in `backstage.config.json`, inside the config file's
-  folder.
+  folder, or a known setting with a valid value in `backstage.config.json`
+  itself.
 
 The standalone server only listens on `127.0.0.1`.
 
@@ -356,9 +383,10 @@ All routes live under `/__backstage`:
 
 | Route                   | Does                                                                                                                                                                 |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file) |
+| `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file). Also `files` (each project's path), `settings`, and `settingsWritable` |
 | `GET /state/:projectId` | the project's state file                                                                                                                                             |
 | `PUT /state/:projectId` | writes the body (pretty-printed) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                |
+| `PUT /settings`         | changes the config file's `settings`: send `{accentHex?, collapseOutlineFolders?, numberPrecision?}`, with `null` to remove one |
 | `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                   |
 | `POST /mcp`             | with `mcp: true`: MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                       |
 | `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                      |

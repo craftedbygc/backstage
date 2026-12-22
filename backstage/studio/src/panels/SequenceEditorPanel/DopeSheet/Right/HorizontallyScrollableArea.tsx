@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
@@ -5,7 +6,8 @@ import {usePrism} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {prism, val} from '@unseenco/backstage/dataverse'
 import {mapValues} from 'lodash-es'
-import React, {useLayoutEffect, useMemo} from 'react'
+import React, {useEffect, useLayoutEffect, useMemo, useRef} from 'react'
+import {getSetting} from '@unseenco/backstage/studio/settings/settings'
 import {useReceiveVerticalWheelEvent} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/VerticalScrollContainer'
 import type {IRange} from '@unseenco/backstage-shared/utils/types'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
@@ -66,17 +68,23 @@ function useHandlePanAndZoom(
   node: HTMLDivElement | null,
 ) {
   const receiveVerticalWheelEvent = useReceiveVerticalWheelEvent()
+  const ctrlHeld = useCtrlHeld()
   useLayoutEffect(() => {
     if (!node) return
 
     const receiveWheelEvent = (event: WheelEvent) => {
-      // pinch
-      if (event.ctrlKey) {
+      const wheelZooms = getSetting('sequencerWheel') === 'zoom'
+      // A pinch arrives as Ctrl + wheel without the key; it always zooms.
+      const zooms = event.ctrlKey
+        ? !(wheelZooms && ctrlHeld.current)
+        : wheelZooms && !event.shiftKey && !isSidewaysWheel(event)
+      if (zooms) {
         event.preventDefault()
         event.stopPropagation()
 
-        const pivotPointInClippedSpace =
-          event.clientX - node.getBoundingClientRect().left
+        const pivotPointInClippedSpace = toStudioPx(
+          event.clientX - node.getBoundingClientRect().left,
+        )
 
         const pivotPointInUnitSpace = val(layoutP.clippedSpace.toUnitSpace)(
           pivotPointInClippedSpace,
@@ -213,6 +221,33 @@ function useHandlePanAndZoom(
       }
     }, [layoutP]),
   )
+}
+
+/** A trackpad swipe left or right, which pans even when the wheel zooms. */
+function isSidewaysWheel(event: WheelEvent): boolean {
+  return Math.abs(event.deltaX) > Math.abs(event.deltaY)
+}
+
+/** Whether the Ctrl key itself is down (a trackpad pinch only looks like it). */
+function useCtrlHeld(): React.RefObject<boolean> {
+  const held = useRef(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Control') held.current = e.type === 'keydown'
+    }
+    const release = () => {
+      held.current = false
+    }
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('keyup', onKey, true)
+    window.addEventListener('blur', release)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('keyup', onKey, true)
+      window.removeEventListener('blur', release)
+    }
+  }, [])
+  return held
 }
 
 function normalize(value: number, [min, max]: [min: number, max: number]) {

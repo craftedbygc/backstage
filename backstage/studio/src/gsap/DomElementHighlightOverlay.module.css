@@ -1,7 +1,10 @@
 /* Outlines the page element a GSAP row targets, with arrows at the viewport
-   edge when it is off screen. A sibling of `#pointer-root`, under it (50). */
+   edge when it is off screen. A sibling of `#pointer-root`, under it (50).
+   It draws over the page, which Studio's UI scale leaves alone, so it undoes
+   the scale and works in screen px. */
 
 .highlight {
+  zoom: calc(1 / var(--studio-scale, 1));
   position: fixed;
   box-sizing: border-box;
   border: 2px solid rgba(0, 180, 255, 0.5);
@@ -12,6 +15,7 @@
 }
 
 .arrow {
+  zoom: calc(1 / var(--studio-scale, 1));
   position: fixed;
   pointer-events: none;
   z-index: 50;

@@ -41,7 +41,10 @@ const colorModel: ColorModel<RgbaColor> = {
 }
 
 export const RgbaColorPicker = (
-  props: ColorPickerBaseProps<RgbaColor>,
+  props: ColorPickerBaseProps<RgbaColor> & {
+    /** For colours without alpha: hides its bar and field. */
+    opaque?: boolean
+  },
 ): React.JSX.Element => (
   <EditingProvider>
     <AlphaColorPicker
@@ -52,6 +55,7 @@ export const RgbaColorPicker = (
       colorModel={colorModel}
       footer={
         <HexAlphaRow
+          opaque={props.opaque}
           color={props.color}
           temporarilySetValue={props.temporarilySetValue}
           permanentlySetValue={props.permanentlySetValue}

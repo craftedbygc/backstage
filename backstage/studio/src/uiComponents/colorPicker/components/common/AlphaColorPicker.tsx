@@ -15,6 +15,8 @@ import {cx} from '@unseenco/backstage/studio/primitives/utils'
 
 interface Props<T extends AnyColor> extends ColorPickerBaseProps<T> {
   colorModel: ColorModel<T>
+  /** Leaves out the alpha bar. */
+  opaque?: boolean
   /** Rendered under the bars, inside the picker. */
   footer?: React.ReactNode
 }
@@ -27,6 +29,7 @@ export const AlphaColorPicker = <T extends AnyColor>({
   permanentlySetValue,
   discardTemporaryValue,
   footer,
+  opaque,
   ...rest
 }: Props<T>): React.JSX.Element => {
   const [tempHsva, updateHsva] = useColorManipulation<T>(
@@ -46,7 +49,7 @@ export const AlphaColorPicker = <T extends AnyColor>({
     <div {...rest} className={cx(styles.cp, className)}>
       <Saturation hsva={tempHsva} onChange={updateHsva} />
       <Hue hue={tempHsva.h} onChange={updateHsva} />
-      <Alpha hsva={tempHsva} onChange={updateHsva} />
+      {!opaque && <Alpha hsva={tempHsva} onChange={updateHsva} />}
       {footer}
     </div>
   )

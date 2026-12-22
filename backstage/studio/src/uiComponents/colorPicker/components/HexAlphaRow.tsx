@@ -25,11 +25,13 @@ export const HexAlphaRow: React.FC<{
   temporarilySetValue: (c: RgbaColor) => void
   permanentlySetValue: (c: RgbaColor) => void
   discardTemporaryValue: () => void
+  opaque?: boolean
 }> = ({
   color,
   temporarilySetValue,
   permanentlySetValue,
   discardTemporaryValue,
+  opaque,
 }) => {
   const isValidHex = useCallback(
     (v: string) => validHexRegExp.test(v.trim()),
@@ -68,18 +70,20 @@ export const HexAlphaRow: React.FC<{
           isValid={isValidHex}
         />
       </div>
-      <div className={styles.alpha}>
-        <BasicNumberInput
-          value={alphaToPercent(color.a)}
-          temporarilySetValue={setAlpha(false)}
-          permanentlySetValue={setAlpha(true)}
-          discardTemporaryValue={discardTemporaryValue}
-          range={ALPHA_RANGE}
-          precision={0}
-          nudge={nudgeAlpha}
-          unit="%"
-        />
-      </div>
+      {!opaque && (
+        <div className={styles.alpha}>
+          <BasicNumberInput
+            value={alphaToPercent(color.a)}
+            temporarilySetValue={setAlpha(false)}
+            permanentlySetValue={setAlpha(true)}
+            discardTemporaryValue={discardTemporaryValue}
+            range={ALPHA_RANGE}
+            precision={0}
+            nudge={nudgeAlpha}
+            unit="%"
+          />
+        </div>
+      )}
     </div>
   )
 }

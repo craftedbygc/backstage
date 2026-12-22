@@ -19,7 +19,7 @@ const confirmations: Record<
   },
   studio: {
     title: 'Reset studio state?',
-    body: 'This resets the panel layout, the sequencer’s scroll and zoom, and other studio preferences. Project animation data is kept.',
+    body: 'This resets the panel layout, the sequencer’s scroll and zoom, and which panels are open. Your settings and project animation data are kept.',
     run: () => getStudio().clearStudioPersistentStorage(),
   },
 }

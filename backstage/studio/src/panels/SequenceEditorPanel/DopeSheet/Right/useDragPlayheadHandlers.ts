@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import {clamp} from 'lodash-es'
@@ -35,8 +36,9 @@ export function useDragPlayheadHandlers(
           return false
         }
 
-        const initialPositionInClippedSpace =
-          event.clientX - containerEl!.getBoundingClientRect().left
+        const initialPositionInClippedSpace = toStudioPx(
+          event.clientX - containerEl!.getBoundingClientRect().left,
+        )
 
         const initialPositionInUnitSpace = clamp(
           val(layoutP.clippedSpace.toUnitSpace)(initialPositionInClippedSpace),

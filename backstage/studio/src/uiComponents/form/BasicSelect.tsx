@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import React, {
   useCallback,
   useEffect,
@@ -82,12 +83,15 @@ function BasicSelect<TLiteralOptions extends string>({
   options,
   className,
   autoFocus,
+  'aria-label': ariaLabel,
 }: {
   value: TLiteralOptions
   onChange: (val: TLiteralOptions) => void
   options: Record<TLiteralOptions, string>
   className?: string
   autoFocus?: boolean
+  /** Names the control, before its value. */
+  'aria-label'?: string
 }) {
   const [open, setOpen] = useState(false)
   const [menuPos, setMenuPos] = useState({top: 0, left: 0, width: 0})
@@ -116,10 +120,10 @@ function BasicSelect<TLiteralOptions extends string>({
       setOpen(false)
       return
     }
-    const width = Math.max(rect.width, 140)
+    const width = Math.max(toStudioPx(rect.width), 140)
     const next = {
-      top: rect.bottom + 4,
-      left: rect.right - width,
+      top: toStudioPx(rect.bottom) + 4,
+      left: toStudioPx(rect.right) - width,
       width,
     }
     setMenuPos((prev) =>
@@ -327,6 +331,7 @@ function BasicSelect<TLiteralOptions extends string>({
         type="button"
         className={styles.trigger}
         data-open={open}
+        aria-label={ariaLabel && `${ariaLabel}: ${options[value]}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         autoFocus={autoFocus}

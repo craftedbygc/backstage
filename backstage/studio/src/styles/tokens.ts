@@ -15,6 +15,10 @@
  * {@link refreshStudioTokenSheet} registers them for every Studio root.
  */
 
+import {
+  getStudioScale,
+  storeStudioScale,
+} from '@unseenco/backstage/studio/styles/studioScale'
 import userReadableTypeOfValue from '@unseenco/backstage-shared/utils/userReadableTypeOfValue'
 import {registerStudioStyles} from '@unseenco/backstage/studio/styles/styleRegistry'
 
@@ -378,6 +382,7 @@ export function deriveStudioTokens(
   s['ease'] = 'cubic-bezier(.2,.8,.2,1)'
   // where a popup enters from and leaves to (menus, popovers, tooltips, toasts)
   s['rise'] = 'translateY(-4px) scale(.98)'
+  s['spin'] = '0.8s'
 
   const out: StudioTokens = {}
   for (const [name, value] of Object.entries(s)) out[`--studio-${name}`] = value
@@ -396,6 +401,7 @@ export function studioReducedMotionTokens(tokens: StudioTokens): StudioTokens {
     '--studio-t-med': cap('--studio-t-med'),
     '--studio-t-slow': cap('--studio-t-slow'),
     '--studio-rise': 'none',
+    '--studio-spin': '2.4s',
   }
 }
 
@@ -415,6 +421,7 @@ export const studioAccentHex = '#617a8d'
 const ACCENT_HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 
 let currentStudioAccentHex = studioAccentHex
+let motionReduced = false
 
 export function getStudioAccentHex(): string {
   return currentStudioAccentHex
@@ -433,6 +440,20 @@ export function setStudioAccentHex(hex: unknown): void {
     )
   }
   currentStudioAccentHex = hex
+  refreshStudioTokenSheet()
+}
+
+/** Scale Studio's whole UI (see `studioScale.ts`). 1 is 100%. */
+export function setStudioScale(scale: number): void {
+  if (scale === getStudioScale()) return
+  storeStudioScale(scale)
+  refreshStudioTokenSheet()
+}
+
+/** Reduce Studio's motion whatever the system says; `false` follows it. */
+export function setStudioMotionReduced(reduced: boolean): void {
+  if (reduced === motionReduced) return
+  motionReduced = reduced
   refreshStudioTokenSheet()
 }
 
@@ -461,12 +482,21 @@ const ICON_INK_RULE = `svg{color:rgb(from currentColor ${['r', 'g', 'b']
  */
 export function refreshStudioTokenSheet(): void {
   const tokens = getStudioDesignTokens()
+  const scale = getStudioScale()
+  const reducedMotion = `:host,:root{${studioTokensToCss(
+    studioReducedMotionTokens(tokens),
+  )}}`
   registerStudioStyles(
     'studio-tokens',
     `:host,:root{${studioTokensToCss(tokens)}}` +
-      `@media (prefers-reduced-motion: reduce){:host,:root{${studioTokensToCss(
-        studioReducedMotionTokens(tokens),
-      )}}}` +
+      // Not on `:root`: that would scale a page.
+      // `!important` because the later reset sheet sets every `:host` property.
+      (scale === 1
+        ? ''
+        : `:host{--studio-scale:${scale};zoom:${scale}!important;}`) +
+      (motionReduced
+        ? reducedMotion
+        : `@media (prefers-reduced-motion: reduce){${reducedMotion}}`) +
       ICON_INK_RULE,
   )
 }

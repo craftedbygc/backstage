@@ -1,3 +1,8 @@
+import {
+  getStudioRect,
+  studioWindowSize,
+  useStudioScale,
+} from '@unseenco/backstage/studio/styles/studioScale'
 import {resolveSequenceEditorSheet} from '@unseenco/backstage/studio/selectors'
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import {valToAtom} from '@unseenco/backstage-shared/utils/valToAtom'
@@ -66,7 +71,9 @@ const SequenceEditorPanel: React.FC<{}> = (props) => {
   const overrideDims = isDocked
     ? {
         width:
-          typeof window !== 'undefined' ? window.innerWidth : viewportWidth,
+          typeof window !== 'undefined'
+            ? studioWindowSize().width
+            : viewportWidth,
         height: sequencerHeight,
         left: 0,
         top: 0,
@@ -88,6 +95,7 @@ const SequenceEditorPanel: React.FC<{}> = (props) => {
 const Content: React.FC<{}> = () => {
   const {dims} = usePanel()
   const {isDocked, sequencerHeight} = useLayoutMode()
+  const scale = useStudioScale()
   const [containerNode, setContainerNode] = useState<null | HTMLDivElement>(
     null,
   )
@@ -103,8 +111,7 @@ const Content: React.FC<{}> = () => {
 
     const updateWidth = (entries?: ResizeObserverEntry[]) => {
       const w = Math.round(
-        entries?.[0]?.contentRect.width ??
-          containerNode.getBoundingClientRect().width,
+        entries?.[0]?.contentRect.width ?? getStudioRect(containerNode).width,
       )
       setDockedMeasuredWidth((prev) => (prev === w ? prev : w))
     }
@@ -145,7 +152,7 @@ const Content: React.FC<{}> = () => {
           const height = sequencerHeight
           const screenY =
             typeof window !== 'undefined'
-              ? window.innerHeight - height
+              ? studioWindowSize().height - height
               : dims.top
 
           return {
@@ -167,7 +174,7 @@ const Content: React.FC<{}> = () => {
           screenY: dims.top,
         }
       },
-      [dims, isDocked, sequencerHeight, dockedMeasuredWidth],
+      [dims, isDocked, sequencerHeight, dockedMeasuredWidth, scale],
     )
 
     const sheet = resolveSequenceEditorSheet({
@@ -201,7 +208,14 @@ const Content: React.FC<{}> = () => {
         setContainerRef={setContainerRef}
       />
     )
-  }, [dims, isDocked, sequencerHeight, dockedMeasuredWidth, setContainerRef])
+  }, [
+    dims,
+    isDocked,
+    sequencerHeight,
+    dockedMeasuredWidth,
+    setContainerRef,
+    scale,
+  ])
 }
 
 const SequenceEditorPanelContainer: React.FC<{

@@ -12,10 +12,17 @@ import type {
   DevServerHealth,
   DevServerOpenRequest,
   DevServerOpenResult,
+  DevServerSettingsRequest,
+  DevServerSettingsResult,
   DevServerWriteResult,
 } from './protocol'
 import type {DevServerConfig} from './config'
-import {loadConfig, resolveStateFile} from './config'
+import {
+  loadConfig,
+  patchConfigSettings,
+  resolveStateFile,
+  settingsRequestProblem,
+} from './config'
 import {DEFAULT_BACKUP_COUNT, backupBeforeWrite} from './backups'
 import {locateJsonPath} from './jsonLocate'
 import {createEditorLauncher} from './openInEditor'
@@ -196,6 +203,7 @@ function writeFileAtomic(file: string, contents: string) {
  * - `GET /state/:projectId`: the state file as it is on disk
  * - `PUT /state/:projectId`: replace the state file
  * - `POST /open/:projectId`: open the state file in the developer's editor
+ * - `PUT /settings`: change the `settings` block of the config file
  */
 export function createDevStateHandler(
   options: DevStateHandlerOptions = {},
@@ -396,6 +404,66 @@ export function createDevStateHandler(
         projects: loaded.ok ? Object.keys(loaded.config.projects) : [],
         ...(loaded.ok ? {revisions} : {configError: loaded.error}),
         ...(relay ? {bridge: true} : {}),
+        ...(loaded.ok
+          ? {
+              files: loaded.config.projects,
+              settings: loaded.config.settings ?? {},
+              settingsWritable: loaded.file !== undefined,
+              ...(loaded.settingsError
+                ? {settingsError: loaded.settingsError}
+                : {}),
+            }
+          : {}),
+      }
+      return json(200, body)
+    }
+
+    if (route === '/settings') {
+      if (request.method !== 'PUT') {
+        return fail(
+          405,
+          'bad-request',
+          `${request.method} isn't supported here.`,
+        )
+      }
+      if (!loaded.ok) return fail(500, 'config', loaded.error)
+      if (!loaded.file) {
+        return fail(
+          409,
+          'config',
+          'The dev server has no config file: its config is set in code.',
+        )
+      }
+      const raw = await request.text()
+      if (raw.length > 4096) {
+        return fail(413, 'too-large', 'The request is too large.')
+      }
+      let patch: DevServerSettingsRequest
+      try {
+        patch = JSON.parse(raw)
+      } catch {
+        return fail(400, 'bad-request', 'The body must be JSON.')
+      }
+      const problem = settingsRequestProblem(patch)
+      if (problem) return fail(400, 'bad-request', problem)
+      try {
+        // The only file this route writes: the config that was just loaded
+        // (its target, when it's a symlink).
+        const file = fs.realpathSync(loaded.file)
+        const before = fs.readFileSync(file, 'utf8')
+        const after = patchConfigSettings(before, patch)
+        if (after !== before) writeFileAtomic(file, after)
+      } catch (e) {
+        return fail(500, 'write-failed', (e as Error).message)
+      }
+      const now = loadConfig({
+        configFile: loaded.file,
+        root: loaded.root,
+        cwd: loaded.root,
+      })
+      const body: DevServerSettingsResult = {
+        ok: true,
+        settings: (now.ok && now.config.settings) || {},
       }
       return json(200, body)
     }

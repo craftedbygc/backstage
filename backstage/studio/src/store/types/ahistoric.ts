@@ -29,6 +29,12 @@ export type StudioAhistoricState = {
    * undefined means the sequence editor panel is pinned
    */
   pinSequenceEditor?: boolean
+  /**
+   * What the user changed in the Settings pane, by setting id (see
+   * `settings/definitions.ts`). Values are checked when read. Resetting
+   * Studio's state keeps them.
+   */
+  userSettings?: Record<string, string | number | boolean>
   visibilityState: 'everythingIsHidden' | 'everythingIsVisible'
   clipboard?: {
     keyframesWithRelativePaths?: KeyframeWithPathToPropFromCommonRoot[]

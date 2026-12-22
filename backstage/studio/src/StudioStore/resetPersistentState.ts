@@ -52,6 +52,9 @@ export function resetStudioFieldsInPersistentState(
     },
     ahistoric: {
       ...getStudioOnlyAhistoricInitialState(),
+      ...(state.ahistoric.userSettings
+        ? {userSettings: state.ahistoric.userSettings}
+        : {}),
       coreByProject: state.ahistoric.coreByProject,
     },
   }

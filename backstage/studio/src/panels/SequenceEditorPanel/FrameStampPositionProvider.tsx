@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import type {Prism, Pointer} from '@unseenco/backstage/dataverse'
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
 import mousePositionD from '@unseenco/backstage/studio/utils/mousePositionD'
@@ -237,7 +238,8 @@ const pointerPositionInUnitSpace = (
       }
     }
 
-    const {clientX, clientY} = mousePos
+    const clientX = toStudioPx(mousePos.clientX)
+    const clientY = toStudioPx(mousePos.clientY)
 
     const {screenX: x, screenY: y, width: rightWidth, height} = rightDims
 
