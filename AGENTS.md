@@ -73,6 +73,11 @@ TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@u
 - Bumps versions in all `packagesWhoseVersionsShouldBump` (root + each package JSON), builds, commits + tags with the version string, then `npm publish --access public --tag <latest|dev|rc|beta>`.
 - `--skip-publish` stops after the commit and tag. Pushing a version tag runs `.github/workflows/publish.yml`, which publishes via npm trusted publishing (OIDC, npm 11.5.1+): `yarn cli build`, `checkPublishedDeclarations.ts`, then `yarn cli publish --tag <dist-tag>`. The tag must equal the `packages/backstage` version. Its `workflow_dispatch` input publishes an already-pushed tag. `yarn cli publish` alone picks the dist-tag from the version.
 
+## Editing animations
+
+- To change animation or prop values (keyframes, easing, static overrides, sequence length), use the `backstage-local` MCP tools, not the files. Call `listSessions` first (load it with ToolSearch if it is deferred), before searching the repo. Edits land as a preview for the user to Apply or Discard in Studio.
+- Don't hand-edit or script changes to a playground's `state.json`. If no Studio tab is open, or the tools aren't available, ask the user to open one or connect the server.
+
 ## Workflow conventions
 
 - Squash-and-merge preferred for PRs unless history matters (then rebase). Always rebase feature branch onto `main` before merging.
