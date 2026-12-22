@@ -1,35 +1,43 @@
 import React from 'react'
 import {createRoot} from 'react-dom/client'
 import {getProject} from '@unseenco/backstage'
-import studio from '@unseenco/backstage/studio'
+import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
+import {demoStudio} from '../../kit/demoStudio'
 import {mountDemoShell} from '../../kit/demoShell'
-import {Foyer} from './Foyer'
+import {addPlayback} from '../../kit/playback'
+import {Cards} from './Cards'
 import {css} from './css'
 import state from './state.json'
 
 /**
- * Every prop type on DOM elements, in a React app. Posters are selected and
+ * Every prop type on DOM elements, in a React app. Cards are selected and
  * dragged on the page through {@link IStudio.selection | studio.selection} and
  * `studio.scrub()`.
  *
  * Saved state comes from `state.json`, so Studio can mark what differs from it.
  */
-studio.initialize()
+studio.initialize(demoStudio('Prop types', httpVersionsProvider))
 
-const project = getProject('Prop types demo', {
+const project = getProject('Prop types', {
   state,
-  // `types.image` values are file names, looked up here (src/public/posters).
-  assets: {baseUrl: `${import.meta.env.BASE_URL}posters`},
+  // `types.image` values are file names, looked up here (src/public/art).
+  assets: {baseUrl: `${import.meta.env.BASE_URL}art`},
 })
 
 const shell = mountDemoShell({
   studio,
   title: 'Prop types',
   description:
-    'Click a poster to see its props in Details, or drag it around. The wall and lamp belong to the sheet: select <strong>Foyer</strong> in the outline.',
+    'Click a card to see its props in Details, or drag it around. Try <strong>finish</strong> and <strong>layout</strong>. The light belongs to the sheet: select <strong>Table</strong>.',
+  backdrop: '<div class="table-light"></div>',
+  breakout: 0,
   css,
 })
+const {element, scale} = shell.addFrame(1020, 440)
 
 void project.ready.then(() => {
-  createRoot(shell.frame).render(<Foyer project={project} shell={shell} />)
+  createRoot(element).render(
+    <Cards project={project} shell={shell} scale={scale} />,
+  )
+  void addPlayback(shell, project.sheet('Table'))
 })

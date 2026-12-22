@@ -1,93 +1,113 @@
-const rgb = (r: number, g: number, b: number) => ({r, g, b, a: 1})
+export type SheetId = 'Mercury' | 'Ember'
 
-/** The set pieces. Each is drawn in `currentColor`, which its object sets. */
-export const props: Record<
-  string,
-  {x: number; y: number; color: ReturnType<typeof rgb>; svg: string}
-> = {
-  Moon: {
-    x: 300,
-    y: 28,
-    color: rgb(0.96, 0.83, 0.42),
-    svg: `<svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" fill="currentColor"/><g fill="#000" opacity=".12"><circle cx="30" cy="30" r="8"/><circle cx="54" cy="50" r="11"/><circle cx="32" cy="58" r="5"/></g></svg>`,
+type Droplet = {
+  x: number
+  y: number
+  z: number
+  size: number
+  color: {r: number; g: number; b: number; a: number}
+  glow: number
+}
+
+const silver = {r: 0.86, g: 0.9, b: 0.97, a: 1}
+const steel = {r: 0.5, g: 0.6, b: 0.78, a: 1}
+const orange = {r: 1, g: 0.23, b: 0.035, a: 1}
+const red = {r: 0.95, g: 0.07, b: 0.05, a: 1}
+
+/** Where every droplet starts. The loops are in state.json. */
+export const droplets: Record<SheetId, Record<string, Droplet>> = {
+  Mercury: {
+    Body: {x: -1.35, y: 0.1, z: 0, size: 0.78, color: silver, glow: 0},
+    Arc: {x: -2.35, y: 0.55, z: -0.2, size: 0.4, color: silver, glow: 0},
+    Swell: {x: -0.4, y: -0.3, z: 0.2, size: 0.48, color: steel, glow: 0},
+    Bead: {x: -1.9, y: -0.75, z: 0.5, size: 0.24, color: silver, glow: 0},
   },
-  Pine: {
-    x: 80,
-    y: 82,
-    color: rgb(0.36, 0.62, 0.5),
-    svg: `<svg width="110" height="190" viewBox="0 0 110 190"><path d="M48 150h14v40H48z" fill="#5a4038"/><path d="M55 0l32 58H70l28 48H78l32 52H0l32-52H12l28-48H23z" fill="currentColor"/><path d="M55 0v158h55l-32-52h20L70 58h17z" fill="#000" opacity=".16"/></svg>`,
-  },
-  Oak: {
-    x: 216,
-    y: 118,
-    color: rgb(0.91, 0.52, 0.44),
-    svg: `<svg width="130" height="154" viewBox="0 0 130 154"><path d="M58 80h14v74H58z" fill="#5a4038"/><circle cx="65" cy="42" r="42" fill="currentColor"/><circle cx="34" cy="68" r="32" fill="currentColor"/><circle cx="96" cy="68" r="32" fill="currentColor"/><path d="M65 0a42 42 0 0137 36 32 32 0 01-6 64H72V80h-7z" fill="#000" opacity=".14"/></svg>`,
-  },
-  Sun: {
-    x: 62,
-    y: 40,
-    color: rgb(0.96, 0.66, 0.42),
-    svg: `<svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="46" fill="currentColor"/></svg>`,
-  },
-  Lighthouse: {
-    x: 336,
-    y: 54,
-    color: rgb(0.92, 0.87, 0.8),
-    svg: `<svg width="76" height="196" viewBox="0 0 76 196"><path d="M24 44h28l12 152H12z" fill="currentColor"/><path d="M22 74h32l3 34H19zM17 142h42l3 34H14z" fill="#d9614e"/><path d="M18 40h40v8H18zM26 16h24v24H26z" fill="#2c2f3c"/><path d="M30 20h16v18H30z" fill="#f5d36b"/><path d="M22 16L38 0l16 16z" fill="#d9614e"/></svg>`,
-  },
-  Boat: {
-    x: 160,
-    y: 146,
-    color: rgb(0.91, 0.52, 0.44),
-    svg: `<svg width="130" height="116" viewBox="0 0 130 116"><path d="M62 0h5v82h-5z" fill="#5a4038"/><path d="M60 6v68H12z" fill="#fffaf0"/><path d="M70 16v58h40z" fill="#eaddcd"/><path d="M0 82h130c-6 22-18 34-34 34H34C18 116 6 104 0 82z" fill="currentColor"/></svg>`,
+  Ember: {
+    Core: {x: 1.4, y: 0.05, z: 0, size: 0.72, color: orange, glow: 1},
+    Flare: {x: 2.3, y: 0.6, z: -0.2, size: 0.38, color: red, glow: 0.8},
+    Slag: {x: 0.55, y: 0.4, z: 0.1, size: 0.4, color: orange, glow: 0.7},
+    Spark: {x: 2.1, y: -0.7, z: 0.5, size: 0.2, color: orange, glow: 1.2},
   },
 }
+
+export const markup = `
+<ol class="calls" aria-live="polite" aria-label="Calls"></ol>
+<div class="sheets"></div>
+`
 
 export const css = `
-.act {
+.pg-shell { background: #08080b; }
+.pg-page > canvas { cursor: pointer; }
+.calls {
   position: absolute;
-  top: 0;
-  width: 460px;
-  height: 380px;
-}
-.set {
-  position: absolute;
-  inset: 0 0 44px;
-  overflow: hidden;
-  border-radius: 14px;
-  background: #101012;
-}
-.act[data-loaded][data-act='Forest'] .set {
-  background: linear-gradient(#182440, #34507a 78%, #22392f 78%);
-}
-.act[data-loaded][data-act='Harbour'] .set {
-  background: linear-gradient(#4b6f9c, #f0c39a 71%, #2b5f86 71%, #1d4568);
-}
-.act:not([data-loaded]) .set {
-  box-shadow: inset 0 0 0 1px var(--pg-line);
-}
-.struck {
-  position: absolute;
-  inset: 150px 0 auto;
+  left: 20px;
+  top: 16px;
+  display: grid;
+  gap: 2px;
   margin: 0;
-  text-align: center;
-  color: var(--pg-text-3);
+  padding: 0;
+  list-style: none;
+  color: #dfe3ec;
+  font: 400 12px/19px var(--pg-mono);
 }
-.act[data-loaded] .struck { display: none; }
-.prop {
+.calls li { animation: call-in 260ms cubic-bezier(0.2, 0, 0, 1); }
+.calls li:nth-last-child(2) { opacity: 0.62; }
+.calls li:nth-last-child(3) { opacity: 0.4; }
+.calls li:nth-last-child(n + 4) { opacity: 0.24; }
+@keyframes call-in { from { opacity: 0; transform: translateY(8px); } }
+.calls, .sheets { pointer-events: none !important; }
+.sheets {
   position: absolute;
-  left: 0;
-  top: 0;
-  cursor: pointer;
-  transform-origin: 0 0;
-}
-.prop svg { display: block; }
-.act footer {
-  position: absolute;
-  inset: auto 0 0;
+  inset: auto 20px 14px;
   display: flex;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 16px;
 }
-.act footer .pg-btn:last-child { margin-left: auto; }
-.act footer .pg-btn[aria-pressed='false'] { color: var(--pg-text-3); }
+.sheet { display: grid; gap: 8px; pointer-events: auto; }
+.sheet:last-child { justify-items: end; }
+.sheet h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font: 500 clamp(18px, 6cqh, 34px)/1.1 var(--pg-font);
+  letter-spacing: -0.04em;
+  transition: opacity 200ms;
+}
+.sheet:not([data-loaded]) h2 span { opacity: 0.35; }
+.sheet:last-child h2 { flex-direction: row-reverse; }
+.drops { display: flex; gap: 6px; }
+.drops button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 11px 0 9px;
+  border: 1px solid rgba(223, 227, 236, 0.16);
+  border-radius: 99px;
+  background: rgba(12, 12, 16, 0.6);
+  color: rgba(223, 227, 236, 0.55);
+  font: 500 12px/1 var(--pg-font);
+  cursor: pointer;
+  transition: color 160ms, border-color 160ms;
+}
+.drops button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.drops button[aria-pressed='true'] { color: #f4f6fb; border-color: rgba(223, 227, 236, 0.34); }
+.drops button[aria-pressed='true']::before { border-color: transparent; background: var(--drop); }
+@container stage (width < 720px) and (orientation: portrait) {
+  .sheets { flex-direction: column; }
+  .sheet:last-child { justify-items: start; }
+  .sheet:last-child h2 { flex-direction: row; }
+}
+/* No room for both rows of names next to docked panels: dots only. */
+@container stage (width < 720px) and (orientation: landscape) {
+  .drops button { gap: 0; padding: 0 9px; font-size: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .calls li { animation: none; } }
 `

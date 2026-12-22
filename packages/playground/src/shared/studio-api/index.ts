@@ -1,104 +1,130 @@
 import {getProject, notify, types} from '@unseenco/backstage'
 import type {ISheetObject} from '@unseenco/backstage'
-import studio from '@unseenco/backstage/studio'
+import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
 import {mountDemoShell} from '../../kit/demoShell'
-import {css, shapes, shuffleIcon} from './scene'
+import {demoStudio} from '../../kit/demoStudio'
+import {addPlayback, prefersReducedMotion} from '../../kit/playback'
+import {css, inks, layout, shapeNames, shuffleIcon, tileSvg} from './scene'
+import type {Shape} from './scene'
+import state from './state.json'
 
 /**
  * What a page can do to Studio from code: notifications, transactions, outline
  * folders, selection, and an extension with a toolbar button and a pane.
  */
-studio.initialize()
+const PROJECT_ID = 'Studio API'
+studio.initialize(demoStudio(PROJECT_ID, httpVersionsProvider))
 
 const shell = mountDemoShell({
   studio,
   title: 'Studio API',
   description:
-    'Each button runs the call written on it. The shuffle button in Studio’s own toolbar comes from an extension on this page.',
+    'Each button runs the call written on it. Click a tile to select it. The shuffle button in Studio’s own toolbar comes from an extension on this page.',
   css,
+  backdrop: '<div class="tiles"></div>',
 })
 
-const project = getProject('Studio API demo')
-const sheet = project.sheet('Prop room')
+const project = getProject(PROJECT_ID, {state})
+const sheet = project.sheet('Pattern')
 
 // Objects named "Folder / Name" are grouped. Declaring the folder first lets
 // you say whether it starts closed; a declared folder can also be empty.
 void project.ready.then(() => {
-  sheet.declareOutlineNamespace('Shelf', {collapsed: false})
-  sheet.declareOutlineNamespace('Lost and found', {collapsed: true})
+  sheet.declareOutlineNamespace('Tiles', {collapsed: false})
+  sheet.declareOutlineNamespace('Drafts', {collapsed: true})
 })
 
-const shelf = document.createElement('div')
-shelf.className = 'shelf'
-shell.frame.appendChild(shelf)
-
-const colors = [
-  '#e8846f',
-  '#6fc3e8',
-  '#f5d36b',
-  '#9fd3a6',
-  '#eaddcd',
-  '#a99be0',
-]
 const toRgba = (hex: string) => ({
   r: parseInt(hex.slice(1, 3), 16) / 255,
   g: parseInt(hex.slice(3, 5), 16) / 255,
   b: parseInt(hex.slice(5, 7), 16) / 255,
   a: 1,
 })
+const pick = <T>(list: ReadonlyArray<T>) =>
+  list[Math.floor(Math.random() * list.length)]
 
-const objects = Object.entries(shapes).map(([name, svg], i) => {
+const COLUMNS = 7
+const grid = shell.page.querySelector('.tiles')!
+const shapeOptions = Object.fromEntries(
+  shapeNames.map((name) => [name, name]),
+) as Record<Shape, Shape>
+
+const tiles = layout.map(({name, column, row, size}, i) => {
   const object = sheet.object(
-    `Shelf / ${name}`,
+    `Tiles / ${name}`,
     {
-      color: types.rgba(toRgba(colors[i % colors.length])),
-      lift: types.number(0, {range: [-40, 40]}),
-      turn: types.number(0, {range: [-180, 180]}),
+      shape: types.stringLiteral<Record<Shape, Shape>>('quarter', shapeOptions),
+      ground: types.rgba(toRgba(inks[0][0])),
+      ink: types.rgba(toRgba(inks[0][1])),
+      turn: types.number(0, {range: [-720, 720], nudgeMultiplier: 15}),
     },
-    // Without this, the outline sorts by name.
+    // Row by row, as they are on the page. Otherwise the outline sorts by name.
     {outlineOrder: i},
   )
-  const element = document.createElement('button')
-  element.className = 'item'
-  element.setAttribute('aria-label', `Select ${name}`)
-  element.innerHTML = svg
-  shelf.appendChild(element)
-  object.onValuesChange(({color, lift, turn}) => {
-    element.style.color = color.toString()
-    element.firstElementChild!.setAttribute(
-      'style',
-      `transform: translateY(${-lift}px) rotate(${turn}deg)`,
-    )
+
+  const cell = document.createElement('button')
+  cell.className = 'cell'
+  const area = `${row} / ${column} / span ${size} / span ${size}`
+  cell.style.gridArea = area
+  cell.setAttribute('aria-label', `Select tile ${name}`)
+  const tile = document.createElement('div')
+  tile.className = 'tile'
+  cell.appendChild(tile)
+  grid.appendChild(cell)
+
+  let shape: Shape | undefined
+  object.onValuesChange((v) => {
+    if (v.shape !== shape) tile.innerHTML = tileSvg((shape = v.shape))
+    tile.style.setProperty('--ground', v.ground.toString())
+    tile.style.setProperty('--ink', v.ink.toString())
+    // A turning tile shrinks just enough to keep its corners inside the cell.
+    const angle = (v.turn * Math.PI) / 180
+    const fit = 1 / (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle)))
+    tile.style.transform = `rotate(${v.turn}deg) scale(${fit})`
   })
-  element.addEventListener('click', () => studio.setSelection([object]))
+  cell.addEventListener('click', () => studio.setSelection([object]))
   studio.onSelectionChange((selection) =>
-    element.toggleAttribute(
+    cell.toggleAttribute(
       'data-selected',
       selection.includes(object as ISheetObject<any>),
     ),
   )
-  return object
+  return {name, object, tile, area, order: column + row}
 })
 
 /** Everything set in one transaction is one step to undo. */
 function shuffle() {
+  // A few colours and a few shapes, or it reads as noise.
+  const colours = pick(inks)
+  const cut = [...shapeNames].sort(() => Math.random() - 0.5).slice(0, 5)
   studio.transaction(({set}) => {
-    for (const object of objects) {
-      const color = colors[Math.floor(Math.random() * colors.length)]
-      set(object.props.color, toRgba(color))
-      set(object.props.turn, Math.round(Math.random() * 40 - 20))
+    for (const {object} of tiles) {
+      const ground = pick(colours)
+      const ink = pick(colours.filter((color) => color !== ground))
+      set(object.props.shape, pick(cut))
+      set(object.props.ground, toRgba(ground))
+      set(object.props.ink, toRgba(ink))
     }
   })
+  if (prefersReducedMotion) return
+  tiles.forEach(({tile, order}) =>
+    tile.animate([{scale: 0.72}, {scale: 1}], {
+      duration: 420,
+      delay: order * 24,
+      easing: 'cubic-bezier(0.2, 1.5, 0.4, 1)',
+      fill: 'backwards',
+    }),
+  )
 }
 
 studio.extend({
-  id: 'prop-room',
+  id: 'pattern-tools',
   toolbars: {
     global(set) {
       set([
         {
           type: 'Icon',
-          title: 'Shuffle the shelf',
+          title: 'Shuffle the pattern',
           svgSource: shuffleIcon,
           onClick: shuffle,
         },
@@ -108,18 +134,28 @@ studio.extend({
   },
   panes: [
     {
-      class: 'inventory',
+      class: 'pattern-map',
+      // A pane is an empty node. This one is a live, clickable map of the grid.
       mount({node}) {
-        const list = document.createElement('div')
-        list.style.cssText =
-          'padding: 14px 16px; font: 400 12px/22px Geist, system-ui; color: rgba(255,255,255,.93); background: #161618; min-height: 100%; box-sizing: border-box;'
-        node.appendChild(list)
-        const unsubscribes = objects.map((object) => {
-          const row = document.createElement('div')
-          list.appendChild(row)
-          return object.onValuesChange(({color}) => {
-            row.textContent = object.address.objectKey.replace('Shelf / ', '')
-            row.style.color = color.toString()
+        const map = document.createElement('div')
+        map.style.cssText = `display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); padding: 14px; background: #161618; min-height: 100%; box-sizing: border-box; align-content: start;`
+        node.appendChild(map)
+        const unsubscribes = tiles.map(({name, object, area}) => {
+          const button = document.createElement('button')
+          button.style.cssText =
+            'all: unset; aspect-ratio: 1; cursor: pointer; overflow: hidden;'
+          button.style.gridArea = area
+          button.title = name
+          button.addEventListener('click', () => studio.setSelection([object]))
+          map.appendChild(button)
+          return object.onValuesChange((v) => {
+            if (button.dataset.shape !== v.shape) {
+              button.dataset.shape = v.shape
+              button.innerHTML = tileSvg(v.shape)
+            }
+            button.style.background = v.ground.toString()
+            button.style.color = v.ink.toString()
+            button.style.rotate = `${Math.round(v.turn / 90) * 90}deg`
           })
         })
         return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
@@ -129,53 +165,61 @@ studio.extend({
 })
 
 let folderCollapsed = false
-const calls: Array<[code: string, what: string, run: () => void]> = [
+const calls: Array<[what: string, code: string, run: () => void]> = [
+  ['Shuffle in one undo step', 'studio.transaction()', shuffle],
   [
-    'notify.info()',
-    'Say something',
-    () => notify.info('Doors open at seven', 'An info notification.'),
-  ],
-  [
-    'notify.success()',
-    'Good news',
-    () => notify.success('Set is ready', 'A success notification.'),
-  ],
-  [
-    'notify.warning()',
-    'Bad news',
-    () => notify.warning('A prop is missing', 'A warning notification.'),
-  ],
-  ['studio.transaction()', 'Shuffle, in one undo step', shuffle],
-  [
+    'Select a random tile',
     'studio.setSelection()',
-    'Select a random prop',
-    () =>
-      studio.setSelection([
-        objects[Math.floor(Math.random() * objects.length)],
-      ]),
+    () => studio.setSelection([pick(tiles).object]),
   ],
-  ['studio.createPane()', 'Open the inventory', openInventory],
   [
+    'Open the pattern map',
+    'studio.createPane()',
+    () => void studio.createPane('pattern-map'),
+  ],
+  [
+    'Fold the Tiles folder',
     'setOutlineNamespaceCollapsed()',
-    'Fold or unfold Shelf',
     () => {
       folderCollapsed = !folderCollapsed
-      sheet.setOutlineNamespaceCollapsed('Shelf', folderCollapsed)
+      sheet.setOutlineNamespaceCollapsed('Tiles', folderCollapsed)
     },
+  ],
+  [
+    'Say something',
+    'notify.info()',
+    () =>
+      notify.info(
+        `${tiles.length} tiles, ${shapeNames.length} shapes`,
+        'An info notification.',
+      ),
+  ],
+  [
+    'Share good news',
+    'notify.success()',
+    () => notify.success('Pattern exported', 'A success notification.'),
+  ],
+  [
+    'Raise a concern',
+    'notify.warning()',
+    () => notify.warning('Two reds are touching', 'A warning notification.'),
+  ],
+  [
+    'Report a failure',
+    'notify.error()',
+    () => notify.error('The printer is out of ink', 'An error notification.'),
   ],
 ]
 
-function openInventory() {
-  studio.createPane('inventory')
-}
-
-const list = document.createElement('div')
-list.className = 'calls pg-card'
-shell.frame.appendChild(list)
-for (const [code, what, run] of calls) {
+const strip = document.createElement('div')
+strip.className = 'calls'
+shell.stage.appendChild(strip)
+for (const [what, code, run] of calls) {
   const button = document.createElement('button')
   button.className = 'call pg-focus'
   button.innerHTML = `<span>${what}</span><code>${code}</code>`
   button.addEventListener('click', run)
-  list.appendChild(button)
+  strip.appendChild(button)
 }
+
+void addPlayback(shell, sheet, {loop: true, still: 0})

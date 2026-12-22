@@ -1,24 +1,26 @@
-import {getProject, types} from '@unseenco/backstage'
-import studio from '@unseenco/backstage/studio'
+import {getProject, types, val} from '@unseenco/backstage'
+import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
+import {demoStudio} from '../../kit/demoStudio'
 import {mountDemoShell} from '../../kit/demoShell'
+import {prefersReducedMotion} from '../../kit/playback'
 import {css, markup} from './scene'
 import state from './state.json'
 
 /**
- * Sheet variants: the same three objects laid out and timed twice, once for
- * desktop (the `default` variant) and once for `mobile`.
+ * Sheet variants: the same objects laid out and timed twice, once for desktop
+ * (the `default` variant) and once for `mobile`.
  *
  * With Studio open, the page previews the variant picked in the outline. The
  * site's own `setActiveSequenceVariant()` takes over when Studio is hidden.
  */
-studio.initialize()
+studio.initialize(demoStudio('Sheet variants', httpVersionsProvider))
 
-const project = getProject('Sheet variants demo', {state})
+const project = getProject('Sheet variants', {state})
 const sheet = project.sheet('Landing')
 sheet.declareSequenceVariants(['default', 'mobile'])
 
 const editing =
-  'Pick <strong>default</strong> or <strong>mobile</strong> under Landing in the outline: each has its own positions and its own timeline.'
+  'Pick <strong>default</strong> or <strong>mobile</strong> under Landing in the outline: each has its own layout and its own timeline.'
 const running =
   'Studio is hidden, so the page chooses with <code>setActiveSequenceVariant()</code>, as your site would at a breakpoint.'
 
@@ -26,86 +28,130 @@ const shell = mountDemoShell({
   studio,
   title: 'Sheet variants',
   description: editing,
-  frame: {width: 940, height: 390},
+  backdrop: '<div class="wash"></div>',
+  markup,
   css,
 })
-shell.frame.innerHTML = markup
 const $ = (selector: string) =>
-  shell.frame.querySelector<HTMLElement>(selector)!
+  shell.stage.querySelector<HTMLElement>(selector)!
 const screen = $('.screen')
 
-const record = sheet.object('Record', {
-  x: types.number(300, {range: [-300, 700]}),
-  y: types.number(-30, {range: [-200, 400]}),
-  size: types.number(400, {range: [80, 500]}),
-  spin: types.number(0, {range: [-360, 360]}),
+const fine = {nudgeMultiplier: 0.01}
+const percent = (value: number) => types.number(value, {range: [-50, 150]})
+
+const lamp = sheet.object('Lamp', {
+  x: percent(70),
+  y: percent(50),
+  size: types.number(82, {range: [10, 200]}),
+  turn: types.number(-22, {range: [-180, 180]}),
+  tilt: types.number(4, {range: [-90, 90]}),
+  power: types.number(1, {range: [0, 1], ...fine}),
+  warmth: types.number(3000, {range: [1800, 9000], label: 'kelvin'}),
 })
 const heading = sheet.object('Heading', {
-  x: types.number(36, {range: [0, 400]}),
-  y: types.number(96, {range: [0, 340]}),
-  size: types.number(58, {range: [16, 90]}),
-  opacity: types.number(1, {range: [0, 1]}),
+  text: types.string('Daylight,\nindoors.'),
+  x: percent(2.5),
+  y: percent(26),
+  size: types.number(19, {range: [4, 40]}),
+  opacity: types.number(1, {range: [0, 1], ...fine}),
+})
+const copy = sheet.object('Copy', {
+  x: percent(2.7),
+  y: percent(66),
+  opacity: types.number(1, {range: [0, 1], ...fine}),
 })
 const button = sheet.object('Button', {
-  x: types.number(36, {range: [0, 400]}),
-  y: types.number(240, {range: [0, 340]}),
-  opacity: types.number(1, {range: [0, 1]}),
+  x: percent(2.5),
+  y: percent(84),
+  opacity: types.number(1, {range: [0, 1], ...fine}),
 })
 
-const move = (element: HTMLElement, v: {x: number; y: number}) => {
-  element.style.transform = `translate(${v.x}px, ${v.y}px)`
+/** The colour of a lamp at a temperature, by Tanner Helland's fit. */
+function kelvin(temperature: number): string {
+  const t = temperature / 100
+  const channel = (value: number) =>
+    Math.round(Math.min(Math.max(value, 0), 255))
+  const red = t <= 66 ? 255 : 329.7 * (t - 60) ** -0.133
+  const green =
+    t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * (t - 60) ** -0.0755
+  const blue = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04
+  return `rgb(${channel(red)} ${channel(green)} ${channel(blue)})`
+}
+
+const place = (
+  element: HTMLElement,
+  v: {x: number; y: number; opacity: number},
+) => {
+  element.style.left = `${v.x}%`
+  element.style.top = `${v.y}%`
+  element.style.opacity = String(v.opacity)
 }
 
 // The second argument names the variant the values came from.
-record.onValuesChange((v, {variant}) => {
+lamp.onValuesChange((v, {variant}) => {
   screen.dataset.variant = variant
-  $('.size').textContent = variant === 'mobile' ? '200 px' : '640 px'
-  const element = $('.record')
-  move(element, v)
-  element.style.width = element.style.height = `${v.size}px`
-  element.style.setProperty('--spin', `${v.spin}deg`)
+  const {style} = shell.root
+  style.setProperty('--rx', String(v.x))
+  style.setProperty('--ry', String(v.y))
+  style.setProperty('--ring', String(v.size))
+  style.setProperty('--turn', String(v.turn))
+  style.setProperty('--tilt', String(v.tilt))
+  style.setProperty('--power', String(v.power))
+  style.setProperty('--lamp', kelvin(v.warmth))
+  $('.size').textContent = variant
 })
 heading.onValuesChange((v) => {
   const element = $('.heading')
-  move(element, v)
-  element.style.fontSize = `${v.size}px`
-  element.style.opacity = String(v.opacity)
+  element.textContent = v.text
+  element.style.fontSize = `${v.size}cqh`
+  place(element, v)
 })
-button.onValuesChange((v) => {
-  const element = $('.cta')
-  move(element, v)
-  element.style.opacity = String(v.opacity)
-})
+copy.onValuesChange((v) => place($('.copy'), v))
+button.onValuesChange((v) => place($('.cta'), v))
 
 const play = () => {
   sheet.sequence.position = 0
   void sheet.sequence.play()
 }
+/** With reduced motion only the Play button moves anything. */
+const show = () => {
+  if (prefersReducedMotion) {
+    const {sequence} = sheet
+    sequence.position = val(sequence.pointer.length)
+  } else play()
+}
 
 void project.ready.then(() => {
-  const runtimeButtons = (
-    [
-      ['Desktop', 'default'],
-      ['Mobile', 'mobile'],
-    ] as const
-  ).map(([label, variant]) => {
-    const element = shell.addAction(label, () => {
-      sheet.setActiveSequenceVariant(variant)
-      runtimeButtons.forEach((b) => b.setAttribute('aria-pressed', 'false'))
-      element.setAttribute('aria-pressed', 'true')
-      play()
-    })
-    element.hidden = true
-    return element
-  })
+  shell.addAction('Play', play, {primary: true})
+  type Variant = 'default' | 'mobile'
+  const choose = (variant: Variant) => {
+    sheet.setActiveSequenceVariant(variant)
+    for (const [name, element] of Object.entries(runtimeButtons)) {
+      element.setAttribute('aria-pressed', String(name === variant))
+    }
+    show()
+  }
+  const runtimeButtons: Record<Variant, HTMLButtonElement> = {
+    default: shell.addAction('Desktop', () => choose('default')),
+    mobile: shell.addAction('Mobile', () => choose('mobile')),
+  }
+  Object.values(runtimeButtons).forEach((b) => (b.hidden = true))
+  // What a site would do: the page's own shape picks the variant.
+  const portrait = matchMedia('(max-aspect-ratio: 1)')
+  const chooseForPage = () => {
+    if (studio.ui.isHidden) choose(portrait.matches ? 'mobile' : 'default')
+  }
+  portrait.addEventListener('change', chooseForPage)
 
-  shell.addAction('Hide Studio', (toggle) => {
-    const hide = !studio.ui.isHidden
-    if (hide) studio.ui.hide()
-    else studio.ui.restore()
-    toggle.textContent = hide ? 'Show Studio' : 'Hide Studio'
-    shell.setDescription(hide ? running : editing)
-    runtimeButtons.forEach((b) => (b.hidden = !hide))
-    if (hide) play()
-  })
+  let wasHidden: boolean | undefined
+  setInterval(() => {
+    const {isHidden} = studio.ui
+    if (isHidden === wasHidden) return
+    wasHidden = isHidden
+    shell.setDescription(isHidden ? running : editing)
+    Object.values(runtimeButtons).forEach((b) => (b.hidden = !isHidden))
+    chooseForPage()
+  }, 200)
+
+  show()
 })

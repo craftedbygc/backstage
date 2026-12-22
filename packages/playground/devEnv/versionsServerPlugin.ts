@@ -18,8 +18,8 @@ export const PLAYGROUND_SITE_KEY =
 
 /**
  * Mounts an in-memory Backstage versions server at `/__versions/v1`, with
- * account `demo`, site `playground` and {@link PLAYGROUND_SITE_KEY}. For the
- * `remote-versions` demo. Versions are lost when the dev server restarts.
+ * account `demo`, site `playground` and {@link PLAYGROUND_SITE_KEY}. Every
+ * demo uses it, each under its own project id. Versions are lost when the dev server restarts.
  */
 export function playgroundVersionsServer(): Plugin {
   return {

@@ -52,6 +52,11 @@ a:focus-visible, input:focus-visible { outline: 2px solid var(--pg-accent); outl
 .home h2 { margin: 0 0 14px; font: 600 15px/20px var(--pg-font); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 
+/* Larger cards, two in a row. */
+@media (min-width: 861px) {
+  .grid[data-feature] { grid-template-columns: 1fr 1fr; }
+}
+
 .card {
   position: relative; display: flex; flex-direction: column;
   padding: 6px; border-radius: 14px; background: var(--pg-panel);

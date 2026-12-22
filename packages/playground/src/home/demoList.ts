@@ -14,6 +14,7 @@ export type DemoEntry = {
 
 /** The index page's headings, in order. Any other group comes after these. */
 export const DEMO_GROUPS = [
+  'Showcase',
   'Basics',
   'Studio',
   'GSAP',

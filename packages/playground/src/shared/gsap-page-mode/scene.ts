@@ -1,78 +1,143 @@
-export const acts = [
-  {
-    name: 'Dusk',
-    line: 'Scroll, or drag the playhead. They are the same thing.',
-  },
-  {name: 'Night', line: 'The lighthouse and the stars are GSAP tweens.'},
-  {name: 'Dawn', line: 'The sky is a Backstage object with keyframes.'},
-]
+/** One clip each. Each act is a screen and a half of scrolling. */
+export const acts = ['Name', 'Grip', 'Glass', 'Aperture', 'Order'] as const
 
-const stars = Array.from({length: 70}, (_, i) => {
-  // A fixed scatter, so the sky is the same on every load.
-  const x = (i * 61.8) % 100
-  const y = (i * 37.3 + (i % 7) * 5) % 92
-  const size = 1.5 + ((i * 13) % 5) / 2.5
-  return `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(
-    1,
-  )}%;width:${size}px;height:${size}px"></i>`
-}).join('')
+/** Parts that get a label when the lens is apart. */
+export const tags: Record<string, string> = {
+  'Front ring': '58 mm thread',
+  Front: 'Lanthanum crown',
+  Fluorite: 'Fluorite',
+  Doublet: 'Cemented doublet',
+  Iris: '11 blades',
+  Asphere: 'Ground asphere',
+  Mount: 'Brass bayonet',
+}
+
+/** The page itself: nothing but length, for the ScrollTriggers to measure. */
+export const track = acts
+  .map((name) => `<section data-act="${name}"></section>`)
+  .join('')
+
+export const backdrop = `<div class="tags">${Object.values(tags)
+  .map((label) => `<span class="tag"><b>${label}</b><i></i></span>`)
+  .join('')}</div>`
 
 export const markup = `
-<div class="scene">
-  <div class="sky"></div>
-  <div class="stars">${stars}</div>
-  <div class="orb sun"></div>
-  <div class="orb moon"></div>
-  <div class="sea"></div>
-  <svg class="land far" viewBox="0 0 1600 200" preserveAspectRatio="none"><path d="M0 200V120c140-70 260-60 420 0 120 44 220 60 360 20 180-52 320-100 500-40 130 44 220 30 320-10v110z"/></svg>
-  <div class="boat"><svg width="120" height="106" viewBox="0 0 130 116"><path d="M62 0h5v82h-5z" fill="#2b2028"/><path d="M60 6v68H12z" fill="#fffaf0"/><path d="M70 16v58h40z" fill="#eaddcd"/><path d="M0 82h130c-6 22-18 34-34 34H34C18 116 6 104 0 82z" fill="#d9705f"/></svg></div>
-  <div class="tower">
-    <div class="beam"></div>
-    <svg width="150" height="210" viewBox="0 0 150 210"><path d="M0 210c10-40 40-62 78-62s62 22 72 62z" fill="#120f1a"/><path d="M60 60h30l8 98H52z" fill="#efe6da"/><path d="M57 88h36l2.500 24h-41z" fill="#d9705f"/><path d="M54 56h42v7H54z" fill="#120f1a"/><path d="M62 34h26v22H62z" fill="#3b3444"/><path class="lamp" d="M64 36h22v18H64z" fill="#ffe9a8"/><path d="M58 34l17-16 17 16z" fill="#120f1a"/></svg>
-  </div>
+<div class="copy" data-copy="Name">
+  <h2>Ocelli 35</h2>
+  <p>A 35 mm lens that opens to f/1.2 and stays sharp in the corners.</p>
+  <span class="hint">Scroll to take it apart</span>
 </div>
-<div class="track">
-  ${acts
-    .map(
-      ({name, line}) =>
-        `<section data-act="${name}"><div class="act"><h2>${name}</h2><p>${line}</p></div></section>`,
-    )
-    .join('')}
+<div class="copy right" data-copy="Grip">
+  <h3>72 ribs,<br />cut one at a time.</h3>
+  <p>The focus ring starts as a solid bar. A quarter turn takes it from half a metre to infinity.</p>
+</div>
+<div class="copy low" data-copy="Glass">
+  <h3>Six pieces of glass.</h3>
+  <p>Each coating cancels one colour of flare. What you see is what it sends back.</p>
+</div>
+<div class="copy" data-copy="Aperture">
+  <div class="stop"><i>f/</i><span class="f-number">1.2</span></div>
+  <p>Eleven blades. The hole stays round down to f/8.</p>
+</div>
+<div class="copy" data-copy="Order">
+  <h2>Ocelli 35</h2>
+  <p>£1,490. Built in batches of forty. The next one ships in March.</p>
+  <span class="order">Order yours</span>
 </div>
 `
 
 export const css = `
-html, body { height: auto; scrollbar-width: none; }
+html, body { height: auto; scrollbar-width: none; background: #050506; }
 html.lenis { scroll-behavior: auto; }
-.pg-shell { position: fixed; pointer-events: none; }
-.pg-caption { pointer-events: auto; }
-.scene { position: fixed; inset: 0; overflow: hidden; }
-.scene > * { position: absolute; }
-.sky { inset: 0 0 54%; background: linear-gradient(var(--sky), var(--horizon)); }
-.stars { inset: 0 0 56%; }
-.stars i { position: absolute; border-radius: 50%; background: #fff; opacity: 0; }
-.orb { left: 50%; top: 46%; border-radius: 50%; will-change: transform; }
-.sun { width: 130px; height: 130px; margin: -65px; background: #ffd58a; box-shadow: 0 0 90px 20px rgba(255, 176, 110, 0.55); }
-.moon { width: 84px; height: 84px; margin: -42px; background: radial-gradient(circle at 34% 36%, #fffaf0 0 46%, #e4dccd 47%); box-shadow: 0 0 70px 8px rgba(220, 226, 255, 0.3); }
-.sea { inset: 46% 0 0; background: linear-gradient(color-mix(in srgb, var(--horizon) 62%, #0b1026), #080a14 78%); }
-.land { left: 0; width: 100%; fill: color-mix(in srgb, var(--horizon) 34%, #14121f); }
-.far { bottom: 54%; height: 9%; }
-.boat { left: 0; top: calc(46% - 62px); will-change: transform; }
-.tower { left: 62%; top: calc(46% - 176px); width: 150px; height: 210px; }
-.tower svg { position: relative; display: block; }
-.lamp { opacity: 0.15; }
-.beam {
-  position: absolute; left: 75px; top: 45px; width: 620px; height: 130px; margin-top: -65px;
-  transform-origin: 0 50%; opacity: 0;
-  background: linear-gradient(90deg, rgba(255, 236, 180, 0.7), transparent);
-  clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%);
+
+/* The shell stays put while the page scrolls behind it, so the wheel has to go
+   through it. Docked, the page moves into the frame Studio leaves, and the
+   shell follows it there. */
+.pg-shell {
+  position: fixed;
+  inset: var(--backstage-dock-top, 0px) auto auto var(--backstage-dock-left, 0px);
+  width: var(--backstage-dock-width, 100%);
+  height: var(--backstage-dock-height, 100%);
+  pointer-events: none;
 }
-.track { position: relative; }
-.track section { height: 170vh; }
-.act { position: sticky; top: 21vh; padding: 0 calc(var(--pg-right, 0px) + 20px) 0 calc(var(--pg-left, 0px) + 20px); text-align: center; text-shadow: 0 2px 30px rgba(10, 8, 20, 0.35); }
-.act h2 { margin: 0; font: 600 clamp(56px, 8vw, 128px)/1 var(--pg-font); letter-spacing: -0.045em; }
-.act p { margin: 10px 0 0; font-size: 16px; line-height: 24px; }
+.pg-caption { pointer-events: auto; }
+
+.track section { height: 150vh; }
 [data-axis='horizontal'] .track { display: flex; width: max-content; height: 100vh; }
-[data-axis='horizontal'] section { width: 170vw; height: 100vh; }
-[data-axis='horizontal'] .act { left: 0; top: 0; width: 100vw; margin-top: 21vh; box-sizing: border-box; float: left; }
+[data-axis='horizontal'] .track section { width: 150vw; height: 100vh; }
+
+.copy {
+  position: absolute;
+  left: 6cqw;
+  top: 50%;
+  max-width: 40cqw;
+  color: #f4f3f0;
+  translate: 0 -50%;
+}
+.copy + .copy { visibility: hidden; }
+.copy.right { left: auto; right: 5cqw; max-width: 37cqw; }
+.copy.low { top: auto; bottom: 3cqh; left: 0; right: 0; max-width: none; text-align: center; translate: none; }
+.copy h2 {
+  margin: 0;
+  font-weight: 500;
+  font-size: min(9.4cqw, 25cqh);
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.copy h3 {
+  margin: 0;
+  font-weight: 500;
+  font-size: min(4.6cqw, 12cqh);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.copy p {
+  max-width: 34ch;
+  margin: 1em 0 0;
+  color: #a3a3a8;
+  font: 400 clamp(13px, 1.35cqw, 20px)/1.42 var(--pg-font);
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.copy.low p { max-width: none; margin: 0.6em 0 0; }
+.hint { display: block; margin-top: 1.8em; color: #6d6d73; font: 400 clamp(12px, 1cqw, 15px)/1.4 var(--pg-font); }
+.order {
+  display: inline-block;
+  margin-top: 1.5em;
+  padding: 0.7em 1.35em;
+  border-radius: 99px;
+  background: #f4f3f0;
+  color: #0a0a0b;
+  font: 500 clamp(13px, 1.2cqw, 17px)/1 var(--pg-font);
+}
+.stop {
+  display: flex;
+  align-items: baseline;
+  font-weight: 300;
+  font-size: min(16cqw, 42cqh);
+  line-height: 0.8;
+  letter-spacing: -0.07em;
+  font-variant-numeric: tabular-nums;
+}
+.stop i { margin-right: 0.08em; color: #77777d; font-size: 0.5em; }
+
+.tags { position: absolute; inset: 0; }
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #d8d7d3;
+  font: 400 clamp(11px, 0.85vw, 14px)/1.2 var(--pg-font);
+  white-space: nowrap;
+  opacity: 0;
+}
+.tag b { font-weight: 400; }
+.tag i { width: 1px; height: var(--stem, 40px); background: linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)); }
+@media (max-width: 760px) { .tags { display: none; } }
 `

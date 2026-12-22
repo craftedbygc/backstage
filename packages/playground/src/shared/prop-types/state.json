@@ -1,25 +1,649 @@
 {
   "sheetsById": {
-    "Foyer": {
+    "Table": {
       "staticOverrides": {
         "byObject": {
-          "Posters / Moonrise": {
-            "rotation": -3
-          },
-          "Posters / Masquerade": {
-            "title": "Masquerade",
-            "titleSize": 30,
-            "layout": "framed",
-            "theme": "dark",
-            "soldOut": true,
-            "rotation": 2,
+          "Cards / Corona": {
             "colors": {
-              "paper": {"r": 0.17, "g": 0.26, "b": 0.44, "a": 1},
-              "ink": {"r": 0.96, "g": 0.92, "b": 0.86, "a": 1}
+              "ink": {
+                "r": 1,
+                "g": 0.914,
+                "b": 0.824,
+                "a": 1
+              }
             },
-            "ticket": {
-              "venue": "The Old Vault",
-              "price": {"currency": "EUR", "amount": 32.5}
+            "shine": 0.5
+          },
+          "Cards / Orb": {
+            "theme": "light",
+            "colors": {
+              "edge": {
+                "r": 1,
+                "g": 0.416,
+                "b": 0.169,
+                "a": 1
+              }
+            }
+          }
+        }
+      },
+      "sequencesById": {
+        "default": {
+          "subUnitsPerUnit": 30,
+          "length": 5,
+          "type": "PositionalSequence",
+          "tracksByObject": {
+            "Cards / Bloom": {
+              "trackData": {
+                "t000": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Bloom:[\"position\",\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k001",
+                      "position": 0.1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k002",
+                      "position": 1.4000000000000001,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -318
+                    }
+                  ]
+                },
+                "t003": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Bloom:[\"position\",\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k004",
+                      "position": 0.1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 420
+                    },
+                    {
+                      "id": "k005",
+                      "position": 1.3,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t006": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Bloom:[\"position\",\"z\"]",
+                  "keyframes": [
+                    {
+                      "id": "k007",
+                      "position": 0.1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": -300
+                    },
+                    {
+                      "id": "k008",
+                      "position": 1.4000000000000001,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t009": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Bloom:[\"rotation\",\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k010",
+                      "position": 0.44999999999999996,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 180
+                    },
+                    {
+                      "id": "k011",
+                      "position": 2,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t012": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Bloom:[\"rotation\",\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k013",
+                      "position": 0.1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 40
+                    },
+                    {
+                      "id": "k014",
+                      "position": 1.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t015": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Bloom:[\"rotation\",\"z\"]",
+                  "keyframes": [
+                    {
+                      "id": "k016",
+                      "position": 0.1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 30
+                    },
+                    {
+                      "id": "k017",
+                      "position": 1.7000000000000002,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -5
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"position\",\"x\"]": "t000",
+                "[\"position\",\"y\"]": "t003",
+                "[\"position\",\"z\"]": "t006",
+                "[\"rotation\",\"y\"]": "t009",
+                "[\"rotation\",\"x\"]": "t012",
+                "[\"rotation\",\"z\"]": "t015"
+              }
+            },
+            "Cards / Corona": {
+              "trackData": {
+                "t018": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Corona:[\"position\",\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k019",
+                      "position": 0.45,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k020",
+                      "position": 1.75,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t021": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Corona:[\"position\",\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k022",
+                      "position": 0.45,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 420
+                    },
+                    {
+                      "id": "k023",
+                      "position": 1.65,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t024": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Corona:[\"position\",\"z\"]",
+                  "keyframes": [
+                    {
+                      "id": "k025",
+                      "position": 0.45,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": -300
+                    },
+                    {
+                      "id": "k026",
+                      "position": 1.75,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t027": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Corona:[\"rotation\",\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k028",
+                      "position": 0.8,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 180
+                    },
+                    {
+                      "id": "k029",
+                      "position": 2.35,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t030": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Corona:[\"rotation\",\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k031",
+                      "position": 0.45,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 40
+                    },
+                    {
+                      "id": "k032",
+                      "position": 1.95,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t033": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Corona:[\"rotation\",\"z\"]",
+                  "keyframes": [
+                    {
+                      "id": "k034",
+                      "position": 0.45,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": -9
+                    },
+                    {
+                      "id": "k035",
+                      "position": 2.0500000000000003,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.5
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"position\",\"x\"]": "t018",
+                "[\"position\",\"y\"]": "t021",
+                "[\"position\",\"z\"]": "t024",
+                "[\"rotation\",\"y\"]": "t027",
+                "[\"rotation\",\"x\"]": "t030",
+                "[\"rotation\",\"z\"]": "t033"
+              }
+            },
+            "Cards / Orb": {
+              "trackData": {
+                "t036": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Orb:[\"position\",\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k037",
+                      "position": 0.8,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k038",
+                      "position": 2.1,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 318
+                    }
+                  ]
+                },
+                "t039": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Orb:[\"position\",\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k040",
+                      "position": 0.8,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 420
+                    },
+                    {
+                      "id": "k041",
+                      "position": 2,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t042": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Orb:[\"position\",\"z\"]",
+                  "keyframes": [
+                    {
+                      "id": "k043",
+                      "position": 0.8,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": -300
+                    },
+                    {
+                      "id": "k044",
+                      "position": 2.1,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t045": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Orb:[\"rotation\",\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k046",
+                      "position": 1.15,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 180
+                    },
+                    {
+                      "id": "k047",
+                      "position": 2.7,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t048": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Orb:[\"rotation\",\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k049",
+                      "position": 0.8,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 40
+                    },
+                    {
+                      "id": "k050",
+                      "position": 2.3,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t051": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Cards / Orb:[\"rotation\",\"z\"]",
+                  "keyframes": [
+                    {
+                      "id": "k052",
+                      "position": 0.8,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": -36
+                    },
+                    {
+                      "id": "k053",
+                      "position": 2.4000000000000004,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 6
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"position\",\"x\"]": "t036",
+                "[\"position\",\"y\"]": "t039",
+                "[\"position\",\"z\"]": "t042",
+                "[\"rotation\",\"y\"]": "t045",
+                "[\"rotation\",\"x\"]": "t048",
+                "[\"rotation\",\"z\"]": "t051"
+              }
             }
           }
         }
@@ -27,5 +651,7 @@
     }
   },
   "definitionVersion": "0.4.0",
-  "revisionHistory": ["playground-posters-1"]
+  "revisionHistory": [
+    "playground-prop-types-12322a"
+  ]
 }

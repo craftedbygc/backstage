@@ -1,5 +1,17 @@
-import {Timer, WebGLRenderer} from 'three'
-import studio from '@unseenco/backstage/studio'
+import {
+  HalfFloatType,
+  NeutralToneMapping,
+  Timer,
+  VSMShadowMap,
+  Vector2,
+  WebGLRenderTarget,
+  WebGLRenderer,
+} from 'three'
+import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js'
+import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js'
+import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
 import {
   createRafDriver,
   getProject,
@@ -8,9 +20,14 @@ import {
 import {configureBackstageThreejs} from '@unseenco/backstage/threejs'
 import {buildExtension} from '@unseenco/backstage/threejs/extension'
 import {bindDockedThreeViewport} from '../../kit/bindDockedThreeViewport'
+import {demoStudio} from '../../kit/demoStudio'
 import {mountDemoShell} from '../../kit/demoShell'
-import {createStage} from './stage'
-import {createProps, createMoon} from './otherScenes'
+import {frameFreeArea} from '../../kit/safeAreaCamera'
+import {addPlayback, prefersReducedMotion} from '../../kit/playback'
+import {createSoftboxEnvironment} from '../../kit/softboxEnvironment'
+import {createMonolith} from './monolith'
+import {createPlanet} from './planet'
+import {createStillLife} from './stillLife'
 import state from './state.json'
 
 /**
@@ -20,52 +37,128 @@ import state from './state.json'
 const rafDriver = createRafDriver({name: 'threejs-scenes'})
 setCoreRafDriver(rafDriver)
 
-studio.initialize({rafDriver})
+studio.initialize({
+  ...demoStudio('Three.js scenes', httpVersionsProvider),
+  rafDriver,
+})
 
 configureBackstageThreejs({
-  // Set by the render loop, so it shouldn't be editable.
-  autoAddObject: {exclude: {uniforms: ['uTime']}},
+  autoAddObject: {
+    exclude: {
+      // Set by the render loop or by the sheet's props, so not editable.
+      uniforms: [
+        'uTime',
+        'uSun',
+        'uPower',
+        'uHaze',
+        'uGlow',
+        'uFog',
+        'color',
+        'tDiffuse',
+        'textureMatrix',
+      ],
+    },
+  },
 })
 
 const canvas = document.getElementById('canvas')
 
-mountDemoShell({
+const shell = mountDemoShell({
   studio,
   canvas,
   title: 'Three.js scenes',
   description:
     'Switch scenes from the toolbar. Turn on <strong>orbit mode</strong> next to it to click objects and move them with the gizmo.',
+  breakout: 0.3,
 })
 
 async function main() {
-  const project = getProject('Three.js devtools demo', {state})
+  const project = getProject('Three.js scenes', {state})
   await project.ready
 
-  const renderer = new WebGLRenderer({antialias: true, canvas})
+  const renderer = new WebGLRenderer({
+    canvas,
+    powerPreference: 'high-performance',
+  })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  renderer.toneMapping = NeutralToneMapping
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = VSMShadowMap
 
-  const stage = await createStage(project.sheet('Stage'))
+  const night = createSoftboxEnvironment(renderer, {
+    room: '#05090b',
+    panels: [
+      {position: [-9, 3, 2], size: [1, 12], power: 5, color: '#a9d3de'},
+      {position: [9, 5, -3], size: [3, 9], power: 1.6, color: '#5f97a6'},
+      {position: [0, 9, 4], size: [12, 1], power: 1.5, color: '#cfe6ee'},
+    ],
+  })
+  const daylight = createSoftboxEnvironment(renderer, {
+    room: '#1b2f8f',
+    panels: [
+      {position: [-8, 5, 5], size: [5, 9], power: 3.2},
+      {position: [8, 3, 4], size: [1.4, 11], power: 4},
+      {position: [0, 10, 0], size: [9, 4], power: 2.4},
+      // Black cards give chrome and glass their dark edges.
+      {position: [2, 1, 11], size: [4, 14], power: 0.02},
+      {position: [-10, 2, -3], size: [2, 14], power: 0.02},
+    ],
+  })
+
+  const sheets = ['Monolith', 'Still life', 'Planet'].map((name) =>
+    project.sheet(name),
+  )
   const scenes = [
-    {scene: stage.scene, camera: stage.camera},
-    createProps(project.sheet('Prop table')),
-    createMoon(project.sheet('Moon')),
+    await createMonolith(sheets[0], night),
+    createStillLife(sheets[1], daylight),
+    createPlanet(sheets[2]),
   ]
 
-  let activeScene = scenes[0].scene
+  // Every scene has a sequence, and one Play button that belongs to it.
+  const players = []
+  for (const sheet of sheets) {
+    players.push(await addPlayback(shell, sheet, {autoplay: false}))
+  }
+  const buttons = shell.root.querySelectorAll('.pg-btn[data-primary]')
+  let active = scenes[0]
+  const show = (scene) => {
+    active = scenes.find((candidate) => candidate.scene === scene)
+    scenes.forEach((candidate, i) => {
+      const isActive = candidate === active
+      buttons[i].style.display = isActive ? '' : 'none'
+      if (isActive && !prefersReducedMotion) players[i].play()
+      else sheets[i].sequence.pause()
+    })
+  }
+
   const devtools = buildExtension({
     renderer,
-    scenes,
+    scenes: scenes.map(({scene, camera}) => ({scene, camera})),
     studio,
-    onSceneSwitch(_name, scene) {
-      activeScene = scene
-    },
+    onSceneSwitch: (_name, scene) => show(scene),
   })
   studio.extend(devtools.extension)
+
+  const composer = new EffectComposer(
+    renderer,
+    new WebGLRenderTarget(1, 1, {type: HalfFloatType, samples: 4}),
+  )
+  const pass = new RenderPass(active.scene, active.camera)
+  composer.addPass(pass)
+  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.24, 0.45, 1.1)
+  composer.addPass(bloom)
+  composer.addPass(new OutputPass())
 
   bindDockedThreeViewport({
     studio,
     canvas,
-    renderer,
+    renderer: {
+      setSize(width, height) {
+        renderer.setSize(width, height, false)
+        composer.setPixelRatio(renderer.getPixelRatio())
+        composer.setSize(width, height)
+      },
+    },
     cameras: scenes.map(({camera}) => camera),
   })
 
@@ -74,10 +167,15 @@ async function main() {
     requestAnimationFrame(render)
     rafDriver.tick(time)
     timer.update(time)
-    stage.onFrame(timer.getElapsed())
+    active.onFrame?.(timer.getElapsed(), renderer)
     devtools.update()
-    renderer.render(activeScene, devtools.getCamera())
+    frameFreeArea(shell, active.camera, canvas, 1.7)
+    pass.scene = active.scene
+    bloom.enabled = !active.isDaylight
+    pass.camera = devtools.getCamera()
+    composer.render()
   })
+  show(active.scene)
 }
 
 main().catch(console.error)

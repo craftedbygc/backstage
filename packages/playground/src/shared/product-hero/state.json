@@ -1,0 +1,448 @@
+{
+  "sheetsById": {
+    "Hero": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "subUnitsPerUnit": 30,
+          "length": 7,
+          "type": "PositionalSequence",
+          "tracksByObject": {
+            "Headphones": {
+              "trackData": {
+                "t000": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Headphones:[\"turn\"]",
+                  "keyframes": [
+                    {
+                      "id": "k001",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -128
+                    },
+                    {
+                      "id": "k002",
+                      "position": 5.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -28
+                    }
+                  ]
+                },
+                "t003": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Headphones:[\"tilt\"]",
+                  "keyframes": [
+                    {
+                      "id": "k004",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -14
+                    },
+                    {
+                      "id": "k005",
+                      "position": 5,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 6
+                    }
+                  ]
+                },
+                "t006": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Headphones:[\"roll\"]",
+                  "keyframes": [
+                    {
+                      "id": "k007",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 14
+                    },
+                    {
+                      "id": "k008",
+                      "position": 5.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -7
+                    }
+                  ]
+                },
+                "t009": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Headphones:[\"fold\"]",
+                  "keyframes": [
+                    {
+                      "id": "k010",
+                      "position": 1.6,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 72
+                    },
+                    {
+                      "id": "k011",
+                      "position": 4.8,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 8
+                    }
+                  ]
+                },
+                "t012": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Headphones:[\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k013",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.35
+                    },
+                    {
+                      "id": "k014",
+                      "position": 5,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"turn\"]": "t000",
+                "[\"tilt\"]": "t003",
+                "[\"roll\"]": "t006",
+                "[\"fold\"]": "t009",
+                "[\"y\"]": "t012"
+              }
+            },
+            "Camera": {
+              "trackData": {
+                "t015": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Camera:[\"distance\"]",
+                  "keyframes": [
+                    {
+                      "id": "k016",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 2.6
+                    },
+                    {
+                      "id": "k017",
+                      "position": 5,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 8.9
+                    }
+                  ]
+                },
+                "t018": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Camera:[\"side\"]",
+                  "keyframes": [
+                    {
+                      "id": "k019",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -0.5
+                    },
+                    {
+                      "id": "k020",
+                      "position": 4.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"distance\"]": "t015",
+                "[\"side\"]": "t018"
+              }
+            },
+            "Studio light": {
+              "trackData": {
+                "t021": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Studio light:[\"turn\"]",
+                  "keyframes": [
+                    {
+                      "id": "k022",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -150
+                    },
+                    {
+                      "id": "k023",
+                      "position": 6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t024": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Studio light:[\"shadow\"]",
+                  "keyframes": [
+                    {
+                      "id": "k025",
+                      "position": 1.5,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k026",
+                      "position": 5,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.34
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"turn\"]": "t021",
+                "[\"shadow\"]": "t024"
+              }
+            },
+            "Page / Wordmark": {
+              "trackData": {
+                "t027": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Page / Wordmark:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "k028",
+                      "position": 2,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k029",
+                      "position": 3.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t030": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Page / Wordmark:[\"tracking\"]",
+                  "keyframes": [
+                    {
+                      "id": "k031",
+                      "position": 2,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0.12
+                    },
+                    {
+                      "id": "k032",
+                      "position": 5.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -0.07
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t027",
+                "[\"tracking\"]": "t030"
+              }
+            },
+            "Page / Details": {
+              "trackData": {
+                "t033": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Page / Details:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "k034",
+                      "position": 4.4,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k035",
+                      "position": 5.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t033"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "playground-product-hero-1"
+  ]
+}

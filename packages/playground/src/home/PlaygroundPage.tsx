@@ -52,8 +52,9 @@ export const PlaygroundPage: React.FC<{demos: DemoEntry[]}> = ({demos}) => {
           <div>
             <h1>Playground</h1>
             <p>
-              Each demo opens with Studio on the page. Change anything: your
-              edits stay in this browser.
+              Each demo opens with Studio on the page and is its own project.
+              Change anything: your edits stay in this browser until you save a
+              version.
             </p>
           </div>
           <form
@@ -91,6 +92,7 @@ export const PlaygroundPage: React.FC<{demos: DemoEntry[]}> = ({demos}) => {
             <h2>{name}</h2>
             <div
               className="grid"
+              data-feature={name === 'Showcase' && !query ? '' : undefined}
               data-compact={
                 name === 'Internal' || name === 'Personal' ? '' : undefined
               }

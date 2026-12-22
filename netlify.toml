@@ -22,7 +22,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
-  # The playground's Remote versions demo uses the hosted server on the deployed site.
+  # The playground's demos save versions to the hosted server on the deployed site.
   # Its origin, https://backstage.unseen.co, has to be in that site's allowed origins.
   VITE_BACKSTAGE_VERSIONS_ENDPOINT = "https://backstage-server.unseen-studio.workers.dev/v1"
   VITE_BACKSTAGE_VERSIONS_SITE = "backstage-demo"

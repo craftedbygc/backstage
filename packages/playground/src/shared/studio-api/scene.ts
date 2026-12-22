@@ -1,96 +1,151 @@
-const svg = (body: string) =>
-  `<svg width="92" height="92" viewBox="0 0 92 92">${body}</svg>`
-
-/** Things on the shelf, each drawn in `currentColor`. */
-export const shapes: Record<string, string> = {
-  Crown: svg(
-    `<path d="M8 24l20 22L46 14l18 32 20-22-7 54H15z" fill="currentColor"/><path d="M14 68h64l-1 10H15z" fill="#000" opacity=".2"/><circle cx="46" cy="56" r="5" fill="#fff" opacity=".7"/>`,
-  ),
-  Vase: svg(
-    `<path d="M32 6h28v8c0 14 18 20 18 42 0 18-12 30-22 30H36C26 86 14 74 14 56c0-22 18-28 18-42z" fill="currentColor"/><path d="M15 50h62c1 6 1 10 0 14H15c-1-4-1-8 0-14z" fill="#000" opacity=".18"/>`,
-  ),
-  Drum: svg(
-    `<path d="M8 28v40c0 8 17 16 38 16s38-8 38-16V28z" fill="currentColor"/><ellipse cx="46" cy="28" rx="38" ry="15" fill="#fffaf0"/><path d="M8 32l19 46 19-36 19 36 19-46" fill="none" stroke="#000" stroke-width="3" opacity=".25"/>`,
-  ),
-  Clock: svg(
-    `<circle cx="46" cy="46" r="38" fill="currentColor"/><circle cx="46" cy="46" r="28" fill="#fffaf0"/><path d="M46 28v18l13 8" fill="none" stroke="#1c1712" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
-  ),
-  Mug: svg(
-    `<path d="M62 32h10a16 16 0 010 34H60v-9h11a7 7 0 000-16h-9z" fill="currentColor"/><path d="M14 20h50v46c0 10-8 18-18 18H32c-10 0-18-8-18-18z" fill="currentColor"/><path d="M14 20h50v12H14z" fill="#fff" opacity=".28"/>`,
-  ),
-  Lantern: svg(
-    `<path d="M34 16a12 12 0 0124 0" fill="none" stroke="currentColor" stroke-width="5"/><path d="M22 18h48l-6 12H28zM20 76h52v10H20z" fill="currentColor"/><path d="M26 30h40v46H26z" fill="#f5d36b" opacity=".9"/><path d="M42 30h8v46h-8z" fill="currentColor"/>`,
-  ),
-  Boot: svg(
-    `<path d="M24 8h30v42c14 4 28 8 28 22v6H24z" fill="currentColor"/><path d="M22 76h62v9H22z" fill="#000" opacity=".35"/><path d="M24 8h30v11H24z" fill="#fff" opacity=".25"/>`,
-  ),
-  Globe: svg(
-    `<circle cx="46" cy="38" r="30" fill="currentColor"/><path d="M30 20c12-6 22 2 16 10s-16 2-22 12c-2-10 0-18 6-22zM52 44c8-6 18-2 20 2-4 10-10 16-18 20-4-6-8-16-2-22z" fill="#000" opacity=".2"/><path d="M42 68h8v10h16v8H26v-8h16z" fill="#8a6a55"/>`,
-  ),
+/** Drawn in a 100-unit square, in the tile's `ink` on its `ground`. */
+export const shapes = {
+  quarter: '<path d="M0 0h100A100 100 0 0 1 0 100Z"/>',
+  arcs: [100, 60, 20]
+    .map(
+      (r) =>
+        `<path d="M${r} 0A${r} ${r} 0 0 1 0 ${r}V${r - 20}${
+          r > 20 ? `A${r - 20} ${r - 20} 0 0 0 ${r - 20} 0` : 'H0'
+        }Z"/>`,
+    )
+    .join(''),
+  stripes: [0, 40, 80].map((y) => `<path d="M0 ${y}h100v20H0Z"/>`).join(''),
+  half: '<path d="M0 0h100a50 50 0 0 1-100 0Z"/><path d="M0 50h100a50 50 0 0 1-100 0Z"/>',
+  dot: '<circle cx="50" cy="50" r="50"/>',
+  ring: '<path fill-rule="evenodd" d="M50 0a50 50 0 1 1 0 100A50 50 0 0 1 50 0Zm0 27a23 23 0 1 0 0 46 23 23 0 0 0 0-46Z"/>',
+  wedge: '<path d="M0 0 100 100H0Z"/>',
+  leaf: '<path d="M0 0a100 100 0 0 1 100 100A100 100 0 0 1 0 0Z"/>',
+  bow: '<path d="M0 0 50 50 0 100ZM100 0 50 50 100 100Z"/>',
+  steps: '<path d="M0 0h25v25h25v25h25v25h25v25H0Z"/>',
+  petals:
+    '<path d="M0 0a50 50 0 0 1 50 50A50 50 0 0 1 0 0ZM100 0a50 50 0 0 1-50 50 50 50 0 0 1 50-50ZM0 100a50 50 0 0 1 50-50A50 50 0 0 1 0 100ZM100 100a50 50 0 0 1-50-50 50 50 0 0 1 50 50Z"/>',
+  dots: [16.67, 50, 83.33]
+    .flatMap((x) =>
+      [16.67, 50, 83.33].map((y) => `<circle cx="${x}" cy="${y}" r="11"/>`),
+    )
+    .join(''),
 }
+
+export type Shape = keyof typeof shapes
+export const shapeNames = Object.keys(shapes) as Shape[]
+
+/** Named as on a chessboard. Two tiles cover four cells each. */
+const large = ['C2', 'F3']
+const covered = ['D2', 'C3', 'D3', 'G3', 'F4', 'G4']
+export const layout = [1, 2, 3, 4].flatMap((row) =>
+  Array.from('ABCDEFG', (letter, i) => {
+    const name = `${letter}${row}`
+    return {name, column: i + 1, row, size: large.includes(name) ? 2 : 1}
+  }).filter(({name}) => !covered.includes(name)),
+)
+
+/** Each shuffle takes one set, so a composition never uses every colour. */
+export const inks = [
+  ['#efe8da', '#141312', '#ff4420', '#ffb4c8'],
+  ['#141312', '#f2f0ea', '#d4ff3a', '#6f6b64'],
+  ['#0b3d2e', '#f5ecd9', '#ff5a2b', '#ffc02e'],
+  ['#f2f0ea', '#1b2cff', '#141312', '#ff4420'],
+  ['#ff4420', '#5a0f16', '#ffd9cf', '#141312'],
+]
+
+export const tileSvg = (shape: Shape) =>
+  `<svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${shapes[shape]}</svg>`
 
 export const shuffleIcon =
   '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5h2.2c1 0 1.9.5 2.4 1.3l2.8 4.4c.5.8 1.4 1.3 2.4 1.3H14M2 11.5h2.2c1 0 1.9-.5 2.4-1.3M9.4 5.8c.5-.8 1.4-1.3 2.4-1.3H14M12 2.5l2 2-2 2M12 9.5l2 2-2 2"/></svg>'
 
 export const css = `
-.shelf {
+.pg-shell { background: #0a0a0a; }
+.tiles {
   position: absolute;
-  left: 0;
+  left: 50%;
   top: 0;
-  width: 580px;
-  height: 380px;
-  box-sizing: border-box;
-  padding: 0 28px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: 1fr 1fr;
-  overflow: hidden;
-  border-radius: 16px;
-  background:
-    linear-gradient(transparent 172px, #4a3327 172px 184px, rgba(0, 0, 0, 0.35) 184px, transparent 204px 358px, #4a3327 358px 370px, transparent 370px),
-    linear-gradient(#2a2436, #221d2d);
+  width: max(100cqw, calc(100cqh * 7 / 4));
+  aspect-ratio: 7 / 4;
+  grid-template: repeat(4, 1fr) / repeat(7, 1fr);
+  transform: translateX(-50%);
 }
-.item {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0 0 18px;
+.pg-page { container-type: size; }
+.cell {
+  position: relative;
+  padding: 0;
   border: 0;
-  background: none;
+  background: #0a0a0a;
   cursor: pointer;
 }
-.item:nth-child(n + 5) { padding-bottom: 22px; }
-.item svg { transform-origin: 50% 90%; transition: transform 260ms cubic-bezier(0.34, 1.45, 0.64, 1); overflow: visible; }
-.item:focus-visible { outline: none; }
-.item:is([data-selected], :focus-visible) svg { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 7px rgba(234, 221, 205, 0.75)); }
+.tile {
+  position: absolute;
+  /* Overlap by a hair, or the page shows through the seams. */
+  inset: -1px;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+}
+/* A little larger than the tile, or its ground shows as a hairline. */
+.tile svg { display: block; width: 101%; height: 101%; margin: -0.5%; }
+.cell:focus-visible { outline: 0; }
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.cell:hover::after { box-shadow: inset 0 0 0 3px #fff; }
+.cell[data-selected]::after, .cell:focus-visible::after {
+  box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 8px #0a0a0a;
+}
+.pg-stage { pointer-events: none; }
 .calls {
   position: absolute;
-  right: 0;
-  top: 0;
-  width: 344px;
-  height: 380px;
-  box-sizing: border-box;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  max-width: 1080px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--pg-r-pane);
+  background: #2c2c30;
+  box-shadow: var(--pg-edge), 0 8px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
 }
 .call {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1px;
-  padding: 0 12px;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 14px 11px;
   border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--pg-text);
-  font: 500 13px/18px var(--pg-font);
+  background: #131315;
+  color: #f4f2ee;
+  font: 500 13px/17px var(--pg-font);
   text-align: left;
   cursor: pointer;
 }
-.call:hover { background: var(--pg-hover); }
-.call:active { background: rgba(255, 255, 255, 0.1); }
-.pg-shell .call code { padding: 0; background: none; color: var(--pg-text-3); }
+.pg-shell .call code {
+  overflow: hidden;
+  padding: 0;
+  background: none;
+  color: #96939c;
+  font: 400 10.5px/15px var(--pg-mono);
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.call:hover { background: #f4f2ee; color: #131315; }
+.pg-shell .call:hover code { color: #5d5a55; }
+.call:active { background: #ff4420; color: #131315; }
+.pg-shell .call:active code { color: #131315; }
+.call:focus-visible { outline-offset: -3px; }
+@container stage (width < 720px) and (orientation: portrait) {
+  .calls { grid-template-columns: repeat(2, 1fr); }
+}
+/* Leaves the pattern visible between docked panels. */
+@container stage (width < 720px) and (orientation: landscape) {
+  .call { align-items: center; padding: 6px 12px; font-size: 12px; line-height: 15px; }
+  .pg-shell .call code { display: none; }
+}
 `

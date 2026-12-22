@@ -1,15 +1,283 @@
 {
   "sheetsById": {
-    "Postcard": {
+    "Launch": {
       "staticOverrides": {
-        "byObject": {
-          "Headline": {
-            "text": "Wish you were here"
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "subUnitsPerUnit": 30,
+          "length": 5,
+          "type": "PositionalSequence",
+          "tracksByObject": {
+            "Headline": {
+              "trackData": {
+                "t000": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Headline:[\"reveal\"]",
+                  "keyframes": [
+                    {
+                      "id": "k001",
+                      "position": 0.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.87,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k002",
+                      "position": 1.7,
+                      "connectedRight": false,
+                      "handles": [
+                        0.13,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"reveal\"]": "t000"
+              }
+            },
+            "Bottle": {
+              "trackData": {
+                "t003": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Bottle:[\"reveal\"]",
+                  "keyframes": [
+                    {
+                      "id": "k004",
+                      "position": 0.7,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.87,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k005",
+                      "position": 2.7,
+                      "connectedRight": false,
+                      "handles": [
+                        0.13,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t006": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Bottle:[\"fill\"]",
+                  "keyframes": [
+                    {
+                      "id": "k007",
+                      "position": 1.2,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k008",
+                      "position": 3.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.86
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"reveal\"]": "t003",
+                "[\"fill\"]": "t006"
+              }
+            },
+            "Page / Badge": {
+              "trackData": {
+                "t009": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Page / Badge:[\"scale\"]",
+                  "keyframes": [
+                    {
+                      "id": "k010",
+                      "position": 2.5,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.34,
+                        1.45
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k011",
+                      "position": 3.1,
+                      "connectedRight": false,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t012": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Page / Badge:[\"rotation\"]",
+                  "keyframes": [
+                    {
+                      "id": "k013",
+                      "position": 2.5,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": -70
+                    },
+                    {
+                      "id": "k014",
+                      "position": 3.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 12
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"scale\"]": "t009",
+                "[\"rotation\"]": "t012"
+              }
+            },
+            "Page / Copy": {
+              "trackData": {
+                "t015": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Page / Copy:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "k016",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k017",
+                      "position": 3.3,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t015"
+              }
+            },
+            "Page / Button": {
+              "trackData": {
+                "t018": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Page / Button:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "k019",
+                      "position": 2.6,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k020",
+                      "position": 3.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t018"
+              }
+            }
           }
         }
       }
     }
   },
   "definitionVersion": "0.4.0",
-  "revisionHistory": ["playground-postcard-1"]
+  "revisionHistory": [
+    "playground-remote-versions-f0ddfa"
+  ]
 }

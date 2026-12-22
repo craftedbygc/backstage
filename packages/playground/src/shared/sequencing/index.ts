@@ -1,29 +1,38 @@
 import {getProject, onChange, types} from '@unseenco/backstage'
-import studio from '@unseenco/backstage/studio'
+import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
+import {demoStudio} from '../../kit/demoStudio'
 import {mountDemoShell} from '../../kit/demoShell'
-import {css, markup} from './scene'
+import {addPlayback} from '../../kit/playback'
+import {ECHOES, SLICES, backdrop, css} from './scene'
 import state from './state.json'
 
 /**
  * A keyframed sequence loaded from `state.json`, the way a shipped page would
  * load it, and played with `sheet.sequence.play()`.
+ *
+ * Seven objects drive a type animation. The font is variable, so even its
+ * weight is a number to keyframe.
  */
-studio.initialize()
+studio.initialize(demoStudio('Sequencing', httpVersionsProvider))
 
-const project = getProject('Sequencing demo', {state})
-const sheet = project.sheet('Opening')
+const project = getProject('Sequencing', {state})
+const sheet = project.sheet('Ident')
 
 const shell = mountDemoShell({
   studio,
   title: 'Sequencing',
   description:
-    'Press Play or hit space, then drag keyframes in the sequencer. The page plays the same sequence with <code>sheet.sequence.play()</code>.',
+    'Press space to play, then drag keyframes in the sequencer. The page plays the same sequence with <code>sheet.sequence.play()</code>.',
+  backdrop,
+  breakout: 0.3,
+  markup:
+    '<div class="credits"><span class="tagline"></span><span class="counter"></span></div>',
   css,
 })
-shell.frame.innerHTML = markup
-const $ = (selector: string) =>
-  shell.frame.querySelector<HTMLElement>(selector)!
+const {element: frame} = shell.addFrame(1240, 440, {maxScale: 4})
+const $ = (selector: string) => shell.root.querySelector<HTMLElement>(selector)!
 
+const fine = {nudgeMultiplier: 0.01}
 // A string prop tweens however you like: this one types itself out.
 const typewriter = (from: string, to: string, progress: number) =>
   to.startsWith(from)
@@ -33,93 +42,149 @@ const typewriter = (from: string, to: string, progress: number) =>
       )
     : from
 
-const curtains = sheet.object('Curtains', {
-  open: types.number(0, {range: [0, 1]}),
-  color: types.rgba({r: 0.75, g: 0.3, b: 0.24, a: 1}),
+const word = sheet.object('Word', {
+  text: types.string('OVERDRIVE'),
+  scale: types.number(1, {range: [0.2, 8], ...fine}),
+  tracking: types.number(-0.06, {range: [-0.15, 0.6], ...fine}),
+  y: types.number(0, {range: [-300, 300]}),
 })
-const moon = sheet.object('Set / Moon', {
-  y: types.number(0, {range: [-100, 200]}),
-  size: types.number(1, {range: [0.2, 2]}),
-  glow: types.number(1, {range: [0, 1]}),
+// A bump in the weight that travels through the letters.
+const weight = sheet.object('Weight', {
+  base: types.number(500, {range: [100, 900]}),
+  peak: types.number(500, {range: [100, 900]}),
+  position: types.number(0, {range: [-0.5, 1.5], ...fine}),
+  width: types.number(0.28, {range: [0.02, 1], ...fine}),
 })
-const hills = sheet.object('Set / Hills', {
-  rise: types.number(1, {range: [0, 1]}),
+const slices = sheet.object('Slices', {
+  slip: types.number(0, {range: [-1, 1], ...fine}),
+  frequency: types.number(1.7, {range: [0, 12], ...fine}),
+  phase: types.number(0, {range: [-10, 10], ...fine}),
 })
-const spotlight = sheet.object('Spotlight', {
-  angle: types.number(0, {range: [-60, 60]}),
-  intensity: types.number(1, {range: [0, 1]}),
+const echo = sheet.object('Echo', {
+  spread: types.number(0, {range: [0, 1], ...fine}),
+  squash: types.number(0.62, {range: [0.1, 1], ...fine}),
+  drift: types.number(0, {range: [-1, 1], ...fine}),
 })
-const title = sheet.object('Titles / Title', {
-  reveal: types.number(1, {range: [0, 1]}),
-  tracking: types.number(0.06, {range: [0, 0.5], nudgeMultiplier: 0.01}),
+const panel = sheet.object('Panel', {
+  cover: types.number(1, {range: [0, 1], ...fine}),
+  color: types.rgba({r: 0.84, g: 1, b: 0.16, a: 1}),
+  flash: types.number(0, {range: [0, 1], ...fine}),
 })
-const tagline = sheet.object('Titles / Tagline', {
-  text: types.string('Animate it in the browser', {interpolate: typewriter}),
-  opacity: types.number(1, {range: [0, 1]}),
+const credits = sheet.object('Credits', {
+  text: types.string('Everything moves. Nothing is late.', {
+    interpolate: typewriter,
+  }),
+  color: types.rgba({r: 0.16, g: 0, b: 0.84, a: 1}),
+  opacity: types.number(1, {range: [0, 1], ...fine}),
 })
 
-const scene = $('.set')
-const vars = (values: Record<string, string | number>) => {
-  for (const [name, value] of Object.entries(values)) {
-    scene.style.setProperty(`--${name}`, String(value))
+const holder = document.createElement('div')
+holder.className = 'word'
+frame.appendChild(holder)
+
+const row = () => {
+  const element = document.createElement('div')
+  holder.appendChild(element)
+  return element
+}
+const echoes = ECHOES.map((step) => ({step, element: row()}))
+// The word is drawn once per slice, each copy clipped to its own strip.
+const strips = Array.from({length: SLICES}, (_, i) => {
+  const element = row()
+  const size = 100 / SLICES
+  // A hair of overlap, or the seams show.
+  element.style.clipPath = `inset(${i * size - 0.15}% -300% ${
+    100 - (i + 1) * size - 0.15
+  }% -300%)`
+  return element
+})
+const rows = [...strips, ...echoes.map(({element}) => element)]
+
+let text = ''
+let count = 1
+function layOut() {
+  const {text: next, scale, tracking, y} = word.value
+  if (next !== text) {
+    text = next
+    const letters = Array.from(next || ' ')
+    count = letters.length
+    for (const element of rows) {
+      element.replaceChildren(
+        ...letters.map((letter) => {
+          const span = document.createElement('span')
+          span.className = 'letter'
+          span.textContent = letter
+          return span
+        }),
+      )
+    }
+    setWeights()
+  }
+  holder.style.setProperty('--tracking', String(tracking))
+
+  const {slip, frequency, phase} = slices.value
+  strips.forEach((element, i) => {
+    const offset = Math.sin((i / SLICES) * frequency * 6.283 + phase) * slip
+    element.style.transform = `translate(-50%, ${y}px) translateX(${
+      offset * 900
+    }px) scale(${scale})`
+  })
+
+  const {spread, squash, drift} = echo.value
+  let edge = 82
+  for (let i = 1; i <= 3; i++) {
+    const height = squash ** i
+    const center = edge + 15 + 79 * height
+    edge = center + 79 * height
+    for (const {step, element} of echoes) {
+      if (Math.abs(step) !== i) continue
+      const side = Math.sign(step)
+      const top = y + side * center * spread
+      element.style.transform = `translate(-50%, ${top}px) translateX(${
+        side * i * drift * 260
+      }px) scale(${scale}, ${scale * (1 + (height - 1) * spread)})`
+      element.style.visibility = spread > 0.002 ? '' : 'hidden'
+    }
   }
 }
 
-curtains.onValuesChange((v) => vars({open: v.open, curtain: String(v.color)}))
-moon.onValuesChange((v) =>
-  vars({'moon-y': `${v.y}px`, 'moon-size': v.size, glow: v.glow}),
-)
-hills.onValuesChange((v) => vars({rise: v.rise}))
-spotlight.onValuesChange((v) =>
-  vars({angle: `${v.angle}deg`, light: v.intensity}),
-)
-const letters = Array.from(scene.querySelectorAll<HTMLElement>('.title span'))
-title.onValuesChange(({reveal, tracking}) => {
-  vars({tracking: `${tracking}em`})
-  // One prop drives all nine letters, each a little behind the last.
-  letters.forEach((letter, i) => {
-    const t = Math.min(
-      Math.max(reveal * 2.2 - (i / letters.length) * 1.2, 0),
-      1,
-    )
-    const eased = 1 - (1 - t) ** 3
-    letter.style.opacity = String(eased)
-    letter.style.transform = `translateY(${(1 - eased) * 60}px) rotate(${
-      (1 - eased) * 14
-    }deg)`
-  })
+function setWeights() {
+  const {base, peak, position, width} = weight.value
+  for (let i = 0; i < count; i++) {
+    const distance = (i / Math.max(count - 1, 1) - position) / width
+    const value = base + (peak - base) * Math.exp(-distance * distance)
+    for (const element of rows) {
+      const letter = element.children[i] as HTMLElement
+      letter.style.setProperty('--w', value.toFixed(0))
+    }
+  }
+}
+
+word.onValuesChange(layOut)
+slices.onValuesChange(layOut)
+echo.onValuesChange(layOut)
+weight.onValuesChange(setWeights)
+panel.onValuesChange(({cover, color, flash}) => {
+  shell.page.style.setProperty('--cover', String(cover))
+  shell.page.style.setProperty('--panel', color.toString())
+  shell.page.style.setProperty('--flash', String(flash))
 })
-tagline.onValuesChange((v) => {
+credits.onValuesChange((v) => {
   $('.tagline').textContent = v.text
-  vars({'tagline-opacity': v.opacity})
+  $('.credits').style.setProperty('--credits', v.color.toString())
+  $('.credits').style.setProperty('--credits-opacity', String(v.opacity))
 })
 
 const {sequence} = sheet
-
-const play = (range: [from: number, to: number], iterationCount = 1) => {
-  sequence.pause()
-  sequence.position = range[0]
-  void sequence.play({range, iterationCount, rate})
-}
+onChange(sequence.pointer.position, (position) => {
+  $('.counter').textContent = `${position.toFixed(2)}s`
+})
 
 let rate = 1
-void project.ready.then(() => {
-  const playButton = shell.addAction(
-    'Play',
-    () =>
-      sequence.position > 0 && isPlaying ? sequence.pause() : play([0, 6]),
-    {primary: true},
-  )
-  let isPlaying = false
-  onChange(sequence.pointer.playing, (playing) => {
-    isPlaying = playing
-    playButton.textContent = playing ? 'Pause' : 'Play'
+void addPlayback(shell, sheet, {rate: () => rate}).then(({play}) => {
+  shell.addAction('Half speed', (button) => {
+    rate = rate === 1 ? 0.5 : 1
+    button.setAttribute('aria-pressed', String(rate !== 1))
+    play()
   })
-  shell.addAction('Loop titles', () => play([1.8, 4.6], Infinity))
-  shell.addAction('Speed 1×', (button) => {
-    rate = rate === 1 ? 0.5 : rate === 0.5 ? 2 : 1
-    button.textContent = `Speed ${rate}×`
-    if (isPlaying) play([0, 6])
-  })
-  play([0, 6])
 })

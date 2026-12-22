@@ -1,0 +1,251 @@
+{
+  "sheetsById": {
+    "Record": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "subUnitsPerUnit": 30,
+          "length": 1.4,
+          "type": "PositionalSequence",
+          "tracksByObject": {
+            "Sleeve": {
+              "trackData": {
+                "t000": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Sleeve:[\"lift\"]",
+                  "keyframes": [
+                    {
+                      "id": "k001",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k002",
+                      "position": 0.5,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 10
+                    }
+                  ]
+                },
+                "t003": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Sleeve:[\"tilt\"]",
+                  "keyframes": [
+                    {
+                      "id": "k004",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.34,
+                        1.45
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k005",
+                      "position": 0.7,
+                      "connectedRight": false,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -3
+                    }
+                  ]
+                },
+                "t006": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Sleeve:[\"open\"]",
+                  "keyframes": [
+                    {
+                      "id": "k007",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k008",
+                      "position": 0.35,
+                      "connectedRight": true,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 16
+                    },
+                    {
+                      "id": "k009",
+                      "position": 1,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 9
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"lift\"]": "t000",
+                "[\"tilt\"]": "t003",
+                "[\"open\"]": "t006"
+              }
+            },
+            "Disc": {
+              "trackData": {
+                "t010": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Disc:[\"slide\"]",
+                  "keyframes": [
+                    {
+                      "id": "k011",
+                      "position": 0.08,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.34,
+                        1.45
+                      ],
+                      "type": "bezier",
+                      "value": 4
+                    },
+                    {
+                      "id": "k012",
+                      "position": 0.85,
+                      "connectedRight": false,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 82
+                    }
+                  ]
+                },
+                "t013": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Disc:[\"spin\"]",
+                  "keyframes": [
+                    {
+                      "id": "k014",
+                      "position": 0.08,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k015",
+                      "position": 1.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 250
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"slide\"]": "t010",
+                "[\"spin\"]": "t013"
+              }
+            },
+            "Text": {
+              "trackData": {
+                "t016": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Text:[\"price\"]",
+                  "keyframes": [
+                    {
+                      "id": "k017",
+                      "position": 0.35,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k018",
+                      "position": 0.8,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"price\"]": "t016"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "playground-sheet-instances-e72f9f"
+  ]
+}
