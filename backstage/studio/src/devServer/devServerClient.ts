@@ -256,9 +256,7 @@ export async function readProjectStateFile(
       15000,
     )
     const body = (await res.json().catch(() => undefined)) as
-      | OnDiskState
-      | DevServerError
-      | undefined
+      OnDiskState | DevServerError | undefined
     if (
       res.ok &&
       body &&
@@ -311,9 +309,7 @@ export async function writeProjectStateFile(
       15000,
     )
     const body = (await res.json().catch(() => undefined)) as
-      | DevServerWriteResult
-      | DevServerError
-      | undefined
+      DevServerWriteResult | DevServerError | undefined
     if (res.ok && body?.ok) return {type: 'saved', result: body}
     if (body && !body.ok && body.error === 'changed-on-disk') {
       return {type: 'changedOnDisk', revisionOnDisk: body.revision}
@@ -357,9 +353,7 @@ export async function openStateFileInEditor(
       5000,
     )
     const body = (await res.json().catch(() => undefined)) as
-      | DevServerOpenResult
-      | DevServerError
-      | undefined
+      DevServerOpenResult | DevServerError | undefined
     if (res.ok && body?.ok) return {ok: true, result: body}
     return {
       ok: false,

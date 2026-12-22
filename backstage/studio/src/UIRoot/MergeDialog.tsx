@@ -95,8 +95,8 @@ function changeLabel(c: MergeChange): string {
     return c.path.field
       ? c.path.field
       : c.kind === 'sequenceLength'
-      ? 'Sequence length'
-      : 'Sheet settings'
+        ? 'Sequence length'
+        : 'Sheet settings'
   return parts.join(' › ')
 }
 
@@ -122,8 +122,8 @@ function kindTag(c: MergeChange): string {
       return c.op === 'add'
         ? 'object added'
         : c.op === 'remove'
-        ? 'object removed'
-        : 'object'
+          ? 'object removed'
+          : 'object'
     case 'other':
       return `other: ${c.path.field ?? ''}`
     default:
@@ -218,8 +218,8 @@ function DetailPane({change, session}: {change: MergeChange; session: Ready}) {
           mine: track(session.mine),
         })
       : change.kind === 'track'
-      ? compareKeyframes(values)
-      : undefined
+        ? compareKeyframes(values)
+        : undefined
   return (
     <ScrollArea orientation="both" className={styles.detailScroll}>
       <section className={styles.detail} data-testid="MergeDialog-Detail">
@@ -310,12 +310,12 @@ function MergeReady({session}: {session: Ready}) {
     based.kind === 'same'
       ? `Based on ${shortRevision(based.revision)} · up to date with local`
       : based.kind === 'behind'
-      ? `Based on ${shortRevision(based.revision)} · ${based.revisionsBehind} ${
-          based.revisionsBehind === 1 ? 'rev' : 'revs'
-        } behind local`
-      : based.kind === 'older'
-      ? `Based on ${shortRevision(based.revision)} · older than local history`
-      : null
+        ? `Based on ${shortRevision(based.revision)} · ${based.revisionsBehind} ${
+            based.revisionsBehind === 1 ? 'rev' : 'revs'
+          } behind local`
+        : based.kind === 'older'
+          ? `Based on ${shortRevision(based.revision)} · older than local history`
+          : null
   let host: string | undefined
   try {
     host = version.source.url ? new URL(version.source.url).host : undefined

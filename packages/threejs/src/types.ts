@@ -50,9 +50,7 @@ export type ToolConfigFlyoutMenu = {
 }
 
 export type ToolConfig =
-  | ToolConfigIcon
-  | ToolConfigSwitch
-  | ToolConfigFlyoutMenu
+  ToolConfigIcon | ToolConfigSwitch | ToolConfigFlyoutMenu
 
 export type ToolsetConfig = Array<ToolConfig>
 

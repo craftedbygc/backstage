@@ -62,7 +62,7 @@ export const LayoutModeProvider: React.FC<{
   const pinDetails = useVal(getStudio().atomP.ahistoric.pinDetails) ?? true
   const pinSequenceEditor = isBackstageLiteStudio()
     ? false
-    : useVal(getStudio().atomP.ahistoric.pinSequenceEditor) ?? true
+    : (useVal(getStudio().atomP.ahistoric.pinSequenceEditor) ?? true)
   const windowSize = useWindowSize(800, 600)
   const measuredToolbarHeight = useVal(dockedToolbarHeightB.prism)
 

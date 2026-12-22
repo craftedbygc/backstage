@@ -33,8 +33,7 @@ import {validateJsonSchema} from './validateJsonSchema'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 
 export type AiToolResult =
-  | {ok: true; result: Json}
-  | {ok: false; error: AiToolErrorJson}
+  {ok: true; result: Json} | {ok: false; error: AiToolErrorJson}
 
 const PREVIEW_NOTE =
   'This is a preview: the person sees it in Studio, and nothing is applied until they click Apply there. Tell them to Apply or Discard when you are done. Further edits join this preview. They can keep editing meanwhile, and keep their own edits either way.'

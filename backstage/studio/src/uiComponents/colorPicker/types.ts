@@ -31,12 +31,7 @@ export interface HsvaColor extends HsvColor {
 }
 
 export type ObjectColor =
-  | RgbColor
-  | HslColor
-  | HsvColor
-  | RgbaColor
-  | HslaColor
-  | HsvaColor
+  RgbColor | HslColor | HsvColor | RgbaColor | HslaColor | HsvaColor
 
 export type AnyColor = string | ObjectColor
 
@@ -54,8 +49,9 @@ type ColorPickerHTMLAttributes = Partial<
   >
 >
 
-export interface ColorPickerBaseProps<T extends AnyColor>
-  extends ColorPickerHTMLAttributes {
+export interface ColorPickerBaseProps<
+  T extends AnyColor,
+> extends ColorPickerHTMLAttributes {
   color: T
   temporarilySetValue: (newColor: T) => void
   permanentlySetValue: (newColor: T) => void

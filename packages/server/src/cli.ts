@@ -179,11 +179,11 @@ async function remote(server: string, args: string[]): Promise<number> {
       key: secret('BACKSTAGE_VERSIONS_ROOT_KEY'),
     })
     if (action === 'add' && account && domain)
-      return print(await root.addAccountDomain(account, domain)), 0
+      return (print(await root.addAccountDomain(account, domain)), 0)
     if (action === 'list' && account)
-      return print(await root.listAccountDomains(account)), 0
+      return (print(await root.listAccountDomains(account)), 0)
     if (action === 'remove' && account && domain)
-      return print(await root.removeAccountDomain(account, domain)), 0
+      return (print(await root.removeAccountDomain(account, domain)), 0)
   }
 
   if (group === 'account' && command === 'member') {
@@ -193,7 +193,7 @@ async function remote(server: string, args: string[]): Promise<number> {
       key: secret('BACKSTAGE_VERSIONS_ROOT_KEY'),
     })
     if (action === 'list' && account)
-      return print(await root.listAccountMembers(account)), 0
+      return (print(await root.listAccountMembers(account)), 0)
     if (action === 'remove' && account && who) {
       const {member, matches} = pickMember(
         await root.listAccountMembers(account),
@@ -231,13 +231,13 @@ async function remote(server: string, args: string[]): Promise<number> {
       key: secret('BACKSTAGE_VERSIONS_ROOT_KEY'),
     })
     if (action === 'add' && account && issuer)
-      return print(await root.addAccountIssuer(account, issuer)), 0
+      return (print(await root.addAccountIssuer(account, issuer)), 0)
     if (action === 'list' && account)
-      return print(await root.listAccountIssuers(account)), 0
+      return (print(await root.listAccountIssuers(account)), 0)
     if (action === 'remove' && account && issuer)
-      return print(await root.removeAccountIssuer(account, issuer)), 0
+      return (print(await root.removeAccountIssuer(account, issuer)), 0)
     if (action === 'reset' && account && issuer)
-      return print(await root.resetClaudeLinks(account, issuer)), 0
+      return (print(await root.resetClaudeLinks(account, issuer)), 0)
   }
 
   const client = adminClient({
@@ -245,7 +245,7 @@ async function remote(server: string, args: string[]): Promise<number> {
     key: secret('BACKSTAGE_VERSIONS_ADMIN_KEY'),
   })
   if (group === 'site') {
-    if (command === 'list') return print(await client.listSites()), 0
+    if (command === 'list') return (print(await client.listSites()), 0)
     if (command === 'create' && first)
       return (
         print(
@@ -274,7 +274,7 @@ async function remote(server: string, args: string[]): Promise<number> {
       return 0
     }
     if (command === 'list' && first)
-      return print(await client.listKeys(first)), 0
+      return (print(await client.listKeys(first)), 0)
     if (command === 'create' && first) {
       if (!name) throw new Error('Give the key a --name.')
       const key = await client.createKey(first, name)
@@ -284,7 +284,7 @@ async function remote(server: string, args: string[]): Promise<number> {
       return 0
     }
     if (command === 'revoke' && first && second)
-      return print(await client.revokeKey(first, second)), 0
+      return (print(await client.revokeKey(first, second)), 0)
   }
   process.stderr.write(HELP)
   return 1

@@ -119,7 +119,9 @@ export function expandPropPathInput(
       ...categorizedPropPathsToBackstagePaths(mergeExcludeInput(shortKeys)),
     )
   } else {
-    paths.push(...categorizedPropPathsToBackstagePaths(mergeExcludeInput(input)))
+    paths.push(
+      ...categorizedPropPathsToBackstagePaths(mergeExcludeInput(input)),
+    )
   }
 
   return dedupePropPaths(paths)

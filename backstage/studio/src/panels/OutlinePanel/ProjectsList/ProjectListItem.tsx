@@ -58,10 +58,10 @@ const ProjectListItem: React.FC<{
         selection.includes(project)
           ? 'selected'
           : selection.some(
-              (s) => s.address.projectId === project.address.projectId,
-            )
-          ? 'descendant-is-selected'
-          : 'not-selected'
+                (s) => s.address.projectId === project.address.projectId,
+              )
+            ? 'descendant-is-selected'
+            : 'not-selected'
       }
       select={select}
     />

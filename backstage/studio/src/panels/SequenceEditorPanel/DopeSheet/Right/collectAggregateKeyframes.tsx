@@ -76,8 +76,8 @@ export function collectAggregateKeyframesInPrism(
     leaf.type === 'sheet'
       ? collectAggregateKeyframesSheet(leaf)
       : leaf.type === 'objectNamespace'
-      ? collectAggregateKeyframesObjectNamespace(leaf)
-      : collectAggregateKeyframesCompoundOrObject(leaf)
+        ? collectAggregateKeyframesObjectNamespace(leaf)
+        : collectAggregateKeyframesCompoundOrObject(leaf)
 
   return {
     byPosition: keyframesByPositionFromTrackWithIds(tracks),

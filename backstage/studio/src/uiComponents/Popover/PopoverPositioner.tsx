@@ -59,18 +59,18 @@ const PopoverPositioner: React.FC<{
       targetRectLive.width > 0 || targetRectLive.height > 0
         ? targetRectLive
         : clickPoint
-        ? {
-            left: clickPoint.clientX,
-            top: clickPoint.clientY,
-            right: clickPoint.clientX,
-            bottom: clickPoint.clientY,
-            width: 0,
-            height: 0,
-            x: clickPoint.clientX,
-            y: clickPoint.clientY,
-            toJSON: targetRectLive.toJSON,
-          }
-        : targetRectLive
+          ? {
+              left: clickPoint.clientX,
+              top: clickPoint.clientY,
+              right: clickPoint.clientX,
+              bottom: clickPoint.clientY,
+              width: 0,
+              height: 0,
+              x: clickPoint.clientX,
+              y: clickPoint.clientY,
+              toJSON: targetRectLive.toJSON,
+            }
+          : targetRectLive
 
     if (
       !targetRectForPlacement.width &&

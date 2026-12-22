@@ -11,13 +11,7 @@ export type PointerMeta = {
 type WeakPointerKey = {}
 
 export type UnindexableTypesForPointer =
-  | number
-  | string
-  | boolean
-  | null
-  | void
-  | undefined
-  | Function // eslint-disable-line @typescript-eslint/ban-types
+  number | string | boolean | null | void | undefined | Function // eslint-disable-line @typescript-eslint/ban-types
 
 export type UnindexablePointer = {
   [K in $IntentionalAny]: Pointer<undefined>
@@ -72,14 +66,14 @@ export type Pointer<O> = PointerType<O> &
 type PointerInner<O, Optional> = O extends UnindexableTypesForPointer
   ? UnindexablePointer
   : unknown extends O
-  ? UnindexablePointer
-  : O extends (infer T)[]
-  ? Pointer<T>[]
-  : O extends {}
-  ? {
-      [K in keyof O]-?: Pointer<O[K] | Optional>
-    }
-  : UnindexablePointer
+    ? UnindexablePointer
+    : O extends (infer T)[]
+      ? Pointer<T>[]
+      : O extends {}
+        ? {
+            [K in keyof O]-?: Pointer<O[K] | Optional>
+          }
+        : UnindexablePointer
 
 const pointerMetaSymbol = Symbol('pointerMeta')
 

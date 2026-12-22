@@ -14,16 +14,22 @@ function noop() {}
 
 export function _coreLogger(config?: CoreLoggingConfig) {
   const internalMin = config?.logging?.internal
-    ? config.logging.min ?? BackstageLoggerLevel.WARN
+    ? (config.logging.min ?? BackstageLoggerLevel.WARN)
     : Infinity // if not internal, then don't show any logs
   const shouldDebugLogger = internalMin <= BackstageLoggerLevel.DEBUG
   const shouldShowLoggerErrors = internalMin <= BackstageLoggerLevel.ERROR
   const internal = createBackstageInternalLogger(undefined, {
     _debug: shouldDebugLogger
-      ? console.debug.bind(console, '_coreLogger(BackstageInternalLogger) debug')
+      ? console.debug.bind(
+          console,
+          '_coreLogger(BackstageInternalLogger) debug',
+        )
       : noop,
     _error: shouldShowLoggerErrors
-      ? console.error.bind(console, '_coreLogger(BackstageInternalLogger) error')
+      ? console.error.bind(
+          console,
+          '_coreLogger(BackstageInternalLogger) error',
+        )
       : noop,
   })
 

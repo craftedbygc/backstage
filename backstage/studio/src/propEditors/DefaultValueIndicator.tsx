@@ -70,8 +70,8 @@ const DefaultOrStaticValueIndicator: React.FC<{
           hasDivergedFromSavedState
             ? DIVERGED_FROM_SAVED_STATE_TITLE
             : isTransient
-            ? 'Set by code (transient). It is never saved.'
-            : undefined
+              ? 'Set by code (transient). It is never saved.'
+              : undefined
         }
       />
     )

@@ -130,7 +130,7 @@ export const shortcuts = defineShortcuts([
   },
 ] as const)
 
-export type ShortcutId = typeof shortcuts[number]['id']
+export type ShortcutId = (typeof shortcuts)[number]['id']
 
 const byId = new Map<string, ShortcutDef>(shortcuts.map((s) => [s.id, s]))
 

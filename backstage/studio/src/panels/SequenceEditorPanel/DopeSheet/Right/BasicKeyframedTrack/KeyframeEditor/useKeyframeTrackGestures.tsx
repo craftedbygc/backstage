@@ -251,7 +251,7 @@ export function useKeyframeTrackGestures(
 
   const drag = isDragging ? dragRef.current : undefined
   const draggedIndex =
-    drag?.kind === 'kf' ? keyframeById(drag.keyframeId) ?? -1 : -1
+    drag?.kind === 'kf' ? (keyframeById(drag.keyframeId) ?? -1) : -1
   // Lock the frame stamp to the dragged keyframe rather than the pointer, so
   // it sits centred above the keyframe wherever in its hit zone it was grabbed.
   useLockFrameStampPosition(
@@ -295,17 +295,17 @@ export function useKeyframeTrackGestures(
         !menuHit || !menuTarget
           ? trackMenuItems()
           : menuHit.kind === 'kf'
-          ? keyframeMenuItems(menuTarget)
-          : connectorMenuItems(menuTarget, () =>
-              openTweenNameEditor(menuTarget.keyframe.id),
-            )
+            ? keyframeMenuItems(menuTarget)
+            : connectorMenuItems(menuTarget, () =>
+                openTweenNameEditor(menuTarget.keyframe.id),
+              )
       }
       displayName={
         !menuHit || !menuTarget
           ? 'Keyframe Track'
           : menuHit.kind === 'kf'
-          ? 'Keyframe'
-          : 'Tween'
+            ? 'Keyframe'
+            : 'Tween'
       }
       clickPoint={menuStatus.event}
       onRequestClose={closeMenu}

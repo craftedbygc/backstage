@@ -22,11 +22,12 @@ import type SheetObject from './SheetObject'
 
 type SheetObjectPropsValue = SerializableMap
 
-type ITracks = ReturnType<
-  SheetObject['template']['getArrayOfValidSequenceTracks']
-> extends Prism<infer V>
-  ? V
-  : never
+type ITracks =
+  ReturnType<
+    SheetObject['template']['getArrayOfValidSequenceTracks']
+  > extends Prism<infer V>
+    ? V
+    : never
 
 type Reader<V> = (
   sheetState: SheetState_Historic | undefined,

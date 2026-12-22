@@ -601,8 +601,7 @@ export function buildMaterialProps(
       applier: (target, values) => {
         const materials = Array.isArray(target) ? target : [target]
         const materialValues = values.material as
-          | Record<string, Record<string, unknown>>
-          | undefined
+          Record<string, Record<string, unknown>> | undefined
         if (!materialValues) return
 
         for (let index = 0; index < materials.length; index++) {
@@ -634,8 +633,7 @@ export function buildMaterialProps(
     applier: (target, values) => {
       const materials = Array.isArray(target) ? target[0] : target
       const materialValues = values.material as
-        | Record<string, unknown>
-        | undefined
+        Record<string, unknown> | undefined
       if (!materials || !materialValues) return
       applySingleMaterialValues(
         materials,

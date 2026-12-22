@@ -199,8 +199,8 @@ const UnsavedStatus: React.FC = () => {
             {count === 0
               ? 'Unsaved changes'
               : count === 1
-              ? ' unsaved change'
-              : ' unsaved changes'}
+                ? ' unsaved change'
+                : ' unsaved changes'}
           </span>
         </span>
       </button>
@@ -227,12 +227,12 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
     phase.type === 'saving'
       ? 'Publishing…'
       : phase.type === 'saved'
-      ? `Saved to ${phase.paths.join(', ')}`
-      : !connected
-      ? 'No dev server found, so this downloads the state file'
-      : hasUnsavedChanges
-      ? 'Write the changes to the project’s state file'
-      : 'The project already matches its state file'
+        ? `Saved to ${phase.paths.join(', ')}`
+        : !connected
+          ? 'No dev server found, so this downloads the state file'
+          : hasUnsavedChanges
+            ? 'Write the changes to the project’s state file'
+            : 'The project already matches its state file'
 
   const publish = () => {
     setConfirming(false)
@@ -257,8 +257,8 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
             {phase.type === 'saving'
               ? 'Publishing…'
               : phase.type === 'saved'
-              ? 'Published'
-              : 'Publish'}
+                ? 'Published'
+                : 'Publish'}
           </span>
         </Button>
       </Tooltip>
@@ -317,8 +317,8 @@ const SaveVersionButton: React.FC = () => {
             {phase.type === 'saving'
               ? 'Saving…'
               : phase.type === 'saved'
-              ? 'Saved'
-              : 'Save version'}
+                ? 'Saved'
+                : 'Save version'}
           </span>
         </Button>
       }

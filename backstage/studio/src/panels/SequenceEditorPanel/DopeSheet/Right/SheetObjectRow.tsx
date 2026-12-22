@@ -54,8 +54,8 @@ const RightSheetObjectRow: React.FC<{
     const rowIsCollapsed = gsapClipLeaf
       ? gsapClipLeaf.isCollapsed
       : gsapScrollTriggerLeaf
-      ? gsapScrollTriggerLeaf.isCollapsed
-      : leaf.isCollapsed
+        ? gsapScrollTriggerLeaf.isCollapsed
+        : leaf.isCollapsed
 
     return (
       <RightRow

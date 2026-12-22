@@ -3,10 +3,7 @@
  * name, keep the canvas sharp. No library, so the demos stay readable.
  */
 export type UniformValue =
-  | number
-  | boolean
-  | number[]
-  | {r: number; g: number; b: number}
+  number | boolean | number[] | {r: number; g: number; b: number}
 
 export function getGl(
   canvas: HTMLCanvasElement,
@@ -75,8 +72,8 @@ export function createProgram(
           typeof value === 'object' && 'r' in value
             ? [value.r, value.g, value.b]
             : typeof value === 'object'
-            ? value
-            : [Number(value)]
+              ? value
+              : [Number(value)]
         if (type === gl.FLOAT) gl.uniform1fv(location, list)
         else if (type === gl.FLOAT_VEC2) gl.uniform2fv(location, list)
         else if (type === gl.FLOAT_VEC3) gl.uniform3fv(location, list)

@@ -43,10 +43,7 @@ import {isSheetObject} from '@unseenco/backstage-shared/instanceTypes'
 export type IPlaybackRange = [from: number, to: number]
 
 export type IPlaybackDirection =
-  | 'normal'
-  | 'reverse'
-  | 'alternate'
-  | 'alternateReverse'
+  'normal' | 'reverse' | 'alternate' | 'alternateReverse'
 
 const possibleDirections = [
   'normal',

@@ -65,7 +65,7 @@ describe('GSAP clip edge snapping helpers', () => {
       collectSequenceEditorSnapPositions(
         tracksByObject as HistoricPositionalSequence['tracksByObject'],
         {
-        shouldIncludeKeyframe: () => true,
+          shouldIncludeKeyframe: () => true,
         },
       ),
     ).toEqual({

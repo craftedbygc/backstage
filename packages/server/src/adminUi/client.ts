@@ -395,10 +395,10 @@ function showSignIn(message?: string) {
           status === 401
             ? 'Key not recognised.'
             : status === 403
-            ? "That's not an admin key."
-            : e instanceof Error
-            ? e.message
-            : String(e)
+              ? "That's not an admin key."
+              : e instanceof Error
+                ? e.message
+                : String(e)
         submit.disabled = false
         input.focus()
       }
@@ -1438,8 +1438,8 @@ if (saved) {
         status === 401 || status === 403
           ? 'Your admin key no longer works.'
           : e instanceof Error
-          ? e.message
-          : undefined,
+            ? e.message
+            : undefined,
       )
     }
   })()

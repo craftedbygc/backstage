@@ -218,7 +218,7 @@ const EmptySeg: React.FC<{pin?: PinnedState; disabled?: boolean}> = ({
 
 export const SegmentedSection: React.FC = () => {
   const sizes = ['toolbar', 'row', 'bare'] as const
-  const segCells = (size: typeof sizes[number], iconOnly: boolean) =>
+  const segCells = (size: (typeof sizes)[number], iconOnly: boolean) =>
     stateCells(
       (p) => (
         <Seg

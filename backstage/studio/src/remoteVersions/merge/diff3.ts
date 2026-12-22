@@ -314,7 +314,7 @@ function collectUnits(states: Sides<OnDiskState>): Map<string, Sides<Unit>> {
     sides.flatMap((side) => Object.keys(sheetsOf(states[side]))),
   )
   for (const sheetId of sheetIds) {
-    const sheet = (side: typeof sides[number]) =>
+    const sheet = (side: (typeof sides)[number]) =>
       sheetsOf(states[side])[sheetId] as Json | undefined
 
     // Static overrides and anything else on the sheet.
@@ -363,7 +363,7 @@ function collectUnits(states: Sides<OnDiskState>): Map<string, Sides<Unit>> {
     }
 
     // Sequences.
-    const seqsOf = (side: typeof sides[number]) => {
+    const seqsOf = (side: (typeof sides)[number]) => {
       const s = sheet(side)
       return (s && isObject(s.sequencesById) ? s.sequencesById : {}) as Record<
         string,
@@ -372,7 +372,7 @@ function collectUnits(states: Sides<OnDiskState>): Map<string, Sides<Unit>> {
     }
     const seqIds = new Set(sides.flatMap((side) => Object.keys(seqsOf(side))))
     for (const seqId of seqIds) {
-      const seq = (side: typeof sides[number]) => {
+      const seq = (side: (typeof sides)[number]) => {
         const v = seqsOf(side)[seqId]
         return isObject(v) ? v : undefined
       }

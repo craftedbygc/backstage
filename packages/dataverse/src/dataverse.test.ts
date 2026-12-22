@@ -878,8 +878,8 @@ describe(`The exhaustive guide to dataverse`, () => {
         return internalState.hot === false
           ? 'cold'
           : internalState.handle._isFresh
-          ? 'hot:fresh'
-          : 'hot:stale'
+            ? 'hot:fresh'
+            : 'hot:stale'
       }
 
       // Every prism starts out as 'cold'

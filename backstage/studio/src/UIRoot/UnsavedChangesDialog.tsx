@@ -209,8 +209,8 @@ function ValueDetail({change}: {change: UnsavedChange}) {
     change.raw.before === undefined
       ? 'The saved state has no override for this prop, so it uses the prop’s default.'
       : change.raw.after === undefined
-      ? 'The override was removed, so the prop is back to its default.'
-      : undefined
+        ? 'The override was removed, so the prop is back to its default.'
+        : undefined
   return (
     <>
       <div
@@ -481,12 +481,12 @@ function UnsavedChangesBody() {
       e.key === 'ArrowDown'
         ? at + 1
         : e.key === 'ArrowUp'
-        ? Math.max(0, at - 1)
-        : e.key === 'Home'
-        ? 0
-        : e.key === 'End'
-        ? visible.length - 1
-        : undefined
+          ? Math.max(0, at - 1)
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? visible.length - 1
+              : undefined
     if (next === undefined) return
     e.preventDefault()
     select(Math.min(visible.length - 1, next))

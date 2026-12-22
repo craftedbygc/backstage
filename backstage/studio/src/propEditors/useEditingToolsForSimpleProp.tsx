@@ -73,9 +73,7 @@ interface EditingToolsSequenced<T> extends EditingToolsCommon<T> {
 }
 
 type EditingTools<T> =
-  | EditingToolsDefault<T>
-  | EditingToolsStatic<T>
-  | EditingToolsSequenced<T>
+  EditingToolsDefault<T> | EditingToolsStatic<T> | EditingToolsSequenced<T>
 
 const cache = new WeakMap<{}, Prism<EditingTools<$IntentionalAny>>>()
 

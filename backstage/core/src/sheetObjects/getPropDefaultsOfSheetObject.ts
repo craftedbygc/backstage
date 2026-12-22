@@ -32,8 +32,8 @@ function getDefaultsOfPropTypeConfig(
     config.type === 'compound'
       ? generateDefaultsForCompound(config)
       : config.type === 'enum'
-      ? generateDefaultsForEnum(config)
-      : config.default
+        ? generateDefaultsForEnum(config)
+        : config.default
 
   cachedDefaults.set(config, generated)
 

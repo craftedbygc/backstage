@@ -5,12 +5,7 @@ import type {SerializableValue} from '@unseenco/backstage-shared/utils/types'
 import {AiToolError, didYouMean} from './errors'
 
 export type Json =
-  | null
-  | boolean
-  | number
-  | string
-  | Json[]
-  | {[key: string]: Json}
+  null | boolean | number | string | Json[] | {[key: string]: Json}
 
 export function parseDottedPath(propPath: string): string[] {
   return propPath.split('.').filter((s) => s !== '')

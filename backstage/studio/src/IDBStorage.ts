@@ -7,7 +7,9 @@ const THEATRE_LEGACY_IDB_PREFIX = 'theatrejs-'
  * Copies assets from a Theatre.js IndexedDB store into the Backstage.js store
  * when the new store is empty.
  */
-export async function migrateTheatreIdbStoreIfNeeded(name: string): Promise<void> {
+export async function migrateTheatreIdbStoreIfNeeded(
+  name: string,
+): Promise<void> {
   const newStore = idb.createStore(
     `${BACKSTAGE_IDB_PREFIX}${name}`,
     'default-store',

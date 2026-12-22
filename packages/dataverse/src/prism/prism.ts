@@ -272,8 +272,7 @@ class PrismInstance<V> implements Prism<V> {
   readonly isPrism: true = true
 
   private _state:
-    | {hot: false; handle: undefined}
-    | {hot: true; handle: HotHandle<V>} = {
+    {hot: false; handle: undefined} | {hot: true; handle: HotHandle<V>} = {
     hot: false,
     handle: undefined,
   }

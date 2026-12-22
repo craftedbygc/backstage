@@ -17,7 +17,7 @@ export function parseDemoHtml(
     name,
     title: (isPersonal ? undefined : title?.trim()) || name,
     description: meta('description') ?? '',
-    group: isPersonal ? 'Personal' : meta('playground:group') ?? 'Other',
+    group: isPersonal ? 'Personal' : (meta('playground:group') ?? 'Other'),
     order: Number(meta('playground:order') ?? 100),
     docs: meta('playground:docs'),
   }

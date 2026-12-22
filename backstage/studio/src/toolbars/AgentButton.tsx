@@ -30,8 +30,8 @@ const AgentButton: React.FC = () => {
   const status = disconnected
     ? 'disconnected'
     : state.status === 'retrying'
-    ? 'reconnecting'
-    : 'connected'
+      ? 'reconnecting'
+      : 'connected'
   const label = `${name} ${status}`
   return (
     <>
@@ -71,8 +71,8 @@ const AgentButton: React.FC = () => {
               {disconnected
                 ? 'Disconnected'
                 : status === 'reconnecting'
-                ? 'Reconnecting…'
-                : 'Connected to this tab'}
+                  ? 'Reconnecting…'
+                  : 'Connected to this tab'}
             </span>
           </div>
           <Button

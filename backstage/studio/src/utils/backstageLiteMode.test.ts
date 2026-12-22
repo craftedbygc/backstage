@@ -25,13 +25,13 @@ describe('backstageLiteMode', () => {
   })
 
   describeFull('runtime mode (full bundle only)', () => {
-  test('runtime mode lite gates sequencing UI helpers', () => {
-    expect(isBackstageLiteStudio()).toBe(false)
-    setRuntimeStudioMode('lite')
-    expect(isBackstageLiteStudio()).toBe(true)
-    setRuntimeStudioMode('full')
-    expect(isBackstageLiteStudio()).toBe(false)
-  })
+    test('runtime mode lite gates sequencing UI helpers', () => {
+      expect(isBackstageLiteStudio()).toBe(false)
+      setRuntimeStudioMode('lite')
+      expect(isBackstageLiteStudio()).toBe(true)
+      setRuntimeStudioMode('full')
+      expect(isBackstageLiteStudio()).toBe(false)
+    })
   })
 
   test('__BACKSTAGE_FORCE_LITE__ locks lite studio (studio-lite source entry)', () => {

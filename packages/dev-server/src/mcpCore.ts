@@ -9,7 +9,10 @@ import type {JsonSchema} from './aiToolDefinitions'
 
 /** A tool failure the agent should see as a tool error, not a crash. */
 export class McpToolError extends Error {
-  constructor(readonly code: string, message: string) {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
     super(message)
   }
 }

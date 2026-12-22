@@ -439,8 +439,8 @@ const BasicNumberInput: React.FC<{
     frozenInputValueRef.current != null
       ? frozenInputValueRef.current
       : stateRef.current.mode !== 'editingViaKeyboard'
-      ? format(propsA.value, precision)
-      : stateRef.current.currentEditedValueInString
+        ? format(propsA.value, precision)
+        : stateRef.current.currentEditedValueInString
 
   if (typeof value === 'number' && isNaN(value)) {
     value = 'NaN'
@@ -622,8 +622,8 @@ function format(v: number, precision: number): string {
   return isNaN(v)
     ? 'NaN'
     : isInteger(v)
-    ? v.toFixed(0)
-    : roundNumberToPrecision(v, precision).toString()
+      ? v.toFixed(0)
+      : roundNumberToPrecision(v, precision).toString()
 }
 
 export default BasicNumberInput

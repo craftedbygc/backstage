@@ -88,7 +88,9 @@ export function getBackstageThreejsConfig(): BackstageThreejsConfig {
   return activeConfig
 }
 
-export function setBackstageThreejsConfig(config: BackstageThreejsConfig): void {
+export function setBackstageThreejsConfig(
+  config: BackstageThreejsConfig,
+): void {
   activeConfig = config
 }
 

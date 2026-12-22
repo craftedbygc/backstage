@@ -92,8 +92,7 @@ export type SequenceEditorTree_Row<TypeName extends string> = {
 export type SequenceEditorTree = SequenceEditorTree_Sheet
 
 export type SequenceEditorTree_SheetChild =
-  | SequenceEditorTree_SheetObject
-  | SequenceEditorTree_ObjectNamespace
+  SequenceEditorTree_SheetObject | SequenceEditorTree_ObjectNamespace
 
 export type SequenceEditorTree_Sheet = SequenceEditorTree_Row<'sheet'> & {
   sheet: Sheet

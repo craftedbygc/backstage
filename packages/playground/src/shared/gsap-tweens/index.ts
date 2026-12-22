@@ -263,9 +263,8 @@ void project.ready.then(() => {
     light: types.number(0.62, {range: [-0.2, 1.2], ...fine}),
   })
   lockScreen.onValuesChange((v) => {
-    $(
-      '.clock',
-    ).style.transform = `translateY(${v.clockY}px) scale(${v.clockSize})`
+    $('.clock').style.transform =
+      `translateY(${v.clockY}px) scale(${v.clockSize})`
     $('.status').style.opacity = String(v.status)
     $('.screen').style.setProperty('--spill', String(v.dim))
     $('.screen').style.setProperty('--sun', String(v.light))

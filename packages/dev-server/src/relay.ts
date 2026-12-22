@@ -20,10 +20,7 @@ export const DEFAULT_RELAY_TIMINGS: RelayTimings = {
 export class RelayError extends Error {
   constructor(
     readonly code:
-      | 'NO_SESSION'
-      | 'TIMEOUT'
-      | 'SESSION_GONE'
-      | 'UNKNOWN_SESSION',
+      'NO_SESSION' | 'TIMEOUT' | 'SESSION_GONE' | 'UNKNOWN_SESSION',
     message: string,
   ) {
     super(message)

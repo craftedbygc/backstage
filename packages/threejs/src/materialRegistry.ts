@@ -107,7 +107,7 @@ export function resolveSharedMaterialObjectKey(
   }
 
   const uuid = Array.isArray(material)
-    ? material[0]?.uuid?.slice(0, 8) ?? 'unknown'
+    ? (material[0]?.uuid?.slice(0, 8) ?? 'unknown')
     : material.uuid.slice(0, 8)
 
   console.warn(

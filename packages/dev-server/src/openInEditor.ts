@@ -3,8 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 export type EditorLaunch =
-  | {ok: true; editor: string}
-  | {ok: false; message: string}
+  {ok: true; editor: string} | {ok: false; message: string}
 
 /** Opens `file` at a position in the user's editor. */
 export type LaunchEditor = (

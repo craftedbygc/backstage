@@ -294,13 +294,11 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
         )
         .bind(personId)
         .all<{account_id: string; person_id: string; role: string}>()
-      return results.map(
-        (r): MembershipRecord => ({
-          accountId: r.account_id,
-          personId: r.person_id,
-          role: r.role,
-        }),
-      )
+      return results.map((r): MembershipRecord => ({
+        accountId: r.account_id,
+        personId: r.person_id,
+        role: r.role,
+      }))
     },
     async isMember(accountId, personId) {
       const row = await db
@@ -319,13 +317,11 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
         )
         .bind(accountId)
         .all<PersonRow & {m_role: string; m_created: string}>()
-      return results.map(
-        (r): AccountMember => ({
-          person: person(r),
-          role: r.m_role,
-          joinedAt: r.m_created,
-        }),
-      )
+      return results.map((r): AccountMember => ({
+        person: person(r),
+        role: r.m_role,
+        joinedAt: r.m_created,
+      }))
     },
     async removeMembership(accountId, personId, at) {
       if (!(await this.isMember(accountId, personId))) return undefined
@@ -511,15 +507,16 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
       )
     },
     async listAudit({siteId, limit}) {
-      const {results} = await (siteId === undefined
-        ? db
-            .prepare('SELECT * FROM audit_log ORDER BY id DESC LIMIT ?')
-            .bind(limit)
-        : db
-            .prepare(
-              'SELECT * FROM audit_log WHERE site_id = ? ORDER BY id DESC LIMIT ?',
-            )
-            .bind(siteId, limit)
+      const {results} = await (
+        siteId === undefined
+          ? db
+              .prepare('SELECT * FROM audit_log ORDER BY id DESC LIMIT ?')
+              .bind(limit)
+          : db
+              .prepare(
+                'SELECT * FROM audit_log WHERE site_id = ? ORDER BY id DESC LIMIT ?',
+              )
+              .bind(siteId, limit)
       ).all<{
         at: string
         person_id: string
@@ -527,15 +524,13 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
         tool: string
         outcome: string
       }>()
-      return results.map(
-        (r): AuditRecord => ({
-          at: r.at,
-          personId: r.person_id,
-          ...(r.site_id === null ? {} : {siteId: r.site_id}),
-          tool: r.tool,
-          outcome: r.outcome,
-        }),
-      )
+      return results.map((r): AuditRecord => ({
+        at: r.at,
+        personId: r.person_id,
+        ...(r.site_id === null ? {} : {siteId: r.site_id}),
+        tool: r.tool,
+        outcome: r.outcome,
+      }))
     },
   }
 }

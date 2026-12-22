@@ -14,7 +14,7 @@ const reply = (body: unknown, status = 200) =>
     ok: status >= 200 && status < 300,
     status,
     json: async () => (typeof body === 'string' ? JSON.parse(body) : body),
-  } as unknown as Response)
+  }) as unknown as Response
 
 const person = {id: 'p1', name: 'Ada', email: 'ada@example.com'}
 

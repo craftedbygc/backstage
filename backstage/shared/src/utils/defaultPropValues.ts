@@ -61,8 +61,7 @@ function stripDefaultsFromObjectStaticOverrides(
 
 function stripDefaultsFromSheetStaticOverrides(
   byObject:
-    | Partial<Record<ObjectAddressKey, SerializableMap | undefined>>
-    | undefined,
+    Partial<Record<ObjectAddressKey, SerializableMap | undefined>> | undefined,
   sheetId: string,
   getConfig: ObjectPropConfigLookup,
 ): void {

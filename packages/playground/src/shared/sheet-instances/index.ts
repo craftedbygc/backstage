@@ -77,9 +77,12 @@ const wave = () => {
   timers.forEach(clearTimeout)
   timers = shelf.flatMap(({element, play}, i) => [
     setTimeout(() => play('normal'), i * 110),
-    setTimeout(() => {
-      if (!element.matches(':hover')) play('reverse')
-    }, i * 110 + 1500),
+    setTimeout(
+      () => {
+        if (!element.matches(':hover')) play('reverse')
+      },
+      i * 110 + 1500,
+    ),
   ])
 }
 

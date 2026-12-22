@@ -15,9 +15,9 @@ import type {PointerToPrismProvider} from './pointerToPrism'
  * This allows reacting not just to value changes at a certain pointer, but changes
  * to the proxied pointer too.
  */
-export default class PointerProxy<O extends {}>
-  implements PointerToPrismProvider
-{
+export default class PointerProxy<
+  O extends {},
+> implements PointerToPrismProvider {
   /**
    * @internal
    */

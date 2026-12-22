@@ -218,7 +218,7 @@ export function PointerMenu({
           width: 0,
           height: 0,
           toJSON: () => ({}),
-        } as DOMRect),
+        }) as DOMRect,
     }),
     [clientX, clientY],
   )

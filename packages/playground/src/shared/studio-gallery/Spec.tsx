@@ -9,7 +9,7 @@ export const allStates = [
   'selected',
   'disabled',
 ] as const
-export type SpecState = typeof allStates[number]
+export type SpecState = (typeof allStates)[number]
 
 /** What a primitive needs to show one state. */
 export type StateProps = {

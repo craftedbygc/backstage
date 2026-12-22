@@ -123,8 +123,7 @@ type IUseDragState_Started = {
   pointerId: number
   pointerType: string
   detection:
-    | IUseDragStateDetection_Detected
-    | IUseDragStateDetection_NotDetected
+    IUseDragStateDetection_Detected | IUseDragStateDetection_NotDetected
   /**
    * Used when `isPointerLockUsed` is false, so we can calculate
    * dx / dy based on the difference of the moved pointer from the start position of the pointer.

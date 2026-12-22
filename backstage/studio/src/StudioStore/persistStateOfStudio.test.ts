@@ -23,7 +23,12 @@ function createTestStore(): Store<FullStudioState> & {dispatched: unknown[]} {
       studio: {},
       project: {},
     },
-    historic: {coreByProject: {}, projects: {stateByProjectId: {}}, autoKey: true, panelInstanceDesceriptors: {}},
+    historic: {
+      coreByProject: {},
+      projects: {stateByProjectId: {}},
+      autoKey: true,
+      panelInstanceDesceriptors: {},
+    },
     ahistoric: {
       visibilityState: 'everythingIsVisible',
       theTrigger: {
@@ -144,21 +149,29 @@ describe('persistStateOfStudio theatre → backstage migration', () => {
   })
 
   test('SecurityError on read still calls onInitialize', () => {
-    const getItem = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new DOMException('denied', 'SecurityError')
-    })
+    const getItem = jest
+      .spyOn(Storage.prototype, 'getItem')
+      .mockImplementation(() => {
+        throw new DOMException('denied', 'SecurityError')
+      })
     const onInitialize = jest.fn()
     const store = createTestStore()
-    persistStateOfStudio(store, onInitialize, BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX)
+    persistStateOfStudio(
+      store,
+      onInitialize,
+      BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX,
+    )
     expect(onInitialize).toHaveBeenCalled()
     getItem.mockRestore()
   })
 
   test('quota error on write does not throw on repeated persist attempts', () => {
     jest.useFakeTimers()
-    const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('quota', 'QuotaExceededError')
-    })
+    const setItem = jest
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('quota', 'QuotaExceededError')
+      })
 
     const store = createTestStore()
     persistStateOfStudio(store, () => {}, BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX)

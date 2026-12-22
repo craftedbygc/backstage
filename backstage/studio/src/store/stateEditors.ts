@@ -180,9 +180,7 @@ namespace stateEditors {
           export namespace selection {
             export function set(
               selection: (
-                | OutlineSelectable
-                | SheetTemplate
-                | SheetObjectTemplate
+                OutlineSelectable | SheetTemplate | SheetObjectTemplate
               )[],
             ) {
               const newSelectionState: OutlineSelectionState[] = []

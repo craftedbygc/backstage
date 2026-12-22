@@ -29,8 +29,7 @@ describe('gsapClipBarLayoutInScaledSpace', () => {
       scaledSpace,
     )
     const playheadX = playheadClippedXWhenAlignedWithClipStart(clipStart, {
-      fromUnitSpace: (u) =>
-        fromUnitSpace(u - rangeStart) + leftPadding,
+      fromUnitSpace: (u) => fromUnitSpace(u - rangeStart) + leftPadding,
     })
     // Bar lives in scroll content; viewport X subtracts scroll (= fromUnitSpace(rangeStart)).
     const barXInViewport = leftPx - fromUnitSpace(rangeStart)

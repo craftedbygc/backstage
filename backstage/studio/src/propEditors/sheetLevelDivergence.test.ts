@@ -18,7 +18,7 @@ const sheet = (length: number, overrides = {}): SheetState_Historic =>
       },
     },
     variantObjectOverrides: overrides,
-  } as unknown as SheetState_Historic)
+  }) as unknown as SheetState_Historic
 
 describe('sheetLevelDivergesFromSavedState', () => {
   it('is false for equal sheets', () => {
@@ -78,7 +78,7 @@ describe('sheetOwnStateDivergesFromSavedState', () => {
           ? {__backstage_sheet_props__: {background: {type: background}}}
           : {},
       },
-    } as unknown as SheetState_Historic)
+    }) as unknown as SheetState_Historic
 
   it('is true when a sheet prop changed', () => {
     expect(

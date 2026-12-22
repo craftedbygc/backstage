@@ -241,8 +241,8 @@ export function createView({
   composer.addPass(new OutputPass())
 
   const labels = Array.from(shell.page.querySelectorAll<HTMLElement>('.tag'))
-  const tagged = Object.keys(tags).map(
-    (name) => model.pieces.find((piece) => piece.name === name)!,
+  const tagged = Object.keys(tags).map((name) =>
+    model.pieces.find((piece) => piece.name === name)!,
   )
   // Uneven, so neighbouring labels don't run into each other.
   const stems = [26, 58, 26, 26, 70, 48, 26]

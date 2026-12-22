@@ -78,8 +78,8 @@ export default function deepMergeWithCache<T extends SerializableMap>(
             cache,
           )
         : valueInOverride === undefined
-        ? valueInBase
-        : valueInOverride
+          ? valueInBase
+          : valueInOverride
   }
 
   cache.set(base, {override, merged})

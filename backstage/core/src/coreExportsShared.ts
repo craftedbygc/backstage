@@ -193,8 +193,8 @@ export function onChange<
     value: P extends PointerType<infer T>
       ? T
       : P extends Prism<infer T>
-      ? T
-      : unknown,
+        ? T
+        : unknown,
   ) => void,
   rafDriver?: IRafDriver,
 ): VoidFn {

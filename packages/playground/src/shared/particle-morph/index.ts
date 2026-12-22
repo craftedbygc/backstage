@@ -207,8 +207,8 @@ function uploadForms({fontLoaded = false} = {}) {
     const points = isWord
       ? word(particles.value.word)
       : name === 'knot'
-      ? forms.knot(...knot)
-      : forms[name]()
+        ? forms.knot(...knot)
+        : forms[name]()
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i])
     gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW)
   })

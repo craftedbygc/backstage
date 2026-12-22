@@ -61,12 +61,14 @@ export function locateJsonPath(
             next === 'n'
               ? '\n'
               : next === 't'
-              ? '\t'
-              : next === 'r'
-              ? '\r'
-              : next === 'u'
-              ? String.fromCharCode(parseInt(text.slice(i + 2, i + 6), 16))
-              : next
+                ? '\t'
+                : next === 'r'
+                  ? '\r'
+                  : next === 'u'
+                    ? String.fromCharCode(
+                        parseInt(text.slice(i + 2, i + 6), 16),
+                      )
+                    : next
           const len = next === 'u' ? 6 : 2
           for (let k = 0; k < len; k++) step(text[i + k])
           i += len

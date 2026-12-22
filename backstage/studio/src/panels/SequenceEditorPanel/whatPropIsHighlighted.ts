@@ -70,10 +70,10 @@ function createWhatPropIsHighlightedState() {
         return value === true
           ? 'self'
           : // obj continues deep path prop from here
-          value
-          ? 'descendent'
-          : // some other prop or no lock
-            null
+            value
+            ? 'descendent'
+            : // some other prop or no lock
+              null
       })
     },
   }

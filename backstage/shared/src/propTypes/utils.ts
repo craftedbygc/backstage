@@ -11,7 +11,10 @@ import type {
   PathToProp_Encoded,
 } from '@unseenco/backstage-shared/utils/addresses'
 import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
-import type {SerializableMap, SerializableValue} from '@unseenco/backstage-shared/utils/types'
+import type {
+  SerializableMap,
+  SerializableValue,
+} from '@unseenco/backstage-shared/utils/types'
 import {stripTransientPathsFromSerializableMap} from '@unseenco/backstage-shared/utils/transientPropPaths'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'

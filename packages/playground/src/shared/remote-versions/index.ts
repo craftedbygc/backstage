@@ -52,8 +52,8 @@ const shell = mountDemoShell({
   description: !hasVersionsServer
     ? 'This one needs a versions server, so run it locally with <code>yarn playground</code>.'
     : mode === 'dev'
-    ? 'The developer’s side. Open <strong>Versions</strong> to preview what reviewers saved, or merge it into your state.'
-    : 'The reviewer’s side. Drag anything on the page, then press <strong>Save version</strong> in the toolbar.',
+      ? 'The developer’s side. Open <strong>Versions</strong> to preview what reviewers saved, or merge it into your state.'
+      : 'The reviewer’s side. Drag anything on the page, then press <strong>Save version</strong> in the toolbar.',
   backdrop,
   markup,
   css,

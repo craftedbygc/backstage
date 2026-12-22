@@ -217,8 +217,8 @@ export function createStudioSignIn(options: StudioSignInOptions) {
           error === 'no-access'
             ? 'This Google account does not have access to this site.'
             : error === 'cancelled'
-            ? 'Sign-in was cancelled.'
-            : 'Sign-in failed.',
+              ? 'Sign-in was cancelled.'
+              : 'Sign-in failed.',
         )
 
       const code = params.get('code')

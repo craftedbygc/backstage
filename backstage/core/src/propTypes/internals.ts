@@ -28,11 +28,7 @@ export type UnknownValidCompoundProps = {
  * (e.g. `val.type = "Rgba"` vs `val.type = "Compound"` etc)
  */
 type UnknownShorthandProp =
-  | string
-  | number
-  | boolean
-  | PropTypeConfig
-  | UnknownShorthandCompoundProps
+  string | number | boolean | PropTypeConfig | UnknownShorthandCompoundProps
 
 /** Given an object like this, we have enough info to predict the compound prop */
 export type UnknownShorthandCompoundProps = {
@@ -43,14 +39,16 @@ export type ShorthandPropToLonghandProp<P extends UnknownShorthandProp> =
   P extends string
     ? PropTypeConfig_String
     : P extends number
-    ? PropTypeConfig_Number
-    : P extends boolean
-    ? PropTypeConfig_Boolean
-    : P extends PropTypeConfig
-    ? P
-    : P extends UnknownShorthandCompoundProps
-    ? PropTypeConfig_Compound<ShorthandCompoundPropsToLonghandCompoundProps<P>>
-    : never
+      ? PropTypeConfig_Number
+      : P extends boolean
+        ? PropTypeConfig_Boolean
+        : P extends PropTypeConfig
+          ? P
+          : P extends UnknownShorthandCompoundProps
+            ? PropTypeConfig_Compound<
+                ShorthandCompoundPropsToLonghandCompoundProps<P>
+              >
+            : never
 
 export type ShorthandCompoundPropsToInitialValue<
   P extends UnknownShorthandCompoundProps,
@@ -66,10 +64,10 @@ type LonghandCompoundPropsToInitialValue<P extends UnknownValidCompoundProps> =
 export type PropsValue<P> = P extends UnknownValidCompoundProps
   ? LonghandCompoundPropsToInitialValue<P>
   : P extends UnknownShorthandCompoundProps
-  ? LonghandCompoundPropsToInitialValue<
-      ShorthandCompoundPropsToLonghandCompoundProps<P>
-    >
-  : never
+    ? LonghandCompoundPropsToInitialValue<
+        ShorthandCompoundPropsToLonghandCompoundProps<P>
+      >
+    : never
 
 export type ShorthandCompoundPropsToLonghandCompoundProps<
   P extends UnknownShorthandCompoundProps,

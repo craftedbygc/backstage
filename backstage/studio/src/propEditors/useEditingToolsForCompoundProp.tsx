@@ -549,18 +549,17 @@ function compoundHasDivergedFromSavedState(
 
     const pathSuffix = path.slice(pathToProp.length)
     const trackId = getDeep(possibleSequenceTrackIds, pathSuffix) as
-      | SequenceTrackId
-      | undefined
+      SequenceTrackId | undefined
 
     if (
       propHasDivergedFromSavedState(obj, path, {
         sequenceTrackId: typeof trackId === 'string' ? trackId : undefined,
         trackVariant:
           typeof trackId === 'string'
-            ? obj.template.getSequenceVariantOwningTrack(
+            ? (obj.template.getSequenceVariantOwningTrack(
                 trackId,
                 activeVariant,
-              ) ?? activeVariant
+              ) ?? activeVariant)
             : activeVariant,
         sequencePosition,
       })

@@ -72,7 +72,7 @@ type TrackChangeSummary = {
 }
 
 const kfs = (track: unknown): Keyframe[] =>
-  track === undefined ? [] : keyframesOf(track) ?? []
+  track === undefined ? [] : (keyframesOf(track) ?? [])
 
 /**
  * What happened to a track's keyframes. Keyframes are matched by id, then

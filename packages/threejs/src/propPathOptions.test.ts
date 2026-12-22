@@ -15,17 +15,14 @@ describe('propPathOptions', () => {
   })
 
   test('preserves dot paths from flat input', () => {
-    expect(expandPropPathInput(['transform.position', 'material.color'])).toEqual(
-      ['transform.position', 'material.color'],
-    )
+    expect(
+      expandPropPathInput(['transform.position', 'material.color']),
+    ).toEqual(['transform.position', 'material.color'])
   })
 
   test('merges categorized input', () => {
     expect(
-      mergePropPathInputs(
-        {transform: ['visible']},
-        {material: ['opacity']},
-      ),
+      mergePropPathInputs({transform: ['visible']}, {material: ['opacity']}),
     ).toEqual(['visible', 'material.opacity'])
   })
 })

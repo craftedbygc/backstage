@@ -7,8 +7,7 @@ import {
 import type {ContextMenuItem} from '@unseenco/backstage/studio/uiComponents/chordial/chordialInternals'
 
 export type IContextMenuItemsValue =
-  | ContextMenuItem[]
-  | (() => ContextMenuItem[])
+  ContextMenuItem[] | (() => ContextMenuItem[])
 
 export type ContextMenuProps = {
   items: IContextMenuItemsValue

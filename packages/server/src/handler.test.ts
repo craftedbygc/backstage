@@ -37,8 +37,8 @@ function call(
         opts.body === undefined
           ? undefined
           : typeof opts.body === 'string'
-          ? opts.body
-          : JSON.stringify(opts.body),
+            ? opts.body
+            : JSON.stringify(opts.body),
     }),
   )
 }

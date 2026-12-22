@@ -100,11 +100,14 @@ function AggregatedKeyframeTrack_memo(props: IAggregatedKeyframeTracksProps) {
       viewModel.type === 'sheet'
         ? collectAggregateSnapPositionsSheet(viewModel, snapPositions)
         : viewModel.type === 'objectNamespace'
-        ? collectAggregateSnapPositionsObjectNamespace(viewModel, snapPositions)
-        : collectAggregateSnapPositionsObjectOrCompound(
-            viewModel,
-            snapPositions,
-          ),
+          ? collectAggregateSnapPositionsObjectNamespace(
+              viewModel,
+              snapPositions,
+            )
+          : collectAggregateSnapPositionsObjectOrCompound(
+              viewModel,
+              snapPositions,
+            ),
     [snapPositions, viewModel],
   )
 
@@ -297,7 +300,7 @@ function pasteKeyframesSheetScoped(
   const {projectId, sheetId, sheetInstanceId} =
     viewModel.type === 'sheet'
       ? viewModel.sheet.address
-      : scopedRows[0]?.sheetObject.address ?? viewModel.sheetAddress
+      : (scopedRows[0]?.sheetObject.address ?? viewModel.sheetAddress)
 
   const areKeyframesAllOnSingleTrack = keyframes.every(
     ({pathToProp}) => pathToProp.length === 0,
@@ -373,8 +376,7 @@ function pasteKeyframesSheetScoped(
 
 function pasteKeyframesObjectOrCompound(
   viewModel:
-    | SequenceEditorTree_PropWithChildren
-    | SequenceEditorTree_SheetObject,
+    SequenceEditorTree_PropWithChildren | SequenceEditorTree_SheetObject,
   keyframes: KeyframeWithPathToPropFromCommonRoot[],
   sequence: Sequence,
 ) {

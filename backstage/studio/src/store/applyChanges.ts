@@ -295,8 +295,7 @@ function trackAt(
   encodedPath: string,
 ): {id: string; track: TrackData} | undefined {
   const id = tracks?.trackIdByPropPath[encodedPath as never] as
-    | string
-    | undefined
+    string | undefined
   const track = id === undefined ? undefined : tracks!.trackData[id as never]
   return track ? {id: id!, track} : undefined
 }

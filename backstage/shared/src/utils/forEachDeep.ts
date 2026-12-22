@@ -30,10 +30,7 @@ import type {$IntentionalAny} from './types'
  */
 export default function forEachPropDeep<
   Primitive extends
-    | string
-    | number
-    | boolean
-    | PropTypeConfig_AllSimples['valueType'],
+    string | number | boolean | PropTypeConfig_AllSimples['valueType'],
 >(
   m:
     | PropTypeConfig_Compound<$IntentionalAny>['valueType']

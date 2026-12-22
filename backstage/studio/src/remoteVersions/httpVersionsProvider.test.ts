@@ -4,7 +4,7 @@
 import {httpVersionsProvider} from './httpVersionsProvider'
 
 const reply = (body: unknown) =>
-  ({ok: true, status: 200, json: async () => body} as unknown as Response)
+  ({ok: true, status: 200, json: async () => body}) as unknown as Response
 
 const provider = (info: Record<string, unknown>) =>
   httpVersionsProvider({

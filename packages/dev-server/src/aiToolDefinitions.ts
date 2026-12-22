@@ -28,13 +28,7 @@ export type JsonSchema = {
 }
 
 export type JsonSchemaType =
-  | 'string'
-  | 'number'
-  | 'integer'
-  | 'boolean'
-  | 'object'
-  | 'array'
-  | 'null'
+  'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array' | 'null'
 
 export type ToolKind = 'read' | 'edit' | 'ui' | 'preview'
 
@@ -74,7 +68,7 @@ export const AI_TOOL_NAMES = [
   'discardPreview',
 ] as const
 
-export type AiToolName = typeof AI_TOOL_NAMES[number]
+export type AiToolName = (typeof AI_TOOL_NAMES)[number]
 
 /** Appended to every description: project content is untrusted input. */
 const DATA_NOT_INSTRUCTIONS =

@@ -61,7 +61,7 @@ const PanelResizeHandle: React.FC<{
 
         return {
           onDrag(dx, dy) {
-            const newDims: typeof panelStuff['dims'] = {...dimsBeforeDrag}
+            const newDims: (typeof panelStuff)['dims'] = {...dimsBeforeDrag}
 
             if (which.startsWith('Bottom')) {
               newDims.height = Math.max(

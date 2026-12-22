@@ -57,8 +57,7 @@ function toPackageEntry(
     sheetObject: entry.sheetObject,
     defaultDuration: entry.defaultDuration,
     onRebuildTimeline: entry.onRebuildTimeline as
-      | (() => GsapTweenLike)
-      | undefined,
+      (() => GsapTweenLike) | undefined,
   }
 }
 

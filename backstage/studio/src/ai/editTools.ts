@@ -167,8 +167,7 @@ function writeTrack(
   const seq = draftSequence(api, a)
   const tracks = seq.tracksByObject[a.objectKey]
   const trackId = tracks?.trackIdByPropPath[encodePathToProp(path)] as
-    | SequenceTrackId
-    | undefined
+    SequenceTrackId | undefined
   if (!tracks || trackId === undefined) {
     throw new Error(`Could not sequence ${a.objectKey} / ${dotted(path)}`)
   }

@@ -41,10 +41,8 @@ describe('sequenceEditorObjectNamespaces', () => {
     expect(gsap?.nested?.has('UI')).toBe(true)
     expect(gsap?.nested?.has('Box choreo')).toBe(true)
     expect(
-      gsap?.nested
-        ?.get('UI')
-        ?.nested?.get('Panel show')
-        ?.object?.address.objectKey,
+      gsap?.nested?.get('UI')?.nested?.get('Panel show')?.object?.address
+        .objectKey,
     ).toBe('GSAP / UI / Panel show')
     expect(gsap?.nested?.get('Box choreo')?.object?.address.objectKey).toBe(
       'GSAP / Box choreo',

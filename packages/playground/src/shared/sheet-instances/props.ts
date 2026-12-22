@@ -200,8 +200,8 @@ export function addRecordObjects(sheet: ISheet, element: HTMLElement) {
       name === 'Price'
         ? style
         : name === 'Artist'
-        ? {...style, x, y, rotate, blur, opacity: num(0.68, 0, 1)}
-        : {...style, x, y, rotate, blur, opacity}
+          ? {...style, x, y, rotate, blur, opacity: num(0.68, 0, 1)}
+          : {...style, x, y, rotate, blur, opacity}
     const object = sheet.object(`Text / ${name}`, props)
     object.onValuesChange((v: any) => {
       applyText(

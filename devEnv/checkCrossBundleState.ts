@@ -5,10 +5,7 @@
 import path from 'path'
 
 const repoRoot = path.join(__dirname, '..')
-const coreEntry = path.join(
-  repoRoot,
-  'packages/backstage/dist/core/index.js',
-)
+const coreEntry = path.join(repoRoot, 'packages/backstage/dist/core/index.js')
 const gsapEntry = path.join(repoRoot, 'packages/backstage/dist/gsap/index.js')
 
 const revisionGlobalKey =

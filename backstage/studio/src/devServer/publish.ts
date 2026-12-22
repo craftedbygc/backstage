@@ -20,9 +20,7 @@ import {
 } from './devServerClient'
 
 type PublishPhase =
-  | {type: 'idle'}
-  | {type: 'saving'}
-  | {type: 'saved'; paths: string[]}
+  {type: 'idle'} | {type: 'saving'} | {type: 'saved'; paths: string[]}
 
 /** What the Publish button shows. */
 export const publishPhase = new Atom<PublishPhase>({type: 'idle'})

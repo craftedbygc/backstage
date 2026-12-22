@@ -282,11 +282,14 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
 
   // A map to store all html elements corresponding to easing options
   const optionsRef = useRef(
-    EASING_PRESETS.reduce((acc, curr) => {
-      acc[curr.label] = {current: null}
+    EASING_PRESETS.reduce(
+      (acc, curr) => {
+        acc[curr.label] = {current: null}
 
-      return acc
-    }, {} as {[key: string]: {current: HTMLDivElement | null}}),
+        return acc
+      },
+      {} as {[key: string]: {current: HTMLDivElement | null}},
+    ),
   )
 
   const [optionsContainerRef, optionsContainer] =

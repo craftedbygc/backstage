@@ -120,8 +120,8 @@ function createHelperFromLine(
     source instanceof LineLoop
       ? LineLoop
       : source instanceof LineSegments
-      ? LineSegments
-      : Line
+        ? LineSegments
+        : Line
   const helper = new HelperLineClass(geometry, createHelperMaterial())
   helper.userData[DEVTOOLS_LINE_FLAG] = true
   helper.visible = false

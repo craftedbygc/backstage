@@ -71,7 +71,7 @@ export function usePaneDrag(
           onDrag(dx, dy) {
             // The stored size: a height capped to the window comes back
             // when the pane moves up again.
-            const newDims: typeof stuffBeforeDrag['dims'] = {
+            const newDims: (typeof stuffBeforeDrag)['dims'] = {
               ...stuffBeforeDrag.storedDims,
               ...clampFloatingPanePosition(
                 {

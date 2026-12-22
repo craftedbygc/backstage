@@ -176,9 +176,7 @@ export type ToolConfigFlyoutMenu = {
 
 /** One toolbar control in an extension toolset (icon, switch, or flyout menu). */
 export type ToolConfig =
-  | ToolConfigIcon
-  | ToolConfigSwitch
-  | ToolConfigFlyoutMenu
+  ToolConfigIcon | ToolConfigSwitch | ToolConfigFlyoutMenu
 
 /** Ordered list of toolbar controls shown for an extension toolset. */
 export type ToolsetConfig = Array<ToolConfig>

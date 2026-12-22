@@ -4,11 +4,7 @@ import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import type {PinnedState} from '@unseenco/backstage/studio/primitives/utils'
 
 export type ButtonVariant =
-  | 'secondary'
-  | 'primary'
-  | 'ghost'
-  | 'quiet'
-  | 'danger'
+  'secondary' | 'primary' | 'ghost' | 'quiet' | 'danger'
 
 export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   /** `secondary` (a chip) by default. */

@@ -17,8 +17,7 @@ export type AutoAddCameraExcludeConfig = {
 
 /** Flat list or category map of props to skip when auto-adding a camera. */
 export type AutoAddCameraExcludeInput =
-  | readonly string[]
-  | AutoAddCameraExcludeConfig
+  readonly string[] | AutoAddCameraExcludeConfig
 
 /** Options for {@link autoAddCamera}. */
 export type AutoAddCameraOptions = {

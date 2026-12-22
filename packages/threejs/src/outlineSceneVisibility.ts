@@ -95,8 +95,7 @@ export function setupOutlineSceneVisibility(options: {
         studio.setSelection(nextSelection)
       } else {
         const fallback = activeSheets.values().next().value as
-          | ISheet
-          | undefined
+          ISheet | undefined
         studio.setSelection(fallback ? [fallback] : [])
       }
     }

@@ -84,10 +84,11 @@ const SheetItemContent: React.FC<{
           selection.some((s) => s === sheet)
             ? 'selected'
             : selection.some(
-                (s) => s.type === 'Backstage_SheetObject' && s.sheet === sheet,
-              )
-            ? 'descendant-is-selected'
-            : 'not-selected'
+                  (s) =>
+                    s.type === 'Backstage_SheetObject' && s.sheet === sheet,
+                )
+              ? 'descendant-is-selected'
+              : 'not-selected'
         }
         label={sheet.address.sheetId}
         icon={<SheetIcon />}

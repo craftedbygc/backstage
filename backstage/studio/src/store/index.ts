@@ -58,7 +58,7 @@ export type StudioPersistentState = {
 export type FullStudioState = {
   $temps: {
     permanent: PermanentState
-    tempActions: Array<typeof _pushTemporaryAction['ActionType']>
+    tempActions: Array<(typeof _pushTemporaryAction)['ActionType']>
     previewLayer?: PreviewLayer
   }
 } & StudioState & {$persistent: StudioPersistentState}
@@ -338,7 +338,7 @@ function moveLayer(
 function editLayer(
   permanent: PermanentState,
   prev: PreviewLayer | undefined,
-  {originalAction, env}: typeof _editPreviewLayer.ActionType['payload'],
+  {originalAction, env}: (typeof _editPreviewLayer.ActionType)['payload'],
 ): PreviewLayer | undefined {
   const before = shownHistoric(permanent, prev)
   const after = originalAction.payload({
@@ -360,8 +360,8 @@ function editLayer(
       key === current
         ? after
         : indexOf(key) < indexOf(current)
-        ? applyChanges(before, after, step.view, env)
-        : applyChanges(before, step.view, after, env)
+          ? applyChanges(before, after, step.view, env)
+          : applyChanges(before, step.view, after, env)
     steps[key] = {...step, view}
   }
   return {steps, env}

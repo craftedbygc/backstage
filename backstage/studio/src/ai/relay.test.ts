@@ -22,7 +22,10 @@ class FakeSocket implements RelaySocket {
   onerror: RelaySocket['onerror'] = null
   sent: string[] = []
   closedWith: number | undefined
-  constructor(readonly url: string, readonly protocols: string[]) {}
+  constructor(
+    readonly url: string,
+    readonly protocols: string[],
+  ) {}
   send(data: string) {
     this.sent.push(data)
   }
@@ -312,7 +315,8 @@ describe('RelayClient', () => {
       url: 'wss://x/relay',
       session: 'bs_user_a_b',
       createSocket: (u, p) => (
-        sockets.push(new FakeSocket(u, p)), sockets[sockets.length - 1]
+        sockets.push(new FakeSocket(u, p)),
+        sockets[sockets.length - 1]
       ),
       getInfo: () => ({pageUrl: '', title: '', projects: []}),
       random: () => 0,

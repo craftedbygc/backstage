@@ -842,14 +842,18 @@ export interface IBasePropType<
   deserializeAndSanitize: (json: unknown) => undefined | DeserializeType
 }
 
-interface ISimplePropType<LiteralIdentifier extends string, ValueType>
-  extends IBasePropType<LiteralIdentifier, ValueType, ValueType> {
+interface ISimplePropType<
+  LiteralIdentifier extends string,
+  ValueType,
+> extends IBasePropType<LiteralIdentifier, ValueType, ValueType> {
   interpolate: Interpolator<ValueType>
 }
 
 /** Number prop type configuration. */
-export interface PropTypeConfig_Number
-  extends ISimplePropType<'number', number> {
+export interface PropTypeConfig_Number extends ISimplePropType<
+  'number',
+  number
+> {
   /** Optional min/max shown in the Studio number editor (not a runtime clamp). */
   range?: [min: number, max: number]
   /** Custom nudging behavior when dragging the number in the Studio. */
@@ -904,8 +908,10 @@ const defaultNumberNudgeFn: NumberNudgeFn = ({
 }
 
 /** Boolean prop type configuration. */
-export interface PropTypeConfig_Boolean
-  extends ISimplePropType<'boolean', boolean> {}
+export interface PropTypeConfig_Boolean extends ISimplePropType<
+  'boolean',
+  boolean
+> {}
 
 type CommonOpts = {
   /**
@@ -924,12 +930,15 @@ type CommonOpts = {
 }
 
 /** String prop type configuration. */
-export interface PropTypeConfig_String
-  extends ISimplePropType<'string', string> {}
+export interface PropTypeConfig_String extends ISimplePropType<
+  'string',
+  string
+> {}
 
 /** String-literal prop type configuration (menu or switch UI in the Studio). */
-export interface PropTypeConfig_StringLiteral<T extends string>
-  extends ISimplePropType<'stringLiteral', T> {
+export interface PropTypeConfig_StringLiteral<
+  T extends string,
+> extends ISimplePropType<'stringLiteral', T> {
   /** Map of allowed values to human-readable labels in the Studio. */
   valuesAndLabels: Record<T, string>
   /** Whether the Studio renders a dropdown menu or a switch control. */
@@ -958,17 +967,17 @@ type DeepPartial<Conf extends PropTypeConfig> =
   Conf extends PropTypeConfig_AllSimples
     ? Conf['valueType']
     : Conf extends PropTypeConfig_Compound<infer T>
-    ? DeepPartialCompound<T>
-    : never
+      ? DeepPartialCompound<T>
+      : never
 
 /** Compound (nested object) prop type configuration. */
 export interface PropTypeConfig_Compound<
   Props extends UnknownValidCompoundProps,
 > extends IBasePropType<
-    'compound',
-    {[K in keyof Props]: Props[K]['valueType']},
-    DeepPartialCompound<Props>
-  > {
+  'compound',
+  {[K in keyof Props]: Props[K]['valueType']},
+  DeepPartialCompound<Props>
+> {
   /** Child prop configurations keyed by sub-prop name. */
   props: Record<keyof Props, PropTypeConfig>
 }

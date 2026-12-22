@@ -26,7 +26,9 @@ interface ActionCreatorCreator {
     ) => o is {type: SubString<ActionType>; payload: Payload}
   }
 
-  <ActionType extends string>(actionType: SubString<ActionType>): {
+  <ActionType extends string>(
+    actionType: SubString<ActionType>,
+  ): {
     <Payload>(payload: Payload): {type: SubString<ActionType>; payload: Payload}
     (): {type: SubString<ActionType>; payload: void}
     type: SubString<ActionType>

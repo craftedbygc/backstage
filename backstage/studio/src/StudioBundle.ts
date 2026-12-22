@@ -1,4 +1,7 @@
-import type {CoreBits, BackstageCoreBundle} from '@unseenco/backstage/CoreBundle'
+import type {
+  CoreBits,
+  BackstageCoreBundle,
+} from '@unseenco/backstage/CoreBundle'
 import type {Studio} from './Studio'
 
 export default class StudioBundle {

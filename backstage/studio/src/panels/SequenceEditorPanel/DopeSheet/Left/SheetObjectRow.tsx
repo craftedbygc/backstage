@@ -33,8 +33,8 @@ const LeftSheetObjectRow: React.FC<{
   const isCollapsed = hasGsapClipTimelineChildren
     ? gsapClip!.isCollapsed
     : hasScrollTriggerTimelineChildren
-    ? gsapScrollTrigger!.isCollapsed
-    : leaf.isCollapsed
+      ? gsapScrollTrigger!.isCollapsed
+      : leaf.isCollapsed
 
   const toggleCollapsed = () => {
     if (hasGsapClipTimelineChildren && gsapClip) {

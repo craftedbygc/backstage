@@ -15,9 +15,7 @@ export type SequenceEditorAggregateViewModel =
 export function isSequenceEditorSheetScopedAggregateViewModel(
   viewModel: SequenceEditorAggregateViewModel,
 ): viewModel is SequenceEditorTree_Sheet | SequenceEditorTree_ObjectNamespace {
-  return (
-    viewModel.type === 'sheet' || viewModel.type === 'objectNamespace'
-  )
+  return viewModel.type === 'sheet' || viewModel.type === 'objectNamespace'
 }
 
 export function sequenceEditorAggregateViewModelSheetAddress(

@@ -165,8 +165,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   let selectionSync: SelectionSync | undefined
   let transformControls: TransformControlsSetup | undefined
   let outlineSceneVisibility:
-    | ReturnType<typeof setupOutlineSceneVisibility>
-    | undefined
+    ReturnType<typeof setupOutlineSceneVisibility> | undefined
 
   const getActiveScene = () => normalizedScenes[activeSceneIndex]
   const getActiveSceneCamera = () => getActiveScene().camera

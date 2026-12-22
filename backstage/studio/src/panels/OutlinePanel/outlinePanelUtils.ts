@@ -71,12 +71,12 @@ export function useCollapseStateInOutlinePanel(
     item.type === 'namespace'
       ? getOutlineNamespaceItemKey(item.sheet.address.sheetId, item.path)
       : item.type === 'variant'
-      ? `variant:${item.sheet.address.sheetId}:${item.variant}`
-      : item.type === 'Backstage_Project'
-      ? 'project'
-      : item.type === 'Backstage_Sheet'
-      ? `sheet:${item.address.sheetId}`
-      : 'unknown'
+        ? `variant:${item.sheet.address.sheetId}:${item.variant}`
+        : item.type === 'Backstage_Project'
+          ? 'project'
+          : item.type === 'Backstage_Sheet'
+            ? `sheet:${item.address.sheetId}`
+            : 'unknown'
 
   const projectId =
     item.type === 'namespace' || item.type === 'variant'

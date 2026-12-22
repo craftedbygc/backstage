@@ -56,17 +56,13 @@ function lazy(f: LogFn): LazyLogFn {
   }
 }
 
-export type _LogFns = Readonly<
-  {
-    [P in keyof typeof LEVELS]: LogFn
-  }
->
+export type _LogFns = Readonly<{
+  [P in keyof typeof LEVELS]: LogFn
+}>
 
-type _LazyLogFns = Readonly<
-  {
-    [P in keyof typeof LEVELS]: LazyLogFn
-  }
->
+type _LazyLogFns = Readonly<{
+  [P in keyof typeof LEVELS]: LazyLogFn
+}>
 
 /** Internal library logger
  * TODO document these fns
@@ -83,7 +79,7 @@ export interface ILogger extends _LogFns {
 
 export type IBackstageLoggerConfig =
   | /** default {@link console} */
-  'console'
+    'console'
   | {
       type: 'console'
       /** default `true` */
@@ -219,13 +215,13 @@ function getLogMeta(level: _LoggerLevel): IBackstageLogMeta {
     audience: hasFlag(level, _Audience.INTERNAL)
       ? 'internal'
       : hasFlag(level, _Audience.DEV)
-      ? 'dev'
-      : 'public',
+        ? 'dev'
+        : 'public',
     category: hasFlag(level, _Category.TROUBLESHOOTING)
       ? 'troubleshooting'
       : hasFlag(level, _Category.TODO)
-      ? 'todo'
-      : 'general',
+        ? 'todo'
+        : 'general',
     level:
       // I think this is equivalent... but I'm not using it until we have tests.
       // this code won't really impact performance much anyway, since it's just computed once
@@ -238,11 +234,11 @@ function getLogMeta(level: _LoggerLevel): IBackstageLogMeta {
       hasFlag(level, BackstageLoggerLevel.ERROR)
         ? BackstageLoggerLevel.ERROR
         : hasFlag(level, BackstageLoggerLevel.WARN)
-        ? BackstageLoggerLevel.WARN
-        : hasFlag(level, BackstageLoggerLevel.DEBUG)
-        ? BackstageLoggerLevel.DEBUG
-        : // no other option
-          BackstageLoggerLevel.TRACE,
+          ? BackstageLoggerLevel.WARN
+          : hasFlag(level, BackstageLoggerLevel.DEBUG)
+            ? BackstageLoggerLevel.DEBUG
+            : // no other option
+              BackstageLoggerLevel.TRACE,
   })
 }
 
@@ -275,10 +271,10 @@ function shouldLog(
     ((level & _Audience.PUBLIC) === _Audience.PUBLIC
       ? true
       : (level & _Audience.DEV) === _Audience.DEV
-      ? includes.dev
-      : (level & _Audience.INTERNAL) === _Audience.INTERNAL
-      ? includes.internal
-      : false) && includes.min <= level
+        ? includes.dev
+        : (level & _Audience.INTERNAL) === _Audience.INTERNAL
+          ? includes.internal
+          : false) && includes.min <= level
   )
 }
 

@@ -16,7 +16,7 @@ const keyframe = (
     handles: [1, 1, 0, 0],
     type: 'bezier',
     ...overrides,
-  } as Keyframe)
+  }) as Keyframe
 
 describe('createKeyframedTrackReader()', () => {
   test('interpolates between connected keyframes and holds the value elsewhere', () => {

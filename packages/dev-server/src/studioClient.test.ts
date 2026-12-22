@@ -18,7 +18,7 @@ const state = (revision: string) =>
     sheetsById: {},
     revisionHistory: [revision],
     definitionVersion: '0.4.0',
-  } as unknown as OnDiskState)
+  }) as unknown as OnDiskState
 
 // Studio's client against this server, end to end over HTTP.
 describe('Studio dev server client ↔ dev server', () => {

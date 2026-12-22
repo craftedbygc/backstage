@@ -211,7 +211,7 @@ export function createDevStateHandler(
   const launchEditor =
     options.launchEditor === false
       ? undefined
-      : options.launchEditor ?? createEditorLauncher(options.editor)
+      : (options.launchEditor ?? createEditorLauncher(options.editor))
 
   const isAllowedOrigin = (origin: string): boolean => {
     if (extraOrigins.has(origin)) return true
@@ -251,7 +251,7 @@ export function createDevStateHandler(
       })
       const dir = loaded.file
         ? path.dirname(loaded.file)
-        : loaded.root ?? path.resolve(options.cwd ?? process.cwd())
+        : (loaded.root ?? path.resolve(options.cwd ?? process.cwd()))
       const saved = ensureMcpToken(dir)
       mcpToken = saved.token
       tokenFile = saved.file

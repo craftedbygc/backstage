@@ -13,10 +13,7 @@ type State_Captured = {
 }
 
 type State =
-  | {type: 'Ready'}
-  | State_Captured
-  | {type: 'Committed'}
-  | {type: 'Discarded'}
+  {type: 'Ready'} | State_Captured | {type: 'Committed'} | {type: 'Discarded'}
 
 let lastScrubIdAsNumber = 0
 

@@ -24,9 +24,7 @@ describe('propHasDivergedFromSavedState', () => {
     }
     const {obj} = await setupTestSheet(sheetState)
 
-    expect(
-      propHasDivergedFromSavedState(obj, ['position', 'x']),
-    ).toBe(false)
+    expect(propHasDivergedFromSavedState(obj, ['position', 'x'])).toBe(false)
   })
 
   test('returns true when a prop differs from the loaded json state', async () => {
@@ -37,9 +35,7 @@ describe('propHasDivergedFromSavedState', () => {
     })
 
     expect(val(pointerDeep(obj.propsP, ['position', 'x']))).toBe(42)
-    expect(
-      propHasDivergedFromSavedState(obj, ['position', 'x']),
-    ).toBe(true)
+    expect(propHasDivergedFromSavedState(obj, ['position', 'x'])).toBe(true)
   })
 
   test('stays true after commit because the loaded json state is unchanged', async () => {
@@ -49,8 +45,6 @@ describe('propHasDivergedFromSavedState', () => {
       set(objPublicAPI.props.position.x, 42)
     })
 
-    expect(
-      propHasDivergedFromSavedState(obj, ['position', 'x']),
-    ).toBe(true)
+    expect(propHasDivergedFromSavedState(obj, ['position', 'x'])).toBe(true)
   })
 })

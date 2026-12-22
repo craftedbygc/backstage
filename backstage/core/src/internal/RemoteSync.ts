@@ -338,8 +338,7 @@ export default class RemoteSync {
   }
 
   private _readHistoricSnapshotFromStudio():
-    | HistoricSnapshotPayload
-    | undefined {
+    HistoricSnapshotPayload | undefined {
     if (!this.studio) return undefined
 
     const projectId = this.project.address.projectId

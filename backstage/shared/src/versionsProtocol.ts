@@ -55,7 +55,7 @@ export const VERSIONS_LIMITS = {
  */
 export const ID_PATTERN_SOURCE = '^[a-z0-9][a-z0-9-]{0,62}$'
 
-export type VersionStatus = typeof VERSION_STATUSES[number]
+export type VersionStatus = (typeof VERSION_STATUSES)[number]
 
 /** The parts of a project's on-disk state the server checks. */
 export type OnDiskStateLike = {

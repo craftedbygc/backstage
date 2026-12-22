@@ -22,8 +22,7 @@ export type AutoAddMaterialExcludeConfig = {
 
 /** A flat list applies to material props and uniforms. */
 export type AutoAddMaterialExcludeInput =
-  | readonly string[]
-  | AutoAddMaterialExcludeConfig
+  readonly string[] | AutoAddMaterialExcludeConfig
 
 /** Options for {@link autoAddMaterial}. */
 export type AutoAddMaterialOptions = {

@@ -7,7 +7,7 @@ import {applyChanges} from './applyChanges'
 const withSheet = (sheet: object) =>
   ({
     coreByProject: {P: {sheetsById: {S: sheet}, revisionHistory: []}},
-  } as $IntentionalAny)
+  }) as $IntentionalAny
 const sheetOf = (s: $IntentionalAny) => s.coreByProject.P.sheetsById.S
 
 const carry = (own: object, shown: object, edited: object) =>

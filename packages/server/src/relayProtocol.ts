@@ -86,8 +86,7 @@ export type RelayError = {
 }
 
 export type RelayToolResult =
-  | {ok: true; result: unknown}
-  | {ok: false; error: RelayError}
+  {ok: true; result: unknown} | {ok: false; error: RelayError}
 
 /** Error codes the relay adds to the tools' own. */
 export const RELAY_ERRORS = {

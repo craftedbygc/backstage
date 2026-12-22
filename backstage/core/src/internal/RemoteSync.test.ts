@@ -12,9 +12,9 @@ describe('RemoteSync', () => {
     })
 
     it('does not sync page scroll on the remote editor when main scrolls', () => {
-      expect(
-        shouldSyncPageScrollWhenApplyingTimelineUpdate(true, 'page'),
-      ).toBe(false)
+      expect(shouldSyncPageScrollWhenApplyingTimelineUpdate(true, 'page')).toBe(
+        false,
+      )
     })
 
     it('ignores non-page sequence modes', () => {

@@ -175,8 +175,8 @@ const Transport: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
             pageMode
               ? 'Playback disabled in page mode (use scroll or scrub)'
               : playing
-              ? 'Pause'
-              : 'Play'
+                ? 'Pause'
+                : 'Play'
           }
           shortcut={pageMode ? undefined : shortcutLabel('playPause')}
           variant="play"
@@ -204,8 +204,8 @@ const Transport: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
             pageMode
               ? 'Loop disabled in page mode'
               : looping
-              ? 'Disable loop'
-              : 'Enable loop'
+                ? 'Disable loop'
+                : 'Enable loop'
           }
           disabled={pageMode}
           selected={looping}

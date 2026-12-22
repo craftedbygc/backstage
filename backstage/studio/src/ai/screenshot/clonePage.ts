@@ -121,7 +121,7 @@ class DefaultStyles {
   }
 
   of(el: Element, colorScheme: string): Styles {
-    const type = el.localName === 'input' ? el.getAttribute('type') ?? '' : ''
+    const type = el.localName === 'input' ? (el.getAttribute('type') ?? '') : ''
     const key = `${el.namespaceURI} ${el.localName} ${type} ${colorScheme}`
     let styles = this.byTag.get(key)
     if (!styles) {
@@ -483,8 +483,8 @@ export function clonePage(opts: CloneOptions): PageClone {
         isRoot || isBody
           ? 'div'
           : el.localName.includes('-') && !isSvg(el)
-          ? 'span'
-          : el.localName
+            ? 'span'
+            : el.localName
       out = doc.createElementNS(el.namespaceURI, tag)
       copyAttributes(el, out)
     }
@@ -620,7 +620,7 @@ function transformOf(
     const axis =
       words.length === 3
         ? words.join()
-        : {x: '1,0,0', y: '0,1,0'}[words[0]] ?? '0,0,1'
+        : ({x: '1,0,0', y: '0,1,0'}[words[0]] ?? '0,0,1')
     parts.push(`rotate3d(${axis},${angle})`)
   }
   if (cs.scale && cs.scale !== 'none') {

@@ -25,8 +25,7 @@ export function bindGsapScrollTriggerPlugin(
 
 /** Resolves the ScrollTrigger plugin: the bound instance, `globalThis.ScrollTrigger`, then `gsap/ScrollTrigger`. */
 export function getGsapScrollTriggerPlugin():
-  | GsapScrollTriggerStaticLike
-  | undefined {
+  GsapScrollTriggerStaticLike | undefined {
   if (boundScrollTrigger) {
     return boundScrollTrigger
   }

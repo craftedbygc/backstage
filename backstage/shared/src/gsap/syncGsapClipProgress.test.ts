@@ -31,13 +31,11 @@ describe('syncRegisteredGsapAnimationsForClips', () => {
     }
   }
 
-  function clip(
-    timing: {
-      gsapAnimationId: string
-      start: number
-      duration: number
-    },
-  ) {
+  function clip(timing: {
+    gsapAnimationId: string
+    start: number
+    duration: number
+  }) {
     return {sheetObjectAddressKey: SHEET_KEY, ...timing}
   }
 

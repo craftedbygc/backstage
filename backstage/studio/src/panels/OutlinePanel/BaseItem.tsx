@@ -5,10 +5,7 @@ import styles from './OutlinePanel.module.css'
 import {TwistIcon} from './outlineIcons'
 
 type SelectionStatus =
-  | 'not-selectable'
-  | 'not-selected'
-  | 'selected'
-  | 'descendant-is-selected'
+  'not-selectable' | 'not-selected' | 'selected' | 'descendant-is-selected'
 
 type CollapsibleHandle = {
   el: HTMLElement | null

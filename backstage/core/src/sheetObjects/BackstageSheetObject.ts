@@ -204,8 +204,7 @@ const KEEP_HOT_FOR_MS: undefined | number = 5 * 1000
 
 export default class BackstageSheetObject<
   Props extends UnknownShorthandCompoundProps = UnknownShorthandCompoundProps,
-> implements ISheetObject<Props>
-{
+> implements ISheetObject<Props> {
   get type(): 'Backstage_SheetObject_PublicAPI' {
     return 'Backstage_SheetObject_PublicAPI'
   }

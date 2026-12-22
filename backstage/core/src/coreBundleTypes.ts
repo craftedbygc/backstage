@@ -6,8 +6,7 @@ import type * as liteCoreExports from './coreExports-lite'
 import type {getCoreRafDriver} from './coreTicker'
 
 export type CoreExportsNamespace =
-  | typeof fullCoreExports
-  | typeof liteCoreExports
+  typeof fullCoreExports | typeof liteCoreExports
 
 export type CoreBits = {
   projectsP: typeof projectsSingleton.atom.pointer.projects

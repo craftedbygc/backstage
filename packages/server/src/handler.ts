@@ -415,8 +415,8 @@ export function createVersionsHandler(
           // their sessions at once.
           (await identity!.store.isMember(site.accountId, auth.person.id))
         : auth.kind === 'site'
-        ? auth.key.siteId === site.id
-        : auth.key.accountId === site.accountId)
+          ? auth.key.siteId === site.id
+          : auth.key.accountId === site.accountId)
     // Same answer for "no such site" and "not your site".
     if (!site || !allowed) throw forbidden('This key is not for that site.')
     const origin = request.headers.get('origin')

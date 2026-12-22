@@ -31,22 +31,27 @@ describe('createElementHorizontalScrollDriver', () => {
   const testUnlessLite =
     process.env.BACKSTAGE_LITE_TEST === '1' ? test.skip : test
 
-  testUnlessLite('disposer clears WeakMap entry when driver matches', async () => {
-    const project = getProject('scroll-driver-dispose', {
-      state: {
-        sheetsById: {},
-        definitionVersion: globals.currentProjectStateDefinitionVersion,
-        revisionHistory: [],
-      },
-    })
-    getCoreTicker().tick()
-    await project.ready
-    const sheet = project.sheet('Scene')
-    sheet.setSequenceMode('page')
-    const driver = createElementHorizontalScrollDriver(document.createElement('div'))
-    const dispose = attachSheetScrollDriver(sheet, driver)
-    expect(getSheetScrollDriver(sheet)).toBe(driver)
-    dispose()
-    expect(getSheetScrollDriver(sheet)).toBeUndefined()
-  })
+  testUnlessLite(
+    'disposer clears WeakMap entry when driver matches',
+    async () => {
+      const project = getProject('scroll-driver-dispose', {
+        state: {
+          sheetsById: {},
+          definitionVersion: globals.currentProjectStateDefinitionVersion,
+          revisionHistory: [],
+        },
+      })
+      getCoreTicker().tick()
+      await project.ready
+      const sheet = project.sheet('Scene')
+      sheet.setSequenceMode('page')
+      const driver = createElementHorizontalScrollDriver(
+        document.createElement('div'),
+      )
+      const dispose = attachSheetScrollDriver(sheet, driver)
+      expect(getSheetScrollDriver(sheet)).toBe(driver)
+      dispose()
+      expect(getSheetScrollDriver(sheet)).toBeUndefined()
+    },
+  )
 })

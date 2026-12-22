@@ -1,5 +1,8 @@
 export function isBackstageLiteMode(): boolean {
-  if (typeof __BACKSTAGE_LITE__ !== 'undefined' && __BACKSTAGE_LITE__ === true) {
+  if (
+    typeof __BACKSTAGE_LITE__ !== 'undefined' &&
+    __BACKSTAGE_LITE__ === true
+  ) {
     return true
   }
   if (typeof globalThis !== 'undefined') {

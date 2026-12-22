@@ -312,9 +312,9 @@ export async function startHosted(
         init.body === undefined
           ? undefined
           : typeof init.body === 'string' ||
-            init.body instanceof URLSearchParams
-          ? init.body
-          : JSON.stringify(init.body),
+              init.body instanceof URLSearchParams
+            ? init.body
+            : JSON.stringify(init.body),
     })
 
   return {

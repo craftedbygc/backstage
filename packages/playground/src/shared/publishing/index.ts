@@ -53,8 +53,8 @@ const shell = mountDemoShell({
   description: isNewer
     ? 'This load brought in a newer file. If this browser already had its own copy, Studio asks whose to keep.'
     : !import.meta.env.DEV
-    ? 'Publishing needs a dev server, so run this one locally with <code>yarn playground</code>. Loading a newer file works here too.'
-    : 'Drag anything on the cover, then press <strong>Publish</strong> in the toolbar. Studio writes <code>state.json</code> in this demo’s folder.',
+      ? 'Publishing needs a dev server, so run this one locally with <code>yarn playground</code>. Loading a newer file works here too.'
+      : 'Drag anything on the cover, then press <strong>Publish</strong> in the toolbar. Studio writes <code>state.json</code> in this demo’s folder.',
   css,
   breakout: 0.35,
 })

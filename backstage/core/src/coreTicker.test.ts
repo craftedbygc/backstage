@@ -35,8 +35,7 @@ describe('createBasicRafDriver (via getCoreTicker)', () => {
 
     const flushOneFrame = (time: number) => {
       const first = pending.entries().next().value as
-        | [number, FrameRequestCallback]
-        | undefined
+        [number, FrameRequestCallback] | undefined
       if (!first) return
       pending.delete(first[0])
       first[1](time)

@@ -195,8 +195,7 @@ export default function createTransactionPrivateApi(
               .getValue()
 
             const trackId = get(sequenceTracksTree, path) as $FixMe as
-              | SequenceTrackId
-              | undefined
+              SequenceTrackId | undefined
 
             if (typeof trackId === 'string') {
               const trackVariant =
@@ -319,8 +318,7 @@ export default function createTransactionPrivateApi(
               .getValue()
 
             const trackId = get(sequenceTracksTree, path) as $FixMe as
-              | SequenceTrackId
-              | undefined
+              SequenceTrackId | undefined
 
             if (typeof trackId === 'string') {
               const trackVariant =

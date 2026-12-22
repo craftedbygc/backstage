@@ -21,14 +21,14 @@ export function privateAPI<P extends {type: string}>(
 ): P extends IProject
   ? Project
   : P extends ISheet
-  ? Sheet
-  : P extends ISheetObject<$IntentionalAny>
-  ? SheetObject
-  : P extends ISequence
-  ? Sequence
-  : P extends IRafDriver
-  ? RafDriverPrivateAPI
-  : never {
+    ? Sheet
+    : P extends ISheetObject<$IntentionalAny>
+      ? SheetObject
+      : P extends ISequence
+        ? Sequence
+        : P extends IRafDriver
+          ? RafDriverPrivateAPI
+          : never {
   return publicAPIToPrivateAPIMap.get(pub)
 }
 

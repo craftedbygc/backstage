@@ -54,8 +54,7 @@ export interface RelayEnv {
 
 declare const WebSocketPair: new () => {0: RelaySocket; 1: RelaySocket}
 declare const WebSocketRequestResponsePair:
-  | (new (request: string, response: string) => unknown)
-  | undefined
+  (new (request: string, response: string) => unknown) | undefined
 
 /** Who a socket belongs to, set by the server when it was accepted. */
 type Attachment = {
@@ -196,8 +195,7 @@ export class AccountRelay {
     if (request.method !== 'POST')
       return json({error: 'Method not allowed'}, 405)
     const body = (await request.json().catch(() => undefined)) as
-      | Record<string, unknown>
-      | undefined
+      Record<string, unknown> | undefined
     if (!body || !isString(body.personId ?? body.authSessionId ?? body.siteId))
       return json({error: 'Bad request'}, 400)
     switch (pathname) {
@@ -395,8 +393,8 @@ export class AccountRelay {
     const tag = match.authSessionId
       ? `a:${match.authSessionId}`
       : match.siteId
-      ? `s:${match.siteId}`
-      : undefined
+        ? `s:${match.siteId}`
+        : undefined
     // No field, no sockets: never "everything".
     if (!tag) return 0
     let closed = 0

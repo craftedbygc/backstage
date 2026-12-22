@@ -57,8 +57,7 @@ function provider(): RemoteVersionsProvider {
 }
 
 type RemoteAccess =
-  | {state: 'unknown'}
-  | {state: 'ok'; access: RemoteVersionsAccess}
+  {state: 'unknown'} | {state: 'ok'; access: RemoteVersionsAccess}
 
 /** What the last successful access check said; the panel footer shows it. */
 const remoteAccess = new Atom<RemoteAccess>({state: 'unknown'})
@@ -413,7 +412,7 @@ const EMPTY_BASE = (definitionVersion: string): OnDiskState =>
     sheetsById: {},
     revisionHistory: [],
     definitionVersion,
-  } as unknown as OnDiskState)
+  }) as unknown as OnDiskState
 
 type PendingProjectChange = {
   projectId: ProjectId

@@ -53,7 +53,10 @@ export default class SheetTemplate {
   private readonly _visibleInOutline = new Atom(true)
   readonly visibleInOutlineP: Pointer<boolean> = this._visibleInOutline.pointer
 
-  constructor(readonly project: Project, sheetId: SheetId) {
+  constructor(
+    readonly project: Project,
+    sheetId: SheetId,
+  ) {
     this.address = {...project.address, sheetId}
   }
 

@@ -46,11 +46,13 @@ describe('RemoteSync tab routing', () => {
     }
 
     setTabId('opener-tab')
-    ;(openerSync as unknown as {_handleIncoming: (m: unknown) => void})
-      ._handleIncoming(editorHello)
+    ;(
+      openerSync as unknown as {_handleIncoming: (m: unknown) => void}
+    )._handleIncoming(editorHello)
     setTabId('other-tab')
-    ;(otherSync as unknown as {_handleIncoming: (m: unknown) => void})
-      ._handleIncoming(editorHello)
+    ;(
+      otherSync as unknown as {_handleIncoming: (m: unknown) => void}
+    )._handleIncoming(editorHello)
 
     expect(openerHistoric).toHaveBeenCalledWith({
       force: true,
@@ -67,15 +69,15 @@ describe('RemoteSync tab routing', () => {
       sync as unknown as {_broadcastHistoricSnapshot: (o: unknown) => void}
     )._broadcastHistoricSnapshot = historic
 
-    ;(sync as unknown as {_handleIncoming: (m: unknown) => void})._handleIncoming(
-      {
-        protocolVersion: REMOTE_SYNC_PROTOCOL_VERSION,
-        senderId: 'editor-tab',
-        targetId: 'tab-b',
-        event: 'editorHello',
-        data: {},
-      },
-    )
+    ;(
+      sync as unknown as {_handleIncoming: (m: unknown) => void}
+    )._handleIncoming({
+      protocolVersion: REMOTE_SYNC_PROTOCOL_VERSION,
+      senderId: 'editor-tab',
+      targetId: 'tab-b',
+      event: 'editorHello',
+      data: {},
+    })
 
     expect(historic).not.toHaveBeenCalled()
   })

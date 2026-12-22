@@ -19,7 +19,10 @@ export function colorToBackstageRgba(color: Color): BackstageRgba {
   }
 }
 
-export function applyBackstageRgbaToColor(color: Color, rgba: BackstageRgba): void {
+export function applyBackstageRgbaToColor(
+  color: Color,
+  rgba: BackstageRgba,
+): void {
   tempColor.setRGB(rgba.r, rgba.g, rgba.b).convertSRGBToLinear()
   color.copy(tempColor)
 }
