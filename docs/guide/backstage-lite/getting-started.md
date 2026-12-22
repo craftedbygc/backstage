@@ -40,7 +40,7 @@ You don't need the Backstage dev server. It only lets the toolbar's **Publish** 
 
 ### Optional: let Claude edit values
 
-Claude can edit an open Studio-lite page as it does in full Studio, with [the dev server](../manual/dev-server.md#connect-claude-code) (off until you set `mcp: true`) or [the hosted connector](../manual/remote-versions.md). It can read the project, set static values as a preview you Apply or Discard, select objects and take screenshots. Its keyframe, easing and playback tools don't work here: they say so, and name what to use instead. Like the tools in full Studio, it edits the default variant only.
+Claude can edit an open Studio-lite page as it does in full Studio, with [the dev server](../manual/dev-server.md#connect-claude-code) (off until you set `mcp: true`) or [the hosted connector](../manual/remote-versions.md). It can read the project, set static values as a preview you Apply or Discard, select objects, switch [variants](./variants.md) and take screenshots. Its keyframe, easing and playback tools don't work here: they say so, and name what to use instead.
 
 ### Optional: load state while authoring
 

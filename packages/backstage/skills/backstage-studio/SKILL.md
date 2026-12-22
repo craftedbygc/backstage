@@ -69,6 +69,21 @@ you judge the image:
 - `PAGE_NOT_VISIBLE` means the browser isn't drawing the tab: ask the person to
   bring it into view, then try again. Until then, `sampleValues` still works.
 
+## Variants
+
+A sheet can have variants, such as `default` and `mobile`: the same objects with
+other values, and in full Studio another timeline. `listProjects` and
+`describeProject` list them in `variants`; a sheet without that field has one.
+
+- Every tool reads and edits the variant Studio shows, given as `variant`. Call
+  `showVariant` to show another one; the person sees the switch.
+- `default` is the base. An edit there also shows in each variant that doesn't
+  override that prop. The first edit to an object in another variant gives that
+  variant its own version of the object, with a copy of its animations.
+- Each edit result says which `variant` it went to. The person can switch
+  meanwhile, so check it.
+- If it's unclear which variant a request is about, ask.
+
 ## Backstage Lite pages
 
 `listProjects` and `describeProject` return a `lite` field when the page uses
@@ -79,7 +94,7 @@ animation, tell them it needs full Backstage.
 
 ## Playhead and selection
 
-`play`, `pause`, `scrub` and `select` move Studio's playhead and selection so
+`play`, `pause`, `scrub`, `select` and `showVariant` change what Studio shows, so
 the person can see the change; use them sparingly.
 
 ## Rules

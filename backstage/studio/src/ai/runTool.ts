@@ -28,7 +28,7 @@ import {
 import {screenshot} from './screenshot'
 import {AI_TOOL_NAMES, getAiToolDefinition} from './toolDefinitions'
 import type {AiToolName} from './toolDefinitions'
-import {pause, play, scrub, select} from './uiTools'
+import {pause, play, scrub, select, showVariant} from './uiTools'
 import {validateJsonSchema} from './validateJsonSchema'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 
@@ -130,6 +130,7 @@ function editResult(studio: Studio, edit: PlannedEdit): Json {
   }
   return {
     edit: edit.summary,
+    ...(edit.variant !== undefined && {variant: edit.variant}),
     destructive: edit.destructive,
     preview: pending,
     note: PREVIEW_NOTE,
@@ -166,6 +167,8 @@ function dispatch(studio: Studio, name: AiToolName, args: Args): Json {
       return editResult(studio, planClearAnimation(studio, args))
     case 'select':
       return select(studio, args)
+    case 'showVariant':
+      return showVariant(studio, args)
     case 'play':
       return play(studio, args)
     case 'pause':

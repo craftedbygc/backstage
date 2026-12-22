@@ -343,6 +343,10 @@ over half a second"). Claude's tools run in the Studio tab:
   redrawn from its styles, and Studio's panels are left out. Claude is told what a
   screenshot couldn't show: embedded pages, for example, or images and videos from
   other origins without CORS. Passwords show as dots.
+- On a sheet with [variants](./sheet-variants.md), Claude reads and edits the one
+  Studio shows, and can switch to another. The first time it changes an object in
+  a variant other than `default`, it adds the object to that variant, as
+  **Override in variant** does. Discard takes that back too.
 - Playhead moves, selections, screenshots and errors show briefly in the same
   place.
 

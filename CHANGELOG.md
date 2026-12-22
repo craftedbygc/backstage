@@ -10,6 +10,7 @@
   - **Core:** Playing a sequence takes about a tenth of the CPU time per frame it did (16.1 ms to 1.6 ms for 2,600 animated props), and uses less memory.
   - **Studio:** The unsaved changes dialog tags the changes an agent made, and can show only those. A prop you edit yourself afterwards loses the tag.
   - **Studio Lite:** Agents can connect to a Backstage Lite page over MCP, to read it, set static values and take screenshots. The animation tools say that they don't work there.
+  - **Studio:** Agents can edit every variant of a sheet, not only `default`: their tools work on the variant Studio shows, and the new `showVariant` tool switches it. Your own edits in a variant are kept when you discard an agent's preview, as in `default`.
 - Bug fixes
   - **Core:** An error thrown in an `onChange()` or `onValuesChange()` callback no longer stops the animation loop, or permanently silences the other callbacks due on that frame. The error is still thrown.
   - **Core:** Waking up right after going idle no longer starts a second `requestAnimationFrame` loop.
