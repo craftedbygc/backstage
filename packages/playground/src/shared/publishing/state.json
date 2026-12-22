@@ -1,0 +1,15 @@
+{
+  "sheetsById": {
+    "Envelope": {
+      "staticOverrides": {
+        "byObject": {
+          "Stamp": {
+            "rotation": 4
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["playground-publish-1"]
+}

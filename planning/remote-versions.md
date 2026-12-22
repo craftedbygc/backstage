@@ -583,7 +583,7 @@ key. The versions server is in memory
 `/__versions/v1`, account `demo`, site `playground`), so versions vanish when
 the server restarts. The demo loads `state.json`, and Apply & save to project
 writes it through the dev server (`packages/playground/backstage.config.json`):
-revert it with git after testing. `window.remoteVersionsDemo = {studio, box}`
+revert it with git after testing. `window.remoteVersionsDemo = {studio, headline}`
 lets a script drive edits.
 
 **Browser checks:** the veamos MCP was often unreachable ("Session not found"),

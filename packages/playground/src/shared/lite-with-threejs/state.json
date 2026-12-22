@@ -1,0 +1,16 @@
+{
+  "sheetsById": {
+    "Gem": {
+      "staticOverrides": {
+        "byObject": {
+          "Gem": {
+            "transform": {"rotation": {"x": 0.3, "y": 0.5}},
+            "material": {"metalness": 0.1, "roughness": 0.35}
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["playground-lite-three-1"]
+}

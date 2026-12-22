@@ -77,8 +77,8 @@ In the monorepo playground (`yarn playground`):
 
 | Path | Focus |
 | --- | --- |
-| `/shared/backstage-lite/` | DOM card, variants, export |
-| `/shared/backstage-lite-three/` | Three.js + studio-lite extension |
+| `/shared/backstage-lite/` | A DOM ticket with variants, and the saved state it produces |
+| `/shared/lite-with-threejs/` | A Three.js scene with the Studio extension |
 
 ## Related
 

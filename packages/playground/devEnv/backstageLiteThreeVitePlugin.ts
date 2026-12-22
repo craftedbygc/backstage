@@ -40,7 +40,7 @@ export function isLitePlaygroundImporter(
   if (!importer) return false
   const normalized = normalizeModulePath(importer)
   return (
-    normalized.includes('/shared/backstage-lite-three/') ||
+    normalized.includes('/shared/lite-with-threejs/') ||
     normalized.includes('/shared/backstage-lite/')
   )
 }

@@ -17,6 +17,8 @@ import {backstageLiteThreePeersPlugin} from './devEnv/backstageLiteThreeVitePlug
 
 import {backstageDevServer} from '../dev-server/src/vite'
 
+import {readDemoEntries} from './devEnv/demoEntries'
+
 import {playgroundVersionsServer} from './devEnv/versionsServerPlugin'
 
 import {
@@ -38,10 +40,6 @@ function globDemoHtmlEntries(dir: string): Promise<string[]> {
   return fg('*/index.html', {cwd: dir, absolute: true})
 }
 
-function demoModuleNames(htmlPaths: string[]): string[] {
-  return htmlPaths.map((entry) => path.basename(path.dirname(entry)))
-}
-
 // https://vitejs.dev/config/
 
 const config = defineConfig(async ({command, mode}) => {
@@ -60,11 +58,10 @@ const config = defineConfig(async ({command, mode}) => {
     test: await globDemoHtmlEntries(testDir),
   }
 
-  const playgroundDemoGroups = {
-    shared: demoModuleNames(groups.shared),
-
-    personal: demoModuleNames(groups.personal),
-  }
+  const playgroundDemos = [
+    ...readDemoEntries('shared', groups.shared),
+    ...readDemoEntries('personal', groups.personal),
+  ]
 
   const rollupInputs = (() => {
     // eg ['path/to/src/group/playground/index.html']
@@ -145,7 +142,7 @@ const config = defineConfig(async ({command, mode}) => {
 
       'window.__IS_VISUAL_REGRESSION_TESTING': 'false',
 
-      __PLAYGROUND_DEMO_GROUPS__: JSON.stringify(playgroundDemoGroups),
+      __PLAYGROUND_DEMOS__: JSON.stringify(playgroundDemos),
 
       ...(useDistPackages
         ? {'process.env.BUILT_FOR_PLAYGROUND': JSON.stringify('true')}

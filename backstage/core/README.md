@@ -56,7 +56,7 @@ project.unloadSheet('Scene') // optional second arg: instanceId
 project.unloadSheets() // unload every loaded sheet
 ```
 
-Try the interactive demo in the playground: `/shared/unload-sheets/`.
+Try the interactive demo in the playground: `/shared/runtime-lifecycle/`.
 
 ## Bundle size
 

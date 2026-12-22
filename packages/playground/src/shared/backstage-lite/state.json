@@ -1,0 +1,38 @@
+{
+  "sheetsById": {
+    "Ticket": {
+      "staticOverrides": {
+        "byObject": {
+          "Ticket": {
+            "tilt": -4
+          }
+        }
+      },
+      "staticOverridesByVariant": {
+        "compact": {
+          "byObject": {
+            "Ticket": {
+              "tilt": 3,
+              "corners": 28,
+              "position": {
+                "x": 160,
+                "y": 110
+              },
+              "paper": {
+                "r": 0.68,
+                "g": 0.84,
+                "b": 0.93,
+                "a": 1
+              }
+            }
+          }
+        }
+      },
+      "variantObjectOverrides": {
+        "compact": ["Ticket"]
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["playground-lite-1"]
+}
