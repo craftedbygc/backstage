@@ -4,14 +4,14 @@
 
 ### Setting up the environment
 
-Make sure you have [**Node 22**](https://nodejs.org/) (or Node 18+) installed:
+Make sure you have [**Node 22**](https://nodejs.org/) (22.12 or later) installed:
 
 ```sh
 $ node -v
 > v22.x.x
 ```
 
-This repo uses **Yarn 3** via Corepack (`packageManager` in root `package.json`). After cloning, run `yarn` from the repo root; Yarn 3.2 is used automatically.
+This repo uses **Yarn 4** via Corepack (`packageManager` in root `package.json`). After cloning, run `yarn` from the repo root; the pinned version is used automatically.
 
 Then clone the repo:
 

@@ -4,8 +4,9 @@ Concise agent-facing notes for the Backstage.js monorepo. Read `CONTRIBUTING.md`
 
 ## Toolchain
 
-- **Yarn 3.2** (via `.yarnrc.yml`, `nodeLinker: node-modules`) pinned through `packageManager`. `npm install` won't work — use `yarn`. One install step: `yarn`. TypeScript pinned to `5.3.3` (do not bump casually — multi-project solution build depends on it).
-- Node **22** in CI and Netlify; Node 18+ works locally.
+- **Yarn 4** (via `.yarnrc.yml`, `nodeLinker: node-modules`) pinned through `packageManager`. `npm install` won't work — use `yarn`. One install step: `yarn`. TypeScript pinned to `5.3.3` (do not bump casually — multi-project solution build depends on it).
+- Yarn doesn't run dependencies' install scripts and won't resolve versions published less than a day ago (both Yarn 4 defaults). If a new dependency needs its install script, allow it with `dependenciesMeta.<name>.built` in the root `package.json`.
+- Node **22** in CI and Netlify; the tooling (Vite 8) needs Node 22.12+ locally.
 - No separate build/lint/test runner config — orchestration lives in `devEnv/cli.ts` (run via `yarn cli <cmd>`).
 
 ## Essential commands (run from repo root)

@@ -38,7 +38,7 @@
     "@types/uuid": "^8.3.0",
     "@unseenco/backstage": "workspace:*",
     "esbuild": "^0.25.0",
-    "esbuild-register": "^2.5.0",
+    "esbuild-register": "^3.6.0",
     "idb-keyval": "^6.2.0",
     "identity-obj-proxy": "^3.0.0",
     "immer": "^9.0.6",
