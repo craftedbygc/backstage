@@ -252,6 +252,9 @@ export function createConnector(
     })
   }
 
+  /** Why an auto-connect was refused, for its answer. */
+  const refusals = new WeakMap<Request, string>()
+
   const options: OAuthProviderOptions<ConnectorEnv> = {
     apiRoute: '/v1/mcp',
     apiHandler: {
@@ -293,18 +296,24 @@ export function createConnector(
       resource_name: 'Backstage',
     },
     enterpriseManagedAuthorization: claudeAutoConnect(
-      (env) => getDeps(env).store,
+      getDeps,
       SCOPE,
+      (request, why) => refusals.set(request, why),
     ),
   }
   const provider = new OAuthProvider<ConnectorEnv>(options)
 
   return {
     /** Whether this person has connected Claude (see `hasConnectedClaude`). */
-    hasConnectedClaude(env: ConnectorEnv, personId: string): Promise<boolean> {
+    hasConnectedClaude(
+      env: ConnectorEnv,
+      personId: string,
+      accountId: string,
+    ): Promise<boolean> {
       return hasConnectedClaude(
         getOAuthApi(options, env),
         personId,
+        accountId,
         (getDeps(env).now ?? (() => new Date()))(),
       )
     },
@@ -313,16 +322,25 @@ export function createConnector(
      * Netlify calls the Worker on its own host, but OAuth compares exact
      * URLs, so the provider gets the address the agent used.
      */
-    fetch(
+    async fetch(
       request: Request,
       env: ConnectorEnv,
       ctx: unknown,
     ): Promise<Response> {
       const {pathname, search} = new URL(request.url)
-      return provider.fetch(
-        new Request(publicOrigin + pathname + search, request as RequestInit),
-        env,
-        ctx as never,
+      const forwarded = new Request(
+        publicOrigin + pathname + search,
+        request as RequestInit,
+      )
+      const response = await provider.fetch(forwarded, env, ctx as never)
+      const why = refusals.get(forwarded)
+      if (why === undefined || response.ok) return response
+      // Claude shows its admins the description when they test the connection.
+      const headers = new Headers(response.headers)
+      headers.delete('content-length')
+      return new Response(
+        JSON.stringify({error: 'access_denied', error_description: why}),
+        {status: response.status, headers},
       )
     },
   }

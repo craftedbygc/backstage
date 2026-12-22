@@ -35,6 +35,9 @@ Against a running server (any deployment, e.g. the Cloudflare Worker):
   backstage-versions account issuer add <account> <issuer>
   backstage-versions account issuer list <account>
   backstage-versions account issuer remove <account> <issuer>
+  backstage-versions account issuer reset <account> <email>
+      For an address that changed hands: auto-connect waits until someone
+      signs in to Studio with it again.
 
   Needing an admin key in BACKSTAGE_VERSIONS_ADMIN_KEY:
   backstage-versions site list
@@ -187,6 +190,8 @@ async function remote(server: string, args: string[]): Promise<number> {
       return print(await root.listAccountIssuers(account)), 0
     if (action === 'remove' && account && issuer)
       return print(await root.removeAccountIssuer(account, issuer)), 0
+    if (action === 'reset' && account && issuer)
+      return print(await root.resetClaudeLinks(account, issuer)), 0
   }
 
   const client = adminClient({

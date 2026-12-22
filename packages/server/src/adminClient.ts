@@ -128,6 +128,14 @@ export function adminClient(options: AdminClientOptions) {
           accountId,
         )}/issuers/${encodeURIComponent(issuer)}`,
       ),
+    /** Root key only: an address changed hands; its next sign-in decides whose it is. */
+    resetClaudeLinks: (accountId: string, email: string) =>
+      call(
+        'DELETE',
+        `/admin/accounts/${encodeURIComponent(
+          accountId,
+        )}/claude-links/${encodeURIComponent(email)}`,
+      ),
     listSites: async () =>
       (await call<{sites: AdminSite[]}>('GET', '/admin/sites')).sites,
     /** The site, and its default key when the server has a key secret. */

@@ -1079,6 +1079,142 @@ describe("Claude's organisation auto-connect", () => {
     expect((await mcp(h, token, 'tools/list')).status).toBe(403)
   })
 
+  describe('an address that changes hands', () => {
+    const later = () => new Promise((resolve) => setTimeout(resolve, 5))
+    const aged = (email: string, days: number) =>
+      h.db
+        .prepare('UPDATE people SET email_verified_at = ? WHERE email = ?')
+        .bind(new Date(Date.now() - days * 86_400_000).toISOString(), email)
+        .run()
+    /** Whose person id the token is for. */
+    const personOf = (token: string) => token.split(':')[0]
+    const idOf = async (account: GoogleAccount) =>
+      (
+        await h.db
+          .prepare('SELECT person_id FROM identities WHERE subject = ?')
+          .bind(account.sub)
+          .first()
+      ).person_id
+    const DENIED = {
+      status: 400,
+      error: 'access_denied',
+      error_description: expect.stringContaining('Sign in to Backstage Studio'),
+    }
+
+    test("a new holder never gets the last one's access", async () => {
+      const alex = person('Alex', 'unseen.test')
+      const hire = {...alex, sub: 'google-new-hire', name: 'New hire'}
+      const {email} = alex
+      await signIn(alex)
+      const first = await connect({email, sub: 'claude-alex'})
+      expect(personOf(first.access_token)).toBe(await idOf(alex))
+
+      // Another Claude account with Alex's address, before and after a wait.
+      expect(await connect({email, sub: 'claude-hire'})).toMatchObject(DENIED)
+      expect(await connect({email, sub: 'claude-hire'})).toMatchObject(DENIED)
+      // Alex's own keeps working meanwhile.
+      expect((await connect({email, sub: 'claude-alex'})).status).toBe(200)
+
+      // Google shows who holds it now: the new hire, as themself.
+      await later()
+      await signIn(hire)
+      const theirs = await connect({email, sub: 'claude-hire'})
+      expect(personOf(theirs.access_token)).toBe(await idOf(hire))
+      expect(await idOf(hire)).not.toBe(await idOf(alex))
+      // Even Alex's old Claude account no longer means Alex.
+      expect(
+        personOf(
+          (await connect({email, sub: 'claude-alex'})).access_token ?? '',
+        ),
+      ).not.toBe(await idOf(alex))
+    })
+
+    test('a Claude account with a new id costs its owner one sign-in', async () => {
+      const gwen = person('Gwen', 'unseen.test')
+      const {email} = gwen
+      await signIn(gwen)
+      expect((await connect({email, sub: 'gwen-1'})).status).toBe(200)
+      expect(await connect({email, sub: 'gwen-2'})).toMatchObject(DENIED)
+      await later()
+      await signIn(gwen)
+      expect((await connect({email, sub: 'gwen-2'})).status).toBe(200)
+    })
+
+    test('an old Google sign-in is not enough for a first match', async () => {
+      const hugo = person('Hugo', 'unseen.test')
+      const {email} = hugo
+      await signIn(hugo)
+      await aged(email, 31)
+      expect(await connect({email, sub: 'hugo'})).toMatchObject(DENIED)
+      await later()
+      await signIn(hugo)
+      expect((await connect({email, sub: 'hugo'})).status).toBe(200)
+      // Once matched, it stays matched.
+      await aged(email, 400)
+      expect((await connect({email, sub: 'hugo'})).status).toBe(200)
+    })
+
+    test('the root key can make an address prove itself again', async () => {
+      const iris = person('Iris', 'unseen.test')
+      const ivan = person('Ivan', 'unseen.test')
+      await signIn(iris)
+      await signIn(ivan)
+      expect((await connect({email: iris.email, sub: 'iris'})).status).toBe(200)
+      const reset = (email: string, key = ROOT, account = 'unseen') =>
+        h.api(
+          'DELETE',
+          `/admin/accounts/${account}/claude-links/${encodeURIComponent(
+            email,
+          )}`,
+          {key},
+        )
+      expect(await reset(iris.email, adminUnseen)).toMatchObject({status: 403})
+      expect(await reset(iris.email, ROOT, 'other')).toMatchObject({
+        status: 404,
+      })
+      expect(await reset('nobody@unseen.test')).toMatchObject({status: 404})
+      expect(await reset(iris.email.toUpperCase())).toMatchObject({status: 200})
+      // Also for someone who never auto-connected.
+      expect(await reset(ivan.email)).toMatchObject({status: 200})
+      await later()
+      for (const [who, sub] of [
+        [iris, 'iris'],
+        [ivan, 'ivan'],
+      ] as const) {
+        const {email} = who
+        expect(await connect({email, sub})).toMatchObject(DENIED)
+        await later()
+        await signIn(who)
+        expect((await connect({email, sub})).status).toBe(200)
+      }
+    })
+  })
+
+  test('"connected" is about the account the site is in', async () => {
+    const june = person('June', 'unseen.test')
+    const here = await signIn(june)
+    await h.db
+      .prepare(
+        "INSERT INTO memberships SELECT 'other', id, 'member', created_at FROM people WHERE email = ?",
+      )
+      .bind(june.email)
+      .run()
+    const there = await signIn(june, 'other-web', OTHER)
+    const claudeThere = async () =>
+      (
+        await h.api('GET', '/sites/other-web', {
+          key: there.token,
+          origin: OTHER,
+        })
+      ).claude
+    await connect({email: june.email, sub: 'june'})
+    expect(await claudeOf(here.token)).toBe('connected')
+    expect(await claudeThere()).toBeUndefined()
+    // Connecting it herself reaches everything she belongs to.
+    await connectorToken(h, june, 'Claude', CLAUDE_CALLBACK)
+    expect(await claudeThere()).toBe('connected')
+  })
+
   test('removing the issuer ends it', async () => {
     await signIn(frank)
     expect(

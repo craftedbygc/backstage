@@ -1,6 +1,7 @@
 -- Claude's organisation auto-connect: Claude signs in the members of a Claude
 -- organisation that an account trusts, without a consent screen. Only adds
--- tables, so the older Worker keeps working on the same database.
+-- tables and a nullable column, so the older Worker keeps working on the same
+-- database.
 
 -- A Claude organisation an account trusts, by its issuer URL. One account per
 -- issuer: the issuer alone says which account an assertion is for.
@@ -21,3 +22,26 @@ CREATE TABLE used_assertions (
 
 -- Claude's assertions name a person by email.
 CREATE INDEX people_by_email ON people (email);
+
+-- When Google last showed that this person holds their email (every sign-in).
+-- An address can move to someone else, and the latest to prove it holds it.
+-- NULL: not since the person was made.
+ALTER TABLE people ADD COLUMN email_verified_at TEXT;
+
+UPDATE people SET email_verified_at =
+  (SELECT MAX(created_at) FROM studio_sessions WHERE person_id = people.id);
+
+-- Which person a Claude account (the assertion's `iss` and `sub`) is, so an
+-- address given to someone new doesn't bring its last holder's access along.
+-- `person_id` is NULL until Google confirms who holds `email`, by a sign-in
+-- after `seen_at`.
+CREATE TABLE claude_links (
+  issuer TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  email TEXT NOT NULL,
+  person_id TEXT,
+  seen_at TEXT NOT NULL,
+  PRIMARY KEY (issuer, subject)
+);
+
+CREATE INDEX claude_links_by_email ON claude_links (email);

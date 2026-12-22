@@ -174,14 +174,28 @@ server's root key (on the hosted server, that's Unseen):
    ```
 
 4. Back in Claude, press **Test connection**, choose who gets it and save. The
-   person testing has to have signed in to Studio once.
+   person testing has to have signed in to Studio in the last 30 days.
 
 Claude then connects each member whose Claude email is the one they sign in to
-Studio with. They have to have signed in to Studio at least once; until then
-Claude shows them the usual **Connect** button. Access it gives reaches that
+Studio with, if they signed in to Studio in the last 30 days. Anyone else sees
+Claude's usual **Connect** button until they sign in to Studio. Once matched,
+they stay matched. Access it gives reaches that
 account's sites only and is renewed hourly, so removing someone from the Claude
 organisation, or `account issuer remove`, takes effect within the hour. Removing
 them from the Backstage account ends it at once.
+
+If an email address passes to someone new, a different Claude account using it
+is refused until its holder signs in to Studio, and is then that person. When
+you hand an address on, also run this, because Backstage can't tell on its own
+if the last holder never used auto-connect and signed in to Studio within the
+last 30 days:
+
+```sh
+backstage-versions account issuer reset <account> <email> --server <url>
+```
+
+It makes auto-connect wait for a new Studio sign-in with that address. Access
+already given ends within the hour.
 
 ## 3. What reviewers see
 

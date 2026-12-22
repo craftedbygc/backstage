@@ -26,6 +26,7 @@ export async function personForGoogle(
       name: profile.name,
       email: profile.email,
       createdAt: now,
+      emailVerifiedAt: now,
     }
     try {
       await store.createPerson(fresh, {
@@ -39,12 +40,15 @@ export async function personForGoogle(
       person = await store.findPersonByIdentity('google', profile.sub)
       if (!person) throw e
     }
-  } else if (person.name !== profile.name || person.email !== profile.email) {
-    await store.updatePerson(person.id, {
+  } else {
+    // Every time: Claude's auto-connect goes by who last proved an address.
+    const patch = {
       name: profile.name,
       email: profile.email,
-    })
-    person = {...person, name: profile.name, email: profile.email}
+      emailVerifiedAt: now,
+    }
+    await store.updatePerson(person.id, patch)
+    person = {...person, ...patch}
   }
   if (accountId)
     await store.addMembership(

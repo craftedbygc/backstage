@@ -111,10 +111,11 @@ function build(env: VersionsWorkerEnv): Built {
     relay: relayNs && createRelayGateway(relayNs),
     hasConnectedClaude:
       connector &&
-      ((personId) =>
+      ((personId, accountId) =>
         connector.hasConnectedClaude(
           env as Parameters<typeof connector.fetch>[1],
           personId,
+          accountId,
         )),
   })
   return {handler, connector}

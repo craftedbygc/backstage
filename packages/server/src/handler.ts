@@ -98,7 +98,7 @@ export interface VersionsHandlerOptions {
    * Whether a person has connected Claude, which only a server with the
    * connector knows. Studio then leaves those steps out.
    */
-  hasConnectedClaude?: (personId: string) => Promise<boolean>
+  hasConnectedClaude?: (personId: string, accountId: string) => Promise<boolean>
   /** Clock, for tests. */
   now?: () => Date
 }
@@ -388,7 +388,8 @@ export function createVersionsHandler(
   ): Promise<SiteInfo['claude']> {
     if (!options.hasConnectedClaude || !identity) return undefined
     try {
-      if (await options.hasConnectedClaude(personId)) return 'connected'
+      if (await options.hasConnectedClaude(personId, accountId))
+        return 'connected'
       return (await identity.store.listIssuers(accountId)).length > 0
         ? 'automatic'
         : undefined
@@ -815,6 +816,24 @@ export function createVersionsHandler(
         account.id,
       )
       if (!removed) throw notFound('No such issuer.')
+      return json(request, 200, {ok: true})
+    }
+
+    if (parts[0] === 'accounts' && parts[2] === 'claude-links') {
+      // An address that changed hands: auto-connect waits for its next Google
+      // sign-in instead of trusting the last one.
+      if (auth.kind !== 'root')
+        throw forbidden('Only the root key resets Claude links.')
+      if (!identity || parts.length !== 4) throw notFound()
+      if (method !== 'DELETE') throw methodNotAllowed()
+      const account = await directory.getAccount(parts[1])
+      if (!account) throw notFound('No such account.')
+      const found = await identity.store.resetClaudeLinks(
+        account.id,
+        decodeURIComponent(parts[3]).toLowerCase(),
+        now().toISOString(),
+      )
+      if (!found) throw notFound('Nobody in this account has this email.')
       return json(request, 200, {ok: true})
     }
 
