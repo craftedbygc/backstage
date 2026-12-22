@@ -147,10 +147,11 @@ First thing to check when building: that Google's sign-in page leaves the popup'
 
 1. ~~Phase 4 spike, relay design, both halves built.~~ Done, and merged into `feature/ai-support` on 2026-12-21.
 2. ~~Both halves together, locally.~~ Done 2026-12-21 with the real Worker bundle (Miniflare), the real Studio in Chrome and a stand-in for Google: the sign-in popup, an outside account refused, an agent edit shown as a preview, 40 calls at once, another person's agent seeing nothing, agents switched off and on, allowed origins changed, saving as the signed-in person, signing out. **Not covered:** real Google, Netlify and Claude, and how the admin page looks.
-3. Deploy ("Deploying the server" below), then repeat that check on a staging site with real Google and Claude. Watch that the popup keeps `window.opener` through Google's pages.
+3. ~~Deploy, then real Google and Claude.~~ Done 2026-12-22: `backstage-server` is live behind `https://backstage.unseen.co/v1/mcp`. Ash signed in to Studio with Google (the popup keeps `window.opener`) on a local page against the live server, connected Claude, and moved the Box with an agent edit; stored default keys still show. Not tried on a deployed site. Claude suggested the connector name "Unseen MCP"; nothing in our server says that, so it probably comes from the domain. People can type another name when adding it.
 4. A `saveVersion` tool.
-5. Delete the spike (Worker, KV, Netlify site) and the old `backstage-versions` Worker, keeping D1 and R2.
-6. Evals (phase 3) after that.
+5. Point `DEFAULT_VERSIONS_ENDPOINT` (both copies) and the docs at the new Worker, merge into `main` and release.
+6. Delete the spike (Worker, KV, Netlify site) and the old `backstage-versions` Worker, keeping D1 and R2.
+7. Evals (phase 3) after that.
 
 ## Phase 4 spike: connector through the proxy
 
@@ -223,7 +224,7 @@ Decisions:
 
 ### Deploying the server
 
-**Status, 2026-12-21:** steps 1, 2 and 5 are done with Ash's go-ahead: migration 0003 applied (row counts unchanged), KV `backstage-server-oauth` created, and `backstage-server` deployed at `https://backstage-server.unseen-studio.workers.dev` beside the old Worker. On 2026-12-22 Ash set the redirect URIs and both secrets, and the `unseen.co` row was added straight to D1 (no root key was used). Left: the test site's allowed origins and agents switch, and publishing the `netlify.toml` proxy rules.
+**Status, 2026-12-21:** steps 1, 2 and 5 are done with Ash's go-ahead: migration 0003 applied (row counts unchanged), KV `backstage-server-oauth` created, and `backstage-server` deployed at `https://backstage-server.unseen-studio.workers.dev` beside the old Worker. On 2026-12-22 Ash set the redirect URIs and both secrets, and the `unseen.co` row was added straight to D1 (no root key was used). The proxy rules went out on `main` the same day.
 
 All of this needs Ash's go-ahead. From `packages/server`:
 
