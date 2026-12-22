@@ -1,6 +1,9 @@
 import {setDevServerOption} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {setRemoteVersionsOption} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
-import {setCollapseOutlineFoldersByDefault} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSettings'
+import {
+  setCodeSetting,
+  startSettings,
+} from '@unseenco/backstage/studio/settings/settingsStore'
 import Scrub from '@unseenco/backstage/studio/Scrub'
 import type {StudioHistoricState} from '@unseenco/backstage/studio/store/types/historic'
 import UI from '@unseenco/backstage/studio/UI/UI'
@@ -171,10 +174,11 @@ export class Studio {
 
     if (opts?.accentHex !== undefined) {
       setStudioAccentHex(opts.accentHex)
+      setCodeSetting('accentHex', opts.accentHex)
     }
 
     if (opts?.collapseOutlineFolders !== undefined) {
-      setCollapseOutlineFoldersByDefault(opts.collapseOutlineFolders)
+      setCodeSetting('collapseOutlineFolders', opts.collapseOutlineFolders)
     }
 
     if (opts?.devServer !== undefined) {
@@ -251,6 +255,8 @@ export class Studio {
       this._initializedDeferred.reject(e)
       return
     }
+
+    startSettings()
 
     // The main window hides Studio UI when opening a remote editor popup, and
     // that visibility state is persisted to localStorage. The remote editor

@@ -75,7 +75,18 @@ on CSS modules and the `--studio-*` tokens.
   action, selection and keyframe roles together (default: C's cream roles);
   unsaved, status and version-side colours are fixed. `setStudioAccentHex`,
   `refreshStudioTokenSheet` and `getStudioDesignTokens` live there too.
-  Reduced motion caps durations at 100ms and sets `--studio-rise: none`.
+  Reduced motion caps durations at 100ms and sets `--studio-rise: none`. It
+  applies with the system setting or Studio's own Motion setting, so use the
+  tokens rather than a `prefers-reduced-motion` query.
+- **Settings:** `settings/definitions.ts` lists every setting in the Settings
+  pane (id, label, type, default, and whether it's the user's or the
+  project's). A new user setting is one entry there plus `useSetting('id')`
+  where it takes effect. A project setting also needs an entry in
+  `devServerProtocol.ts` and its copy in `packages/dev-server/src/protocol.ts`.
+- **UI scale:** the token sheet puts CSS `zoom` on `:host`, so pointer events
+  and `getBoundingClientRect()` are in screen px while styles and stored sizes
+  are in Studio px. Convert with the helpers in `styles/studioScale.ts`, and
+  divide `vw`/`vh` by `var(--studio-scale, 1)`.
 - **Fonts:** Geist and Geist Mono (variable, OFL) are vendored in
   `styles/fonts/` and inlined into the bundle (esbuild `dataurl` loader for
   `.woff2`; Vite serves them as assets). `@font-face` is ignored in a shadow

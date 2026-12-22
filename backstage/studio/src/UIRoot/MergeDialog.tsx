@@ -350,7 +350,7 @@ function MergeReady({session}: {session: Ready}) {
       onOpenChange={(open) => !open && !applying && closeMerge()}
       disablePointerDismissal
       width="1200px"
-      height="calc(100vh - 48px)"
+      height="calc(100vh / var(--studio-scale, 1) - 48px)"
       aria-labelledby="MergeDialog-Title"
       data-testid="MergeDialog"
     >

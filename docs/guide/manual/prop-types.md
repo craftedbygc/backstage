@@ -22,7 +22,7 @@ sheet.object('key', {
 
 Studio number inputs round and format using a resolved **precision** (decimal places):
 
-- **Project default** — pass `numberPrecision` to `getProject()` (default **3**).
+- **Project default** — pass `numberPrecision` to `getProject()`. Without it, Studio uses the Number precision in its [Settings](./studio.md#project-settings) (default **3**).
 - **Per prop** — `types.number(default, {precision: 2})` overrides the project default for that prop.
 
 ```ts

@@ -29,8 +29,8 @@ studio.initialize({
 
 | Option | Does |
 | --- | --- |
-| `accentHex` | CSS hex for Studio's accent palette; every other accent colour is derived from it. |
-| `collapseOutlineFolders` | Fallback collapsed state for outline folders ([Runtime lifecycle](./runtime-lifecycle.md#outline-folders)). |
+| `accentHex` | CSS hex for Studio's accent palette; every other accent colour is derived from it. Can also be a [project setting](#project-settings). |
+| `collapseOutlineFolders` | Fallback collapsed state for outline folders ([Runtime lifecycle](./runtime-lifecycle.md#outline-folders)). Can also be a [project setting](#project-settings). |
 | `devServer` | Lets **Publish** write state files. Omitted: look on localhost pages only; `true`: always; `false`: never; `{url, token}`: use this one. [Dev server](./dev-server.md) |
 | `remoteVersions` | Adds **Save version** and **Versions**. [Remote versions](./remote-versions.md) |
 | `persistenceKey`, `usePersistentStorage` | Where (and whether) Studio keeps edits in the browser. |
@@ -75,6 +75,7 @@ By default the panes **float** over the page as cards:
 | Right | agent button | once Claude has connected: its status, and **Disconnect** ([Connect Claude Code](./dev-server.md#connect-claude-code)) |
 | Right | **Connect Claude** | on a remote site you're signed in to, the steps to [connect an agent](./remote-versions.md#connect-an-ai-agent) |
 | Right | **Details** / **Versions** | which right-hand pane shows (Versions with remote versions on); the chevron hides or shows it |
+| Right | **Settings** | open [Settings](#settings) in the right-hand pane |
 | Right | **Hide Studio** | hide everything; `Alt`/`Option` + `\` brings it back |
 
 When the window is too narrow, the toolbar drops button labels, a few at a time, until it fits.
@@ -172,12 +173,43 @@ With the dev server, Studio notices when a state file changes on disk (a `git pu
 
 **Open in remote mode** opens your page in a second window with Studio in it, and hides Studio in the first, so you can edit on one screen and watch the clean page on another. The window's URL ends in `#backstage-editor` (old `#editor` links still work). Selection, values, playhead, scroll and Studio state stay in sync between the two over `BroadcastChannel`, with no changes to your code. Closing the window brings Studio back in the first one.
 
+## Settings
+
+The gear in the toolbar opens Settings where Details and Versions show. Changes apply at once, and a setting you've changed gets a button that puts its default back.
+
+### Your settings
+
+The **You** tab is only for you. These are saved in your browser, for the address you're on, so they also work on a staging site. They aren't undo steps, and **Reset state** leaves them alone.
+
+| Setting | Does |
+| --- | --- |
+| UI scale | Sizes everything in Studio, from 80% to 150%. Your page keeps its size. Panes and toolbar controls from [extensions](./authoring-extensions.md) scale too. |
+| Motion | **Reduced** keeps Studio's menus and panels from moving, whatever your system says. |
+| Tooltips | Names and shortcuts when you hover a control. |
+| Number drag speed | How fast a number changes when you drag it. Doesn't affect props with a range at both ends, which follow the pointer. |
+| Sequencer scroll wheel | Whether the wheel scrolls the rows or zooms time. `Ctrl` + wheel does the other. |
+| Confirm before publishing | Off: **Publish** writes the state file without asking first. It still asks if the file changed on disk. |
+
+### Project settings
+
+The **Project** tab is for everyone on the project. With the [dev server](./dev-server.md) running, changes are saved in [`backstage.config.json`](./dev-server.md#project-settings), so you can commit them:
+
+| Setting | Does |
+| --- | --- |
+| Accent colour | The same as `accentHex` |
+| Collapse outline folders | The same as `collapseOutlineFolders` |
+| Number precision | Decimal places for numbers, unless the [project or prop](./prop-types.md) sets its own `precision` |
+
+A value passed to `studio.initialize()` wins, and its row then says it's set in your code. Without a dev server, and on deployed sites, these are read-only and come from your code.
+
+The tab also shows which dev server Studio is connected to and the state file of each project on the page.
+
 ## Clearing persisted browser data
 
 Studio preferences and project data use separate `localStorage` keys. The toolbar's **Reset state** menu clears either; from code:
 
 ```ts
-studio.clearStudioState() // layout, zoom and other preferences
+studio.clearStudioState() // layout, zoom and other preferences; keeps your settings
 studio.clearProjectState() // the browser's copy of the project; reloads from the state file
 ```
 

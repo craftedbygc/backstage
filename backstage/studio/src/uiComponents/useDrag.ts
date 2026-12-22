@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import {useLayoutEffect, useRef} from 'react'
 import {useCssCursorLock} from './PointerEventsHandler'
@@ -284,12 +285,13 @@ export default function useDrag(
           dragMovement.y = event.screenY - startPos.y
         }
 
+        // Events are in screen px; what a drag moves is in Studio px.
         callbacksRef.current.onDrag(
-          dragMovement.x,
-          dragMovement.y,
+          toStudioPx(dragMovement.x),
+          toStudioPx(dragMovement.y),
           event,
-          movementX,
-          movementY,
+          toStudioPx(movementX),
+          toStudioPx(movementY),
         )
       }
     }

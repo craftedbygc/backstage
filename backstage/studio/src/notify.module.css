@@ -4,7 +4,7 @@
   position: fixed;
   /* z-index: `studioLayers.notifications`, set inline */
   width: 380px;
-  max-height: var(--max-height, 85vh);
+  max-height: var(--max-height, calc(85vh / var(--studio-scale, 1)));
   display: flex;
   flex-direction: column;
   border-radius: var(--studio-r-menu);
@@ -21,7 +21,7 @@
 
   @starting-style {
     opacity: 0;
-    transform: translateY(-4px) scale(0.98);
+    transform: var(--studio-rise);
   }
 }
 
@@ -297,13 +297,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel {
-    transform: none;
-    transition-duration: 100ms;
-    @starting-style {
-      transform: none;
-    }
-  }
   .item,
   .clear,
   .dismiss {
@@ -352,6 +345,6 @@
 
   @starting-style {
     opacity: 0;
-    transform: translateY(-4px) scale(0.98);
+    transform: var(--studio-rise);
   }
 }

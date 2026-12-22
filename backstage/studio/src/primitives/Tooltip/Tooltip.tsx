@@ -4,6 +4,7 @@ import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/
 import {Kbd} from '@unseenco/backstage/studio/primitives/Kbd/Kbd'
 import styles from './Tooltip.module.css'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import {useSetting} from '@unseenco/backstage/studio/settings/settings'
 
 type Side = 'top' | 'bottom' | 'left' | 'right'
 type Align = 'start' | 'center' | 'end'
@@ -66,11 +67,12 @@ export function Tooltip({
   className,
 }: TooltipProps) {
   const container = useStudioPortalContainer()
+  const tooltipsOn = useSetting('tooltips')
   return (
     <BaseTooltip.Root
       open={open}
       onOpenChange={onOpenChange ? (o) => onOpenChange(o) : undefined}
-      disabled={disabled}
+      disabled={disabled || !tooltipsOn}
     >
       <BaseTooltip.Trigger render={children} delay={delay} />
       <BaseTooltip.Portal container={container}>

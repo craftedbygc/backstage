@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import React, {useCallback, useLayoutEffect, useState} from 'react'
 import {ScrollArea as BaseScrollArea} from '@base-ui/react/scroll-area'
 import styles from './ScrollArea.module.css'
@@ -161,8 +162,10 @@ function useStickyTop(
       onChange(
         last
           ? Math.round(
-              last.getBoundingClientRect().bottom -
-                viewport!.getBoundingClientRect().top,
+              toStudioPx(
+                last.getBoundingClientRect().bottom -
+                  viewport!.getBoundingClientRect().top,
+              ),
             )
           : 0,
       )

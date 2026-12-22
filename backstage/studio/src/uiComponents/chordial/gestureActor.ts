@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import {basicFSM} from '@unseenco/backstage-shared/utils/basicFSM'
 import type {
   DragHandlers,
@@ -244,11 +245,11 @@ export const gestureActor = basicFSM<
               }
 
           handlers.onDrag(
-            dragMovement.x,
-            dragMovement.y,
+            toStudioPx(dragMovement.x),
+            toStudioPx(dragMovement.y),
             e.mouseEvent,
-            e.mouseEvent.movementX,
-            e.mouseEvent.movementY,
+            toStudioPx(e.mouseEvent.movementX),
+            toStudioPx(e.mouseEvent.movementY),
           )
 
           afterDetected(

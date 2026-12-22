@@ -33,6 +33,9 @@ Tracked here so they're not lost:
       `.backstage/backups/<projectId>/` (its own `.gitignore`) before each write
       and keeps the newest 10 (`--backups <n>`, `backups` option; `0` = off).
       `packages/dev-server/src/backups.ts`.
+- [x] **Project settings**: `PUT /settings` changes the `settings` block of
+      `backstage.config.json` (and nothing else in it), for the Project tab of
+      Studio's Settings pane. The list and its validation are in `protocol.ts`.
 - [x] **Watch the state file**: `/health` reports each file's head revision
       (cached by mtime and size); Studio polls it every 3s while visible and
       offers Load file / Keep my changes, then leaves a notification of the

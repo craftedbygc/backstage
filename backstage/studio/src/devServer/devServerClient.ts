@@ -13,6 +13,9 @@ import type {
   DevServerHealth,
   DevServerOpenRequest,
   DevServerOpenResult,
+  DevServerProjectSettings,
+  DevServerSettingsRequest,
+  DevServerSettingsResult,
   DevServerWriteResult,
 } from '@unseenco/backstage-shared/devServerProtocol'
 
@@ -46,6 +49,14 @@ export type DevServerStatus =
       revisions: Record<string, string | null>
       /** The server relays Claude's MCP calls to Studio tabs. */
       bridge: boolean
+      /** Each project's state file, relative to the config file's folder. */
+      files?: Record<string, string>
+      /** The config file's settings; missing when the server predates them. */
+      settings?: DevServerProjectSettings
+      /** Whether the server can save settings (it has a config file). */
+      settingsWritable?: boolean
+      /** Entries of the settings block the server ignored, and why. */
+      settingsError?: string
     }
 
 export const devServerStatus = new Atom<DevServerStatus>({state: 'disabled'})
@@ -191,6 +202,10 @@ export function checkDevServer(): Promise<DevServerStatus> {
           configError: health.configError,
           revisions: health.revisions ?? {},
           bridge: health.bridge === true,
+          files: health.files,
+          settings: health.settings,
+          settingsWritable: health.settingsWritable,
+          settingsError: health.settingsError,
         }
         // Polling mostly finds nothing new; don't wake every subscriber.
         const prev = devServerStatus.get()
@@ -325,6 +340,53 @@ export async function writeProjectStateFile(
     return {
       type: 'failed',
       message: `Couldn't reach the dev server at ${url} (${
+        (e as Error).message
+      }).`,
+    }
+  }
+}
+
+/**
+ * Changes settings in the project's config file through the connected dev
+ * server, and puts the result in {@link devServerStatus}.
+ */
+export async function writeProjectSettings(
+  patch: DevServerSettingsRequest,
+): Promise<{ok: true} | {ok: false; message: string}> {
+  const status = devServerStatus.get()
+  if (status.state !== 'connected') {
+    return {ok: false, message: 'No dev server is connected.'}
+  }
+  try {
+    const res = await fetchWithTimeout(
+      `${status.url}/settings`,
+      {
+        method: 'PUT',
+        headers: requestHeaders({'content-type': 'application/json'}),
+        body: JSON.stringify(patch),
+      },
+      5000,
+    )
+    const body = (await res.json().catch(() => undefined)) as
+      DevServerSettingsResult | DevServerError | undefined
+    if (res.ok && body?.ok) {
+      const now = devServerStatus.get()
+      if (now.state === 'connected') {
+        devServerStatus.set({...now, settings: body.settings})
+      }
+      return {ok: true}
+    }
+    return {
+      ok: false,
+      message:
+        body && !body.ok
+          ? body.message
+          : `The dev server answered ${res.status}.`,
+    }
+  } catch (e) {
+    return {
+      ok: false,
+      message: `Couldn't reach the dev server at ${status.url} (${
         (e as Error).message
       }).`,
     }

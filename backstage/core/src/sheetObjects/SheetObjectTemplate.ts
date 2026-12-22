@@ -137,10 +137,10 @@ export default class SheetObjectTemplate {
     config: SheetObjectPropTypeConfig,
     project: Project = this.project,
   ): SheetObjectPropTypeConfig {
-    return applyNumberPrecisionDefaultsToPropConfig(
-      config,
-      project.config.numberPrecision,
-    )
+    const {numberPrecision} = project.config
+    // Without one, props keep no precision and Studio uses its own setting.
+    if (numberPrecision === undefined) return config
+    return applyNumberPrecisionDefaultsToPropConfig(config, numberPrecision)
   }
 
   get configPointer() {

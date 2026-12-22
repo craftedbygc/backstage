@@ -1,3 +1,4 @@
+import {useStudioScale} from '@unseenco/backstage/studio/styles/studioScale'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import type {Pointer} from '@unseenco/backstage/dataverse'
@@ -37,13 +38,15 @@ const FrameGrid: React.FC<{
   const containerRef = useRef<HTMLDivElement>(null)
   const [canvas, canvasRef] = useState<HTMLCanvasElement | null>(null)
 
+  // Drawn at the density it's shown at, so the lines stay sharp.
+  const scale = useStudioScale()
   const {ctx, ratio} = useMemo(() => {
     if (!canvas) return {}
     const ctx = canvas.getContext('2d')!
-    const ratio = getRatio(ctx)
+    const ratio = getRatio(ctx) * scale
 
     return {ctx, ratio}
-  }, [canvas])
+  }, [canvas, scale])
 
   useLayoutEffect(() => {
     if (!ctx) return
@@ -77,7 +80,7 @@ const FrameGrid: React.FC<{
     return () => {
       untap()
     }
-  }, [ctx, width, height, layoutP])
+  }, [ctx, ratio, width, height, layoutP])
 
   return (
     <div

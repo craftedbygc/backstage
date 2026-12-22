@@ -21,13 +21,12 @@ one:
 studio.initialize({devServer: false})
 ```
 
-Studio then makes no requests to `/__backstage` or port 4718, and hides
-**Save … to project**, **Open state file** and the files-changed-on-disk
-prompt. On a localhost page **Publish** stays, but downloads the state file
-instead of writing it. On any other host (staging, production) Publish never
-shows. Export the JSON from Project details (or the outline in Backstage Lite)
-and load it with `getProject(id, {state})`. You don't need
-`backstage.config.json` either.
+Studio then makes no requests to `/__backstage` or port 4718, and hides **Save …
+to project**, **Open state file** and the files-changed-on-disk prompt. On a
+localhost page **Publish** stays, but downloads the state file instead of
+writing it. On any other host (staging, production) Publish never shows. Export
+the JSON from Project details (or the outline in Backstage Lite) and load it
+with `getProject(id, {state})`. You don't need `backstage.config.json` either.
 
 Leaving `devServer` out also works: Studio looks for a dev server on localhost
 pages and shows nothing when it finds none. `false` just stops it looking.
@@ -58,6 +57,32 @@ import state from './backstage/homepage.json'
 
 const project = getProject('Homepage', {state})
 ```
+
+### Project settings
+
+The same file can hold a few Studio settings, shared by everyone on the project.
+Change them in Studio's [Settings](./studio.md#project-settings), or by hand:
+
+```json
+{
+  "projects": {"Homepage": "src/backstage/homepage.json"},
+  "settings": {
+    "accentHex": "#c026d3",
+    "collapseOutlineFolders": true,
+    "numberPrecision": 2
+  }
+}
+```
+
+All are optional. Studio reads them from the dev server, so they only apply
+where one is running; for a deployed site, pass `accentHex` and
+`collapseOutlineFolders` to `studio.initialize()`. A value passed there wins
+over the one in this file.
+
+When you change one in Studio, the dev server only touches the `settings` block:
+the rest of the file keeps its content and formatting. If you pass the config to
+the dev server in code instead of using a file, Studio shows these settings but
+can't change them.
 
 ## 2. Run the dev server
 
@@ -237,8 +262,7 @@ With the Vite plugin you don't need a token: the dev server is on the same
 origin as your app.
 
 If Studio's token is missing or wrong, Studio can't connect, so Publish only
-downloads the state file, and the browser
-console says why.
+downloads the state file, and the browser console says why.
 
 ## Security
 
@@ -252,7 +276,8 @@ The dev server writes files, so it only accepts requests that:
   sites,
 - carry the token, when you set one,
 - write a project listed in `backstage.config.json`, inside the config file's
-  folder.
+  folder, or a known setting with a valid value in `backstage.config.json`
+  itself.
 
 The standalone server only listens on `127.0.0.1`.
 
@@ -319,42 +344,43 @@ claude mcp add --transport http backstage-local http://localhost:5173/__backstag
 ```
 
 Run it once from your project. If Claude reports `backstage-local` as failed to
-connect, the dev server isn't running. The token is made the first time MCP is on, and
-kept in `.backstage/mcp-token`, next to `backstage.config.json` (the folder gets
-its own `.gitignore`, so it isn't committed). Set `BACKSTAGE_MCP_TOKEN` to use
-your own. The endpoint only takes requests with that token and without a browser
-`Origin`, so web pages can't call it.
+connect, the dev server isn't running. The token is made the first time MCP is
+on, and kept in `.backstage/mcp-token`, next to `backstage.config.json` (the
+folder gets its own `.gitignore`, so it isn't committed). Set
+`BACKSTAGE_MCP_TOKEN` to use your own. The endpoint only takes requests with
+that token and without a browser `Origin`, so web pages can't call it.
 
 Then open the page with Studio and ask Claude for a change ("fade the title in
 over half a second"). Claude's tools run in the Studio tab:
 
-- An agent button shows in the toolbar once Claude has connected to the tab. Click
-  it to **Disconnect** this tab, or to **Reconnect** it.
-- Edits are a **preview**: a bar at the top counts them and says how many replace
-  existing keyframes. Click it to list them. **Apply** keeps them as one undo
-  step; **Discard** drops them. Claude can't apply, save or publish.
+- An agent button shows in the toolbar once Claude has connected to the tab.
+  Click it to **Disconnect** this tab, or to **Reconnect** it.
+- Edits are a **preview**: a bar at the top counts them and says how many
+  replace existing keyframes. Click it to list them. **Apply** keeps them as one
+  undo step; **Discard** drops them. Claude can't apply, save or publish.
 - The [unsaved changes dialog](./studio.md#unsaved-changes) tags the changes an
   agent made, until you edit them yourself.
 - You can **keep editing** during a preview, on Claude's keyframes too. Your own
-  edits stay whether you apply or discard, and undo takes them back one at a time.
-  A keyframe Claude added and you changed counts as yours, so Discard keeps it. If
-  Claude removed a prop's animation and you then set its value, Discard brings the
-  animation back with your value as a keyframe at the playhead.
-- Claude can take a **screenshot** of the page, now or at a time you name, to see
-  how its change looks. The tab has to be in view, but there's no permission
+  edits stay whether you apply or discard, and undo takes them back one at a
+  time. A keyframe Claude added and you changed counts as yours, so Discard
+  keeps it. If Claude removed a prop's animation and you then set its value,
+  Discard brings the animation back with your value as a keyframe at the
+  playhead.
+- Claude can take a **screenshot** of the page, now or at a time you name, to
+  see how its change looks. The tab has to be in view, but there's no permission
   prompt. Canvases (WebGL, WebGPU and 2D) are exact. The HTML around them is
-  redrawn from its styles, and Studio's panels are left out. Claude is told what a
-  screenshot couldn't show: embedded pages, for example, or images and videos from
-  other origins without CORS. Passwords show as dots.
-- On a sheet with [variants](./sheet-variants.md), Claude reads and edits the one
-  Studio shows, and can switch to another. The first time it changes an object in
-  a variant other than `default`, it adds the object to that variant, as
-  **Override in variant** does. Discard takes that back too.
+  redrawn from its styles, and Studio's panels are left out. Claude is told what
+  a screenshot couldn't show: embedded pages, for example, or images and videos
+  from other origins without CORS. Passwords show as dots.
+- On a sheet with [variants](./sheet-variants.md), Claude reads and edits the
+  one Studio shows, and can switch to another. The first time it changes an
+  object in a variant other than `default`, it adds the object to that variant,
+  as **Override in variant** does. Discard takes that back too.
 - Playhead moves, selections, screenshots and errors show briefly in the same
   place.
 
-On a [Backstage Lite](../backstage-lite/index.md) page Claude can read and set static
-values; its animation tools say that they don't work there.
+On a [Backstage Lite](../backstage-lite/index.md) page Claude can read and set
+static values; its animation tools say that they don't work there.
 
 With several tabs open, Claude talks to the one focused last; its `listSessions`
 and `useSession` tools pick another. When MCP is off, the server makes no token,
@@ -366,14 +392,15 @@ tells Claude how to use the tools.
 
 All routes live under `/__backstage`:
 
-| Route                   | Does                                                                                                                                                                 |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file) |
-| `GET /state/:projectId` | the project's state file                                                                                                                                             |
-| `PUT /state/:projectId` | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                |
-| `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                   |
-| `POST /mcp`             | with `mcp: true`: MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                       |
-| `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                      |
+| Route                   | Does                                                                                                                                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file). Also `files` (each project's path), `settings`, and `settingsWritable` |
+| `GET /state/:projectId` | the project's state file                                                                                                                                                                                                                     |
+| `PUT /state/:projectId` | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                                                                                 |
+| `PUT /settings`         | changes the config file's `settings`: send `{accentHex?, collapseOutlineFolders?, numberPrecision?}`, with `null` to remove one                                                                                                              |
+| `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                                                                                           |
+| `POST /mcp`             | with `mcp: true`: MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                                                                                               |
+| `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                                                                                              |
 
 ## API reference
 

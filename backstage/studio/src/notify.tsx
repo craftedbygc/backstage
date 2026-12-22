@@ -315,7 +315,7 @@ export const Notifier = () => {
             ? ({
                 zIndex: studioLayers.notifications,
                 top: `${toolbarHeight + 8}px`,
-                '--max-height': `calc(100vh - ${toolbarHeight + 16}px)`,
+                '--max-height': `calc(100vh / var(--studio-scale, 1) - ${toolbarHeight + 16}px)`,
               } as React.CSSProperties)
             : {zIndex: studioLayers.notifications}
         }

@@ -1,0 +1,228 @@
+/* The Settings pane. Like Versions, it takes the Details pane's slot: docked,
+   it fills the pane card; floating, it is a card of its own. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  color: var(--studio-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+:global(#pointer-root) .panel {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .panel {
+  pointer-events: auto;
+}
+
+.panel[data-docked] {
+  position: relative;
+  height: 100%;
+}
+
+.panel:not([data-docked]) {
+  /* Placed and sized inline from the pane's stored position. */
+  position: absolute;
+  border-radius: var(--studio-pane-r);
+  background: var(--studio-panel);
+  box-shadow: var(--studio-pane-shadow);
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* The raised top edge, over the pane's opaque children. */
+.panel:not([data-docked])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2147483647;
+  border-radius: inherit;
+  box-shadow: var(--studio-edge);
+  pointer-events: none;
+}
+
+.panel[data-hidden] {
+  display: none;
+}
+
+/* ---- Head and tabs ---- */
+
+.head {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 14px;
+}
+
+.head[data-pane-bar] {
+  height: 34px;
+  padding: 0 6px 0 4px;
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--studio-fs);
+  font-weight: 600;
+}
+
+.tabs {
+  flex: none;
+  display: flex;
+  padding: 0 10px 10px;
+  border-bottom: 1px solid var(--studio-line-soft);
+}
+
+.tabs > .seg.seg {
+  flex: 1;
+}
+
+.seg > .tab.tab {
+  flex: 1;
+}
+
+/* ---- Rows ---- */
+
+.body {
+  flex: 1;
+  min-height: 0;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 12px 14px 20px;
+}
+
+.note {
+  margin: 0;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.groupName {
+  margin: 0 0 2px;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  font-weight: 500;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+  box-sizing: border-box;
+}
+
+.row + .row {
+  border-top: 1px solid var(--studio-line-soft);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 18px;
+}
+
+.hint {
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+}
+
+/* Taller than its row's text: the row mustn't grow when it shows. */
+.reset {
+  margin: -4px 0;
+}
+
+.control {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* A value the pane only shows. */
+.fixed {
+  max-width: 180px;
+  color: var(--studio-text-2);
+  text-align: right;
+  overflow-wrap: anywhere;
+  user-select: text;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field {
+  box-sizing: border-box;
+  height: var(--studio-ctl);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: var(--studio-r-sm);
+  background: var(--studio-chip);
+  box-shadow: var(--studio-chip-ring);
+}
+
+.field[data-kind='select'] {
+  min-width: 76px;
+}
+
+.swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--studio-r-xs);
+  box-shadow: inset 0 0 0 1px var(--studio-line-strong);
+}
+
+button.swatch {
+  cursor: pointer;
+}
+
+.swatch:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 1px;
+}
+
+:global(#pointer-root) .swatch {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .swatch {
+  pointer-events: auto;
+}

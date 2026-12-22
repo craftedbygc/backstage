@@ -1,3 +1,4 @@
+import {getSetting} from '@unseenco/backstage/studio/settings/settings'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
@@ -75,7 +76,7 @@ export function propSchema(conf: PropTypeConfig): {[key: string]: Json} {
     case 'number':
       out.default = toJsonSafe(conf.default) ?? null
       if (conf.range) out.range = [conf.range[0], conf.range[1]]
-      if (conf.precision !== undefined) out.precision = conf.precision
+      out.precision = conf.precision ?? getSetting('numberPrecision')
       break
     case 'boolean':
     case 'string':

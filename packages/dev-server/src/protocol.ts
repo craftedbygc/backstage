@@ -54,6 +54,72 @@ export type DevServerHealth = {
   revisions?: Record<string, string | null>
   /** Set when the server relays Claude's MCP calls to Studio tabs. */
   bridge?: boolean
+  /** Each configured project's state file, relative to the config file's folder. */
+  files?: Record<string, string>
+  /** The config's `settings` block. Missing from servers without settings. */
+  settings?: DevServerProjectSettings
+  /** False when there is no config file to save settings in. */
+  settingsWritable?: boolean
+  /** Says which entries of the `settings` block were ignored, and why. */
+  settingsError?: string
+}
+
+/** Studio settings a project keeps in its config file, for everyone on it. */
+export type DevServerProjectSettings = {
+  /** Studio's accent colour, `#rgb` or `#rrggbb`. */
+  accentHex?: string
+  /** Outline folders start collapsed. */
+  collapseOutlineFolders?: boolean
+  /** Decimal places for numbers in projects that don't set their own. */
+  numberPrecision?: number
+}
+
+export type DevServerProjectSettingKey = keyof DevServerProjectSettings
+
+/** What each project setting accepts. Both sides check values against it. */
+export const DEV_SERVER_PROJECT_SETTINGS = {
+  accentHex: {
+    pattern: /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/,
+    expected: 'a hex colour such as #617a8d',
+  },
+  collapseOutlineFolders: {expected: 'true or false'},
+  numberPrecision: {min: 0, max: 10, expected: 'a whole number from 0 to 10'},
+} as const
+
+/** Whether `key` is a project setting and `value` is valid for it. */
+export function isValidProjectSetting(key: string, value: unknown): boolean {
+  switch (key) {
+    case 'accentHex':
+      return (
+        typeof value === 'string' &&
+        DEV_SERVER_PROJECT_SETTINGS.accentHex.pattern.test(value)
+      )
+    case 'collapseOutlineFolders':
+      return typeof value === 'boolean'
+    case 'numberPrecision':
+      return (
+        typeof value === 'number' &&
+        Number.isInteger(value) &&
+        value >= DEV_SERVER_PROJECT_SETTINGS.numberPrecision.min &&
+        value <= DEV_SERVER_PROJECT_SETTINGS.numberPrecision.max
+      )
+    default:
+      return false
+  }
+}
+
+/**
+ * Body of `PUT /settings`: the settings to change. `null` takes one out of the
+ * config file; settings left out stay as they are.
+ */
+export type DevServerSettingsRequest = {
+  [K in DevServerProjectSettingKey]?: DevServerProjectSettings[K] | null
+}
+
+export type DevServerSettingsResult = {
+  ok: true
+  /** The whole `settings` block as it now is in the file. */
+  settings: DevServerProjectSettings
 }
 
 export type DevServerWriteResult = {

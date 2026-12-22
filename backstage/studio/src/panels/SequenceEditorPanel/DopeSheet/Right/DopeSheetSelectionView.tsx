@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import {matchesShortcut} from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import {getSequenceStateFromSheet} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
 import getStudio from '@unseenco/backstage/studio/getStudio'
@@ -141,8 +142,7 @@ function useCaptureSelection(
           // all the `val()` calls here are meant to be read cold
 
           const posInScaledSpace =
-            event.clientX -
-            rect.left -
+            toStudioPx(event.clientX - rect.left) -
             // selection is happening in left padded space, convert it to normal space
             val(layoutP.scaledSpace.leftPadding)
 
@@ -152,7 +152,10 @@ function useCaptureSelection(
 
           ref.current = {
             h: [posInUnitSpace, posInUnitSpace],
-            v: [event.clientY - rect.top, event.clientY - rect.top],
+            v: [
+              toStudioPx(event.clientY - rect.top),
+              toStudioPx(event.clientY - rect.top),
+            ],
           }
 
           const previousSelection = getDopeSheetSelectionFromLayoutP(layoutP)
@@ -174,8 +177,7 @@ function useCaptureSelection(
             const containerRect = containerNode.getBoundingClientRect()
 
             const pointerInScaledSpace =
-              pointerEvent.clientX -
-              containerRect.left -
+              toStudioPx(pointerEvent.clientX - containerRect.left) -
               val(layoutP.scaledSpace.leftPadding)
 
             const pointerInUnitSpace = val(layoutP.scaledSpace.toUnitSpace)(
@@ -184,7 +186,10 @@ function useCaptureSelection(
 
             ref.current = {
               h: [ref.current.h[0], pointerInUnitSpace],
-              v: [ref.current.v[0], pointerEvent.clientY - containerRect.top],
+              v: [
+                ref.current.v[0],
+                toStudioPx(pointerEvent.clientY - containerRect.top),
+              ],
             }
 
             const selection = utils.boundsToSelection(

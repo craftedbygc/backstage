@@ -1,3 +1,7 @@
+import {
+  getStudioRect,
+  useStudioScale,
+} from '@unseenco/backstage/studio/styles/studioScale'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {isRemoteEditorWindow} from '@unseenco/backstage/studio/remoteEditor'
 import {useVal} from '@unseenco/backstage/react'
@@ -34,7 +38,7 @@ export const MeasuredDockedToolbarSlot: React.FC<SlotProps> = ({children}) => {
     if (!el) return
 
     const updateHeight = () => {
-      setDockedToolbarHeight(el.getBoundingClientRect().height)
+      setDockedToolbarHeight(getStudioRect(el).height)
     }
 
     updateHeight()
@@ -144,6 +148,7 @@ const DockedLayout: React.FC<{children: React.ReactNode}> = ({children}) => {
     sequencerHeight,
     isDocked,
   } = useLayoutMode()
+  const scale = useStudioScale()
   const visibilityState = useVal(getStudio().atomP.ahistoric.visibilityState)
   const isStudioHidden =
     !isRemoteEditorWindow() && visibilityState === 'everythingIsHidden'
@@ -155,11 +160,12 @@ const DockedLayout: React.FC<{children: React.ReactNode}> = ({children}) => {
       return
     }
 
+    // The page isn't scaled, so its rect is in screen px.
     const viewport = {
-      top: viewportInsets.top,
-      left: viewportInsets.left,
-      width: viewportWidth,
-      height: viewportHeight,
+      top: viewportInsets.top * scale,
+      left: viewportInsets.left * scale,
+      width: viewportWidth * scale,
+      height: viewportHeight * scale,
     }
 
     applyDockedPageViewport(viewport)
@@ -176,6 +182,7 @@ const DockedLayout: React.FC<{children: React.ReactNode}> = ({children}) => {
     viewportInsets.left,
     viewportWidth,
     viewportHeight,
+    scale,
   ])
 
   return (

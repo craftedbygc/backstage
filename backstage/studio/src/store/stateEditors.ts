@@ -569,6 +569,15 @@ namespace stateEditors {
       ) {
         drafts().ahistoric.pinNotifications = pinNotifications
       }
+      /** `undefined` goes back to the default. */
+      export function setUserSetting(p: {
+        id: string
+        value: string | number | boolean | undefined
+      }) {
+        const settings = (drafts().ahistoric.userSettings ??= {})
+        if (p.value === undefined) delete settings[p.id]
+        else settings[p.id] = p.value
+      }
       export function setPinSequenceEditor(
         pinSequenceEditor: StudioAhistoricState['pinSequenceEditor'],
       ) {

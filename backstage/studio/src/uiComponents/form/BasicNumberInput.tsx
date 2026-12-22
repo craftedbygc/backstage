@@ -1,3 +1,8 @@
+import {
+  getStudioRect,
+  toStudioPx,
+} from '@unseenco/backstage/studio/styles/studioScale'
+import {getSetting} from '@unseenco/backstage/studio/settings/settings'
 import {clamp, isInteger} from 'lodash-es'
 import type {MutableRefObject} from 'react'
 import {useEffect, useLayoutEffect} from 'react'
@@ -303,9 +308,11 @@ const BasicNumberInput: React.FC<{
     const transitionToDraggingMode = (event: MouseEvent) => {
       const curValue = propsRef.current.value
       trackWidth =
-        containerRef.current?.getBoundingClientRect().width ||
-        inputRef.current?.getBoundingClientRect().width ||
-        1
+        toStudioPx(
+          containerRef.current?.getBoundingClientRect().width ||
+            inputRef.current?.getBoundingClientRect().width ||
+            0,
+        ) || 1
 
       frozenInputValueRef.current = format(curValue, getPrecision())
       inputRef.current?.blur()
@@ -365,7 +372,8 @@ const BasicNumberInput: React.FC<{
             valueDuringDragging = valueFromClientX(e.clientX)
           } else {
             // Use `mx` so reversing direction after overshooting recovers quickly.
-            const deltaX = e.altKey ? mx / 10 : mx
+            const deltaX =
+              (e.altKey ? mx / 10 : mx) * getSetting('numberDragSpeed')
             let newValue =
               valueDuringDragging +
               propsA.nudge({
@@ -516,8 +524,8 @@ const BasicNumberInput: React.FC<{
     }
 
     const measure = () => {
-      const containerRect = container.getBoundingClientRect()
-      const contentRect = content.getBoundingClientRect()
+      const containerRect = getStudioRect(container)
+      const contentRect = getStudioRect(content)
       const labelEl = content.querySelector('[data-number-label]')
       const next: ValueAnchorLayout = {
         containerWidth: containerRect.width,
@@ -525,7 +533,7 @@ const BasicNumberInput: React.FC<{
         contentPadRight: containerRect.right - contentRect.right,
         valueWidth: valueSlot.offsetWidth,
         labelRight: labelEl
-          ? labelEl.getBoundingClientRect().right - contentRect.left
+          ? getStudioRect(labelEl).right - contentRect.left
           : 0,
       }
       const prev = valueAnchorLayoutRef.current

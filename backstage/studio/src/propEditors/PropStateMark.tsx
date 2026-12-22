@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import React from 'react'
 import ReactDOM from 'react-dom'
 import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
@@ -259,8 +260,8 @@ export const KeyframeNav: React.FC<{
             ref={pillRef}
             className={styles.nav}
             style={{
-              left: rect.x + rect.width / 2 - PILL_W / 2,
-              top: rect.y + rect.height / 2 - PILL_H / 2,
+              left: toStudioPx(rect.x + rect.width / 2) - PILL_W / 2,
+              top: toStudioPx(rect.y + rect.height / 2) - PILL_H / 2,
             }}
             onPointerEnter={() => {
               held.current.pill = true

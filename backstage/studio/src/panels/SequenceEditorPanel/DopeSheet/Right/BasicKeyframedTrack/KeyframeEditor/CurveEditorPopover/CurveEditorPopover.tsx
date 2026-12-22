@@ -1,3 +1,4 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import {Atom, prism} from '@unseenco/backstage/dataverse'
 import type {KeyboardEvent} from 'react'
 import React, {
@@ -119,7 +120,9 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
     const startY = e.clientY
     const startHeight = canvasHeightRef.current
     const onMove = (ev: PointerEvent) =>
-      setCanvasHeight(clampCanvasHeight(startHeight + ev.clientY - startY))
+      setCanvasHeight(
+        clampCanvasHeight(startHeight + toStudioPx(ev.clientY - startY)),
+      )
     const onEnd = () => {
       handle.removeEventListener('pointermove', onMove)
       handle.removeEventListener('pointerup', onEnd)

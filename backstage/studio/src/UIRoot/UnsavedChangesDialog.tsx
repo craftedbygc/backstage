@@ -683,7 +683,7 @@ export default function UnsavedChangesDialog() {
       bare
       onOpenChange={(o) => !o && closeUnsavedChanges()}
       width="1100px"
-      height="calc(100vh - 48px)"
+      height="calc(100vh / var(--studio-scale, 1) - 48px)"
       aria-labelledby="UnsavedChanges-Title"
       data-testid="UnsavedChangesDialog"
     >

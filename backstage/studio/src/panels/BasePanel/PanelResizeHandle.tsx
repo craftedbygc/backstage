@@ -1,3 +1,7 @@
+import {
+  getStudioRect,
+  studioWindowSize,
+} from '@unseenco/backstage/studio/styles/studioScale'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import getStudio from '@unseenco/backstage/studio/getStudio'
@@ -49,7 +53,8 @@ const PanelResizeHandle: React.FC<{
 
         const stuffBeforeDrag = panelStuffRef.current
         // A content-sized pane starts from the height it's drawn at.
-        const drawnHeight = node?.parentElement?.getBoundingClientRect().height
+        const pane = node?.parentElement
+        const drawnHeight = pane ? getStudioRect(pane).height : undefined
         const dimsBeforeDrag = {
           ...stuffBeforeDrag.dims,
           ...(stuffBeforeDrag.autoHeight && drawnHeight
@@ -75,7 +80,7 @@ const PanelResizeHandle: React.FC<{
                 0,
                 Math.min(
                   bottom - stuffBeforeDrag.minDims.height,
-                  window.innerHeight - minVisibleSize,
+                  studioWindowSize().height - minVisibleSize,
                 ),
               )
               const height = bottom - top
@@ -89,7 +94,7 @@ const PanelResizeHandle: React.FC<{
                 newDims.left + dx,
                 Math.min(
                   right - stuffBeforeDrag.minDims.width,
-                  window.innerWidth - minVisibleSize,
+                  studioWindowSize().width - minVisibleSize,
                 ),
               )
               const width = right - left
@@ -108,10 +113,7 @@ const PanelResizeHandle: React.FC<{
 
             const position = panelDimsToPanelPosition(
               newDims,
-              {
-                width: window.innerWidth,
-                height: window.innerHeight,
-              },
+              studioWindowSize(),
               stuffBeforeDrag.positionUnit,
               // Resizing the height fixes it; until then it follows content.
               stuffBeforeDrag.autoHeight && !(resizesHeight && dy !== 0),

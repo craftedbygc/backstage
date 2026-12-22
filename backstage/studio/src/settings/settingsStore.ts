@@ -1,0 +1,143 @@
+import {Atom, prism, val} from '@unseenco/backstage/dataverse'
+import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
+import type {DevServerProjectSettings} from '@unseenco/backstage-shared/devServerProtocol'
+import getStudio from '@unseenco/backstage/studio/getStudio'
+import {notify} from '@unseenco/backstage/studio/notify'
+import {
+  devServerStatus,
+  writeProjectSettings,
+} from '@unseenco/backstage/studio/devServer/devServerClient'
+import {
+  setStudioAccentHex,
+  studioAccentHex,
+  setStudioMotionReduced,
+  setStudioScale,
+} from '@unseenco/backstage/studio/styles/tokens'
+import {defaultSettingValues, isProjectSetting} from './definitions'
+import type {
+  ProjectSettingId,
+  SettingId,
+  SettingValue,
+  SettingValues,
+} from './definitions'
+import {getSetting, resolveSettings, setSettingValues} from './settings'
+
+/** Values the app passed to `studio.initialize`. They win over stored ones. */
+const codeSettings = new Atom<Partial<SettingValues>>({})
+
+export function setCodeSetting<Id extends ProjectSettingId>(
+  id: Id,
+  value: SettingValue<Id>,
+): void {
+  codeSettings.set({...codeSettings.get(), [id]: value})
+}
+
+/**
+ * The config file's settings as last read, kept while the dev server is away
+ * so Studio doesn't change colour when it restarts.
+ */
+const projectSettings = new Atom<DevServerProjectSettings>({})
+
+/** Values shown while they're picked or being saved. */
+const previewSettings = new Atom<Partial<SettingValues>>({})
+
+const storedSettings = prism((): Record<string, unknown> => ({
+  ...val(projectSettings.pointer),
+  ...val(getStudio().atomP.ahistoric.userSettings),
+  ...val(previewSettings.pointer),
+}))
+
+/** Settings that act on Studio as a whole rather than where they're read. */
+function applySettings(): void {
+  setStudioScale(getSetting('uiScale') / 100)
+  setStudioMotionReduced(getSetting('motion') === 'reduced')
+  const accentHex = getSetting('accentHex')
+  setStudioAccentHex(
+    accentHex === defaultSettingValues.accentHex ? studioAccentHex : accentHex,
+  )
+}
+
+/**
+ * Keeps the settings in step with where they're stored. Starts once Studio's
+ * store has loaded, before the UI renders.
+ */
+export function startSettings(): VoidFn {
+  const statusD = prism(() => val(devServerStatus.pointer))
+  const readProjectSettings = () => {
+    // Through the prism: it only reports going stale again once it's read.
+    const status = statusD.getValue()
+    if (status.state === 'connected' && status.settings) {
+      projectSettings.set(status.settings)
+    }
+  }
+  const valuesD = prism(() =>
+    resolveSettings(val(codeSettings.pointer), val(storedSettings)),
+  )
+  const update = () => {
+    setSettingValues(valuesD.getValue())
+    applySettings()
+  }
+
+  const stops = [statusD.onStale(readProjectSettings), valuesD.onStale(update)]
+  readProjectSettings()
+  update()
+  return () => stops.forEach((stop) => stop())
+}
+
+export type SettingSource = 'code' | 'stored' | 'default'
+
+/**
+ * Where a setting's value comes from. A stored value that matches the default
+ * counts as the default. Reactive in a prism.
+ */
+export function settingSource(id: SettingId): SettingSource {
+  if (val(codeSettings.pointer)[id] !== undefined) return 'code'
+  const stored = val(storedSettings)[id]
+  return stored === undefined || stored === defaultSettingValues[id]
+    ? 'default'
+    : 'stored'
+}
+
+function setPreview(id: SettingId, value: unknown): void {
+  const {[id]: _, ...rest} = previewSettings.get()
+  previewSettings.set(value === undefined ? rest : {...rest, [id]: value})
+}
+
+/** Shows a value without saving it, e.g. while dragging in a colour picker. */
+export function previewSetting<Id extends SettingId>(
+  id: Id,
+  value: SettingValue<Id> | undefined,
+): void {
+  setPreview(id, value)
+}
+
+/**
+ * Saves a setting where it belongs: a user setting in this browser, a project
+ * setting in the config file. `undefined` goes back to the default, and so does
+ * picking the default value: neither leaves anything stored.
+ */
+export async function saveSetting<Id extends SettingId>(
+  id: Id,
+  value: SettingValue<Id> | undefined,
+): Promise<void> {
+  const shown = value ?? defaultSettingValues[id]
+  const stored = shown === defaultSettingValues[id] ? undefined : value
+  if (!isProjectSetting(id)) {
+    getStudio().transaction(({stateEditors}) => {
+      stateEditors.studio.ahistoric.setUserSetting({id, value: stored})
+    })
+    setPreview(id, undefined)
+    return
+  }
+  setPreview(id, shown)
+  const result = await writeProjectSettings({[id]: stored ?? null})
+  setPreview(id, undefined)
+  if (!result.ok) notify.error('Couldn’t save the setting', result.message)
+}
+
+/** Whether the Settings pane has the right-hand area. */
+export const settingsPaneOpen = new Atom<boolean>(false)
+
+export function toggleSettingsPane(open?: boolean): void {
+  settingsPaneOpen.set(open ?? !settingsPaneOpen.get())
+}

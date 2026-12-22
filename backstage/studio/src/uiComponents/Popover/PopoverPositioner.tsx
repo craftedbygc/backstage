@@ -1,3 +1,7 @@
+import {
+  getStudioRect,
+  toStudioPx,
+} from '@unseenco/backstage/studio/styles/studioScale'
 import React from 'react'
 import {cloneElement, useLayoutEffect, useState} from 'react'
 import useWindowSize from '@unseenco/backstage/studio/utils/useWindowSize'
@@ -21,6 +25,7 @@ export type AbsolutePlacementBoxConstraints = {
 
 const PopoverPositioner: React.FC<{
   target: HTMLElement | SVGElement | Element
+  /** Where the pointer was, in screen px, as the event has it. */
   clickPoint?: {
     clientX: number
     clientY: number
@@ -53,8 +58,12 @@ const PopoverPositioner: React.FC<{
   useLayoutEffect(() => {
     if (!containerRect || !container) return
 
-    const targetRectLive = props.target.getBoundingClientRect()
-    const clickPoint = props.clickPoint
+    // Everything here is in Studio px, `constraints` included.
+    const targetRectLive = getStudioRect(props.target)
+    const clickPoint = props.clickPoint && {
+      clientX: toStudioPx(props.clickPoint.clientX),
+      clientY: toStudioPx(props.clickPoint.clientY),
+    }
     const targetRectForPlacement =
       targetRectLive.width > 0 || targetRectLive.height > 0
         ? targetRectLive

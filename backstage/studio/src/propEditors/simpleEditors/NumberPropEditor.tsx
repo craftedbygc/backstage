@@ -1,7 +1,7 @@
 import type {PropTypeConfig_Number} from '@unseenco/backstage/propTypes'
-import {getNumberPrecisionFromPropConfig} from '@unseenco/backstage-shared/propTypes/numberPrecision'
+import {useSetting} from '@unseenco/backstage/studio/settings/settings'
 import BasicNumberInput from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
-import React, {useCallback, useMemo} from 'react'
+import React, {useCallback} from 'react'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 
 function NumberPropEditor({
@@ -17,10 +17,9 @@ function NumberPropEditor({
   /** Overrides BasicNumberInput inner row padding (default `0 10px`). */
   contentPadding?: string
 }) {
-  const precision = useMemo(
-    () => getNumberPrecisionFromPropConfig(propConfig),
-    [propConfig],
-  )
+  // The prop's own precision or its project's, if either is set in code.
+  const defaultPrecision = useSetting('numberPrecision')
+  const precision = propConfig.precision ?? defaultPrecision
 
   const nudge = useCallback(
     (params: {deltaX: number; deltaFraction: number; magnitude: number}) => {

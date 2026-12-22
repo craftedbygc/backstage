@@ -137,8 +137,8 @@
   position: fixed;
   top: 50%;
   left: 50%;
-  width: min(var(--dialog-width, 318px), calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
+  width: min(var(--dialog-width, 318px), calc(100vw / var(--studio-scale, 1) - 32px));
+  max-height: calc(100vh / var(--studio-scale, 1) - 32px);
   display: flex;
   flex-direction: column;
   overflow: hidden;

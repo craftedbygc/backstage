@@ -1,6 +1,15 @@
 import fs from 'fs'
 import path from 'path'
-import {DEV_SERVER_CONFIG_FILE} from './protocol'
+import {
+  DEV_SERVER_CONFIG_FILE,
+  DEV_SERVER_PROJECT_SETTINGS,
+  isValidProjectSetting,
+} from './protocol'
+import type {
+  DevServerProjectSettings,
+  DevServerProjectSettingKey,
+  DevServerSettingsRequest,
+} from './protocol'
 
 /**
  * Contents of `backstage.config.json`.
@@ -13,10 +22,19 @@ import {DEV_SERVER_CONFIG_FILE} from './protocol'
 export interface DevServerConfig {
   /** Project id → state file, relative to the config file's folder. */
   projects: Record<string, string>
+  /** Studio settings for everyone on the project; Studio's Settings pane edits them. */
+  settings?: DevServerProjectSettings
 }
 
 export type LoadedConfig =
-  | {ok: true; config: DevServerConfig; root: string; file: string | undefined}
+  | {
+      ok: true
+      config: DevServerConfig
+      root: string
+      file: string | undefined
+      /** Which `settings` entries were ignored, and why. */
+      settingsError?: string
+    }
   | {ok: false; error: string; root: string; file: string | undefined}
 
 /** Walks up from `startDir` to the filesystem root looking for the config file. */
@@ -31,9 +49,94 @@ export function findConfigFile(startDir: string): string | undefined {
   }
 }
 
+/**
+ * The valid entries of a `settings` block. Bad ones are left out and reported,
+ * so a typo there never stops Studio saving state files.
+ */
+function readSettings(value: unknown): {
+  settings: DevServerProjectSettings
+  error?: string
+} {
+  if (value === undefined) return {settings: {}}
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {settings: {}, error: '"settings" must be an object.'}
+  }
+  const settings: Record<string, unknown> = {}
+  const problems: string[] = []
+  for (const [key, v] of Object.entries(value)) {
+    if (isValidProjectSetting(key, v)) settings[key] = v
+    else problems.push(settingProblem(key))
+  }
+  return {
+    settings: settings as DevServerProjectSettings,
+    ...(problems.length > 0 ? {error: problems.join(' ')} : {}),
+  }
+}
+
+function settingProblem(key: string): string {
+  const known = Object.prototype.hasOwnProperty.call(
+    DEV_SERVER_PROJECT_SETTINGS,
+    key,
+  )
+  return known
+    ? `settings.${key} must be ${
+        DEV_SERVER_PROJECT_SETTINGS[key as DevServerProjectSettingKey].expected
+      }.`
+    : `settings.${key} isn't a setting.`
+}
+
+/** Checks the body of `PUT /settings`; returns what's wrong with it, if anything. */
+export function settingsRequestProblem(body: unknown): string | undefined {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return 'The body must be a JSON object of settings.'
+  }
+  const entries: [string, unknown][] = Object.entries(body)
+  if (entries.length === 0) return 'No settings to change.'
+  for (const [key, value] of entries) {
+    const known = Object.prototype.hasOwnProperty.call(
+      DEV_SERVER_PROJECT_SETTINGS,
+      key,
+    )
+    if (!known || (value !== null && !isValidProjectSetting(key, value))) {
+      return settingProblem(key)
+    }
+  }
+  return undefined
+}
+
+/**
+ * The config file's text with `patch` applied to its `settings` block. The
+ * rest of the file keeps its content, key order and indentation. `patch` must
+ * have passed `settingsRequestProblem`.
+ */
+export function patchConfigSettings(
+  text: string,
+  patch: DevServerSettingsRequest,
+): string {
+  const config = JSON.parse(text) as Record<string, unknown>
+  const current = config.settings
+  const settings: Record<string, unknown> =
+    current && typeof current === 'object' && !Array.isArray(current)
+      ? {...current}
+      : {}
+  for (const [key, value] of Object.entries(patch as Record<string, unknown>)) {
+    if (value === null) delete settings[key]
+    else settings[key] = value
+  }
+  if (Object.keys(settings).length > 0) config.settings = settings
+  else delete config.settings
+
+  const indent = /^\s*\{\r?\n([ \t]+)/.exec(text)?.[1] ?? '  '
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const trailing = /\n\s*$/.test(text) ? '\n' : ''
+  return (JSON.stringify(config, null, indent) + trailing).replace(/\n/g, eol)
+}
+
 export function validateConfig(
   value: unknown,
-): {ok: true; config: DevServerConfig} | {ok: false; error: string} {
+):
+  | {ok: true; config: DevServerConfig; settingsError?: string}
+  | {ok: false; error: string} {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return {ok: false, error: 'The config must be a JSON object.'}
   }
@@ -52,7 +155,14 @@ export function validateConfig(
       }
     }
   }
-  return {ok: true, config: {projects: projects as Record<string, string>}}
+  const {settings, error} = readSettings(
+    (value as {settings?: unknown}).settings,
+  )
+  return {
+    ok: true,
+    config: {projects: projects as Record<string, string>, settings},
+    ...(error ? {settingsError: error} : {}),
+  }
 }
 
 /**
@@ -70,7 +180,7 @@ export function loadConfig(opts: {
     const root = path.resolve(opts.root ?? opts.cwd)
     const checked = validateConfig(opts.inline)
     return checked.ok
-      ? {ok: true, config: checked.config, root, file: undefined}
+      ? {...checked, root, file: undefined}
       : {ok: false, error: checked.error, root, file: undefined}
   }
 
@@ -102,7 +212,7 @@ export function loadConfig(opts: {
   }
   const checked = validateConfig(parsed)
   return checked.ok
-    ? {ok: true, config: checked.config, root, file}
+    ? {...checked, root, file}
     : {ok: false, error: `${file}: ${checked.error}`, root, file}
 }
 
