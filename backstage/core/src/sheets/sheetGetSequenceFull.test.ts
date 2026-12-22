@@ -12,14 +12,19 @@ import type {
   SequenceTrackId,
 } from '@unseenco/backstage-shared/utils/ids'
 
+import type {HistoricPositionalSequence} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+
 const describeFull =
   process.env.BACKSTAGE_LITE_TEST === '1' ? describe.skip : describe
 
-function sequenceState(subUnitsPerUnit: number | undefined) {
+function sequenceState(
+  subUnitsPerUnit: number | undefined,
+): HistoricPositionalSequence {
   return {
     type: 'PositionalSequence' as const,
     length: 20,
-    ...(subUnitsPerUnit === undefined ? {} : {subUnitsPerUnit}),
+    // `undefined`: a project saved before the field existed.
+    subUnitsPerUnit: subUnitsPerUnit as number,
     tracksByObject: {
       ['obj' as ObjectAddressKey]: {
         trackIdByPropPath: {
@@ -55,7 +60,7 @@ describeFull('sequence sub-units per unit', () => {
     const {sheet, objPublicAPI} = await setupTestSheet({
       staticOverrides: {byObject: {}},
       // A project saved before the field existed.
-      sequence: sequenceState(undefined) as never,
+      sequence: sequenceState(undefined),
     })
     expect(sheet.getSequence().subUnitsPerUnit).toBe(60)
     const keyframes = sheet.publicApi.sequence.getKeyframes(
