@@ -39,7 +39,7 @@ When two `autoAddObject()` meshes share one `Material`, the Three.js extension c
 
 ## Playground
 
-Run `yarn playground` and open **`/shared/show-props-of/`** (`packages/playground/src/shared/show-props-of`).
+Run `yarn playground` and open **`/shared/shared-props/`** (`packages/playground/src/shared/shared-props`).
 
 ## API
 

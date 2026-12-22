@@ -44,11 +44,13 @@
 }
 
 :global(#pointer-root) .cap,
+:global(#pointer-root) .status,
 :global(#pointer-root) .publish {
   pointer-events: none;
 }
 
 :global(#pointer-root.normal) .cap,
+:global(#pointer-root.normal) .status,
 :global(#pointer-root.normal) .publish {
   pointer-events: auto;
 }
@@ -97,11 +99,6 @@
   justify-content: center;
 }
 
-/* Too little room left for a readable name (see CRUMBS_MIN_WIDTH). */
-.crumbs[data-hidden] .crumbsCap {
-  visibility: hidden;
-}
-
 .crumbsCap {
   /* Shrinks (names ellipsize) before it is dropped; `.cap` is flex: none. */
   flex: 0 1 auto;
@@ -117,6 +114,7 @@
 }
 
 .crumb {
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -194,4 +192,57 @@
 /* The Details/Versions switch's click catcher; no box of its own. */
 .paneSwitch {
   display: contents;
+}
+
+/* ---- Short of room ---- */
+
+/* `data-collapse` lists the steps taken and `data-measuring` is there while
+   the toolbar works out how many it needs (see toolbarCollapse.ts). */
+
+/* Hidden from view only: a label is still its button's accessible name. */
+.toolbar[data-collapse~='connect'] .connect [data-label],
+.toolbar[data-collapse~='unsaved'] .status [data-label],
+.toolbar[data-collapse~='panes'] .paneSwitch [data-label],
+.toolbar[data-collapse~='save'] .save [data-label],
+.toolbar[data-collapse~='names'] .variantPill [data-label],
+.toolbar[data-collapse~='publish'] .publish [data-label] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* With no count, only the dot is left to press. */
+.toolbar[data-collapse~='unsaved'] .status {
+  min-width: 20px;
+  justify-content: center;
+}
+
+.toolbar[data-collapse~='connect'] .connect,
+.toolbar[data-collapse~='save'] .save {
+  padding: 0 7px;
+}
+
+.toolbar[data-collapse~='names'] {
+  --studio-tool-label-max: 100px;
+}
+.toolbar[data-collapse~='names'] .projectCrumb {
+  display: none;
+}
+
+.toolbar[data-collapse~='crumbs'] .crumbs {
+  display: none;
+}
+
+.toolbar[data-collapse~='publish'] .publish {
+  padding: 0 13px;
+}
+
+.toolbar[data-measuring] .crumbs {
+  flex-shrink: 0;
+}
+/* Once only the sheet is left, its name can be cut short before it goes. */
+.toolbar[data-measuring][data-collapse~='names'] .crumbs {
+  max-width: 96px;
 }

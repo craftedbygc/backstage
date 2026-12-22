@@ -1,0 +1,76 @@
+{
+  "sheetsById": {
+    "Card page": {
+      "staticOverrides": {
+        "byObject": {
+          "Card": {
+            "tilt": 22
+          }
+        }
+      },
+      "staticOverridesByVariant": {
+        "night": {
+          "byObject": {
+            "Card": {
+              "name": "Marguerite Osei",
+              "metal": {
+                "r": 0.165,
+                "g": 0.169,
+                "b": 0.18,
+                "a": 1
+              },
+              "polish": 0.62,
+              "engraving": {
+                "r": 0.914,
+                "g": 0.886,
+                "b": 0.839,
+                "a": 0.82
+              },
+              "tilt": 28,
+              "turn": 20,
+              "roll": 7,
+              "x": 58,
+              "height": 110
+            },
+            "Light": {
+              "angle": 36,
+              "colour": {
+                "r": 1,
+                "g": 0.702,
+                "b": 0.478,
+                "a": 1
+              },
+              "pool": 0.2
+            },
+            "Page": {
+              "headline": "Sleep well.",
+              "background": {
+                "r": 0.043,
+                "g": 0.047,
+                "b": 0.051,
+                "a": 1
+              },
+              "ink": {
+                "r": 0.941,
+                "g": 0.902,
+                "b": 0.855,
+                "a": 1
+              }
+            }
+          }
+        }
+      },
+      "variantObjectOverrides": {
+        "night": [
+          "Card",
+          "Light",
+          "Page"
+        ]
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "playground-backstage-lite-390b1a"
+  ]
+}

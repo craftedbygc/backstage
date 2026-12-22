@@ -30,5 +30,5 @@ declare module '@unseenco/backstage/threejs/extension?backstage-lite-peers' {
   export * from '@unseenco/backstage/threejs/extension'
 }
 
-/** Injected by `packages/playground/vite.config.ts` (demo folder names per group). */
-declare const __PLAYGROUND_DEMO_GROUPS__: Record<string, string[]>
+/** Injected by `packages/playground/vite.config.ts` (see `devEnv/demoEntries.ts`). */
+declare const __PLAYGROUND_DEMOS__: import('./home/demoList').DemoEntry[]

@@ -58,10 +58,50 @@ export function skillsDir(docsIndex: string) {
     .replace(/^\//, '')
 }
 
-/** How to install the workflow skills; `backstage agents` never installs them. */
+/** How to install the other workflow skills. */
 export function skillsHint(docsIndex: string) {
   const dir = skillsDir(docsIndex)
-  return `Workflow skills (backstage-setup, backstage-threejs, backstage-extension) ship in ${dir}/. The block above points agents at them. To install them into your agent, run \`npx @tanstack/intent@latest install\` or \`npx skills add ./${dir}\`. This command doesn't install them.`
+  return `Workflow skills (backstage-setup, backstage-threejs, backstage-extension, backstage-studio) ship in ${dir}/. The block above points agents at them. To install all of them into your agent, run \`npx @tanstack/intent@latest install\` or \`npx skills add ./${dir}\`.`
+}
+
+/** The skill `backstage agents` installs for Claude Code: editing Studio over MCP. */
+export const INSTALLED_SKILL = 'backstage-studio'
+/** Where Claude Code reads project skills, relative to the project root. */
+export const CLAUDE_SKILLS_DIR = '.claude/skills'
+
+/**
+ * Copies the package's `backstage-studio` skill into the project's
+ * `.claude/skills/`, pointing its doc paths at the real install. Returns a
+ * message, or `undefined` when the package doesn't ship it.
+ */
+export function installStudioSkill(opts: {
+  projectDir: string
+  packageDir: string
+  docsIndex: string
+}): string | undefined {
+  const source = path.join(
+    opts.packageDir,
+    'skills',
+    INSTALLED_SKILL,
+    'SKILL.md',
+  )
+  if (!fs.existsSync(source)) return undefined
+  const packageRel = opts.docsIndex.replace(/dist\/docs\/AGENTS\.md$/, '')
+  const content = fs
+    .readFileSync(source, 'utf8')
+    .split(`node_modules/${PACKAGE_NAME}/`)
+    .join(packageRel)
+  const rel = `${CLAUDE_SKILLS_DIR}/${INSTALLED_SKILL}/SKILL.md`
+  const target = path.join(opts.projectDir, ...rel.split('/'))
+  const existing = fs.existsSync(target)
+    ? fs.readFileSync(target, 'utf8')
+    : undefined
+  if (existing === content) return `${rel} is already up to date.`
+  fs.mkdirSync(path.dirname(target), {recursive: true})
+  fs.writeFileSync(target, content)
+  return existing === undefined
+    ? `Installed the ${INSTALLED_SKILL} skill (Claude editing Studio over MCP) in ${rel}.`
+    : `Updated the ${INSTALLED_SKILL} skill in ${rel}.`
 }
 
 export function agentsBlock(opts: {version: string; docsIndex: string}) {
@@ -75,7 +115,7 @@ export function agentsBlock(opts: {version: string; docsIndex: string}) {
     '',
     '- Never hand-edit sequence or keyframe data in Backstage state JSON files; change animation in Studio.',
     '- After editing a state JSON file, run `npx backstage validate`.',
-    `- Workflow skills for setup, Three.js and Studio extensions: \`${skillsDir(
+    `- Workflow skills for setup, Three.js, Studio extensions and editing Studio over MCP: \`${skillsDir(
       opts.docsIndex,
     )}/*/SKILL.md\`.`,
     BLOCK_END,
@@ -204,7 +244,16 @@ export function runAgents(opts: {
     )
     messages.push('Added "@AGENTS.md" to CLAUDE.md.')
   }
-  messages.push(skillsHint(docsIndexPath(opts.projectDir, opts.packageDir)))
+  const docsIndex = docsIndexPath(opts.projectDir, opts.packageDir)
+  if (opts.packageDir) {
+    const installed = installStudioSkill({
+      projectDir: opts.projectDir,
+      packageDir: opts.packageDir,
+      docsIndex,
+    })
+    if (installed) messages.push(installed)
+  }
+  messages.push(skillsHint(docsIndex))
   return {exitCode: 0, messages}
 }
 

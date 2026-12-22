@@ -7,6 +7,9 @@ import type {
   VersionsErrorCode,
 } from '@unseenco/backstage-shared/versionsProtocol'
 
+import type {StudioSignIn} from './signIn'
+
+export type {StudioSignIn}
 export type {
   RemoteVersion,
   RemoteVersionMeta,
@@ -20,6 +23,13 @@ export type RemoteVersionsAccess = {
   site: {id: string; name: string}
   /** Which key is in use, for the panel footer. */
   key?: {id: string; name: string}
+  /** Agents may reach this site's Studio tabs (the Backstage server says so). */
+  agents?: boolean
+  /**
+   * Set when the signed-in person needn't set Claude up: they have connected
+   * it (`connected`), or their organisation can do it for them (`automatic`).
+   */
+  claude?: 'connected' | 'automatic'
 }
 
 /**
@@ -43,6 +53,13 @@ export interface RemoteVersionsProvider {
     /** Stores the key (or forgets it, with `undefined`). */
     set(key: string | undefined): void
   }
+
+  /**
+   * Present when people can sign in instead of using a key (the Backstage
+   * versions server). While signed in, requests use the person's session and
+   * their name is the author of saved versions.
+   */
+  readonly signIn?: StudioSignIn
 
   /**
    * Checks the current key, or `candidateKey` without storing it. Rejects

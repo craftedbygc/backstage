@@ -96,6 +96,38 @@
   white-space: nowrap;
 }
 
+/* `.fps`: the sequence's frame rate, beside the playhead's position. */
+.fps {
+  margin-left: 4px;
+  height: 24px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: baseline;
+  align-self: center;
+  gap: 3px;
+  border: 0;
+  border-radius: var(--studio-r-sm);
+  background: transparent;
+  color: var(--studio-text-2);
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fps span {
+  color: var(--studio-text-3);
+}
+
+.fps:hover,
+.fps[data-open] {
+  background: var(--studio-field);
+  color: var(--studio-text);
+}
+
 /* `.sq-tools` */
 .tools {
   display: flex;

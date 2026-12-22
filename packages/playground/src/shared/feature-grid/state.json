@@ -1,0 +1,711 @@
+{
+  "sheetsById": {
+    "Specs": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "subUnitsPerUnit": 60,
+          "length": 8,
+          "type": "PositionalSequence",
+          "tracksByObject": {
+            "Chip": {
+              "trackData": {
+                "t000": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Chip:[\"in\"]",
+                  "keyframes": [
+                    {
+                      "id": "k001",
+                      "position": 0.1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.87,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k002",
+                      "position": 1.1,
+                      "connectedRight": false,
+                      "handles": [
+                        0.13,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t003": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Chip:[\"tilt\"]",
+                  "keyframes": [
+                    {
+                      "id": "k004",
+                      "position": 0.1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 52
+                    },
+                    {
+                      "id": "k005",
+                      "position": 2.2,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t006": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Chip:[\"turn\"]",
+                  "keyframes": [
+                    {
+                      "id": "k007",
+                      "position": 0.1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": -38
+                    },
+                    {
+                      "id": "k008",
+                      "position": 2.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t009": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Chip:[\"power\"]",
+                  "keyframes": [
+                    {
+                      "id": "k010",
+                      "position": 1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k011",
+                      "position": 2.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t012": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Chip:[\"sweep\"]",
+                  "keyframes": [
+                    {
+                      "id": "k013",
+                      "position": 0.6,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 20
+                    },
+                    {
+                      "id": "k014",
+                      "position": 7.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 250
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"in\"]": "t000",
+                "[\"tilt\"]": "t003",
+                "[\"turn\"]": "t006",
+                "[\"power\"]": "t009",
+                "[\"sweep\"]": "t012"
+              }
+            },
+            "Tiles / Cores": {
+              "trackData": {
+                "t015": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Cores:[\"in\"]",
+                  "keyframes": [
+                    {
+                      "id": "k016",
+                      "position": 1.5,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.34,
+                        1.45
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k017",
+                      "position": 2.2,
+                      "connectedRight": false,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t018": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Cores:[\"value\"]",
+                  "keyframes": [
+                    {
+                      "id": "k019",
+                      "position": 1.7,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k020",
+                      "position": 3.2,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 24
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"in\"]": "t015",
+                "[\"value\"]": "t018"
+              }
+            },
+            "Tiles / Battery": {
+              "trackData": {
+                "t021": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Battery:[\"in\"]",
+                  "keyframes": [
+                    {
+                      "id": "k022",
+                      "position": 1.7,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.34,
+                        1.45
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k023",
+                      "position": 2.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t024": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Battery:[\"value\"]",
+                  "keyframes": [
+                    {
+                      "id": "k025",
+                      "position": 1.9,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k026",
+                      "position": 4.1,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 31
+                    }
+                  ]
+                },
+                "t027": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Battery:[\"fill\"]",
+                  "keyframes": [
+                    {
+                      "id": "k028",
+                      "position": 1.9,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k029",
+                      "position": 4.1,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.86
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"in\"]": "t021",
+                "[\"value\"]": "t024",
+                "[\"fill\"]": "t027"
+              }
+            },
+            "Tiles / Speed": {
+              "trackData": {
+                "t030": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Speed:[\"in\"]",
+                  "keyframes": [
+                    {
+                      "id": "k031",
+                      "position": 1.9,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.34,
+                        1.45
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k032",
+                      "position": 2.5999999999999996,
+                      "connectedRight": false,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t033": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Speed:[\"value\"]",
+                  "keyframes": [
+                    {
+                      "id": "k034",
+                      "position": 2.1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    },
+                    {
+                      "id": "k035",
+                      "position": 4.199999999999999,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 3.1
+                    }
+                  ]
+                },
+                "t036": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Speed:[\"fill\"]",
+                  "keyframes": [
+                    {
+                      "id": "k037",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k038",
+                      "position": 4.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"in\"]": "t030",
+                "[\"value\"]": "t033",
+                "[\"fill\"]": "t036"
+              }
+            },
+            "Tiles / Bandwidth": {
+              "trackData": {
+                "t039": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Bandwidth:[\"in\"]",
+                  "keyframes": [
+                    {
+                      "id": "k040",
+                      "position": 2.1,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.34,
+                        1.45
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k041",
+                      "position": 2.8,
+                      "connectedRight": false,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t042": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Bandwidth:[\"value\"]",
+                  "keyframes": [
+                    {
+                      "id": "k043",
+                      "position": 2.3000000000000003,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k044",
+                      "position": 4.300000000000001,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 546
+                    }
+                  ]
+                },
+                "t045": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Bandwidth:[\"fill\"]",
+                  "keyframes": [
+                    {
+                      "id": "k046",
+                      "position": 2.4,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k047",
+                      "position": 4,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    },
+                    {
+                      "id": "k048",
+                      "position": 5.6,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k049",
+                      "position": 7.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.8
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"in\"]": "t039",
+                "[\"value\"]": "t042",
+                "[\"fill\"]": "t045"
+              }
+            },
+            "Tiles / Noise": {
+              "trackData": {
+                "t050": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Noise:[\"in\"]",
+                  "keyframes": [
+                    {
+                      "id": "k051",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.34,
+                        1.45
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k052",
+                      "position": 3,
+                      "connectedRight": false,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t053": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Noise:[\"value\"]",
+                  "keyframes": [
+                    {
+                      "id": "k054",
+                      "position": 2.5,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 36
+                    },
+                    {
+                      "id": "k055",
+                      "position": 5.9,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t056": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Tiles / Noise:[\"fill\"]",
+                  "keyframes": [
+                    {
+                      "id": "k057",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k058",
+                      "position": 7.8,
+                      "connectedRight": false,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"in\"]": "t050",
+                "[\"value\"]": "t053",
+                "[\"fill\"]": "t056"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "playground-feature-grid-ee87c7"
+  ]
+}

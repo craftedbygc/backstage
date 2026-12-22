@@ -71,8 +71,13 @@ By default the panes **float** over the page as cards:
 | Right | **Reset state** | clear the browser's copy of the project or Studio's preferences, after confirming |
 | Right | **Publish** | write state files (with the [dev server](./dev-server.md)); without one, on a localhost page, download the file. Never shown on other hosts. |
 | Right | bell | [notifications](#notifications) |
+| Right | account button | sign in to the [versions server](./remote-versions.md#sign-in-instead-of-a-key) |
+| Right | agent button | once Claude has connected: its status, and **Disconnect** ([Connect Claude Code](./dev-server.md#connect-claude-code)) |
+| Right | **Connect Claude** | on a remote site you're signed in to, the steps to [connect an agent](./remote-versions.md#connect-an-ai-agent) |
 | Right | **Details** / **Versions** | which right-hand pane shows (Versions with remote versions on); the chevron hides or shows it |
 | Right | **Hide Studio** | hide everything; `Alt`/`Option` + `\` brings it back |
+
+When the window is too narrow, the toolbar drops button labels, a few at a time, until it fits.
 
 ## Outline
 
@@ -131,6 +136,7 @@ Right-click a prop for **Sequence**, **Make static**, **Reset to default** and *
 ## Sequencer
 
 - **Transport:** jump to start, previous frame, play, next frame, jump to end, loop, zoom, **Graph editor**. Play and loop are off in [page mode](./sheet-modes.md), where scroll drives the playhead.
+- **Frame rate:** click the `fps` value next to the playhead time to change the snapping grid ([Frame rate](./sequences.md#frame-rate)).
 - **Filter:** **Filter objects** above the names column (separate from the outline's).
 - **Names column:** drag its right edge to resize it. Click a folder row to open it; `Shift` + click applies to everything under it. Clicking an object or prop row selects the object.
 - **Keyframes:** click one to edit its value; drag to move it (it snaps to other keyframes). Click the line between two keyframes to edit the **easing**: search presets or drag the curve, and drag the bottom edge of the curve to give it more room.

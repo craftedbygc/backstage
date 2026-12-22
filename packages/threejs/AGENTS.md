@@ -57,9 +57,9 @@ The main entry points are:
 | Build this package only | `yarn workspace @unseenco/backstage-threejs run build` |
 | Typecheck (via tsc project) | `yarn workspace @unseenco/backstage-threejs run typecheck` |
 | Full monorepo typecheck | `yarn typecheck` |
-| Manual test in browser | `yarn playground` → open `/shared/three-vanilla-devtools/` |
+| Manual test in browser | `yarn playground` → open `/shared/threejs-scenes/` |
 
-The playground demo lives at `packages/playground/src/shared/three-vanilla-devtools/`. Vite resolves `@unseenco/backstage/threejs` and `@unseenco/backstage/threejs/extension` to source via `tsconfig.base.json` — no separate build step needed for playground dev.
+The playground demo lives at `packages/playground/src/shared/threejs-scenes/`. Vite resolves `@unseenco/backstage/threejs` and `@unseenco/backstage/threejs/extension` to source via `tsconfig.base.json` — no separate build step needed for playground dev.
 
 ## Integration pattern
 
@@ -172,7 +172,7 @@ Material texture slots (`map`, `normalMap`, etc.) and shader uniform textures ar
 
 ## TSL uniforms (`autoAddUniforms`, `uniforms` option)
 
-`src/uniformProps.ts` holds the one uniform parser/applier for classic `ShaderMaterial` uniforms and TSL nodes (`uniform()`, `texture()`): anything shaped `{value}`, typed by duck flags (`isColor`, `isVector2/3/4`, `isTexture`, TSL `nodeType` `'int'`/`'uint'`). **Never import `three/tsl` or `three/webgpu` from package source** — the runtime bundle must stay WebGL-only for non-TSL users. `autoAddUniforms(map, sheet)` puts props at the top level of its own object; `autoAddObject` / `autoAddMaterial` `uniforms` + `uniformsGui` options merge extra uniforms under `material.uniforms` (first material on multi-material meshes). No node-graph discovery (Fn() bodies are opaque until build). Tests import real nodes from `three/tsl`; root `jest.config.js` transforms only `three/build/three.(tsl|webgpu|core).js`. Playground: `/shared/three-tsl-uniforms/`.
+`src/uniformProps.ts` holds the one uniform parser/applier for classic `ShaderMaterial` uniforms and TSL nodes (`uniform()`, `texture()`): anything shaped `{value}`, typed by duck flags (`isColor`, `isVector2/3/4`, `isTexture`, TSL `nodeType` `'int'`/`'uint'`). **Never import `three/tsl` or `three/webgpu` from package source** — the runtime bundle must stay WebGL-only for non-TSL users. `autoAddUniforms(map, sheet)` puts props at the top level of its own object; `autoAddObject` / `autoAddMaterial` `uniforms` + `uniformsGui` options merge extra uniforms under `material.uniforms` (first material on multi-material meshes). No node-graph discovery (Fn() bodies are opaque until build). Tests import real nodes from `three/tsl`; root `jest.config.js` transforms only `three/build/three.(tsl|webgpu|core).js`. Playground: `/shared/webgpu-and-tsl/`.
 
 ## Teardown (`detachAutoAdded`)
 

@@ -40,7 +40,7 @@ export function isLitePlaygroundImporter(
   if (!importer) return false
   const normalized = normalizeModulePath(importer)
   return (
-    normalized.includes('/shared/backstage-lite-three/') ||
+    normalized.includes('/shared/lite-with-threejs/') ||
     normalized.includes('/shared/backstage-lite/')
   )
 }
@@ -100,12 +100,17 @@ export function rewriteBackstagePeersInSource(code: string): string {
     )
 }
 
+/** The demos' shared prop helpers, which import `types` from core. */
+const isKitPropsModule = (normalized: string) =>
+  /\/playground\/src\/kit\/(props|threeProps)\.ts$/.test(normalized)
+
 function shouldRewriteLoadedSource(realId: string): boolean {
   const normalized = normalizeModulePath(realId)
   return (
     normalized.includes('/packages/threejs/') ||
     normalized.includes('/backstage/studio/') ||
-    normalized.includes('/backstage/core/')
+    normalized.includes('/backstage/core/') ||
+    isKitPropsModule(normalized)
   )
 }
 
@@ -176,7 +181,8 @@ export function backstageLiteThreePeersPlugin(): Plugin {
           if (
             normalized.includes('/packages/threejs/') ||
             normalized.includes('/backstage/studio/') ||
-            normalized.includes('/backstage/core/')
+            normalized.includes('/backstage/core/') ||
+            isKitPropsModule(normalized)
           ) {
             return withLitePeersQuery(resolved.id)
           }

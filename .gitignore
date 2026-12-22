@@ -27,3 +27,5 @@
 /compat-tests/*/build
 
 /deploy
+
+/devEnv/evals/results

@@ -2,7 +2,8 @@ import http from 'http'
 import path from 'path'
 import {DEV_SERVER_BASE_PATH, DEV_SERVER_DEFAULT_PORT} from './protocol'
 import {loadConfig} from './config'
-import {createDevStateMiddleware} from './node'
+import {toNodeMiddleware} from './node'
+import {createDevStateHandler} from './handler'
 import {DEFAULT_TOKEN_ENV_KEY, ENV_FILE, ensureEnvToken} from './envFile'
 import {DEFAULT_BACKUP_COUNT} from './backups'
 import {agentsHint, findInstalledPackage, runAgents} from './agents'
@@ -14,6 +15,7 @@ Commands:
   backstage dev     Run the dev server, so Studio can save project state files
   backstage agents  Point coding agents at the docs for the installed version:
                     adds a marked block to AGENTS.md (and @AGENTS.md to CLAUDE.md)
+                    and installs the backstage-studio skill in .claude/skills/
   backstage validate [file...]
                     Check project state files against the state schema. With no
                     files, checks the projects in backstage.config.json
@@ -39,6 +41,9 @@ backstage dev options:
                     .backstage/backups/ (default ${DEFAULT_BACKUP_COUNT}, 0 = off)
   --editor <cmd>    Editor for Studio's "Open in editor" (default: BACKSTAGE_EDITOR,
                     EDITOR, the editor running this terminal, or one on PATH)
+  --mcp             Let Claude Code edit open Studio tabs over MCP. Prints the
+                    claude mcp add command; the token is kept in
+                    .backstage/mcp-token next to the config
   -h, --help        Show this help
 `
 
@@ -55,6 +60,7 @@ type Args = {
   envKey: string
   backups: number
   editor?: string
+  mcp: boolean
   help: boolean
   check: boolean
   print: boolean
@@ -73,6 +79,7 @@ function parseArgs(argv: string[]): Args {
     help: false,
     check: false,
     print: false,
+    mcp: false,
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
@@ -84,6 +91,7 @@ function parseArgs(argv: string[]): Args {
     if (arg === '-h' || arg === '--help') args.help = true
     else if (arg === '--check') args.check = true
     else if (arg === '--print') args.print = true
+    else if (arg === '--mcp') args.mcp = true
     else if (arg === '--port') args.port = Number(value())
     else if (arg === '--config') args.config = value()
     else if (arg === '--origin') args.origins.push(value())
@@ -207,17 +215,19 @@ function dev(args: Args) {
     )
   }
 
-  const middleware = createDevStateMiddleware({
+  const handler = createDevStateHandler({
     configFile: args.config,
     cwd,
     allowedOrigins: args.origins,
     token: args.token,
     backups: args.backups,
     editor: args.editor,
+    mcp: args.mcp,
     onWrite(file, projectId) {
       console.log(`  saved ${projectId} → ${file}`)
     },
   })
+  const middleware = toNodeMiddleware(handler)
 
   const server = http.createServer((req, res) => middleware(req, res))
   // Loopback only: nothing else on the network can reach it.
@@ -235,6 +245,13 @@ function dev(args: Args) {
       findInstalledPackage(__dirname)?.version,
     )
     if (hint) console.log(hint)
+    if (handler.mcp) {
+      console.log(
+        `Claude can edit open Studio tabs over MCP. Add it to Claude Code with:\n  ${handler.mcp.command(
+          `http://127.0.0.1:${args.port}${DEV_SERVER_BASE_PATH}/mcp`,
+        )}`,
+      )
+    }
   })
   server.on('error', (err: NodeJS.ErrnoException) => {
     if (err.code === 'EADDRINUSE') {

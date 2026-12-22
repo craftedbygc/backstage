@@ -1,6 +1,23 @@
 {
   "projects": {
-    "Dev server demo": "src/shared/dev-server-publish/state.json",
-    "Remote versions demo": "src/shared/remote-versions/state.json"
+    "Backstage Lite": "src/shared/backstage-lite/state.json",
+    "Feature grid": "src/shared/feature-grid/state.json",
+    "GSAP page mode": "src/shared/gsap-page-mode/state.json",
+    "GSAP tweens": "src/shared/gsap-tweens/state.json",
+    "Lite with Three.js": "src/shared/lite-with-threejs/state.json",
+    "Particle morph": "src/shared/particle-morph/state.json",
+    "Product hero": "src/shared/product-hero/state.json",
+    "Prop types": "src/shared/prop-types/state.json",
+    "Publishing": "src/shared/publishing/state.json",
+    "Remote versions": "src/shared/remote-versions/state.json",
+    "Runtime lifecycle": "src/shared/runtime-lifecycle/state.json",
+    "Sequencing": "src/shared/sequencing/state.json",
+    "Shader hero": "src/shared/shader-hero/state.json",
+    "Shared props": "src/shared/shared-props/state.json",
+    "Sheet instances": "src/shared/sheet-instances/state.json",
+    "Sheet variants": "src/shared/sheet-variants/state.json",
+    "Studio API": "src/shared/studio-api/state.json",
+    "Three.js scenes": "src/shared/threejs-scenes/state.json",
+    "WebGPU and TSL": "src/shared/webgpu-and-tsl/state.json"
   }
 }

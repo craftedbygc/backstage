@@ -58,6 +58,7 @@ describe('Studio dev server client ↔ dev server', () => {
       projects: ['home'],
       configError: undefined,
       revisions: {home: null},
+      bridge: false,
     })
     expect(devServerStatus.get().state).toBe('connected')
   })

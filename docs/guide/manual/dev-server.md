@@ -13,9 +13,9 @@ a production build.
 
 ## Without a dev server
 
-The dev server is optional. If you'd rather export state files by hand (say
-with Backstage Lite, or a quick prototype), skip it and tell Studio not to look
-for one:
+The dev server is optional. If you'd rather export state files by hand (say with
+Backstage Lite, or a quick prototype), skip it and tell Studio not to look for
+one:
 
 ```ts
 studio.initialize({devServer: false})
@@ -25,7 +25,7 @@ Studio then makes no requests to `/__backstage` or port 4718, and hides
 **Save … to project**, **Open state file** and the files-changed-on-disk
 prompt. On a localhost page **Publish** stays, but downloads the state file
 instead of writing it. On any other host (staging, production) Publish never
-shows. Export the JSON from Project details (select the project in the outline)
+shows. Export the JSON from Project details (or the outline in Backstage Lite)
 and load it with `getProject(id, {state})`. You don't need
 `backstage.config.json` either.
 
@@ -258,8 +258,8 @@ The standalone server only listens on `127.0.0.1`.
 
 ## Validate state files
 
-State files are written by Studio, but people and coding agents sometimes
-edit static values by hand. Check them with:
+State files are written by Studio, but people and coding agents sometimes edit
+static values by hand. Check them with:
 
 ```sh
 npx backstage validate                 # every project in backstage.config.json
@@ -269,13 +269,13 @@ npx backstage validate src/backstage/homepage.json
 Errors name the JSON pointer of the bad value, for example
 `/sheetsById/Main/sequencesById/default/length: must be ≥ 0`, and the command
 exits non-zero, so it works in CI. Unknown properties are warnings. The dev
-server runs the same check on every save and rejects invalid state with the
-same messages.
+server runs the same check on every save and rejects invalid state with the same
+messages.
 
 The JSON Schema ships with the package as
-`@unseenco/backstage/schema/project-state.json`. For completion and checks in
-VS Code, map your state files to it in `.vscode/settings.json` (Studio rewrites
-the file on save, so a `$schema` key inside it would not last):
+`@unseenco/backstage/schema/project-state.json`. For completion and checks in VS
+Code, map your state files to it in `.vscode/settings.json` (Studio rewrites the
+file on save, so a `$schema` key inside it would not last):
 
 ```json
 {
@@ -294,8 +294,61 @@ returns `{ok, errors, warnings}`.
 ## Coding agents
 
 `npx backstage agents` points coding agents at the docs that ship with the
-package, and `npx backstage validate` lets them check state files they edit.
-See [Coding agents](./coding-agents.md).
+package and installs the `backstage-studio` skill, so Claude Code knows how to
+[edit Studio over MCP](#connect-claude-code). `npx backstage validate` lets
+agents check state files they edit. See [Coding agents](./coding-agents.md).
+
+## Connect Claude Code
+
+The dev server can also be an MCP server: Claude Code reads the project open in
+Studio and previews edits to it. It's off until you turn it on:
+
+```ts
+// vite.config.ts
+backstageDevServer({mcp: true})
+```
+
+or `npx backstage dev --mcp` (or `mcp: true` in the middleware options). Then,
+when the dev server starts, it prints the command to add it, for example:
+
+```sh
+claude mcp add --transport http backstage-local http://localhost:5173/__backstage/mcp --header "Authorization: Bearer <token>"
+```
+
+Run it once from your project. If Claude reports `backstage-local` as failed to
+connect, the dev server isn't running. The token is made the first time MCP is on, and
+kept in `.backstage/mcp-token`, next to `backstage.config.json` (the folder gets
+its own `.gitignore`, so it isn't committed). Set `BACKSTAGE_MCP_TOKEN` to use
+your own. The endpoint only takes requests with that token and without a browser
+`Origin`, so web pages can't call it.
+
+Then open the page with Studio and ask Claude for a change ("fade the title in
+over half a second"). Claude's tools run in the Studio tab:
+
+- An agent button shows in the toolbar once Claude has connected to the tab. Click
+  it to **Disconnect** this tab, or to **Reconnect** it.
+- Edits are a **preview**: a bar at the top counts them and says how many replace
+  existing keyframes. Click it to list them. **Apply** keeps them as one undo
+  step; **Discard** drops them. Claude can't apply, save or publish.
+- You can **keep editing** during a preview, on Claude's keyframes too. Your own
+  edits stay whether you apply or discard, and undo takes them back one at a time.
+  A keyframe Claude added and you changed counts as yours, so Discard keeps it. If
+  Claude removed a prop's animation and you then set its value, Discard brings the
+  animation back with your value as a keyframe at the playhead.
+- Claude can take a **screenshot** of the page, now or at a time you name, to see
+  how its change looks. The tab has to be in view, but there's no permission
+  prompt. Canvases (WebGL, WebGPU and 2D) are exact. The HTML around them is
+  redrawn from its styles, and Studio's panels are left out. Claude is told what a
+  screenshot couldn't show: embedded pages, for example, or images and videos from
+  other origins without CORS. Passwords show as dots.
+- Playhead moves, selections, screenshots and errors show briefly in the same
+  place.
+
+With several tabs open, Claude talks to the one focused last; its `listSessions`
+and `useSession` tools pick another. When MCP is off, the server makes no token,
+prints no command, doesn't serve `/mcp` or `/bridge`, and Studio shows no Claude
+indicator. The `backstage-studio` skill (installed by `npx backstage agents`)
+tells Claude how to use the tools.
 
 ## Protocol
 
@@ -307,7 +360,10 @@ All routes live under `/__backstage`:
 | `GET /state/:projectId` | the project's state file                                                                                                                                             |
 | `PUT /state/:projectId` | writes the body (pretty-printed) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                |
 | `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                   |
+| `POST /mcp`             | with `mcp: true`: MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                       |
+| `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                      |
 
 ## API reference
 
-[@unseenco/backstage/dev-server API](/api/backstage-dev-server) and [@unseenco/backstage/dev-server/vite API](/api/backstage-dev-server-vite)
+[@unseenco/backstage/dev-server API](/api/backstage-dev-server) and
+[@unseenco/backstage/dev-server/vite API](/api/backstage-dev-server-vite)

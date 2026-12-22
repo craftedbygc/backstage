@@ -1,6 +1,6 @@
 {
   "name": "@unseenco/backstage-dev-server",
-  "version": "0.8.1-dev.0",
+  "version": "0.8.1-dev.2",
   "license": "AGPL-3.0-only",
   "description": "Local dev server that lets Backstage Studio write project state files",
   "author": {

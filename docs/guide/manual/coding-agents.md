@@ -10,7 +10,7 @@ Run this once from your project root, and again after upgrading:
 npx backstage agents
 ```
 
-It adds a marked block to `AGENTS.md` (creating the file if needed) that tells agents to read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` before writing Backstage code. If a `CLAUDE.md` exists, it also adds `@AGENTS.md` to it. Rerunning replaces only the block.
+It adds a marked block to `AGENTS.md` (creating the file if needed) that tells agents to read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` before writing Backstage code. If a `CLAUDE.md` exists, it also adds `@AGENTS.md` to it. It also installs the `backstage-studio` skill in `.claude/skills/backstage-studio/`, so Claude Code knows how to [edit Studio over MCP](./dev-server.md#connect-claude-code). Rerunning replaces only the block and the skill.
 
 | Flag | Does |
 | --- | --- |
@@ -31,15 +31,16 @@ Everything there matches the version in `node_modules`, so it stays right after 
 
 ## Skills
 
-Three skills ship in `node_modules/@unseenco/backstage/skills/`. Each walks an agent through one task and links to the docs above:
+Four skills ship in `node_modules/@unseenco/backstage/skills/`. Each walks an agent through one task and links to the docs above:
 
 | Skill | For |
 | --- | --- |
 | `backstage-setup` | adding Backstage to a project: install, Studio in development only, the [dev server](./dev-server.md), a first object and sequence, the agent docs pointer |
 | `backstage-threejs` | driving a Three.js scene: `autoAddObject`, `autoAddMaterial`, `autoAddUniforms`, `autoAddCamera`, the Studio extension, teardown |
 | `backstage-extension` | writing a [Studio extension](./authoring-extensions.md): toolbar controls, panes, selection |
+| `backstage-studio` | editing Studio over MCP: finding props, animating them, checking the preview (`npx backstage agents` installs this one for Claude Code) |
 
-The `AGENTS.md` block already points agents at them. To add them to an agent's skill list:
+The `AGENTS.md` block already points agents at them. To add all of them to an agent's skill list:
 
 ```sh
 npx skills add ./node_modules/@unseenco/backstage/skills

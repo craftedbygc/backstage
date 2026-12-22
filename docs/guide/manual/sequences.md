@@ -14,6 +14,14 @@ For compound props, right-click the group → **Sequence all**.
 
 Use **Make static** (or **Make all static**) to take a prop off the timeline. This deletes its keyframes.
 
+## Frame rate
+
+The sequencer snaps the playhead and keyframes to a grid, and labels positions as seconds and frames (for example `01s12f`). The grid is the sequence's **frames per second**, stored as `subUnitsPerUnit` in the sheet's state. New sequences use **60**.
+
+To change it, click the `fps` value next to the playhead time in the sequencer bar and enter a whole number from 1 to 1000. It is undoable and saved with the sheet like the sequence length.
+
+It only sets the grid. Keyframe positions are stored in seconds, so changing the frame rate never moves a keyframe. Sequences saved without a value use 60, and ones that store a value keep it. Page-mode sheets have a fixed grid, and the control is hidden there ([Sheet modes](./sheet-modes.md)).
+
 ## Custom tween labels
 
 Right-click the line between two keyframes in the sequencer → **Name tween**. Labels persist in project state, show on the bar (ellipsis + hover tooltip), and **Edit tween name** / **Clear tween name** in the same menu change them.

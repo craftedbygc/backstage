@@ -18,7 +18,7 @@ export const VERSIONS_SERVER_NAME = 'backstage-versions-server'
 
 /** Unseen's hosted versions server: Studio's default `endpoint`. */
 export const DEFAULT_VERSIONS_ENDPOINT =
-  'https://backstage-versions.unseen-studio.workers.dev/v1'
+  'https://backstage-server.unseen-studio.workers.dev/v1'
 
 /** Site access keys: `bs_site_<keyId>_<secret>`. Never shipped in builds. */
 export const SITE_KEY_PREFIX = 'bs_site_'
@@ -137,11 +137,23 @@ export type VersionsHealth = {
   apiVersion: number
 }
 
-/** `GET /v1/sites/:siteId`: checks a key. */
+/**
+ * `GET /v1/sites/:siteId`: checks a key or a Studio session. For a session,
+ * `key.kind` is `'user'`, `key.name` is the person's name and `person` says
+ * who. `mcpEnabled` is present (true) when agents may reach this site's Studio tabs.
+ */
 export type SiteInfo = {
   ok: true
   site: {id: string; name: string}
-  key: {id: string; name: string; kind: 'site' | 'admin'}
+  key: {id: string; name: string; kind: 'site' | 'admin' | 'user'}
+  person?: {id: string; name: string; email: string}
+  mcpEnabled?: boolean
+  /**
+   * For a session where agents are on: `connected` when this person has
+   * connected Claude to the server, `automatic` when the site's account lets a
+   * Claude organisation connect its members itself. Absent otherwise.
+   */
+  claude?: 'connected' | 'automatic'
 }
 
 export type VersionList = {

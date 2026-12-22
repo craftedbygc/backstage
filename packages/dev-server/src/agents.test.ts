@@ -183,7 +183,7 @@ describe('skills', () => {
     ).toBe('node_modules/@unseenco/backstage/skills')
   })
 
-  test('the block and the hint name the skills without installing them', () => {
+  test('the block and the hint name the skills', () => {
     const docsIndex = 'node_modules/@unseenco/backstage/dist/docs/AGENTS.md'
     expect(agentsBlock({version: '1.0.0', docsIndex})).toContain(
       '`node_modules/@unseenco/backstage/skills/*/SKILL.md`',
@@ -191,5 +191,75 @@ describe('skills', () => {
     expect(skillsHint(docsIndex)).toContain(
       'npx skills add ./node_modules/@unseenco/backstage/skills',
     )
+  })
+
+  test('write installs the backstage-studio skill for Claude Code', () => {
+    const dir = tempProject({
+      'node_modules/@unseenco/backstage/skills/backstage-studio/SKILL.md':
+        '---\nname: backstage-studio\n---\nRead `node_modules/@unseenco/backstage/dist/docs/guide/manual/dev-server.md`.\n',
+      'node_modules/@unseenco/backstage/skills/backstage-setup/SKILL.md':
+        'setup',
+    })
+    const packageDir = path.join(dir, 'node_modules/@unseenco/backstage')
+    const target = path.join(dir, '.claude/skills/backstage-studio/SKILL.md')
+    const first = runAgents({
+      projectDir: dir,
+      version: '1.0.0',
+      packageDir,
+      mode: 'write',
+    })
+    expect(first.messages).toContain(
+      'Installed the backstage-studio skill (Claude editing Studio over MCP) in .claude/skills/backstage-studio/SKILL.md.',
+    )
+    expect(fs.readFileSync(target, 'utf8')).toContain(
+      '`node_modules/@unseenco/backstage/dist/docs/guide/manual/dev-server.md`',
+    )
+    // Only that skill.
+    expect(fs.readdirSync(path.join(dir, '.claude/skills'))).toEqual([
+      'backstage-studio',
+    ])
+
+    const again = runAgents({
+      projectDir: dir,
+      version: '1.0.0',
+      packageDir,
+      mode: 'write',
+    })
+    expect(again.messages).toContain(
+      '.claude/skills/backstage-studio/SKILL.md is already up to date.',
+    )
+    fs.writeFileSync(target, 'old')
+    expect(
+      runAgents({projectDir: dir, version: '1.0.0', packageDir, mode: 'write'})
+        .messages,
+    ).toContain(
+      'Updated the backstage-studio skill in .claude/skills/backstage-studio/SKILL.md.',
+    )
+  })
+
+  test('the installed skill points at a hoisted install', () => {
+    const dir = tempProject()
+    const packageDir = fs.mkdtempSync(path.join(dir, 'pkg-'))
+    fs.mkdirSync(path.join(packageDir, 'skills/backstage-studio'), {
+      recursive: true,
+    })
+    fs.writeFileSync(
+      path.join(packageDir, 'skills/backstage-studio/SKILL.md'),
+      'See `node_modules/@unseenco/backstage/dist/docs/guide/x.md`.',
+    )
+    runAgents({projectDir: dir, version: '1.0.0', packageDir, mode: 'write'})
+    expect(read(dir, '.claude/skills/backstage-studio/SKILL.md')).toBe(
+      `See \`${path.basename(packageDir)}/dist/docs/guide/x.md\`.`,
+    )
+  })
+
+  test('check and print install nothing', () => {
+    const dir = tempProject({
+      'node_modules/@unseenco/backstage/skills/backstage-studio/SKILL.md': 's',
+    })
+    const packageDir = path.join(dir, 'node_modules/@unseenco/backstage')
+    runAgents({projectDir: dir, version: '1.0.0', packageDir, mode: 'check'})
+    runAgents({projectDir: dir, version: '1.0.0', packageDir, mode: 'print'})
+    expect(fs.existsSync(path.join(dir, '.claude'))).toBe(false)
   })
 })

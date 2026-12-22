@@ -1,0 +1,937 @@
+// Edit tools. Each one is planned against the live state (which includes the
+// pending preview) and returns a PlannedEdit: a summary for the person and an
+// `apply` that writes the planned result through stateEditors. Everything
+// random (keyframe ids) is fixed at plan time, so replaying the pending edits
+// in a new transaction gives the same state each time.
+
+import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
+import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
+import type Sheet from '@unseenco/backstage/sheets/Sheet'
+import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
+import type {Studio} from '@unseenco/backstage/studio/Studio'
+import type {ITransactionPrivateApi} from '@unseenco/backstage/studio/StudioStore/StudioStore'
+import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
+import type {
+  ObjectAddressKey,
+  ProjectId,
+  SequenceTrackId,
+  SheetId,
+} from '@unseenco/backstage-shared/utils/ids'
+import {
+  generateKeyframeId,
+  generateSequenceTrackId,
+} from '@unseenco/backstage-shared/utils/ids'
+import type {
+  SerializablePrimitive,
+  SerializableValue,
+} from '@unseenco/backstage-shared/utils/types'
+import {
+  getUserObjects,
+  resolveObject,
+  resolveProject,
+  resolveSheet,
+} from './addresses'
+import type {ObjectAddressArg} from './addresses'
+import {
+  DEFAULT_BEZIER,
+  expandMultiKeyframeEasing,
+  resolveEasing,
+} from './easing'
+import type {Bezier, ResolvedEasing} from './easing'
+import {AiToolError} from './errors'
+import {
+  assertEditableSheet,
+  currentValue,
+  getTrackOfProp,
+  getTracksOfObject,
+  requireKeyframes,
+  sequenceInfo,
+} from './model'
+import type {Json} from './props'
+import {
+  dotted,
+  isLeafProp,
+  parseDottedPath,
+  resolvePropPath,
+  toJsonSafe,
+  validateLeafValue,
+} from './props'
+import type {AiToolName} from './toolDefinitions'
+
+const VARIANT = DEFAULT_SEQUENCE_VARIANT as SequenceVariantId
+
+export type PlannedEdit = {
+  tool: AiToolName
+  /** The arguments as called, for the preview listing. */
+  args: Json
+  /** One line for the person, e.g. "Box / opacity: 2 keyframes, 0s to 0.5s". */
+  summary: string
+  destructive: boolean
+  apply: (api: ITransactionPrivateApi) => void
+}
+
+type ObjAddr = {
+  projectId: ProjectId
+  sheetId: SheetId
+  objectKey: ObjectAddressKey
+}
+
+function addrOf(obj: SheetObject): ObjAddr {
+  return {
+    projectId: obj.address.projectId,
+    sheetId: obj.address.sheetId,
+    objectKey: obj.address.objectKey,
+  }
+}
+
+function fmtTime(t: number): string {
+  return `${Math.round(t * 1000) / 1000}s`
+}
+
+function roundTime(t: number): number {
+  return Math.round(t * 1e6) / 1e6
+}
+
+function label(obj: SheetObject, path?: ReadonlyArray<string>): string {
+  return path && path.length > 0
+    ? `${obj.address.objectKey} / ${dotted(path)}`
+    : String(obj.address.objectKey)
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`
+}
+
+function cloneKeyframes(kfs: Keyframe[]): Keyframe[] {
+  return JSON.parse(JSON.stringify(kfs)) as Keyframe[]
+}
+
+/** Length the sequence must grow to so that `maxTime` is inside it. */
+function lengthNeeded(sheet: Sheet, maxTime: number, argPath: string): number {
+  const {length} = sequenceInfo(sheet)
+  if (maxTime <= length) return length
+  if (isSheetInPageMode(sheet)) {
+    throw new AiToolError(
+      'OUT_OF_RANGE',
+      `${fmtTime(maxTime)} is past the end of the sequence (${fmtTime(
+        length,
+      )}), which follows the page in page mode`,
+      {path: argPath},
+    )
+  }
+  return Math.ceil(maxTime * 100 - 1e-9) / 100
+}
+
+// --- Writing, inside the transaction -------------------------------------
+
+function draftSequence(api: ITransactionPrivateApi, a: ObjAddr) {
+  return api.stateEditors.coreByProject.historic.sheetsById.sequence._ensure({
+    projectId: a.projectId,
+    sheetId: a.sheetId,
+    sequenceVariant: VARIANT,
+  })
+}
+
+function growLength(api: ITransactionPrivateApi, a: ObjAddr, length: number) {
+  const seq = draftSequence(api, a)
+  if (seq.length < length) {
+    api.stateEditors.coreByProject.historic.sheetsById.sequence.setLength({
+      projectId: a.projectId,
+      sheetId: a.sheetId,
+      length,
+      sequenceVariant: VARIANT,
+    })
+  }
+}
+
+/** Makes the prop sequenced if needed and replaces its keyframes. */
+function writeTrack(
+  api: ITransactionPrivateApi,
+  a: ObjAddr,
+  path: string[],
+  conf: PropTypeConfig,
+  keyframes: Keyframe[],
+  plannedTrackId: SequenceTrackId,
+) {
+  const seqEditors = api.stateEditors.coreByProject.historic.sheetsById.sequence
+  const propAddr = {
+    ...a,
+    pathToProp: path,
+    sequenceVariant: VARIANT,
+    trackId: plannedTrackId,
+  }
+  seqEditors.setPrimitivePropAsSequenced(propAddr, conf)
+  const seq = draftSequence(api, a)
+  const tracks = seq.tracksByObject[a.objectKey]
+  const trackId = tracks?.trackIdByPropPath[encodePathToProp(path)] as
+    | SequenceTrackId
+    | undefined
+  if (!tracks || trackId === undefined) {
+    throw new Error(`Could not sequence ${a.objectKey} / ${dotted(path)}`)
+  }
+  const track = tracks.trackData[trackId]
+  const existingIds =
+    track?.type === 'BasicKeyframedTrack'
+      ? track.keyframes.map((k) => k.id)
+      : []
+  // replaceKeyframes keeps keyframes it isn't given, so drop those after.
+  // (In this order: replaceKeyframes needs the track's draft array.)
+  seqEditors.replaceKeyframes({
+    ...a,
+    trackId,
+    keyframes: cloneKeyframes(keyframes),
+    snappingFunction: (p) => p,
+    sequenceVariant: VARIANT,
+    lengthCap: seq.length,
+  })
+  const keep = new Set(keyframes.map((k) => k.id))
+  const stale = existingIds.filter((id) => !keep.has(id))
+  if (stale.length > 0) {
+    seqEditors.deleteKeyframes({
+      ...a,
+      trackId,
+      keyframeIds: stale,
+      sequenceVariant: VARIANT,
+    })
+  }
+}
+
+/**
+ * The id of the prop's track: the existing one, or a new one fixed at plan
+ * time so replays and the final commit make the same track.
+ */
+function plannedTrackId(
+  obj: SheetObject,
+  path: ReadonlyArray<string>,
+): SequenceTrackId {
+  return getTrackOfProp(obj, path)?.trackId ?? generateSequenceTrackId()
+}
+
+// --- Keyframe list helpers (plan time) ------------------------------------
+
+function newKeyframe(position: number, value: SerializableValue): Keyframe {
+  return {
+    id: generateKeyframeId(),
+    position,
+    value,
+    handles: [0.5, 1, 0.5, 0],
+    connectedRight: true,
+    type: 'bezier',
+  }
+}
+
+/**
+ * Sets the easing of the tween from list[i] to list[i + 1]. Returns a new
+ * list: bounce and elastic insert keyframes.
+ */
+function easeSegment(
+  list: Keyframe[],
+  i: number,
+  easing: ResolvedEasing,
+  conf: PropTypeConfig,
+  argPath: string,
+): Keyframe[] {
+  const left = list[i]
+  const right = list[i + 1]
+  if (!right) return list
+  const out = list.slice()
+  const setBezier = (l: number, r: number, b: Bezier) => {
+    out[l] = {
+      ...out[l],
+      type: 'bezier',
+      connectedRight: true,
+      handles: [out[l].handles[0], out[l].handles[1], b[0], b[1]],
+    }
+    out[r] = {
+      ...out[r],
+      handles: [b[2], b[3], out[r].handles[2], out[r].handles[3]],
+    }
+  }
+  switch (easing.kind) {
+    case 'bezier':
+      setBezier(i, i + 1, easing.bezier)
+      return out
+    case 'hold':
+      out[i] = {...left, type: 'hold', connectedRight: true}
+      return out
+    case 'bounce':
+    case 'elastic': {
+      if (
+        conf.type !== 'number' ||
+        typeof left.value !== 'number' ||
+        typeof right.value !== 'number'
+      ) {
+        throw new AiToolError(
+          'UNSUPPORTED',
+          `${easing.kind} works on number props only`,
+          {path: argPath, hint: 'Use a bezier preset such as backOut instead.'},
+        )
+      }
+      const v0 = left.value
+      const v1 = right.value
+      const t0 = left.position
+      const t1 = right.position
+      const points = expandMultiKeyframeEasing(easing.kind)
+      const inner = points
+        .slice(1, -1)
+        .map((p) => newKeyframe(t0 + (t1 - t0) * p.u, v0 + (v1 - v0) * p.f))
+      out.splice(i + 1, 0, ...inner)
+      for (let j = 0; j < points.length - 1; j++) {
+        setBezier(i + j, i + j + 1, points[j].bezier ?? DEFAULT_BEZIER)
+      }
+      return out
+    }
+    default: {
+      const exhaustive: never = easing
+      return exhaustive
+    }
+  }
+}
+
+type KeyframeSelection = {keyframeIds?: string[]; range?: number[]}
+
+/** Indices of the selected keyframes; all of them when nothing is given. */
+function selectKeyframes(
+  kfs: Keyframe[],
+  sel: KeyframeSelection,
+  opts: {allowMissingIds?: boolean} = {},
+): number[] {
+  if (sel.keyframeIds && sel.range) {
+    throw new AiToolError(
+      'INVALID_ARGS',
+      'Give keyframeIds or range, not both',
+      {path: 'range'},
+    )
+  }
+  if (sel.keyframeIds) {
+    const ids = kfs.map((k) => k.id as string)
+    if (!opts.allowMissingIds) {
+      sel.keyframeIds.forEach((id, i) => {
+        if (!ids.includes(id)) {
+          throw new AiToolError(
+            'KEYFRAME_NOT_FOUND',
+            `No keyframe "${id}" on this prop`,
+            {
+              path: `keyframeIds.${i}`,
+              hint: `Keyframe ids: ${ids.join(
+                ', ',
+              )}. Ids change only when keyframes are deleted and made again; call getTrack for the current ones.`,
+            },
+          )
+        }
+      })
+    }
+    return kfs
+      .map((k, i) => (sel.keyframeIds!.includes(k.id) ? i : -1))
+      .filter((i) => i !== -1)
+  }
+  if (sel.range) {
+    const [from, to] = sel.range
+    if (to < from) {
+      throw new AiToolError(
+        'INVALID_ARGS',
+        'range must be [from, to] with from <= to',
+        {
+          path: 'range',
+        },
+      )
+    }
+    return kfs
+      .map((k, i) =>
+        k.position >= from - 1e-9 && k.position <= to + 1e-9 ? i : -1,
+      )
+      .filter((i) => i !== -1)
+  }
+  return kfs.map((_, i) => i)
+}
+
+function requireLeaf(
+  obj: SheetObject,
+  path: string[],
+  conf: PropTypeConfig,
+  forAnimation: boolean,
+) {
+  if (!isLeafProp(conf)) {
+    const kids =
+      conf.type === 'compound' ? Object.keys(conf.props).join(', ') : ''
+    throw new AiToolError(
+      'UNSUPPORTED',
+      `"${dotted(path)}" is a ${
+        conf.type
+      } prop; animate its sub-props one by one`,
+      {path: 'propPath', hint: kids ? `Sub-props: ${kids}` : undefined},
+    )
+  }
+  if (conf.type === 'image' || conf.type === 'file') {
+    throw new AiToolError(
+      'UNSUPPORTED',
+      `Props of type "${conf.type}" can't be edited by these tools`,
+      {path: 'propPath'},
+    )
+  }
+  if (forAnimation && obj.template.isNonSequencablePropPath(path)) {
+    throw new AiToolError(
+      'NOT_SEQUENCABLE',
+      `"${dotted(
+        path,
+      )}" can't be animated (it is static or transient by design)`,
+      {path: 'propPath', hint: 'Use setStatic.'},
+    )
+  }
+}
+
+// --- Tools -----------------------------------------------------------------
+
+export function planSetStatic(
+  studio: Studio,
+  args: {object: ObjectAddressArg; propPath: string; value: unknown},
+): PlannedEdit {
+  const {obj, sheet} = resolveObject(studio, args.object)
+  assertEditableSheet(sheet)
+  const {path, conf} = resolvePropPath(obj, args.propPath)
+  const tracks = getTracksOfObject(obj)
+
+  const leaves: Array<{path: string[]; value: SerializableValue}> = []
+  const collect = (
+    p: string[],
+    c: PropTypeConfig,
+    v: unknown,
+    argPath: string,
+  ) => {
+    if (c.type === 'compound') {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) {
+        throw new AiToolError(
+          'INVALID_VALUE',
+          `"${dotted(p)}" is a compound prop; pass an object of its sub-props`,
+          {
+            path: argPath,
+            hint: `Sub-props: ${Object.keys(c.props).join(', ')}`,
+          },
+        )
+      }
+      for (const key of Object.keys(v as object)) {
+        const child = (c.props as Record<string, PropTypeConfig>)[key]
+        if (!child) {
+          throw new AiToolError(
+            'PROP_NOT_FOUND',
+            `"${dotted(p)}" has no sub-prop "${key}"`,
+            {
+              path: `${argPath}.${key}`,
+              hint: `Sub-props: ${Object.keys(c.props).join(', ')}`,
+            },
+          )
+        }
+        collect(
+          [...p, key],
+          child,
+          (v as Record<string, unknown>)[key],
+          `${argPath}.${key}`,
+        )
+      }
+      return
+    }
+    requireLeaf(obj, p, c, false)
+    if (obj.template.isTransientPropPath(p)) {
+      throw new AiToolError(
+        'UNSUPPORTED',
+        `"${dotted(p)}" is transient: it is set by code and not saved`,
+        {path: argPath},
+      )
+    }
+    if (tracks.has(dotted(p))) {
+      throw new AiToolError('PROP_IS_ANIMATED', `"${dotted(p)}" is animated`, {
+        path: argPath,
+        hint: 'Use animateProp to change its keyframes, or clearAnimation to make it static.',
+      })
+    }
+    leaves.push({path: p, value: validateLeafValue(c, v, argPath)})
+  }
+  collect(path, conf, args.value, 'value')
+
+  const a = addrOf(obj)
+  return {
+    tool: 'setStatic',
+    args: toJsonSafe(args) ?? null,
+    summary: `${label(obj, path)}: set to ${JSON.stringify(
+      toJsonSafe(args.value),
+    )}`,
+    destructive: false,
+    apply: (api) => {
+      for (const leaf of leaves) {
+        api.stateEditors.coreByProject.historic.sheetsById.staticOverrides.byObject.setValueOfPrimitiveProp(
+          {
+            ...a,
+            pathToProp: leaf.path,
+            value: leaf.value as SerializablePrimitive,
+            sequenceVariant: VARIANT,
+          },
+        )
+      }
+    },
+  }
+}
+
+export function planAnimateProp(
+  studio: Studio,
+  args: {
+    object: ObjectAddressArg
+    propPath: string
+    keyframes: Array<{time: number; value: unknown; easing?: unknown}>
+    replaceExisting?: boolean
+  },
+): PlannedEdit {
+  const {obj, sheet} = resolveObject(studio, args.object)
+  assertEditableSheet(sheet)
+  const {path, conf} = resolvePropPath(obj, args.propPath)
+  requireLeaf(obj, path, conf, true)
+
+  const track = getTrackOfProp(obj, path)
+  if (track && !track.keyframes) {
+    requireKeyframes(obj, path) // throws the GSAP clip error
+  }
+  const existing = track?.keyframes ?? []
+
+  const input = args.keyframes.map((k, i) => ({
+    time: roundTime(k.time),
+    value: validateLeafValue(conf, k.value, `keyframes.${i}.value`),
+    easing:
+      k.easing === undefined
+        ? undefined
+        : resolveEasing(k.easing, `keyframes.${i}.easing`),
+    index: i,
+  }))
+  const seen = new Map<number, number>()
+  for (const k of input) {
+    if (seen.has(k.time)) {
+      throw new AiToolError(
+        'INVALID_ARGS',
+        `Two keyframes at ${fmtTime(k.time)}`,
+        {path: `keyframes.${k.index}.time`},
+      )
+    }
+    seen.set(k.time, k.index)
+  }
+  input.sort((x, y) => x.time - y.time)
+
+  const kept = args.replaceExisting ? [] : existing.slice()
+  let list: Keyframe[] = kept.slice()
+  for (const k of input) {
+    const at = list.findIndex((kf) => Math.abs(kf.position - k.time) < 1e-6)
+    if (at !== -1) {
+      list[at] = {...list[at], value: k.value}
+    } else {
+      list.push(newKeyframe(k.time, k.value))
+    }
+  }
+  list.sort((x, y) => x.position - y.position)
+
+  // Easing on the last keyframe alone does nothing, and means the agent thinks
+  // easing applies to the tween *into* a keyframe. Say so instead of dropping it.
+  const last = input[input.length - 1]
+  if (
+    last.easing &&
+    !input[input.length - 2]?.easing &&
+    list.length > 1 &&
+    Math.abs(list[list.length - 1].position - last.time) < 1e-6
+  ) {
+    throw new AiToolError(
+      'INVALID_ARGS',
+      `The keyframe at ${fmtTime(
+        last.time,
+      )} is the last one, so its easing would do nothing`,
+      {
+        path: `keyframes.${last.index}.easing`,
+        hint: 'Easing applies to the tween from a keyframe to the next one: put it on the keyframe the movement starts from.',
+      },
+    )
+  }
+
+  // Easing, from the last keyframe back so insertions keep indices valid.
+  for (const k of [...input].reverse()) {
+    if (!k.easing) continue
+    const i = list.findIndex((kf) => Math.abs(kf.position - k.time) < 1e-6)
+    list = easeSegment(list, i, k.easing, conf, `keyframes.${k.index}.easing`)
+  }
+
+  const maxTime = list.length > 0 ? list[list.length - 1].position : 0
+  const length = lengthNeeded(sheet, maxTime, 'keyframes')
+  const grows = length > sequenceInfo(sheet).length
+
+  const removed = args.replaceExisting ? existing.length : 0
+  const times = input.map((k) => k.time)
+  const a = addrOf(obj)
+  const final = list
+  const trackId = plannedTrackId(obj, path)
+  return {
+    tool: 'animateProp',
+    args: toJsonSafe(args) ?? null,
+    summary:
+      `${label(obj, path)}: ${plural(input.length, 'keyframe')} from ${fmtTime(
+        Math.min(...times),
+      )} to ${fmtTime(Math.max(...times))}` +
+      (removed > 0 ? `, replacing ${plural(removed, 'keyframe')}` : '') +
+      (grows ? `; sequence grows to ${fmtTime(length)}` : ''),
+    destructive: removed > 0,
+    apply: (api) => {
+      growLength(api, a, length)
+      writeTrack(api, a, path, conf, final, trackId)
+    },
+  }
+}
+
+export function planSetEasing(
+  studio: Studio,
+  args: {
+    object: ObjectAddressArg
+    propPath: string
+    keyframeIds?: string[]
+    range?: number[]
+    easing: unknown
+  },
+): PlannedEdit {
+  const {obj, sheet} = resolveObject(studio, args.object)
+  assertEditableSheet(sheet)
+  const {path, conf} = resolvePropPath(obj, args.propPath)
+  requireLeaf(obj, path, conf, true)
+  const kfs = requireKeyframes(obj, path)
+  const easing = resolveEasing(args.easing, 'easing')
+
+  let starts = selectKeyframes(kfs, args)
+  if (args.range) {
+    // A tween is inside the range when both its ends are.
+    starts = starts.filter((i) => starts.includes(i + 1))
+  }
+  starts = starts.filter((i) => i < kfs.length - 1)
+  if (starts.length === 0) {
+    throw new AiToolError(
+      'INVALID_ARGS',
+      'No tween starts at the selected keyframes',
+      {
+        path: args.keyframeIds ? 'keyframeIds' : 'range',
+        hint: 'A tween runs from a keyframe to the next one; the last keyframe starts none.',
+      },
+    )
+  }
+
+  let list = kfs.slice()
+  for (const i of [...starts].sort((x, y) => y - x)) {
+    list = easeSegment(list, i, easing, conf, 'easing')
+  }
+
+  const a = addrOf(obj)
+  const trackId = plannedTrackId(obj, path)
+  const name =
+    typeof args.easing === 'string' ? args.easing : JSON.stringify(args.easing)
+  return {
+    tool: 'setEasing',
+    args: toJsonSafe(args) ?? null,
+    summary: `${label(obj, path)}: ${name} on ${plural(
+      starts.length,
+      'tween',
+    )}`,
+    destructive: false,
+    apply: (api) => writeTrack(api, a, path, conf, list, trackId),
+  }
+}
+
+export function planShiftKeyframes(
+  studio: Studio,
+  args: {
+    object: ObjectAddressArg
+    propPath?: string
+    keyframeIds?: string[]
+    range?: number[]
+    by?: number
+    scale?: number
+    origin?: number
+  },
+): PlannedEdit {
+  const {obj, sheet} = resolveObject(studio, args.object)
+  assertEditableSheet(sheet)
+  const by = args.by ?? 0
+  const scale = args.scale ?? 1
+  const origin = args.origin ?? 0
+  if (by === 0 && scale === 1) {
+    throw new AiToolError('INVALID_ARGS', 'Nothing to do: give by or scale', {
+      path: 'by',
+    })
+  }
+
+  let targets: Array<{path: string[]; conf: PropTypeConfig; kfs: Keyframe[]}>
+  if (args.propPath !== undefined) {
+    const {path, conf} = resolvePropPath(obj, args.propPath)
+    targets = [{path, conf, kfs: requireKeyframes(obj, path)}]
+  } else {
+    targets = []
+    for (const [key, t] of getTracksOfObject(obj)) {
+      if (!t.keyframes || t.keyframes.length === 0) continue
+      const path = parseDottedPath(key)
+      targets.push({
+        path,
+        conf: resolvePropPath(obj, key).conf,
+        kfs: t.keyframes,
+      })
+    }
+    if (targets.length === 0) {
+      throw new AiToolError(
+        'NOT_ANIMATED',
+        `"${obj.address.objectKey}" has no animated props`,
+        {path: 'object'},
+      )
+    }
+  }
+
+  if (args.keyframeIds) {
+    const all = targets.flatMap((t) => t.kfs.map((k) => k.id as string))
+    args.keyframeIds.forEach((id, i) => {
+      if (!all.includes(id)) {
+        throw new AiToolError('KEYFRAME_NOT_FOUND', `No keyframe "${id}"`, {
+          path: `keyframeIds.${i}`,
+          hint: 'Call getTrack for the current keyframe ids.',
+        })
+      }
+    })
+  }
+
+  let moved = 0
+  let overwritten = 0
+  let maxTime = 0
+  const writes: Array<{
+    path: string[]
+    conf: PropTypeConfig
+    list: Keyframe[]
+    trackId: SequenceTrackId
+  }> = []
+  for (const t of targets) {
+    const selected = new Set(
+      selectKeyframes(t.kfs, args, {allowMissingIds: true}),
+    )
+    if (selected.size === 0) continue
+    const shifted: Keyframe[] = []
+    const others: Keyframe[] = []
+    t.kfs.forEach((k, i) => {
+      if (!selected.has(i)) {
+        others.push(k)
+        return
+      }
+      const position = roundTime(origin + (k.position - origin) * scale + by)
+      if (position < 0) {
+        throw new AiToolError(
+          'OUT_OF_RANGE',
+          `A keyframe of "${dotted(t.path)}" would move to ${fmtTime(
+            position,
+          )}, before the start`,
+          {path: 'by'},
+        )
+      }
+      shifted.push({...k, position})
+    })
+    const survivors = others.filter((o) => {
+      const hit = shifted.some((s) => Math.abs(s.position - o.position) < 1e-6)
+      if (hit) overwritten++
+      return !hit
+    })
+    const list = [...survivors, ...shifted].sort(
+      (x, y) => x.position - y.position,
+    )
+    moved += shifted.length
+    maxTime = Math.max(maxTime, list[list.length - 1]?.position ?? 0)
+    writes.push({
+      path: t.path,
+      conf: t.conf,
+      list,
+      trackId: plannedTrackId(obj, t.path),
+    })
+  }
+  if (moved === 0) {
+    throw new AiToolError('INVALID_ARGS', 'No keyframes selected', {
+      path: args.keyframeIds ? 'keyframeIds' : 'range',
+    })
+  }
+
+  const length = lengthNeeded(sheet, maxTime, 'by')
+  const grows = length > sequenceInfo(sheet).length
+  const what = [
+    by !== 0 ? `moved by ${fmtTime(by)}` : '',
+    scale !== 1 ? `stretched ×${scale} from ${fmtTime(origin)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' and ')
+  const a = addrOf(obj)
+  return {
+    tool: 'shiftKeyframes',
+    args: toJsonSafe(args) ?? null,
+    summary:
+      `${label(
+        obj,
+        args.propPath !== undefined ? writes[0].path : undefined,
+      )}: ${plural(moved, 'keyframe')} ${what}` +
+      (overwritten > 0
+        ? `, replacing ${plural(overwritten, 'keyframe')} they landed on`
+        : '') +
+      (grows ? `; sequence grows to ${fmtTime(length)}` : ''),
+    destructive: overwritten > 0,
+    apply: (api) => {
+      growLength(api, a, length)
+      for (const w of writes) {
+        writeTrack(api, a, w.path, w.conf, w.list, w.trackId)
+      }
+    },
+  }
+}
+
+export function planDeleteKeyframes(
+  studio: Studio,
+  args: {
+    object: ObjectAddressArg
+    propPath: string
+    keyframeIds?: string[]
+    range?: number[]
+  },
+): PlannedEdit {
+  const {obj, sheet} = resolveObject(studio, args.object)
+  assertEditableSheet(sheet)
+  const {path, conf} = resolvePropPath(obj, args.propPath)
+  const kfs = requireKeyframes(obj, path)
+  const selected = new Set(selectKeyframes(kfs, args))
+  if (selected.size === 0) {
+    throw new AiToolError('INVALID_ARGS', 'No keyframes in that range', {
+      path: 'range',
+    })
+  }
+  const list = kfs.filter((_, i) => !selected.has(i))
+  const a = addrOf(obj)
+  const trackId = plannedTrackId(obj, path)
+  return {
+    tool: 'deleteKeyframes',
+    args: toJsonSafe(args) ?? null,
+    summary: `${label(obj, path)}: delete ${selected.size} of ${plural(
+      kfs.length,
+      'keyframe',
+    )}`,
+    destructive: true,
+    apply: (api) => writeTrack(api, a, path, conf, list, trackId),
+  }
+}
+
+export function planSetSequenceLength(
+  studio: Studio,
+  args: {projectId: string; sheetId?: string; length: number},
+): PlannedEdit {
+  const project = resolveProject(studio, args.projectId)
+  const sheet = resolveSheet(project, args.sheetId)
+  assertEditableSheet(sheet)
+  if (isSheetInPageMode(sheet)) {
+    throw new AiToolError(
+      'UNSUPPORTED',
+      `Sheet "${sheet.address.sheetId}" is in page mode: its length follows the page`,
+    )
+  }
+  const length = Math.max(0.01, parseFloat(args.length.toFixed(2)))
+  let past = 0
+  for (const obj of getUserObjects(sheet)) {
+    for (const t of getTracksOfObject(obj).values()) {
+      past += (t.keyframes ?? []).filter((k) => k.position > length).length
+    }
+  }
+  const projectId = project.address.projectId
+  const sheetId = sheet.address.sheetId
+  return {
+    tool: 'setSequenceLength',
+    args: toJsonSafe(args) ?? null,
+    summary:
+      `${sheetId}: sequence length ${fmtTime(
+        sequenceInfo(sheet).length,
+      )} → ${fmtTime(length)}` +
+      (past > 0 ? ` (${plural(past, 'keyframe')} past the new end)` : ''),
+    destructive: past > 0,
+    apply: (api) =>
+      api.stateEditors.coreByProject.historic.sheetsById.sequence.setLength({
+        projectId,
+        sheetId,
+        length,
+        sequenceVariant: VARIANT,
+      }),
+  }
+}
+
+export function planClearAnimation(
+  studio: Studio,
+  args: {object: ObjectAddressArg; propPath: string; value?: unknown},
+): PlannedEdit {
+  const {obj, sheet} = resolveObject(studio, args.object)
+  assertEditableSheet(sheet)
+  const {path, conf} = resolvePropPath(obj, args.propPath)
+  const tracks = getTracksOfObject(obj)
+  const prefix = dotted(path)
+
+  const leaves: Array<{path: string[]; value: SerializableValue}> = []
+  if (isLeafProp(conf)) {
+    if (!tracks.has(prefix)) {
+      throw new AiToolError('NOT_ANIMATED', `"${prefix}" is not animated`, {
+        path: 'propPath',
+      })
+    }
+    const value =
+      args.value !== undefined
+        ? validateLeafValue(conf, args.value, 'value')
+        : (toJsonSafe(currentValue(obj, path)) as SerializableValue)
+    leaves.push({path, value})
+  } else {
+    if (args.value !== undefined) {
+      throw new AiToolError(
+        'INVALID_ARGS',
+        'value only works on a single prop; leave it out for a compound one',
+        {path: 'value'},
+      )
+    }
+    for (const key of tracks.keys()) {
+      if (key.startsWith(prefix + '.')) {
+        const p = parseDottedPath(key)
+        leaves.push({
+          path: p,
+          value: toJsonSafe(currentValue(obj, p)) as SerializableValue,
+        })
+      }
+    }
+    if (leaves.length === 0) {
+      throw new AiToolError(
+        'NOT_ANIMATED',
+        `Nothing under "${prefix}" is animated`,
+        {path: 'propPath'},
+      )
+    }
+  }
+
+  let removed = 0
+  for (const l of leaves) {
+    removed += tracks.get(dotted(l.path))?.keyframes?.length ?? 0
+  }
+  const a = addrOf(obj)
+  return {
+    tool: 'clearAnimation',
+    args: toJsonSafe(args) ?? null,
+    summary: `${label(obj, path)}: remove animation (${plural(
+      removed,
+      'keyframe',
+    )}), keep it at ${leaves
+      .map((l) => JSON.stringify(toJsonSafe(l.value)))
+      .join(', ')}`,
+    destructive: true,
+    apply: (api) => {
+      for (const l of leaves) {
+        api.stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
+          {
+            ...a,
+            pathToProp: l.path,
+            value: l.value as SerializablePrimitive,
+            sequenceVariant: VARIANT,
+          },
+        )
+      }
+    },
+  }
+}

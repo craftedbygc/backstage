@@ -171,6 +171,20 @@ export const gestureActor = basicFSM<
               stuff.dragEventCount,
               capturedPointer,
             )
+          } else {
+            // Carry the distance forward. Without this each move event is
+            // measured alone, so a slow drag (a pixel or two per event) never
+            // adds up to the threshold and the drag doesn't start until the
+            // pointer moves fast.
+            beforeDetected(
+              el,
+              opts,
+              dragOpts,
+              mousedownEvent,
+              handlers,
+              totalDistanceMoved,
+              capturedPointer,
+            )
           }
 
           break

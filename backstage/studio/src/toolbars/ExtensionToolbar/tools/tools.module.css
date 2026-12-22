@@ -20,6 +20,13 @@
   position: relative;
 }
 
+/* Studio's toolbar cuts long labels short when it's out of room. */
+.flyoutText {
+  max-width: var(--studio-tool-label-max, none);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .udot {
   width: 6px;
   height: 6px;

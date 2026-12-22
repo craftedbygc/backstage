@@ -48,6 +48,8 @@ export type DevServerHealth = {
    * change outside it, such as after a git pull.
    */
   revisions?: Record<string, string | null>
+  /** Set when the server relays Claude's MCP calls to Studio tabs. */
+  bridge?: boolean
 }
 
 export type DevServerWriteResult = {
@@ -94,4 +96,61 @@ export type DevServerError = {
   message: string
   /** For `changed-on-disk`: the latest revision in the file. */
   revision?: string
+}
+
+// --- Claude over MCP (AI support, local proof of concept) -----------------
+//
+// `POST /mcp` is the MCP endpoint (streamable HTTP, JSON responses only). It
+// runs no tools itself: each call is relayed to an open Studio tab, which
+// long-polls `POST /bridge/poll`, runs the call on its action layer and
+// answers with `POST /bridge/result`.
+
+/** Longest a bridge poll is held open before it returns with no calls. */
+export const DEV_SERVER_BRIDGE_POLL_MS = 25_000
+
+/** A tool call relayed to a Studio tab. */
+export type BridgeCall = {
+  id: string
+  name: string
+  args: unknown
+}
+
+/** What a Studio tab tells the dev server about itself on every poll. */
+export type BridgeSessionInfo = {
+  pageUrl: string
+  title: string
+  projects: string[]
+  /** When the tab last had focus (ms since epoch), 0 if never. */
+  focusedAt: number
+}
+
+export type BridgePollRequest = {
+  sessionId: string
+  info: BridgeSessionInfo
+}
+
+export type BridgePollResponse = {
+  ok: true
+  calls: BridgeCall[]
+  /** The MCP client that last called the dev server, if any. */
+  mcpClient?: {name: string; lastSeenAt: number}
+}
+
+export type BridgeToolResult =
+  | {ok: true; result: unknown}
+  | {
+      ok: false
+      error: {code: string; message: string; path?: string; hint?: string}
+    }
+
+export type BridgeResultRequest = {
+  sessionId: string
+  callId: string
+  result: BridgeToolResult
+}
+
+/** Sent when the tab gains focus or closes. */
+export type BridgeEventRequest = {
+  sessionId: string
+  event: 'focus' | 'bye'
 }

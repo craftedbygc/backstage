@@ -1,0 +1,90 @@
+{
+  "sheetsById": {
+    "Stones": {
+      "staticOverrides": {
+        "byObject": {
+          "White": {
+            "transform": {
+              "position": {
+                "x": 0,
+                "y": 0.1,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0.72,
+                "y": 0.2,
+                "z": -0.22
+              },
+              "scale": {
+                "x": 1.62,
+                "y": 1.62,
+                "z": 1.62
+              }
+            },
+            "material": {
+              "uniforms": {
+                "uIor": 2.3,
+                "uDispersion": 0.042,
+                "uDepth": 0.3
+              }
+            }
+          },
+          "Rose": {
+            "transform": {
+              "position": {
+                "x": 2.65,
+                "y": -0.55,
+                "z": -0.4
+              },
+              "rotation": {
+                "x": 1.05,
+                "y": 0.2,
+                "z": -0.5
+              },
+              "scale": {
+                "x": 0.78,
+                "y": 0.78,
+                "z": 0.78
+              }
+            },
+            "material": {
+              "uniforms": {
+                "uIor": 2.1,
+                "uDispersion": 0.03
+              }
+            }
+          },
+          "Blue": {
+            "transform": {
+              "position": {
+                "x": -2.75,
+                "y": -0.62,
+                "z": -0.5
+              },
+              "rotation": {
+                "x": 0.95,
+                "y": 0.2,
+                "z": 0.35
+              },
+              "scale": {
+                "x": 0.78,
+                "y": 0.78,
+                "z": 0.78
+              }
+            },
+            "material": {
+              "uniforms": {
+                "uIor": 2.1,
+                "uDispersion": 0.03
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "playground-lite-with-threejs-df8d18"
+  ]
+}

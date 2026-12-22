@@ -1,0 +1,113 @@
+/* The account and agent buttons, and their popovers. */
+
+.avatar {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--studio-seg-on) 88%, white);
+  color: var(--studio-text);
+  font-size: 9.5px;
+  line-height: 1;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.avatar[data-size='lg'] {
+  width: 28px;
+  height: 28px;
+  font-size: var(--studio-fs-sm);
+}
+
+/* The agent's status, in the corner of its icon. The three differ in shape as
+   well as colour: a dot, a ring and a dash. */
+.mark {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--studio-ok);
+  box-shadow: 0 0 0 2px var(--studio-panel);
+  pointer-events: none;
+}
+
+.agent[data-status='reconnecting'] .mark {
+  border: 1.5px solid var(--studio-unsaved);
+  background: var(--studio-panel);
+}
+
+.agent[data-status='disconnected'] {
+  color: var(--studio-text-3);
+}
+.agent[data-status='disconnected'] .mark {
+  right: 3px;
+  bottom: 6px;
+  width: 9px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--studio-text-2);
+}
+
+/* ---- Popovers ---- */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+}
+
+.tile {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--studio-radius);
+  background: var(--studio-hover);
+}
+
+/* A person's or an agent's name is other people's text: it wraps, and can't
+   push the button out. */
+.who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.who strong {
+  font-weight: 600;
+}
+.who span {
+  color: var(--studio-text-2);
+}
+
+.about {
+  margin: 0;
+  padding: 0 14px 12px;
+  color: var(--studio-text-2);
+  line-height: 17px;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.steps li {
+  display: list-item;
+  list-style: decimal;
+}
+.steps li + li {
+  margin-top: 6px;
+}
+
+.error {
+  color: var(--studio-danger);
+}

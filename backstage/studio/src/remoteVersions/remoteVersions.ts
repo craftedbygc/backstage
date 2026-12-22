@@ -5,6 +5,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {downloadFile} from '@unseenco/backstage/studio/utils/downloadFile'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
+import type {StudioPerson} from '@unseenco/backstage-shared/studioAuthProtocol'
 import {takeKeyFromUrl} from './accessKey'
 import {summarizeChangedProps} from './summarizeChanges'
 import {listChangedProps} from './changedProps'
@@ -25,11 +26,25 @@ export const remoteVersionsConfig = new Atom<RemoteVersionsOption | undefined>(
   undefined,
 )
 
+/** Who is signed in to the versions server, if anyone. */
+export const signedInPerson = new Atom<StudioPerson | undefined>(undefined)
+
+let stopWatchingSignIn: (() => void) | undefined
+
 export function setRemoteVersionsOption(
   value: RemoteVersionsOption | undefined,
 ) {
+  stopWatchingSignIn?.()
+  stopWatchingSignIn = undefined
   remoteVersionsConfig.set(value)
   remoteAccess.set({state: 'unknown'})
+  const signIn = value?.provider.signIn
+  signedInPerson.set(signIn?.person())
+  if (signIn) {
+    stopWatchingSignIn = signIn.onChange(() =>
+      signedInPerson.set(signIn.person()),
+    )
+  }
   if (!value) return
   const fromUrl = takeKeyFromUrl()
   if (fromUrl && value.provider.accessKey) value.provider.accessKey.set(fromUrl)
@@ -55,9 +70,13 @@ export type AccessKeyReason = 'save' | 'view'
 
 export type AccessKeyRequest = {
   reason: AccessKeyReason
-  /** Set after a rejected key. */
+  /** The provider offers sign-in: the dialog leads with it. */
+  canSignIn: boolean
+  /** Set after a rejected key or a failed sign-in. */
   error?: string
   checking?: boolean
+  /** The sign-in window is open. */
+  signingIn?: boolean
 }
 
 /** Drives the Enter access key dialog; `undefined` when it's closed. */
@@ -70,7 +89,10 @@ let settleAccessKeyRequest: ((ok: boolean) => void) | undefined
 /** Opens the dialog; resolves `true` once a key is accepted, `false` on cancel. */
 function askForAccessKey(reason: AccessKeyReason): Promise<boolean> {
   settleAccessKeyRequest?.(false)
-  accessKeyRequest.set({reason})
+  accessKeyRequest.set({
+    reason,
+    canSignIn: !!remoteVersionsConfig.get()?.provider.signIn,
+  })
   return new Promise((resolve) => {
     settleAccessKeyRequest = (ok) => {
       settleAccessKeyRequest = undefined
@@ -85,7 +107,7 @@ export async function submitAccessKey(key: string): Promise<void> {
   const request = accessKeyRequest.get()
   if (!request) return
   const trimmed = key.trim()
-  accessKeyRequest.set({reason: request.reason, checking: true})
+  accessKeyRequest.set({...request, error: undefined, checking: true})
   try {
     const access = await provider().checkAccess(trimmed)
     provider().accessKey?.set(trimmed)
@@ -97,12 +119,67 @@ export async function submitAccessKey(key: string): Promise<void> {
       (e.code === 'unauthorized' || e.code === 'forbidden')
         ? 'Key not recognised for this site.'
         : (e as Error).message
-    accessKeyRequest.set({reason: request.reason, error: message})
+    accessKeyRequest.set({...request, checking: false, error: message})
+  }
+}
+
+/**
+ * The dialog's "Sign in with Google". Call it straight from the click: the
+ * popup opens before anything is awaited.
+ */
+export async function startSignIn(): Promise<void> {
+  const request = accessKeyRequest.get()
+  const signIn = remoteVersionsConfig.get()?.provider.signIn
+  if (!request || !signIn || request.signingIn) return
+  const attempt = signIn.start()
+  accessKeyRequest.set({...request, error: undefined, signingIn: true})
+  const result = await attempt
+  if (accessKeyRequest.get() !== undefined) {
+    if (result.ok) {
+      remoteAccess.set({state: 'unknown'})
+      settleAccessKeyRequest?.(true)
+    } else {
+      accessKeyRequest.set({
+        ...request,
+        signingIn: false,
+        // The person closed the window on purpose: no scolding.
+        error: result.error === 'cancelled' ? undefined : result.message,
+      })
+    }
   }
 }
 
 export function cancelAccessKey() {
+  cancelSignIn()
   settleAccessKeyRequest?.(false)
+}
+
+/**
+ * The toolbar's "Sign in with Google", without the dialog. Call it straight
+ * from the click: the popup opens before anything is awaited. Resolves with
+ * what to tell the person if it failed.
+ */
+export async function signInToStudio(): Promise<string | undefined> {
+  const signIn = remoteVersionsConfig.get()?.provider.signIn
+  if (!signIn) return undefined
+  const result = await signIn.start()
+  if (result.ok) {
+    remoteAccess.set({state: 'unknown'})
+    return undefined
+  }
+  // The person closed the window on purpose: no scolding.
+  return result.error === 'cancelled' ? undefined : result.message
+}
+
+/** Closes a sign-in window that's still open. */
+export function cancelSignIn() {
+  remoteVersionsConfig.get()?.provider.signIn?.cancel()
+}
+
+/** Signs out of the versions server (and so ends agent connections). */
+export async function signOutOfStudio(): Promise<void> {
+  await remoteVersionsConfig.get()?.provider.signIn?.signOut()
+  remoteAccess.set({state: 'unknown'})
 }
 
 /** The panel footer's "Forget key", for shared machines. */
@@ -121,19 +198,27 @@ export async function withAccess<T>(
   fn: (p: RemoteVersionsProvider) => Promise<T>,
 ): Promise<T | undefined> {
   const p = provider()
-  if (p.accessKey && !p.accessKey.has()) {
+  const hasAccess = () =>
+    !!p.signIn?.session() || !p.accessKey || p.accessKey.has()
+  if (!hasAccess()) {
     if (!(await askForAccessKey(reason))) return undefined
   }
   try {
     return await fn(p)
   } catch (e) {
     if (
-      p.accessKey &&
+      (p.accessKey || p.signIn) &&
       e instanceof RemoteVersionsError &&
       (e.code === 'unauthorized' || e.code === 'no-key')
     ) {
-      // Revoked or wrong: forget it and ask again.
-      forgetAccessKey()
+      if (p.signIn?.session()) {
+        // The sign-in ended or was revoked: back to signing in.
+        p.signIn.expire()
+        notify.info('You were signed out', 'Sign in again to go on.', [], true)
+      } else {
+        // Revoked or wrong: forget it and ask again.
+        forgetAccessKey()
+      }
       if (!(await askForAccessKey(reason))) return undefined
       return await fn(p)
     }
@@ -182,8 +267,8 @@ export async function getVersion(
 
 /** False when the provider needs a key and has none (refreshes then wait). */
 export function hasAccessKey(): boolean {
-  const accessKey = remoteVersionsConfig.get()?.provider.accessKey
-  return !accessKey || accessKey.has()
+  const p = remoteVersionsConfig.get()?.provider
+  return !!p?.signIn?.session() || !p?.accessKey || p.accessKey.has()
 }
 
 // ---------------------------------------------------------------------------
@@ -356,6 +441,18 @@ export function currentProjectState(
 }
 
 /**
+ * A project's state as it would be saved: the person's own, without the edits
+ * of an agent's pending preview. Read this for anything that is written back.
+ */
+export function ownProjectState(projectId: string): OnDiskState | undefined {
+  return val(
+    getStudio().atomP.$persistent.historic.innerState.coreByProject[
+      projectId as ProjectId
+    ],
+  ) as OnDiskState | undefined
+}
+
+/**
  * Each project's state against what this build shipped, changed ones first.
  *
  * @param forSave - build the states with `createContentOfSaveFile()` (adds a
@@ -412,12 +509,13 @@ let savedTimer: ReturnType<typeof setTimeout> | undefined
 export async function saveVersion(input: {
   label: string
   note?: string
-  authorName: string
+  /** Not needed while signed in: the signed-in person is the author. */
+  authorName?: string
 }): Promise<RemoteVersionMeta[] | undefined> {
   if (saveVersionPhase.get().type === 'saving') return undefined
   const config = remoteVersionsConfig.get()
   if (!config) return undefined
-  setAuthorName(input.authorName)
+  if (input.authorName) setAuthorName(input.authorName)
 
   const pending = pendingProjectChanges({forSave: true})
   const toSave = pending.filter((p) => p.changed > 0)
@@ -443,7 +541,13 @@ export async function saveVersion(input: {
             baseState: change.baseState as never,
             label: input.label,
             note: input.note || undefined,
-            author: {name: input.authorName},
+            // Read when saving: signing in may happen in `withAccess`.
+            author: {
+              name:
+                p.signIn?.person()?.name ||
+                input.authorName?.trim() ||
+                'Unknown',
+            },
             source: {
               env: config.mode,
               url: typeof location === 'undefined' ? undefined : location.href,

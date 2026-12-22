@@ -120,16 +120,52 @@ function createEmptyHistory<PersistedState>(
   }
 }
 
+/**
+ * Adds an undo step that changes nothing in this history. For a change that
+ * lives elsewhere but has to be undone in order with the others.
+ */
+export function pushEmptyCommit<InnerState>(
+  history: IWithHistory<InnerState>,
+): IWithHistory<InnerState> {
+  return pushCommit(history, history.innerState, defaultConfig, true)
+}
+
+/** Removes the steps {@link pushEmptyCommit} added: undoing them does nothing. */
+export function dropEmptyCommits<InnerState>(
+  history: IWithHistory<InnerState>,
+): IWithHistory<InnerState> {
+  const {listOfCommitHashes, commitsByHash, currentCommitHash} = history
+  const isEmpty = (h: CommitHash) => commitsByHash[h].forwardDiff.length === 0
+  if (!listOfCommitHashes.some(isEmpty)) return history
+  const kept = listOfCommitHashes.filter((h) => !isEmpty(h))
+  const applied =
+    currentCommitHash === undefined
+      ? []
+      : listOfCommitHashes.slice(
+          0,
+          listOfCommitHashes.indexOf(currentCommitHash) + 1,
+        )
+  return {
+    innerState: history.innerState,
+    currentCommitHash: last(applied.filter((h) => !isEmpty(h))),
+    listOfCommitHashes: kept,
+    commitsByHash: Object.fromEntries(kept.map((h) => [h, commitsByHash[h]])),
+  }
+}
+
 function pushCommit<InnerState>(
   prevHistory: IWithHistory<InnerState>,
   newInnerState: InnerState,
   config: WithHistoryConfig,
+  allowEmpty = false,
 ): IWithHistory<InnerState> {
-  if (newInnerState === prevHistory.innerState) return prevHistory
+  if (newInnerState === prevHistory.innerState && !allowEmpty) {
+    return prevHistory
+  }
 
   const commit: Commit = createCommit(prevHistory.innerState, newInnerState)
 
-  if (commit.forwardDiff.length === 0) {
+  if (commit.forwardDiff.length === 0 && !allowEmpty) {
     return prevHistory
   }
 

@@ -20,6 +20,8 @@
   display: flex;
   align-items: center;
   padding: 0 8px;
+  /* Opaque, so rows scrolled up behind the strip don't show through. */
+  background: var(--studio-panel);
 }
 
 .leftFilter .leftFilterField {

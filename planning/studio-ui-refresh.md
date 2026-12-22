@@ -106,6 +106,12 @@ on CSS modules and the `--studio-*` tokens.
   (`allowEmpty`), TextInput / TextArea / SearchInput / FieldLabel, Chip,
   Tooltip (one delay group), Menu / ContextMenu / PointerMenu, Popover,
   Dialog / AlertDialog, Checkbox, ScrollArea. None of it is published API.
+- **Toolbar room:** what's in the toolbar is open-ended (extension tools, names,
+  counts), so it measures itself and gives up labels in a fixed order until it
+  fits: `toolbars/toolbarCollapse.ts` has the steps, `toolbar.module.css` hides
+  each one. Put a new label in `<span data-label>`, hide it only in CSS, and
+  show it in a tooltip with `useIsCollapsed`. Boards: "B. When space runs out",
+  https://claude.ai/artifact/XerC9juLpTzR81kPCWG3dx.
 - **Scrolling:** every Studio scroll container is a `ScrollArea` (Base UI
   Scroll Area): native scrolling, the browser's bar hidden, a 4px overlay thumb that shows while hovered or scrolling, 5px
   from the edge so pane resize handles don't cover it. The vertical bar
@@ -285,7 +291,7 @@ and multiplies the render count, so measure with nothing selected.
   - `yarn test:compat:install`, then `yarn test:compat:run`; restore the
     fixtures with `git checkout -- compat-tests` afterwards.
 
-  On Node 22.18, `yarn test` fails the two `packages/versions-server` Worker
+  On Node 22.18, `yarn test` fails the two `packages/server` Worker
   suites (undici 8 needs Node ≥ 22.19); run `yarn test` on Node 26 instead.
   On Node 26, verdaccio crashes in the compat install, so that one needs 22.
 - **Git:** `yarn` rewrites `.husky/.gitignore`'s line endings; leave it out of
@@ -298,14 +304,14 @@ and multiplies the render count, so measure with nothing selected.
   Lint prefers the `@unseenco/backstage/studio/...` alias over `../` for
   non-CSS imports. Don't run Prettier on this note; wrap its lines by hand.
 - **Playground checks (veamos, CDP input only):** pages to cover are
-  `/shared/studio-gallery/`, `/shared/dom/` floating and docked,
-  `/shared/sequencer-stress/`, `/shared/gsap-time-mode/`,
+  `/shared/studio-gallery/`, `/shared/prop-types/` floating and docked,
+  `/shared/sequencer-stress/`, `/shared/gsap-tweens/`,
   `/shared/gsap-page-mode/`, `/shared/remote-versions/` and one three.js page.
   veamos `text` and `selector` targets don't reach into Studio's shadow root:
   after each navigation define
   `window.$sr=()=>[...document.querySelectorAll('*')].find(e=>e.shadowRoot&&e.shadowRoot.querySelector('#pointer-root'))?.shadowRoot; window.$s=q=>$sr()?.querySelector(q)`,
   get coordinates with `getBoundingClientRect` and click by x/y. In
-  `/shared/dom/`, the "Add" button belongs to the demo. A stale Vite module
+  `/shared/prop-types/`, the "Add" button belongs to the demo. A stale Vite module
   ("does not provide an export named 'default'") is fixed by touching the
   file and its importer, then navigating.
 - **Canvas edits** (only if asked): publish one artboard per `publish_files`

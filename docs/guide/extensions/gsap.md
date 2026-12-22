@@ -112,7 +112,7 @@ const sheet = getProject('My project').sheet('Main', {
 })
 ```
 
-Playground: **`/shared/gsap-page-mode/`** (native vertical scroll), **`/shared/gsap-page-mode-horizontal/`** (native horizontal scroll), **`/shared/gsap-page-mode-lenis/`** (Lenis + ScrollTrigger proxy + Backstage).
+Playground: **`/shared/gsap-page-mode/`**, with buttons to switch between native vertical scroll, native horizontal scroll and Lenis.
 
 ## registerGsapAnimation
 
@@ -229,9 +229,9 @@ Ship **`@unseenco/backstage/gsap`** and **`@unseenco/backstage`** in production 
 
 ## Playground
 
-`yarn playground` → **`/shared/gsap-time-mode/`** — panel show/hide tweens, box motion, nested `UI / …` labels, and a rebuildable timeline choreo.
+`yarn playground` → **`/shared/gsap-tweens/`** — a phone’s status island that springs between now playing, a ride and a timer. Each state is a GSAP timeline placed as a clip, next to Backstage keyframes on the camera and the album cover.
 
-**`/shared/gsap-page-mode/`** — native vertical document scroll. **`/shared/gsap-page-mode-horizontal/`** — native horizontal scroll + horizontal ScrollTrigger. **`/shared/gsap-page-mode-lenis/`** — Lenis smooth scroll + custom `ScrollDriver`.
+**`/shared/gsap-page-mode/`** — ScrollTriggers, tweens and keyframes on one page timeline. Add **`?scroll=horizontal`** for native horizontal scroll or **`?scroll=lenis`** for Lenis smooth scroll with its `ScrollDriver`.
 
 ## API reference
 

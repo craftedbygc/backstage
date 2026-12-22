@@ -43,7 +43,7 @@ See the [Three.js extension guide](/guide/extensions/threejs.md) for `configureB
 
 Monorepo playground (`yarn playground`):
 
-- **`/shared/backstage-lite-three/`** — core-lite + studio-lite + Three.js extension with bundled `state.json`.
+- **`/shared/lite-with-threejs/`** — core-lite + studio-lite + Three.js extension with bundled `state.json`.
 - **`/shared/backstage-lite/`** — DOM-only lite demo (no Three.js).
 
 ### `?backstage-lite-peers` (playground only)

@@ -1,7 +1,7 @@
 {
   "name": "backstage-monorepo",
   "license": "Apache-2.0",
-  "version": "0.8.1-dev.0",
+  "version": "0.8.1-dev.2",
   "workspaces": [
     "packages/*",
     "backstage",
@@ -19,6 +19,7 @@
     "test": "jest",
     "test:compat:install": "yarn workspace @unseenco/backstage-compat-tests run install-fixtures",
     "test:compat:run": "jest --config jest.compat-tests.config.js",
+    "evals": "jest --config jest.evals.config.js",
     "postinstall": "husky install",
     "lint:all": "eslint . --ext ts,tsx --ignore-path=.gitignore --rulesdir ./devEnv/eslint/rules"
   },

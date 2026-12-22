@@ -1,0 +1,1323 @@
+{
+  "sheetsById": {
+    "Page": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "subUnitsPerUnit": 60,
+          "length": 100,
+          "type": "PositionalSequence",
+          "tracksByObject": {
+            "Lens": {
+              "trackData": {
+                "t000": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lens:[\"turn\"]",
+                  "keyframes": [
+                    {
+                      "id": "k001",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -34
+                    },
+                    {
+                      "id": "k002",
+                      "position": 13,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -34
+                    },
+                    {
+                      "id": "k003",
+                      "position": 25,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 58
+                    },
+                    {
+                      "id": "k004",
+                      "position": 34,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 72
+                    },
+                    {
+                      "id": "k005",
+                      "position": 44,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": 64
+                    },
+                    {
+                      "id": "k006",
+                      "position": 57,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 52
+                    },
+                    {
+                      "id": "k007",
+                      "position": 68,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 4
+                    },
+                    {
+                      "id": "k008",
+                      "position": 80,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -3
+                    },
+                    {
+                      "id": "k009",
+                      "position": 92,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -38
+                    }
+                  ]
+                },
+                "t010": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lens:[\"tilt\"]",
+                  "keyframes": [
+                    {
+                      "id": "k011",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 9
+                    },
+                    {
+                      "id": "k012",
+                      "position": 25,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 14
+                    },
+                    {
+                      "id": "k013",
+                      "position": 44,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 12
+                    },
+                    {
+                      "id": "k014",
+                      "position": 57,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 14
+                    },
+                    {
+                      "id": "k015",
+                      "position": 68,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 2
+                    },
+                    {
+                      "id": "k016",
+                      "position": 80,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 2
+                    },
+                    {
+                      "id": "k017",
+                      "position": 92,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 10
+                    }
+                  ]
+                },
+                "t018": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lens:[\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "k019",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.65
+                    },
+                    {
+                      "id": "k020",
+                      "position": 13,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.6
+                    },
+                    {
+                      "id": "k021",
+                      "position": 25,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -1.35
+                    },
+                    {
+                      "id": "k022",
+                      "position": 34,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -1.2
+                    },
+                    {
+                      "id": "k023",
+                      "position": 42,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k024",
+                      "position": 57,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k025",
+                      "position": 67,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.3
+                    },
+                    {
+                      "id": "k026",
+                      "position": 80,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.25
+                    },
+                    {
+                      "id": "k027",
+                      "position": 92,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.55
+                    }
+                  ]
+                },
+                "t028": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lens:[\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k029",
+                      "position": 34,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k030",
+                      "position": 43,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.5
+                    },
+                    {
+                      "id": "k031",
+                      "position": 57,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.5
+                    },
+                    {
+                      "id": "k032",
+                      "position": 67,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t033": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lens:[\"explode\"]",
+                  "keyframes": [
+                    {
+                      "id": "k034",
+                      "position": 33,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k035",
+                      "position": 44,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    },
+                    {
+                      "id": "k036",
+                      "position": 55,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.93
+                    },
+                    {
+                      "id": "k037",
+                      "position": 65,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t038": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lens:[\"focus\"]",
+                  "keyframes": [
+                    {
+                      "id": "k039",
+                      "position": 14,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k040",
+                      "position": 34,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 78
+                    },
+                    {
+                      "id": "k041",
+                      "position": 67,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t042": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lens:[\"aperture\"]",
+                  "keyframes": [
+                    {
+                      "id": "k043",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 2.8
+                    },
+                    {
+                      "id": "k044",
+                      "position": 13,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 1.2
+                    },
+                    {
+                      "id": "k045",
+                      "position": 34,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.2
+                    },
+                    {
+                      "id": "k046",
+                      "position": 44,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 5.6
+                    },
+                    {
+                      "id": "k047",
+                      "position": 56,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 5.6
+                    },
+                    {
+                      "id": "k048",
+                      "position": 65,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.2
+                    },
+                    {
+                      "id": "k049",
+                      "position": 76,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 16
+                    },
+                    {
+                      "id": "k050",
+                      "position": 83,
+                      "connectedRight": false,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.2
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"turn\"]": "t000",
+                "[\"tilt\"]": "t010",
+                "[\"x\"]": "t018",
+                "[\"y\"]": "t028",
+                "[\"explode\"]": "t033",
+                "[\"focus\"]": "t038",
+                "[\"aperture\"]": "t042"
+              }
+            },
+            "Camera": {
+              "trackData": {
+                "t051": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Camera:[\"distance\"]",
+                  "keyframes": [
+                    {
+                      "id": "k052",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 9.2
+                    },
+                    {
+                      "id": "k053",
+                      "position": 13,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 8.6
+                    },
+                    {
+                      "id": "k054",
+                      "position": 25,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 7.4
+                    },
+                    {
+                      "id": "k055",
+                      "position": 33,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 8
+                    },
+                    {
+                      "id": "k056",
+                      "position": 44,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": 15.2
+                    },
+                    {
+                      "id": "k057",
+                      "position": 56,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 14.2
+                    },
+                    {
+                      "id": "k058",
+                      "position": 68,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 8.2
+                    },
+                    {
+                      "id": "k059",
+                      "position": 80,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 7.6
+                    },
+                    {
+                      "id": "k060",
+                      "position": 92,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 8.8
+                    }
+                  ]
+                },
+                "t061": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Camera:[\"height\"]",
+                  "keyframes": [
+                    {
+                      "id": "k062",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k063",
+                      "position": 25,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.9
+                    },
+                    {
+                      "id": "k064",
+                      "position": 44,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.4
+                    },
+                    {
+                      "id": "k065",
+                      "position": 57,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.2
+                    },
+                    {
+                      "id": "k066",
+                      "position": 68,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"distance\"]": "t051",
+                "[\"height\"]": "t061"
+              }
+            },
+            "Light": {
+              "trackData": {
+                "t067": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Light:[\"turn\"]",
+                  "keyframes": [
+                    {
+                      "id": "k068",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": -40
+                    },
+                    {
+                      "id": "k069",
+                      "position": 13,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": 10
+                    },
+                    {
+                      "id": "k070",
+                      "position": 33,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": 46
+                    },
+                    {
+                      "id": "k071",
+                      "position": 57,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": -30
+                    },
+                    {
+                      "id": "k072",
+                      "position": 68,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k073",
+                      "position": 83,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "bezier",
+                      "value": 36
+                    },
+                    {
+                      "id": "k074",
+                      "position": 100,
+                      "connectedRight": false,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -10
+                    }
+                  ]
+                },
+                "t075": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Light:[\"softbox\"]",
+                  "keyframes": [
+                    {
+                      "id": "k076",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.3
+                    },
+                    {
+                      "id": "k077",
+                      "position": 25,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.7
+                    },
+                    {
+                      "id": "k078",
+                      "position": 44,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 2.3
+                    },
+                    {
+                      "id": "k079",
+                      "position": 57,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 2.3
+                    },
+                    {
+                      "id": "k080",
+                      "position": 68,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.1
+                    },
+                    {
+                      "id": "k081",
+                      "position": 92,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.6
+                    }
+                  ]
+                },
+                "t082": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Light:[\"coating\"]",
+                  "keyframes": [
+                    {
+                      "id": "k083",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.1
+                    },
+                    {
+                      "id": "k084",
+                      "position": 34,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    },
+                    {
+                      "id": "k085",
+                      "position": 44,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.7
+                    },
+                    {
+                      "id": "k086",
+                      "position": 57,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.7
+                    },
+                    {
+                      "id": "k087",
+                      "position": 68,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.15
+                    },
+                    {
+                      "id": "k088",
+                      "position": 92,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.95
+                    }
+                  ]
+                },
+                "t089": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Light:[\"edges\"]",
+                  "keyframes": [
+                    {
+                      "id": "k090",
+                      "position": 34,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k091",
+                      "position": 46,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.9
+                    },
+                    {
+                      "id": "k092",
+                      "position": 56,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.9
+                    },
+                    {
+                      "id": "k093",
+                      "position": 64,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t094": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Light:[\"backdrop\"]",
+                  "keyframes": [
+                    {
+                      "id": "k095",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": {
+                        "r": 0.165,
+                        "g": 0.176,
+                        "b": 0.212,
+                        "a": 1
+                      }
+                    },
+                    {
+                      "id": "k096",
+                      "position": 25,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": {
+                        "r": 0.196,
+                        "g": 0.18,
+                        "b": 0.165,
+                        "a": 1
+                      }
+                    },
+                    {
+                      "id": "k097",
+                      "position": 45,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": {
+                        "r": 0.09,
+                        "g": 0.125,
+                        "b": 0.188,
+                        "a": 1
+                      }
+                    },
+                    {
+                      "id": "k098",
+                      "position": 57,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": {
+                        "r": 0.09,
+                        "g": 0.125,
+                        "b": 0.188,
+                        "a": 1
+                      }
+                    },
+                    {
+                      "id": "k099",
+                      "position": 70,
+                      "connectedRight": true,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": {
+                        "r": 0.114,
+                        "g": 0.114,
+                        "b": 0.141,
+                        "a": 1
+                      }
+                    },
+                    {
+                      "id": "k100",
+                      "position": 92,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": {
+                        "r": 0.22,
+                        "g": 0.2,
+                        "b": 0.212,
+                        "a": 1
+                      }
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"turn\"]": "t067",
+                "[\"softbox\"]": "t075",
+                "[\"coating\"]": "t082",
+                "[\"edges\"]": "t089",
+                "[\"backdrop\"]": "t094"
+              }
+            },
+            "GSAP / Labels / Appear": {
+              "trackData": {
+                "gsap-labels-appear": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "GSAP / Labels / Appear",
+                  "start": 40,
+                  "duration": 9,
+                  "__debugName": "gsap:GSAP / Labels / Appear"
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "GSAP / Labels / Fade": {
+              "trackData": {
+                "gsap-labels-fade": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "GSAP / Labels / Fade",
+                  "start": 56,
+                  "duration": 4,
+                  "__debugName": "gsap:GSAP / Labels / Fade"
+                }
+              },
+              "trackIdByPropPath": {}
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "playground-gsap-page-mode-fe2ca1"
+  ]
+}

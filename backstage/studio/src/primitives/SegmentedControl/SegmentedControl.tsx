@@ -14,6 +14,12 @@ export type SegmentedOption<T extends string> = {
   icon?: React.ReactNode
   /** Shows only the icon; `label` becomes its `aria-label` and tooltip. */
   iconOnly?: boolean
+  /**
+   * Whether the label also shows in a tooltip: for a control whose container
+   * hides `[data-label]` when it's short of room. Pass `false`, not nothing,
+   * while it isn't, so the option isn't remounted.
+   */
+  labelInTooltip?: boolean
   disabled?: boolean
   /** Extra classes for this option, e.g. a colour of its own. */
   className?: string
@@ -107,12 +113,16 @@ export function SegmentedControl<T extends string>({
             data-pin={option['data-pin']}
           >
             {option.icon}
-            {!option.iconOnly && option.label}
+            {!option.iconOnly && <span data-label>{option.label}</span>}
           </Toggle>
         )
         // An icon-only option names itself in a tooltip.
-        return option.iconOnly ? (
-          <Tooltip key={option.value} content={option.label}>
+        return option.iconOnly || option.labelInTooltip !== undefined ? (
+          <Tooltip
+            key={option.value}
+            content={option.label}
+            disabled={!option.iconOnly && !option.labelInTooltip}
+          >
             {toggle}
           </Tooltip>
         ) : (

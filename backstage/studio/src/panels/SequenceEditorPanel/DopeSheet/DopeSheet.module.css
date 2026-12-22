@@ -8,7 +8,6 @@
 /* The empty timeline: a hint in the rows' column, so it reads as intended. */
 .empty {
   position: absolute;
-  top: 28px;
   left: 0;
   box-sizing: border-box;
   padding: 14px 14px 0;

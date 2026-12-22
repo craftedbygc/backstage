@@ -1,0 +1,733 @@
+{
+  "sheetsById": {
+    "Landing": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "subUnitsPerUnit": 60,
+          "length": 6,
+          "type": "PositionalSequence",
+          "tracksByObject": {
+            "Lamp": {
+              "trackData": {
+                "t000": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lamp:[\"power\"]",
+                  "keyframes": [
+                    {
+                      "id": "k001",
+                      "position": 0.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 0
+                    },
+                    {
+                      "id": "k002",
+                      "position": 0.42,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 0.5
+                    },
+                    {
+                      "id": "k003",
+                      "position": 0.48,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 0.05
+                    },
+                    {
+                      "id": "k004",
+                      "position": 0.64,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 0.35
+                    },
+                    {
+                      "id": "k005",
+                      "position": 0.7,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 0.02
+                    },
+                    {
+                      "id": "k006",
+                      "position": 0.9199999999999999,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0.12
+                    },
+                    {
+                      "id": "k007",
+                      "position": 2.6999999999999997,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t008": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lamp:[\"turn\"]",
+                  "keyframes": [
+                    {
+                      "id": "k009",
+                      "position": 0.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -70
+                    },
+                    {
+                      "id": "k010",
+                      "position": 4.2,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -22
+                    }
+                  ]
+                },
+                "t011": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lamp:[\"warmth\"]",
+                  "keyframes": [
+                    {
+                      "id": "k012",
+                      "position": 0.8,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1900
+                    },
+                    {
+                      "id": "k013",
+                      "position": 4.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 3400
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"power\"]": "t000",
+                "[\"turn\"]": "t008",
+                "[\"warmth\"]": "t011"
+              }
+            },
+            "Heading": {
+              "trackData": {
+                "t014": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Heading:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "k015",
+                      "position": 1.5,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k016",
+                      "position": 2.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t017": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Heading:[\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k018",
+                      "position": 1.5,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 32
+                    },
+                    {
+                      "id": "k019",
+                      "position": 3,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 26
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t014",
+                "[\"y\"]": "t017"
+              }
+            },
+            "Copy": {
+              "trackData": {
+                "t020": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Copy:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "k021",
+                      "position": 2.2,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k022",
+                      "position": 3.2,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t020"
+              }
+            },
+            "Button": {
+              "trackData": {
+                "t023": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Button:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "k024",
+                      "position": 2.6,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k025",
+                      "position": 3.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t023"
+              }
+            }
+          }
+        },
+        "mobile": {
+          "subUnitsPerUnit": 60,
+          "length": 5,
+          "type": "PositionalSequence",
+          "tracksByObject": {
+            "Lamp": {
+              "trackData": {
+                "t026": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lamp:[\"power\"]",
+                  "keyframes": [
+                    {
+                      "id": "k027",
+                      "position": 0.2,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 0
+                    },
+                    {
+                      "id": "k028",
+                      "position": 0.32,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 0.5
+                    },
+                    {
+                      "id": "k029",
+                      "position": 0.38,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 0.05
+                    },
+                    {
+                      "id": "k030",
+                      "position": 0.54,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 0.35
+                    },
+                    {
+                      "id": "k031",
+                      "position": 0.6000000000000001,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.33,
+                        0.33
+                      ],
+                      "type": "hold",
+                      "value": 0.02
+                    },
+                    {
+                      "id": "k032",
+                      "position": 0.8200000000000001,
+                      "connectedRight": true,
+                      "handles": [
+                        0.67,
+                        0.67,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 0.12
+                    },
+                    {
+                      "id": "k033",
+                      "position": 2.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t034": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lamp:[\"turn\"]",
+                  "keyframes": [
+                    {
+                      "id": "k035",
+                      "position": 0.2,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 60
+                    },
+                    {
+                      "id": "k036",
+                      "position": 3.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                },
+                "t037": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Lamp:[\"warmth\"]",
+                  "keyframes": [
+                    {
+                      "id": "k038",
+                      "position": 0.6,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1900
+                    },
+                    {
+                      "id": "k039",
+                      "position": 4.2,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 5200
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"power\"]": "t026",
+                "[\"turn\"]": "t034",
+                "[\"warmth\"]": "t037"
+              }
+            },
+            "Heading": {
+              "trackData": {
+                "t040": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Heading:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "k041",
+                      "position": 1.4,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k042",
+                      "position": 2.3,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t043": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Heading:[\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k044",
+                      "position": 1.4,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 66
+                    },
+                    {
+                      "id": "k045",
+                      "position": 2.8,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 58.5
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t040",
+                "[\"y\"]": "t043"
+              }
+            },
+            "Copy": {
+              "trackData": {
+                "t046": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Copy:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "k047",
+                      "position": 1.9,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k048",
+                      "position": 2.8,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t049": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Copy:[\"y\"]",
+                  "keyframes": [
+                    {
+                      "id": "k050",
+                      "position": 1.9,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": 82
+                    },
+                    {
+                      "id": "k051",
+                      "position": 3.1,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 78
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t046",
+                "[\"y\"]": "t049"
+              }
+            },
+            "Button": {
+              "trackData": {
+                "t052": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Button:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "k053",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k054",
+                      "position": 3.2,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t052"
+              }
+            }
+          }
+        }
+      },
+      "staticOverridesByVariant": {
+        "mobile": {
+          "byObject": {
+            "Lamp": {
+              "x": 50,
+              "y": 33,
+              "size": 43,
+              "tilt": 0
+            },
+            "Heading": {
+              "x": 8,
+              "size": 9.4
+            },
+            "Copy": {
+              "x": 8.5
+            },
+            "Button": {
+              "x": 8,
+              "y": 89
+            }
+          }
+        }
+      },
+      "variantObjectOverrides": {
+        "mobile": [
+          "Lamp",
+          "Heading",
+          "Copy",
+          "Button"
+        ]
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "playground-sheet-variants-eea5c2"
+  ]
+}

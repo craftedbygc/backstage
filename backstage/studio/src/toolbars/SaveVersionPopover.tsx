@@ -1,11 +1,16 @@
 import {usePrism, useVal} from '@unseenco/backstage/react'
-import React, {useRef, useState} from 'react'
+import React, {useEffect, useReducer, useRef, useState} from 'react'
+import {aiBridgeState} from '@unseenco/backstage/studio/ai/bridge'
+import {displayAgentName} from '@unseenco/backstage/studio/ai/callRunner'
+import {getAiPreviewSession} from '@unseenco/backstage/studio/ai/previewSession'
+import getStudio from '@unseenco/backstage/studio/getStudio'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {
   getAuthorName,
   pendingProjectChanges,
   saveVersion,
   saveVersionPhase,
+  signedInPerson,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {
   Popover,
@@ -87,14 +92,26 @@ const SaveVersionForm: React.FC<{
   const sheets = new Set(pending.flatMap((p) => p.sheets)).size
   const props = pending.flatMap((p) => p.props)
 
-  const canSave = !saving && authorName.trim() !== '' && label.trim() !== ''
+  const person = useVal(signedInPerson.pointer)
+  // An agent's preview isn't part of the saved state, though it shows on the
+  // page and in the summary: saving now would quietly leave it out.
+  const aiPreview = getAiPreviewSession(getStudio())
+  const [, rerender] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => aiPreview.subscribe(rerender), [aiPreview])
+  const agent = displayAgentName(useVal(aiBridgeState.pointer.mcpClient)?.name)
+
+  const canSave =
+    !saving &&
+    !aiPreview.hasPending &&
+    (!!person || authorName.trim() !== '') &&
+    label.trim() !== ''
 
   const submit = async () => {
     if (!canSave) return
     const saved = await saveVersion({
       label: label.trim(),
       note: note.trim() || undefined,
-      authorName: authorName.trim(),
+      authorName: person ? undefined : authorName.trim(),
     })
     if (saved) {
       onClose()
@@ -123,16 +140,22 @@ const SaveVersionForm: React.FC<{
       }}
     >
       <div className={styles.body}>
-        <div className={styles.field}>
-          <FieldLabel htmlFor="backstage-sv-author">Your name</FieldLabel>
-          <TextInput
-            id="backstage-sv-author"
-            value={authorName}
-            onChange={(e) => setAuthorName(e.target.value)}
-            autoComplete="name"
-          />
-          <span className={styles.help}>Remembered on this browser.</span>
-        </div>
+        {person ? (
+          <span className={styles.help} data-testid="SaveVersionPopover-Author">
+            Saving as {person.name}
+          </span>
+        ) : (
+          <div className={styles.field}>
+            <FieldLabel htmlFor="backstage-sv-author">Your name</FieldLabel>
+            <TextInput
+              id="backstage-sv-author"
+              value={authorName}
+              onChange={(e) => setAuthorName(e.target.value)}
+              autoComplete="name"
+            />
+            <span className={styles.help}>Remembered on this browser.</span>
+          </div>
+        )}
         <div className={styles.field}>
           <FieldLabel htmlFor="backstage-sv-label">Version name</FieldLabel>
           <TextInput
@@ -169,6 +192,12 @@ const SaveVersionForm: React.FC<{
           </div>
           {props.length > 0 && <ChangeList props={props} />}
         </div>
+        {aiPreview.hasPending && (
+          <p className={styles.note} role="status">
+            Apply or discard {agent}'s preview first: a preview isn’t saved with
+            the version.
+          </p>
+        )}
         <p className={styles.note}>
           Everyone on this site will see it. The live site doesn’t change until
           a developer merges it.
@@ -192,13 +221,17 @@ const SaveVersionForm: React.FC<{
  */
 const SaveVersionPopover: React.FC<{
   trigger: React.ReactElement
+  /** The trigger's label is hidden: name it in a tooltip. */
+  labelInTooltip: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
-}> = ({trigger, open, onOpenChange}) => {
+}> = ({trigger, labelInTooltip, open, onOpenChange}) => {
   const labelRef = useRef<HTMLInputElement>(null)
   return (
     <Popover
       trigger={trigger}
+      tooltip="Save version"
+      tooltipDisabled={!labelInTooltip}
       open={open}
       onOpenChange={onOpenChange}
       side="bottom"
