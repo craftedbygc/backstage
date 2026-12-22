@@ -150,19 +150,19 @@ First thing to check when building: that Google's sign-in page leaves the popup'
 3. ~~Deploy, then real Google and Claude.~~ Done 2026-12-22: `backstage-server` is live behind `https://backstage.unseen.co/v1/mcp`. Ash signed in to Studio with Google (the popup keeps `window.opener`) on a local page against the live server, connected Claude, and moved the Box with an agent edit; stored default keys still show. Claude suggested the connector name "Unseen MCP"; nothing in our server says that, so it probably comes from the domain. People can type another name when adding it.
 4. ~~Try it on a deployed site.~~ Done 2026-12-22: the deployed playground's Remote versions demo, pointed at `backstage-demo` by `netlify.toml`. Ash tested it and everything works.
 5. A `saveVersion` tool. Ash is doing this in another session.
-6. Release. `0.8.1-dev.1` is on npm (2026-12-22). Still to do: the full `0.8.1`, then redeploy the Worker (its admin page then leaves `endpoint` out of the setup snippet, and the wildcard origins go live).
-7. Delete the spike (Worker, KV, Netlify site, Claude connector, Google redirect URI): any time. Delete the old `backstage-versions` Worker only **after** the full `0.8.1` is out: `0.8.0`, npm's `latest`, uses it by default. Keep D1 and R2, which the new Worker shares.
+6. Release. `0.8.1-dev.1` is on npm (2026-12-22); the full `0.8.1` is still to do. The Worker was redeployed the same day (version 270e46a3), so its setup snippet leaves `endpoint` out, which needs `0.8.1-dev.1` or later.
+7. Leftovers. The spike's Worker, KV namespace and code are deleted (2026-12-22). Still there: its Netlify site, its Claude connector and its Google redirect URI (keep the Google client itself, the real server uses it). The old `backstage-versions` Worker can go at any time: nobody uses `0.8.0` against it. Keep D1 and R2, which the new Worker shares.
 8. ~~Evals (phase 3).~~ Built 2026-12-22: `yarn evals`, 25 requests, see `devEnv/evals/README.md`. Haiku 4.5 and Sonnet each passed 24. The first run showed that `animateProp` silently dropped an easing given only on the last keyframe; it now refuses and says where easing goes. Left failing, as judgement calls: asked to fade "the spotlight", Haiku sometimes fades both instead of asking which; asked to have the lamp flicker, Sonnet animates its strength instead of using the flicker mode.
 9. ~~**Wildcards in a site's allowed origins**~~ (asked for by Ash and built 2026-12-22: `packages/server/src/allowedOrigins.ts`). Two forms only, checked on the parsed origin, never as a plain text prefix (`localhost*` would match `localhost.evil.com`, and a listed page can start a sign-in and gets the session):
    - `http://localhost:*`: any port on the person's own machine.
    - `https://deploy-preview-*--acme.netlify.app`: one `*` inside the first label, with the site's own name after it. Refuse a bare `*.netlify.app`, which is anyone's site.
 
-   Sessions stay tied to the exact origin they were made on. Live once the Worker is redeployed.
+   Sessions stay tied to the exact origin they were made on. Live since 2026-12-22.
 10. **Hosting it outside Unseen** (not decided): a setup guide for sign-in and the connector, a `wrangler.toml` template without Unseen's ids, and a sign-in option besides Google Workspace. The connector needs Cloudflare Workers; the Node server only has versions and keys.
 
 ## Phase 4 spike: connector through the proxy
 
-Code: `packages/server/spikes/connector/`. Worker deployed 2026-12-21 at `https://backstage-connector-spike.unseen-studio.workers.dev`. A throwaway Worker and a throwaway Netlify site, so neither the live versions Worker nor `backstage.unseen.co` is touched. Tools: `whoami` and `slowPing(seconds)`.
+Code: removed on 2026-12-22, see `packages/server/spikes/connector/` at `0.8.1-dev.1`. Worker deployed 2026-12-21 at `https://backstage-connector-spike.unseen-studio.workers.dev`. A throwaway Worker and a throwaway Netlify site, so neither the live versions Worker nor `backstage.unseen.co` is touched. Tools: `whoami` and `slowPing(seconds)`.
 
 Built, and `check.mjs` passes locally (2026-12-21) with Wrangler behind a small proxy that changes the Host header as Netlify does: discovery, client registration, consent, PKCE, refresh, tool calls. The Worker, Google client and Netlify site (team Unseen Studio) are live since 2026-12-21, so steps 1 to 4 below are done: discovery, client registration and the consent page with its cookie work through Netlify's real proxy.
 
@@ -176,15 +176,6 @@ Findings so far:
 - Netlify allows `*` only at the end of a path, so `/.well-known/oauth-*` can't be one rule: the authorization server document and `/.well-known/oauth-protected-resource/*` get a rule each.
 - The provider keeps clients, grants and tokens in a KV namespace (`OAUTH_KV`), a new binding for the real Worker. Check the Free plan's daily KV writes.
 - Google accounts are checked on the `hd` claim, not the email ending, which a personal Google account can also have.
-
-To finish it (from `packages/server`):
-
-1. Google Cloud console: an OAuth client of type "Web application", consent screen "Internal", redirect URI `https://backstage-connector-spike.netlify.app/oauth/callback`. Put the client id in `GOOGLE_CLIENT_ID` in the spike's `wrangler.toml`.
-2. `yarn wrangler deploy -c spikes/connector/wrangler.toml`, then `yarn wrangler secret put GOOGLE_CLIENT_SECRET -c spikes/connector/wrangler.toml`.
-3. Create the Netlify site `backstage-connector-spike` and deploy `spikes/connector/netlify` to it. If the name is taken, change `PUBLIC_ORIGIN` and the redirect URI to match.
-4. `node spikes/connector/check.mjs https://backstage-connector-spike.netlify.app --discovery-only`.
-5. Add `https://backstage-connector-spike.netlify.app/v1/mcp` to Claude as a custom connector, sign in, ask it to call `whoami`, then `slowPing` with 10, 25 and 35 seconds. Also try a non-Unseen Google account: it must be refused.
-6. Record the results here, then delete the Worker, its KV namespace, the Netlify site and the redirect URI.
 
 ## Relay design (phase 4, 2026-12-21)
 

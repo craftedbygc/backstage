@@ -1,7 +1,6 @@
 /**
  * The connector's OAuth: an agent (Claude) signs a person in with Google and
- * gets a token for `/v1/mcp`. Built on `@cloudflare/workers-oauth-provider`
- * (proven in `spikes/connector`).
+ * gets a token for `/v1/mcp`. Built on `@cloudflare/workers-oauth-provider`.
  *
  * People get here the same way Studio's popup does: a Google Workspace domain
  * that an account lists in `account_domains`, then a membership. Nothing in
