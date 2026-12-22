@@ -52,7 +52,7 @@ export const css = `
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 62% 78% at 30% 34%, rgb(var(--lamp) / var(--pool)), rgb(var(--lamp) / 0) 72%);
+  background: radial-gradient(ellipse var(--pool-w, 62%) var(--pool-h, 78%) at var(--pool-x, 30%) var(--pool-y, 34%), rgb(var(--lamp) / var(--pool)), rgb(var(--lamp) / 0) 72%);
 }
 /* Studio's outline picks the variant while it is open. */
 .pg-shell:not([data-studio-hidden]) .variant { display: none; }
@@ -65,37 +65,36 @@ export const css = `
   display: flex;
   align-items: baseline;
   gap: 26px;
-  font: 500 21px/1 var(--pg-font);
-  letter-spacing: -0.015em;
+  font-family: var(--pg-font);
 }
-.bank b { font-weight: 800; font-size: 34px; letter-spacing: -0.055em; }
+.bank b { font-size: calc(34px * var(--size, 1)); }
+.bank span { font-size: calc(21px * var(--size, 1)); }
 .headline {
   position: absolute;
   left: 14px;
   top: 92px;
   margin: 0;
-  font: 800 252px/0.8 var(--pg-font);
-  letter-spacing: -0.075em;
+  font-size: calc(252px * var(--size, 1));
   white-space: pre;
 }
 .card, .shadow {
   position: absolute;
   left: 44px;
   top: 330px;
-  width: 860px;
-  height: 542px;
+  width: var(--card-w, 860px);
+  height: var(--card-h, 542px);
 }
 .card { transform-style: preserve-3d; will-change: transform; }
 .shadow {
-  border-radius: 60px;
+  border-radius: calc(var(--radius, 40px) * 1.5);
   background: rgb(var(--shade));
-  opacity: 0.62;
-  filter: blur(38px);
+  opacity: var(--shadow, 0.62);
+  filter: blur(var(--shadow-blur, 38px));
 }
 .edge {
   position: absolute;
   inset: 0;
-  border-radius: 40px;
+  border-radius: var(--radius, 40px);
   background: linear-gradient(100deg, #17181a, #8d9092 18%, #2b2c2f 34%, #a9acad 62%, #1d1e20 88%), var(--metal);
   background-blend-mode: multiply;
 }
@@ -103,7 +102,7 @@ export const css = `
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 40px;
+  border-radius: var(--radius, 40px);
   background: var(--metal);
   isolation: isolate;
 }
@@ -115,19 +114,19 @@ export const css = `
       rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.12) 14%, rgb(var(--lamp) / 0.5) 24%, rgb(var(--lamp) / 0.95) 29%, rgb(var(--lamp) / 0.4) 35%,
       rgba(0, 0, 0, 0.1) 46%, rgba(0, 0, 0, 0.42) 58%, rgba(0, 0, 0, 0.18) 68%, rgb(var(--lamp) / 0.42) 78%, rgba(0, 0, 0, 0.08) 86%, rgba(0, 0, 0, 0.5) 100%)
     calc(var(--band) * 1%) 0 / 230% 100%;
-  opacity: var(--polish);
+  opacity: calc(var(--polish) * var(--sheen, 1));
 }
-.grain { background: ${grain}; mix-blend-mode: overlay; opacity: 0.34; }
+.grain { background: ${grain}; mix-blend-mode: overlay; opacity: var(--grain, 0.34); }
 /* Turned on a lathe, so its highlights are wedges, like a record's. */
 .disc {
   position: absolute;
-  left: 372px;
-  top: -118px;
-  width: 778px;
-  height: 778px;
+  left: var(--disc-x, 372px);
+  top: var(--disc-y, -118px);
+  width: var(--disc-size, 778px);
+  height: var(--disc-size, 778px);
   border-radius: 50%;
   background:
-    repeating-radial-gradient(circle, rgba(0, 0, 0, 0.13) 0, rgba(255, 255, 255, 0.1) 4px, rgba(0, 0, 0, 0.13) 8px),
+    repeating-radial-gradient(circle, rgb(0 0 0 / calc(0.13 * var(--lathe, 1))) 0, rgb(255 255 255 / calc(0.1 * var(--lathe, 1))) 4px, rgb(0 0 0 / calc(0.13 * var(--lathe, 1))) 8px),
     conic-gradient(from calc(var(--spin) * 1deg),
       rgb(var(--lamp) / 0.92), rgb(var(--lamp) / 0.2) 20deg, rgba(0, 0, 0, 0.34) 48deg, rgba(0, 0, 0, 0.5) 78deg, rgba(0, 0, 0, 0.16) 112deg,
       rgb(var(--lamp) / 0.5) 146deg, rgb(var(--lamp) / 0.86) 164deg, rgb(var(--lamp) / 0.24) 186deg, rgba(0, 0, 0, 0.42) 226deg, rgba(0, 0, 0, 0.52) 262deg,
@@ -145,6 +144,7 @@ export const css = `
   border-radius: 50%;
   box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(255, 255, 255, 0.42);
 }
+.disc::before, .disc::after { opacity: var(--rings, 1); }
 .disc::after { inset: 31%; }
 /* The middle dips the other way, so its light turns against the rest. */
 .disc i {
@@ -154,7 +154,8 @@ export const css = `
     var(--metal);
 }
 .rim {
-  border-radius: 40px;
+  opacity: var(--rim, 1);
+  border-radius: var(--radius, 40px);
   box-shadow:
     inset 0 1.5px 0.5px rgb(var(--lamp) / 0.95),
     inset 1.5px 0 0.5px rgb(var(--lamp) / 0.6),
@@ -166,21 +167,22 @@ export const css = `
 .engraved { position: absolute; inset: 0; color: var(--cut); font-family: var(--pg-font); }
 .engraved > * { position: absolute; }
 .engraved span {
-  text-shadow: 0 1.5px 0.5px rgb(var(--lamp) / 0.6), 0 -1px 1px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 1.5px 0.5px rgb(var(--lamp) / calc(0.6 * var(--emboss, 1))), 0 -1px 1px rgb(0 0 0 / calc(0.55 * var(--emboss, 1)));
 }
-.engraved .logo { left: 48px; top: 42px; font-weight: 800; font-size: 58px; line-height: 1; letter-spacing: -0.06em; }
-.name { left: 50px; bottom: 46px; font-weight: 600; font-size: 29px; line-height: 1; letter-spacing: -0.01em; }
-.weight { right: 48px; bottom: 46px; font-weight: 600; font-size: 29px; line-height: 1; }
-.engraved svg { fill: none; stroke: currentColor; filter: drop-shadow(0 1.5px 0.5px rgb(var(--lamp) / 0.6)); }
-.chip { left: 50px; top: 208px; width: 118px; stroke-width: 2.4; }
+.engraved .logo { left: 48px; top: 42px; font-size: calc(58px * var(--size, 1)); }
+.name { left: 50px; bottom: 46px; font-size: calc(29px * var(--size, 1)); }
+.weight { right: 48px; bottom: 46px; font-size: calc(29px * var(--size, 1)); }
+.engraved svg { fill: none; stroke: currentColor; filter: drop-shadow(0 1.5px 0.5px rgb(var(--lamp) / calc(0.6 * var(--emboss, 1)))); }
+.chip { left: var(--chip-x, 50px); top: var(--chip-y, 208px); width: var(--chip-w, 118px); stroke-width: var(--chip-line, 2.4); }
 .engraved .chip rect { fill: rgb(var(--chip) / 0.92); }
-.waves { left: 196px; top: 224px; width: 44px; stroke-width: 4.5; stroke-linecap: round; }
+.waves { left: var(--waves-x, 196px); top: var(--waves-y, 224px); width: var(--waves-w, 44px); stroke-width: var(--waves-line, 4.5); stroke-linecap: round; }
 .file {
   position: absolute;
-  left: 988px;
-  top: 560px;
+  left: calc(988px + var(--file-x, 0px));
+  top: calc(560px + var(--file-y, 0px));
   width: 560px;
   height: 420px;
+  opacity: var(--file-opacity, 1);
   display: flex;
   flex-direction: column;
 }

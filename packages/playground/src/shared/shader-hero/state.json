@@ -364,10 +364,17 @@
                       "value": 1
                     }
                   ]
-                },
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t027"
+              }
+            },
+            "Page / Navigation": {
+              "trackData": {
                 "t030": {
                   "type": "BasicKeyframedTrack",
-                  "__debugName": "Page / Details:[\"nav\"]",
+                  "__debugName": "Page / Navigation:[\"opacity\"]",
                   "keyframes": [
                     {
                       "id": "k031",
@@ -399,8 +406,7 @@
                 }
               },
               "trackIdByPropPath": {
-                "[\"opacity\"]": "t027",
-                "[\"nav\"]": "t030"
+                "[\"opacity\"]": "t030"
               }
             }
           }

@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three'
 import {toCreasedNormals} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {finishes} from './scene'
 
 /** A rounded rectangle, centred. */
 function roundedRect(width: number, height: number, radius: number) {
@@ -79,8 +80,9 @@ function createKnit() {
 export function createHeadphones() {
   const knit = createKnit()
   const shell = new MeshPhysicalMaterial({
+    color: finishes[0].color,
     metalness: 0.92,
-    roughness: 0.34,
+    roughness: 0.4,
     clearcoat: 0.25,
     clearcoatRoughness: 0.4,
   })
@@ -90,6 +92,7 @@ export function createHeadphones() {
     roughness: 0.09,
   })
   const fabric = new MeshPhysicalMaterial({
+    color: finishes[0].fabric,
     roughness: 1,
     bumpMap: knit,
     bumpScale: 1.2,
@@ -160,7 +163,7 @@ export function createHeadphones() {
     const collar = new Mesh(new CapsuleGeometry(0.062, 0.12, 8, 24), dark)
     collar.position.set(side * 1.03, 0.44, 0)
     group.add(collar)
-    return {pivot, side}
+    return {pivot, side, body, cushion}
   })
 
   // The band: two rails that part over the head, with knit stretched between.
@@ -189,7 +192,7 @@ export function createHeadphones() {
   group.add(new Mesh(canopy, fabric))
 
   fabric.side = 2
-  return {group, cups, materials: {shell, steel, fabric}}
+  return {group, cups, materials: {shell, steel, fabric, dark}}
 }
 
 function createCanopy(at: (t: number, v: number) => Vector3) {

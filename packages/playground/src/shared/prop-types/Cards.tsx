@@ -1,10 +1,14 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react'
-import type {IProject, ISheet} from '@unseenco/backstage'
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react'
+import type {IProject, ISheet, ISheetObject} from '@unseenco/backstage'
 import studio from '@unseenco/backstage/studio'
 import type {DemoShell} from '../../kit/demoShell'
 import {dragToMove} from '../../kit/dragProp'
+import {fonts, setVars} from '../../kit/props'
 import {cardProps, tableProps} from './cardProps'
+import {styleProps} from './styleProps'
 import type {Starter} from './cardProps'
+
+type StyleValues = ISheetObject<ReturnType<typeof styleProps>>['value']
 
 const currencySymbols = {GBP: '£', EUR: '€', USD: '$'}
 
@@ -24,7 +28,8 @@ const Card: React.FC<{
   sheet: ISheet
   scale: () => number
   selected: boolean
-}> = ({card, project, sheet, scale, selected}) => {
+  look: StyleValues
+}> = ({card, project, sheet, scale, selected, look}) => {
   // Calling sheet.object() again with the same key returns the same object.
   const object = useMemo(
     () => sheet.object(`Cards / ${card.title}`, cardProps(card)),
@@ -53,8 +58,8 @@ const Card: React.FC<{
   const onPointerMove = (event: React.PointerEvent) => {
     const box = event.currentTarget.getBoundingClientRect()
     setLean({
-      x: ((event.clientY - box.top) / box.height - 0.5) * -16,
-      y: ((event.clientX - box.left) / box.width - 0.5) * 20,
+      x: ((event.clientY - box.top) / box.height - 0.5) * -16 * look.lean,
+      y: ((event.clientX - box.left) / box.width - 0.5) * 20 * look.lean,
     })
   }
 
@@ -73,7 +78,9 @@ const Card: React.FC<{
       onPointerLeave={() => setLean({x: 0, y: 0})}
       style={
         {
-          transform: `translate3d(${position.x}px, ${position.y}px, ${position.z}px)`,
+          transform: `translate3d(${position.x * look.spacing}px, ${
+            position.y
+          }px, ${position.z}px)`,
           '--turn': `rotateZ(${rotation.z}deg) rotateX(${turnX}deg) rotateY(${turnY}deg)`,
           // Where the light lands on the foil.
           '--shift-x': `${50 + turnY * 2.4 + rotation.z}%`,
@@ -95,7 +102,7 @@ const Card: React.FC<{
           <div className="glare" />
           <div className="card-text">
             <div className="row">
-              <span>Phenomena</span>
+              <span>{look.captions.kicker}</span>
               <span>
                 {String(edition.number).padStart(3, '0')}/{edition.of}
               </span>
@@ -105,12 +112,17 @@ const Card: React.FC<{
               style={{
                 fontSize: values.titleSize,
                 letterSpacing: `${values.tracking}em`,
+                fontFamily: fonts[look.title.font],
+                fontWeight: look.title.weight,
+                lineHeight: look.title.leading,
+                textTransform: look.title.caps ? 'uppercase' : 'none',
+                textAlign: look.title.align,
               }}
             >
               {values.title}
             </div>
             <div className="row">
-              <span>Lithograph on foil</span>
+              <span>{look.captions.footer}</span>
               <span className={values.sold ? 'sold' : undefined}>
                 {values.sold
                   ? 'Sold'
@@ -121,7 +133,7 @@ const Card: React.FC<{
           </div>
         </div>
         <div className="face back">
-          <span>P</span>
+          <span>{look.back.letter}</span>
         </div>
       </div>
     </div>
@@ -135,6 +147,11 @@ export const Cards: React.FC<{
 }> = ({project, shell, scale}) => {
   const sheet = useMemo(() => project.sheet('Table'), [project])
   const table = useMemo(() => sheet.props(tableProps), [sheet])
+  const look = useMemo(
+    () => sheet.object('Cards / Style', styleProps()),
+    [sheet],
+  )
+  const [style, setStyle] = useState(look.value)
   const [cards, setCards] = useState(starters)
   const [selection, setSelection] = useState(studio.selection)
 
@@ -147,6 +164,47 @@ export const Cards: React.FC<{
       }),
     [table, shell],
   )
+  useEffect(
+    () =>
+      look.onValuesChange((v) => {
+        setStyle(v)
+        const {shape, foil, back, captions} = v
+        setVars(shell.root, {
+          '--card-w': `${shape.width}px`,
+          '--card-h': `${shape.height}px`,
+          '--hs': shape.height / 392,
+          '--card-radius': `${shape.radius}px`,
+          '--border': `${shape.border}px`,
+          '--border-color': shape.borderColor,
+          '--pad': shape.padding,
+          '--foil-angle': `${foil.angle}deg`,
+          '--chrome-angle': `${foil.angle - 2}deg`,
+          '--foil-scale': foil.scale,
+          '--hue': `${foil.hue}deg`,
+          '--lines': foil.lines,
+          '--glare': foil.glare,
+          '--back': back.color,
+          '--rings': back.rings,
+          '--ring-gap': `${back.ringGap}px`,
+          '--badge': `${back.badgeSize}px`,
+          '--badge-font': `${+((back.badgeSize * 38) / 74).toFixed(2)}px`,
+          '--badge-fill': back.badge,
+          '--badge-ink': back.badgeInk,
+          '--sold': v.soldColor,
+          '--shadow': v.shadow,
+          '--caption': captions.size,
+          '--caption-font': fonts[captions.font],
+          '--caption-weight': captions.weight,
+          '--caption-tracking': `${captions.tracking}em`,
+          '--caption-case': captions.caps ? 'uppercase' : 'none',
+        })
+      }),
+    [look, shell],
+  )
+  // Dragging moves a card by what it travels on screen, spacing included.
+  const spacing = useRef(1)
+  spacing.current = style.spacing
+  const dragScale = useCallback(() => scale() * (spacing.current || 1), [scale])
   useEffect(() => studio.onSelectionChange(setSelection), [])
 
   useEffect(() => {
@@ -170,7 +228,8 @@ export const Cards: React.FC<{
           card={card}
           project={project}
           sheet={sheet}
-          scale={scale}
+          scale={dragScale}
+          look={style}
           selected={selection.some(
             (item) =>
               'objectKey' in item.address &&

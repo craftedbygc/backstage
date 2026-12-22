@@ -28,7 +28,7 @@ import {
 } from './parts'
 
 /** What each piece of glass is, front to back. Lengths are lens units. */
-const elements = [
+export const elements = [
   // `front` and `back` are how far each face bulges; negative is hollow.
   {
     name: 'Front',
@@ -92,6 +92,9 @@ const elements = [
   },
 ] as const
 
+/** How much each softbox shows in the glass; `view.ts` scales them with its power. */
+export const boxWeights = {value: [0.9, 0.8, 0.7, 0.35, 0.8]}
+
 export const stops = [1.2, 1.4, 2, 2.8, 4, 5.6, 8, 11, 16]
 
 /**
@@ -113,6 +116,7 @@ uniform vec3 uCoatA;
 uniform vec3 uCoatB;
 uniform float uPower;
 uniform float uTurn;
+uniform float uBox[5];
 varying vec3 vNormal2;
 varying vec3 vWorld;
 
@@ -136,11 +140,11 @@ void main() {
   float c = cos(uTurn), s = sin(uTurn);
   ray.xz = mat2(c, -s, s, c) * ray.xz;
 
-  float light = softbox(ray, vec3(-6.0, 4.0, 5.0), vec2(2.4, 5.0)) * 0.9
-    + softbox(ray, vec3(7.0, 1.0, 3.0), vec2(0.7, 5.0)) * 0.8
-    + softbox(ray, vec3(1.0, 8.0, 2.5), vec2(4.0, 1.4)) * 0.7
-    + softbox(ray, vec3(-2.0, -7.0, 3.0), vec2(3.0, 0.8)) * 0.35
-    + softbox(ray, vec3(2.0, 2.0, -8.0), vec2(5.0, 0.8)) * 0.8
+  float light = softbox(ray, vec3(-6.0, 4.0, 5.0), vec2(2.4, 5.0)) * uBox[0]
+    + softbox(ray, vec3(7.0, 1.0, 3.0), vec2(0.7, 5.0)) * uBox[1]
+    + softbox(ray, vec3(1.0, 8.0, 2.5), vec2(4.0, 1.4)) * uBox[2]
+    + softbox(ray, vec3(-2.0, -7.0, 3.0), vec2(3.0, 0.8)) * uBox[3]
+    + softbox(ray, vec3(2.0, 2.0, -8.0), vec2(5.0, 0.8)) * uBox[4]
     // The rest of the room, barely there, so the glass is never just black.
     + 0.05 * smoothstep(-0.6, 1.0, ray.y) + 0.12 * smoothstep(0.2, 1.0, -ray.x);
 
@@ -152,6 +156,32 @@ void main() {
   gl_FragColor = vec4(colour * uPower, clamp(0.05 + rim * 0.5, 0.0, 1.0));
 }
 `
+
+type ScaleLook = {
+  color?: string
+  accent?: string
+  tickColor?: string
+  size?: number
+}
+
+const stopMarks = () =>
+  stops.map((stop, i) => ({at: 0.5 + (i - 4) * 0.045, text: String(stop)}))
+
+/** The focus scale: the nearest distance is picked out in `accent`. */
+const distanceScale = ({
+  color,
+  accent = '#e0a24a',
+  tickColor,
+  size = 1,
+}: ScaleLook = {}) =>
+  scaleTexture(
+    ['∞', '5', '3', '2', '1.5', '1', '0.7', '0.5 m'].map((text, i) => ({
+      at: 0.5 + (i - 3.5) * 0.055,
+      text,
+      color: i === 7 ? accent : undefined,
+    })),
+    {size: 84 * size, ticks: 160, color, tickColor},
+  )
 
 /** The Ocelli 35, built from turned profiles. No model file. */
 export function createLens() {
@@ -167,7 +197,7 @@ export function createLens() {
     metalness: 0.8,
     roughness: 0.36,
   })
-  const inside = new MeshStandardMaterial({
+  const inside = new MeshPhysicalMaterial({
     color: 0x060607,
     metalness: 0.3,
     roughness: 0.75,
@@ -249,17 +279,13 @@ export function createLens() {
       black,
     )
   }
-  const name = add(
-    nose,
-    ring(0.86, 0.985, 0),
-    print(
-      nameRingTexture(
-        'OCELLI  35 mm  f/1.2      ASPHERICAL  ⌀ 58      NO. 00214',
-        0.928,
-      ),
+  const engraved = print(
+    nameRingTexture(
+      'OCELLI  35 mm  f/1.2      ASPHERICAL  ⌀ 58      NO. 00214',
+      0.928,
     ),
   )
-  name.position.z = 0.026
+  add(nose, ring(0.86, 0.985, 0), engraved).position.z = 0.026
 
   const glass = elements.map(
     ({z, radius, front, back, edge, coat, ...rest}) => {
@@ -272,6 +298,7 @@ export function createLens() {
           uCoatB: {value: new Color(coat[1])},
           uPower: {value: 1},
           uTurn: {value: 0},
+          uBox: boxWeights,
         },
         transparent: true,
         depthWrite: false,
@@ -289,10 +316,23 @@ export function createLens() {
         side: DoubleSide,
         depthWrite: false,
       })
-      add(object, glassFace(radius, front, edge / 2), surface)
-      add(object, glassFace(radius, -back, -edge / 2), surface)
-      add(object, glassEdge(radius, -edge / 2, edge / 2), ground)
-      return {surface, ground}
+      const meshes = [
+        add(object, glassFace(radius, front, edge / 2), surface),
+        add(object, glassFace(radius, -back, -edge / 2), surface),
+        add(object, glassEdge(radius, -edge / 2, edge / 2), ground),
+      ]
+      /** `curve` scales both faces' bulge, `size` the radius. */
+      const reshape = (curve: number, size: number) => {
+        const r = radius * size
+        meshes[0].geometry.dispose()
+        meshes[1].geometry.dispose()
+        meshes[2].geometry.dispose()
+        meshes[0].geometry = glassFace(r, front * curve, edge / 2)
+        meshes[1].geometry = glassFace(r, -back * curve, -edge / 2)
+        meshes[2].geometry = glassEdge(r, -edge / 2, edge / 2)
+        pieces.find((p) => p.name === rest.name)!.radius = r
+      }
+      return {name: rest.name, surface, ground, reshape}
     },
   )
 
@@ -311,7 +351,7 @@ export function createLens() {
     )
   collar(0.31)
   collar(-0.31)
-  add(focus, ribbed(1.17, 0.97, 0.52), grip)
+  const ribs = add(focus, ribbed(1.17, 0.97, 0.52), grip)
 
   // The iris, and the ring that sets it.
   const diaphragm = piece('Iris', -0.02, 0.14, 1.12)
@@ -330,32 +370,30 @@ export function createLens() {
   add(diaphragm, ring(iris.open + 0.02, 0.94, -0.06), inside)
   const stopRing = new Group()
   diaphragm.add(stopRing)
-  add(
-    stopRing,
-    band(1.1215, 0.19),
-    print(
-      scaleTexture(
-        stops.map((stop, i) => ({
-          at: 0.5 + (i - 4) * 0.045,
-          text: String(stop),
-        })),
-      ),
-    ),
-  ).position.z = -0.03
+  const stopPrint = print(scaleTexture(stopMarks()))
+  add(stopRing, band(1.1215, 0.19), stopPrint).position.z = -0.03
   const shape = bladeGeometry()
-  const blades = Array.from({length: iris.blades}, (_, i) => {
-    const arm = new Group()
-    arm.rotation.z = (i / iris.blades) * Math.PI * 2
-    const pivot = new Group()
-    pivot.position.x = iris.pivot
-    // Each blade leans a little, so it lies over the next one all the way round.
-    pivot.rotation.x = 0.035
-    const mesh = new Mesh(shape, blade)
-    pivot.add(mesh)
-    arm.add(pivot)
-    diaphragm.add(arm)
-    return mesh
-  })
+  let blades: Mesh[] = []
+  let arms: Group[] = []
+  const buildBlades = (count: number) => {
+    diaphragm.remove(...arms)
+    arms = []
+    blades = Array.from({length: count}, (_, i) => {
+      const arm = new Group()
+      arm.rotation.z = (i / count) * Math.PI * 2
+      const pivot = new Group()
+      pivot.position.x = iris.pivot
+      // Each blade leans a little, so it lies over the next one all the way round.
+      pivot.rotation.x = 0.035
+      const mesh = new Mesh(shape, blade)
+      pivot.add(mesh)
+      arm.add(pivot)
+      diaphragm.add(arm)
+      arms.push(arm)
+      return mesh
+    })
+  }
+  buildBlades(iris.blades)
 
   const rear = piece('Barrel', -0.52, -3.1, 1.1)
   add(
@@ -370,25 +408,14 @@ export function createLens() {
     ]),
     black,
   )
-  add(
-    rear,
-    band(1.102, 0.3),
-    print(
-      scaleTexture(
-        ['∞', '5', '3', '2', '1.5', '1', '0.7', '0.5 m'].map((text, i) => ({
-          at: 0.5 + (i - 3.5) * 0.055,
-          text,
-          color: i === 7 ? '#e0a24a' : undefined,
-        })),
-        {size: 84, ticks: 160},
-      ),
-    ),
-  ).position.z = 0.13
-  const index = add(
-    rear,
-    new SphereGeometry(0.035, 24, 16),
-    new MeshPhysicalMaterial({color: 0xe5301f, roughness: 0.25, clearcoat: 1}),
-  )
+  const distancePrint = print(distanceScale())
+  add(rear, band(1.102, 0.3), distancePrint).position.z = 0.13
+  const dot = new MeshPhysicalMaterial({
+    color: 0xe5301f,
+    roughness: 0.25,
+    clearcoat: 1,
+  })
+  const index = add(rear, new SphereGeometry(0.035, 24, 16), dot)
   index.position.set(0, 1.055, -0.2)
 
   // Looking into a lens, you see its dark insides. Taken apart, you see through.
@@ -439,6 +466,32 @@ export function createLens() {
     glass,
     focus,
     depth,
+    materials: {barrel: black, grip, inside, brass, steel, blade, dot},
+    /** Index dot, `size` times as big as it was drawn. */
+    setDotSize(size: number) {
+      index.scale.setScalar(size)
+    },
+    /** New texture each time: the old one is released. */
+    setEngraving(text: string, color: string, scale: number) {
+      engraved.map?.dispose()
+      engraved.map = nameRingTexture(text, 0.928, {color, scale})
+      engraved.needsUpdate = true
+    },
+    setScales(look: ScaleLook) {
+      stopPrint.map?.dispose()
+      distancePrint.map?.dispose()
+      stopPrint.map = scaleTexture(stopMarks(), {
+        size: 92 * (look.size ?? 1),
+        color: look.color,
+        tickColor: look.tickColor,
+      })
+      distancePrint.map = distanceScale(look)
+    },
+    setRibs(count: number, depth: number) {
+      ribs.geometry.dispose()
+      ribs.geometry = ribbed(1.17, 0.97, 0.52, {ribs: count, depth})
+    },
+    setBlades: buildBlades,
     /** `f` is the f-number, so the hole is its reciprocal. */
     setAperture(f: number) {
       const angle = bladeAngle((iris.open * stops[0]) / f)

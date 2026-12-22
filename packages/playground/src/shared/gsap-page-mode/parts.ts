@@ -153,15 +153,19 @@ function draw(
 }
 
 /** Text engraved round the front of the lens. */
-export function nameRingTexture(text: string, radius: number) {
+export function nameRingTexture(
+  text: string,
+  radius: number,
+  {color = '#e9e7e2', scale = 1} = {},
+) {
   const size = 2048
   return draw(size, size, (context) => {
     context.translate(size / 2, size / 2)
-    context.font = "500 74px 'Geist'"
-    context.fillStyle = '#e9e7e2'
+    context.font = `500 ${74 * scale}px 'Geist'`
+    context.fillStyle = color
     const r = radius * (size / 2)
     let angle = 0
-    const spacing = 9
+    const spacing = 9 * scale
     const widthOf = (letter: string) =>
       context.measureText(letter).width + spacing
     const total = [...text].reduce((sum, letter) => sum + widthOf(letter), 0)
@@ -181,15 +185,15 @@ export function nameRingTexture(text: string, radius: number) {
 /** Marks around a ring, each centred on its own share of the circumference. */
 export function scaleTexture(
   marks: {at: number; text: string; color?: string}[],
-  {size = 92, ticks = 0} = {},
+  {size = 92, ticks = 0, color: base = '#e9e7e2', tickColor = '#8b8b8f'} = {},
 ) {
   return draw(4096, 256, (context) => {
     context.font = `500 ${size}px 'Geist'`
-    for (const {at, text, color = '#e9e7e2'} of marks) {
+    for (const {at, text, color = base} of marks) {
       context.fillStyle = color
       context.fillText(text, at * 4096, 118)
     }
-    context.fillStyle = '#8b8b8f'
+    context.fillStyle = tickColor
     for (let i = 0; i < ticks; i++) {
       context.fillRect((i / ticks) * 4096, 214, 4, i % 5 ? 22 : 42)
     }

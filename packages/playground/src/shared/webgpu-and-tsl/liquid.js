@@ -21,9 +21,11 @@ import {
 
 /**
  * Liquid metal with an oil film on it. `shared` is the uniform map both forms
- * read, `local` belongs to one of them.
+ * read, `local` belongs to one of them. `look` is the rest of what the
+ * surface does that is worth changing, with its defaults as it was designed:
+ * how it moves, how rough the noise is, and the colours of the oil film.
  */
-export function createLiquidMaterial(name, shared, local) {
+export function createLiquidMaterial(name, shared, local, look) {
   const material = new MeshPhysicalNodeMaterial({
     metalness: 1,
     roughness: 0.13,
@@ -35,10 +37,17 @@ export function createLiquidMaterial(name, shared, local) {
   // How far the surface stands out from the shape at a point.
   const height = Fn(([at]) => {
     const p = at.mul(shared.uFineness)
-    const drift = vec3(0, time.mul(0.16), time.mul(0.11))
-    const warp = mx_noise_float(p.mul(0.7).add(drift))
-    const swell = mx_noise_float(p.add(warp.mul(0.9)).sub(drift))
-    const ripple = mx_noise_float(p.mul(3.4).add(warp.mul(2)).add(drift.mul(3)))
+    const drift = vec3(look.driftX, look.driftY, look.driftZ).mul(
+      time.mul(look.speed),
+    )
+    const warp = mx_noise_float(p.mul(look.warpScale).add(drift))
+    const swell = mx_noise_float(p.add(warp.mul(look.warp)).sub(drift))
+    const ripple = mx_noise_float(
+      p
+        .mul(look.rippleScale)
+        .add(warp.mul(look.rippleWarp))
+        .add(drift.mul(look.rippleSpeed)),
+    )
     return swell
       .mul(shared.uSwell)
       .add(ripple.mul(local.uRipple).mul(shared.uSwell))
@@ -72,15 +81,18 @@ export function createLiquidMaterial(name, shared, local) {
   // colour it cancels slides along the spectrum.
   const facing = dot(normalView, positionViewDirection).clamp()
   const path = shared.uFilm.mul(facing.mul(0.75).add(0.25)).add(local.uShift)
-  const spectrum = cos(path.add(vec3(0, 0.33, 0.67)).mul(Math.PI * 2))
-    .mul(0.5)
+  const phase = vec3(look.redShift, look.greenShift, look.blueShift)
+  const spectrum = cos(path.add(phase).mul(Math.PI * 2))
+    .mul(look.contrast)
     .add(0.5)
-  const film = spectrum.mul(0.9).add(0.1)
+  const film = spectrum.mul(look.gain).add(look.lift)
   material.colorNode = mix(
     shared.uTint,
     film,
-    facing.oneMinus().mul(1.5).add(0.35).clamp(),
+    facing.oneMinus().mul(look.filmSpread).add(look.filmCentre).clamp(),
   )
-  material.emissiveNode = film.mul(facing.oneMinus().pow(3)).mul(local.uGlow)
+  material.emissiveNode = film
+    .mul(facing.oneMinus().pow(look.glowFalloff))
+    .mul(local.uGlow)
   return material
 }

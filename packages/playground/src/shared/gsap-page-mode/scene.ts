@@ -28,7 +28,8 @@ export const markup = `
   <span class="hint">Scroll to take it apart</span>
 </div>
 <div class="copy right" data-copy="Grip">
-  <h3>72 ribs,<br />cut one at a time.</h3>
+  <h3>72 ribs,
+cut one at a time.</h3>
   <p>The focus ring starts as a solid bar. A quarter turn takes it from half a metre to infinity.</p>
 </div>
 <div class="copy low" data-copy="Glass">
@@ -79,49 +80,38 @@ html.lenis { scroll-behavior: auto; }
 .copy.low { top: auto; bottom: 3cqh; left: 0; right: 0; max-width: none; text-align: center; translate: none; }
 .copy h2 {
   margin: 0;
-  font-weight: 500;
-  font-size: min(9.4cqw, 25cqh);
-  line-height: 0.92;
-  letter-spacing: -0.055em;
+  font-size: calc(min(9.4cqw, 25cqh) * var(--size, 1));
   white-space: nowrap;
 }
 .copy h3 {
   margin: 0;
-  font-weight: 500;
-  font-size: min(4.6cqw, 12cqh);
-  line-height: 1;
-  letter-spacing: -0.04em;
+  font-size: calc(min(4.6cqw, 12cqh) * var(--size, 1));
+  white-space: pre-line;
   text-wrap: balance;
 }
 .copy p {
   max-width: 34ch;
   margin: 1em 0 0;
-  color: #a3a3a8;
-  font: 400 clamp(13px, 1.35cqw, 20px)/1.42 var(--pg-font);
-  letter-spacing: -0.01em;
+  font-size: calc(clamp(13px, 1.35cqw, 20px) * var(--size, 1));
   text-wrap: pretty;
 }
 .copy.low p { max-width: none; margin: 0.6em 0 0; }
-.hint { display: block; margin-top: 1.8em; color: #6d6d73; font: 400 clamp(12px, 1cqw, 15px)/1.4 var(--pg-font); }
+.hint { display: block; margin-top: 1.8em; font-size: calc(clamp(12px, 1cqw, 15px) * var(--size, 1)); }
 .order {
   display: inline-block;
   margin-top: 1.5em;
   padding: 0.7em 1.35em;
-  border-radius: 99px;
-  background: #f4f3f0;
-  color: #0a0a0b;
-  font: 500 clamp(13px, 1.2cqw, 17px)/1 var(--pg-font);
+  border-radius: var(--radius, 99px);
+  background: var(--button, #f4f3f0);
+  font-size: calc(clamp(13px, 1.2cqw, 17px) * var(--size, 1));
 }
 .stop {
   display: flex;
   align-items: baseline;
-  font-weight: 300;
-  font-size: min(16cqw, 42cqh);
-  line-height: 0.8;
-  letter-spacing: -0.07em;
+  font-size: calc(min(16cqw, 42cqh) * var(--size, 1));
   font-variant-numeric: tabular-nums;
 }
-.stop i { margin-right: 0.08em; color: #77777d; font-size: 0.5em; }
+.stop i { margin-right: 0.08em; color: var(--prefix, #77777d); font-size: 0.5em; }
 
 .tags { position: absolute; inset: 0; }
 .tag {
@@ -137,7 +127,11 @@ html.lenis { scroll-behavior: auto; }
   white-space: nowrap;
   opacity: 0;
 }
-.tag b { font-weight: 400; }
-.tag i { width: 1px; height: var(--stem, 40px); background: linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)); }
+.tag b { font-size: calc(1em * var(--size, 1)); }
+.tag i {
+  width: 1px;
+  height: var(--stem, 40px);
+  background: linear-gradient(var(--line, rgba(255, 255, 255, 0.55)), rgb(from var(--line, rgba(255, 255, 255, 0.55)) r g b / 0));
+}
 @media (max-width: 760px) { .tags { display: none; } }
 `

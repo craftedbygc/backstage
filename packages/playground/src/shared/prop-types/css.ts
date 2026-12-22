@@ -1,19 +1,29 @@
 export const css = `
 .pg-shell { background: var(--surface); }
+.page-fill { position: absolute; inset: 0; background: var(--fill, none); }
 .table-light {
   position: absolute;
   inset: 0;
-  opacity: var(--brightness);
-  background: radial-gradient(ellipse 58% 70% at 50% 34%, var(--light), transparent 72%);
+  opacity: calc(var(--brightness) * var(--strength, 1));
+  background: radial-gradient(ellipse calc(58% * var(--spot-w, 1)) calc(70% * var(--spot-h, 1)) at var(--spot-x, 50%) var(--spot-y, 34%), var(--light), transparent 72%);
+}
+.heading {
+  position: absolute;
+  inset: 7cqh 6cqw auto;
+  z-index: 3;
+  margin: 0;
+  font-size: calc(clamp(28px, 6cqw, 76px) * var(--size, 1));
+  text-align: center;
+  pointer-events: none;
 }
 .pg-frame { perspective: 1500px; transform-style: preserve-3d; }
 .card {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 280px;
-  height: 392px;
-  margin: -196px 0 0 -140px;
+  width: var(--card-w, 280px);
+  height: var(--card-h, 392px);
+  margin: calc(var(--card-h, 392px) / -2) 0 0 calc(var(--card-w, 280px) / -2);
   transform-style: preserve-3d;
   user-select: none;
 }
@@ -28,10 +38,18 @@ export const css = `
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 15px;
+  border-radius: var(--card-radius, 15px);
   background: var(--edge);
   backface-visibility: hidden;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09) inset, 0 34px 60px -14px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09) inset, 0 34px 60px -14px rgba(0, 0, 0, calc(0.75 * var(--shadow, 1)));
+}
+.face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 var(--border, 0px) var(--border-color, #fff);
+  pointer-events: none;
 }
 .card[data-selected] .front { outline: 2px solid #fff; outline-offset: 7px; }
 .front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -42,45 +60,49 @@ export const css = `
 .card[data-finish='holo'] .foil {
   opacity: calc(var(--shine) * 0.85);
   background:
-    repeating-linear-gradient(114deg,
+    repeating-linear-gradient(var(--foil-angle, 114deg),
       hsl(350 90% 62%) 0%, hsl(45 95% 60%) 6%, hsl(110 80% 58%) 12%,
       hsl(180 90% 60%) 18%, hsl(230 95% 68%) 24%, hsl(290 90% 64%) 30%, hsl(350 90% 62%) 36%),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.6) 0 1px, rgba(255, 255, 255, 0.1) 1px 3px);
-  background-size: 260% 260%, 100% 100%;
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, calc(0.6 * var(--lines, 1))) 0 1px, rgba(255, 255, 255, calc(0.1 * var(--lines, 1))) 1px 3px);
+  background-size: calc(260% * var(--foil-scale, 1)) calc(260% * var(--foil-scale, 1)), 100% 100%;
   background-position: var(--shift-x) var(--shift-y), 0 0;
   background-blend-mode: multiply;
-  filter: brightness(0.62) contrast(1.35);
+  filter: hue-rotate(var(--hue, 0deg)) brightness(0.62) contrast(1.35);
 }
 .card[data-finish='chrome'] .foil {
   opacity: calc(var(--shine) * 0.9);
-  background: linear-gradient(112deg,
+  background: linear-gradient(var(--chrome-angle, 112deg),
     #111 20%, #888 34%, #fff 40%, #777 46%, #161616 56%, #999 68%, #fff 73%, #333 82%);
-  background-size: 240% 240%;
+  background-size: calc(240% * var(--foil-scale, 1)) calc(240% * var(--foil-scale, 1));
   background-position: var(--shift-x) var(--shift-y);
-  filter: brightness(0.75);
+  filter: hue-rotate(var(--hue, 0deg)) brightness(0.75);
 }
 .glare {
-  opacity: calc(var(--shine) * 0.75);
+  opacity: calc(var(--shine) * 0.75 * var(--glare, 1));
   background: radial-gradient(circle at var(--shift-x) calc(var(--shift-y) - 34%), rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 52%);
   mix-blend-mode: overlay;
 }
-.card[data-finish='matte'] .glare { opacity: calc(var(--shine) * 0.4); }
+.card[data-finish='matte'] .glare { opacity: calc(var(--shine) * 0.4 * var(--glare, 1)); }
 
 .card-text {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: 15px 16px 14px;
+  padding: calc(15px * var(--pad, 1)) calc(16px * var(--pad, 1)) calc(14px * var(--pad, 1));
   color: var(--ink);
   font: 500 11px/14px var(--pg-font);
+  font-family: var(--caption-font, var(--pg-font));
+  font-size: calc(11px * var(--caption, 1));
+  line-height: calc(14px * var(--caption, 1));
+  font-weight: var(--caption-weight, 500);
+  letter-spacing: var(--caption-tracking, 0);
+  text-transform: var(--caption-case, none);
 }
 .card[data-theme='light'] .card-text { color: #0c0c0e; }
 .row { display: flex; justify-content: space-between; }
 .card-title {
   margin: auto -2px 10px;
-  font-weight: 600;
-  line-height: 0.92;
   overflow-wrap: anywhere;
 }
 .sold::before {
@@ -90,11 +112,11 @@ export const css = `
   height: 7px;
   margin-right: 5px;
   border-radius: 50%;
-  background: #ff3b1f;
+  background: var(--sold, #ff3b1f);
 }
 
-.card[data-layout='framed'] img { inset: 40px 14px auto; width: calc(100% - 28px); height: 262px; border-radius: 5px; }
-.card[data-layout='framed'] .foil, .card[data-layout='framed'] .glare { inset: 40px 14px auto; height: 262px; border-radius: 5px; }
+.card[data-layout='framed'] img { inset: 40px 14px auto; width: calc(100% - 28px); height: calc(262px * var(--hs, 1)); border-radius: 5px; }
+.card[data-layout='framed'] .foil, .card[data-layout='framed'] .glare { inset: 40px 14px auto; height: calc(262px * var(--hs, 1)); border-radius: 5px; }
 .card[data-layout='split'] img { height: 58%; }
 .card[data-layout='split'] .foil, .card[data-layout='split'] .glare { height: 58%; }
 
@@ -103,17 +125,17 @@ export const css = `
   place-items: center;
   transform: rotateY(180deg);
   background:
-    repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 9px),
-    #0c0c0f;
+    repeating-radial-gradient(circle at 50% 50%, var(--rings, rgba(255, 255, 255, 0.13)) 0 1px, transparent 1px var(--ring-gap, 9px)),
+    var(--back, #0c0c0f);
 }
 .back span {
   display: grid;
   place-items: center;
-  width: 74px;
-  height: 74px;
+  width: var(--badge, 74px);
+  height: var(--badge, 74px);
   border-radius: 50%;
-  background: #f1efe9;
-  color: #0c0c0f;
-  font: 700 38px/1 var(--pg-font);
+  background: var(--badge-fill, #f1efe9);
+  color: var(--badge-ink, #0c0c0f);
+  font: 700 var(--badge-font, 38px)/1 var(--pg-font);
 }
 `

@@ -5,6 +5,8 @@ import {demoStudio} from '../../kit/demoStudio'
 import {mountDemoShell} from '../../kit/demoShell'
 import {createFullscreenShader, fitCanvas, loop} from '../../kit/gl'
 import {prefersReducedMotion} from '../../kit/playback'
+import {num, setVars} from '../../kit/props'
+import {loadPool} from './pool'
 import {liquid, MAX_DROPLETS} from './liquid.glsl'
 import {css, droplets, markup} from './scene'
 import type {SheetId} from './scene'
@@ -49,7 +51,7 @@ const drawn = sheetIds.flatMap((id) =>
   Object.entries(droplets[id]).map(([key, values]) => ({
     id,
     key,
-    values,
+    values: {...values, stretch: {x: 1, y: 1, z: 1}},
     presence: 0,
     stop: () => {},
   })),
@@ -65,18 +67,23 @@ function log(call: string) {
 
 function loadObject(id: SheetId, key: string) {
   const start = droplets[id][key]
-  const fine = {nudgeMultiplier: 0.01}
   const object = project.sheet(id).object(key, {
-    x: types.number(start.x, {range: [-4, 4], ...fine}),
-    y: types.number(start.y, {range: [-2, 2], ...fine}),
-    z: types.number(start.z, {range: [-2, 2], ...fine}),
-    size: types.number(start.size, {range: [0.05, 1.5], ...fine}),
+    x: num(start.x, -4, 4),
+    y: num(start.y, -2, 2),
+    z: num(start.z, -2, 2),
+    size: num(start.size, 0.05, 1.5),
+    stretch: types.compound({
+      x: num(1, 0.3, 3),
+      y: num(1, 0.3, 3),
+      z: num(1, 0.3, 3),
+    }),
     color: types.rgba(start.color),
-    glow: types.number(start.glow, {range: [0, 2], ...fine}),
+    glow: num(start.glow, 0, 2),
   })
   const droplet = drawn.find((d) => d.id === id && d.key === key)!
   droplet.stop = object.onValuesChange((values) => {
     droplet.values = values
+    setVars(shell.stage, {[`--${id}-${key}`]: values.color})
   })
 }
 
@@ -130,13 +137,10 @@ const controls = sheetIds.map((id) => {
 
   const toggle = element.querySelector('button')!
   toggle.addEventListener('click', () => toggleSheet(id))
-  const buttons = Object.entries(droplets[id]).map(([key, {color}]) => {
+  const buttons = Object.keys(droplets[id]).map((key) => {
     const button = document.createElement('button')
     button.textContent = key
-    button.style.setProperty(
-      '--drop',
-      `rgb(${color.r * 255} ${color.g * 255} ${color.b * 255})`,
-    )
+    button.style.setProperty('--drop', `var(--${id}-${key})`)
     button.addEventListener('click', () => toggleObject(id, key))
     element.querySelector('.drops')!.appendChild(button)
     return {key, button}
@@ -148,6 +152,8 @@ const unloadAll = shell.addAction('Unload all', () => {
   release()
   project.unloadSheets()
   log('project.unloadSheets()')
+  // That took the pool's own sheet too. It comes back with the values it had.
+  poolUniforms = loadPool(project, shell)
   render()
 })
 
@@ -162,7 +168,7 @@ function render() {
       button.setAttribute('aria-pressed', String(!!findObject(id, key))),
     )
   }
-  unloadAll.disabled = project.getSheets().length === 0
+  unloadAll.disabled = !sheetIds.some(findSheet)
 }
 
 /** Screen pixels per unit, so the pool always spans the free area. */
@@ -192,14 +198,19 @@ canvas.addEventListener('click', (event) => {
 
 const {draw} = createFullscreenShader(canvas, liquid)
 
+let poolUniforms: ReturnType<typeof loadPool>
+
 void project.ready.then(() => {
   sheetIds.forEach(loadSheet)
+  // After Mercury, because Studio opens on the first sheet it finds.
+  poolUniforms = loadPool(project, shell)
   render()
 
   loop((seconds, delta) => {
     const ratio = fitCanvas(canvas, 1 / Math.min(devicePixelRatio, 2))
     const drops: number[] = []
     const tints: number[] = []
+    const stretches: number[] = []
     for (const droplet of drawn.slice(0, MAX_DROPLETS)) {
       const {values: v, id, key} = droplet
       const target = findObject(id, key) ? 1 : 0
@@ -216,14 +227,18 @@ void project.ready.then(() => {
         v.size - (droplet.presence < 0.02 ? 9 : 0),
       )
       tints.push(v.color.r, v.color.g, v.color.b, v.glow)
+      stretches.push(v.stretch.x, v.stretch.y, v.stretch.z)
     }
     const {x, y, scale} = view()
+    const now = prefersReducedMotion ? 0 : seconds
     draw({
+      ...poolUniforms(now, delta),
       uCentre: [x * ratio, canvas.height - y * ratio],
       uScale: scale * ratio,
-      uTime: prefersReducedMotion ? 0 : seconds,
+      uTime: now,
       uDrop: drops,
       uTint: tints,
+      uStretch: stretches,
     })
   })
 })

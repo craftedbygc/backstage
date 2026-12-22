@@ -2,6 +2,7 @@ import {getProject, types} from '@unseenco/backstage/core-lite'
 import studio, {httpVersionsProvider} from '@unseenco/backstage/studio-lite'
 import {mountDemoShell} from '../../kit/demoShell'
 import {demoStudio} from '../../kit/demoStudio'
+import {addPageProps} from './props'
 import {css, markup, PAGE} from './scene'
 import savedState from './state.json'
 
@@ -55,6 +56,8 @@ const page = sheet.object('Page', {
   ink: types.rgba({r: 0.04, g: 0.16, b: 0.12, a: 1}),
 })
 
+addPageProps(sheet, shell, $, frame, card)
+
 let timer = 0
 type Rgb = {r: number; g: number; b: number}
 /** For `rgb(var(--lamp) / 0.5)`: one colour prop at many opacities. */
@@ -86,7 +89,6 @@ card.onValuesChange((v) => {
   el.style.setProperty('--metal', v.metal.toString())
   el.style.setProperty('--polish', String(v.polish))
   el.style.setProperty('--cut', v.engraving.toString())
-  el.style.setProperty('--chip', channels(v.metal, 0.9))
   render()
   showState()
 })

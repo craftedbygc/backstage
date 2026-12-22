@@ -12,6 +12,16 @@ import {
 import {dragToMove} from '../../kit/dragProp'
 import {mountDemoShell} from '../../kit/demoShell'
 import {addPlayback} from '../../kit/playback'
+import {
+  addGrade,
+  applyPlace,
+  applyText,
+  colour,
+  num,
+  setVars,
+  textProps,
+} from '../../kit/props'
+import {addBottleParts} from './props'
 import {backdrop, css, FRAME, markup, page} from './scene'
 import state from './state.json'
 
@@ -73,6 +83,26 @@ const draggable = (selector: string, object: ISheetObject<any>) =>
     scale: frame.scale,
   })
 
+// Text is set with the kit's shared type props (`font`, `weight`, `tracking`…)
+// on top of this demo's own `x`, `y`, `size` and `color`, which saved versions
+// already hold.
+const type = (weight: number, leading: number, tracking = 0) => {
+  const {text, color, size, x, y, opacity, ...rest} = textProps({
+    text: '',
+    color: '',
+    weight,
+    leading,
+    tracking,
+  })
+  return rest
+}
+const align = (value = 'left') =>
+  types.stringLiteral(value as 'left', {
+    left: 'Left',
+    center: 'Centre',
+    right: 'Right',
+  })
+
 const headline = launch.object('Headline', {
   text: types.string('Raw green.'),
   x: x(60),
@@ -80,14 +110,25 @@ const headline = launch.object('Headline', {
   size: types.number(204, {range: [40, 320]}),
   color: types.rgba({r: 0.87, g: 1, b: 0.62, a: 1}),
   reveal,
+  ...type(500, 0.92, -0.065),
+  opacity: num(1, 0, 1),
 })
 headline.onValuesChange((v) => {
   const {style} = $('.headline')
-  $('.headline span').textContent = v.text
+  applyText($('.headline span'), {
+    ...v,
+    size: 1,
+    x: 0,
+    y: 0,
+    rotate: 0,
+    opacity: 1,
+    blur: 0,
+  })
   $('.headline span').style.transform = `translateY(${(1 - v.reveal) * 112}%)`
   style.transform = `translate(${v.x}px, ${v.y}px)`
   style.fontSize = `${v.size}px`
   style.color = v.color.toString()
+  applyPlace($('.headline'), {...v, x: 0, y: 0}, {unit: 'px'})
 })
 draggable('.headline', headline)
 
@@ -110,6 +151,7 @@ bottle.onValuesChange((v) => {
   style.setProperty('--tint', v.tint.toString())
 })
 draggable('.bottle', bottle)
+addBottleParts(launch, $)
 
 const copy = launch.object('Page / Copy', {
   text: types.string(
@@ -118,11 +160,22 @@ const copy = launch.object('Page / Copy', {
   x: x(724),
   y: y(398),
   opacity: reveal,
+  color: colour('#e7f6e1', 0.8),
+  size: num(1, 0.4, 4, 'size ×'),
+  ...type(400, 1.45),
+  width: types.number(250, {range: [60, 800]}),
+  align: align(),
 })
 copy.onValuesChange((v) => {
-  $('.copy').textContent = v.text
-  $('.copy').style.transform = `translate(${v.x}px, ${v.y}px)`
-  $('.copy').style.opacity = String(v.opacity)
+  const element = $('.copy')
+  setVars(element, {'--width': `${v.width}px`})
+  element.style.textAlign = v.align
+  applyText(element, {...v, x: 0, y: 0}, {unit: 'px'})
+  // `transform` and a text node set afresh each time keep the text's
+  // antialiasing as it was before the type props came in.
+  element.textContent = v.text
+  element.style.transform = `translate(${v.x}px, ${v.y}px)`
+  element.style.opacity = String(v.opacity)
 })
 draggable('.copy', copy)
 
@@ -132,15 +185,47 @@ const button = launch.object('Page / Button', {
   y: y(408),
   color: types.rgba({r: 0.87, g: 1, b: 0.62, a: 1}),
   opacity: reveal,
+  ink: colour('#06180f'),
+  size: num(1, 0.4, 4, 'size ×'),
+  ...type(500, 1),
+  radius: num(99, 0, 99),
+  padX: num(20, 0, 80),
+  padY: num(13, 0, 60),
+  ring: num(0, 0, 8),
+  ringColor: colour('#06180f'),
 })
 button.onValuesChange((v) => {
-  $('.cta').textContent = v.label
-  $('.cta').style.transform = `translate(${v.x}px, ${v.y}px)`
-  $('.cta').style.background = v.color.toString()
-  $('.cta').style.opacity = String(v.opacity)
+  const element = $('.cta')
+  setVars(element, {
+    '--radius': `${v.radius}px`,
+    '--pad-x': `${v.padX}px`,
+    '--pad-y': `${v.padY}px`,
+    '--ring': `${v.ring}px`,
+    '--ring-color': v.ringColor,
+  })
+  element.style.background = v.color.toString()
+  applyText(element, {...v, text: v.label, color: v.ink}, {unit: 'px'})
 })
 draggable('.cta', button)
 
+// Each shape is a clip-path; `burst` is a twelve-point seal.
+const burst = `polygon(${Array.from({length: 24}, (_, i) => {
+  const r = i % 2 ? 40 : 50
+  const a = (i / 24) * Math.PI * 2
+  return `${50 + r * Math.sin(a)}% ${50 - r * Math.cos(a)}%`
+}).join(',')})`
+const shapes = {
+  circle: {radius: '50%', clip: 'none'},
+  rounded: {radius: '24%', clip: 'none'},
+  square: {radius: '0', clip: 'none'},
+  diamond: {radius: '0', clip: 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)'},
+  hexagon: {
+    radius: '0',
+    clip: 'polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%)',
+  },
+  burst: {radius: '0', clip: burst},
+}
+const {rotate: _turn, ...badgeType} = type(500, 1.15)
 const badge = launch.object('Page / Badge', {
   text: types.string('New\nNº 4'),
   x: x(664),
@@ -149,13 +234,49 @@ const badge = launch.object('Page / Badge', {
   scale: types.number(1, {range: [0, 3], ...fine}),
   color: types.rgba({r: 0.96, g: 0.99, b: 0.93, a: 1}),
   visible: types.boolean(true),
+  shape: types.stringLiteral('circle', {
+    circle: 'Circle',
+    rounded: 'Rounded',
+    square: 'Square',
+    diamond: 'Diamond',
+    hexagon: 'Hexagon',
+    burst: 'Burst',
+  }),
+  width: num(104, 30, 400),
+  height: num(104, 30, 400),
+  ink: colour('#06180f'),
+  size: num(1, 0.4, 4, 'size ×'),
+  ...badgeType,
+  ring: num(0, 0, 12),
+  ringColor: colour('#06180f'),
+  opacity: num(1, 0, 1),
+  blur: num(0, 0, 40),
 })
 badge.onValuesChange((v) => {
-  const {style} = $('.badge')
-  $('.badge span').textContent = v.text
-  style.transform = `translate(${v.x}px, ${v.y}px) rotate(${v.rotation}deg) scale(${v.scale})`
-  style.background = v.color.toString()
-  style.display = v.visible ? '' : 'none'
+  const element = $('.badge')
+  const shape = shapes[v.shape]
+  setVars(element, {
+    '--w': `${v.width}px`,
+    '--h': `${v.height}px`,
+    '--radius': shape.radius,
+    '--clip': shape.clip,
+    '--ring': `${v.ring}px`,
+    '--ring-color': v.ringColor,
+    '--size': v.size,
+  })
+  element.style.transform = `translate(${v.x}px, ${v.y}px) rotate(${v.rotation}deg) scale(${v.scale})`
+  element.style.background = v.color.toString()
+  element.style.display = v.visible ? '' : 'none'
+  applyText($('.badge span'), {
+    ...v,
+    color: v.ink,
+    x: 0,
+    y: 0,
+    rotate: 0,
+    opacity: 1,
+    blur: 0,
+  })
+  applyPlace(element, {...v, x: 0, y: 0, rotate: 0, scale: 1}, {unit: 'px'})
 })
 draggable('.badge', badge)
 
@@ -165,15 +286,37 @@ const light = project.sheet('Light').object('Backdrop', {
   glow: types.rgba({r: 0.24, g: 0.56, b: 0.2, a: 0.85}),
   glowX: types.number(50, {range: [0, 100]}),
   vignette: types.number(0.6, {range: [0, 1], ...fine}),
+  angle: num(180, 0, 360, 'gradient angle °'),
+  glowY: num(48, 0, 100),
+  glowWidth: num(34, 5, 120, 'glow width %'),
+  glowHeight: num(62, 5, 150, 'glow height %'),
+  vignetteColor: colour('#000603'),
+  vignetteStart: num(30, 0, 100, 'vignette start %'),
+  accent: colour('#ff6a3d', 0, 'second glow'),
+  accentX: num(85, 0, 100),
+  accentY: num(20, 0, 100),
+  accentSize: num(40, 5, 100, 'second glow size %'),
 })
 light.onValuesChange((v) => {
-  const {style} = $('.backdrop')
-  style.setProperty('--top', v.top.toString())
-  style.setProperty('--bottom', v.bottom.toString())
-  style.setProperty('--glow', v.glow.toString())
-  style.setProperty('--glow-x', String(v.glowX))
-  style.setProperty('--vignette', String(v.vignette))
+  setVars($('.backdrop'), {
+    '--top': v.top,
+    '--bottom': v.bottom,
+    '--glow': v.glow,
+    '--glow-x': v.glowX,
+    '--vignette': v.vignette,
+    '--angle': `${v.angle}deg`,
+    '--glow-y': v.glowY,
+    '--glow-w': `${v.glowWidth}%`,
+    '--glow-h': `${v.glowHeight}%`,
+    '--vignette-color': v.vignetteColor,
+    '--vignette-start': `${v.vignetteStart}%`,
+    '--accent': v.accent,
+    '--accent-x': `${v.accentX}%`,
+    '--accent-y': `${v.accentY}%`,
+    '--accent-size': `${v.accentSize}%`,
+  })
 })
+addGrade(shell, launch)
 
 void addPlayback(shell, launch, {still: 5})
 

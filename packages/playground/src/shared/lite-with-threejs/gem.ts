@@ -1,4 +1,4 @@
-import {Color, Mesh, ShaderMaterial, Vector3} from 'three'
+import {Color, Mesh, ShaderMaterial, Vector3, Vector4} from 'three'
 import {ConvexGeometry} from 'three/examples/jsm/geometries/ConvexGeometry.js'
 
 type Plane = {normal: Vector3; distance: number}
@@ -7,7 +7,24 @@ type Plane = {normal: Vector3; distance: number}
  * A round brilliant, as a cutter would describe it: the angle of each facet and
  * a point it passes through. The mesh and the shader both come from this list.
  */
-function brilliant(): Plane[] {
+export type Cut = {
+  /** Angles are in degrees from the table; heights are in the stone's own units. */
+  crown: number
+  pavilion: number
+  star: number
+  table: number
+  girdle: number
+}
+/** The cut the stones were designed with. */
+export const classicCut: Cut = {
+  crown: 34.5,
+  pavilion: 40.8,
+  star: 22,
+  table: 0.36,
+  girdle: 0.04,
+}
+
+function brilliant({crown, pavilion, star, table, girdle}: Cut): Plane[] {
   const planes: Plane[] = []
   const facet = (turn: number, slope: number, radius: number, y: number) => {
     const azimuth = (turn / 16) * Math.PI * 2
@@ -20,16 +37,17 @@ function brilliant(): Plane[] {
     planes.push({normal, distance: Math.sin(tilt) * radius + normal.y * y})
   }
   const corner = 1 / Math.cos(Math.PI / 16)
-  facet(0, 0, 0, 0.36)
+  facet(0, 0, 0, table)
   for (let i = 0; i < 8; i++) {
-    facet(i * 2, 34.5, corner, 0.04) // Crown mains
-    facet(i * 2 + 1, 22, 0.493, 0.36) // Stars
-    facet(i * 2, 180 - 40.8, corner, -0.04) // Pavilion mains
+    facet(i * 2, crown, corner, girdle) // Crown mains
+    facet(i * 2 + 1, star, 0.493, table) // Stars
+    facet(i * 2, 180 - pavilion, corner, -girdle) // Pavilion mains
   }
+  // The halves lean a little further than the mains they sit between.
   for (let i = 0; i < 16; i++) {
-    facet(i + 0.5, 41, 1, 0.04) // Upper halves
+    facet(i + 0.5, crown + 6.5, 1, girdle) // Upper halves
     facet(i + 0.5, 90, 1, 0) // Girdle
-    facet(i + 0.5, 180 - 42.3, 1, -0.04) // Lower halves
+    facet(i + 0.5, 180 - (pavilion + 1.5), 1, -girdle) // Lower halves
   }
   return planes
 }
@@ -80,16 +98,16 @@ void main() {
  * insides of the facets, and comes out somewhere else; red, green and blue each
  * take their own path, which is where a diamond's fire comes from.
  */
-const fragmentShader = (planes: Plane[]) => `
-#define FACETS ${planes.length}
-const vec4 facets[FACETS] = vec4[FACETS](
-  ${planes
-    .map(
-      ({normal: {x, y, z}, distance}) =>
-        `vec4(${[x, y, z, distance].map((n) => n.toFixed(6)).join(', ')})`,
-    )
-    .join(',\n  ')}
-);
+const fragmentShader = (facets: number) => `
+#define FACETS ${facets}
+uniform vec4 facets[FACETS];
+uniform vec3 uRoomTint;
+uniform float uBoxes[5];
+uniform float uSparkle;
+uniform float uBase;
+uniform float uAmbient;
+uniform float uSoftness;
+uniform float uBoxSize;
 uniform mat4 modelMatrix;
 uniform vec3 uTint;
 uniform float uIor;
@@ -107,7 +125,8 @@ float softbox(vec3 ray, vec3 centre, vec2 size) {
   vec3 hit = ray * length(centre) / facing;
   vec3 right = normalize(cross(vec3(0.0, 1.0, 0.01), n));
   vec2 p = abs(vec2(dot(hit, right), dot(hit, cross(n, right))));
-  vec2 inside = 1.0 - smoothstep(size - 0.12, size + 0.12, p);
+  size *= uBoxSize;
+  vec2 inside = 1.0 - smoothstep(size - uSoftness, size + uSoftness, p);
   return inside.x * inside.y;
 }
 
@@ -116,14 +135,14 @@ float room(vec3 local) {
   vec3 ray = normalize(mat3(modelMatrix) * local);
   float c = cos(uLightTurn), s = sin(uLightTurn);
   ray.xz = mat2(c, -s, s, c) * ray.xz;
-  float light = 0.008 + 0.05 * smoothstep(-0.2, 1.0, ray.y);
-  light += 2.6 * softbox(ray, vec3(-5.0, 5.0, 4.0), vec2(2.4, 1.6));
-  light += 3.4 * softbox(ray, vec3(6.0, 2.5, 3.0), vec2(0.8, 3.6));
-  light += 2.2 * softbox(ray, vec3(0.5, 7.0, -1.0), vec2(3.2, 1.0));
-  light += 1.8 * softbox(ray, vec3(-6.0, 0.5, -4.0), vec2(1.0, 3.0));
-  light += 1.5 * softbox(ray, vec3(3.0, -5.0, 4.0), vec2(2.6, 0.6));
-  light += 5.0 * softbox(ray, vec3(-1.6, 4.0, 6.0), vec2(0.5, 0.5));
-  light += 5.0 * softbox(ray, vec3(2.6, 6.0, 3.0), vec2(0.4, 0.4));
+  float light = uBase + uAmbient * smoothstep(-0.2, 1.0, ray.y);
+  light += uBoxes[0] * softbox(ray, vec3(-5.0, 5.0, 4.0), vec2(2.4, 1.6));
+  light += uBoxes[1] * softbox(ray, vec3(6.0, 2.5, 3.0), vec2(0.8, 3.6));
+  light += uBoxes[2] * softbox(ray, vec3(0.5, 7.0, -1.0), vec2(3.2, 1.0));
+  light += uBoxes[3] * softbox(ray, vec3(-6.0, 0.5, -4.0), vec2(1.0, 3.0));
+  light += uBoxes[4] * softbox(ray, vec3(3.0, -5.0, 4.0), vec2(2.6, 0.6));
+  light += uSparkle * softbox(ray, vec3(-1.6, 4.0, 6.0), vec2(0.5, 0.5));
+  light += uSparkle * softbox(ray, vec3(2.6, 6.0, 3.0), vec2(0.4, 0.4));
   return light * uLight;
 }
 
@@ -176,20 +195,61 @@ void main() {
   );
   float f0 = pow((uIor - 1.0) / (uIor + 1.0), 2.0);
   float shine = fresnel(-dot(ray, normal), f0) * room(reflect(ray, normal));
-  gl_FragColor = vec4(inside * uTint + shine, 1.0);
+  gl_FragColor = vec4((inside * uTint + shine) * uRoomTint, 1.0);
   #include <colorspace_fragment>
 }
 `
 
-let cut: {planes: Plane[]; geometry: ConvexGeometry} | undefined
+/**
+ * What every stone shares: the facets, as uniforms so a new cut costs no shader
+ * compile, and the room's lights.
+ */
+export const facets = {
+  value: Array.from(
+    {length: brilliant(classicCut).length},
+    () => new Vector4(),
+  ),
+}
+export const room = {
+  uRoomTint: {value: new Color(1, 1, 1)},
+  uBoxes: {value: [2.6, 3.4, 2.2, 1.8, 1.5]},
+  uSparkle: {value: 5},
+  uBase: {value: 0.008},
+  uAmbient: {value: 0.05},
+  uSoftness: {value: 0.12},
+  uBoxSize: {value: 1},
+}
+
+const gems: Mesh[] = []
+let lastCut = ''
+
+/** Cuts every stone again: new facets for the shader and a new solid for the mesh. */
+export function recut(cut: Cut) {
+  const key = JSON.stringify(cut)
+  if (key === lastCut) return
+  lastCut = key
+  const planes = brilliant(cut)
+  planes.forEach(({normal, distance}, i) => {
+    facets.value[i].set(normal.x, normal.y, normal.z, distance)
+  })
+  const geometry = new ConvexGeometry(corners(planes))
+  for (const gem of gems) {
+    gem.geometry.dispose()
+    gem.geometry = geometry
+  }
+}
 
 export function createGem(name: string, tint: string) {
-  if (!cut) {
-    const planes = brilliant()
-    cut = {planes, geometry: new ConvexGeometry(corners(planes))}
+  if (!lastCut) {
+    const planes = brilliant(classicCut)
+    planes.forEach(({normal, distance}, i) => {
+      facets.value[i].set(normal.x, normal.y, normal.z, distance)
+    })
+    lastCut = JSON.stringify(classicCut)
+    cutGeometry = new ConvexGeometry(corners(planes))
   }
   const gem = new Mesh(
-    cut.geometry,
+    cutGeometry!,
     new ShaderMaterial({
       name,
       uniforms: {
@@ -199,11 +259,16 @@ export function createGem(name: string, tint: string) {
         uDepth: {value: 0.6},
         uLight: {value: 1},
         uLightTurn: {value: 0},
+        facets,
+        ...room,
       },
       vertexShader,
-      fragmentShader: fragmentShader(cut.planes),
+      fragmentShader: fragmentShader(facets.value.length),
     }),
   )
   gem.name = name
+  gems.push(gem)
   return gem
 }
+
+let cutGeometry: ConvexGeometry | undefined

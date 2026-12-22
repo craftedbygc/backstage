@@ -64,6 +64,9 @@ export const css = `
   width: max(100cqw, calc(100cqh * 7 / 4));
   aspect-ratio: 7 / 4;
   grid-template: repeat(4, 1fr) / repeat(7, 1fr);
+  gap: var(--gap, 0px);
+  box-sizing: border-box;
+  padding: var(--wall-pad, 0px);
   transform: translateX(-50%);
 }
 .pg-page { container-type: size; }
@@ -71,7 +74,7 @@ export const css = `
   position: relative;
   padding: 0;
   border: 0;
-  background: #0a0a0a;
+  background: none;
   cursor: pointer;
 }
 .tile {
@@ -79,6 +82,7 @@ export const css = `
   /* Overlap by a hair, or the page shows through the seams. */
   inset: -1px;
   overflow: hidden;
+  border-radius: calc(var(--roundness, 0) * 1%);
   background: var(--ground);
   color: var(--ink);
 }
@@ -92,11 +96,20 @@ export const css = `
   z-index: 1;
   pointer-events: none;
 }
-.cell:hover::after { box-shadow: inset 0 0 0 3px #fff; }
+.cell:hover::after { box-shadow: inset 0 0 0 calc(var(--select-width, 6px) / 2) var(--select, #fff); }
 .cell[data-selected]::after, .cell:focus-visible::after {
-  box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 8px #0a0a0a;
+  box-shadow: inset 0 0 0 var(--select-width, 6px) var(--select, #fff), inset 0 0 0 calc(var(--select-width, 6px) + 2px) var(--wall, #0a0a0a);
 }
 .pg-stage { pointer-events: none; }
+.title {
+  position: absolute;
+  inset: 6cqh 4cqw auto;
+  z-index: 2;
+  margin: 0;
+  font-size: calc(clamp(32px, 9cqw, 120px) * var(--size, 1));
+  text-align: center;
+  pointer-events: none;
+}
 .calls {
   position: absolute;
   left: 10px;

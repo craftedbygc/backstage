@@ -13,9 +13,9 @@ export const backdrop = `
 export const markup = `
 <div class="site">
   <nav>
-    <span class="logo">Tacet</span>
-    <span class="links"><span>Overview</span><span>Sound</span><span>Specs</span><span>Compare</span></span>
-    <span class="buy">Buy</span>
+    <span class="logo"></span>
+    <span class="links"></span>
+    <span class="buy"></span>
   </nav>
   <div class="foot">
     <div class="copy">
@@ -36,23 +36,17 @@ export const css = `
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 60% 50% at 50% 42%, #ffffff, rgba(255, 255, 255, 0) 70%),
-    linear-gradient(#f3f3f5, #dfdfe4);
+    radial-gradient(ellipse 60% 50% at var(--spot-x) var(--spot-y), var(--spot), var(--spot-edge) 70%),
+    linear-gradient(var(--top), var(--bottom));
 }
 .behind { display: grid; place-items: center; }
 .wordmark {
-  font-weight: 700;
-  font-size: min(calc(var(--size, 30) * 1cqw), 58cqh);
-  line-height: 0.8;
-  letter-spacing: calc(var(--tracking, -0.05) * 1em);
-  color: var(--ink, #1d1d1f);
-  opacity: var(--opacity, 1);
-  transform: translateY(calc(var(--y, 0) * 1cqh));
+  font-size: calc(min(37cqw, 58cqh) * var(--size, 1));
   white-space: nowrap;
 }
 /* Between floating panels there is little height: keep to the headline. */
 @container (max-height: 470px) {
-  .site p { display: none; }
+  .site .copy p { display: none; }
 }
 .site {
   position: absolute;
@@ -62,7 +56,6 @@ export const css = `
   justify-content: space-between;
   padding: clamp(12px, 3cqh, 28px) clamp(18px, 3cqw, 56px) clamp(14px, 4cqh, 44px);
   box-sizing: border-box;
-  color: #1d1d1f;
   pointer-events: none;
 }
 .site nav {
@@ -70,10 +63,11 @@ export const css = `
   align-items: center;
   justify-content: space-between;
   font: 500 clamp(12px, 1.2cqw, 15px)/1 var(--pg-font);
+  color: var(--ink);
 }
 .site .logo { font-weight: 700; font-size: 1.15em; letter-spacing: -0.03em; }
-.site .links { display: flex; gap: 2.2em; color: #55555b; }
-.site .buy { padding: 0.55em 1.1em; border-radius: 99px; background: #1d1d1f; color: #fff; }
+.site .links { display: flex; gap: 2.2em; color: var(--quiet); }
+.site .buy { padding: 0.55em 1.1em; border-radius: var(--corner); background: var(--button); color: var(--button-ink); }
 .foot {
   display: flex;
   align-items: flex-end;
@@ -83,20 +77,16 @@ export const css = `
 }
 .site h2 {
   margin: 0;
-  font-weight: 600;
-  font-size: clamp(16px, min(3cqw, 5.4cqh), 44px);
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  font-size: calc(clamp(16px, min(3cqw, 5.4cqh), 44px) * var(--size, 1));
 }
 .site p {
   max-width: 30ch;
   margin: 0.6em 0 0;
-  color: #55555b;
-  font: 400 clamp(12px, 1.35cqw, 17px)/1.4 var(--pg-font);
+  font-size: calc(clamp(12px, 1.35cqw, 17px) * var(--size, 1));
   text-wrap: pretty;
 }
 .order { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-.price { font: 500 clamp(12px, 1.35cqw, 17px)/1.2 var(--pg-font); }
+.price { font-size: calc(clamp(12px, 1.35cqw, 17px) * var(--size, 1)); }
 .swatches { display: flex; gap: 9px; pointer-events: auto; }
 .swatch {
   width: 24px;

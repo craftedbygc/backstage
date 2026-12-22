@@ -12,8 +12,10 @@ import {
   registerGsapAnimation,
 } from '@unseenco/backstage/gsap'
 import {mountDemoShell} from '../../kit/demoShell'
+import {num} from '../../kit/props'
 import {demoStudio} from '../../kit/demoStudio'
 import {addPlayback} from '../../kit/playback'
+import {addProps} from './props'
 import {css, markup, PHONE} from './scene'
 import state from './state.json'
 
@@ -229,19 +231,26 @@ void project.ready.then(() => {
     tilt: types.number(0, {range: [-60, 60], nudgeMultiplier: 0.5}),
     turn: types.number(0, {range: [-60, 60], nudgeMultiplier: 0.5}),
     y: types.number(0, {range: [-400, 400], nudgeMultiplier: 1}),
+    x: num(0, -800, 800),
+    roll: num(0, -180, 180),
+    perspective: num(2600, 500, 8000),
+    pivot: num(8, 0, 100, 'pivot height %'),
   })
   camera.onValuesChange((v) => {
-    $(
-      '.phone',
-    ).style.transform = `perspective(2600px) translateY(${v.y}px) scale(${v.zoom}) rotateX(${v.tilt}deg) rotateY(${v.turn}deg)`
+    const {style} = $('.phone')
+    style.transform = `perspective(${v.perspective}px) translate(${v.x}px, ${v.y}px) scale(${v.zoom}) rotateX(${v.tilt}deg) rotateY(${v.turn}deg) rotateZ(${v.roll}deg)`
+    style.setProperty('--origin', `${v.pivot}%`)
   })
+  const extras = addProps(sheet, shell, $)
 
   const cover = sheet.object('Album cover', {
     turn: types.number(0, {range: [-180, 180], nudgeMultiplier: 1}),
     scale: types.number(1, {range: [0, 1.5], ...fine}),
     glow: types.number(0.4, {range: [0, 1], ...fine}),
+    ...extras.coverProps,
   })
   cover.onValuesChange((v) => {
+    extras.applyCover(v)
     $('.cover').style.transform = `rotate(${v.turn}deg) scale(${v.scale})`
     $('.cover').style.setProperty('--glow', String(v.glow))
   })

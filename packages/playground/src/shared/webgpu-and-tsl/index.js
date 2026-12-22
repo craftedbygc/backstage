@@ -19,18 +19,15 @@ import {buildExtension} from '@unseenco/backstage/threejs/extension'
 import {bindDockedThreeViewport} from '../../kit/bindDockedThreeViewport'
 import {demoStudio} from '../../kit/demoStudio'
 import {mountDemoShell} from '../../kit/demoShell'
+import {addGrade} from '../../kit/props'
 import {frameFreeArea} from '../../kit/safeAreaCamera'
 import {addPlayback} from '../../kit/playback'
 
 // Import everything from three/webgpu to avoid duplicating the three bundle
 import {
-  BackSide,
-  BoxGeometry,
   Color,
   Mesh,
-  MeshBasicMaterial,
   NeutralToneMapping,
-  PMREMGenerator,
   PerspectiveCamera,
   Scene,
   SphereGeometry,
@@ -38,7 +35,6 @@ import {
   WebGPURenderer,
 } from 'three/webgpu'
 import {
-  color,
   dot,
   fract,
   screenCoordinate,
@@ -48,6 +44,19 @@ import {
   vec2,
 } from 'three/tsl'
 import {createLiquidMaterial} from './liquid'
+import {
+  addBackgroundObject,
+  addLookObject,
+  addPageText,
+  addRingShape,
+  addSatellites,
+  addStudioLight,
+  addSurfaceObjects,
+  createBackground,
+  createSurface,
+  pageCss,
+  pageMarkup,
+} from './props'
 import state from './state.json'
 
 studio.initialize(demoStudio('WebGPU and TSL', httpVersionsProvider))
@@ -60,7 +69,13 @@ const shell = mountDemoShell({
   description:
     'The orb and the ring read the same <strong>Global Uniforms</strong>. Each also has uniforms of its own, under its material.',
   breakout: 0.1,
+  markup: pageMarkup,
+  css: pageCss,
 })
+
+// The rest of what the liquid's shader reads, as props.
+const surface = createSurface()
+const background = createBackground()
 
 const globalUniforms = {
   uSwell: uniform(0.35),
@@ -80,16 +95,18 @@ async function main() {
 
   const scene = new Scene()
   scene.name = 'Liquid'
-  scene.environment = createStudioLight(renderer)
-  const pool = screenUV.sub(vec2(0.5, 0.4)).mul(vec2(1.5, 1.2)).length()
-  scene.backgroundNode = color(0x15171d)
-    .mul(pool.oneMinus().clamp().pow(2))
-    .add(color(0x040405))
+  const pool = screenUV
+    .sub(vec2(background.x, background.y))
+    .mul(vec2(background.width, background.height))
+    .length()
+  scene.backgroundNode = background.glow
+    .mul(pool.oneMinus().clamp().pow(background.falloff))
+    .add(background.base)
     // Dithered, because a glow this dark bands.
     .add(
       fract(sin(dot(screenCoordinate, vec2(12.9898, 78.233))).mul(43758.5453))
         .sub(0.5)
-        .mul(0.003),
+        .mul(background.grain),
     )
 
   const camera = new PerspectiveCamera(30, 1, 0.1, 500)
@@ -104,7 +121,7 @@ async function main() {
   }
   const orb = new Mesh(
     new SphereGeometry(1.95, 256, 192),
-    createLiquidMaterial('Orb Material', globalUniforms, orbUniforms),
+    createLiquidMaterial('Orb Material', globalUniforms, orbUniforms, surface),
   )
   orb.name = 'Orb'
   scene.add(orb)
@@ -116,7 +133,12 @@ async function main() {
   }
   const ring = new Mesh(
     new TorusGeometry(3.4, 0.4, 96, 420),
-    createLiquidMaterial('Ring Material', globalUniforms, ringUniforms),
+    createLiquidMaterial(
+      'Ring Material',
+      globalUniforms,
+      ringUniforms,
+      surface,
+    ),
   )
   ring.name = 'Ring'
   ring.rotation.set(1.2, 0.32, 0)
@@ -143,6 +165,15 @@ async function main() {
   autoAddObject(ring, sheet, {uniforms: ringUniforms, uniformsGui: localGui})
   autoAddObject(orb, sheet, {uniforms: orbUniforms, uniformsGui: localGui})
 
+  addSurfaceObjects(sheet, surface)
+  addBackgroundObject(sheet, background)
+  addLookObject(sheet, renderer)
+  const updateLight = addStudioLight(sheet, renderer, scene)
+  const updateRings = addRingShape(sheet, ring, scene)
+  const updateSatellites = addSatellites(sheet, orb, scene)
+  addPageText(shell, sheet)
+  addGrade(shell, sheet)
+
   // For console / automated checks.
   window.__tslUniformsDemo = {
     sheet,
@@ -157,43 +188,15 @@ async function main() {
 
   function render() {
     requestAnimationFrame(render)
+    updateLight()
+    updateRings()
+    updateSatellites(performance.now() / 1000)
     devtools.update()
     frameFreeArea(shell, camera, canvas, 1.5)
     renderer.render(scene, devtools.getCamera())
   }
   render()
   void addPlayback(shell, sheet, {loop: true, still: 5})
-}
-
-/** Softboxes in a black room: metal is only as good as what it reflects. */
-function createStudioLight(renderer) {
-  const room = new Scene()
-  room.add(
-    new Mesh(
-      new SphereGeometry(20, 32, 16),
-      new MeshBasicMaterial({color: 0x4a5266, side: BackSide}),
-    ),
-  )
-  for (const [position, size, power, tint = 0xffffff] of [
-    [[-7, 4, 5], [5, 9], 4.5],
-    [[8, 2, 2], [2, 12], 7],
-    [[0, 9, 1], [12, 4], 5],
-    [[2, -8, 3], [10, 2.5], 1.6, 0xffd9b8],
-    [[0, 2, -9], [14, 1.6], 5, 0xc9dcff],
-    // Narrow black cards, for the dark lines that make metal look like metal.
-    [[2.2, 0, 9], [1.4, 14], 0.01],
-    [[-3.4, 0, 8], [0.7, 14], 0.01],
-    [[-9, 0, -1], [3, 14], 0.01],
-  ]) {
-    const panel = new Mesh(
-      new BoxGeometry(...size, 0.1),
-      new MeshBasicMaterial({color: new Color(tint).multiplyScalar(power)}),
-    )
-    panel.position.set(...position)
-    panel.lookAt(0, 0, 0)
-    room.add(panel)
-  }
-  return new PMREMGenerator(renderer).fromScene(room, 0.015).texture
 }
 
 main().catch(console.error)

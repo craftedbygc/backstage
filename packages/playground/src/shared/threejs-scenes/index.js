@@ -27,6 +27,8 @@ import {addPlayback, prefersReducedMotion} from '../../kit/playback'
 import {createSoftboxEnvironment} from '../../kit/softboxEnvironment'
 import {createMonolith} from './monolith'
 import {createPlanet} from './planet'
+import {addGrade} from '../../kit/props'
+import {applyLook} from './props'
 import {createStillLife} from './stillLife'
 import state from './state.json'
 
@@ -42,6 +44,47 @@ studio.initialize({
   rafDriver,
 })
 
+const extraUniforms = [
+  // Monolith: the sky, the water and the glow round the seam.
+  'uGlowPower',
+  'uGlowDir',
+  'uStarCut',
+  'uStarSize',
+  'uStarGrid',
+  'uTwinkle',
+  'uCloudScale',
+  'uCloudSpeed',
+  'uCloudLow',
+  'uRise',
+  'uRippleScale',
+  'uRippleSpeed',
+  'uSaltScale',
+  'uMirror',
+  'uBlur',
+  'uCrust',
+  'uWide',
+  'uHalo',
+  'uCore',
+  // Planet: its weather, its glow, its rings and the sun's colour.
+  'uSpin',
+  'uStormScale',
+  'uDetail',
+  'uPolar',
+  'uRimColor',
+  'uRimGlow',
+  'uEdgeColor',
+  'uEdgeGlow',
+  'uNightReach',
+  'uInner',
+  'uOuter',
+  'uGapAt',
+  'uGapWidth',
+  'uNightLit',
+  'uReach',
+  'uSharp',
+  'uTint',
+]
+
 configureBackstageThreejs({
   autoAddObject: {
     exclude: {
@@ -56,6 +99,8 @@ configureBackstageThreejs({
         'color',
         'tDiffuse',
         'textureMatrix',
+        // Props of their own, by plain names.
+        ...extraUniforms,
       ],
     },
   },
@@ -114,6 +159,14 @@ async function main() {
     createPlanet(sheets[2]),
   ]
 
+  // Each scene has its own grade. Its layers sit on the page, so only the
+  // scene on show may have them.
+  const grades = sheets.map((sheet) => {
+    const before = shell.root.children.length
+    addGrade(shell, sheet)
+    return [...shell.root.children].slice(before)
+  })
+
   // Every scene has a sequence, and one Play button that belongs to it.
   const players = []
   for (const sheet of sheets) {
@@ -126,6 +179,9 @@ async function main() {
     scenes.forEach((candidate, i) => {
       const isActive = candidate === active
       buttons[i].style.display = isActive ? '' : 'none'
+      for (const layer of grades[i]) {
+        layer.style.visibility = isActive ? '' : 'hidden'
+      }
       if (isActive && !prefersReducedMotion) players[i].play()
       else sheets[i].sequence.pause()
     })
@@ -173,6 +229,7 @@ async function main() {
     pass.scene = active.scene
     bloom.enabled = !active.isDaylight
     pass.camera = devtools.getCamera()
+    applyLook(active.look, renderer, bloom)
     composer.render()
   })
   show(active.scene)

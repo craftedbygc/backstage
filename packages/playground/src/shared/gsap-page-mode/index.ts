@@ -18,11 +18,13 @@ import {
 } from '@unseenco/backstage/gsap'
 import {demoStudio} from '../../kit/demoStudio'
 import {mountDemoShell} from '../../kit/demoShell'
+import {addGrade, colour} from '../../kit/props'
 import {
   hidePageModeDemoForRemoteEditor,
   isRemotePageModeEditorWindow,
 } from '../../kit/remoteEditorPageModeDemo'
 import {acts, backdrop, css, markup, track} from './scene'
+import {addPageObjects} from './pageProps'
 import state from './state.json'
 import {createView} from './view'
 
@@ -135,6 +137,8 @@ void Promise.all([
     roll: types.number(0, {range: [-180, 180]}),
     x: types.number(1.6, {range: [-6, 6], ...fine}),
     y: types.number(0, {range: [-3, 3], ...fine}),
+    z: types.number(0, {range: [-8, 8], ...fine, label: 'depth'}),
+    scale: types.number(1, {range: [0, 3], ...fine}),
     explode: types.number(0, {range: [0, 1], ...fine}),
     focus: types.number(0, {range: [-90, 90], label: 'focus ring'}),
     aperture: types.number(1.2, {range: [1.2, 16], nudgeMultiplier: 0.1}),
@@ -142,6 +146,9 @@ void Promise.all([
   const camera = sheet.object('Camera', {
     distance: types.number(10, {range: [3, 30], ...fine}),
     height: types.number(0, {range: [-6, 6], ...fine}),
+    side: types.number(0, {range: [-6, 6], ...fine}),
+    orbit: types.number(0, {range: [-180, 180]}),
+    roll: types.number(0, {range: [-180, 180]}),
     lens: types.number(24, {range: [8, 70], label: 'field of view'}),
   })
   const light = sheet.object('Light', {
@@ -150,8 +157,11 @@ void Promise.all([
     coating: types.number(1, {range: [0, 4], ...fine}),
     edges: types.number(0, {range: [0, 4], label: 'glass edges', ...fine}),
     backdrop: types.rgba({r: 0.07, g: 0.075, b: 0.09, a: 1}),
+    room: colour('#121418', 1, 'studio walls'),
   })
-  if (!remoteEditor) createView({canvas, shell, lens, camera, light})
+  if (!remoteEditor) createView({canvas, shell, sheet, lens, camera, light})
+  addPageObjects(shell, sheet)
+  addGrade(shell, sheet)
 
   // Tweens, placed anywhere on the timeline.
   registerGsapAnimation(

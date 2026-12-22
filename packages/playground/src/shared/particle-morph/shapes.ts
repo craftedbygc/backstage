@@ -33,10 +33,10 @@ const sphere = () =>
     return [Math.cos(angle) * radius, latitude, Math.sin(angle) * radius]
   })
 
-const knot = () =>
+const knot = (winds = 2, lobes = 3) =>
   fill((_, random) => {
     const t = random() * TAU
-    const [p, q] = [2, 3]
+    const [p, q] = [winds, lobes]
     const at = (u: number) => {
       const r = 0.66 + 0.27 * Math.cos(q * u)
       return [r * Math.cos(p * u), r * Math.sin(p * u), 0.42 * Math.sin(q * u)]
@@ -107,4 +107,77 @@ export function word(text: string): Float32Array {
   })
 }
 
-export const forms = {sphere, knot, field}
+const cube = () =>
+  fill((_, random) => {
+    const [u, v] = [random() * 2 - 1, random() * 2 - 1]
+    // A third of the points draw the edges, so the faces read as faces.
+    const side = random() < 0.33 ? Math.sign(u) : u
+    const point = [side, v, Math.sign(random() - 0.5)]
+    const axis = Math.floor(random() * 3)
+    const at = (i: number) => point[(i + axis) % 3] * 0.68
+    return [at(0), at(1), at(2)]
+  })
+
+const torus = () =>
+  fill((_, random) => {
+    const angle = random() * TAU
+    const around = Math.round(random() * 28) * (TAU / 28)
+    const radius = 0.78 + 0.3 * Math.cos(around)
+    return [
+      Math.cos(angle) * radius,
+      0.3 * Math.sin(around),
+      Math.sin(angle) * radius,
+    ]
+  })
+
+/** Two strands and the rungs between them. */
+const helix = () =>
+  fill((_, random) => {
+    const t = random() * 2 - 1
+    const rung = random() < 0.35
+    const at = rung ? Math.round(t * 16) / 16 : t
+    const across = rung ? random() * 2 - 1 : Math.sign(random() - 0.5)
+    const angle = at * TAU * 1.5
+    const wobble = () => (random() - 0.5) * 0.05
+    return [
+      Math.cos(angle) * across * 0.46 + wobble(),
+      at * 1.15 + wobble(),
+      Math.sin(angle) * across * 0.46 + wobble(),
+    ]
+  })
+
+const galaxy = () =>
+  fill((i, random) => {
+    const radius = random() ** 0.7 * 1.5
+    const arm = ((i % 3) / 3) * TAU
+    const angle = arm + radius * 2.6 + (random() - 0.5) * (0.9 - radius * 0.35)
+    const height = (random() - 0.5) * 0.35 * Math.exp(-radius * 2.4)
+    return [Math.cos(angle) * radius, height, Math.sin(angle) * radius]
+  })
+
+const heart = () =>
+  fill((_, random) => {
+    const t = random() * TAU
+    const inner = random() < 0.4 ? 1 : random() ** 0.5
+    const x = 16 * Math.sin(t) ** 3
+    const y =
+      13 * Math.cos(t) -
+      5 * Math.cos(2 * t) -
+      2 * Math.cos(3 * t) -
+      Math.cos(4 * t)
+    const depth = (random() - 0.5) * 0.7 * Math.sqrt(1 - inner * inner * 0.98)
+    return [(x * inner) / 17, (y * inner) / 17 + 0.08, depth]
+  })
+
+export const forms = {
+  sphere,
+  knot,
+  field,
+  word: sphere, // Drawn from the text instead: see `word()`.
+  cube,
+  torus,
+  helix,
+  galaxy,
+  heart,
+}
+export type FormName = keyof typeof forms

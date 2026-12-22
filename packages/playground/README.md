@@ -11,7 +11,7 @@ developing.
 ```
 src/
   index.html, index.tsx, home/ <---- the index page.
-  kit/                         <---- what demos share: page shell, palette, dragging.
+  kit/                         <---- what demos share: page shell, palette, props, dragging.
 
   shared/                      <---- demos committed to the repo.
     [demo-name]/
@@ -90,3 +90,21 @@ show it.
    add a CSS asset to the build.
 6. Take `preview.jpg` with Studio hidden (Alt + backslash) and the caption
    hidden: 880×440, JPEG. Showcase cards are larger, so theirs are 1320×660.
+
+### Props an agent can work with
+
+AI agents edit a demo through its props alone
+([Studio over MCP](../../docs/guide/manual/dev-server.md)). They can't read its
+code, so whatever isn't a prop can't change, and the name is all they have to go
+on.
+
+- One object for each thing on the page, named the way you would say it:
+  `Page / Headline`, `Studio light / Rim`. Not one object with everything in it.
+- Use the groups in `src/kit/props.ts` and `src/kit/threeProps.ts` (`textProps`,
+  `placeProps`, `materialProps`, `addGrade`…), so `size`, `weight` and `color`
+  mean the same in every demo.
+- Also expose what makes a big difference: counts, patterns, shapes, the
+  background, camera and lights. A light at power 0 costs nothing.
+- Give every number a range worth exploring. Add a label only for a unit or a
+  precondition: `glass (needs metalness 0)`.
+- Defaults are the design. Adding props must not change the picture.

@@ -5,6 +5,7 @@ import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
 import {demoStudio} from '../../kit/demoStudio'
 import {mountDemoShell} from '../../kit/demoShell'
 import {addPlayback} from '../../kit/playback'
+import {addPage} from './page'
 import {Cards} from './Cards'
 import {css} from './css'
 import state from './state.json'
@@ -29,7 +30,8 @@ const shell = mountDemoShell({
   title: 'Prop types',
   description:
     'Click a card to see its props in Details, or drag it around. Try <strong>finish</strong> and <strong>layout</strong>. The light belongs to the sheet: select <strong>Table</strong>.',
-  backdrop: '<div class="table-light"></div>',
+  backdrop: '<div class="page-fill"></div><div class="table-light"></div>',
+  markup: '<h1 class="heading"></h1>',
   breakout: 0,
   css,
 })
@@ -39,5 +41,7 @@ void project.ready.then(() => {
   createRoot(element).render(
     <Cards project={project} shell={shell} scale={scale} />,
   )
-  void addPlayback(shell, project.sheet('Table'))
+  const sheet = project.sheet('Table')
+  addPage(shell, sheet)
+  void addPlayback(shell, sheet)
 })

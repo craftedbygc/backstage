@@ -1,8 +1,9 @@
-import {getProject, types, val} from '@unseenco/backstage'
+import {getProject, val} from '@unseenco/backstage'
 import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
 import {demoStudio} from '../../kit/demoStudio'
 import {mountDemoShell} from '../../kit/demoShell'
 import {prefersReducedMotion} from '../../kit/playback'
+import {addRecordObjects, addShopProps} from './props'
 import {records} from './records'
 import {css, FRAME, PORTRAIT, recordMarkup} from './scene'
 import state from './state.json'
@@ -28,7 +29,6 @@ const shell = mountDemoShell({
   breakout: 0,
 })
 const frame = shell.addFrame(FRAME.width, FRAME.height, {portrait: PORTRAIT})
-const fine = {nudgeMultiplier: 0.01}
 
 const shelf = records.map((record, i) => {
   frame.element.insertAdjacentHTML('beforeend', recordMarkup(record))
@@ -38,28 +38,7 @@ const shelf = records.map((record, i) => {
 
   const sheet =
     i === 0 ? project.sheet('Record') : project.sheet('Record', record.id)
-  const objects = [
-    sheet.object('Sleeve', {
-      lift: types.number(0, {range: [-20, 40]}),
-      tilt: types.number(0, {range: [-45, 45]}),
-      open: types.number(0, {range: [-60, 60]}),
-    }),
-    sheet.object('Disc', {
-      slide: types.number(4, {range: [0, 200]}),
-      spin: types.number(0, {range: [-720, 720]}),
-    }),
-    sheet.object('Text', {
-      price: types.number(0, {range: [0, 1], ...fine}),
-    }),
-  ]
-  // Every prop is a CSS variable of the same name.
-  for (const object of objects) {
-    object.onValuesChange((values: {[prop: string]: number}) => {
-      for (const [name, value] of Object.entries(values)) {
-        element.style.setProperty(`--${name}`, String(value))
-      }
-    })
-  }
+  const objects = addRecordObjects(sheet, element)
 
   const play = (direction: 'normal' | 'reverse') => {
     const {sequence} = sheet
@@ -90,6 +69,8 @@ for (const {element} of shelf) {
     studio.setSelection([shelf[0].objects[1]]),
   )
 }
+
+addShopProps(project.sheet('Shop'), shell, frame.element)
 
 let timers: ReturnType<typeof setTimeout>[] = []
 const wave = () => {

@@ -47,8 +47,7 @@ export const css = `
   margin: 0;
   padding: 0;
   list-style: none;
-  color: #dfe3ec;
-  font: 400 12px/19px var(--pg-mono);
+  font-size: calc(12px * var(--size, 1));
 }
 .calls li { animation: call-in 260ms cubic-bezier(0.2, 0, 0, 1); }
 .calls li:nth-last-child(2) { opacity: 0.62; }
@@ -71,10 +70,9 @@ export const css = `
   gap: 12px;
   margin: 0;
   font: 500 clamp(18px, 6cqh, 34px)/1.1 var(--pg-font);
-  letter-spacing: -0.04em;
-  transition: opacity 200ms;
 }
-.sheet:not([data-loaded]) h2 span { opacity: 0.35; }
+.sheet h2 span { font-size: calc(1em * var(--size, 1)); }
+.sheet:not([data-loaded]) h2 span { opacity: 0.35 !important; }
 .sheet:last-child h2 { flex-direction: row-reverse; }
 .drops { display: flex; gap: 6px; }
 .drops button {
@@ -83,10 +81,10 @@ export const css = `
   gap: 7px;
   height: 28px;
   padding: 0 11px 0 9px;
-  border: 1px solid rgba(223, 227, 236, 0.16);
-  border-radius: 99px;
-  background: rgba(12, 12, 16, 0.6);
-  color: rgba(223, 227, 236, 0.55);
+  border: 1px solid var(--chip-border);
+  border-radius: var(--chip-radius);
+  background: var(--chip-fill);
+  color: var(--chip-ink);
   font: 500 12px/1 var(--pg-font);
   cursor: pointer;
   transition: color 160ms, border-color 160ms;
@@ -98,7 +96,7 @@ export const css = `
   border-radius: 50%;
   border: 1px solid currentColor;
 }
-.drops button[aria-pressed='true'] { color: #f4f6fb; border-color: rgba(223, 227, 236, 0.34); }
+.drops button[aria-pressed='true'] { color: var(--chip-ink-on); border-color: var(--chip-border-on); }
 .drops button[aria-pressed='true']::before { border-color: transparent; background: var(--drop); }
 @container stage (width < 720px) and (orientation: portrait) {
   .sheets { flex-direction: column; }
