@@ -84,4 +84,4 @@ TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@u
 
 - Standard commands are in the tables above; the update script only runs `yarn` (install) on startup. Build/lint/test/run are not run automatically — run them yourself as needed.
 - Node 22 is installed here and works for the full flow (`yarn cli build`, `yarn typecheck`, `yarn lint:all`, `yarn test`, `yarn docs:build`).
-- Running the app: `yarn playground` (Vite). It auto-selects a free port and does NOT always use 8080 — read the "Local:" URL it prints. Demo pages route as `/<group>/<module>/`, e.g. `/shared/dom/` loads the Studio editor controlling DOM elements. New shared demos need the metadata and preview described in `packages/playground/README.md`.
+- Running the app: `yarn playground` (Vite). It auto-selects a free port and does NOT always use 8080 — read the "Local:" URL it prints. Demo pages route as `/<group>/<module>/`, e.g. `/shared/prop-types/` loads the Studio editor controlling DOM elements. New shared demos need the metadata and preview described in `packages/playground/README.md`.

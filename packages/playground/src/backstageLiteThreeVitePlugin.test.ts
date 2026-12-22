@@ -8,25 +8,23 @@ describe('backstageLiteThreeVitePlugin', () => {
   test('normalizeModulePath uses forward slashes', () => {
     expect(
       normalizeModulePath(
-        'C:\\repo\\packages\\playground\\src\\shared\\backstage-lite-three\\index.tsx',
+        'C:\\repo\\packages\\playground\\src\\shared\\lite-with-threejs\\index.tsx',
       ),
-    ).toBe(
-      'C:/repo/packages/playground/src/shared/backstage-lite-three/index.tsx',
-    )
+    ).toBe('C:/repo/packages/playground/src/shared/lite-with-threejs/index.tsx')
   })
 
-  test('isLitePlaygroundImporter matches backstage-lite-three with forward slashes', () => {
+  test('isLitePlaygroundImporter matches lite-with-threejs with forward slashes', () => {
     expect(
       isLitePlaygroundImporter(
-        '/workspace/packages/playground/src/shared/backstage-lite-three/index.tsx',
+        '/workspace/packages/playground/src/shared/lite-with-threejs/index.tsx',
       ),
     ).toBe(true)
   })
 
-  test('isLitePlaygroundImporter matches backstage-lite-three with Windows-style paths', () => {
+  test('isLitePlaygroundImporter matches lite-with-threejs with Windows-style paths', () => {
     expect(
       isLitePlaygroundImporter(
-        'D:\\backstage\\packages\\playground\\src\\shared\\backstage-lite-three\\index.tsx',
+        'D:\\backstage\\packages\\playground\\src\\shared\\lite-with-threejs\\index.tsx',
       ),
     ).toBe(true)
   })

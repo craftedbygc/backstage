@@ -59,7 +59,7 @@ Characteristics:
 - The reserved internal key cannot be used with `sheet.object()`.
 - Supports **`reconfigure`**, **`transient`**, and **`static`** like `sheet.object()` (see [Objects](./objects.md)).
 
-The playground DOM demo (`packages/playground/src/shared/dom`) uses `sheet.props()` for toolbar and scene-wide values.
+The playground DOM demo (`packages/playground/src/shared/prop-types`) uses `sheet.props()` for toolbar and scene-wide values.
 
 ## API
 

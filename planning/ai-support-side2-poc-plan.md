@@ -76,7 +76,7 @@ No transport and no model in this step. Everything is callable from tests.
 
 ## Step 3: end-to-end check and hand-over
 
-1. Start the playground (`yarn playground`; read the printed URL), open a demo with Studio in veamos (e.g. `/shared/dom/`).
+1. Start the playground (`yarn playground`; read the printed URL), open a demo with Studio in veamos (e.g. `/shared/prop-types/`).
 2. With a small script acting as the MCP client (JSON-RPC over HTTP with the token): `initialize`, `tools/list`, `listProjects`, `describeProject`, an `animateProp` fade-in, `sampleValues` to check it, then confirm the preview bar shows in a veamos screenshot, Discard via veamos input, and confirm state is unchanged. Repeat with Apply and confirm undo reverts it.
 3. Optional and cheap: one headless Claude Code run (`claude -p` with an MCP config pointing at the endpoint) asked to "make the box fade in over half a second"; record the tool calls it made.
 4. Stop the servers you started.
@@ -105,7 +105,7 @@ MCP is opt-in (`mcp: true` on the Vite plugin, or `backstage dev --mcp`); the pl
    ```
 
 2. Run that command once, from the folder you'll start Claude Code in. The token lives in `packages/playground/.backstage/mcp-token` and stays the same across restarts, so the command keeps working. If Vite picks another port next time, remove and re-add the server (`claude mcp remove backstage-local`).
-3. Open `http://localhost:<port>/shared/dom/` (Studio opens with it). After a few seconds the toolbar shows **Claude connected** (once Claude Code has called the server).
+3. Open `http://localhost:<port>/shared/prop-types/` (Studio opens with it). After a few seconds the toolbar shows **Claude connected** (once Claude Code has called the server).
 4. Start `claude` and ask for something, for example "make the box fade in over half a second", "make the box bounce in from the left", "slow the whole thing down by half". Claude previews its edits: the bar at the top of Studio lists them. **Apply** keeps them as one undo step (Ctrl+Z reverts it), **Discard** drops them.
 5. Optional: give Claude the skill. In a project that installs the package, `npx backstage agents` copies it to `.claude/skills/backstage-studio/`; in this repo, copy `packages/backstage/skills/backstage-studio/SKILL.md` to `.claude/skills/backstage-studio/SKILL.md` yourself. With it, Claude asks which object you mean when a request matches more than one (the DOM demo has two boxes).
 

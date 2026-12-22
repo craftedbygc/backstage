@@ -75,7 +75,7 @@ sheet.object('Lights / Key', {intensity: 1}, {outlineOrder: 2}) // "Lights" fold
 
 ## Playground
 
-**`/shared/unload-sheets/`** demonstrates list/unload APIs (`packages/playground/src/shared/unload-sheets`).
+**`/shared/runtime-lifecycle/`** demonstrates list/unload APIs (`packages/playground/src/shared/runtime-lifecycle`).
 
 ## API
 

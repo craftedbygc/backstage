@@ -1,6 +1,6 @@
 {
   "projects": {
-    "Publishing demo": "src/shared/publish/state.json",
+    "Publishing demo": "src/shared/publishing/state.json",
     "Remote versions demo": "src/shared/remote-versions/state.json"
   }
 }

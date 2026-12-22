@@ -298,14 +298,14 @@ and multiplies the render count, so measure with nothing selected.
   Lint prefers the `@unseenco/backstage/studio/...` alias over `../` for
   non-CSS imports. Don't run Prettier on this note; wrap its lines by hand.
 - **Playground checks (veamos, CDP input only):** pages to cover are
-  `/shared/studio-gallery/`, `/shared/dom/` floating and docked,
-  `/shared/sequencer-stress/`, `/shared/gsap-time-mode/`,
+  `/shared/studio-gallery/`, `/shared/prop-types/` floating and docked,
+  `/shared/sequencer-stress/`, `/shared/gsap-tweens/`,
   `/shared/gsap-page-mode/`, `/shared/remote-versions/` and one three.js page.
   veamos `text` and `selector` targets don't reach into Studio's shadow root:
   after each navigation define
   `window.$sr=()=>[...document.querySelectorAll('*')].find(e=>e.shadowRoot&&e.shadowRoot.querySelector('#pointer-root'))?.shadowRoot; window.$s=q=>$sr()?.querySelector(q)`,
   get coordinates with `getBoundingClientRect` and click by x/y. In
-  `/shared/dom/`, the "Add" button belongs to the demo. A stale Vite module
+  `/shared/prop-types/`, the "Add" button belongs to the demo. A stale Vite module
   ("does not provide an export named 'default'") is fixed by touching the
   file and its importer, then navigating.
 - **Canvas edits** (only if asked): publish one artboard per `publish_files`

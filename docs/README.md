@@ -44,7 +44,7 @@ The first run compiles `backstage`, `@unseenco/backstage/threejs`, `@unseenco/ba
 
 ### Playground base path
 
-The playground dev server (`yarn playground`) keeps Vite `base: '/'` so demos stay at paths like `/shared/dom/`. Production builds set `base: '/playground/'` so the same demos work on Netlify at `/playground/shared/dom/`.
+The playground dev server (`yarn playground`) keeps Vite `base: '/'` so demos stay at paths like `/shared/prop-types/`. Production builds set `base: '/playground/'` so the same demos work on Netlify at `/playground/shared/prop-types/`.
 
 ## Unified site build (Netlify)
 
@@ -73,4 +73,4 @@ Example paths on a deploy preview:
 - `/` — landing links
 - `/docs/` — API documentation
 - `/playground/` — playground home
-- `/playground/shared/dom/` — prop types demo
+- `/playground/shared/prop-types/` — prop types demo

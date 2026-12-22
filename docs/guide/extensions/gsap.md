@@ -208,7 +208,7 @@ Ship **`@unseenco/backstage/gsap`** and **`@unseenco/backstage`** in production 
 
 ## Playground
 
-`yarn playground` → **`/shared/gsap-time-mode/`** — a music player: queue open/close tweens with nested `Queue / …` labels, a rebuildable equaliser timeline, and Backstage keyframes on the cover.
+`yarn playground` → **`/shared/gsap-tweens/`** — a music player: queue open/close tweens with nested `Queue / …` labels, a rebuildable equaliser timeline, and Backstage keyframes on the cover.
 
 **`/shared/gsap-page-mode/`** — ScrollTriggers, tweens and keyframes on one page timeline. Add **`?scroll=horizontal`** for native horizontal scroll or **`?scroll=lenis`** for Lenis smooth scroll with its `ScrollDriver`.
 

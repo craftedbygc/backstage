@@ -38,7 +38,7 @@ yarn build:dist
 yarn preview
 ```
 
-Open `http://localhost:8082/playground/` and navigate to a demo (e.g. `/playground/shared/dom/`). The default `yarn build` still bundles from source for Netlify deploy previews.
+Open `http://localhost:8082/playground/` and navigate to a demo (e.g. `/playground/shared/prop-types/`). The default `yarn build` still bundles from source for Netlify deploy previews.
 
 You can also set `PLAYGROUND_USE_DIST=1` (or `--mode playground-dist`) when building.
 
@@ -49,7 +49,7 @@ Demos are at `/shared/<name>/` and `/personal/<name>/`. The index page reads the
 One demo per feature. Before adding one, check whether an existing demo could show it.
 
 1. Copy the `<head>` of another demo's `index.html` and fill in its metadata. `src/demoEntries.test.ts` checks it:
-   - `<title>`: the demo's name, then ` · Backstage.js playground`.
+   - `<title>`: the demo's name, then ` · Backstage.js playground`. The folder has the same name: `Three.js scenes` is in `threejs-scenes`.
    - `description`: one sentence, shown on the card.
    - `playground:group`: a heading from `DEMO_GROUPS` in `src/home/demoList.ts`. `Internal` is for tools, which need no preview.
    - `playground:order`: position within the group.

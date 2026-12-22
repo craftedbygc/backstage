@@ -17,7 +17,10 @@ describe('playground demo metadata', () => {
   test.each(demos.map((demo) => [demo.name, demo] as const))(
     '%s has what the index page shows',
     (name, demo) => {
-      expect(demo.title).not.toBe(name)
+      // The URL matches the title: "Three.js scenes" is at /shared/threejs-scenes/.
+      expect(name).toBe(
+        demo.title.toLowerCase().replace(/\./g, '').replace(/\s+/g, '-'),
+      )
       expect(demo.description).not.toBe('')
       expect(DEMO_GROUPS).toContain(demo.group)
       if (demo.docs) {

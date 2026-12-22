@@ -22,7 +22,7 @@ import state from './state.json'
  * `registerGsapAnimation()`. `state.json` places them; the cover is animated
  * with Backstage keyframes on the same timeline.
  */
-const rafDriver = createRafDriver({name: 'gsap-time-mode'})
+const rafDriver = createRafDriver({name: 'gsap-tweens'})
 setCoreRafDriver(rafDriver)
 // GSAP owns the clock, so its tweens and Backstage's keyframes stay in step.
 bindGsapTickerToRafDriver(rafDriver, gsap)

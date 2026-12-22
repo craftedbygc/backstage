@@ -17,7 +17,7 @@ import state from './state.json'
  * The Three.js extension: switch between scenes, orbit the camera, click objects
  * in the viewport to select them and move them with the transform gizmo.
  */
-const rafDriver = createRafDriver({name: 'three-vanilla-devtools'})
+const rafDriver = createRafDriver({name: 'threejs-scenes'})
 setCoreRafDriver(rafDriver)
 
 studio.initialize({rafDriver})

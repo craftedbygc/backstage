@@ -56,4 +56,4 @@ Register in root `devEnv/cli.ts`, `tsconfig.base.json`, and `devEnv/typecheck-al
 - **Page mode (sequencer):** `project.sheet(id, { sequenceMode: 'page', gsap: true })` — see `docs/guide/extensions/gsap.md`. Playground: `/shared/gsap-page-mode/` (`?scroll=horizontal` or `?scroll=lenis` for the other scrollers).
 - **ScrollTrigger (page mode):** `registerGsapScrollTrigger()` / `registerAllGsapScrollTriggers()` — read-only sequencer bars (document vertical scroll only). Backstage resolves the plugin from `gsap/ScrollTrigger` (or `bindGsapScrollTriggerPlugin()` / `globalThis.ScrollTrigger`).
 - **Page / route modes (later):** multiple sequences per route; variant-aware binding.
-- Time mode playground: `/shared/gsap-time-mode/`
+- Time mode playground: `/shared/gsap-tweens/`

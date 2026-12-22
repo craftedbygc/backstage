@@ -27,7 +27,7 @@ import state from './state.json'
 
 /** The Three.js extension on Backstage Lite: static props, no sequencer. */
 
-const rafDriver = createRafDriver({name: 'backstage-lite-three'})
+const rafDriver = createRafDriver({name: 'lite-with-threejs'})
 setCoreRafDriver(rafDriver)
 
 studio.initialize({
