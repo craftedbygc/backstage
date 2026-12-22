@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "@microsoft/api-extractor": "^7.18.11",
-    "@types/node": "^15.6.2",
+    "@types/node": "^22.19.0",
     "@types/three": "^0.185.1",
     "@unseenco/backstage": "workspace:*",
     "esbuild": "^0.25.0",

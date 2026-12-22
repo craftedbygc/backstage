@@ -20,7 +20,7 @@
     "test:compat:install": "yarn workspace @unseenco/backstage-compat-tests run install-fixtures",
     "test:compat:run": "jest --config jest.compat-tests.config.js",
     "evals": "jest --config jest.evals.config.js",
-    "postinstall": "husky install",
+    "postinstall": "husky",
     "lint:all": "eslint . --ext ts,tsx --ignore-path=.gitignore --rulesdir ./devEnv/eslint/rules"
   },
   "lint-staged": {
@@ -35,7 +35,7 @@
     "@cspotcode/zx": "^6.1.2",
     "@microsoft/api-documenter": "^7.19.0",
     "@microsoft/api-extractor": "^7.28.6",
-    "@types/jest": "^26.0.23",
+    "@types/jest": "^29.5.14",
     "@typescript-eslint/eslint-plugin": "^6.3.0",
     "@typescript-eslint/parser": "^6.3.0",
     "esbuild": "^0.25.0",
@@ -47,11 +47,11 @@
     "eslint-plugin-unused-imports": "^3.0.0",
     "fast-glob": "^3.3.0",
     "gsap": "^3.12.5",
-    "husky": "^6.0.0",
+    "husky": "^9.1.7",
     "jest": "^29.3.1",
     "jest-environment-jsdom": "^29.3.1",
     "jest-esbuild": "^0.3.0",
-    "lint-staged": "^13.0.3",
+    "lint-staged": "^16.2.0",
     "prettier": "^3.10.3",
     "sade": "^1.8.1",
     "typescript": "5.3.3"

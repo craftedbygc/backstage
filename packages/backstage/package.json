@@ -172,7 +172,7 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^15.12.3",
+    "@types/node": "^22.19.0",
     "esbuild-register": "^3.4.2",
     "typescript": "5.3.3"
   },

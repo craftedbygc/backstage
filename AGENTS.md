@@ -12,7 +12,7 @@ Concise agent-facing notes for the Backstage.js monorepo. Read `CONTRIBUTING.md`
 
 | Task | Command |
 | --- | --- |
-| Install | `yarn` (also runs `husky install` via `postinstall`) |
+| Install | `yarn` (also runs `husky` via `postinstall`) |
 | Build all packages | `yarn cli build` |
 | Clean build artifacts | `yarn cli build clean` |
 | Typecheck all projects | `yarn typecheck` → `tsc --build devEnv/typecheck-all-projects/tsconfig.all.json` |
