@@ -94,6 +94,13 @@ describe('storing settings', () => {
     expect(getStudioScale()).toBe(1)
   })
 
+  test('picking the default again leaves nothing stored', async () => {
+    await saveSetting('uiScale', 125)
+    await saveSetting('uiScale', defaultSettingValues.uiScale)
+    expect(userSettings()).toEqual({})
+    expect(settingSource('uiScale')).toBe('default')
+  })
+
   test('user settings aren’t undo steps', async () => {
     const before = val(getStudio().atomP.historic)
     await saveSetting('tooltips', false)
@@ -160,6 +167,32 @@ describe('storing settings', () => {
     expect(JSON.parse(init.body as string)).toEqual({accentHex: '#112233'})
     expect(getSetting('accentHex')).toBe('#112233')
     expect(userSettings()?.accentHex).toBeUndefined()
+    connect({})
+  })
+
+  test('picking a project setting’s default removes it from the file', async () => {
+    connect({numberPrecision: 5})
+    expect(settingSource('numberPrecision')).toBe('stored')
+    const fetchMock = jest.fn(async (_url: string, _init: RequestInit) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ok: true, settings: {}}),
+    }))
+    const realFetch = globalThis.fetch
+    globalThis.fetch = fetchMock as any
+    try {
+      await saveSetting('numberPrecision', defaultSettingValues.numberPrecision)
+    } finally {
+      globalThis.fetch = realFetch
+    }
+    const [, init] = fetchMock.mock.calls[0]
+    expect(JSON.parse(init.body as string)).toEqual({numberPrecision: null})
+    expect(settingSource('numberPrecision')).toBe('default')
+  })
+
+  test('a default written in the config file counts as the default', () => {
+    connect({numberPrecision: defaultSettingValues.numberPrecision})
+    expect(settingSource('numberPrecision')).toBe('default')
     connect({})
   })
 

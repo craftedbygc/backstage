@@ -86,10 +86,16 @@ export function startSettings(): VoidFn {
 
 export type SettingSource = 'code' | 'stored' | 'default'
 
-/** Where a setting's value comes from. Reactive in a prism. */
+/**
+ * Where a setting's value comes from. A stored value that matches the default
+ * counts as the default. Reactive in a prism.
+ */
 export function settingSource(id: SettingId): SettingSource {
   if (val(codeSettings.pointer)[id] !== undefined) return 'code'
-  return val(storedSettings)[id] !== undefined ? 'stored' : 'default'
+  const stored = val(storedSettings)[id]
+  return stored === undefined || stored === defaultSettingValues[id]
+    ? 'default'
+    : 'stored'
 }
 
 function setPreview(id: SettingId, value: unknown): void {
@@ -107,21 +113,24 @@ export function previewSetting<Id extends SettingId>(
 
 /**
  * Saves a setting where it belongs: a user setting in this browser, a project
- * setting in the config file. `undefined` goes back to the default.
+ * setting in the config file. `undefined` goes back to the default, and so does
+ * picking the default value: neither leaves anything stored.
  */
 export async function saveSetting<Id extends SettingId>(
   id: Id,
   value: SettingValue<Id> | undefined,
 ): Promise<void> {
+  const shown = value ?? defaultSettingValues[id]
+  const stored = shown === defaultSettingValues[id] ? undefined : value
   if (!isProjectSetting(id)) {
     getStudio().transaction(({stateEditors}) => {
-      stateEditors.studio.ahistoric.setUserSetting({id, value})
+      stateEditors.studio.ahistoric.setUserSetting({id, value: stored})
     })
     setPreview(id, undefined)
     return
   }
-  setPreview(id, value)
-  const result = await writeProjectSettings({[id]: value ?? null})
+  setPreview(id, shown)
+  const result = await writeProjectSettings({[id]: stored ?? null})
   setPreview(id, undefined)
   if (!result.ok) notify.error('Couldn’t save the setting', result.message)
 }
