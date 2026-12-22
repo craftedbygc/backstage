@@ -64,19 +64,10 @@ const ProvideStyledShadow: React.FC<{
 
   useLayoutEffect(() => {
     if (!template) return
-    const {parentNode} = template
-    if (!parentNode) return
+    const parent = template.parentNode as HTMLElement | null
+    if (!parent) return
 
-    const hadShadowRoot =
-      // @ts-ignore
-      !!parentNode.shadowRoot
-
-    const shadowRoot = hadShadowRoot
-      ? // @ts-ignore
-        parent.shadowRoot
-      : (parentNode as HTMLElement).attachShadow({
-          mode: 'open',
-        })
+    const shadowRoot = parent.shadowRoot ?? parent.attachShadow({mode: 'open'})
 
     setShadowRoot(shadowRoot)
 

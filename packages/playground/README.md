@@ -1,10 +1,9 @@
 # The playground
 
 The playground is the quickest way to hack on the internals of Backstage. It
-uses a build setup (see the live-reload esbuild server in
-[./devEnv/build.ts](./devEnv/build.ts)) that builds all the related packages in
-one go, so you _don't_ have to run a bunch of build commands separately to start
-developing.
+uses Vite (see [./vite.config.ts](./vite.config.ts)) to build all the related
+packages from source in one go, so you _don't_ have to run a bunch of build
+commands separately to start developing.
 
 ## Directory structure
 

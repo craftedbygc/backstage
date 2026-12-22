@@ -7,7 +7,6 @@
 import type {Prism} from '@unseenco/backstage/dataverse'
 import {prism, val, Atom} from '@unseenco/backstage/dataverse'
 import {findIndex} from 'lodash-es'
-import queueMicrotask from 'queue-microtask'
 import {useCallback, useLayoutEffect, useRef, useState} from 'react'
 import {unstable_batchedUpdates} from 'react-dom'
 

@@ -196,7 +196,7 @@ prog
         )
         process.exit(1)
       } else if (
-        !version.match(/^[0-9]+\.[0-9]+\.[0-9]+(\-(dev|rc)\.[0-9]+)?$/)
+        !version.match(/^[0-9]+\.[0-9]+\.[0-9]+(\-(dev|rc|beta)\.[0-9]+)?$/)
       ) {
         console.error(
           `Use a semver version, like 1.2.3-rc.4. Provided: ${version}`,
@@ -278,13 +278,6 @@ prog
       // Annotated, so `git push --follow-tags` pushes it (lightweight tags
       // are skipped), which is what triggers the CI publish.
       await $`git tag -a ${version} -m ${version}`
-
-      // if (!gitTags.some((tag) => tag === version)) {
-      //   console.log(
-      //     `No git tag found for version "${version}". Run \`$ git tag ${version}\` and try again.`,
-      //   )
-      //   process.exit()
-      // }
 
       if (opts['skip-publish'] === true) {
         console.log(

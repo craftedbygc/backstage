@@ -5,15 +5,7 @@
     "lib": ["es2017", "dom", "ESNext"],
     "rootDir": ".",
     "composite": true,
-    "types": ["jest", "node"],
-    "plugins": [
-      {
-        "name": "typescript-styled-plugin",
-        "lint": {
-          "unknownProperties": "ignore"
-        }
-      }
-    ]
+    "types": ["jest", "node"]
   },
   "references": [
     {"path": "../packages/dataverse"},

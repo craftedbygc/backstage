@@ -33,11 +33,6 @@ $ yarn
 The quickest way to start tweaking things is to run the `playground` package.
 
 ```sh
-$ cd ./packages/playground
-$ yarn serve
-$ yarn cli build
-# or, shortcut:
-$ cd root
 $ yarn playground
 ```
 
@@ -84,7 +79,7 @@ $ yarn typecheck --watch
 
 ### Linting
 
-We're using a minimal [ESLint](https://code.visualstudio.com/Docs/editor/tasks)
+We're using a minimal [ESLint](https://eslint.org)
 setup for linting. If your editor supports ESLint, you should get diagnostics as
 you code. You can also run the lint command from the root of the repo:
 
@@ -110,6 +105,7 @@ script from the root of the repo:
 $ yarn cli release x.y.z # npm publish version x.y.z
 $ yarn cli release x.y.z-dev.w # npm publish version x.y.z-dev.w and tag it as "dev"
 $ yarn cli release x.y.z-rc.w # npm publish version x.y.z-rc.w and tag it as "rc"
+$ yarn cli release x.y.z-beta.w # npm publish version x.y.z-beta.w and tag it as "beta"
 ```
 
 Or let CI publish with npm trusted publishing (no npm token or one-time
@@ -139,7 +135,7 @@ The [monorepo](https://en.wikipedia.org/wiki/Monorepo) consists of:
 - `playground` – The playground explained [above](#hacking-with-playground),
   located at [`./packages/playground`](./packages/playground)
 
-In addition, each package may contain a `dotEnv/` folder that holds some
+In addition, each package may contain a `devEnv/` folder that holds some
 dev-related files, like bundle configuration, lint setup, etc.
 
 ## Commands
@@ -147,7 +143,7 @@ dev-related files, like bundle configuration, lint setup, etc.
 These commands are available at the root workspace:
 
 ```sh
-# Run the playground. It's a shortcut for `cd ./playground; yarn run serve`
+# Run the playground. It's a shortcut for `cd ./packages/playground; yarn run serve`
 $ yarn playground
 
 # Run all the tests.

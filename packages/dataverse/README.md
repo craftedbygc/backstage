@@ -8,10 +8,11 @@ and it is optimised for interactivity and animation.
 ## Installation
 
 ```sh
-$ npm install @unseenco/backstage/dataverse
-# and the react bindings
-$ npm install @unseenco/backstage/react
+$ npm install @unseenco/backstage
 ```
+
+It's available at `@unseenco/backstage/dataverse`, and the React bindings are at
+`@unseenco/backstage/react`.
 
 ## Usage with React
 
@@ -24,7 +25,7 @@ import {useEffect} from 'react'
 const atom = new Atom({count: 0, ready: false})
 
 const increaseCount = () =>
-  atom.setByPointer(atom.pointer.count, (count) => count + 1)
+  atom.reduceByPointer(atom.pointer.count, (count) => count + 1)
 
 function Component() {
   // useVal is a hook that subscribes to changes in a specific path inside the atom
