@@ -64,7 +64,11 @@ const createState = (): $IntentionalAny => {
   }
 }
 
-describe('config.state without Studio', () => {
+// core-lite has no sequences, which these tests read values from
+const describeFull =
+  process.env.BACKSTAGE_LITE_TEST === '1' ? describe.skip : describe
+
+describeFull('config.state without Studio', () => {
   test('is not mutated when props are stripped from it', async () => {
     // Writing to a frozen object throws, so this also covers states that are frozen by the user
     const state = deepFreeze(createState())

@@ -63,42 +63,48 @@ describe('sheet.props', () => {
     expect(globals.value.level).toBe(1)
   })
 
-  test('keeps sequenced values when the sequence variant changes', async () => {
-    const trackId = asSequenceTrackId('1')
-    const keyframe = (id: string, position: number, value: number) => ({
-      id: asKeyframeId(id),
-      position,
-      connectedRight: true,
-      handles: [0.5, 0.5, 0.5, 0.5] as [number, number, number, number],
-      type: 'bezier' as const,
-      value,
-    })
-    const {sheet} = await setupTestSheet({
-      staticOverrides: {byObject: {}},
-      sequence: {
-        type: 'PositionalSequence',
-        length: 20,
-        subUnitsPerUnit: 30,
-        tracksByObject: {
-          [SHEET_PROPS_OBJECT_KEY]: {
-            trackIdByPropPath: {[encodePathToProp(['level'])]: trackId},
-            trackData: {
-              [trackId]: {
-                type: 'BasicKeyframedTrack',
-                keyframes: [keyframe('0', 0, 3), keyframe('1', 20, 6)],
+  // core-lite has no sequences
+  const testFull = process.env.BACKSTAGE_LITE_TEST === '1' ? test.skip : test
+
+  testFull(
+    'keeps sequenced values when the sequence variant changes',
+    async () => {
+      const trackId = asSequenceTrackId('1')
+      const keyframe = (id: string, position: number, value: number) => ({
+        id: asKeyframeId(id),
+        position,
+        connectedRight: true,
+        handles: [0.5, 0.5, 0.5, 0.5] as [number, number, number, number],
+        type: 'bezier' as const,
+        value,
+      })
+      const {sheet} = await setupTestSheet({
+        staticOverrides: {byObject: {}},
+        sequence: {
+          type: 'PositionalSequence',
+          length: 20,
+          subUnitsPerUnit: 30,
+          tracksByObject: {
+            [SHEET_PROPS_OBJECT_KEY]: {
+              trackIdByPropPath: {[encodePathToProp(['level'])]: trackId},
+              trackData: {
+                [trackId]: {
+                  type: 'BasicKeyframedTrack',
+                  keyframes: [keyframe('0', 0, 3), keyframe('1', 20, 6)],
+                },
               },
             },
           },
         },
-      },
-    })
-    const sheetPublicAPI = sheet.publicApi
-    sheetPublicAPI.declareSequenceVariants(['default', 'mobile'])
-    const globals = sheetPublicAPI.props({level: types.number(0)})
+      })
+      const sheetPublicAPI = sheet.publicApi
+      sheetPublicAPI.declareSequenceVariants(['default', 'mobile'])
+      const globals = sheetPublicAPI.props({level: types.number(0)})
 
-    // `value` keeps the prism hot, which is needed to see a stale result
-    expect(globals.value.level).toBe(3)
-    sheetPublicAPI.setActiveSequenceVariant('mobile')
-    expect(globals.value.level).toBe(3)
-  })
+      // `value` keeps the prism hot, which is needed to see a stale result
+      expect(globals.value.level).toBe(3)
+      sheetPublicAPI.setActiveSequenceVariant('mobile')
+      expect(globals.value.level).toBe(3)
+    },
+  )
 })
