@@ -1,11 +1,15 @@
 // UI tools act at once and are not part of a preview.
 
 import type {Studio} from '@unseenco/backstage/studio/Studio'
-import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {
+  getStudioSequence,
+  setStudioActiveSequenceVariant,
+} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import {resolveObject, resolveProject, resolveSheet} from './addresses'
 import type {ObjectAddressArg} from './addresses'
 import {AiToolError} from './errors'
+import {shownVariant, variantsOf} from './model'
 import type {Json} from './props'
 
 function sheetOf(studio: Studio, args: {projectId: string; sheetId?: string}) {
@@ -29,6 +33,36 @@ export function select(
     }
   })
   return {selected: resolved.map((r) => r.id)}
+}
+
+export function showVariant(
+  studio: Studio,
+  args: {projectId: string; sheetId?: string; variant: string},
+): Json {
+  const sheet = sheetOf(studio, args)
+  const variants = variantsOf(sheet)
+  const variant =
+    variants.find((v) => v === args.variant) ??
+    variants.find((v) => v.toLowerCase() === args.variant.toLowerCase())
+  if (variant === undefined) {
+    throw new AiToolError(
+      'INVALID_ARGS',
+      `Sheet "${sheet.address.sheetId}" has no variant "${args.variant}"`,
+      {
+        path: 'variant',
+        hint:
+          variants.length > 1
+            ? `Variants: ${variants.join(', ')}`
+            : "It has only the default one. Variants are declared in the page's code, with sheet.declareSequenceVariants().",
+      },
+    )
+  }
+  if (variant !== shownVariant(sheet)) {
+    studio.transaction(({stateEditors}) =>
+      setStudioActiveSequenceVariant(sheet.address, variant, stateEditors),
+    )
+  }
+  return {sheetId: sheet.address.sheetId as string, variant}
 }
 
 export function play(

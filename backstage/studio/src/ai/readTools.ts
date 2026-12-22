@@ -25,8 +25,10 @@ import {
   getTracksOfObject,
   requireKeyframes,
   sampleValue,
+  sequenceField,
   sequenceInfo,
 } from './model'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import type {Json} from './props'
 import {
   dotted,
@@ -44,6 +46,14 @@ function round(n: number): number {
   return Math.round(n * 1000) / 1000
 }
 
+/** Says so when the page has no animation, so an agent doesn't try any. */
+const liteField = (): {lite?: string} =>
+  isBackstageLiteStudio()
+    ? {
+        lite: 'This page uses Backstage Lite: static values only, no animation. Edit props with setStatic; the keyframe, easing and playback tools do not work here.',
+      }
+    : {}
+
 export function listProjects(studio: Studio): Json {
   return getUserProjects(studio).map((project) => {
     const sheets = getUserSheetIds(project).map((sheetId) => {
@@ -53,11 +63,12 @@ export function listProjects(studio: Studio): Json {
         sheetId,
         instances: instances.map((s) => s.address.sheetInstanceId as string),
         objectCount: main ? getUserObjects(main).length : 0,
-        sequence: main ? sequenceInfo(main) : null,
+        ...(main ? sequenceField(main) : {sequence: null}),
       }
     })
     return {
       projectId: project.address.projectId as string,
+      ...liteField(),
       objectCount: sheets.reduce((n, s) => n + s.objectCount, 0),
       sheets,
     }
@@ -136,7 +147,7 @@ function describeSheet(sheet: Sheet, summarise: boolean): Json {
   return {
     sheetId: sheet.address.sheetId as string,
     sheetInstanceId: sheet.address.sheetInstanceId as string,
-    sequence: sequenceInfo(sheet),
+    ...sequenceField(sheet),
     objects: objects.map((o) =>
       summarise ? summariseObject(o) : describeObjectJson(o),
     ),
@@ -156,6 +167,7 @@ export function describeProject(
 
   const build = (summarise: boolean): {[k: string]: Json} => ({
     projectId: project.address.projectId as string,
+    ...liteField(),
     sheets: sheets.map((s) => describeSheet(s, summarise)),
     selection: selectionIds(project.address.projectId),
   })
@@ -174,7 +186,7 @@ export function describeObject(
   args: {object: ObjectAddressArg},
 ): Json {
   const {obj, sheet} = resolveObject(studio, args.object)
-  return {...describeObjectJson(obj), sequence: sequenceInfo(sheet)}
+  return {...describeObjectJson(obj), ...sequenceField(sheet)}
 }
 
 const STOP_WORDS = new Set([

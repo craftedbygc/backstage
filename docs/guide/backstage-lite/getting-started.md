@@ -38,6 +38,10 @@ Studio-lite does not offer **Sequence** on props—everything you edit is stored
 
 You don't need the Backstage dev server. It only lets the toolbar's **Publish** button write the JSON into your project for you (without it, Publish on a localhost page downloads the file). To leave it out entirely, so Studio never looks for one, pass `studio.initialize({devServer: false})` and export by hand ([Dev server](../manual/dev-server.md#without-a-dev-server)).
 
+### Optional: let Claude edit values
+
+Claude can edit an open Studio-lite page as it does in full Studio, with [the dev server](../manual/dev-server.md#connect-claude-code) (off until you set `mcp: true`) or [the hosted connector](../manual/remote-versions.md). It can read the project, set static values as a preview you Apply or Discard, select objects, switch [variants](./variants.md) and take screenshots. Its keyframe, easing and playback tools don't work here: they say so, and name what to use instead.
+
 ### Optional: load state while authoring
 
 ```ts

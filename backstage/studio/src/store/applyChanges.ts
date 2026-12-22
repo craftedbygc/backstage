@@ -163,11 +163,15 @@ function mergeSheet(
     return rest as Json
   }
   const ontoRest = withoutSequences(onto)
-  const rest = mergeKeys(
-    withoutSequences(base),
-    withoutSequences(next),
-    ontoRest,
-    mergeValue,
+  const rest = keepVariantEdits(
+    base,
+    next,
+    mergeKeys(
+      withoutSequences(base),
+      withoutSequences(next),
+      ontoRest,
+      mergeValue,
+    ),
   )
   const ontoSequences = sequencesOf(onto)
   let sequences = mergeKeys(
@@ -189,6 +193,73 @@ function mergeSheet(
 }
 
 /**
+ * A variant uses its own static values for an object only when the object is in
+ * its list. What the change set there would be lost in a target where it isn't,
+ * so put it in the list, as it is where the change was made.
+ */
+function keepVariantEdits(
+  base: SheetState_Historic,
+  next: SheetState_Historic,
+  onto: Json,
+): Json {
+  const listed = next.variantObjectOverrides as
+    Record<string, string[]> | undefined
+  let out = onto
+  for (const variant of Object.keys(listed ?? {})) {
+    const before = [
+      overridesOf(base, variant),
+      sequencesOf(base)[variant]?.tracksByObject as Json | undefined,
+    ]
+    const after = [
+      overridesOf(next, variant),
+      sequencesOf(next)[variant]?.tracksByObject as Json | undefined,
+    ]
+    const lists = (out.variantObjectOverrides ?? {}) as Record<string, string[]>
+    const inTarget = lists[variant] ?? []
+    const missing = listed![variant].filter(
+      (obj) =>
+        !inTarget.includes(obj) &&
+        after.some(
+          (a, i) =>
+            a?.[obj] !== undefined && !jsonEqual(before[i]?.[obj], a[obj]),
+        ),
+    )
+    if (missing.length === 0) continue
+    out = {
+      ...out,
+      variantObjectOverrides: {...lists, [variant]: [...inTarget, ...missing]},
+    }
+  }
+  return out
+}
+
+/** State files can lack them, whatever the type says. */
+function overridesOf(s: Partial<SheetState_Historic>, variant: string): Json {
+  const overrides =
+    variant === DEFAULT_SEQUENCE_VARIANT
+      ? s.staticOverrides
+      : s.staticOverridesByVariant?.[variant]
+  return (overrides?.byObject ?? {}) as Json
+}
+
+/** The track that animates a prop in a variant: its own, or the default's. */
+function trackInVariant(
+  sequences: Record<string, HistoricPositionalSequence>,
+  variant: string,
+  obj: string,
+  encoded: string,
+) {
+  const tracksIn = (v: string) =>
+    sequences[v]?.tracksByObject[obj as never] as ObjectTracks | undefined
+  const own = tracksIn(variant)
+  if (own?.unsequencedPropPaths?.includes(encoded as never)) return undefined
+  return (
+    trackAt(own, encoded) ??
+    trackAt(tracksIn(DEFAULT_SEQUENCE_VARIANT), encoded)
+  )
+}
+
+/**
  * A static value set on a prop that is animated in the target would be hidden
  * by the animation. It becomes a keyframe at the playhead instead, as it would
  * have if the prop had been edited there.
@@ -201,57 +272,71 @@ function keepStaticEdits(
   sequences: Record<string, HistoricPositionalSequence>,
   env: ApplyChangesEnv,
 ): Record<string, HistoricPositionalSequence> {
-  const variant = DEFAULT_SEQUENCE_VARIANT
-  const sequence = sequences[variant]
-  // State files can lack them, whatever the type says.
-  const overridesOf = (s: Partial<SheetState_Historic>) =>
-    (s.staticOverrides?.byObject ?? {}) as Json
-  const before = overridesOf(base)
-  const after = overridesOf(next)
-  if (!sequence || before === after) return sequences
+  let out = sequences
+  for (const variant of new Set([
+    DEFAULT_SEQUENCE_VARIANT,
+    ...Object.keys(base.staticOverridesByVariant ?? {}),
+    ...Object.keys(next.staticOverridesByVariant ?? {}),
+  ])) {
+    const before = overridesOf(base, variant)
+    const after = overridesOf(next, variant)
+    if (before === after) continue
 
-  const isAnimated = (s: SheetState_Historic, obj: string, encoded: string) =>
-    trackAt(sequencesOf(s)[variant]?.tracksByObject[obj as never], encoded) !==
-    undefined
+    const isAnimated = (s: SheetState_Historic, obj: string, encoded: string) =>
+      trackInVariant(sequencesOf(s), variant, obj, encoded) !== undefined
 
-  let out = sequence
-  const visit = (obj: string, path: string[], b: unknown, n: unknown) => {
-    if (b === n || jsonEqual(b, n)) return
-    if (isRecord(b) || isRecord(n)) {
-      const rb = isRecord(b) ? b : {}
-      const rn = isRecord(n) ? n : {}
-      for (const k of new Set([...Object.keys(rb), ...Object.keys(rn)])) {
-        visit(obj, [...path, k], rb[k], rn[k])
+    const visit = (obj: string, path: string[], b: unknown, n: unknown) => {
+      if (b === n || jsonEqual(b, n)) return
+      if (isRecord(b) || isRecord(n)) {
+        const rb = isRecord(b) ? b : {}
+        const rn = isRecord(n) ? n : {}
+        for (const k of new Set([...Object.keys(rb), ...Object.keys(rn)])) {
+          visit(obj, [...path, k], rb[k], rn[k])
+        }
+        return
       }
-      return
-    }
-    const encoded = encodePathToProp(path)
-    // An animation that the change itself added or removed is dealt with.
-    if (isAnimated(base, obj, encoded) || isAnimated(next, obj, encoded)) return
-    const tracks = out.tracksByObject[obj as never] as ObjectTracks | undefined
-    const at = trackAt(tracks, encoded)
-    if (!tracks || at?.track.type !== 'BasicKeyframedTrack') return
-    const value = n ?? env.defaultOf?.(projectId, sheetId, obj, path)
-    const position = env.playheadOf?.(projectId, sheetId)
-    if (value === undefined || position === undefined) return
-    out = {
-      ...out,
-      tracksByObject: {
-        ...out.tracksByObject,
-        [obj]: {
-          ...tracks,
-          trackData: {
-            ...tracks.trackData,
-            [at.id]: setValueAt(at.track, position, value as never),
+      const encoded = encodePathToProp(path)
+      // An animation that the change itself added or removed is dealt with.
+      if (isAnimated(base, obj, encoded) || isAnimated(next, obj, encoded)) {
+        return
+      }
+      const at = trackInVariant(out, variant, obj, encoded)
+      if (at?.track.type !== 'BasicKeyframedTrack') return
+      const value = n ?? env.defaultOf?.(projectId, sheetId, obj, path)
+      const position = env.playheadOf?.(projectId, sheetId)
+      if (value === undefined || position === undefined) return
+      const sequence = out[variant] ?? defaultEmptySequence()
+      const tracks = (sequence.tracksByObject[obj as never] ??
+        emptyTracks()) as ObjectTracks
+      out = {
+        ...out,
+        [variant]: {
+          ...sequence,
+          tracksByObject: {
+            ...sequence.tracksByObject,
+            [obj]: {
+              ...tracks,
+              trackIdByPropPath: {
+                ...tracks.trackIdByPropPath,
+                [encoded]: at.id,
+              },
+              trackData: {
+                ...tracks.trackData,
+                [at.id]: setValueAt(at.track, position, value as never),
+              },
+            },
           },
         },
-      },
+      }
+    }
+    for (const obj of new Set([
+      ...Object.keys(before),
+      ...Object.keys(after),
+    ])) {
+      visit(obj, [], before[obj], after[obj])
     }
   }
-  for (const obj of new Set([...Object.keys(before), ...Object.keys(after)])) {
-    visit(obj, [], before[obj], after[obj])
-  }
-  return out === sequence ? sequences : {...sequences, [variant]: out}
+  return out
 }
 
 function setValueAt(

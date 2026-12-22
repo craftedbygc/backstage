@@ -2,6 +2,7 @@ import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
+import {agentEditLookup} from '@unseenco/backstage/studio/store/agentEdits'
 import {pendingProjectChanges} from './remoteVersions'
 import {versionedProjects} from './versionedProjects'
 import {listUnsavedChanges, revertChangesInState} from './unsavedChanges'
@@ -20,9 +21,10 @@ export const closeUnsavedChanges = () => unsavedChangesDialogOpen.set(false)
  * prism around it follows edits.
  */
 export function listPendingUnsavedChanges(): UnsavedChange[] {
+  const byAgent = agentEditLookup(val(getStudio().atomP.historic))
   return listUnsavedChanges(
     pendingProjectChanges().filter((p) => p.hasSavedState),
-  )
+  ).map((c) => (byAgent(c) ? {...c, byAgent: true} : c))
 }
 
 const getIn = (root: unknown, path: string[]): unknown =>

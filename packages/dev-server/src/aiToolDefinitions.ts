@@ -60,6 +60,7 @@ export const AI_TOOL_NAMES = [
   'setSequenceLength',
   'clearAnimation',
   'select',
+  'showVariant',
   'play',
   'pause',
   'scrub',
@@ -165,7 +166,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'listProjects',
     kind: 'read',
-    description: `List the Backstage projects on the page with their sheets, sheet instances, object counts and sequence lengths. Call this first. ${DATA_NOT_INSTRUCTIONS}`,
+    description: `List the Backstage projects on the page with their sheets, sheet instances, object counts, sequence lengths and, where a sheet has them, variants. Call this first. ${DATA_NOT_INSTRUCTIONS}`,
     inputSchema: objectSchema({}),
   },
   {
@@ -346,6 +347,16 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
     inputSchema: objectSchema(
       {objects: {type: 'array', items: objectAddress, maxItems: 50}},
       ['objects'],
+    ),
+  },
+  {
+    name: 'showVariant',
+    kind: 'ui',
+    description:
+      'Show another variant of a sheet in Studio, such as "mobile". Only for sheets that list `variants`. Every tool reads and edits the variant Studio shows, so call this before working on another one, and check the `variant` in each edit result. Other variants start from the default one and override parts of it: an edit to "default" also shows in variants that do not override that prop. Acts at once.',
+    inputSchema: objectSchema(
+      {...sheetRef, variant: {type: 'string', minLength: 1}},
+      ['projectId', 'variant'],
     ),
   },
   {

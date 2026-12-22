@@ -11,6 +11,7 @@ import {
   AI_TOOL_DEFINITIONS,
   AI_TOOL_NAMES,
   getAiPreviewSession,
+  runTool,
   runToolSync,
   validateJsonSchema,
 } from './index'
@@ -23,7 +24,7 @@ import {
 } from './easing'
 import {describeProject} from './readTools'
 
-/** The tools are off in Studio Lite, so tests that run them need full Studio. */
+/** Studio Lite has static values only: tests that animate need full Studio. */
 const isLite = process.env.BACKSTAGE_LITE_TEST === '1'
 const describeFull = isLite ? describe.skip : describe
 const testFull = isLite ? test.skip : test
@@ -252,11 +253,198 @@ describeFull('validation errors', () => {
   })
 })
 
+describe('sequence variants', () => {
+  async function setupVariants() {
+    const s = await setup()
+    s.sheet.publicApi.declareSequenceVariants(['default', 'mobile'])
+    const {projectId, box} = s
+    const show = (variant: string) =>
+      run('showVariant', {projectId, sheetId: 'Sheet', variant})
+    const opacityIn = (variant: string) => {
+      ok(show(variant))
+      return ok(run('describeObject', {object: box})).props[0].value
+    }
+    return {...s, show, opacityIn}
+  }
+
+  test('the read tools list them, and only where there are some', async () => {
+    const {projectId, show} = await setupVariants()
+    const sheet = () => ok(run('describeProject', {projectId})).sheets[0] as R
+    const shown = () => sheet().variant ?? sheet().sequence.variant
+    expect(sheet().variants).toEqual(['default', 'mobile'])
+    expect(shown()).toBe('default')
+    expect(ok(show('Mobile')).variant).toBe('mobile')
+    expect(shown()).toBe('mobile')
+    expect(err(show('tablet'))).toMatchObject({
+      code: 'INVALID_ARGS',
+      path: 'variant',
+      hint: 'Variants: default, mobile',
+    })
+
+    const other = await setup()
+    const described = ok(run('describeProject', {projectId: other.projectId}))
+    expect(described.sheets[0]).not.toHaveProperty('variants')
+    const plain = ok(
+      run('setStatic', {object: other.box, propPath: 'opacity', value: 0.5}),
+    )
+    expect(plain).not.toHaveProperty('variant')
+  })
+
+  test('setStatic edits the shown variant only, and discard undoes it all', async () => {
+    const {box, show, opacityIn, snapshot} = await setupVariants()
+    ok(show('mobile'))
+    const before = snapshot()
+    const set = (value: number) =>
+      ok(run('setStatic', {object: box, propPath: 'opacity', value}))
+    const res = set(0.5)
+    expect(res.variant).toBe('mobile')
+    expect(res.edit).toBe('Box / opacity (mobile): set to 0.5')
+    expect(opacityIn('mobile')).toBe(0.5)
+    expect(opacityIn('default')).toBe(1)
+    ok(run('discardPreview'))
+    expect(snapshot()).toEqual(before)
+
+    ok(show('default'))
+    expect(set(0.8).variant).toBe('default')
+    expect(opacityIn('mobile')).toBe(0.8)
+  })
+
+  test('a variant the page no longer declares can’t be edited', async () => {
+    const {box, show, sheet} = await setupVariants()
+    ok(show('mobile'))
+    sheet.publicApi.declareSequenceVariants(['default'])
+    const e = err(
+      run('setStatic', {object: box, propPath: 'opacity', value: 0.5}),
+    )
+    expect(e.code).toBe('UNSUPPORTED')
+    expect(e.hint).toMatch(/showVariant.*default/)
+    // Tests share one Studio, which throws on this when a project is added.
+    ok(show('default'))
+  })
+
+  testFull('keyframe tools edit the shown variant only', async () => {
+    const {projectId, box, show} = await setupVariants()
+    const prop = {object: box, propPath: 'opacity'}
+    const times = (variant: string) => {
+      ok(show(variant))
+      const track = ok(run('getTrack', prop))
+      return track.keyframes?.map((k: R) => [k.time, k.value])
+    }
+    const animate = (keyframes: object[]) =>
+      ok(run('animateProp', {...prop, keyframes}))
+    animate([
+      {time: 0, value: 0},
+      {time: 1, value: 1},
+    ])
+    const base = [
+      [0, 0],
+      [1, 1],
+    ]
+    // Starts from what it inherits.
+    expect(times('mobile')).toEqual(base)
+    animate([{time: 12, value: 0.5}])
+    expect(times('mobile')).toEqual([...base, [12, 0.5]])
+    expect(times('default')).toEqual(base)
+
+    ok(show('mobile'))
+    ok(run('setEasing', {...prop, easing: 'linear'}))
+    ok(run('shiftKeyframes', {...prop, by: 1}))
+    ok(run('deleteKeyframes', {...prop, range: [12, 14]}))
+    ok(run('setSequenceLength', {projectId, length: 5}))
+    expect(ok(run('getTrack', prop)).sequenceLength).toBe(5)
+    expect(times('mobile')).toEqual([
+      [1, 0],
+      [2, 1],
+    ])
+    expect(times('default')).toEqual(base)
+    expect(ok(run('getTrack', prop)).sequenceLength).toBe(10)
+
+    ok(show('mobile'))
+    ok(run('clearAnimation', {...prop, value: 0.3}))
+    expect(times('mobile')).toBeUndefined()
+    expect(ok(run('describeObject', {object: box})).props[0].value).toBe(0.3)
+    expect(times('default')).toEqual(base)
+  })
+})
+
 describe('Studio Lite', () => {
-  test('Studio Lite hides the tools', async () => {
-    await setup()
+  async function setupLite() {
+    const s = await setup()
     setRuntimeStudioMode('lite')
-    expect(err(run('listProjects')).code).toBe('NOT_AVAILABLE')
+    return s
+  }
+
+  test('the read tools say so, and mention no sequence', async () => {
+    const {projectId, box} = await setupLite()
+    const listed = ok(run('listProjects')) as unknown as R[]
+    const mine = listed.find((p) => p.projectId === projectId)!
+    expect(mine.lite).toMatch(/no animation/)
+    const described = ok(run('describeProject', {projectId}))
+    expect(described.lite).toMatch(/setStatic/)
+    expect(described.sheets[0].variant).toBe('default')
+    const all = JSON.stringify([mine, described])
+    expect(all).not.toMatch(/"(sequence|animated)":/)
+    expect(ok(run('describeObject', {object: box})).props[0].value).toBe(1)
+    expect(
+      ok(run('findProps', {query: 'light strength', projectId})).matches[0]
+        .propPath,
+    ).toBe('light.intensity')
+  })
+
+  test('static edits land as a preview, then apply', async () => {
+    const {box, snapshot} = await setupLite()
+    const before = snapshot()
+    const set = {object: box, propPath: 'opacity', value: 0.5}
+    expect(ok(run('setStatic', set)).preview.pendingEdits).toBe(1)
+    expect(ok(run('getPreview')).pending).toBe(true)
+    expect(ok(run('discardPreview')).discarded).toBe(true)
+    expect(snapshot()).toEqual(before)
+    ok(run('setStatic', set))
+    getAiPreviewSession(getStudio()).commit()
+    expect(ok(run('describeObject', {object: box})).props[0].value).toBe(0.5)
+    ok(run('select', {objects: [box]}))
+  })
+
+  test('tools about animation say why they do nothing', async () => {
+    const {projectId, box} = await setupLite()
+    const prop = {object: box, propPath: 'opacity'}
+    const calls: Array<[string, object]> = [
+      ['getTrack', prop],
+      ['sampleValues', {object: box, propPaths: ['opacity'], times: [0]}],
+      ['animateProp', {...prop, keyframes: [{time: 0, value: 1}]}],
+      ['setEasing', {...prop, easing: 'linear'}],
+      ['shiftKeyframes', {...prop, by: 1}],
+      ['deleteKeyframes', prop],
+      ['setSequenceLength', {projectId, length: 5}],
+      ['clearAnimation', prop],
+      ['play', {projectId}],
+      ['pause', {projectId}],
+      ['scrub', {projectId, time: 0}],
+    ]
+    for (const [name, args] of calls) {
+      const e = err(run(name, args))
+      expect(e.code).toBe('NOT_AVAILABLE')
+      expect(e.message).toMatch(/Backstage Lite.*no animation/)
+      expect(e.hint).toMatch(/full Backstage/)
+    }
+    const shot = await runTool('screenshot', {projectId, time: 1})
+    expect(err(shot)).toMatchObject({code: 'NOT_AVAILABLE', path: 'time'})
+    expect(getAiPreviewSession(getStudio()).hasPending).toBe(false)
+  })
+
+  test('tracks left by full Studio don’t get in the way', async () => {
+    if (isLite) return // Making the track needs full Studio.
+    const {box} = await setup()
+    ok(
+      run('animateProp', {
+        object: box,
+        propPath: 'opacity',
+        keyframes: [{time: 0, value: 0}],
+      }),
+    )
+    getAiPreviewSession(getStudio()).commit()
+    setRuntimeStudioMode('lite')
+    ok(run('setStatic', {object: box, propPath: 'opacity', value: 0.5}))
   })
 })
 

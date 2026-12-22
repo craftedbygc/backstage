@@ -155,6 +155,7 @@ Click it to open the **Unsaved changes** dialog:
 - every changed prop, with its **Saved** and **Current** value, grouped in a tree by project, sheet, folder and object;
 - click a tree node to narrow the list to it, filter with **Filter changes**, or show only **Values** or **Keyframes**;
 - select a change to see what happened (for example, an override that was removed);
+- changes an agent made have an **Agent** tag, and **Agent** in the toolbar shows only those. The tag stays after you Apply the agent's preview, through undo, redo and a reload. It goes when you edit the prop yourself (for an animated prop, any of its keyframes), revert it, or the change is saved;
 - **Revert this change** on a row, or **Revert all** (or **Revert N shown changes** when filtered), which asks first.
 
 Reverting is one undo step. To save the changes instead, **Publish** or export: [Saving and shipping state](./saving-state.md).

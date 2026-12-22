@@ -25,6 +25,8 @@ export type UnsavedChange = ChangedProp & {
   id: string
   projectId: string
   raw: ChangedPropRaw
+  /** An agent made it, and nobody edited the prop since. */
+  byAgent?: boolean
 }
 
 export {flattenTree, SHEET_SETTINGS_LABEL}

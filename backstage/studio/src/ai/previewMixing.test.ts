@@ -151,6 +151,69 @@ afterEach(() => {
   getAiPreviewSession(getStudio()).discard()
 })
 
+describe('in a variant other than default, while a preview is pending', () => {
+  const showMobile = async () => {
+    const s = await setup()
+    s.sheet.publicApi.declareSequenceVariants(['default', 'mobile'])
+    ok('showVariant', {projectId: s.projectId, variant: 'mobile'})
+    return s
+  }
+  const setInMobile = (
+    s: Awaited<ReturnType<typeof setup>>,
+    prop: string,
+    value: number,
+  ) =>
+    s.studio.transaction(({stateEditors}) =>
+      stateEditors.coreByProject.historic.sheetsById.staticOverrides.byObject.setValueOfPrimitiveProp(
+        {
+          ...s.address,
+          pathToProp: [prop],
+          value,
+          sequenceVariant: 'mobile',
+        } as never,
+      ),
+    )
+
+  test('discard keeps the person’s value for an object the agent added to it', async () => {
+    const s = await showMobile()
+    s.sheet.publicApi.object('Other', {y: t.number(3)})
+    const set = (object: string, propPath: string, value: number) =>
+      ok('setStatic', {object, propPath, value})
+    set(s.object, 'x', 20)
+    set(`${s.projectId}::Sheet::Other`, 'y', 30)
+    setInMobile(s, 'x', 12)
+    expect(s.box.value.x).toBe(12)
+    s.session.discard()
+    expect(s.box.value.x).toBe(12)
+    expect(s.read().variantObjectOverrides.mobile).toEqual(['Box'])
+    s.studio.undo()
+    expect(s.box.value.x).toBe(7)
+  })
+
+  const testFull = process.env.BACKSTAGE_LITE_TEST === '1' ? test.skip : test
+  testFull(
+    'a value set where the agent cleared the animation becomes a keyframe',
+    async () => {
+      const s = await showMobile()
+      ok('clearAnimation', {object: s.object, propPath: 'opacity', value: 0.4})
+      ok('scrub', {projectId: s.projectId, time: 0.5})
+      setInMobile(s, 'opacity', 0.6)
+      expect(s.box.value.opacity).toBe(0.6)
+      s.session.discard()
+      const inMobile = ok('getTrack', {object: s.object, propPath: 'opacity'})
+      expect(inMobile.keyframes.map((k: R) => [k.time, k.value])).toEqual([
+        [0, 0],
+        [0.5, 0.6],
+        [1, 1],
+      ])
+      expect(s.keyframes('opacity')).toEqual([
+        [0, 0],
+        [1, 1],
+      ])
+    },
+  )
+})
+
 describeFull('editing while an agent preview is pending', () => {
   test('a dragged keyframe stays where it was dropped, on the same track', async () => {
     const s = await setup()

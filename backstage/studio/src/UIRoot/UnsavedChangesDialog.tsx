@@ -45,9 +45,13 @@ import {
   SegmentedControl,
 } from '@unseenco/backstage/studio/primitives'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
+import Agent from '@unseenco/backstage/studio/uiComponents/icons/Agent'
 import ArrowClockwise from '@unseenco/backstage/studio/uiComponents/icons/ArrowClockwise'
 
-type Kind = 'all' | 'value' | 'keyframes'
+type Kind = 'all' | 'value' | 'keyframes' | 'agent'
+
+const isOfKind = (c: UnsavedChange, kind: Kind) =>
+  kind === 'all' || (kind === 'agent' ? !!c.byAgent : c.kind === kind)
 
 const SIDE_DEFAULT = 210
 const SIDE_MIN = 140
@@ -163,6 +167,18 @@ function ValueText({
   )
 }
 
+/** On a change an agent made that nobody has edited since. */
+const AgentTag = () => (
+  <span
+    className={styles.agentTag}
+    title="Made by an agent, and not edited since"
+    data-testid="UnsavedChanges-AgentTag"
+  >
+    <Agent />
+    Agent
+  </span>
+)
+
 const changeName = (c: UnsavedChange) => `${objectLabel(c)} › ${c.path}`
 
 // ---------------------------------------------------------------------------
@@ -182,7 +198,8 @@ function Detail({
     <section className={mg.detail} data-testid="UnsavedChanges-Detail">
       <div className={styles.detailHead}>
         <h3 className={mg.detailTitle}>
-          {changeName(change)} <span className={mg.kindTag}>{where}</span>
+          {changeName(change)} <span className={mg.kindTag}>{where}</span>{' '}
+          {change.byAgent && <AgentTag />}
         </h3>
         <Button
           className={styles.smallButton}
@@ -321,7 +338,9 @@ function Row({
             {change.path}
           </span>
         </span>
-        <span className={mg.kindTag}>{kindText(change)}</span>
+        <span className={mg.kindTag}>
+          {kindText(change)} {change.byAgent && <AgentTag />}
+        </span>
       </div>
       <Cell change={change} side="before" />
       <Cell change={change} side="after" />
@@ -432,7 +451,7 @@ function UnsavedChangesBody() {
     [changes, query],
   )
   const ofKind = useMemo(
-    () => (kind === 'all' ? matching : matching.filter((c) => c.kind === kind)),
+    () => matching.filter((c) => isOfKind(c, kind)),
     [matching, kind],
   )
   const tree = useMemo(
@@ -494,8 +513,9 @@ function UnsavedChangesBody() {
 
   const counts = {
     all: matching.length,
-    value: matching.filter((c) => c.kind === 'value').length,
-    keyframes: matching.filter((c) => c.kind === 'keyframes').length,
+    value: matching.filter((c) => isOfKind(c, 'value')).length,
+    keyframes: matching.filter((c) => isOfKind(c, 'keyframes')).length,
+    agent: matching.filter((c) => isOfKind(c, 'agent')).length,
   }
   const objects = new Set(
     changes.map((c) => JSON.stringify([c.projectId, c.sheetId, c.objectKey])),
@@ -579,6 +599,15 @@ function UnsavedChangesBody() {
                     value: 'keyframes',
                     label: `Keyframes (${counts.keyframes})`,
                   },
+                  // Stays while chosen, so the way back is where it was.
+                  ...(kind === 'agent' || changes.some((c) => c.byAgent)
+                    ? [
+                        {
+                          value: 'agent' as const,
+                          label: `Agent (${counts.agent})`,
+                        },
+                      ]
+                    : []),
                 ]}
               />
               <span className={mg.spacer} />

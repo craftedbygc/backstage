@@ -43,12 +43,14 @@ import {
 import type {Bezier, ResolvedEasing} from './easing'
 import {AiToolError} from './errors'
 import {
-  assertEditableSheet,
   currentValue,
+  editableVariant,
   getTrackOfProp,
   getTracksOfObject,
+  isInVariant,
   requireKeyframes,
   sequenceInfo,
+  variantsOf,
 } from './model'
 import type {Json} from './props'
 import {
@@ -61,8 +63,6 @@ import {
 } from './props'
 import type {AiToolName} from './toolDefinitions'
 
-const VARIANT = DEFAULT_SEQUENCE_VARIANT as SequenceVariantId
-
 export type PlannedEdit = {
   tool: AiToolName
   /** The arguments as called, for the preview listing. */
@@ -70,10 +70,13 @@ export type PlannedEdit = {
   /** One line for the person, e.g. "Box / opacity: 2 keyframes, 0s to 0.5s". */
   summary: string
   destructive: boolean
+  /** The variant it goes to, when the sheet has more than one. */
+  variant?: SequenceVariantId
   apply: (api: ITransactionPrivateApi) => void
 }
 
 type ObjAddr = {
+  sequenceVariant: SequenceVariantId
   projectId: ProjectId
   sheetId: SheetId
   objectKey: ObjectAddressKey
@@ -81,6 +84,7 @@ type ObjAddr = {
 
 function addrOf(obj: SheetObject): ObjAddr {
   return {
+    sequenceVariant: editableVariant(obj.sheet),
     projectId: obj.address.projectId,
     sheetId: obj.address.sheetId,
     objectKey: obj.address.objectKey,
@@ -96,10 +100,17 @@ function roundTime(t: number): number {
 }
 
 function label(obj: SheetObject, path?: ReadonlyArray<string>): string {
-  return path && path.length > 0
-    ? `${obj.address.objectKey} / ${dotted(path)}`
-    : String(obj.address.objectKey)
+  const variant = editableVariant(obj.sheet)
+  return (
+    (path && path.length > 0
+      ? `${obj.address.objectKey} / ${dotted(path)}`
+      : String(obj.address.objectKey)) +
+    (variant === DEFAULT_SEQUENCE_VARIANT ? '' : ` (${variant})`)
+  )
 }
+
+const variantField = (sheet: Sheet): {variant?: SequenceVariantId} =>
+  variantsOf(sheet).length > 1 ? {variant: editableVariant(sheet)} : {}
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`
@@ -131,8 +142,25 @@ function draftSequence(api: ITransactionPrivateApi, a: ObjAddr) {
   return api.stateEditors.coreByProject.historic.sheetsById.sequence._ensure({
     projectId: a.projectId,
     sheetId: a.sheetId,
-    sequenceVariant: VARIANT,
+    sequenceVariant: a.sequenceVariant,
   })
+}
+
+/**
+ * Gives the variant its own version of the object, as "Override in variant"
+ * in the outline does. Without it, Studio ignores the static values the
+ * variant has for the object. No-op when it has one, and for `default`.
+ */
+function ensureInVariant(
+  api: ITransactionPrivateApi,
+  obj: SheetObject,
+  a: ObjAddr,
+) {
+  const {sequenceVariant: variant, ...address} = a
+  if (isInVariant(obj, variant)) return
+  api.stateEditors.studio.historic.projects.stateByProjectId.stateBySheetId.addVariantObjectOverride(
+    {...address, variant},
+  )
 }
 
 function growLength(api: ITransactionPrivateApi, a: ObjAddr, length: number) {
@@ -142,7 +170,7 @@ function growLength(api: ITransactionPrivateApi, a: ObjAddr, length: number) {
       projectId: a.projectId,
       sheetId: a.sheetId,
       length,
-      sequenceVariant: VARIANT,
+      sequenceVariant: a.sequenceVariant,
     })
   }
 }
@@ -160,7 +188,6 @@ function writeTrack(
   const propAddr = {
     ...a,
     pathToProp: path,
-    sequenceVariant: VARIANT,
     trackId: plannedTrackId,
   }
   seqEditors.setPrimitivePropAsSequenced(propAddr, conf)
@@ -183,7 +210,6 @@ function writeTrack(
     trackId,
     keyframes: cloneKeyframes(keyframes),
     snappingFunction: (p) => p,
-    sequenceVariant: VARIANT,
     lengthCap: seq.length,
   })
   const keep = new Set(keyframes.map((k) => k.id))
@@ -193,7 +219,6 @@ function writeTrack(
       ...a,
       trackId,
       keyframeIds: stale,
-      sequenceVariant: VARIANT,
     })
   }
 }
@@ -389,7 +414,7 @@ export function planSetStatic(
   args: {object: ObjectAddressArg; propPath: string; value: unknown},
 ): PlannedEdit {
   const {obj, sheet} = resolveObject(studio, args.object)
-  assertEditableSheet(sheet)
+  const a = addrOf(obj)
   const {path, conf} = resolvePropPath(obj, args.propPath)
   const tracks = getTracksOfObject(obj)
 
@@ -450,22 +475,22 @@ export function planSetStatic(
   }
   collect(path, conf, args.value, 'value')
 
-  const a = addrOf(obj)
   return {
     tool: 'setStatic',
     args: toJsonSafe(args) ?? null,
+    ...variantField(sheet),
     summary: `${label(obj, path)}: set to ${JSON.stringify(
       toJsonSafe(args.value),
     )}`,
     destructive: false,
     apply: (api) => {
+      ensureInVariant(api, obj, a)
       for (const leaf of leaves) {
         api.stateEditors.coreByProject.historic.sheetsById.staticOverrides.byObject.setValueOfPrimitiveProp(
           {
             ...a,
             pathToProp: leaf.path,
             value: leaf.value as SerializablePrimitive,
-            sequenceVariant: VARIANT,
           },
         )
       }
@@ -483,7 +508,7 @@ export function planAnimateProp(
   },
 ): PlannedEdit {
   const {obj, sheet} = resolveObject(studio, args.object)
-  assertEditableSheet(sheet)
+  const a = addrOf(obj)
   const {path, conf} = resolvePropPath(obj, args.propPath)
   requireLeaf(obj, path, conf, true)
 
@@ -561,12 +586,12 @@ export function planAnimateProp(
 
   const removed = args.replaceExisting ? existing.length : 0
   const times = input.map((k) => k.time)
-  const a = addrOf(obj)
   const final = list
   const trackId = plannedTrackId(obj, path)
   return {
     tool: 'animateProp',
     args: toJsonSafe(args) ?? null,
+    ...variantField(sheet),
     summary:
       `${label(obj, path)}: ${plural(input.length, 'keyframe')} from ${fmtTime(
         Math.min(...times),
@@ -575,6 +600,7 @@ export function planAnimateProp(
       (grows ? `; sequence grows to ${fmtTime(length)}` : ''),
     destructive: removed > 0,
     apply: (api) => {
+      ensureInVariant(api, obj, a)
       growLength(api, a, length)
       writeTrack(api, a, path, conf, final, trackId)
     },
@@ -592,7 +618,7 @@ export function planSetEasing(
   },
 ): PlannedEdit {
   const {obj, sheet} = resolveObject(studio, args.object)
-  assertEditableSheet(sheet)
+  const a = addrOf(obj)
   const {path, conf} = resolvePropPath(obj, args.propPath)
   requireLeaf(obj, path, conf, true)
   const kfs = requireKeyframes(obj, path)
@@ -620,19 +646,22 @@ export function planSetEasing(
     list = easeSegment(list, i, easing, conf, 'easing')
   }
 
-  const a = addrOf(obj)
   const trackId = plannedTrackId(obj, path)
   const name =
     typeof args.easing === 'string' ? args.easing : JSON.stringify(args.easing)
   return {
     tool: 'setEasing',
     args: toJsonSafe(args) ?? null,
+    ...variantField(sheet),
     summary: `${label(obj, path)}: ${name} on ${plural(
       starts.length,
       'tween',
     )}`,
     destructive: false,
-    apply: (api) => writeTrack(api, a, path, conf, list, trackId),
+    apply: (api) => {
+      ensureInVariant(api, obj, a)
+      writeTrack(api, a, path, conf, list, trackId)
+    },
   }
 }
 
@@ -649,7 +678,7 @@ export function planShiftKeyframes(
   },
 ): PlannedEdit {
   const {obj, sheet} = resolveObject(studio, args.object)
-  assertEditableSheet(sheet)
+  const a = addrOf(obj)
   const by = args.by ?? 0
   const scale = args.scale ?? 1
   const origin = args.origin ?? 0
@@ -759,10 +788,10 @@ export function planShiftKeyframes(
   ]
     .filter(Boolean)
     .join(' and ')
-  const a = addrOf(obj)
   return {
     tool: 'shiftKeyframes',
     args: toJsonSafe(args) ?? null,
+    ...variantField(sheet),
     summary:
       `${label(
         obj,
@@ -774,6 +803,7 @@ export function planShiftKeyframes(
       (grows ? `; sequence grows to ${fmtTime(length)}` : ''),
     destructive: overwritten > 0,
     apply: (api) => {
+      ensureInVariant(api, obj, a)
       growLength(api, a, length)
       for (const w of writes) {
         writeTrack(api, a, w.path, w.conf, w.list, w.trackId)
@@ -792,7 +822,7 @@ export function planDeleteKeyframes(
   },
 ): PlannedEdit {
   const {obj, sheet} = resolveObject(studio, args.object)
-  assertEditableSheet(sheet)
+  const a = addrOf(obj)
   const {path, conf} = resolvePropPath(obj, args.propPath)
   const kfs = requireKeyframes(obj, path)
   const selected = new Set(selectKeyframes(kfs, args))
@@ -802,17 +832,20 @@ export function planDeleteKeyframes(
     })
   }
   const list = kfs.filter((_, i) => !selected.has(i))
-  const a = addrOf(obj)
   const trackId = plannedTrackId(obj, path)
   return {
     tool: 'deleteKeyframes',
     args: toJsonSafe(args) ?? null,
+    ...variantField(sheet),
     summary: `${label(obj, path)}: delete ${selected.size} of ${plural(
       kfs.length,
       'keyframe',
     )}`,
     destructive: true,
-    apply: (api) => writeTrack(api, a, path, conf, list, trackId),
+    apply: (api) => {
+      ensureInVariant(api, obj, a)
+      writeTrack(api, a, path, conf, list, trackId)
+    },
   }
 }
 
@@ -822,7 +855,7 @@ export function planSetSequenceLength(
 ): PlannedEdit {
   const project = resolveProject(studio, args.projectId)
   const sheet = resolveSheet(project, args.sheetId)
-  assertEditableSheet(sheet)
+  const variant = editableVariant(sheet)
   if (isSheetInPageMode(sheet)) {
     throw new AiToolError(
       'UNSUPPORTED',
@@ -841,8 +874,9 @@ export function planSetSequenceLength(
   return {
     tool: 'setSequenceLength',
     args: toJsonSafe(args) ?? null,
+    ...variantField(sheet),
     summary:
-      `${sheetId}: sequence length ${fmtTime(
+      `${sheetId}${variant === DEFAULT_SEQUENCE_VARIANT ? '' : ` (${variant})`}: sequence length ${fmtTime(
         sequenceInfo(sheet).length,
       )} → ${fmtTime(length)}` +
       (past > 0 ? ` (${plural(past, 'keyframe')} past the new end)` : ''),
@@ -852,7 +886,7 @@ export function planSetSequenceLength(
         projectId,
         sheetId,
         length,
-        sequenceVariant: VARIANT,
+        sequenceVariant: variant,
       }),
   }
 }
@@ -862,7 +896,7 @@ export function planClearAnimation(
   args: {object: ObjectAddressArg; propPath: string; value?: unknown},
 ): PlannedEdit {
   const {obj, sheet} = resolveObject(studio, args.object)
-  assertEditableSheet(sheet)
+  const a = addrOf(obj)
   const {path, conf} = resolvePropPath(obj, args.propPath)
   const tracks = getTracksOfObject(obj)
   const prefix = dotted(path)
@@ -909,10 +943,10 @@ export function planClearAnimation(
   for (const l of leaves) {
     removed += tracks.get(dotted(l.path))?.keyframes?.length ?? 0
   }
-  const a = addrOf(obj)
   return {
     tool: 'clearAnimation',
     args: toJsonSafe(args) ?? null,
+    ...variantField(sheet),
     summary: `${label(obj, path)}: remove animation (${plural(
       removed,
       'keyframe',
@@ -921,13 +955,13 @@ export function planClearAnimation(
       .join(', ')}`,
     destructive: true,
     apply: (api) => {
+      ensureInVariant(api, obj, a)
       for (const l of leaves) {
         api.stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
           {
             ...a,
             pathToProp: l.path,
             value: l.value as SerializablePrimitive,
-            sequenceVariant: VARIANT,
           },
         )
       }

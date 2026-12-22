@@ -19,7 +19,6 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getUserProjects} from './addresses'
 import {AiCallRunner, describeCallForActivity} from './callRunner'
 import type {AiActivity, AiCallResult} from './callRunner'
-import {isAiActionLayerAvailable} from './runTool'
 import type {AiToolResult} from './runTool'
 
 export {describeCallForActivity}
@@ -228,11 +227,10 @@ export function fetchBridgeTransport(baseUrl: string): BridgeTransport {
 export const aiBridgeDisconnected = new Atom<boolean>(false)
 
 /**
- * Runs the bridge while a dev server with a bridge is connected, Studio isn't
- * Lite, and the person hasn't disconnected Claude. Returns a stop function.
+ * Runs the bridge while a dev server with a bridge is connected and the person
+ * hasn't disconnected Claude. Returns a stop function.
  */
 export function startAiBridgeWhenConnected(): () => void {
-  if (!isAiActionLayerAvailable()) return () => {}
   let bridge: AiBridge | undefined
   let url: string | undefined
 

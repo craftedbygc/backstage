@@ -38,7 +38,6 @@ import {
 } from './bridge'
 import type {AiCallRunner} from './callRunner'
 import {claudeSetup, finishConnectPrompt} from './connectPrompt'
-import {isAiActionLayerAvailable} from './runTool'
 
 /** The part of a browser `WebSocket` the relay uses, so tests can fake it. */
 export interface RelaySocket {
@@ -394,12 +393,11 @@ export function relayUrl(endpoint: string, site: string): string {
 }
 
 /**
- * Connects to the relay while this is a remote-mode Studio (not Lite), the
+ * Connects to the relay while this is a remote-mode Studio, the
  * person is signed in, they haven't disconnected the agent and no dev server
  * with a bridge is around (the local one wins). Returns a stop function.
  */
 export function startAiRelayWhenSignedIn(): () => void {
-  if (!isAiActionLayerAvailable()) return () => {}
   let client: RelayClient | undefined
   let key: string | undefined
   // A session the server has refused: not tried again until it changes.

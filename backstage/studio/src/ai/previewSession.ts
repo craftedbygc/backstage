@@ -1,6 +1,7 @@
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import type {ApplyChangesEnv} from '@unseenco/backstage/studio/store/applyChanges'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {val} from '@unseenco/backstage/dataverse'
 import type {
   ObjectAddressKey,
@@ -130,6 +131,7 @@ function envOf(studio: Studio): ApplyChangesEnv {
   }
   return {
     playheadOf: (projectId, sheetId) => {
+      if (isBackstageLiteStudio()) return undefined
       const sheet = sheetAt(projectId, sheetId)
       const sequence = sheet && getStudioSequence(sheet)
       return sequence?.closestGridPosition(sequence.position)

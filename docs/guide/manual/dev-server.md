@@ -330,6 +330,8 @@ over half a second"). Claude's tools run in the Studio tab:
 - Edits are a **preview**: a bar at the top counts them and says how many replace
   existing keyframes. Click it to list them. **Apply** keeps them as one undo
   step; **Discard** drops them. Claude can't apply, save or publish.
+- The [unsaved changes dialog](./studio.md#unsaved-changes) tags the changes an
+  agent made, until you edit them yourself.
 - You can **keep editing** during a preview, on Claude's keyframes too. Your own
   edits stay whether you apply or discard, and undo takes them back one at a time.
   A keyframe Claude added and you changed counts as yours, so Discard keeps it. If
@@ -341,8 +343,15 @@ over half a second"). Claude's tools run in the Studio tab:
   redrawn from its styles, and Studio's panels are left out. Claude is told what a
   screenshot couldn't show: embedded pages, for example, or images and videos from
   other origins without CORS. Passwords show as dots.
+- On a sheet with [variants](./sheet-variants.md), Claude reads and edits the one
+  Studio shows, and can switch to another. The first time it changes an object in
+  a variant other than `default`, it adds the object to that variant, as
+  **Override in variant** does. Discard takes that back too.
 - Playhead moves, selections, screenshots and errors show briefly in the same
   place.
+
+On a [Backstage Lite](../backstage-lite/index.md) page Claude can read and set static
+values; its animation tools say that they don't work there.
 
 With several tabs open, Claude talks to the one focused last; its `listSessions`
 and `useSession` tools pick another. When MCP is off, the server makes no token,
