@@ -348,9 +348,9 @@ over half a second"). Claude's tools run in the Studio tab:
 
 - An agent button shows in the toolbar once Claude has connected to the tab. Click
   it to **Disconnect** this tab, or to **Reconnect** it.
-- Edits are a **preview**: a bar at the top lists them, marking any that replace
-  existing keyframes. **Apply** keeps them as one undo step; **Discard** drops
-  them. Claude can't apply, save or publish.
+- Edits are a **preview**: a bar at the top counts them and says how many replace
+  existing keyframes. Click it to list them. **Apply** keeps them as one undo
+  step; **Discard** drops them. Claude can't apply, save or publish.
 - Playhead moves, selections and errors show briefly in the same place.
 
 With several tabs open, Claude talks to the one focused last; its `listSessions`
