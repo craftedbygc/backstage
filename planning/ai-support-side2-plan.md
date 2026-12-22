@@ -223,7 +223,7 @@ Decisions:
 
 ### Deploying the server
 
-**Status, 2026-12-21:** steps 1, 2 and 5 are done with Ash's go-ahead: migration 0003 applied (row counts unchanged), KV `backstage-server-oauth` created, and `backstage-server` deployed at `https://backstage-server.unseen-studio.workers.dev` beside the old Worker. It has **no secrets yet**, so Google sign-in and the admin page's default keys don't work there. Left: the redirect URIs, the secrets, the domain row, the sites and Netlify.
+**Status, 2026-12-21:** steps 1, 2 and 5 are done with Ash's go-ahead: migration 0003 applied (row counts unchanged), KV `backstage-server-oauth` created, and `backstage-server` deployed at `https://backstage-server.unseen-studio.workers.dev` beside the old Worker. On 2026-12-22 Ash set the redirect URIs and both secrets, and the `unseen.co` row was added straight to D1 (no root key was used). Left: the test site's allowed origins and agents switch, and publishing the `netlify.toml` proxy rules.
 
 All of this needs Ash's go-ahead. From `packages/server`:
 
