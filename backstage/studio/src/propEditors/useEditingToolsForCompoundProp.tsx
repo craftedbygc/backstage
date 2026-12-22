@@ -35,6 +35,7 @@ import {
 // eslint-disable-next-line no-restricted-syntax
 import {getSequenceStateFromSheet} from '@unseenco/backstage/sequences/sequenceVariants'
 import {propHasDivergedFromSavedState} from './propHasDivergedFromSavedState'
+import {stableVal} from '@unseenco/backstage/studio/utils/stableVal'
 import {
   compoundCanRevertToSavedState,
   revertPropToSavedState,
@@ -144,14 +145,19 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
 
     const activeVariant = getStudioActiveSequenceVariant(obj.sheet.address)
 
-    const validSequencedTracks = val(
-      obj.template.getMapOfValidSequenceTracks_forStudio(activeVariant),
+    // `stableVal` keeps an edit to one prop from re-rendering every compound of
+    // the object, and with them the editors of all its props.
+    const possibleSequenceTrackIds = stableVal(
+      'possibleSequenceTrackIds',
+      () =>
+        getDeep(
+          val(
+            obj.template.getMapOfValidSequenceTracks_forStudio(activeVariant),
+          ),
+          pathToProp,
+        ) as undefined | IPropPathToTrackIdTree,
+      [activeVariant],
     )
-
-    const possibleSequenceTrackIds = getDeep(
-      validSequencedTracks,
-      pathToProp,
-    ) as undefined | IPropPathToTrackIdTree
 
     const hasOneOrMoreSequencedTracks =
       !isBackstageLiteStudio() &&
@@ -159,15 +165,23 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
       Object.keys(possibleSequenceTrackIds).length !== 0 // check if object is empty or undefined
     const listOfDescendantTrackIds: SequenceTrackId[] = []
 
-    const allStaticOverrides = val(
-      obj.template.getStaticButNotSequencedOverrides(activeVariant),
-    )
-    const staticOverrides = getDeep(
-      allStaticOverrides ?? emptyObject,
-      pathToProp,
+    const {hasStaticOverrides, canRevert, hasDiverged} = stableVal(
+      'staticState',
+      () => ({
+        hasStaticOverrides:
+          getDeep(
+            val(
+              obj.template.getStaticButNotSequencedOverrides(activeVariant),
+            ) ?? emptyObject,
+            pathToProp,
+          ) !== undefined,
+        canRevert: compoundCanRevertToSavedState(obj, pathToProp, propConfig),
+        hasDiverged: propHasDivergedFromSavedState(obj, pathToProp),
+      }),
+      [activeVariant, propConfig],
     )
 
-    let hasStatics = staticOverrides !== undefined
+    let hasStatics = hasStaticOverrides
 
     if (hasOneOrMoreSequencedTracks) {
       for (const descendant of iteratePropType(propConfig, [])) {
@@ -208,7 +222,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
       })
     }
 
-    if (compoundCanRevertToSavedState(obj, pathToProp, propConfig)) {
+    if (canRevert) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Revert all to saved value',
@@ -321,10 +335,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
         controlIndicators: (
           <DefaultOrStaticValueIndicator
             hasStaticOverride={hasStatics}
-            hasDivergedFromSavedState={propHasDivergedFromSavedState(
-              obj,
-              pathToProp,
-            )}
+            hasDivergedFromSavedState={hasDiverged}
             isStatic={isStatic}
             isTransient={isTransient}
             obj={obj}

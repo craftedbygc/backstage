@@ -29,6 +29,7 @@ import {
   getStudioSequence,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {propHasDivergedFromSavedState} from './propHasDivergedFromSavedState'
+import {stableVal} from '@unseenco/backstage/studio/utils/stableVal'
 import {
   propCanRevertToSavedState,
   revertPropToSavedState,
@@ -94,7 +95,13 @@ function createPrism<T extends SerializablePrimitive>(
     const isStatic = obj.template.isStaticPropPath(pathToProp)
     const isNonSequencable = isStatic || isTransient
 
-    const final = obj.getValueByPointer(pointerToProp) as T
+    // Much of what follows depends on the whole object or project. `stableVal`
+    // keeps an edit to one prop from re-rendering the editors of all the others.
+    const final = stableVal(
+      'final',
+      () => obj.getValueByPointer(pointerToProp) as T,
+      [],
+    )
 
     const editPropValue = prism.memo(
       'editPropValue',
@@ -171,10 +178,17 @@ function createPrism<T extends SerializablePrimitive>(
 
     if (isSequencable) {
       const activeVariant = getStudioActiveSequenceVariant(obj.sheet.address)
-      const validSequencedTracks = val(
-        obj.template.getMapOfValidSequenceTracks_forStudio(activeVariant),
+      const possibleSequenceTrackId = stableVal(
+        'possibleSequenceTrackId',
+        () =>
+          getDeep(
+            val(
+              obj.template.getMapOfValidSequenceTracks_forStudio(activeVariant),
+            ),
+            pathToProp,
+          ),
+        [activeVariant],
       )
-      const possibleSequenceTrackId = getDeep(validSequencedTracks, pathToProp)
 
       const isSequenced = typeof possibleSequenceTrackId === 'string'
 
@@ -350,22 +364,36 @@ function createPrism<T extends SerializablePrimitive>(
     }
 
     const activeVariant = getStudioActiveSequenceVariant(obj.sheet.address)
-    const allStaticOverrides = val(obj.template.getStaticValues(activeVariant))
+    const {hasStaticOverride, hasOwnStaticOverride, canRevert, hasDiverged} =
+      stableVal(
+        'staticState',
+        () => {
+          const ownStaticOverrides =
+            getVariantOwnStaticOverridesByObject(
+              val(
+                obj.template.project.pointers.historic.sheetsById[
+                  obj.address.sheetId
+                ],
+              ),
+              activeVariant,
+            )?.[obj.address.objectKey] ?? {}
 
-    const staticOverride = getDeep(allStaticOverrides, pathToProp)
-
-    const ownStaticOverrides =
-      getVariantOwnStaticOverridesByObject(
-        val(
-          obj.template.project.pointers.historic.sheetsById[
-            obj.address.sheetId
-          ],
-        ),
-        activeVariant,
-      )?.[obj.address.objectKey] ?? {}
-
-    const hasOwnStaticOverride =
-      getDeep(ownStaticOverrides, pathToProp) !== undefined
+          return {
+            hasStaticOverride:
+              getDeep(
+                val(obj.template.getStaticValues(activeVariant)),
+                pathToProp,
+              ) !== undefined,
+            hasOwnStaticOverride:
+              getDeep(ownStaticOverrides, pathToProp) !== undefined,
+            canRevert: propCanRevertToSavedState(obj, pathToProp, {
+              sequenceVariant: activeVariant,
+            }),
+            hasDiverged: propHasDivergedFromSavedState(obj, pathToProp),
+          }
+        },
+        [activeVariant],
+      )
 
     if (hasOwnStaticOverride) {
       contextMenuItems.push({
@@ -385,11 +413,7 @@ function createPrism<T extends SerializablePrimitive>(
       })
     }
 
-    if (
-      propCanRevertToSavedState(obj, pathToProp, {
-        sequenceVariant: activeVariant,
-      })
-    ) {
+    if (canRevert) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Revert to saved value',
@@ -424,12 +448,7 @@ function createPrism<T extends SerializablePrimitive>(
       })
     }
 
-    const hasDivergedFromSavedState = propHasDivergedFromSavedState(
-      obj,
-      pathToProp,
-    )
-
-    if (typeof staticOverride !== 'undefined') {
+    if (hasStaticOverride) {
       const ret: EditingToolsStatic<T> = {
         ...common,
         type: 'Static',
@@ -437,7 +456,7 @@ function createPrism<T extends SerializablePrimitive>(
         controlIndicators: (
           <DefaultOrStaticValueIndicator
             hasStaticOverride={true}
-            hasDivergedFromSavedState={hasDivergedFromSavedState}
+            hasDivergedFromSavedState={hasDiverged}
             isStatic={isStatic}
             isTransient={isTransient}
             obj={obj}
@@ -456,7 +475,7 @@ function createPrism<T extends SerializablePrimitive>(
       controlIndicators: (
         <DefaultOrStaticValueIndicator
           hasStaticOverride={false}
-          hasDivergedFromSavedState={hasDivergedFromSavedState}
+          hasDivergedFromSavedState={hasDiverged}
           isStatic={isStatic}
           isTransient={isTransient}
           obj={obj}

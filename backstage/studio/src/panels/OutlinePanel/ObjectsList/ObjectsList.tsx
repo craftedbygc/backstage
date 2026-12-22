@@ -1,5 +1,7 @@
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import {usePrism} from '@unseenco/backstage/react'
+import {stableVal} from '@unseenco/backstage/studio/utils/stableVal'
+import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
 import {ObjectItem} from './ObjectItem'
@@ -33,6 +35,19 @@ const ObjectsList: React.FC<{
 }> = ({sheet, depth, variant}) => {
   return usePrism(() => {
     const objectsMap = val(sheet.objectsP)
+    // Reads the whole sheet's state, which changes on every edit.
+    const keysInVariant = stableVal(
+      'keysInVariant',
+      () =>
+        Object.keys(objectsMap).filter((objectKey) =>
+          isObjectOverriddenInVariant(
+            sheet.address,
+            variant,
+            objectKey as ObjectAddressKey,
+          ),
+        ),
+      [objectsMap, sheet, variant],
+    )
     const query = getOutlineSearchQuery()
     // A sheet whose own name matches shows all of its objects.
     const filterObjects =
@@ -45,13 +60,7 @@ const ObjectsList: React.FC<{
           !filterObjects ||
           matchesOutlineQuery(query, object.address.objectKey),
       )
-      .filter((object) =>
-        isObjectOverriddenInVariant(
-          sheet.address,
-          variant,
-          object.address.objectKey,
-        ),
-      )
+      .filter((object) => keysInVariant.includes(object.address.objectKey))
 
     const rootObject: NamespacedObjects = new Map()
     objects.forEach((object) => {

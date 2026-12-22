@@ -6,6 +6,7 @@ import {
   getSheetOfSheetId,
 } from '@unseenco/backstage/studio/selectors'
 import {usePrism} from '@unseenco/backstage/react'
+import {stableVal} from '@unseenco/backstage/studio/utils/stableVal'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useCallback} from 'react'
 import BaseItem, {
@@ -57,7 +58,20 @@ const SheetItemContent: React.FC<{
 
   return usePrism(() => {
     const selection = getOutlineSelection()
-    const diverged = sheetHasDivergedFromSavedState(sheet)
+    // These read the whole sheet's state, which changes on every edit.
+    const diverged = stableVal(
+      'diverged',
+      () => sheetHasDivergedFromSavedState(sheet),
+      [sheet],
+    )
+    const variants = stableVal(
+      'variants',
+      () =>
+        shouldShowSequenceVariantsInOutline(sheet)
+          ? sheet.template.getSequenceVariants()
+          : undefined,
+      [sheet],
+    )
 
     return (
       <BaseItem
@@ -84,17 +98,15 @@ const SheetItemContent: React.FC<{
         }
       >
         <>
-          {shouldShowSequenceVariantsInOutline(sheet) ? (
-            sheet.template
-              .getSequenceVariants()
-              .map((variant) => (
-                <VariantItem
-                  key={`variant-${sheet.address.sheetId}-${variant}`}
-                  depth={depth + 1}
-                  sheet={sheet}
-                  variant={variant}
-                />
-              ))
+          {variants ? (
+            variants.map((variant) => (
+              <VariantItem
+                key={`variant-${sheet.address.sheetId}-${variant}`}
+                depth={depth + 1}
+                sheet={sheet}
+                variant={variant}
+              />
+            ))
           ) : (
             <ObjectsList
               depth={depth + 1}
