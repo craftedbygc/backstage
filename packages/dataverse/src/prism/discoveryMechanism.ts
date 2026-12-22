@@ -62,31 +62,17 @@ function createMechanism() {
 
 function getSharedMechanism(): ReturnType<typeof createMechanism> {
   const varName = '__dataverse_discoveryMechanism_sharedStack'
-  const root =
-    typeof window !== 'undefined'
-      ? window
-      : typeof global !== 'undefined'
-      ? global
-      : {}
-  if (root) {
-    const existingMechanism: ReturnType<typeof createMechanism> | undefined =
-      // @ts-ignore ignore
-      root[varName]
-    if (
-      existingMechanism &&
-      typeof existingMechanism === 'object' &&
-      existingMechanism.type === 'Dataverse_discoveryMechanism'
-    ) {
-      return existingMechanism
-    } else {
-      const mechanism = createMechanism()
-      // @ts-ignore ignore
-      root[varName] = mechanism
-      return mechanism
-    }
-  } else {
-    return createMechanism()
+  const root = globalThis as $IntentionalAny
+  const existingMechanism: ReturnType<typeof createMechanism> | undefined =
+    root[varName]
+  if (
+    existingMechanism &&
+    typeof existingMechanism === 'object' &&
+    existingMechanism.type === 'Dataverse_discoveryMechanism'
+  ) {
+    return existingMechanism
   }
+  return (root[varName] = createMechanism())
 }
 
 export const {

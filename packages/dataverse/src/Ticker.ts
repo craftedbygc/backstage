@@ -1,7 +1,7 @@
 type ICallback = (t: number) => void
 
 /**
- * The number of ticks that can pass without any scheduled callbacks before the Ticker goes dormant. This is to prevent
+ * The number of consecutive ticks that can pass without any scheduled callbacks before the Ticker goes dormant. This is to prevent
  * the Ticker from staying active forever, even if there are no scheduled callbacks.
  *
  * Perhaps counting ticks vs. time is not the best way to do this. But it's a start.
@@ -141,6 +141,8 @@ export default class Ticker {
   /**
    * Triggers a tick which starts executing the callbacks scheduled for this tick.
    *
+   * If a callback throws, the rest of the callbacks still run, and then the first error is re-thrown.
+   *
    * @param t - The time at the tick.
    *
    * @see onThisOrNextTick
@@ -167,6 +169,8 @@ export default class Ticker {
           this._goDormant()
           return
         }
+      } else {
+        this._numberOfDormantTicks = 0
       }
     }
 
@@ -177,11 +181,25 @@ export default class Ticker {
     }
 
     this._scheduledForNextTick.clear()
-    this._tick(0)
-    this._ticking = false
+    const errors: unknown[] = []
+    try {
+      this._tick(0, errors)
+    } finally {
+      this._ticking = false
+    }
+
+    if (errors.length > 0) {
+      // Only one error can be thrown from here, so the others are reported separately
+      for (let i = 1; i < errors.length; i++) {
+        setTimeout(function TickerReportThrow() {
+          throw errors[i]
+        })
+      }
+      throw errors[0]
+    }
   }
 
-  private _tick(iterationNumber: number): void {
+  private _tick(iterationNumber: number, errors: unknown[]): void {
     const time = this.time
 
     if (iterationNumber > 10) {
@@ -195,11 +213,17 @@ export default class Ticker {
     const oldSet = this._scheduledForThisOrNextTick
     this._scheduledForThisOrNextTick = new Set()
     for (const fn of oldSet) {
-      fn(time)
+      // An error in one callback must not prevent the others from running. The listeners of `prism.onChange()` would never
+      // be called again if they missed a tick, because a stale prism doesn't notify its dependents until it's read.
+      try {
+        fn(time)
+      } catch (error) {
+        errors.push(error)
+      }
     }
 
     if (this._scheduledForThisOrNextTick.size > 0) {
-      return this._tick(iterationNumber + 1)
+      return this._tick(iterationNumber + 1, errors)
     }
   }
 }

@@ -13,8 +13,12 @@ function createBasicRafDriver(): IRafDriver {
 
   const onAnimationFrame = (t: number) => {
     if (!running) return
-    driver.tick(t)
+    // Schedule the next frame before ticking, so that:
+    // - the loop survives if a callback throws during the tick
+    // - `stop()` can cancel the next frame if the ticker goes dormant during the tick. Otherwise, waking up before that
+    //   frame would start a second loop
     rafId = window.requestAnimationFrame(onAnimationFrame)
+    driver.tick(t)
   }
 
   const start = (): void => {

@@ -158,6 +158,13 @@ export default class AudioPlaybackController implements IPlaybackController {
     direction: IPlaybackDirection,
     ticker: Ticker,
   ): Promise<boolean> {
+    if (direction !== 'normal') {
+      throw new InvalidArgumentError(
+        `Audio-controlled sequences can only be played in the "normal" direction. ` +
+          `'${direction}' given.`,
+      )
+    }
+
     if (this._playing) {
       this.pause()
     }
@@ -166,13 +173,6 @@ export default class AudioPlaybackController implements IPlaybackController {
 
     let startPos = this.getCurrentPosition()
     const iterationLength = range[1] - range[0]
-
-    if (direction !== 'normal') {
-      throw new InvalidArgumentError(
-        `Audio-controlled sequences can only be played in the "normal" direction. ` +
-          `'${direction}' given.`,
-      )
-    }
 
     if (startPos < range[0] || startPos > range[1]) {
       // if we're currently out of the range

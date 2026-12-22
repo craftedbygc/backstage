@@ -4,11 +4,7 @@ import type {$IntentionalAny} from './types'
  * A basic cache
  */
 export default class SimpleCache {
-  /**
-   * NOTE this could also be a Map.
-   */
-  protected _values: Record<string, unknown> = {}
-  constructor() {}
+  private readonly _values = new Map<string, unknown>()
 
   /**
    * get the cache item at `key` or produce it using `producer` and cache _that_.
@@ -17,10 +13,10 @@ export default class SimpleCache {
    */
   get<T>(key: string, producer: () => T): T {
     if (this.has(key)) {
-      return this._values[key] as $IntentionalAny
+      return this._values.get(key) as $IntentionalAny
     } else {
       const cachedValue = producer()
-      this._values[key] = cachedValue
+      this._values.set(key, cachedValue)
       return cachedValue
     }
   }
@@ -29,6 +25,6 @@ export default class SimpleCache {
    * Returns true if the cache has an item at `key`.
    */
   has(key: string): boolean {
-    return this._values.hasOwnProperty(key)
+    return this._values.has(key)
   }
 }

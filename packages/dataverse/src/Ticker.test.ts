@@ -77,4 +77,27 @@ describe(`Ticker`, () => {
     expect(thisWillBeCalledOnTheSameTick).toHaveBeenCalledTimes(1)
     expect(thisWillBeCalledOnTheNextTick).toHaveBeenCalledTimes(1)
   })
+
+  test(`Only consecutive empty ticks count towards going dormant`, () => {
+    const ticker = new Ticker()
+    for (let i = 0; i < EMPTY_TICKS_BEFORE_GOING_DORMANT * 3; i++) {
+      if (i % 10 === 0) ticker.onNextTick(() => {})
+      ticker.tick()
+      expect(ticker.dormant).toBe(false)
+    }
+  })
+
+  test(`A throwing callback doesn't prevent the others from running`, () => {
+    const ticker = new Ticker()
+    const listener = jest.fn()
+    ticker.onNextTick(() => {
+      throw new Error('oops')
+    })
+    ticker.onNextTick(listener)
+
+    expect(() => ticker.tick(5)).toThrow('oops')
+    expect(listener).toHaveBeenCalledTimes(1)
+    // the tick is over, so `time` shouldn't be stuck at the time of that tick
+    expect(ticker.time).not.toBe(5)
+  })
 })

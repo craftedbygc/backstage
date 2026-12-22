@@ -14,12 +14,29 @@ import {
 
 type IDependent = (msgComingFrom: Prism<$IntentionalAny>) => void
 
+type ISubscribeFn = (fn: (val: $IntentionalAny) => void) => VoidFn
+
+/** What a hot prism remembers about each prism it depends on. */
+type IDependencyRecord = {
+  /** The dependency's value when the prism was last calculated. */
+  value: unknown
+  /** The last run (see `HotHandle._run`) that read this dependency. */
+  run: number
+}
+
+/** A subscription made by `prism.source()`. */
+type ISourceRecord = {
+  subscribe: ISubscribeFn
+  unsubscribe: VoidFn
+  /** The last run (see `HotHandle._run`) that used this source. */
+  run: number
+}
+
 const voidFn = () => {}
 
 class HotHandle<V> {
   private _didMarkDependentsAsStale: boolean = false
   private _isFresh: boolean = false
-  protected _cacheOfDendencyValues: Map<Prism<unknown>, unknown> = new Map()
 
   /**
    * @internal
@@ -29,7 +46,20 @@ class HotHandle<V> {
   /**
    * @internal
    */
-  protected _dependencies: Set<Prism<$IntentionalAny>> = new Set()
+  protected _dependencies: Map<Prism<$IntentionalAny>, IDependencyRecord> =
+    new Map()
+
+  /**
+   * Counts the calculations of this prism. Dependencies and sources are stamped with it when they're used, so the ones
+   * that a calculation no longer uses can be dropped without allocating a new collection on every run.
+   */
+  private _run: number = 0
+  private _numberOfDepsInThisRun: number = 0
+
+  /**
+   * Almost every prism has zero or one source, so this is a lazily created array rather than a map.
+   */
+  private _sources: undefined | ISourceRecord[] = undefined
 
   protected _possiblyStaleDeps = new Set<Prism<unknown>>()
 
@@ -53,10 +83,6 @@ class HotHandle<V> {
     private readonly _fn: () => V,
     private readonly _prismInstance: PrismInstance<V>,
   ) {
-    for (const d of this._dependencies) {
-      d._addDependent(this._reactToDependencyGoingStale)
-    }
-
     startIgnoringDependencies()
     this.getValue()
     stopIgnoringDependencies()
@@ -73,10 +99,16 @@ class HotHandle<V> {
   }
 
   destroy() {
-    for (const d of this._dependencies) {
+    for (const d of this._dependencies.keys()) {
       d._removeDependent(this._reactToDependencyGoingStale)
     }
-    cleanupScopeStack(this._scope)
+    this._scope.cleanupEffects()
+    if (this._sources) {
+      for (const source of this._sources) {
+        safelyRun(source.unsubscribe, undefined)
+      }
+      this._sources = undefined
+    }
   }
 
   getValue(): V {
@@ -93,12 +125,12 @@ class HotHandle<V> {
   _recalculate() {
     let value: V
 
-    if (!this._forciblySetToStale) {
-      if (this._possiblyStaleDeps.size > 0) {
+    if (this._possiblyStaleDeps.size > 0) {
+      if (!this._forciblySetToStale) {
         let anActuallyStaleDepWasFound = false
         startIgnoringDependencies()
         for (const dep of this._possiblyStaleDeps) {
-          if (this._cacheOfDendencyValues.get(dep) !== dep.getValue()) {
+          if (this._dependencies.get(dep)?.value !== dep.getValue()) {
             anActuallyStaleDepWasFound = true
             break
           }
@@ -108,23 +140,23 @@ class HotHandle<V> {
         if (!anActuallyStaleDepWasFound) {
           return this._lastValue!
         }
+      } else {
+        // We're going to recalculate anyway, so there is no need to check these
+        this._possiblyStaleDeps.clear()
       }
     }
 
-    const newDeps: Set<Prism<unknown>> = new Set()
-    this._cacheOfDendencyValues.clear()
+    this._run++
+    this._numberOfDepsInThisRun = 0
+    let didThrow = false
 
-    const collector = (observedDep: Prism<unknown>): void => {
-      newDeps.add(observedDep)
-      this._addDependency(observedDep)
-    }
-
-    pushCollector(collector)
+    pushCollector(this._collectDependency)
 
     hookScopeStack.push(this._scope)
     try {
       value = this._fn()
     } catch (error) {
+      didThrow = true
       console.error(error)
     } finally {
       const topOfTheStack = hookScopeStack.pop()
@@ -136,19 +168,24 @@ class HotHandle<V> {
       }
     }
 
-    popCollector(collector)
+    popCollector(this._collectDependency)
 
-    for (const dep of this._dependencies) {
-      if (!newDeps.has(dep)) {
-        this._removeDependency(dep)
+    // drop the dependencies that weren't used in this run
+    if (this._numberOfDepsInThisRun !== this._dependencies.size) {
+      for (const [dep, record] of this._dependencies) {
+        if (record.run !== this._run) {
+          this._dependencies.delete(dep)
+          dep._removeDependent(this._reactToDependencyGoingStale)
+        }
       }
     }
 
-    this._dependencies = newDeps
+    // If `_fn()` threw, it may not have reached all of its sources, so we keep them until the next successful run.
+    if (this._sources && !didThrow) this._dropUnusedSources()
 
     startIgnoringDependencies()
-    for (const dep of newDeps) {
-      this._cacheOfDendencyValues.set(dep, dep.getValue())
+    for (const [dep, record] of this._dependencies) {
+      record.value = dep.getValue()
     }
     stopIgnoringDependencies()
 
@@ -177,22 +214,52 @@ class HotHandle<V> {
     }
   }
 
-  /**
-   * @internal
-   */
-  protected _addDependency(d: Prism<$IntentionalAny>) {
-    if (this._dependencies.has(d)) return
-    this._dependencies.add(d)
-    d._addDependent(this._reactToDependencyGoingStale)
+  private _collectDependency = (d: Prism<$IntentionalAny>): void => {
+    const record = this._dependencies.get(d)
+    if (record === undefined) {
+      this._dependencies.set(d, {value: undefined, run: this._run})
+      this._numberOfDepsInThisRun++
+      d._addDependent(this._reactToDependencyGoingStale)
+    } else if (record.run !== this._run) {
+      record.run = this._run
+      this._numberOfDepsInThisRun++
+    }
   }
 
   /**
-   * @internal
+   * Subscribes to an external source, unless this prism is already subscribed to it. Sources are identified by their
+   * `subscribe` function, so a prism can have several of them.
    */
-  protected _removeDependency(d: Prism<$IntentionalAny>) {
-    if (!this._dependencies.has(d)) return
-    this._dependencies.delete(d)
-    d._removeDependent(this._reactToDependencyGoingStale)
+  useSource(subscribe: ISubscribeFn) {
+    const sources = (this._sources ??= [])
+    for (const source of sources) {
+      if (source.subscribe === subscribe) {
+        source.run = this._run
+        return
+      }
+    }
+
+    startIgnoringDependencies()
+    const unsubscribe = safelyRun(
+      () => subscribe(this._reactToSourceChange),
+      voidFn,
+    ).value
+    stopIgnoringDependencies()
+    sources.push({subscribe, unsubscribe, run: this._run})
+  }
+
+  private _reactToSourceChange = () => {
+    this.forceStale()
+  }
+
+  private _dropUnusedSources() {
+    const sources = this._sources!
+    for (let i = sources.length - 1; i >= 0; i--) {
+      if (sources[i].run !== this._run) {
+        const [source] = sources.splice(i, 1)
+        safelyRun(source.unsubscribe, undefined)
+      }
+    }
   }
 }
 
@@ -396,35 +463,31 @@ interface PrismScope {
 class HotScope implements PrismScope {
   constructor(private readonly _hotHandle: HotHandle<unknown>) {}
 
-  protected readonly _refs: Map<string, IRef<unknown>> = new Map()
-  ref<T>(key: string, initialValue: T): IRef<T> {
-    let ref = this._refs.get(key)
-    if (ref !== undefined) {
-      return ref as $IntentionalAny as IRef<T>
-    } else {
-      const ref = {
-        current: initialValue,
-      }
-      this._refs.set(key, ref)
-      return ref
-    }
-  }
-  isPrismScope = true
+  // These are created lazily, because there is a scope for every hot prism, and most prisms use none of them.
+  private _refs: undefined | Map<string, IRef<unknown>> = undefined
+  private _memos: undefined | Map<string, IMemo> = undefined
+  private _effects: undefined | Map<string, IEffect> = undefined
+  private _subs: undefined | Map<string, HotScope> = undefined
 
-  // NOTE probably not a great idea to eager-allocate all of these objects/maps for every scope,
-  // especially because most wouldn't get used in the majority of cases. However, back when these
-  // were stored on weakmaps, they were uncomfortable to inspect in the debugger.
-  readonly subs: Record<string, HotScope> = {}
-  readonly effects: Map<string, IEffect> = new Map()
+  ref<T>(key: string, initialValue: T): IRef<T> {
+    const refs = (this._refs ??= new Map())
+    let ref = refs.get(key)
+    if (ref === undefined) {
+      ref = {current: initialValue}
+      refs.set(key, ref)
+    }
+    return ref as $IntentionalAny as IRef<T>
+  }
 
   effect(key: string, cb: () => () => void, deps?: unknown[]): void {
-    let effect = this.effects.get(key)
+    const effects = (this._effects ??= new Map())
+    let effect = effects.get(key)
     if (effect === undefined) {
       effect = {
         cleanup: voidFn,
         deps: undefined,
       }
-      this.effects.set(key, effect)
+      effects.set(key, effect)
     }
 
     if (depsHaveChanged(effect.deps, deps)) {
@@ -448,21 +511,20 @@ class HotScope implements PrismScope {
      */
   }
 
-  readonly memos: Map<string, IMemo> = new Map()
-
   memo<T>(
     key: string,
     fn: () => T,
     deps: undefined | $IntentionalAny[] | ReadonlyArray<$IntentionalAny>,
   ): T {
-    let memo = this.memos.get(key)
+    const memos = (this._memos ??= new Map())
+    let memo = memos.get(key)
     if (memo === undefined) {
       memo = {
         cachedValue: null,
         // undefined will always indicate "deps have changed", so we set its initial value as such
         deps: undefined,
       }
-      this.memos.set(key, memo)
+      memos.set(key, memo)
     }
 
     if (depsHaveChanged(memo.deps, deps)) {
@@ -494,40 +556,32 @@ class HotScope implements PrismScope {
   }
 
   sub(key: string): HotScope {
-    if (!this.subs[key]) {
-      this.subs[key] = new HotScope(this._hotHandle)
+    const subs = (this._subs ??= new Map())
+    let sub = subs.get(key)
+    if (sub === undefined) {
+      sub = new HotScope(this._hotHandle)
+      subs.set(key, sub)
     }
-    return this.subs[key]
+    return sub
   }
 
+  /** Runs the cleanup functions of the effects of this scope and all of its sub-scopes. */
   cleanupEffects() {
-    for (const effect of this.effects.values()) {
-      safelyRun(effect.cleanup, undefined)
+    if (this._subs) {
+      for (const sub of this._subs.values()) sub.cleanupEffects()
     }
-    this.effects.clear()
+    if (this._effects) {
+      for (const effect of this._effects.values()) {
+        safelyRun(effect.cleanup, undefined)
+      }
+      this._effects.clear()
+    }
   }
 
   source<V>(subscribe: (fn: (val: V) => void) => VoidFn, getValue: () => V): V {
-    const sourceKey = '$$source/blah'
-    this.effect(
-      sourceKey,
-      () => {
-        const unsub = subscribe(() => {
-          this._hotHandle.forceStale()
-        })
-        return unsub
-      },
-      [subscribe],
-    )
+    this._hotHandle.useSource(subscribe)
     return getValue()
   }
-}
-
-function cleanupScopeStack(scope: HotScope) {
-  for (const sub of Object.values(scope.subs)) {
-    cleanupScopeStack(sub)
-  }
-  scope.cleanupEffects()
 }
 
 function safelyRun<T, U>(

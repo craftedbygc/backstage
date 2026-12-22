@@ -10,9 +10,7 @@ import {
   onPageScrollDrivenSequencePosition,
   syncPageScrollToSequencePosition,
 } from '@unseenco/backstage/sheets/attachSheetScrollDriver'
-import {
-  getMaxScrollForPageScrollContext,
-} from '@unseenco/backstage-shared/gsap/scrollTriggerLayout'
+import {getMaxScrollForPageScrollContext} from '@unseenco/backstage-shared/gsap/scrollTriggerLayout'
 import {
   getActivePageScrollContext,
   resolvePageScrollAxis,
@@ -25,10 +23,8 @@ import type {Studio} from '@unseenco/backstage/studio/Studio'
 import {getCoreTicker} from '@unseenco/backstage/coreTicker'
 import {pointerToPrism, val} from '@unseenco/backstage/dataverse'
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
-import {
-  createDebouncedCallback,
-  type DebouncedCallback,
-} from './createDebouncedCallback'
+import {createDebouncedCallback} from './createDebouncedCallback'
+import type {DebouncedCallback} from './createDebouncedCallback'
 import {
   isRemoteEditorWindow,
   parseRemoteEditorOpenerTabId,
@@ -98,6 +94,7 @@ export default class RemoteSync {
   private historicSyncDebounce: DebouncedCallback | undefined
   private lastBroadcastHistoricFingerprint: string | undefined
   private historicSyncUnsubs: Array<() => void> = []
+  private selectionUnsub: (() => void) | undefined
   private remoteEditorActive = false
   private suppressTimelineBroadcast = false
   private listenerTimelineUnsub: (() => void) | undefined
@@ -176,6 +173,9 @@ export default class RemoteSync {
       unsub()
     }
     this.historicSyncUnsubs = []
+
+    this.selectionUnsub?.()
+    this.selectionUnsub = undefined
 
     this.historicSyncDebounce?.cancel?.()
     this.historicSyncDebounce = undefined
@@ -292,7 +292,7 @@ export default class RemoteSync {
     this._post('editorHello', {}, openerTabId)
     const projectId = this.project.address.projectId
 
-    studio.publicApi.onSelectionChange((selection) => {
+    this.selectionUnsub = studio.publicApi.onSelectionChange((selection) => {
       for (const item of selection) {
         if (item.address.projectId !== projectId) continue
 
@@ -343,17 +343,13 @@ export default class RemoteSync {
     if (!this.studio) return undefined
 
     const projectId = this.project.address.projectId
-    const historic = val(
-      this.studio.atomP.historic.coreByProject[projectId],
-    )
+    const historic = val(this.studio.atomP.historic.coreByProject[projectId])
     if (!historic) return undefined
 
     const data: HistoricSnapshotPayload = {
       historic: JSON.parse(JSON.stringify(historic)),
     }
-    const ahistoric = val(
-      this.studio.atomP.ahistoric.coreByProject[projectId],
-    )
+    const ahistoric = val(this.studio.atomP.ahistoric.coreByProject[projectId])
     if (ahistoric) {
       data.ahistoric = JSON.parse(JSON.stringify(ahistoric))
     }
@@ -455,7 +451,10 @@ export default class RemoteSync {
     this.broadcastPageScrollMetrics = broadcast
 
     const onScroll = () => broadcast()
-    document.addEventListener('scroll', onScroll, {passive: true, capture: true})
+    document.addEventListener('scroll', onScroll, {
+      passive: true,
+      capture: true,
+    })
     const onResize = () => broadcast()
     window.addEventListener('resize', onResize)
 

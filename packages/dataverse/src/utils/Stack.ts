@@ -1,33 +1,18 @@
-interface Node<Data> {
-  next: undefined | Node<Data>
-  data: Data
-}
-
 /**
- * Just a simple LinkedList
+ * A stack backed by an array, so pushing doesn't allocate.
  */
 export default class Stack<Data> {
-  _head: undefined | Node<Data>
+  private readonly _items: Data[] = []
 
-  constructor() {
-    this._head = undefined
+  peek(): Data | undefined {
+    return this._items[this._items.length - 1]
   }
 
-  peek() {
-    return this._head && this._head.data
-  }
-
-  pop() {
-    const head = this._head
-    if (!head) {
-      return undefined
-    }
-    this._head = head.next
-    return head.data
+  pop(): Data | undefined {
+    return this._items.pop()
   }
 
   push(data: Data) {
-    const node = {next: this._head, data}
-    this._head = node
+    this._items.push(data)
   }
 }

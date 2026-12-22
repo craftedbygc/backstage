@@ -96,8 +96,9 @@ let lastDriverId = 0
  *   let running = false
  *   const onAnimationFrame = (t: number) => {
  *     if (!running) return
- *     driver.tick(t)
+ *     // schedule the next frame first, so `stop()` can cancel it if it's called during the tick
  *     rafId = window.requestAnimationFrame(onAnimationFrame)
+ *     driver.tick(t)
  *   }
  *   const start = (): void => {
  *     if (running) return

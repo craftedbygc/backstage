@@ -18,13 +18,6 @@ export type InterpolationTriple = {
   progression: number
 }
 
-// @remarks This new implementation supports sequencing non-numeric props, but it's also heavier
-// on the GC. This shouldn't be a problem for the vast majority of users, but it's also a
-// low-hanging fruit for perf optimization.
-// It can be improved by:
-// 1. Not creating a new InterpolationTriple object on every change
-// 2. Caching propConfig.deserializeAndSanitize(value)
-
 export default function interpolationTripleAtPosition(
   ctx: IUtilContext,
   trackP: Pointer<TrackData | undefined>,
@@ -36,14 +29,14 @@ export default function interpolationTripleAtPosition(
       'driver',
       () => {
         if (!track) {
-          return prism(() => undefined)
+          return undefinedConstD
         } else if (track.type === 'BasicKeyframedTrack') {
-          return _forKeyframedTrack(ctx, track, timeD)
+          return _forKeyframedTrack(track, timeD)
         } else if (track.type === 'GsapClipTrack') {
-          return prism(() => undefined)
+          return undefinedConstD
         } else {
           ctx.logger.error(`Track type not yet supported.`)
-          return prism(() => undefined)
+          return undefinedConstD
         }
       },
       [track],
@@ -53,199 +46,114 @@ export default function interpolationTripleAtPosition(
   })
 }
 
-type IStartedState = {
-  started: true
+const undefinedConstD = prism(() => undefined)
+
+/**
+ * The part of a track between two neighbouring keyframes, or before the first keyframe, or after the last one.
+ */
+type ISegment = {
+  /** Inclusive */
   validFrom: number
+  /** Exclusive */
   validTo: number
-  der: Prism<InterpolationTriple | undefined>
+  tripleAt: (position: number) => InterpolationTriple | undefined
 }
 
-type IState = {started: false} | IStartedState
-
 function _forKeyframedTrack(
-  ctx: IUtilContext,
   track: BasicKeyframedTrack,
   timeD: Prism<number>,
 ): Prism<InterpolationTriple | undefined> {
   return prism(() => {
-    let stateRef = prism.ref<IState>('state', {started: false})
-    let state = stateRef.current
-
+    const segmentRef = prism.ref<ISegment | undefined>('segment', undefined)
     const time = timeD.getValue()
 
-    if (!state.started || time < state.validFrom || state.validTo <= time) {
-      stateRef.current = state = updateState(ctx, timeD, track)
+    let segment = segmentRef.current
+    if (!segment || time < segment.validFrom || segment.validTo <= time) {
+      segmentRef.current = segment = getSegmentAtPosition(track.keyframes, time)
     }
 
-    return state.der.getValue()
+    return segment.tripleAt(time)
   })
 }
 
-const undefinedConstD = prism(() => undefined)
-
-function updateState(
-  ctx: IUtilContext,
-  progressionD: Prism<number>,
-  track: BasicKeyframedTrack,
-): IStartedState {
-  const progression = progressionD.getValue()
-  if (track.keyframes.length === 0) {
-    return {
-      started: true,
-      validFrom: -Infinity,
-      validTo: Infinity,
-      der: undefinedConstD,
-    }
-  }
-
-  let currentKeyframeIndex = 0
-
-  while (true) {
-    const currentKeyframe = track.keyframes[currentKeyframeIndex]
-
-    if (!currentKeyframe) {
-      if (process.env.NODE_ENV !== 'production') {
-        ctx.logger.error(`Bug here`)
-      }
-      return states.error
-    }
-
-    const isLastKeyframe = currentKeyframeIndex === track.keyframes.length - 1
-
-    if (progression < currentKeyframe.position) {
-      if (currentKeyframeIndex === 0) {
-        return states.beforeFirstKeyframe(currentKeyframe)
-      } else {
-        if (process.env.NODE_ENV !== 'production') {
-          ctx.logger.error(`Bug here`)
-        }
-        return states.error
-        // note: uncomment these if we support starting with currentPointIndex != 0
-        // currentPointIndex--
-        // continue
-      }
-    } else if (currentKeyframe.position === progression) {
-      if (isLastKeyframe) {
-        return states.lastKeyframe(currentKeyframe)
-      } else {
-        return states.between(
-          currentKeyframe,
-          track.keyframes[currentKeyframeIndex + 1],
-          progressionD,
-        )
-      }
+/**
+ * @returns the index of the last keyframe whose position is not after `position`, or `-1` if they all are.
+ */
+function getIndexOfKeyframeAtPosition(
+  keyframes: Keyframe[],
+  position: number,
+): number {
+  let low = 0
+  let high = keyframes.length
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if (keyframes[middle].position <= position) {
+      low = middle + 1
     } else {
-      // last point
-      if (currentKeyframeIndex === track.keyframes.length - 1) {
-        return states.lastKeyframe(currentKeyframe)
-      } else {
-        const nextKeyframeIndex = currentKeyframeIndex + 1
-        if (track.keyframes[nextKeyframeIndex].position <= progression) {
-          currentKeyframeIndex = nextKeyframeIndex
-          continue
-        } else {
-          return states.between(
-            currentKeyframe,
-            track.keyframes[currentKeyframeIndex + 1],
-            progressionD,
-          )
-        }
-      }
+      high = middle
     }
   }
+  return low - 1
 }
 
-const states = {
-  beforeFirstKeyframe(kf: Keyframe): IStartedState {
+function getSegmentAtPosition(
+  keyframes: Keyframe[],
+  position: number,
+): ISegment {
+  if (keyframes.length === 0) {
     return {
-      started: true,
       validFrom: -Infinity,
-      validTo: kf.position,
-      der: prism(() => ({left: kf.value, progression: 0})),
-    }
-  },
-  lastKeyframe(kf: Keyframe): IStartedState {
-    return {
-      started: true,
-      validFrom: kf.position,
       validTo: Infinity,
-      der: prism(() => ({left: kf.value, progression: 0})),
+      tripleAt: () => undefined,
     }
-  },
-  between(
-    left: Keyframe,
-    right: Keyframe,
-    progressionD: Prism<number>,
-  ): IStartedState {
-    if (!left.connectedRight) {
-      return {
-        started: true,
-        validFrom: left.position,
-        validTo: right.position,
-        der: prism(() => ({left: left.value, progression: 0})),
-      }
-    }
+  }
 
-    const globalProgressionToLocalProgression = (
-      globalProgression: number,
-    ): number => {
-      return (
-        (globalProgression - left.position) / (right.position - left.position)
-      )
-    }
+  const index = getIndexOfKeyframeAtPosition(keyframes, position)
+  const left = keyframes[index]
+  const right = keyframes[index + 1]
 
-    if (!left.type || left.type === 'bezier') {
-      const solver = new UnitBezier(
-        left.handles[2],
-        left.handles[3],
-        right.handles[0],
-        right.handles[1],
-      )
+  if (!left) return constantSegment(right.value, -Infinity, right.position)
+  if (!right) return constantSegment(left.value, left.position, Infinity)
+  if (!left.connectedRight) {
+    return constantSegment(left.value, left.position, right.position)
+  }
+  return segmentBetween(left, right)
+}
 
-      const bezierDer = prism(() => {
-        const progression = globalProgressionToLocalProgression(
-          progressionD.getValue(),
-        )
-        const valueProgression = solver.solveSimple(progression)
+function constantSegment(
+  value: SerializableValue,
+  validFrom: number,
+  validTo: number,
+): ISegment {
+  // Always returning the same object means nothing gets recalculated while the playhead is in this segment
+  const triple: InterpolationTriple = {left: value, progression: 0}
+  return {validFrom, validTo, tripleAt: () => triple}
+}
 
-        return {
-          left: left.value,
-          right: right.value,
-          progression: valueProgression,
-        }
-      })
+function segmentBetween(left: Keyframe, right: Keyframe): ISegment {
+  const duration = right.position - left.position
 
-      return {
-        started: true,
-        validFrom: left.position,
-        validTo: right.position,
-        der: bezierDer,
-      }
-    }
+  let ease: (progression: number) => number
+  if (!left.type || left.type === 'bezier') {
+    const solver = new UnitBezier(
+      left.handles[2],
+      left.handles[3],
+      right.handles[0],
+      right.handles[1],
+    )
+    ease = (progression) => solver.solveSimple(progression)
+  } else {
+    // 'hold'
+    ease = Math.floor
+  }
 
-    const holdDer = prism(() => {
-      const progression = globalProgressionToLocalProgression(
-        progressionD.getValue(),
-      )
-      const valueProgression = Math.floor(progression)
-      return {
-        left: left.value,
-        right: right.value,
-        progression: valueProgression,
-      }
-    })
-
-    return {
-      started: true,
-      validFrom: left.position,
-      validTo: right.position,
-      der: holdDer,
-    }
-  },
-  error: {
-    started: true,
-    validFrom: -Infinity,
-    validTo: Infinity,
-    der: undefinedConstD,
-  } as IStartedState,
+  return {
+    validFrom: left.position,
+    validTo: right.position,
+    tripleAt: (position) => ({
+      left: left.value,
+      right: right.value,
+      progression: ease((position - left.position) / duration),
+    }),
+  }
 }

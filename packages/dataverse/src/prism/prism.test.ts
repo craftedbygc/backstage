@@ -3,6 +3,7 @@
  */
 import Atom from '../Atom'
 import {val} from '../val'
+import {pointerToPrism} from '../pointerToPrism'
 import Ticker from '../Ticker'
 import type {$FixMe, $IntentionalAny} from '../types'
 import iterateAndCountTicks from './iterateAndCountTicks'
@@ -226,5 +227,76 @@ describe('prism', () => {
       })
       expect(d.getValue()).toMatchObject({a: 'a', b: 'b'})
     })
+  })
+
+  describe('prism.source()', () => {
+    const createSource = () => {
+      let value = 0
+      const listeners = new Set<(v: number) => void>()
+      return {
+        listeners,
+        set: (v: number) => {
+          value = v
+          listeners.forEach((fn) => fn(v))
+        },
+        get: () => value,
+        subscribe: (fn: (v: number) => void) => {
+          listeners.add(fn)
+          return () => void listeners.delete(fn)
+        },
+      }
+    }
+
+    test('supports several sources in the same prism', () => {
+      const a = createSource()
+      const b = createSource()
+      const sum = prism(
+        () =>
+          prism.source(a.subscribe, a.get) + prism.source(b.subscribe, b.get),
+      )
+      const untap = sum.keepHot()
+      expect(sum.getValue()).toBe(0)
+      a.set(1)
+      expect(sum.getValue()).toBe(1)
+      b.set(2)
+      expect(sum.getValue()).toBe(3)
+
+      untap()
+      expect(a.listeners.size).toBe(0)
+      expect(b.listeners.size).toBe(0)
+    })
+
+    test('unsubscribes from sources that are no longer used', () => {
+      const a = createSource()
+      const b = createSource()
+      const either = prism(() =>
+        prism.source(a.subscribe, a.get) === 0
+          ? prism.source(b.subscribe, b.get)
+          : -1,
+      )
+      const untap = either.keepHot()
+      expect(either.getValue()).toBe(0)
+      expect(b.listeners.size).toBe(1)
+      a.set(1)
+      expect(either.getValue()).toBe(-1)
+      expect(b.listeners.size).toBe(0)
+      untap()
+    })
+  })
+
+  test('a throwing listener does not stop other listeners from being called', () => {
+    const atom = new Atom({a: 0})
+    const ownTicker = new Ticker()
+    const listener = jest.fn()
+    pointerToPrism(atom.pointer.a).onChange(ownTicker, (v) => {
+      if (v === 1) throw new Error('oops')
+    })
+    pointerToPrism(atom.pointer.a).onChange(ownTicker, listener)
+
+    atom.setByPointer((p) => p.a, 1)
+    expect(() => ownTicker.tick()).toThrow('oops')
+    atom.setByPointer((p) => p.a, 2)
+    ownTicker.tick()
+    expect(listener.mock.calls).toEqual([[1], [2]])
   })
 })

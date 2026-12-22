@@ -5,20 +5,40 @@ import pointerDeep from '@unseenco/backstage-shared/utils/pointerDeep'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
 import type {Pointer, Prism} from '@unseenco/backstage/dataverse'
-import type {
-  Interpolator,
-  PropTypeConfig,
-} from '@unseenco/backstage/propTypes'
+import type {Interpolator, PropTypeConfig} from '@unseenco/backstage/propTypes'
 import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
 import {pointerToSequenceTrackData} from '@unseenco/backstage/sequences/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/sequences/sequenceVariants'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import deepMergeWithCache from '@unseenco/backstage-shared/utils/deepMergeWithCache'
-import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
+import type {
+  SerializableMap,
+  SerializableValue,
+} from '@unseenco/backstage-shared/utils/types'
 import type SheetObject from './SheetObject'
 
 type SheetObjectPropsValue = SerializableMap
+
+/**
+ * Remembers the result of the last call. The value of a keyframe only changes when the playhead moves to another
+ * keyframe, so there is no need to sanitize it on every frame.
+ */
+function memoizeLast(
+  fn: (value: SerializableValue) => $IntentionalAny,
+): (value: SerializableValue) => $IntentionalAny {
+  let hasRun = false
+  let lastValue: SerializableValue
+  let lastResult: $IntentionalAny
+  return (value) => {
+    if (!hasRun || value !== lastValue) {
+      lastResult = fn(value)
+      lastValue = value
+      hasRun = true
+    }
+    return lastResult
+  }
+}
 
 function trackIdToPrism(
   obj: SheetObject,
@@ -54,8 +74,18 @@ function getSequencedValues(
     )
 
     const tracksToProcess = val(tracksToProcessD)
-    const valsAtom = new Atom<SheetObjectPropsValue>({})
     const config = val(obj.template.configPointer)
+
+    // `activeVariant` has to be here even if the tracks are the same, because it determines which sequence's
+    // position we follow.
+    const deps = [config, activeVariant, ...tracksToProcess]
+
+    // The atom is filled by the effect below, so it must only be replaced when the effect re-runs.
+    const valsAtom = prism.memo(
+      'valsAtom',
+      () => new Atom<SheetObjectPropsValue>({}),
+      deps,
+    )
 
     prism.effect(
       'processTracks',
@@ -75,38 +105,32 @@ function getSequencedValues(
           const interpolate =
             propConfig.interpolate! as Interpolator<$IntentionalAny>
 
+          const valueP = pointerDeep(valsAtom.pointer, pathToProp)
+          const sanitize = (value: SerializableValue) => {
+            const sanitized = deserializeAndSanitize(value)
+            return sanitized === undefined ? propConfig.default : sanitized
+          }
+          const sanitizeLeft = memoizeLast(sanitize)
+          const sanitizeRight = memoizeLast(sanitize)
+
+          // This runs on every frame for every sequenced prop, so avoid adding work to it.
           const updateSequenceValueFromItsPrism = () => {
             const triple = pr.getValue()
 
-            if (!triple)
-              return valsAtom.setByPointer(
-                (p) => pointerDeep(p, pathToProp),
-                undefined,
+            if (!triple) {
+              valsAtom.setByPointer(valueP, undefined)
+            } else if (triple.right === undefined) {
+              valsAtom.setByPointer(valueP, sanitizeLeft(triple.left))
+            } else {
+              valsAtom.setByPointer(
+                valueP,
+                interpolate(
+                  sanitizeLeft(triple.left),
+                  sanitizeRight(triple.right),
+                  triple.progression,
+                ),
               )
-
-            const leftDeserialized = deserializeAndSanitize(triple.left)
-
-            const left =
-              leftDeserialized === undefined
-                ? propConfig.default
-                : leftDeserialized
-
-            if (triple.right === undefined)
-              return valsAtom.setByPointer(
-                (p) => pointerDeep(p, pathToProp),
-                left,
-              )
-
-            const rightDeserialized = deserializeAndSanitize(triple.right)
-            const right =
-              rightDeserialized === undefined
-                ? propConfig.default
-                : rightDeserialized
-
-            return valsAtom.setByPointer(
-              (p) => pointerDeep(p, pathToProp),
-              interpolate(left, right, triple.progression),
-            )
+            }
           }
           const untap = pr.onStale(updateSequenceValueFromItsPrism)
 
@@ -119,7 +143,7 @@ function getSequencedValues(
           }
         }
       },
-      [config, ...tracksToProcess],
+      deps,
     )
 
     return valsAtom.pointer

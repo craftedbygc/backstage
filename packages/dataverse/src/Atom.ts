@@ -1,6 +1,5 @@
 import get from 'lodash-es/get'
 import isPlainObject from 'lodash-es/isPlainObject'
-import last from 'lodash-es/last'
 import type {Prism} from './prism/Interface'
 import type {Pointer} from './pointer'
 import {getPointerParts} from './pointer'
@@ -54,7 +53,8 @@ class Scope {
   identityChangeListeners: Set<Listener> = new Set()
   constructor(
     readonly _parent: undefined | Scope,
-    readonly _path: (string | number)[],
+    /** The key of this scope in `_parent.children`. Only the root scope doesn't have one. */
+    readonly _key: undefined | string | number,
   ) {}
 
   addIdentityChangeListener(cb: Listener) {
@@ -62,34 +62,29 @@ class Scope {
   }
 
   removeIdentityChangeListener(cb: Listener) {
-    this.identityChangeListeners.delete(cb)
+    // If `cb` was already removed, this scope may have been replaced by a newer one at the same path,
+    // which must not be collected.
+    if (!this.identityChangeListeners.delete(cb)) return
     this._checkForGC()
-  }
-
-  removeChild(key: string | number) {
-    this.children.delete(key)
-    this._checkForGC()
-  }
-
-  getChild(key: string | number) {
-    return this.children.get(key)
   }
 
   getOrCreateChild(key: string | number) {
     let child = this.children.get(key)
     if (!child) {
-      child = child = new Scope(this, this._path.concat([key]))
+      child = new Scope(this, key)
       this.children.set(key, child)
     }
     return child
   }
 
-  _checkForGC() {
+  /** Removes this scope from its parent if nothing is listening to it or its descendants. */
+  private _checkForGC() {
     if (this.identityChangeListeners.size > 0) return
     if (this.children.size > 0) return
 
     if (this._parent) {
-      this._parent.removeChild(last(this._path) as string | number)
+      this._parent.children.delete(this._key!)
+      this._parent._checkForGC()
     }
   }
 }
@@ -118,7 +113,7 @@ export default class Atom<State> implements PointerToPrismProvider {
 
   constructor(initialState: State) {
     this._currentState = initialState
-    this._rootScope = new Scope(undefined, [])
+    this._rootScope = new Scope(undefined, undefined)
   }
 
   /**
@@ -251,9 +246,9 @@ export default class Atom<State> implements PointerToPrismProvider {
   ): (() => void) => {
     const {path} = getPointerParts(pointer)
     const scope = this._getOrCreateScopeForPath(path)
-    scope.identityChangeListeners.add(cb as $IntentionalAny)
+    scope.addIdentityChangeListener(cb as $IntentionalAny)
     const unsubscribe = () => {
-      scope.identityChangeListeners.delete(cb as $IntentionalAny)
+      scope.removeIdentityChangeListener(cb as $IntentionalAny)
     }
     return unsubscribe
   }
