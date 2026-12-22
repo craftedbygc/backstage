@@ -19,7 +19,7 @@ import {
   writeProjectStateFile,
 } from './devServerClient'
 
-export type PublishPhase =
+type PublishPhase =
   | {type: 'idle'}
   | {type: 'saving'}
   | {type: 'saved'; paths: string[]}
@@ -27,7 +27,7 @@ export type PublishPhase =
 /** What the Publish button shows. */
 export const publishPhase = new Atom<PublishPhase>({type: 'idle'})
 
-export type PublishConflict = {
+type PublishConflict = {
   projectId: ProjectId
   /** The state that would have been written, kept so a retry writes the same thing. */
   state: OnDiskState
@@ -45,7 +45,7 @@ function showSaved(paths: string[]) {
 }
 
 /** Projects with changes that aren't in their state file yet. */
-export function changedProjectIds(): ProjectId[] {
+function changedProjectIds(): ProjectId[] {
   const projects = versionedProjects(val(getStudio().projectsP))
   return Object.values(projects)
     .filter((p) => p && projectHasDivergedFromSavedState(p))
@@ -102,7 +102,7 @@ async function writeAll(
  * - `incomplete`: some weren't written (not configured, changed on disk, busy)
  * - `failed`: the request failed
  */
-export type PublishOutcome = 'saved' | 'downloaded' | 'incomplete' | 'failed'
+type PublishOutcome = 'saved' | 'downloaded' | 'incomplete' | 'failed'
 
 /**
  * Writes each project's current state to its file through the dev server.

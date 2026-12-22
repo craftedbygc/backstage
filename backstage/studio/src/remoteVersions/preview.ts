@@ -14,7 +14,7 @@ import type {RemoteVersion, RemoteVersionMeta} from './types'
  * Exit preview discards the overlay. A reload ends the preview, since
  * temporary transactions aren't persisted.
  */
-export type PreviewState =
+type PreviewState =
   | {
       type: 'previewing'
       projectId: string

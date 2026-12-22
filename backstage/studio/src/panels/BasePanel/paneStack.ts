@@ -23,7 +23,7 @@ export const floatingPaneBaseZIndex = {
 } as const
 
 /** Raise a floating pane above the others. */
-export function bringPaneToFront(panelId: string) {
+function bringPaneToFront(panelId: string) {
   const stack = paneStackA.get()
   if (stack[stack.length - 1] === panelId) return
   paneStackA.set([...stack.filter((id) => id !== panelId), panelId])

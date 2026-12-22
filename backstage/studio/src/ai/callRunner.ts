@@ -16,7 +16,7 @@ export type AiCallResult =
 export type AiActivity = {text: string; kind: 'info' | 'error'; at: number}
 
 /** What an agent asked for. */
-export type AgentCall = {
+type AgentCall = {
   name: string
   args: unknown
   /**
@@ -103,7 +103,7 @@ export function describeCallForActivity(
   }
 }
 
-export type AiCallRunnerOptions = {
+type AiCallRunnerOptions = {
   run?: (name: string, args: unknown) => Promise<AiToolResult>
   /** Told about the activity line after each call. */
   onActivity?: (activity: AiActivity) => void

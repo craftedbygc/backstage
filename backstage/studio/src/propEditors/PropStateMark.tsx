@@ -6,7 +6,7 @@ import styles from './PropStateMark.module.css'
 
 export {DIVERGED_FROM_SAVED_STATE_TITLE} from './savedStateTitles'
 
-export type PropStateMarkProps = {
+type PropStateMarkProps = {
   /** Driven by a sequence: a diamond instead of a dot. */
   sequenced?: boolean
   /** The playhead is on one of its keyframes (draws the ring). */

@@ -56,19 +56,19 @@ function provider(): RemoteVersionsProvider {
   return config.provider
 }
 
-export type RemoteAccess =
+type RemoteAccess =
   | {state: 'unknown'}
   | {state: 'ok'; access: RemoteVersionsAccess}
 
 /** What the last successful access check said; the panel footer shows it. */
-export const remoteAccess = new Atom<RemoteAccess>({state: 'unknown'})
+const remoteAccess = new Atom<RemoteAccess>({state: 'unknown'})
 
 // ---------------------------------------------------------------------------
 // Enter access key dialog
 
-export type AccessKeyReason = 'save' | 'view'
+type AccessKeyReason = 'save' | 'view'
 
-export type AccessKeyRequest = {
+type AccessKeyRequest = {
   reason: AccessKeyReason
   /** The provider offers sign-in: the dialog leads with it. */
   canSignIn: boolean
@@ -400,7 +400,7 @@ export function setAuthorName(name: string) {
   }
 }
 
-export type SaveVersionPhase =
+type SaveVersionPhase =
   | {type: 'idle'}
   | {type: 'saving'}
   | {type: 'saved'; versions: RemoteVersionMeta[]}
@@ -415,7 +415,7 @@ const EMPTY_BASE = (definitionVersion: string): OnDiskState =>
     definitionVersion,
   } as unknown as OnDiskState)
 
-export type PendingProjectChange = {
+type PendingProjectChange = {
   projectId: ProjectId
   state: OnDiskState
   baseState: OnDiskState

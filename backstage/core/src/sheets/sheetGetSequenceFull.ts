@@ -1,6 +1,6 @@
 import Sequence from '@unseenco/backstage/sequences/Sequence'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
-import {getSequenceStateFromSheet} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import {getSequenceStateFromSheet} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type Sheet from './Sheet'
 import {prism, val} from '@unseenco/backstage/dataverse'
 import {isInteger} from 'lodash-es'

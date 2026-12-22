@@ -30,7 +30,7 @@ export type ObjectAddressArg =
       objectKey: string
     }
 
-export type ResolvedObject = {
+type ResolvedObject = {
   project: Project
   sheet: Sheet
   obj: SheetObject
@@ -106,7 +106,7 @@ export function resolveProject(
 }
 
 /** The sheet's id, defaulting to the only sheet of the project. */
-export function resolveSheetId(
+function resolveSheetId(
   project: Project,
   sheetId: string | undefined,
   path = 'sheetId',
@@ -178,7 +178,7 @@ export function resolveSheet(
   return inst
 }
 
-export function parseObjectAddress(
+function parseObjectAddress(
   arg: ObjectAddressArg,
   path = 'object',
 ): {

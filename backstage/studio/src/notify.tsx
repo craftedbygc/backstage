@@ -78,7 +78,7 @@ const DismissIcon = () => (
 )
 
 /** `now`, `4 min`, `2 h`, `3 d` */
-export function formatNotificationAge(createdAt: number, now: number) {
+function formatNotificationAge(createdAt: number, now: number) {
   const minutes = Math.floor(Math.max(0, now - createdAt) / 60000)
   if (minutes < 1) return 'now'
   if (minutes < 60) return `${minutes} min`

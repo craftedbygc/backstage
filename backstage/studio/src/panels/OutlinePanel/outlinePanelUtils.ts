@@ -7,7 +7,7 @@ import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {
   formatOutlineNamespacePathKey,
   getOutlineNamespaceItemKey,

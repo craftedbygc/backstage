@@ -8,7 +8,7 @@ import {
 } from './prepareGsapClipSync'
 import type {GsapClipTimingSource} from './syncGsapClipsAtSequencePosition'
 
-export type GsapClipSyncSequenceSource = {
+type GsapClipSyncSequenceSource = {
   readonly pointer: {readonly position: Pointer<number>}
   getGsapClipTimings(): ReadonlyArray<GsapClipTimingSource>
 }

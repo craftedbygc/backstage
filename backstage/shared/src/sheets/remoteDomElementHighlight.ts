@@ -28,7 +28,7 @@ function getRemoteBroadcastChannel(
   return channel
 }
 
-export type RemoteDomHighlightBroadcastEvent =
+type RemoteDomHighlightBroadcastEvent =
   | {
       event: 'highlightDomTarget'
       data: {target: RemoteDomHighlightTarget}

@@ -32,8 +32,7 @@ import {
   getStudioActiveSequenceVariant,
   getStudioSequence,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-// eslint-disable-next-line no-restricted-syntax
-import {getSequenceStateFromSheet} from '@unseenco/backstage/sequences/sequenceVariants'
+import {getSequenceStateFromSheet} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {propHasDivergedFromSavedState} from './propHasDivergedFromSavedState'
 import {stableVal} from '@unseenco/backstage/studio/utils/stableVal'
 import {

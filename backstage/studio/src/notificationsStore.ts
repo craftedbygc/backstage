@@ -2,7 +2,7 @@ import {useSyncExternalStore} from 'react'
 import type {NotificationType} from '@unseenco/backstage-shared/notify'
 
 /** A button on a notification. Clicking it runs `run`, then dismisses it. */
-export type NotificationAction = {
+type NotificationAction = {
   label: string
   run: () => void | Promise<void>
   /** Draws the button as the primary one. */
@@ -114,7 +114,7 @@ export function createNotificationsStore(now: () => number = Date.now) {
   return store
 }
 
-export type NotificationsStore = ReturnType<typeof createNotificationsStore>
+type NotificationsStore = ReturnType<typeof createNotificationsStore>
 
 export const notificationsStore = createNotificationsStore()
 

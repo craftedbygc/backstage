@@ -138,7 +138,7 @@ function readScrollTriggerVars(st: unknown): GsapVarDisplayRow[] {
   return rows.sort((a, b) => a.key.localeCompare(b.key))
 }
 
-export type GsapScrollTriggerDetails = {
+type GsapScrollTriggerDetails = {
   label: string
   triggerTargets: GsapTargetDescriptor[]
   vars: GsapVarDisplayRow[]

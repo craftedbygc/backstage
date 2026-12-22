@@ -83,7 +83,7 @@ function VectorComponentEditor<TPropTypeConfig extends PropTypeConfig_Number>({
   )
 }
 
-export type ICompoundPropDetailEditorProps<
+type ICompoundPropDetailEditorProps<
   TPropTypeConfig extends PropTypeConfig_Compound<any>,
 > = {
   propConfig: TPropTypeConfig

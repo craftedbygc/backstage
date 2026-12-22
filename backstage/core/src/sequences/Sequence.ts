@@ -11,15 +11,10 @@ import type {
   PointerToPrismProvider,
 } from '@unseenco/backstage/dataverse'
 import {getPointerParts} from '@unseenco/backstage/dataverse'
-import {Atom} from '@unseenco/backstage/dataverse'
 import {pointer} from '@unseenco/backstage/dataverse'
-import {prism, val} from '@unseenco/backstage/dataverse'
+import {pointerToPrism, prism, val} from '@unseenco/backstage/dataverse'
 import {padStart} from 'lodash-es'
-import type {
-  IPlaybackController,
-  IPlaybackState,
-} from './playbackControllers/DefaultPlaybackController'
-import DefaultPlaybackController from './playbackControllers/DefaultPlaybackController'
+import PlaybackController from './PlaybackController'
 import BackstageSequence from './BackstageSequence'
 
 import type {
@@ -38,11 +33,11 @@ import type {ILogger} from '@unseenco/backstage-shared/logger'
 import type {ISequence} from '..'
 import {notify} from '@unseenco/backstage-shared/notify'
 import type {$IntentionalAny} from '@unseenco/backstage/dataverse/src/types'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {
   DEFAULT_SEQUENCE_VARIANT,
   getSequenceStateFromSheet,
-} from '@unseenco/backstage/sequences/sequenceVariants'
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isSheetObject} from '@unseenco/backstage-shared/instanceTypes'
 
 export type IPlaybackRange = [from: number, to: number]
@@ -64,8 +59,7 @@ export default class Sequence implements PointerToPrismProvider {
   public readonly address: SequenceAddress
   publicApi: BackstageSequence
 
-  private _playbackControllerBox: Atom<IPlaybackController>
-  private _prismOfStatePointer: Prism<Pointer<IPlaybackState>>
+  private readonly _playbackController = new PlaybackController()
   private _positionD: Prism<number>
   private _positionFormatterD: Prism<ISequencePositionFormatter>
   _playableRangeD: undefined | Prism<{start: number; end: number}>
@@ -80,7 +74,6 @@ export default class Sequence implements PointerToPrismProvider {
     readonly _lengthD: Prism<number>,
     readonly _subUnitsPerUnitD: Prism<number>,
     readonly _sequenceVariant: SequenceVariantId = DEFAULT_SEQUENCE_VARIANT,
-    playbackController?: IPlaybackController,
   ) {
     this._logger = _project._logger
       .named('Sheet', _sheet.address.sheetId)
@@ -91,18 +84,9 @@ export default class Sequence implements PointerToPrismProvider {
 
     this.publicApi = new BackstageSequence(this)
 
-    this._playbackControllerBox = new Atom(
-      playbackController ?? new DefaultPlaybackController(),
+    this._positionD = pointerToPrism(
+      this._playbackController.statePointer.position,
     )
-
-    this._prismOfStatePointer = prism(
-      () => this._playbackControllerBox.prism.getValue().statePointer,
-    )
-
-    this._positionD = prism(() => {
-      const statePointer = this._prismOfStatePointer.getValue()
-      return val(statePointer.position)
-    })
 
     this._positionFormatterD = prism(() => {
       const subUnitsPerUnit = val(this._subUnitsPerUnitD)
@@ -131,9 +115,9 @@ export default class Sequence implements PointerToPrismProvider {
     } else if (prop === 'position') {
       return this._positionD as $IntentionalAny as Prism<V>
     } else if (prop === 'playing') {
-      return prism(() => {
-        return val(this._prismOfStatePointer.getValue().playing)
-      }) as $IntentionalAny as Prism<V>
+      return pointerToPrism(
+        this._playbackController.statePointer.playing,
+      ) as $IntentionalAny as Prism<V>
     } else {
       return prism(() => undefined) as $IntentionalAny as Prism<V>
     }
@@ -248,10 +232,6 @@ export default class Sequence implements PointerToPrismProvider {
     return this._positionFormatterD.getValue()
   }
 
-  get prismOfStatePointer() {
-    return this._prismOfStatePointer
-  }
-
   get length() {
     return this._lengthD.getValue()
   }
@@ -261,7 +241,7 @@ export default class Sequence implements PointerToPrismProvider {
   }
 
   get position() {
-    return this._playbackControllerBox.get().getCurrentPosition()
+    return this._playbackController.getCurrentPosition()
   }
 
   get subUnitsPerUnit(): number {
@@ -302,9 +282,7 @@ export default class Sequence implements PointerToPrismProvider {
       position = this.length
     }
     const dur = this.length
-    this._playbackControllerBox
-      .get()
-      .gotoPosition(position > dur ? dur : position)
+    this._playbackController.gotoPosition(position > dur ? dur : position)
   }
 
   getDurationCold() {
@@ -312,7 +290,7 @@ export default class Sequence implements PointerToPrismProvider {
   }
 
   get playing() {
-    return val(this._playbackControllerBox.get().statePointer.playing)
+    return val(this._playbackController.statePointer.playing)
   }
 
   _makeRangeFromSequenceTemplate(): Prism<IPlaybackRange> {
@@ -336,7 +314,7 @@ export default class Sequence implements PointerToPrismProvider {
     rangeD: Prism<IPlaybackRange>,
     ticker: Ticker,
   ): Promise<unknown> {
-    return this._playbackControllerBox.get().playDynamicRange(rangeD, ticker)
+    return this._playbackController.playDynamicRange(rangeD, ticker)
   }
 
   async play(
@@ -479,23 +457,17 @@ To fix this, either set \`conf.range[1]\` to be less the duration of the sequenc
     direction: IPlaybackDirection,
     ticker: Ticker,
   ): Promise<boolean> {
-    return this._playbackControllerBox
-      .get()
-      .play(iterationCount, range, rate, direction, ticker)
+    return this._playbackController.play(
+      iterationCount,
+      range,
+      rate,
+      direction,
+      ticker,
+    )
   }
 
   pause() {
-    this._playbackControllerBox.get().pause()
-  }
-
-  replacePlaybackController(playbackController: IPlaybackController) {
-    this.pause()
-    const oldController = this._playbackControllerBox.get()
-    this._playbackControllerBox.set(playbackController)
-
-    const time = oldController.getCurrentPosition()
-    oldController.destroy()
-    playbackController.gotoPosition(time)
+    this._playbackController.pause()
   }
 }
 

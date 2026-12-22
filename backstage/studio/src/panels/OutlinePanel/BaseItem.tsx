@@ -4,7 +4,7 @@ import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import styles from './OutlinePanel.module.css'
 import {TwistIcon} from './outlineIcons'
 
-export type SelectionStatus =
+type SelectionStatus =
   | 'not-selectable'
   | 'not-selected'
   | 'selected'

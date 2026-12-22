@@ -20,9 +20,9 @@ import React, {createContext, useContext} from 'react'
 const CHUNK_PX = 200
 const OVERSCAN_PX = 600
 
-export type SequencerRowWindow = {start: number; end: number}
+type SequencerRowWindow = {start: number; end: number}
 
-export type SequencerRowViewport = {scrollTop: number; height: number}
+type SequencerRowViewport = {scrollTop: number; height: number}
 
 export class SequencerRowWindowState {
   readonly viewport: Atom<SequencerRowViewport>
@@ -64,7 +64,7 @@ export const SequencerRowWindowProvider = RowWindowContext.Provider
  * Whether a row spanning `top` to `top + height` (scroll container coordinates)
  * is in the rendered window. Re-renders only when that answer flips.
  */
-export function useIsRowInWindow(top: number, height: number): boolean {
+function useIsRowInWindow(top: number, height: number): boolean {
   const state = useContext(RowWindowContext)
   return usePrism(() => {
     if (!state) return true

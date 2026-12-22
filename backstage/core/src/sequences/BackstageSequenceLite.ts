@@ -50,21 +50,4 @@ export default class BackstageSequenceLite implements ISequence {
   }> {
     return []
   }
-
-  attachAudio(_args: {
-    source: string | AudioBuffer
-    audioContext?: AudioContext
-    destinationNode?: AudioNode
-  }): Promise<{
-    decodedBuffer: AudioBuffer
-    audioContext: AudioContext
-    destinationNode: AudioNode
-    gainNode: GainNode
-  }> {
-    return Promise.reject(
-      new Error(
-        'sequence.attachAudio() is not available in @unseenco/backstage/core-lite',
-      ),
-    )
-  }
 }

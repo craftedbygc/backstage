@@ -14,14 +14,14 @@ import {
 import {dockedToolbarHeightB} from './dockedToolbarHeight'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
-export type ViewportInsets = {
+type ViewportInsets = {
   top: number
   left: number
   right: number
   bottom: number
 }
 
-export type LayoutModeContextValue = {
+type LayoutModeContextValue = {
   mode: 'floating' | 'docked'
   isDocked: boolean
   dockedSizes: Required<DockedLayoutSizes>

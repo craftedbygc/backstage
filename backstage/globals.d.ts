@@ -1,6 +1,5 @@
 interface Window {
   __REDUX_DEVTOOLS_EXTENSION__?: $IntentionalAny
-  __IS_VISUAL_REGRESSION_TESTING?: boolean
 }
 
 interface NodeModule {
@@ -13,8 +12,6 @@ interface ProcessEnv {
   NODE_ENV: 'development' | 'production' | 'test'
   // The version of the package, as defined in package.json
   BACKSTAGE_VERSION: string
-  // This is set to 'true' when building the playground
-  BUILT_FOR_PLAYGROUND: 'true' | 'false'
 }
 
 /** `true` in studio-lite / core-lite esbuild entries; `false` in full bundles. */

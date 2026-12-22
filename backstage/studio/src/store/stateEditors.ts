@@ -21,7 +21,6 @@ import {
 import type {SheetAhistoricState} from '@unseenco/backstage/projects/store/storeTypes'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 // stateEditors mutates core historic sheet state, so it needs these runtime helpers.
-// eslint-disable-next-line no-restricted-syntax
 import {
   DEFAULT_SEQUENCE_VARIANT,
   blockInheritedSequencePropOnVariantInSheet,
@@ -32,8 +31,8 @@ import {
   getSequenceStateFromSheet,
   migrateSheetSequenceState,
   unblockInheritedSequencePropOnVariantInSheet,
-} from '@unseenco/backstage/sequences/sequenceVariants'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 
 /** Upper bound for the sequencer grid; past this the stamps can't be drawn. */
 const MAX_SUB_UNITS_PER_UNIT = 1000

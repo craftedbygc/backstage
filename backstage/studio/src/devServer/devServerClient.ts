@@ -23,7 +23,7 @@ import type {
  * - `false`: never (Publish and Save to project stay hidden)
  * - `{url, token}`: use this dev server (url includes `/__backstage`)
  */
-export type DevServerOption = boolean | {url?: string; token?: string}
+type DevServerOption = boolean | {url?: string; token?: string}
 
 let option: DevServerOption | undefined
 
@@ -49,11 +49,6 @@ export type DevServerStatus =
     }
 
 export const devServerStatus = new Atom<DevServerStatus>({state: 'disabled'})
-
-/** True when Studio was told about a dev server, rather than finding one. */
-export function devServerExplicitlyConfigured(): boolean {
-  return option === true || typeof option === 'object'
-}
 
 /**
  * Whether the Publish button exists: with a connected dev server (it writes
@@ -288,7 +283,7 @@ export async function readProjectStateFile(
   }
 }
 
-export type WriteStateResult =
+type WriteStateResult =
   | {type: 'saved'; result: DevServerWriteResult}
   | {type: 'changedOnDisk'; revisionOnDisk: string | undefined}
   | {type: 'failed'; message: string}

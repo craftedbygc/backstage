@@ -1,7 +1,7 @@
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {crossBundleSingleton} from '@unseenco/backstage-shared/utils/crossBundleSingleton'
 
-export type GsapObjectBinding = {
+type GsapObjectBinding = {
   gsapAnimationId: string
   defaultDuration: number
 }

@@ -13,7 +13,7 @@ import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
 import removePathFromObject from '@unseenco/backstage-shared/utils/removePathFromObject'
 import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
-import {cloneDeep} from 'lodash-es'
+import {cloneDeep, mapValues} from 'lodash-es'
 
 export type TransientPropPath = string | readonly (string | number)[]
 
@@ -280,6 +280,55 @@ export function getOrphanedTopLevelPropPathEncodings(
 }
 
 /**
+ * Copies the parts of `sheetState` that the strip functions here mutate for the
+ * given object, so the original stays as it is. Everything else is shared.
+ */
+export function copySheetStateForObject(
+  sheetState: SheetState_Historic,
+  objectKey: ObjectAddressKey,
+): SheetState_Historic {
+  const copySequence = <S extends HistoricPositionalSequence | undefined>(
+    sequence: S,
+  ): S => {
+    const tracks = sequence?.tracksByObject?.[objectKey]
+    if (!sequence || !tracks) return sequence
+    return {
+      ...sequence,
+      tracksByObject: {
+        ...sequence.tracksByObject,
+        [objectKey]: {
+          ...tracks,
+          trackIdByPropPath: {...tracks.trackIdByPropPath},
+          trackData: {...tracks.trackData},
+        },
+      },
+    }
+  }
+
+  const copy = {...sheetState}
+  if (copy.staticOverrides?.byObject?.[objectKey]) {
+    copy.staticOverrides = {
+      ...copy.staticOverrides,
+      byObject: {...copy.staticOverrides.byObject},
+    }
+  }
+  if (copy.staticOverridesByVariant) {
+    copy.staticOverridesByVariant = mapValues(
+      copy.staticOverridesByVariant,
+      (overrides) =>
+        overrides?.byObject[objectKey]
+          ? {...overrides, byObject: {...overrides.byObject}}
+          : overrides,
+    )
+  }
+  if (copy.sequence) copy.sequence = copySequence(copy.sequence)
+  if (copy.sequencesById) {
+    copy.sequencesById = mapValues(copy.sequencesById, copySequence)
+  }
+  return copy
+}
+
+/**
  * Removes transient prop data from historic state for a single object.
  * Mutates `sheetState` in place.
  */
@@ -324,7 +373,7 @@ export function stripTransientPropsFromObjectInSheetState(
   }
 }
 
-export type TransientPropPathsLookup = (
+type TransientPropPathsLookup = (
   sheetId: string,
   objectKey: ObjectAddressKey,
 ) => ReadonlySet<PathToProp_Encoded> | undefined
@@ -356,7 +405,7 @@ export function registerObjectTransientPropPaths(
   }
 }
 
-export function lookupObjectTransientPropPaths(
+function lookupObjectTransientPropPaths(
   projectId: string,
   sheetId: string,
   objectKey: ObjectAddressKey,

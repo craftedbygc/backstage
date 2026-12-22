@@ -58,7 +58,7 @@ This runs VitePress into `deploy/docs/` and the playground MPA into `deploy/play
 
 ## Netlify deploy previews
 
-Configuration lives in **`/netlify.toml`** at the repository root (not `docs/netlify.toml`).
+Configuration lives in **`/netlify.toml`** at the repository root.
 
 | Setting | Value |
 | --- | --- |

@@ -20,7 +20,7 @@ import styles from './PlaybackControls.module.css'
 
 type TransactionFn = Parameters<ReturnType<typeof getStudio>['transaction']>[0]
 
-export const isValidSubUnitsPerUnit = (v: number) =>
+const isValidSubUnitsPerUnit = (v: number) =>
   Number.isInteger(v) && v >= 1 && v <= 1000
 
 const nudge: BasicNumberInputNudgeFn = ({deltaX}) => Math.round(deltaX * 0.25)

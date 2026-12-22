@@ -11,16 +11,14 @@ export function setRuntimeStudioMode(mode: StudioMode | undefined): void {
   runtimeStudioMode = mode
 }
 
-export function getRuntimeStudioMode(): StudioMode | undefined {
-  return runtimeStudioMode
-}
-
-export function isBackstageLiteStudioCompileTime(): boolean {
-  return typeof __BACKSTAGE_LITE__ !== 'undefined' && __BACKSTAGE_LITE__ === true
+function isBackstageLiteStudioCompileTime(): boolean {
+  return (
+    typeof __BACKSTAGE_LITE__ !== 'undefined' && __BACKSTAGE_LITE__ === true
+  )
 }
 
 /** True when loaded via `@unseenco/backstage/studio-lite` from source without esbuild lite define. */
-export function isBackstageLiteStudioForceFromEntry(): boolean {
+function isBackstageLiteStudioForceFromEntry(): boolean {
   if (typeof globalThis === 'undefined') {
     return false
   }
@@ -33,7 +31,9 @@ export function isBackstageLiteStudioForceFromEntry(): boolean {
  * Lite mode is locked for the studio-lite bundle / entry — cannot switch to full studio.
  */
 export function isBackstageLiteStudioLocked(): boolean {
-  return isBackstageLiteStudioCompileTime() || isBackstageLiteStudioForceFromEntry()
+  return (
+    isBackstageLiteStudioCompileTime() || isBackstageLiteStudioForceFromEntry()
+  )
 }
 
 export function isBackstageLiteStudio(): boolean {

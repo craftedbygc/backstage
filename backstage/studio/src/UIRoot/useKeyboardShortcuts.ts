@@ -81,7 +81,7 @@ const STUDIO_ROOT_IDS = [
  * Whether a key press is Studio's to take: focus is on the page body (nothing
  * focused) or inside Studio. A focused control of the host page keeps its keys.
  */
-export function isStudioOrBodyTarget(path: readonly EventTarget[]): boolean {
+function isStudioOrBodyTarget(path: readonly EventTarget[]): boolean {
   const target = path[0]
   if (!(target instanceof Element)) return true
   if (target === document.body || target === document.documentElement) {

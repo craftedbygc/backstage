@@ -1,7 +1,5 @@
 import type {Asset} from './assets'
 
-export type GenericAction = {type: string; payload: unknown}
-
 export type ReduxReducer<State extends {}> = (
   s: undefined | State,
   action: unknown,

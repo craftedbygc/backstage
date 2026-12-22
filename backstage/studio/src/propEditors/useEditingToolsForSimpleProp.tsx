@@ -34,11 +34,10 @@ import {
   propCanRevertToSavedState,
   revertPropToSavedState,
 } from './revertPropToSavedState'
-// eslint-disable-next-line no-restricted-syntax
 import {
   getSequenceStateFromSheet,
   getVariantOwnStaticOverridesByObject,
-} from '@unseenco/backstage/sequences/sequenceVariants'
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 interface EditingToolsCommon<T> {

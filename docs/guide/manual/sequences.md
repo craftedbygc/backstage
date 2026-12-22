@@ -69,8 +69,6 @@ const keyframes = sheet.sequence.getKeyframes(obj.props.x)
 // [{id, position, value, handles, connectedRight, type?, …}]
 ```
 
-Attach audio with `sheet.sequence.attachAudio()` ([Audio](./audio.md)).
-
 ## API
 
 [Sequence API](/api/backstage-core#sequence)

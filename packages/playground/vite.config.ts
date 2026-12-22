@@ -140,13 +140,7 @@ const config = defineConfig(async ({command, mode}) => {
     define: {
       ...definedGlobals,
 
-      'window.__IS_VISUAL_REGRESSION_TESTING': 'false',
-
       __PLAYGROUND_DEMOS__: JSON.stringify(playgroundDemos),
-
-      ...(useDistPackages
-        ? {'process.env.BUILT_FOR_PLAYGROUND': JSON.stringify('true')}
-        : {}),
     },
 
     optimizeDeps: {

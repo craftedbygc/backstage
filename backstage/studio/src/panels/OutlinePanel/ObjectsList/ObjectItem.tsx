@@ -1,7 +1,6 @@
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
-// eslint-disable-next-line no-restricted-syntax
-import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/sequences/sequenceVariants'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {
   getStudioActiveSequenceVariant,

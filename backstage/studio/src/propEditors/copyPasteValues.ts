@@ -26,10 +26,6 @@ const copyState = new Atom<CopyState | null>(null)
 /** Reactive: read inside a prism or `useVal`. */
 export const copyStatePointer = copyState.pointer
 
-export function isCopyMode(): boolean {
-  return val(copyState.pointer) !== null
-}
-
 function isEditable(obj: SheetObject): boolean {
   return !isGsapSheetObjectKey(obj.address.objectKey)
 }
@@ -42,14 +38,14 @@ function onKeyDown(e: KeyboardEvent) {
   cancelCopy()
 }
 
-export function cancelCopy(): void {
+function cancelCopy(): void {
   if (copyState.get() === null) return
   copyState.set(null)
   window.removeEventListener('keydown', onKeyDown)
 }
 
 /** Snapshot the object's current prop values and enter copy mode. */
-export function copyValues(obj: SheetObject): void {
+function copyValues(obj: SheetObject): void {
   const config = val(obj.template.configPointer)
   if (!config) return
   const values = collectValues(config, (path) =>
@@ -71,10 +67,6 @@ export function copyValues(obj: SheetObject): void {
   )
 }
 
-export function isCopyTarget(obj: SheetObject): boolean {
-  return !!val(copyState.pointer)?.targets.includes(obj)
-}
-
 export function toggleCopyTarget(obj: SheetObject): void {
   const s = copyState.get()
   if (!s) return
@@ -90,7 +82,7 @@ export function toggleCopyTarget(obj: SheetObject): void {
  * Paste the copied values onto the ticked objects, or onto `clicked` if none
  * are ticked. One transaction, so one undo step. Leaves copy mode.
  */
-export function pasteValues(clicked: SheetObject): void {
+function pasteValues(clicked: SheetObject): void {
   const s = copyState.get()
   if (!s) return
   const requested = s.targets.length > 0 ? s.targets : [clicked]

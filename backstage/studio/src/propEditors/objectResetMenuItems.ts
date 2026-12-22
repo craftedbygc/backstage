@@ -1,6 +1,6 @@
 import {val} from '@unseenco/backstage/dataverse'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {ContextMenuItem} from '@unseenco/backstage/studio/uiComponents/chordial/chordialInternals'
 import {

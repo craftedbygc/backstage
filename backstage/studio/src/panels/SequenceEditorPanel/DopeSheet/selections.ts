@@ -26,7 +26,7 @@ import type {KeyframeWithPathToPropFromCommonRoot} from '@unseenco/backstage/stu
  * Keyframe connections are considered to be selected if the first
  * keyframe in the connection is selected
  */
-export function isKeyframeConnectionInSelection(
+function isKeyframeConnectionInSelection(
   keyframeConnection: {left: Keyframe; right: Keyframe},
   selection: DopeSheetSelection,
 ): boolean {
@@ -160,7 +160,7 @@ export function copyableKeyframesFromSelection(
 /**
  * @see copyableKeyframesFromSelection
  */
-export function keyframesWithPaths({
+function keyframesWithPaths({
   projectId,
   sheetId,
   objectKey,
@@ -226,7 +226,7 @@ export function keyframeConnections(
     .slice(0, -1) // remmove the last entry because it is { left: kf, right: undefined }
 }
 
-export function flatSelectionKeyframeIds(selection: DopeSheetSelection): Array<{
+function flatSelectionKeyframeIds(selection: DopeSheetSelection): Array<{
   objectKey: ObjectAddressKey
   trackId: SequenceTrackId
   keyframeId: KeyframeId
@@ -248,7 +248,7 @@ export function flatSelectionKeyframeIds(selection: DopeSheetSelection): Array<{
   return result
 }
 
-export function flatSelectionTrackIds(selection: DopeSheetSelection): Array<{
+function flatSelectionTrackIds(selection: DopeSheetSelection): Array<{
   objectKey: ObjectAddressKey
   trackId: SequenceTrackId
   keyframeIds: Array<KeyframeId>

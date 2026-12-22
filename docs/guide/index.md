@@ -24,7 +24,6 @@ In-depth topics for day-to-day authoring:
 - [Prop types](./manual/prop-types.md)
 - [Sequences](./manual/sequences.md)
 - [Assets](./manual/assets.md)
-- [Audio](./manual/audio.md)
 - [Sheet sequence variants](./manual/sheet-variants.md) and [sequence modes](./manual/sheet-modes.md) (time or page scroll)
 - [Studio UI](./manual/studio.md)
 - [Saving and shipping state](./manual/saving-state.md) — from Studio edits to the JSON your app loads

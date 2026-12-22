@@ -19,11 +19,11 @@ import type {
 } from '@unseenco/backstage-shared/utils/ids'
 import type {StrictRecord} from '@unseenco/backstage-shared/utils/types'
 import type {OutlineNamespaceConfig} from '@unseenco/backstage-shared/utils/outlineNamespaces'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {
   DEFAULT_SEQUENCE_VARIANT,
   validateSequenceVariantsOrThrow,
-} from '@unseenco/backstage/sequences/sequenceVariants'
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {
   TransientPropPath,
   StaticPropPath,

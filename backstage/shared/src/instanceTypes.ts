@@ -1,4 +1,4 @@
-import type {IProject, ISheet, ISheetObject} from '@unseenco/backstage'
+import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type Project from '@unseenco/backstage/projects/Project'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type SheetObjectTemplate from '@unseenco/backstage/sheetObjects/SheetObjectTemplate'
@@ -26,11 +26,9 @@ export const isSheetObjectTemplate = typeAsserter<SheetObjectTemplate>(
   'Backstage_SheetObjectTemplate',
 )
 
-export const isProjectPublicAPI = typeAsserter<IProject>(
-  'Backstage_Project_PublicAPI',
+export const isSheetPublicAPI = typeAsserter<ISheet>(
+  'Backstage_Sheet_PublicAPI',
 )
-
-export const isSheetPublicAPI = typeAsserter<ISheet>('Backstage_Sheet_PublicAPI')
 
 export const isSheetObjectPublicAPI = typeAsserter<ISheetObject>(
   'Backstage_SheetObject_PublicAPI',

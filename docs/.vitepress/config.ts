@@ -42,7 +42,6 @@ const guideSidebar = [
       {text: 'Prop types', link: '/guide/manual/prop-types'},
       {text: 'Sequences', link: '/guide/manual/sequences'},
       {text: 'Assets', link: '/guide/manual/assets'},
-      {text: 'Audio', link: '/guide/manual/audio'},
       {text: 'Studio', link: '/guide/manual/studio'},
       {
         text: 'Saving and shipping state',

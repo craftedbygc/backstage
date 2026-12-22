@@ -22,7 +22,7 @@ export function getConfiguredGsapSheetObjectNamespace(): string {
 }
 
 /** First segment of a Backstage slashed object key (`foo / bar` → `foo`). */
-export function firstSlashedPathSegment(objectKey: string): string {
+function firstSlashedPathSegment(objectKey: string): string {
   return objectKey.split(/\s*\/\s*/g)[0]?.trim() ?? objectKey.trim()
 }
 

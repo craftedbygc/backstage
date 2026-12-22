@@ -8,7 +8,6 @@ import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/Studi
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {clampSequenceEditorPosition} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/sequenceEditLimits'
 import {transformNumber} from '@unseenco/backstage-shared/utils/transformNumber'
-import {aggregateKeyframeSpanInUnitSpace} from './aggregateKeyframeSpanLayout'
 
 type TrackKeyframeBatch = {
   address: SheetObjectAddress
@@ -78,13 +77,6 @@ export function limitAggregateSpanMoveDelta(
     return 0
   }
   return Math.max(proposedDelta, -minPosition)
-}
-
-export function keyframesAtAggregateSpanPosition(
-  aggregatedKeyframes: AggregatedKeyframes,
-  position: number,
-): KeyframeWithTrack[] {
-  return aggregatedKeyframes.byPosition.get(position) ?? []
 }
 
 export function applyAggregateKeyframePositionDelta(
@@ -201,10 +193,4 @@ export function aggregateSpanEnd(span: {
   duration: number
 }): number {
   return span.start + span.duration
-}
-
-export function requireAggregateSpan(
-  aggregatedKeyframes: AggregatedKeyframes,
-): {start: number; duration: number} | null {
-  return aggregateKeyframeSpanInUnitSpace(aggregatedKeyframes)
 }

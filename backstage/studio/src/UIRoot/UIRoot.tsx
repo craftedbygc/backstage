@@ -108,13 +108,7 @@ export default function UIRoot(props: {
         <MountExtensionComponents />
         <ProvideStudioPortalContainer container={portalLayer}>
           <TooltipProvider>
-            <ProvideStyles
-              target={
-                window.__IS_VISUAL_REGRESSION_TESTING === true
-                  ? undefined
-                  : props.containerShadow
-              }
-            >
+            <ProvideStyles target={props.containerShadow}>
               <>
                 <DomElementHighlightProvider>
                   {isStudioHidden ? (

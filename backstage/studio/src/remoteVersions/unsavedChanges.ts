@@ -56,7 +56,7 @@ export function listUnsavedChanges(
 // ---------------------------------------------------------------------------
 // Keyframe summaries
 
-export type TrackChangeSummary = {
+type TrackChangeSummary = {
   /** The prop wasn't sequenced before. */
   sequenced: boolean
   /** The prop isn't sequenced any more. */

@@ -261,7 +261,6 @@ async function logBackstageLiteBundleSizesIfRequested() {
       define: {
         ...definedGlobals,
         __BACKSTAGE_LITE__: backstageLite ? 'true' : 'false',
-        __IS_VISUAL_REGRESSION_TESTING: 'false',
         ...(which === 'studio'
           ? {'process.env.NODE_ENV': JSON.stringify('production')}
           : {}),
@@ -389,7 +388,6 @@ export async function createBundles(watch: boolean) {
       define: {
         ...definedGlobals,
         __BACKSTAGE_LITE__: target.backstageLite ? 'true' : 'false',
-        __IS_VISUAL_REGRESSION_TESTING: 'false',
       },
       external: [
         '@unseenco/backstage/dataverse',
@@ -528,7 +526,6 @@ export async function createBundles(watch: boolean) {
       define: {
         ...definedGlobals,
         __BACKSTAGE_LITE__: 'false',
-        __IS_VISUAL_REGRESSION_TESTING: 'false',
       },
       external: ['@unseenco/backstage/dataverse'],
       platform: 'neutral',

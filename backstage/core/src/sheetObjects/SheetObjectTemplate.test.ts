@@ -2,7 +2,6 @@
  * @jest-environment jsdom
  */
 import {setupTestSheet} from '@unseenco/backstage-shared/testUtils'
-// eslint-disable-next-line no-restricted-syntax
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import {asSequenceTrackId} from '@unseenco/backstage-shared/utils/ids'

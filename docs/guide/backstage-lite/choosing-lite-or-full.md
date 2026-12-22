@@ -27,7 +27,7 @@ If you later need one prop to animate over time, migrate to full packages—the 
 
 ## When full Backstage is the better default
 
-- Marketing sites with hero timelines, choreographed UI, or audio-synced motion.
+- Marketing sites with hero timelines, or choreographed UI.
 - Games or tools that scrub or loop sequences from code.
 - Teams already using [@unseenco/backstage/gsap](../extensions/gsap.md) or scroll-driven sheets.
 

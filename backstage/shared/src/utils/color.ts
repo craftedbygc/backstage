@@ -18,7 +18,7 @@ import {clamp} from 'lodash-es'
  */
 export const validHexRegExp = /^#*([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 
-export function parseRgbaFromHex(rgba: string) {
+function parseRgbaFromHex(rgba: string) {
   rgba = rgba.trim().toLowerCase()
 
   const match = rgba.match(validHexRegExp)
@@ -35,10 +35,10 @@ export function parseRgbaFromHex(rgba: string) {
   const hex = _hexInEightValueSyntax(match[1])
 
   return {
-    r: parseInt(hex.substr(0, 2), 16) / 255,
-    g: parseInt(hex.substr(2, 2), 16) / 255,
-    b: parseInt(hex.substr(4, 2), 16) / 255,
-    a: parseInt(hex.substr(6, 2), 16) / 255,
+    r: parseInt(hex.slice(0, 2), 16) / 255,
+    g: parseInt(hex.slice(2, 4), 16) / 255,
+    b: parseInt(hex.slice(4, 6), 16) / 255,
+    a: parseInt(hex.slice(6, 8), 16) / 255,
   }
 }
 
@@ -72,7 +72,7 @@ export function decorateRgba(rgba: Rgba) {
   }
 }
 
-export function clampRgba(rgba: Rgba) {
+function clampRgba(rgba: Rgba) {
   return Object.fromEntries(
     Object.entries(rgba).map(([key, value]) => [key, clamp(value, 0, 1)]),
   ) as Rgba
@@ -148,7 +148,7 @@ export type Rgba = {
   a: number
 }
 
-export type Laba = {
+type Laba = {
   L: number
   a: number
   b: number
@@ -163,7 +163,7 @@ function _hexInEightValueSyntax(hex: string): string {
     case 3:
       return `${hex.repeat(2)}ff`
     case 4:
-      const rgb = hex.substr(0, 3)
+      const rgb = hex.slice(0, 3)
       const alpha = hex[3]
       return `${rgb.repeat(2)}${alpha.repeat(2)}`
     case 6:

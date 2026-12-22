@@ -7,7 +7,7 @@ import {isMac} from '@unseenco/backstage/studio/utils/isMac'
 import styles from './StudioHiddenHint.module.css'
 
 /** How long the hint stays up after Studio is hidden. */
-export const HIDDEN_HINT_MS = 2600
+const HIDDEN_HINT_MS = 2600
 
 /** The shortcut that shows Studio again, as this platform writes it. */
 export const visibilityShortcutLabel = () => (isMac ? '⌥\\' : 'Alt+\\')

@@ -39,8 +39,6 @@ export type ChodrialElement = {
   atom: Atom<{optsFn: ChordialOptsFn}>
 }
 
-export type MaybeChodrialEl = ChodrialElement | undefined
-
 let lastId = 0
 
 export function createChordialElement(optsFn: ChordialOptsFn): ChodrialElement {

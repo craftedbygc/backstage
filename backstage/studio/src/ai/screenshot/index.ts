@@ -10,7 +10,7 @@ import {atEndOfFrame, capture, CaptureError} from './capture'
 import {viewportSize} from './clonePage'
 import type {Region} from './clonePage'
 
-export type ScreenshotArgs = {
+type ScreenshotArgs = {
   projectId?: string
   sheetId?: string
   time?: number

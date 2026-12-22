@@ -20,7 +20,7 @@ import type {
   SheetId,
   UIPanelId,
 } from '@unseenco/backstage-shared/utils/ids'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 
 export type PanelPosition = {
   /**
@@ -71,8 +71,6 @@ type Panels = {
   }
 }
 
-export type PanelId = keyof Panels
-
 export type OutlineSelectionState =
   | ({type: 'Project'} & ProjectAddress)
   | ({type: 'Sheet'} & WithoutSheetInstance<SheetAddress>)
@@ -84,7 +82,7 @@ export type OutlineSelectionState =
 export type OutlineSelectable = Project | Sheet | SheetObject
 export type OutlineSelection = OutlineSelectable[]
 
-export type PaneInstanceDescriptor = {
+type PaneInstanceDescriptor = {
   instanceId: PaneInstanceId
   paneClass: string
 }
@@ -110,7 +108,7 @@ export type StudioHistoricStateSequenceEditorMarker = {
  * See parent {@link StudioHistoricStateProject}.
  * See root {@link StudioHistoricState}
  */
-export type StudioHistoricStateProjectSheet = {
+type StudioHistoricStateProjectSheet = {
   /** The sequence variant currently being edited in the studio UI */
   activeSequenceVariant?: SequenceVariantId
   sequenceEditor: {
@@ -126,7 +124,7 @@ export type StudioHistoricStateProjectSheet = {
 }
 
 /** See {@link StudioHistoricState} */
-export type StudioHistoricStateProject = {
+type StudioHistoricStateProject = {
   stateBySheetId: StrictRecord<SheetId, StudioHistoricStateProjectSheet>
 }
 

@@ -25,7 +25,7 @@
  */
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 
-export type MergeKind =
+type MergeKind =
   | 'static'
   | 'keyframe'
   | 'track'
@@ -46,7 +46,7 @@ export type MergePath = {
   field?: string
 }
 
-export type MergeSide = 'theirs' | 'mine' | 'same' | 'conflict'
+type MergeSide = 'theirs' | 'mine' | 'same' | 'conflict'
 export type MergePick = 'theirs' | 'mine' | 'base'
 
 export type MergeChange = {

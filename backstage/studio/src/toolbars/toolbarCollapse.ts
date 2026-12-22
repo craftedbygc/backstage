@@ -26,7 +26,7 @@ export const collapseSteps = [
   'publish',
 ] as const
 
-export type CollapseStep = typeof collapseSteps[number]
+type CollapseStep = typeof collapseSteps[number]
 
 /** How many steps it takes before `fits` says yes; all of them if it never does. */
 export function countStepsToFit(fits: (steps: number) => boolean): number {

@@ -1,4 +1,4 @@
-export type FuzzyMatch = {
+type FuzzyMatch = {
   /** Higher is better. */
   score: number
   /** Indices in `text` of the matched characters, ascending. */

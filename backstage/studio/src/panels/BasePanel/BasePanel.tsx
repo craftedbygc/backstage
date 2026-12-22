@@ -45,7 +45,7 @@ type PanelStuff = {
   addBoundsHighlightLock: () => VoidFn
 }
 
-export type PanelPositionUnit = 'fraction' | 'px'
+type PanelPositionUnit = 'fraction' | 'px'
 
 /**
  * Stores `dims` as a panel position. In `'fraction'` each edge is a share of

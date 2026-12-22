@@ -5,12 +5,12 @@ import {getAnimationEntryBySheetAddressKey} from './gsapAnimationRegistry'
 import type {GsapAnimationRegistryEntry} from './gsapAnimationRegistry'
 import type {GsapClipTiming} from './syncGsapClipProgress'
 
-export type PreparedGsapClipSyncItem = {
+type PreparedGsapClipSyncItem = {
   readonly clipKey: string
   readonly timing: GsapClipTiming
 }
 
-export type PreparedGsapClipSyncGroup = {
+type PreparedGsapClipSyncGroup = {
   readonly targetKey: unknown
   readonly items: ReadonlyArray<PreparedGsapClipSyncItem>
 }
@@ -81,7 +81,7 @@ export function prepareGsapClipSyncGroups(
   return groups
 }
 
-export type GsapClipSyncFrameCache = {
+type GsapClipSyncFrameCache = {
   lastProgressByClipKey: Map<string, number>
   lastTimelineTimingSignatureByClipKey: Map<string, string>
   lastTimelineAnimationByClipKey: Map<string, unknown>

@@ -65,7 +65,7 @@ To silence the one-time integration warning (for example in tests), pass **`supp
 
 See the playground demo below for a full example with DOM targets and nested labels.
 
-Sheet **time mode** semantics (default timeline, playback, audio): [Sheet sequence modes](../manual/sheet-modes.md#time-mode).
+Sheet **time mode** semantics (default timeline, playback): [Sheet sequence modes](../manual/sheet-modes.md#time-mode).
 
 ## Page mode (scroll-driven sequence)
 
@@ -101,7 +101,6 @@ configureBackstagePageScroll({scroller: document.documentElement})
 configureBackstageGsap({
   pageScroll: {
     scroller: document.documentElement,
-    // applyScrollTriggerDefaults: true — optional; sets ScrollTrigger.defaults({ scroller })
   },
 })
 

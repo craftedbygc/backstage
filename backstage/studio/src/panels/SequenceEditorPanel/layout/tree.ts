@@ -35,7 +35,7 @@ import type {
   GsapClipTrack,
   SheetState_Historic,
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {getSequenceStateFromSheet} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
 import {isGsapClipTrack} from '@unseenco/backstage-shared/sequence/trackData'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/gsap/gsapSheetObjectKey'
@@ -111,14 +111,14 @@ export type SequenceEditorTree_ObjectNamespace =
     children: SequenceEditorTree_SheetChild[]
   }
 
-export type SequenceEditorTree_SheetObjectInlineGsapClip = {
+type SequenceEditorTree_SheetObjectInlineGsapClip = {
   trackId: SequenceTrackId
   trackData: GsapClipTrack
   displayLabel: string
   isCollapsed: boolean
 }
 
-export type SequenceEditorTree_SheetObjectInlineGsapScrollTrigger = {
+type SequenceEditorTree_SheetObjectInlineGsapScrollTrigger = {
   scrollTriggerId: string
   layout: {start: number; duration: number}
   kind: 'tween' | 'timeline'

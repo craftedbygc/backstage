@@ -108,7 +108,7 @@ export type DragOpts = {
 
 /** How far in total does the cursor have to move before we decide that the user is dragging */
 export const DRAG_DETECTION_DISTANCE_THRESHOLD = 3
-export const DRAG_DETECTION_WAS_POINTER_LOCK_MOVEMENT = 100
+const DRAG_DETECTION_WAS_POINTER_LOCK_MOVEMENT = 100
 
 type IUseDragStateRef = IUseDragState_NotStarted | IUseDragState_Started
 

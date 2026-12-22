@@ -90,7 +90,7 @@ export function pageScrollScrollersMatch(
   return false
 }
 
-export function isScrollTriggerHorizontal(st: unknown): boolean {
+function isScrollTriggerHorizontal(st: unknown): boolean {
   const surface = st as {horizontal?: boolean; vars?: {horizontal?: boolean}}
   return surface.horizontal === true || surface.vars?.horizontal === true
 }

@@ -5,8 +5,8 @@ import type {
 } from '@unseenco/backstage/studio/store/types'
 import type {IWithHistory} from '@unseenco/backstage/studio/utils/redux/withHistory/withHistory'
 
-export type StudioOnlyHistoricState = Omit<StudioHistoricState, 'coreByProject'>
-export type StudioOnlyAhistoricState = Omit<StudioAhistoricState, 'coreByProject'>
+type StudioOnlyHistoricState = Omit<StudioHistoricState, 'coreByProject'>
+type StudioOnlyAhistoricState = Omit<StudioAhistoricState, 'coreByProject'>
 
 export type StudioOnlyPersistentState = {
   historic: IWithHistory<StudioOnlyHistoricState>

@@ -53,9 +53,6 @@ export type WithoutSheetInstance<T extends SheetAddress> = Omit<
   'sheetInstanceId'
 >
 
-export type SheetInstanceOptional<T extends SheetAddress> =
-  WithoutSheetInstance<T> & {sheetInstanceId?: SheetInstanceId | undefined}
-
 /**
  * Represents the address to a Sheet's Object.
  *

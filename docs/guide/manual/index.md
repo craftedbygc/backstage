@@ -11,7 +11,6 @@ Reference-style guides for authoring with Backstage Studio and `@unseenco/backst
 - [Prop types](./prop-types.md)
 - [Sequences](./sequences.md)
 - [Assets](./assets.md)
-- [Audio](./audio.md)
 - [Studio](./studio.md)
 - [Saving and shipping state](./saving-state.md)
 - [Dev server](./dev-server.md)

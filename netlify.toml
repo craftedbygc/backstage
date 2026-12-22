@@ -5,7 +5,6 @@
 #   • Base directory: leave blank (repository root)
 #   • Build command / Publish directory: leave blank — this file sets them
 #
-# Do not use docs/netlify.toml; a single site is configured here.
 
 [build]
   command = "corepack enable && yarn install --immutable && yarn build:site"

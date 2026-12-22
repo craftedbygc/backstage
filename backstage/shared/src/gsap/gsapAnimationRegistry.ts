@@ -41,7 +41,7 @@ type RegistryStore = {
   bySheetAddress: Map<string, Map<string, GsapAnimationRegistryEntry>>
 }
 
-export type SheetObjectAddressKeyParts = {
+type SheetObjectAddressKeyParts = {
   projectId: ProjectId
   sheetId: SheetId
   objectKey: ObjectAddressKey

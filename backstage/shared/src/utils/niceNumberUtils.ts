@@ -100,19 +100,6 @@ export function nicestIntegerBetween(
   }
 }
 
-export function nextBestIntegerBetween(a: number, b: number): number {
-  if (b == Infinity) {
-    if (a === 0) {
-      return 10
-    } else {
-      return a * 10
-    }
-  } else {
-    const diff = b - a
-    return diff / 2
-  }
-}
-
 export const getLastMultipleOf = (n: number, multipleOf: number): number => {
   const m = n % multipleOf
   return n - m
@@ -134,7 +121,7 @@ try {
   })
 } catch (e) {}
 
-export const stringifyNumber = (n: number): string => {
+const stringifyNumber = (n: number): string => {
   return formatter.format(n)
 }
 
@@ -153,8 +140,8 @@ export const nicestFloatBetween = (a: number, b: number): number => {
   }
 
   const withoutInteger = {
-    a: inString.a.substr(2, inString.a.length),
-    b: inString.b.substr(2, inString.b.length),
+    a: inString.a.slice(2),
+    b: inString.b.slice(2),
   }
 
   const leadingZeros = {
@@ -200,9 +187,7 @@ export const toPrecision = (n: number): number => {
   return r === -0 ? 0 : r
 }
 
-export const getIntAndFraction = (
-  n: number,
-): {int: number; fraction: number} => {
+const getIntAndFraction = (n: number): {int: number; fraction: number} => {
   const int = Math.floor(n)
   const fraction = toPrecision(n - int)
   return {int, fraction}

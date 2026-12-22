@@ -84,7 +84,7 @@ type Styles = Map<string, string>
 const isSvg = (el: Element): el is SVGElement => el.namespaceURI === SVG
 
 /** Characters XML doesn't allow would break the whole picture. */
-export const xmlSafe = (s: string) =>
+const xmlSafe = (s: string) =>
   // eslint-disable-next-line no-control-regex
   s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
 
@@ -610,7 +610,7 @@ export function clonePage(opts: CloneOptions): PageClone {
 }
 
 /** The element's own transforms as one matrix. */
-export function transformOf(
+function transformOf(
   cs: Pick<CSSStyleDeclaration, 'rotate' | 'scale' | 'transform'>,
 ): DOMMatrix {
   const parts: string[] = []

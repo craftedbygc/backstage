@@ -7,7 +7,7 @@ import {devServerStatus, openStateFileInEditor} from './devServerClient'
  * True when the dev server is connected and has a state file for this
  * project, so "Open in editor" can work. Reactive inside a prism.
  */
-export function canOpenStateFile(projectId: string): boolean {
+function canOpenStateFile(projectId: string): boolean {
   const status = val(devServerStatus.pointer)
   return (
     status.state === 'connected' &&

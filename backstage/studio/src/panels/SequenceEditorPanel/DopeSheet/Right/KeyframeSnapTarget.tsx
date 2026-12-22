@@ -18,7 +18,7 @@ import {isGsapClipTrack} from '@unseenco/backstage-shared/sequence/trackData'
 import {gsapTimelineChildClipInSequenceSpace} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/GsapClipTrack/gsapTimelineChildBarLayout'
 import {uniq} from 'lodash-es'
 
-export type ISnapTargetPRops = {
+type ISnapTargetPRops = {
   layoutP: Pointer<SequenceEditorPanelLayout>
   leaf: {nodeHeight: number}
   position: number
@@ -80,7 +80,7 @@ export function snapToSome(positions: KeyframeSnapPositions) {
   stateB.set({mode: 'snapToSome', positions})
 }
 
-export function collectKeyframeSnapPositions(
+function collectKeyframeSnapPositions(
   tracksByObject: HistoricPositionalSequence['tracksByObject'],
   shouldIncludeKeyframe: (
     kf: Keyframe,

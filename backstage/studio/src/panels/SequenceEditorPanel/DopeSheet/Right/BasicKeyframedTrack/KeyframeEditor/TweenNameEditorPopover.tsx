@@ -7,13 +7,13 @@ import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 
-export type TweenNameEditorTarget = {
+type TweenNameEditorTarget = {
   sheetObject: SheetObject
   trackId: SequenceTrackId
   keyframe: Keyframe
 }
 
-export function getSharedTweenLabel(
+function getSharedTweenLabel(
   targets: Array<{keyframe: Keyframe}>,
 ): string | undefined {
   if (targets.length === 0) return undefined

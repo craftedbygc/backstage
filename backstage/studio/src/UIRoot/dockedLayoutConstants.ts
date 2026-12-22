@@ -4,9 +4,6 @@ import {studioTokenDefaults} from '@unseenco/backstage/studio/styles/tokens'
 export const DOCKED_TOOLBAR_HEIGHT = studioTokenDefaults.toolbarHeight
 /** Gutters between panes and around the tray's edge (`--studio-gap`). */
 export const DOCKED_PANE_GAP = studioTokenDefaults.paneGap
-export const DOCKED_TOOLBAR_BUTTON_SIZE = studioTokenDefaults.controlHeight
-
-export const DOCKED_PANE_BACKGROUND = 'var(--studio-panel)'
 
 export const DEFAULT_DOCKED_OUTLINE_WIDTH = studioTokenDefaults.outlineWidth
 export const DEFAULT_DOCKED_DETAILS_WIDTH = studioTokenDefaults.detailsWidth

@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react'
 
-export type WindowSize = {width: number; height: number}
+type WindowSize = {width: number; height: number}
 
 /**
  * The window's inner size, updated on `resize`. The initial values are only

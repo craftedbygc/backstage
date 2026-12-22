@@ -8,7 +8,6 @@ import {
   isPropConfigComposite,
   iteratePropType,
 } from '@unseenco/backstage-shared/propTypes/utils'
-// eslint-disable-next-line no-restricted-syntax
 import {
   DEFAULT_SEQUENCE_VARIANT,
   blockInheritedSequencePropOnVariantInSheet,
@@ -16,8 +15,8 @@ import {
   getEffectiveStaticOverrideForObject,
   getSequenceStateFromSheet,
   unblockInheritedSequencePropOnVariantInSheet,
-} from '@unseenco/backstage/sequences/sequenceVariants'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'

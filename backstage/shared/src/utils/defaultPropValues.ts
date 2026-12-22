@@ -5,7 +5,7 @@ import {stripDefaultPropValuesFromMap} from '@unseenco/backstage-shared/propType
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
 import cloneDeep from 'lodash-es/cloneDeep'
 
-export type ObjectPropConfigLookup = (
+type ObjectPropConfigLookup = (
   sheetId: string,
   objectKey: ObjectAddressKey,
 ) => PropTypeConfig | undefined
@@ -32,17 +32,7 @@ export function registerObjectPropConfig(
   )
 }
 
-export function unregisterObjectPropConfig(
-  projectId: string,
-  sheetId: string,
-  objectKey: ObjectAddressKey,
-): void {
-  objectPropConfigRegistry.delete(
-    objectPropConfigRegistryKey(projectId, sheetId, objectKey),
-  )
-}
-
-export function lookupObjectPropConfig(
+function lookupObjectPropConfig(
   projectId: string,
   sheetId: string,
   objectKey: ObjectAddressKey,

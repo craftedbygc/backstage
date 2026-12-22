@@ -1,4 +1,4 @@
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type Sequence from '@unseenco/backstage/sequences/Sequence'
 import type Sheet from './Sheet'
 

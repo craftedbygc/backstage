@@ -8,18 +8,14 @@ export type {
   IBackstageLoggingConfig,
   IBackstageInternalLogger,
 } from './_logger/logger'
-import {createBackstageInternalLogger, BackstageLoggerLevel} from './_logger/logger'
-import type {IUtilLogger} from './_logger/logger'
-export {BackstageLoggerLevel, createBackstageInternalLogger} from './_logger/logger'
-
-/**
- * Common object interface for the context to pass in to utility functions.
- *
- * Prefer to pass this into utility function rather than an {@link IUtilLogger}.
- */
-export interface IUtilContext {
-  readonly logger: IUtilLogger
-}
+import {
+  createBackstageInternalLogger,
+  BackstageLoggerLevel,
+} from './_logger/logger'
+export {
+  BackstageLoggerLevel,
+  createBackstageInternalLogger,
+} from './_logger/logger'
 
 const internal = createBackstageInternalLogger(console, {
   _debug: function () {},

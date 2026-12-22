@@ -25,7 +25,7 @@ function edgeIntensity(
   return 0
 }
 
-export function panSequenceEditorClippedSpace(
+function panSequenceEditorClippedSpace(
   layoutP: Pointer<SequenceEditorPanelLayout>,
   deltaInUnitSpace: number,
 ): void {

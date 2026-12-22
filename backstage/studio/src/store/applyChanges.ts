@@ -13,7 +13,7 @@ import type {StudioHistoricState} from '@unseenco/backstage/studio/store/types'
 import {
   DEFAULT_SEQUENCE_VARIANT,
   defaultEmptySequence,
-} from '@unseenco/backstage/sequences/sequenceVariants'
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {
   BasicKeyframedTrack,
   HistoricPositionalSequence,

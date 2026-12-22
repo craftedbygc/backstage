@@ -23,10 +23,7 @@ const FETCH_TIMEOUT_MS = 3000
 const MAX_CANVAS_FRAMES = 12
 const MAX_CANVAS_WAIT_MS = 4000
 
-export type CaptureErrorCode =
-  | 'PAGE_NOT_VISIBLE'
-  | 'NO_CANVAS'
-  | 'CAPTURE_FAILED'
+type CaptureErrorCode = 'PAGE_NOT_VISIBLE' | 'NO_CANVAS' | 'CAPTURE_FAILED'
 
 export class CaptureError extends Error {
   constructor(
@@ -38,7 +35,7 @@ export class CaptureError extends Error {
   }
 }
 
-export type CaptureOptions = {
+type CaptureOptions = {
   area: 'page' | 'canvas'
   /** Longest side of the picture in pixels. */
   maxSize: number

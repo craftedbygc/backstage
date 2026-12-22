@@ -7,7 +7,7 @@ import {val} from '@unseenco/backstage/dataverse'
 import {sheetObjectAddressKeyFromParts} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
 import {syncGsapClipsAtSequencePosition} from '@unseenco/backstage-shared/gsap/syncGsapClipsAtSequencePosition'
 
-export type GsapClipTimingOverride = {
+type GsapClipTimingOverride = {
   trackId: SequenceTrackId
   start: number
   duration: number

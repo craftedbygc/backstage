@@ -8,7 +8,7 @@ import type {MergeChange, MergePath} from './diff3'
 import {isColourValue, jsonEqual, normalizeState} from './diff3'
 
 export type MergeSideName = 'base' | 'theirs' | 'mine'
-export const MERGE_SIDES: MergeSideName[] = ['base', 'theirs', 'mine']
+const MERGE_SIDES: MergeSideName[] = ['base', 'theirs', 'mine']
 
 type Json = Record<string, unknown>
 

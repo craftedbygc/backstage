@@ -28,20 +28,10 @@ export const historicActions = {
   redo: actionCreator('@history/redo'),
 }
 
-export type HistoricAction =
-  typeof historicActions[keyof typeof historicActions]['ActionType']
-
-export const isHistoricAction = (a: unknown): a is HistoricAction => {
-  return Object.entries(historicActions).some(([, actionCreator]) =>
-    actionCreator.is(a),
-  )
-}
-
 //
 const unknownAction = {type: '@history/unknownAction', payload: ''}
 
 type JSONPatchOp = unknown
-export type JSONPatchDiff = JSONPatchOp[]
 
 type CommitHash = string
 

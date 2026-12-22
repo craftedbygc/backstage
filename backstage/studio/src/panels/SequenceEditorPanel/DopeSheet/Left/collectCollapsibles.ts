@@ -6,7 +6,7 @@ import type {
 } from '@unseenco/backstage-shared/utils/addresses'
 import type {SequenceEditorTree_AllRowTypes} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 
-export type CollapsibleItem = {
+type CollapsibleItem = {
   sheetAddress: WithoutSheetInstance<SheetAddress>
   sheetItemKey: StudioSheetItemKey
 }

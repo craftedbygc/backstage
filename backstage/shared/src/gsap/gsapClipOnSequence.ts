@@ -4,7 +4,7 @@ import type {
   SheetState_Historic,
   TrackData,
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {
   ObjectAddressKey,
   SequenceTrackId,

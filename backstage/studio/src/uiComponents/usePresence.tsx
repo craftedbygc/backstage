@@ -137,14 +137,6 @@ type InternalPresenceContext = {
 const presenceInternalCtx = React.createContext<InternalPresenceContext>(
   createPresenceContext({enabled: false}),
 )
-export function ProvidePresenceRoot({children}: React.PropsWithChildren<{}>) {
-  const presence = useMemo(() => createPresenceContext({enabled: false}), [])
-  return React.createElement(
-    presenceInternalCtx.Provider,
-    {children, value: presence},
-    children,
-  )
-}
 
 const PRESENCE_ITEM_DATA_ATTR = 'data-pi-key'
 

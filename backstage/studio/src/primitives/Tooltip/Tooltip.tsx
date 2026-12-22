@@ -9,7 +9,7 @@ type Side = 'top' | 'bottom' | 'left' | 'right'
 type Align = 'start' | 'center' | 'end'
 
 /** How long the pointer rests on a trigger before its tooltip opens. */
-export const tooltipDelay = 400
+const tooltipDelay = 400
 
 export type TooltipProps = {
   /** What the tooltip says. Plain text, or a `TooltipContent` for a title and description. */

@@ -3,7 +3,7 @@ import type {GsapClipTimingSource} from './syncGsapClipsAtSequencePosition'
 import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import type {SheetAddress} from '@unseenco/backstage-shared/utils/addresses'
 
-export type GsapClipFromSequence = {
+type GsapClipFromSequence = {
   objectKey: string
   clip: {
     gsapAnimationId: string

@@ -6,8 +6,8 @@
 
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/sequences/sequenceVariants'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'

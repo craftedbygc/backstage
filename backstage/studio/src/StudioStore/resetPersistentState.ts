@@ -4,7 +4,7 @@ import type {
   StudioHistoricState,
 } from '@unseenco/backstage/studio/store/types'
 
-export function getStudioOnlyAhistoricInitialState(): Omit<
+function getStudioOnlyAhistoricInitialState(): Omit<
   StudioAhistoricState,
   'coreByProject'
 > {
@@ -23,7 +23,7 @@ export function getStudioOnlyAhistoricInitialState(): Omit<
   }
 }
 
-export function getStudioOnlyHistoricInitialState(): Omit<
+function getStudioOnlyHistoricInitialState(): Omit<
   StudioHistoricState,
   'coreByProject'
 > {

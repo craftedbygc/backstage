@@ -13,6 +13,7 @@ import initialiseProjectState from './initialiseProjectState'
 import projectsSingleton from './projectsSingleton'
 import RemoteSync from '@unseenco/backstage/internal/RemoteSync'
 import type {ProjectState, ProjectAhistoricState} from './store/storeTypes'
+import type {SheetState_Historic} from './store/types/SheetState_Historic'
 import type {Deferred} from '@unseenco/backstage-shared/utils/defer'
 import {defer} from '@unseenco/backstage-shared/utils/defer'
 import globals from '@unseenco/backstage-shared/globals'
@@ -37,11 +38,13 @@ import {
 } from '@unseenco/backstage-shared/utils/assets'
 import {getNonPersistingPropPathEncodings} from '@unseenco/backstage-shared/propTypes/utils'
 import {
+  copySheetStateForObject,
   stripTransientPropsFromObjectInSheetState,
   stripSequenceTracksForPathsFromObjectInSheetState,
   stripTransientPathsFromSerializableMap,
   getOrphanedTopLevelPropPathEncodings,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
+import {cloneDeep} from 'lodash-es'
 
 type ICoreAssetStorage = {
   /** Returns a URL for the provided asset ID */
@@ -400,44 +403,68 @@ export default class Project {
     if (this._studio) {
       this._studio.transaction(
         ({drafts}) => {
-          const projectAhistoric =
-            drafts.ahistoric.coreByProject[this.address.projectId]
           // The project's state is created asynchronously after the studio
           // is attached. Until then there is nothing to mutate; callers keep
           // their own pending copy (see `_flushPendingOutlineNamespaces`).
-          if (!projectAhistoric) return
-          projectAhistoric.sheetsById ??= {}
-          fn(projectAhistoric)
+          const ahistoric =
+            drafts.ahistoric.coreByProject[this.address.projectId]
+          if (ahistoric) fn(ahistoric)
         },
         {undoable: false},
       )
     } else {
       this._onDiskStateAtom.reduce((state) => {
-        const ahistoric = {...state.ahistoric}
+        const ahistoric = cloneDeep(state.ahistoric)
         fn(ahistoric)
         return {...state, ahistoric}
       })
     }
   }
 
+  /**
+   * Lets `fn` mutate the parts of a sheet's state that belong to one object.
+   * Without Studio that state is the object the user passed as `config.state`,
+   * so `fn` gets a copy.
+   */
+  private _mutateHistoricSheetForObject(
+    sheetId: SheetId,
+    objectKey: ObjectAddressKey,
+    fn: (sheetState: SheetState_Historic) => void,
+  ) {
+    if (this._studio) {
+      this._studio.transaction(({drafts}) => {
+        const sheetState =
+          drafts.historic.coreByProject[this.address.projectId]?.sheetsById[
+            sheetId
+          ]
+        if (sheetState) fn(sheetState)
+      })
+    } else {
+      this._onDiskStateAtom.reduce((state) => {
+        const sheetState = state.historic.sheetsById[sheetId]
+        if (!sheetState) return state
+        const copy = copySheetStateForObject(sheetState, objectKey)
+        fn(copy)
+        return {
+          ...state,
+          historic: {
+            ...state.historic,
+            sheetsById: {...state.historic.sheetsById, [sheetId]: copy},
+          },
+        }
+      })
+    }
+  }
+
   _stripImageAssetsFromAhistoricState() {
-    const strip = (ahistoric: ProjectAhistoricState) => {
+    this._mutateCoreAhistoric((ahistoric) => {
       for (const sheetState of Object.values(ahistoric.sheetsById ?? {})) {
         if (!sheetState) continue
         stripImageAssetsFromAhistoricStaticOverrides(
           sheetState.staticOverrides.byObject,
         )
       }
-    }
-
-    if (this._studio) {
-      this._studio.transaction(({drafts}) => {
-        const ahistoric = drafts.ahistoric.coreByProject[this.address.projectId]
-        if (ahistoric) strip(ahistoric)
-      })
-    } else {
-      this._mutateCoreAhistoric(strip)
-    }
+    })
   }
 
   _stripNonPersistingPropsFromAhistoric(
@@ -448,25 +475,15 @@ export default class Project {
     const paths = getNonPersistingPropPathEncodings(config)
     if (paths.size === 0) return
 
-    const strip = (ahistoric: ProjectAhistoricState) => {
-      const sheetState = ahistoric.sheetsById?.[sheetId]
-      if (!sheetState) return
-
-      const staticOverrides = sheetState.staticOverrides.byObject[objectKey]
-      if (staticOverrides) {
-        sheetState.staticOverrides.byObject[objectKey] =
-          stripTransientPathsFromSerializableMap(staticOverrides, paths)
-      }
-    }
-
-    if (this._studio) {
-      this._studio.transaction(({drafts}) => {
-        const ahistoric = drafts.ahistoric.coreByProject[this.address.projectId]
-        if (ahistoric) strip(ahistoric)
-      })
-    } else {
-      this._mutateCoreAhistoric(strip)
-    }
+    this._mutateCoreAhistoric((ahistoric) => {
+      const byObject = ahistoric.sheetsById?.[sheetId]?.staticOverrides.byObject
+      const staticOverrides = byObject?.[objectKey]
+      if (!byObject || !staticOverrides) return
+      byObject[objectKey] = stripTransientPathsFromSerializableMap(
+        staticOverrides,
+        paths,
+      )
+    })
   }
 
   _stripNonPersistingPropsFromHistoric(
@@ -474,32 +491,11 @@ export default class Project {
     objectKey: ObjectAddressKey,
     config: PropTypeConfig,
   ) {
-    const paths = getNonPersistingPropPathEncodings(config)
-    if (paths.size === 0) return
-
-    const strip = (historic: ProjectState['historic']) => {
-      const sheetState = historic.sheetsById[sheetId]
-      if (!sheetState) return
-      stripTransientPropsFromObjectInSheetState(sheetState, objectKey, paths)
-      stripSequenceTracksForPathsFromObjectInSheetState(
-        sheetState,
-        objectKey,
-        paths,
-      )
-    }
-
-    if (this._studio) {
-      this._studio.transaction(({drafts}) => {
-        const historic = drafts.historic.coreByProject[this.address.projectId]
-        if (historic) strip(historic)
-      })
-    } else {
-      this._onDiskStateAtom.reduce((state) => {
-        const historic = {...state.historic}
-        strip(historic)
-        return {...state, historic}
-      })
-    }
+    this._stripTransientPropsFromHistoric(
+      sheetId,
+      objectKey,
+      getNonPersistingPropPathEncodings(config),
+    )
   }
 
   /**
@@ -511,55 +507,24 @@ export default class Project {
     objectKey: ObjectAddressKey,
     config: PropTypeConfig,
   ) {
-    const stripHistoric = (historic: ProjectState['historic']) => {
-      const sheetState = historic.sheetsById[sheetId]
-      if (!sheetState) return
-      const orphaned = getOrphanedTopLevelPropPathEncodings(
-        config,
+    this._mutateHistoricSheetForObject(sheetId, objectKey, (sheetState) => {
+      stripTransientPropsFromObjectInSheetState(
         sheetState,
         objectKey,
+        getOrphanedTopLevelPropPathEncodings(config, sheetState, objectKey),
       )
-      if (orphaned.size === 0) return
-      stripTransientPropsFromObjectInSheetState(sheetState, objectKey, orphaned)
-    }
+    })
 
-    if (this._studio) {
-      this._studio.transaction(({drafts}) => {
-        const historic = drafts.historic.coreByProject[this.address.projectId]
-        if (historic) stripHistoric(historic)
-      })
-    } else {
-      this._onDiskStateAtom.reduce((state) => {
-        const historic = {...state.historic}
-        stripHistoric(historic)
-        return {...state, historic}
-      })
-    }
-
-    const stripAhistoric = (ahistoric: ProjectAhistoricState) => {
+    this._mutateCoreAhistoric((ahistoric) => {
       const sheetState = ahistoric.sheetsById?.[sheetId]
-      if (!sheetState) return
-      const orphaned = getOrphanedTopLevelPropPathEncodings(
-        config,
-        sheetState,
-        objectKey,
-      )
-      if (orphaned.size === 0) return
-      const staticOverrides = sheetState.staticOverrides.byObject[objectKey]
-      if (staticOverrides) {
-        sheetState.staticOverrides.byObject[objectKey] =
-          stripTransientPathsFromSerializableMap(staticOverrides, orphaned)
-      }
-    }
-
-    if (this._studio) {
-      this._studio.transaction(({drafts}) => {
-        const ahistoric = drafts.ahistoric.coreByProject[this.address.projectId]
-        if (ahistoric) stripAhistoric(ahistoric)
-      })
-    } else {
-      this._mutateCoreAhistoric(stripAhistoric)
-    }
+      const staticOverrides = sheetState?.staticOverrides.byObject[objectKey]
+      if (!sheetState || !staticOverrides) return
+      sheetState.staticOverrides.byObject[objectKey] =
+        stripTransientPathsFromSerializableMap(
+          staticOverrides,
+          getOrphanedTopLevelPropPathEncodings(config, sheetState, objectKey),
+        )
+    })
   }
 
   _stripTransientPropsFromHistoric(
@@ -569,28 +534,13 @@ export default class Project {
   ) {
     if (transientPaths.size === 0) return
 
-    const strip = (historic: ProjectState['historic']) => {
-      const sheetState = historic.sheetsById[sheetId]
-      if (!sheetState) return
+    this._mutateHistoricSheetForObject(sheetId, objectKey, (sheetState) =>
       stripTransientPropsFromObjectInSheetState(
         sheetState,
         objectKey,
         transientPaths,
-      )
-    }
-
-    if (this._studio) {
-      this._studio.transaction(({drafts}) => {
-        const historic = drafts.historic.coreByProject[this.address.projectId]
-        if (historic) strip(historic)
-      })
-    } else {
-      this._onDiskStateAtom.reduce((state) => {
-        const historic = {...state.historic}
-        strip(historic)
-        return {...state, historic}
-      })
-    }
+      ),
+    )
   }
 
   _stripSequenceTracksFromHistoric(
@@ -600,28 +550,13 @@ export default class Project {
   ) {
     if (propPaths.size === 0) return
 
-    const strip = (historic: ProjectState['historic']) => {
-      const sheetState = historic.sheetsById[sheetId]
-      if (!sheetState) return
+    this._mutateHistoricSheetForObject(sheetId, objectKey, (sheetState) =>
       stripSequenceTracksForPathsFromObjectInSheetState(
         sheetState,
         objectKey,
         propPaths,
-      )
-    }
-
-    if (this._studio) {
-      this._studio.transaction(({drafts}) => {
-        const historic = drafts.historic.coreByProject[this.address.projectId]
-        if (historic) strip(historic)
-      })
-    } else {
-      this._onDiskStateAtom.reduce((state) => {
-        const historic = {...state.historic}
-        strip(historic)
-        return {...state, historic}
-      })
-    }
+      ),
+    )
   }
 
   /** Re-initialize studio state from this project's `config.state`. */

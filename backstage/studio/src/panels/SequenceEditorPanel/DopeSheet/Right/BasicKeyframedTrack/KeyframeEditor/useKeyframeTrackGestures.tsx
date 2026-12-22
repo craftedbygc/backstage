@@ -42,7 +42,7 @@ import type {KeyframeInTrack} from './singleKeyframeEditorTypes'
 const POPOVER_MARGIN = 5
 
 /** What a track knows when one of its keyframes or connectors is used. */
-export type KeyframeTrackContext = Omit<
+type KeyframeTrackContext = Omit<
   KeyframeInTrack,
   'index' | 'keyframe' | 'selection'
 > & {

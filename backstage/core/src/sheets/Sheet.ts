@@ -25,7 +25,7 @@ import type {
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
 import type {StrictRecord} from '@unseenco/backstage-shared/utils/types'
 import type {ILogger} from '@unseenco/backstage-shared/logger'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
 import {getOrCreateFullSequence} from './sheetGetSequenceFull'
 import {
@@ -42,7 +42,7 @@ import {
 import {
   DEFAULT_SEQUENCE_VARIANT,
   validateSequenceVariantIdOrThrow,
-} from '@unseenco/backstage/sequences/sequenceVariants'
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SheetSequenceMode} from '@unseenco/backstage/sheets/sheetSequenceMode'
 import type {ScrollDriver} from '@unseenco/backstage/sheets/attachSheetScrollDriver'
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'

@@ -1,5 +1,5 @@
 import type {SheetState_Historic} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import {registerGsapObjectBinding} from './gsapObjectBinding'
 import {

@@ -15,7 +15,7 @@ import {
   useCollapseStateInOutlinePanel,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import type {NamespacedObjects} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {
   getOutlineSearchQuery,

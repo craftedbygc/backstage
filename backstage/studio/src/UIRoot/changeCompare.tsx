@@ -260,7 +260,7 @@ export function KeyframeCompare({
   )
 }
 
-export function TreeButton({
+function TreeButton({
   depth,
   label,
   count,

@@ -6,7 +6,7 @@ import {isMac} from '@unseenco/backstage/studio/utils/isMac'
  * overlay can list it later. The handlers live in `useKeyboardShortcuts`.
  */
 
-export type ShortcutKeys = {
+type ShortcutKeys = {
   /** `KeyboardEvent.key`, matched case-insensitively. */
   key: string
   /** Cmd on macOS, Ctrl elsewhere. */
@@ -15,9 +15,9 @@ export type ShortcutKeys = {
   alt?: boolean
 }
 
-export type ShortcutScope = 'global' | 'sequencer'
+type ShortcutScope = 'global' | 'sequencer'
 
-export type ShortcutDef = {
+type ShortcutDef = {
   id: string
   label: string
   scope: ShortcutScope
@@ -134,7 +134,7 @@ export type ShortcutId = typeof shortcuts[number]['id']
 
 const byId = new Map<string, ShortcutDef>(shortcuts.map((s) => [s.id, s]))
 
-export function getShortcut(id: ShortcutId): ShortcutDef {
+function getShortcut(id: ShortcutId): ShortcutDef {
   return byId.get(id)!
 }
 

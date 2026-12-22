@@ -54,15 +54,6 @@ function applyTimelineChildTimingToGsapInner(
   return ok
 }
 
-/** Updates parent clip duration on the sequence to match GSAP timeline span. */
-export function sequenceDurationForTimelineSpan(
-  timelineSpanSeconds: number,
-  currentClipDuration: number,
-): number {
-  const span = Math.max(timelineSpanSeconds, 0.01)
-  return Math.max(currentClipDuration, span)
-}
-
 export function readTimelineSpanSeconds(
   rootAnimation: unknown,
   fallback: number,

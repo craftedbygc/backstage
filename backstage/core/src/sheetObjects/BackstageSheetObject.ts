@@ -20,7 +20,7 @@ import {debounce} from 'lodash-es'
 import type {DebouncedFunc} from 'lodash-es'
 import type {IRafDriver} from '@unseenco/backstage/rafDrivers'
 import {onChange} from '@unseenco/backstage/coreExports'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {resolveShowPropsOfSources} from './resolveShowPropsOf'
 import {mergeUnsanitizedObjectProps} from './unsanitizedObjectProps'
 import type {

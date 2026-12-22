@@ -35,7 +35,7 @@ function normalizeStaticOverrideEntry(
   return value
 }
 
-export function objectStaticOverridesDiffer(
+function objectStaticOverridesDiffer(
   currentSheet: SheetState_Historic | undefined,
   onDiskSheet: SheetState_Historic | undefined,
   objectKey: ObjectAddressKey,
@@ -97,7 +97,7 @@ function normalizeObjectTracks(
   return value
 }
 
-export function objectSequenceTracksDiffer(
+function objectSequenceTracksDiffer(
   currentSheet: SheetState_Historic | undefined,
   onDiskSheet: SheetState_Historic | undefined,
   objectKey: ObjectAddressKey,

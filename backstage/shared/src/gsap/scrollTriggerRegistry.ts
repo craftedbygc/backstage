@@ -8,7 +8,7 @@ import {crossBundleSingleton} from '@unseenco/backstage-shared/utils/crossBundle
 
 const DEFAULT_SHEET_INSTANCE_ID = 'default' as SheetInstanceId
 
-export type GsapScrollTriggerLayout = {
+type GsapScrollTriggerLayout = {
   start: number
   duration: number
 }
@@ -115,13 +115,6 @@ export function isRegisteredScrollTriggerSheetObject(
     (entry) =>
       entry.sheetObject?.address.objectKey === sheetObject.address.objectKey,
   )
-}
-
-export function getScrollTriggerEntry(
-  sheetKey: string,
-  id: string,
-): GsapScrollTriggerRegistryEntry | undefined {
-  return getStore().bySheetAddress.get(sheetKey)?.get(id)
 }
 
 export function clearScrollTriggerRegistryForTests(): void {

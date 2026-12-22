@@ -30,7 +30,7 @@ export function invariant(
  *
  * Also see {@link invariant}, which accepts a condition.
  */
-export function invariantThrow(
+function invariantThrow(
   message: (() => AllowedMessageTypes) | AllowedMessageTypes,
   butFoundInstead?: any,
 ): never {
@@ -42,29 +42,6 @@ export function invariantThrow(
     ? `\nInstead found: ${devStringify(butFoundInstead)}`
     : ''
   throw new InvariantError(`Invariant: ${prefix}${suffix}`, butFoundInstead)
-}
-
-/**
- * Enable exhaustive checking
- *
- * @example
- * ```ts
- * function a(x: 'a' | 'b') {
- *   if (x === 'a') {
- *
- *   } else if (x === 'b') {
- *
- *   } else {
- *     invariantUnreachable(x)
- *   }
- * }
- * ```
- */
-export function invariantUnreachable(x: never): never {
-  invariantThrow(
-    'invariantUnreachable encountered value which was supposed to be never',
-    x,
-  )
 }
 
 // regexes to remove lines from thrown error stacktraces

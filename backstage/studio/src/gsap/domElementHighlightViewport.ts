@@ -1,4 +1,4 @@
-export type OffViewportSides = {
+type OffViewportSides = {
   top: boolean
   bottom: boolean
   left: boolean

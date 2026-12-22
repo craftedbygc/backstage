@@ -38,7 +38,7 @@ import {
 } from './props'
 
 /** About 6000 tokens of JSON. Past it, describeProject summarises objects. */
-export const DESCRIBE_PROJECT_BUDGET_CHARS = 24000
+const DESCRIBE_PROJECT_BUDGET_CHARS = 24000
 
 function round(n: number): number {
   return Math.round(n * 1000) / 1000
@@ -93,7 +93,7 @@ function describeProps(obj: SheetObject): Json[] {
   return out
 }
 
-export function describeObjectJson(obj: SheetObject): {[k: string]: Json} {
+function describeObjectJson(obj: SheetObject): {[k: string]: Json} {
   return {
     id: objectId(obj),
     objectKey: obj.address.objectKey as string,

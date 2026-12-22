@@ -48,7 +48,7 @@ type Opts = {
   verticalGap?: number
 }
 
-export interface IPopover {
+interface IPopover {
   /**
    * The React node of the popover. Insert into your JSX using \{node\}. Its state
    * will be managed automatically.

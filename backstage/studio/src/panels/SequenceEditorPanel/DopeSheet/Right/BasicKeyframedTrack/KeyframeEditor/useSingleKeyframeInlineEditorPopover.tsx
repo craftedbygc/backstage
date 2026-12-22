@@ -185,12 +185,12 @@ export type EditingOptionsTree =
   | SheetObjectEditingOptionsTree
   | PropWithChildrenEditingOptionsTree
   | PrimitivePropEditingOptions
-export type SheetObjectEditingOptionsTree = {
+type SheetObjectEditingOptionsTree = {
   type: 'sheetObject'
   sheetObject: SheetObject
   children: EditingOptionsTree[]
 }
-export type PropWithChildrenEditingOptionsTree = {
+type PropWithChildrenEditingOptionsTree = {
   type: 'propWithChildren'
   propConfig: PropTypeConfig_Compound<UnknownValidCompoundProps>
   pathToProp: PathToProp

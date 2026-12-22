@@ -132,7 +132,7 @@ const formatTrack = (track: unknown): string => {
   return n === undefined ? 'track' : `${n} ${n === 1 ? 'key' : 'keys'}`
 }
 
-export type TrackEntry = {
+type TrackEntry = {
   /** The prop path as the state stores it (JSON). */
   encoded: string
   propPath: string[]

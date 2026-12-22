@@ -16,7 +16,7 @@ const CommandKey = () => (
   </svg>
 )
 
-export type KbdProps = React.HTMLAttributes<HTMLElement> & {
+type KbdProps = React.HTMLAttributes<HTMLElement> & {
   /** The shortcut as text, e.g. `⌘S` or `Shift+D`. A `⌘` is drawn as an icon. */
   children: string
 }

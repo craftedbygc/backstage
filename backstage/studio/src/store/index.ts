@@ -182,7 +182,7 @@ const permanentReducer: ReduxReducer<PermanentState> = (
   }
 }
 
-export const _pushTemporaryAction = actionCreator(
+const _pushTemporaryAction = actionCreator(
   '@history/pushTempAction',
   (input: {
     id: number
@@ -191,17 +191,17 @@ export const _pushTemporaryAction = actionCreator(
   }) => input,
 )
 
-export const _discardTemporaryAction = actionCreator(
+const _discardTemporaryAction = actionCreator(
   '@history/discardTempAction',
   (id: number) => id,
 )
 
-export const _commitTemporaryAction = actionCreator(
+const _commitTemporaryAction = actionCreator(
   '@history/commitTempAction',
   (id: number) => id,
 )
 
-export interface ITempActionGroup {
+interface ITempActionGroup {
   push(
     originalAction: typeof reduceParts.ActionType,
     opts?: {beneathPreview?: boolean},

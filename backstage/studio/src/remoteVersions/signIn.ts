@@ -15,13 +15,13 @@ import type {
  * localStorage, and is never put in a URL or logged.
  */
 
-export type SignInFailure = 'blocked' | 'cancelled' | 'no-access' | 'failed'
+type SignInFailure = 'blocked' | 'cancelled' | 'no-access' | 'failed'
 
-export type SignInResult =
+type SignInResult =
   | {ok: true; person: StudioPerson}
   | {ok: false; error: SignInFailure; message: string}
 
-export const SIGN_IN_MESSAGES: Record<SignInFailure, string> = {
+const SIGN_IN_MESSAGES: Record<SignInFailure, string> = {
   blocked:
     'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.',
   cancelled: 'The sign-in window was closed before it finished.',
@@ -136,7 +136,7 @@ function writeStored(storageId: string, value: StoredSession | undefined) {
 }
 
 /** The browser's side: `window.open`, `message` events and Web Crypto. */
-export function browserSignInEnv(): SignInEnv {
+function browserSignInEnv(): SignInEnv {
   return {
     origin: location.origin,
     open() {

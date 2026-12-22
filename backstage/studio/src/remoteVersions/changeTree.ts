@@ -5,7 +5,7 @@
  */
 import {splitObjectKeyNamespacePath} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/sequenceEditorObjectNamespaces'
 
-export type ChangeTreeLevel = 'project' | 'sheet' | 'folder' | 'object' | 'prop'
+type ChangeTreeLevel = 'project' | 'sheet' | 'folder' | 'object' | 'prop'
 
 /** One group a change is in. Its key is also the tree's filter key. */
 export type ChangeTreeStep = {

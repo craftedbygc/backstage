@@ -4,7 +4,7 @@ import type {SequenceEditorTree_AllRowTypes} from '@unseenco/backstage/studio/pa
 export type LeftListRow = SequenceEditorTree_AllRowTypes
 
 /** Whole-list actions for the sequencer's left column. */
-export type LeftListActions = {
+type LeftListActions = {
   /** Collapses or expands every collapsible row under `row`. */
   setAllCollapsed: (collapsed: boolean, row: LeftListRow) => void
 }

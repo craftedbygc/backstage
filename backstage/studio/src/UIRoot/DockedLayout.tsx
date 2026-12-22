@@ -16,7 +16,7 @@ import {
   setDockedToolbarHeight,
 } from './dockedToolbarHeight'
 
-export const DockedGridArea = {
+const DockedGridArea = {
   toolbar: 'toolbar',
   outline: 'outline',
   viewport: 'viewport',

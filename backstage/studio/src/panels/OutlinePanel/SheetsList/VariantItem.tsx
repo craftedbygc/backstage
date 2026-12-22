@@ -1,5 +1,5 @@
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {
   getStudioActiveSequenceVariant,

@@ -53,7 +53,7 @@ export interface RelaySocket {
 
 const OPEN = 1
 
-export type RelayClientOptions = {
+type RelayClientOptions = {
   /** `wss://…/v1/sites/<site>/relay`. */
   url: string
   /** The person's Studio session: sent in the subprotocols, never the URL. */

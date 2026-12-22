@@ -62,7 +62,7 @@ export type _LogFns = Readonly<
   }
 >
 
-export type _LazyLogFns = Readonly<
+type _LazyLogFns = Readonly<
   {
     [P in keyof typeof LEVELS]: LazyLogFn
   }

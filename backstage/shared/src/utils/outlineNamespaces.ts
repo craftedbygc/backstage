@@ -64,7 +64,7 @@ const labelCollator = new Intl.Collator(undefined, {
 })
 
 /** An outline entry (object and/or folder) to be ordered among its siblings. */
-export type OutlineSortable = {
+type OutlineSortable = {
   label: string
   /**
    * Priority order: lower numbers first, ahead of items without one. For a

@@ -1,7 +1,7 @@
 import React from 'react'
 import styles from './KeyframeRowUI.module.css'
 
-export type SequencerClipBarColorScheme =
+type SequencerClipBarColorScheme =
   | 'backstage'
   | 'gsap'
   | 'gsapTimeline'

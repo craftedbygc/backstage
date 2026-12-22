@@ -32,7 +32,7 @@ export function collectValues(
   return out
 }
 
-export interface PastePlan {
+interface PastePlan {
   apply: Array<{path: PathToProp; value: unknown}>
   /** How many copied props the target can't take. */
   skipped: number

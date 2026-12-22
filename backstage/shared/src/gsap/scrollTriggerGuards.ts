@@ -19,21 +19,6 @@ export type GsapScrollTriggerSurface = {
   }
 }
 
-function isWindowLike(value: unknown): boolean {
-  return (
-    typeof Window !== 'undefined' &&
-    (value === window || value instanceof Window)
-  )
-}
-
-/** @internal */
-export function isDocumentScroller(value: unknown): boolean {
-  if (value == null) return true
-  if (isWindowLike(value)) return true
-  if (typeof document === 'undefined') return false
-  return value === document.documentElement || value === document.body
-}
-
 /** True when ST uses default document vertical scroll (page-mode sync target). */
 export function isDocumentVerticalScrollTrigger(st: unknown): boolean {
   return isVerticalPageScrollTrigger(st, defaultPageScrollContext)

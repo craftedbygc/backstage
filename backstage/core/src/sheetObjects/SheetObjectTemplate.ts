@@ -46,8 +46,8 @@ import {
   mergeSequenceTrackMaps,
   valUnsequencedPropPathsForObject,
   valTrackIdByPropPathForObject,
-} from '@unseenco/backstage/sequences/sequenceVariants'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {cloneDeep, unset} from 'lodash-es'
 import type {
   TransientPropPath,

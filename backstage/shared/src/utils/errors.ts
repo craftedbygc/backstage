@@ -1,7 +1,7 @@
 /**
  * All errors thrown to end-users should be an instance of this class.
  */
-export class BackstageError extends Error {}
+class BackstageError extends Error {}
 
 /**
  * If an end-user provided an invalid argument to a public API, the error thrown

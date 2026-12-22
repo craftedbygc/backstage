@@ -22,7 +22,7 @@ import {
   isSheetPropsObjectKey,
   SHEET_PROPS_OBJECT_KEY,
 } from '@unseenco/backstage-shared/utils/sheetProps'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {notify} from '@unseenco/backstage-shared/notify'
 import type {
   TransientPropPath,

@@ -43,7 +43,7 @@ Lite builds **exclude** sequence interpolation, playback controllers, GSAP/scrol
 ## What lite does not do
 
 - Keyframes, sequenced props, or the Sequence Editor ([Sequences](../manual/sequences.md)).
-- `sheet.sequence.play()`, scrubbing, audio on sequences, GSAP clip tracks, or [sheet sequence modes](../manual/sheet-modes.md) (page scroll, etc.).
+- `sheet.sequence.play()`, scrubbing, GSAP clip tracks, or [sheet sequence modes](../manual/sheet-modes.md) (page scroll, etc.).
 - Persisting the variant **manifest** in JSON—apps must call `declareSequenceVariants([...])` with the same ids after deploy (variant static data *is* in JSON).
 
 `sheet.sequence` exists for API compatibility but is an inert stub (`position` 0, `play()` no-op).

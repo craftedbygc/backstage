@@ -1,11 +1,10 @@
 import deepEqual from 'fast-deep-equal'
 import type {SheetAhistoricState} from '@unseenco/backstage/projects/store/storeTypes'
-// eslint-disable-next-line no-restricted-syntax
 import {
   getEffectiveStaticOverrideForObject,
   getSequenceStateFromSheet,
-} from '@unseenco/backstage/sequences/sequenceVariants'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'

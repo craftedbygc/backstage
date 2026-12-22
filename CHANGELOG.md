@@ -2,14 +2,17 @@
 
 ## Unreleased
 
+- Breaking changes
+  - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page are gone. To follow a sound, set `sequence.position` from its current time.
+  - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of `configureBackstageGsap()`, which did nothing.
 - Changes
   - **Studio:** The sequencer's grid now defaults to 60 sub-units per unit (was 30), and the frame rate can be changed from the sequencer's title bar (undoable, saved with the sheet). Sequences that already store a value keep it. Sequences saved without one get the finer grid; keyframe positions are stored in units and don't move.
-  - **Core:** Playing a sequence takes less than half the CPU time per frame it did (16.5 ms to 6.4 ms for 2,600 animated props), and hot prisms use less memory.
+  - **Core:** Playing a sequence takes about a tenth of the CPU time per frame it did (16.1 ms to 1.6 ms for 2,600 animated props), and uses less memory.
 - Bug fixes
   - **Core:** An error thrown in an `onChange()` or `onValuesChange()` callback no longer stops the animation loop, or permanently silences the other callbacks due on that frame. The error is still thrown.
   - **Core:** Waking up right after going idle no longer starts a second `requestAnimationFrame` loop.
   - **Core:** Sequenced sheet props keep their values when the sequence variant changes. They fell back to their static values.
-  - **Core:** Calling `sequence.play()` with an unsupported `direction` on a sequence with audio no longer leaves it marked as playing.
+  - **Core:** Without Studio, `transient`, `static` and `persist: false` props no longer change the `config.state` object you pass to `getProject()`, so it can be frozen.
   - **Dataverse:** `Atom`s release their internal records for paths that are no longer observed. A prism can use several `prism.source()`s, and unsubscribes from the ones it stops using.
   - **React:** `@unseenco/backstage/react` no longer imports `queue-microtask`, which wasn't a declared dependency, so it could fail to resolve with pnpm.
 

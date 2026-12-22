@@ -184,8 +184,8 @@ export type SequenceEditorPanelLayout = {
  */
 const panelSplitRatio = 0.2
 
-export const SEQUENCE_LEFT_MIN_WIDTH = 120
-export const SEQUENCE_LEFT_MAX_WIDTH = 600
+const SEQUENCE_LEFT_MIN_WIDTH = 120
+const SEQUENCE_LEFT_MAX_WIDTH = 600
 /** The left column never takes more than this share of the panel. */
 const SEQUENCE_LEFT_MAX_RATIO = 0.6
 
@@ -200,7 +200,7 @@ export function clampSequenceLeftWidth(
   return Math.floor(clamp(width, SEQUENCE_LEFT_MIN_WIDTH, max))
 }
 
-export type SequenceEditorPanelLayoutOptions = {
+type SequenceEditorPanelLayoutOptions = {
   isDocked: boolean
 }
 

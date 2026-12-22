@@ -27,7 +27,7 @@ export function buildGsapClipBaselineTiming(p: {
   return baseline
 }
 
-export function baselineTimingFromRegistryEntry(
+function baselineTimingFromRegistryEntry(
   entry: GsapAnimationRegistryEntry,
 ): GsapClipBaselineTiming | undefined {
   if (entry.originalTiming) {
@@ -111,9 +111,7 @@ export function gsapClipTimingDeviatesFromBaseline(
   track: GsapClipTrack,
   baseline: GsapClipBaselineTiming,
 ): boolean {
-  if (
-    track.duration !== baselineDurationSeconds(baseline.duration)
-  ) {
+  if (track.duration !== baselineDurationSeconds(baseline.duration)) {
     return true
   }
 
@@ -132,7 +130,9 @@ export function gsapClipTimingDeviatesFromBaseline(
     return false
   }
 
-  if (trackTimelineSpanSeconds(track) !== baselineTimelineSpanSeconds(baseline)) {
+  if (
+    trackTimelineSpanSeconds(track) !== baselineTimelineSpanSeconds(baseline)
+  ) {
     return true
   }
 
@@ -162,25 +162,6 @@ export function gsapTimelineChildTimingDeviatesFromBaseline(
     return false
   }
   return !timelineChildTimingMatches(trackChild, baselineChild)
-}
-
-export function gsapClipDeviatesFromBaseline(
-  track: GsapClipTrack,
-  entry?: GsapAnimationRegistryEntry,
-): boolean {
-  const baseline = resolveGsapClipBaselineTiming(track, entry)
-  if (!baseline) return false
-  return gsapClipTimingDeviatesFromBaseline(track, baseline)
-}
-
-export function gsapTimelineChildDeviatesFromBaseline(
-  track: GsapClipTrack,
-  childId: string,
-  entry?: GsapAnimationRegistryEntry,
-): boolean {
-  const baseline = resolveGsapClipBaselineTiming(track, entry)
-  if (!baseline) return false
-  return gsapTimelineChildTimingDeviatesFromBaseline(track, childId, baseline)
 }
 
 export function applyGsapTimelineChildBaselineToTrack(

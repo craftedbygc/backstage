@@ -34,8 +34,8 @@ import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import removePathFromObject from '@unseenco/backstage-shared/utils/removePathFromObject'
 import setDeepImmutable from '@unseenco/backstage-shared/utils/setDeepImmutable'
 import {cloneDeep} from 'lodash-es'
-import type {ILogger, IUtilContext} from '@unseenco/backstage-shared/logger'
-import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/sequences/sequenceVariants'
+import type {ILogger} from '@unseenco/backstage-shared/logger'
+import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {onChange} from '@unseenco/backstage/coreExports'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 
@@ -76,8 +76,6 @@ export default class SheetObject implements PointerToPrismProvider {
   private readonly _sessionOverrides = new Atom<SerializableMap>({})
   private readonly _cache = new SimpleCache()
   readonly _logger: ILogger
-  /** @internal Used by `sheetObjectSequencedFull`. */
-  readonly _internalUtilCtx: IUtilContext
 
   constructor(
     readonly sheet: Sheet,
@@ -89,7 +87,6 @@ export default class SheetObject implements PointerToPrismProvider {
       template.address.objectKey,
     )
     this._logger._trace('creating object')
-    this._internalUtilCtx = {logger: this._logger.utilFor.internal()}
     this.address = {
       ...template.address,
       sheetInstanceId: sheet.address.sheetInstanceId,

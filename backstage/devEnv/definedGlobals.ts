@@ -10,5 +10,4 @@ export const definedGlobals = {
   // json-touch-patch (an unmaintained package) reads this value. We patch it to just 'Set', becauce
   // this is only used in `@unseenco/backstage/studio`, which only supports evergreen browsers
   'global.Set': 'Set',
-  'process.env.BUILT_FOR_PLAYGROUND': JSON.stringify('false'),
 }

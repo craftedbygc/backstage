@@ -17,7 +17,7 @@ function storage(): Storage | undefined {
   }
 }
 
-export function isSiteKey(value: string): boolean {
+function isSiteKey(value: string): boolean {
   return (
     value.startsWith(SITE_KEY_PREFIX) && value.length > SITE_KEY_PREFIX.length
   )

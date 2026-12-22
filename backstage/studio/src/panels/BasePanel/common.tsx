@@ -29,7 +29,7 @@ export const panelZIndexes = {
  * the bar stays wholly inside the window (it may sit over the toolbar,
  * which draws below it).
  */
-export const floatingPaneMinVisibleWidth = 80
+const floatingPaneMinVisibleWidth = 80
 
 /** A floating pane's title bar height (`.fp-bar`). */
 export const floatingPaneBarHeight = 34

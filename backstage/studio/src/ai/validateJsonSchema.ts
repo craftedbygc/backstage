@@ -4,7 +4,7 @@
 
 import type {JsonSchema, JsonSchemaType} from './toolDefinitions'
 
-export type SchemaViolation = {
+type SchemaViolation = {
   /** Dotted path into the arguments, e.g. "keyframes.0.time". Empty for the root. */
   path: string
   message: string

@@ -8,7 +8,7 @@ import {
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import type {Prism} from '@unseenco/backstage/dataverse'
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
-import {getSequenceStateFromSheet} from '@unseenco/backstage/sequences/sequenceVariants'
+import {getSequenceStateFromSheet} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
 import type {
   SheetAddress,
@@ -115,7 +115,7 @@ function createControlledPlaybackStatePrism(
 /**
  * Enabled focus range bounds when available; otherwise the full sequence.
  */
-export function getJumpRange(sequence: Sequence): IPlaybackRange {
+function getJumpRange(sequence: Sequence): IPlaybackRange {
   const focusRange = getSequenceAhistoricFocusRange(sequence)
   if (focusRange && focusRange.enabled) {
     return [focusRange.range.start, focusRange.range.end]
@@ -174,7 +174,7 @@ export function stepFrame(
 }
 
 /** Sorted positions of every keyframe in the sequence (basic tracks only). */
-export function getKeyframePositions(sequence: Sequence): number[] {
+function getKeyframePositions(sequence: Sequence): number[] {
   const sheetState = val(
     sequence._project.pointers.historic.sheetsById[
       sequence._sheet.address.sheetId

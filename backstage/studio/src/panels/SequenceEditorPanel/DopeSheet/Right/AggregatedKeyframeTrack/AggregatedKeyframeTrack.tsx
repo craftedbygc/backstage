@@ -152,7 +152,7 @@ function AggregatedKeyframeTrack_memo(props: IAggregatedKeyframeTracksProps) {
 const AggregatedKeyframeTrack = React.memo(AggregatedKeyframeTrack_memo)
 export default AggregatedKeyframeTrack
 
-export enum AggregateKeyframePositionIsSelected {
+enum AggregateKeyframePositionIsSelected {
   AllSelected,
   AtLeastOneUnselected,
   NoneSelected,

@@ -17,8 +17,7 @@ import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageL
 import {getNearbyKeyframesOfTrack} from '@unseenco/backstage/studio/propEditors/getNearbyKeyframesOfTrack'
 import NextPrevKeyframeCursors from '@unseenco/backstage/studio/propEditors/NextPrevKeyframeCursors'
 import {propHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/propHasDivergedFromSavedState'
-// eslint-disable-next-line no-restricted-syntax
-import {getSequenceStateFromSheet} from '@unseenco/backstage/sequences/sequenceVariants'
+import {getSequenceStateFromSheet} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 
 /**
  * The keyframe arrows and mark of a sequencer prop row (see

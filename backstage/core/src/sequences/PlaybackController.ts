@@ -12,40 +12,7 @@ export interface IPlaybackState {
   playing: boolean
 }
 
-export interface IPlaybackController {
-  getCurrentPosition(): number
-  gotoPosition(position: number): void
-  readonly statePointer: Pointer<IPlaybackState>
-  destroy(): void
-
-  play(
-    iterationCount: number,
-    range: IPlaybackRange,
-    rate: number,
-    direction: IPlaybackDirection,
-    ticker: Ticker,
-  ): Promise<boolean>
-
-  /**
-   * Controls the playback within a range. Repeats infinitely unless stopped.
-   *
-   * @remarks
-   *   One use case for this is to play the playback within the focus range.
-   *
-   * @param rangeD - The prism that contains the range that will be used for the playback
-   *
-   * @returns  a promise that gets rejected if the playback stopped for whatever reason
-   *
-   */
-  playDynamicRange(
-    rangeD: Prism<IPlaybackRange>,
-    ticker: Ticker,
-  ): Promise<unknown>
-
-  pause(): void
-}
-
-export default class DefaultPlaybackController implements IPlaybackController {
+export default class PlaybackController {
   _stopPlayCallback: () => void = noop
   private _state: Atom<IPlaybackState> = new Atom<IPlaybackState>({
     position: 0,
@@ -56,8 +23,6 @@ export default class DefaultPlaybackController implements IPlaybackController {
   constructor() {
     this.statePointer = this._state.pointer
   }
-
-  destroy() {}
 
   pause() {
     this._stopPlayCallback()
@@ -207,6 +172,17 @@ export default class DefaultPlaybackController implements IPlaybackController {
     return deferred.promise
   }
 
+  /**
+   * Controls the playback within a range. Repeats infinitely unless stopped.
+   *
+   * @remarks
+   *   One use case for this is to play the playback within the focus range.
+   *
+   * @param rangeD - The prism that contains the range that will be used for the playback
+   *
+   * @returns  a promise that gets rejected if the playback stopped for whatever reason
+   *
+   */
   playDynamicRange(
     rangeD: Prism<IPlaybackRange>,
     ticker: Ticker,

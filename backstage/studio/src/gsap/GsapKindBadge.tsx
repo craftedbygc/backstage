@@ -7,7 +7,7 @@ import {
 import React from 'react'
 import styles from './GsapKindBadge.module.css'
 
-export type GsapKindBadgeKind = 'TW' | 'TL' | 'ST'
+type GsapKindBadgeKind = 'TW' | 'TL' | 'ST'
 
 const BADGE_WIDTH = 16
 const BADGE_HEIGHT = 14

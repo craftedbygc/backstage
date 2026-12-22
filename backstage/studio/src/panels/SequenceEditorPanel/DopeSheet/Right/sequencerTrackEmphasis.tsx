@@ -19,7 +19,7 @@ import {
   outlineSelectedSheetObjects,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/dopeSheetSelectionHighlight'
 /** Tracks of objects other than the selected one are drawn quieter. */
-export type SequencerTrackEmphasis = 'emphasized' | 'deemphasized'
+type SequencerTrackEmphasis = 'emphasized' | 'deemphasized'
 
 const SequencerTrackEmphasisContext =
   createContext<SequencerTrackEmphasis>('emphasized')
@@ -46,7 +46,7 @@ function emphasisWhenNoTargetSheetObject(
   return 'deemphasized'
 }
 
-export function getSequencerTrackEmphasisForSheetObject(
+function getSequencerTrackEmphasisForSheetObject(
   sheetObject: SheetObject | undefined,
   dopeSheetSelection: DopeSheetSelection | undefined,
 ): SequencerTrackEmphasis {
@@ -104,7 +104,7 @@ function rowHasBoundSheetObject(
   return 'sheetObject' in leaf && leaf.type !== 'sheetObject'
 }
 
-export function getSequencerTrackEmphasisForRow(
+function getSequencerTrackEmphasisForRow(
   leaf: SequenceEditorTree_AllRowTypes,
   dopeSheetSelection: DopeSheetSelection | undefined,
 ): SequencerTrackEmphasis {
@@ -138,7 +138,7 @@ export function getSequencerTrackEmphasisForRow(
     : 'deemphasized'
 }
 
-export function useSequencerTrackEmphasisForRow(
+function useSequencerTrackEmphasisForRow(
   leaf: SequenceEditorTree_AllRowTypes | SequenceEditorTree_Row<string>,
   layoutP: Pointer<SequenceEditorPanelLayout>,
 ): SequencerTrackEmphasis {
@@ -149,19 +149,6 @@ export function useSequencerTrackEmphasisForRow(
       dopeSheetSelection,
     )
   }, [leaf, layoutP])
-}
-
-export function useSequencerTrackEmphasisForSheetObject(
-  sheetObject: SheetObject | undefined,
-  layoutP: Pointer<SequenceEditorPanelLayout>,
-): SequencerTrackEmphasis {
-  return usePrism(() => {
-    const dopeSheetSelection = getDopeSheetSelectionFromLayoutP(layoutP)
-    return getSequencerTrackEmphasisForSheetObject(
-      sheetObject,
-      dopeSheetSelection,
-    )
-  }, [sheetObject, layoutP])
 }
 
 export function SequencerTrackEmphasisProvider(props: {

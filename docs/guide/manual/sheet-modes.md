@@ -4,7 +4,7 @@ Each sheet’s **sequence** runs in one of two modes:
 
 | Mode | Playhead unit | Typical use |
 | --- | --- | --- |
-| **Time** (`'time'`, default) | Seconds on a timeline | Playback with `sequence.play()`, audio, focus ranges |
+| **Time** (`'time'`, default) | Seconds on a timeline | Playback with `sequence.play()`, focus ranges |
 | **Page** (`'page'`) | **0–100** = percent of scroll on the configured scroller | Scroll-driven layouts; sequencer length is fixed at **100** (snap **0.1%**) |
 
 Set the mode when you create the sheet or switch later with **`sheet.setSequenceMode('time' | 'page')`**. Read the current mode with **`sheet.getSequenceMode()`**.
@@ -23,7 +23,6 @@ const sheet = project.sheet('Main')
 Behaviour matches the rest of the manual:
 
 - **`sheet.sequence.play()`**, **`pause()`**, and setting **`sequence.position`** in **seconds** drive the playhead.
-- **`sheet.sequence.attachAudio()`** is supported ([Audio](./audio.md)).
 - Sequence length and editing behave like a normal timeline ([Sequences](./sequences.md)).
 
 Extensions such as `@unseenco/backstage/gsap` attach bridges in time mode so registered tweens follow the same playhead. See [GSAP extension — time mode](../extensions/gsap.md#quick-start-time-mode).
@@ -46,7 +45,6 @@ You can also call **`sheet.setSequenceMode('page')`** after the sheet exists.
 
 - **`sequence.play()`** is disabled; scrub the playhead in Studio or scroll the page.
 - Page scroll drives the playhead; scrubbing the playhead in Studio scrolls the page (not every programmatic position change scrolls the other way).
-- **`sequence.attachAudio()`** is not supported in page mode.
 - Clip or keyframe spans on the timeline use **percent** along the 0–100 axis, not seconds.
 
 ### Wiring scroll (`@unseenco/backstage`)

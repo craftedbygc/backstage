@@ -16,10 +16,6 @@ export type BackstageGsapPageScrollConfig = {
   scroller?: PageScrollScroller
   /** Page scroll axis (default vertical). */
   axis?: PageScrollAxis
-  /**
-   * @deprecated ScrollTrigger.defaults is applied automatically when `pageScroll` is configured.
-   */
-  applyScrollTriggerDefaults?: boolean
 }
 
 /** Options accepted by {@link configureBackstageGsap}. All fields are optional and merge over the previous config. */

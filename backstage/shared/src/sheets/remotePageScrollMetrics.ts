@@ -1,7 +1,7 @@
 import {crossBundleSingleton} from '@unseenco/backstage-shared/utils/crossBundleSingleton'
 import type {PageScrollAxis} from './pageScrollContext'
 
-export type RemotePageScrollMetrics = {
+type RemotePageScrollMetrics = {
   maxScroll: number
   axis: PageScrollAxis
 }
@@ -24,18 +24,11 @@ export function setRemotePageScrollMetrics(
   const store = getStore()
   const prev = store.remoteMetrics
   store.remoteMetrics = metrics
-  if (
-    prev?.maxScroll !== metrics?.maxScroll ||
-    prev?.axis !== metrics?.axis
-  ) {
+  if (prev?.maxScroll !== metrics?.maxScroll || prev?.axis !== metrics?.axis) {
     for (const listener of store.listeners) {
       listener()
     }
   }
-}
-
-export function getRemotePageScrollMetrics(): RemotePageScrollMetrics | undefined {
-  return getStore().remoteMetrics
 }
 
 export function onRemotePageScrollMetricsChange(

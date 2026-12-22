@@ -49,7 +49,7 @@ const MULTI_KEYFRAME_EASINGS: Record<string, 'bounce' | 'elastic'> = {
   elasticout: 'elastic',
 }
 
-export function easingNames(): string[] {
+function easingNames(): string[] {
   return [...Object.keys(BEZIER_PRESETS), 'hold', 'bounce', 'elastic']
 }
 
@@ -96,7 +96,7 @@ export function resolveEasing(arg: unknown, argPath: string): ResolvedEasing {
 }
 
 /** Name of a preset matching a bezier, if one is close enough. */
-export function nameOfBezier(b: Bezier): string | undefined {
+function nameOfBezier(b: Bezier): string | undefined {
   for (const [name, p] of Object.entries(BEZIER_PRESETS)) {
     if (p.every((v, i) => Math.abs(v - b[i]) < 0.02)) return name
   }
@@ -127,7 +127,7 @@ export function describeTween(
  * duration), how far the value has gone (0 is the start value, 1 the end
  * value), and the bezier of the tween leaving it.
  */
-export type ExpandedPoint = {u: number; f: number; bezier?: Bezier}
+type ExpandedPoint = {u: number; f: number; bezier?: Bezier}
 
 const QUAD_IN: Bezier = [1 / 3, 0, 2 / 3, 1 / 3]
 const QUAD_OUT: Bezier = [1 / 3, 2 / 3, 2 / 3, 1]

@@ -1,15 +1,15 @@
 // Reading Studio state for the AI tools: tracks, sampled values, sequences.
 // Reads see the live state, which includes the pending preview.
 
-import {prism, val} from '@unseenco/backstage/dataverse'
+import {val} from '@unseenco/backstage/dataverse'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import interpolationTripleAtPosition from '@unseenco/backstage/sequences/interpolationTripleAtPosition'
+import createKeyframedTrackReader from '@unseenco/backstage-shared/sequence/readKeyframedTrack'
 import {
   DEFAULT_SEQUENCE_VARIANT,
   pointerToSequenceTrackData,
-} from '@unseenco/backstage/sequences/sequenceVariants'
-import type {SequenceVariantId} from '@unseenco/backstage/sequences/sequenceVariants'
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import {
@@ -25,7 +25,7 @@ import {dotted} from './props'
 
 const DEFAULT_VARIANT = DEFAULT_SEQUENCE_VARIANT as SequenceVariantId
 
-export type TrackInfo = {
+type TrackInfo = {
   trackId: SequenceTrackId
   trackVariant: SequenceVariantId
   /** Undefined for track types other than keyframes (GSAP clips). */
@@ -132,25 +132,7 @@ export function sampleValue(
   if (conf.type === 'compound' || conf.type === 'enum') {
     return currentValue(obj, path)
   }
-  const timeD = prism(() => time)
-  const triple = val(
-    interpolationTripleAtPosition(
-      obj._internalUtilCtx,
-      trackPointer(obj, track.trackId, track.trackVariant),
-      timeD,
-    ),
-  )
-  if (!triple) return currentValue(obj, path)
-  const deserialize = conf.deserializeAndSanitize as (v: unknown) => unknown
-  const left = deserialize(triple.left) ?? conf.default
-  if (triple.right === undefined) return left
-  const right = deserialize(triple.right) ?? conf.default
-  const interpolate = conf.interpolate as (
-    l: unknown,
-    r: unknown,
-    p: number,
-  ) => unknown
-  return interpolate(left, right, triple.progression)
+  return createKeyframedTrackReader(conf)(track.keyframes, time)
 }
 
 export function sequenceInfo(sheet: Sheet): {

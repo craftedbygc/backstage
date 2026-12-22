@@ -54,7 +54,7 @@ export function isSheetObjectSequencerSelected(
   )
 }
 
-export function sheetObjectsWithDopeSheetKeyframeSelection(
+function sheetObjectsWithDopeSheetKeyframeSelection(
   sheet: Sheet,
   selection: DopeSheetSelection,
 ): SheetObject[] {

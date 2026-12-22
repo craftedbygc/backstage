@@ -31,7 +31,7 @@ let lastScrubIdAsNumber = 0
  * For now, using the {@link IScrubApi.set} will result in changing the values where the
  * playhead is (the `sequence.position`).
  */
-export interface IScrubApi {
+interface IScrubApi {
   /**
    * Set the value of a prop by its pointer. If the prop is sequenced, the value
    * will be a keyframe at the current playhead position (`sequence.position`).

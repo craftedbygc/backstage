@@ -33,7 +33,7 @@ export {
   resolvePageScrollScroller,
 } from '@unseenco/backstage-shared/sheets/pageScrollContext'
 
-export type ExtractedScrollTriggerLayout = {
+type ExtractedScrollTriggerLayout = {
   id: string
   label: string
   layout: {start: number; duration: number}
@@ -42,7 +42,7 @@ export type ExtractedScrollTriggerLayout = {
   timelineChildren: GsapTimelineChildClip[]
 }
 
-export type ExtractScrollTriggerLayoutOptions = {
+type ExtractScrollTriggerLayoutOptions = {
   sequenceLength: number
   /** Stable id override from registration. */
   id?: string
@@ -51,7 +51,7 @@ export type ExtractScrollTriggerLayoutOptions = {
   pageScrollContext?: PageScrollContext
 }
 
-export type ExtractScrollTriggerLayoutResult =
+type ExtractScrollTriggerLayoutResult =
   | {ok: true; value: ExtractedScrollTriggerLayout}
   | {ok: false; reason: 'unsupported_scroller' | 'missing_animation'}
 
@@ -124,14 +124,4 @@ export function scrollTriggerChildInSequenceSpace(
   const start = parentStart + (child.localStart / span) * parentDuration
   const duration = Math.max((child.localDuration / span) * parentDuration, 0.01)
   return {start, duration}
-}
-
-/** Single tween child: spans the full scroll-trigger bar (scrub maps 0–1). */
-export function scrollTriggerTweenChildInSequenceSpace(
-  parentStart: number,
-  parentDuration: number,
-  tweenDurationSeconds: number,
-): {start: number; duration: number} {
-  void tweenDurationSeconds
-  return {start: parentStart, duration: parentDuration}
 }
