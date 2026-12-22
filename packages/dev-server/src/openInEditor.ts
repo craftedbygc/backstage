@@ -48,7 +48,8 @@ const JETBRAINS =
   /^(webstorm|idea|phpstorm|pycharm|goland|rider|rubymine|clion)(64)?$/
 
 function baseName(command: string): string {
-  return path
+  // The win32 version splits on both kinds of slash, on every platform.
+  return path.win32
     .basename(command)
     .toLowerCase()
     .replace(/\.(exe|cmd|bat|sh)$/, '')
