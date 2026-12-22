@@ -66,7 +66,9 @@ export function useDragPlayheadHandlers(
             )
 
             let newPosition = unsnappedPos
-            const snapPos = DopeSnap.checkIfMouseEventSnapToPos(event, {})
+            const snapPos = DopeSnap.checkIfMouseEventSnapToPos(event, {
+              ignorePlayhead: true,
+            })
             if (snapPos != null) {
               newPosition = snapPos
             }

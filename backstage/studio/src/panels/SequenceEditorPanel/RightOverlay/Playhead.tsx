@@ -171,6 +171,7 @@ const Playhead: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
               sequence.position =
                 DopeSnap.checkIfMouseEventSnapToPos(event, {
                   ignore: thumbNode,
+                  ignorePlayhead: true,
                 }) ?? clamp(posBeforeSeek + deltaPos, 0, sequence.length)
               syncPageScrollToSequencePosition(val(layoutP.sheet))
             },
@@ -213,11 +214,16 @@ const Playhead: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
         data-attached={isPlayheadAttachedToFocusRange ? '' : undefined}
         {...includeLockFrameStampAttrs('hide')}
       >
-        <div ref={lineRef} className={styles.line} />
+        <div
+          ref={lineRef}
+          className={styles.line}
+          {...DopeSnap.playheadAttrs()}
+        />
         <div
           ref={mergeRefs([thumbRef, c.targetRef]) as $IntentionalAny}
           className={styles.head}
           data-testid="Playhead-head"
+          {...DopeSnap.playheadAttrs()}
         />
       </div>
     </>
