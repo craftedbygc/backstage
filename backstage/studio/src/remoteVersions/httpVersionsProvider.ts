@@ -132,6 +132,9 @@ export function httpVersionsProvider(
         site: res.site,
         ...(res.key ? {key: {id: res.key.id, name: res.key.name}} : {}),
         agents: res.mcpEnabled === true,
+        ...(res.claude === 'connected' || res.claude === 'automatic'
+          ? {claude: res.claude}
+          : {}),
       }
     },
     async list(projectId, query = {}) {

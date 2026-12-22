@@ -25,6 +25,11 @@ export type RemoteVersionsAccess = {
   key?: {id: string; name: string}
   /** Agents may reach this site's Studio tabs (the Backstage server says so). */
   agents?: boolean
+  /**
+   * Set when the signed-in person needn't set Claude up: they have connected
+   * it (`connected`), or their organisation can do it for them (`automatic`).
+   */
+  claude?: 'connected' | 'automatic'
 }
 
 /**

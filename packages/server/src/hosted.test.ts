@@ -3,6 +3,8 @@
  * and the connector, with a fake Google and fake tabs.
  */
 import {
+  CLAUDE_CALLBACK,
+  CLAUDE_ISSUER,
   FakeTab,
   PUBLIC,
   ROOT,
@@ -599,6 +601,95 @@ describe('the connector', () => {
     expect(meta).toMatchObject({issuer: PUBLIC})
   })
 
+  test('the consent page names who gets access, escaped, and locked down', async () => {
+    const authorize = async (name: string, redirectUri: string) => {
+      const client = (await (
+        await h.fetch(PUBLIC + '/oauth/register', {
+          method: 'POST',
+          body: {
+            client_name: name,
+            redirect_uris: [redirectUri],
+            token_endpoint_auth_method: 'none',
+          },
+        })
+      ).json()) as any
+      return (redirect = redirectUri) =>
+        h.fetch(
+          `${PUBLIC}/oauth/authorize?${new URLSearchParams({
+            response_type: 'code',
+            client_id: client.client_id,
+            redirect_uri: redirect,
+            scope: 'studio',
+            state: 's',
+            code_challenge: s256('v'.repeat(43)),
+            code_challenge_method: 'S256',
+          })}`,
+        )
+    }
+    const open = await authorize(
+      '<script>alert(1)</script>',
+      'https://agent.test/callback',
+    )
+    const page = await open()
+    const html = await page.text()
+    expect(page.status).toBe(200)
+    expect(html).not.toContain('<script')
+    expect(html).toContain('Connect &#60;script&#62;')
+    expect(html).toContain('agent.test')
+    expect(html).toContain('Not verified')
+    expect(html).not.toContain('on your computer')
+    const csp = page.headers.get('content-security-policy')!
+    expect(csp).toContain("default-src 'none'")
+    expect(csp).toContain("frame-ancestors 'none'")
+    expect(csp).not.toContain('script-src')
+    expect(page.headers.get('cache-control')).toBe('no-store')
+
+    // An address the app didn't register gets a page, not a redirect.
+    const wrong = await open('https://evil.test/callback')
+    expect(wrong.status).toBe(400)
+    expect(wrong.headers.get('location')).toBeNull()
+    expect(await wrong.text()).toContain('Couldn&#39;t connect')
+
+    const local = await authorize('Local', 'http://127.0.0.1:4000/callback')
+    expect(await (await local()).text()).toContain('an app on your computer')
+  })
+
+  test('approving takes the cookie from the page that asked, and works once', async () => {
+    const client = (await (
+      await h.fetch(PUBLIC + '/oauth/register', {
+        method: 'POST',
+        body: {
+          client_name: 'Agent',
+          redirect_uris: ['https://agent.test/callback'],
+          token_endpoint_auth_method: 'none',
+        },
+      })
+    ).json()) as any
+    const url = `${PUBLIC}/oauth/authorize?${new URLSearchParams({
+      response_type: 'code',
+      client_id: client.client_id,
+      redirect_uri: 'https://agent.test/callback',
+      scope: 'studio',
+      state: 's',
+      code_challenge: s256('v'.repeat(43)),
+      code_challenge_method: 'S256',
+    })}`
+    const page = await h.fetch(url)
+    const cookie = page.headers.get('set-cookie')!.split(';')[0]
+    const handle = /name="handle" value="([^"]+)"/.exec(await page.text())![1]
+    const approve = (headers: Record<string, string>) =>
+      h.fetch(url, {
+        method: 'POST',
+        headers: {origin: PUBLIC, ...headers},
+        body: new URLSearchParams({handle, decision: 'approve'}),
+      })
+    expect((await approve({})).status).toBe(400)
+    const ok = await approve({cookie})
+    expect(ok.status).toBe(302)
+    expect(ok.headers.get('location')).toContain('accounts.google.com')
+    expect((await approve({cookie})).status).toBe(400)
+  })
+
   test('refuses Google accounts that belong nowhere', async () => {
     expect(await connectorToken(h, stranger)).toEqual({denied: 'access_denied'})
     expect(await connectorToken(h, personal)).toEqual({denied: 'access_denied'})
@@ -833,5 +924,168 @@ describe('the connector', () => {
       ]),
     )
     expect(JSON.stringify(rows)).not.toContain('projectId')
+  })
+})
+
+describe("Claude's organisation auto-connect", () => {
+  const frank = person('Frank', 'unseen.test')
+  const signIn = (account: GoogleAccount, siteId = 'web', origin = REVIEW) =>
+    studioSession(h, {siteId, origin, account})
+  const claudeOf = async (token: string) =>
+    (await h.api('GET', '/sites/web', {key: token, origin: REVIEW})).claude
+  const connect = (claims: Record<string, unknown>, forged = false) =>
+    h.claude.exchange(h, h.claude.assertion(claims, forged))
+  const route = '/admin/accounts/unseen/issuers'
+
+  test('Studio is told only what the server has seen', async () => {
+    const grace = person('Grace', 'unseen.test')
+    const {token} = await signIn(grace)
+    // Her Workspace domain alone says nothing.
+    expect(await claudeOf(token)).toBeUndefined()
+    // Nor does another agent, whatever it calls itself.
+    await connectorToken(h, grace, 'Claude')
+    expect(await claudeOf(token)).toBeUndefined()
+    await connectorToken(h, grace, 'Claude', CLAUDE_CALLBACK)
+    expect(await claudeOf(token)).toBe('connected')
+    // It's about her: not a colleague, and not a shared key.
+    expect(await claudeOf((await signIn(frank)).token)).toBeUndefined()
+    const {key} = (
+      await h.api('POST', '/admin/sites/web/keys', {
+        key: adminUnseen,
+        body: {name: 'k'},
+      })
+    ).key
+    expect(await claudeOf(key)).toBeUndefined()
+  })
+
+  test('nothing is trusted until the root key adds the issuer', async () => {
+    await signIn(frank)
+    expect(await connect({email: frank.email})).toMatchObject({
+      status: 400,
+      error: 'invalid_grant',
+    })
+    expect(
+      await h.api('POST', route, {
+        key: adminUnseen,
+        body: {issuer: CLAUDE_ISSUER},
+      }),
+    ).toMatchObject({status: 403})
+    for (const issuer of [
+      'https://evil.test/issuers/x',
+      'http://identity.anthropic.com/issuers/x',
+      'https://identity.anthropic.com.evil.test/issuers/x',
+      'https://identity.anthropic.com/issuers/x/y',
+      'https://identity.anthropic.com/issuers/',
+    ])
+      expect(
+        await h.api('POST', route, {key: ROOT, body: {issuer}}),
+      ).toMatchObject({status: 400})
+    expect(
+      await h.api('POST', route, {key: ROOT, body: {issuer: CLAUDE_ISSUER}}),
+    ).toMatchObject({status: 201})
+    // One account per issuer.
+    expect(
+      await h.api('POST', '/admin/accounts/other/issuers', {
+        key: ROOT,
+        body: {issuer: CLAUDE_ISSUER},
+      }),
+    ).toMatchObject({status: 409})
+    expect(await h.api('GET', route, {key: ROOT})).toMatchObject({
+      issuers: [CLAUDE_ISSUER],
+    })
+  })
+
+  test('advertises the grant and signs a member in with no page', async () => {
+    const meta = (await (
+      await h.fetch(`${PUBLIC}/.well-known/oauth-authorization-server`)
+    ).json()) as any
+    expect(meta.grant_types_supported).toContain(
+      'urn:ietf:params:oauth:grant-type:jwt-bearer',
+    )
+    const s = await signIn(frank)
+    expect(await claudeOf(s.token)).toBe('automatic')
+    const tab = new FakeTab(h, 'tab-frank')
+    await tab.connect({siteId: 'web', session: s.token, origin: REVIEW})
+
+    // The address in another letter case is the same person.
+    const res = await connect({email: 'Frank@Unseen.test'})
+    expect(res).toMatchObject({status: 200, token_type: 'bearer'})
+    expect(res.refresh_token).toBeUndefined()
+    const called = await tool(h, res.access_token, 'describeProject', {})
+    expect(called.value).toMatchObject({handledBy: 'tab-frank'})
+    expect(tab.calls[0].agent).toEqual({name: 'Claude'})
+    expect(await claudeOf(s.token)).toBe('connected')
+    tab.close()
+  })
+
+  test('refuses everyone and everything else', async () => {
+    await signIn(carol, 'other-web', OTHER)
+    const email = frank.email
+    const refused: Record<string, Record<string, unknown>> = {
+      'never signed in to Studio': {email: 'nobody@unseen.test'},
+      "another account's member": {email: carol.email},
+      'no email': {},
+      'an issuer that differs only in its path': {
+        email,
+        iss: CLAUDE_ISSUER + '2',
+      },
+      'another tenant': {email, aud_tenant: 'other'},
+      'another audience': {email, aud: ['https://elsewhere.test']},
+      'another client': {email, client_id: 'https://claude.ai/other'},
+      'an old assertion': {email, iat: 1_700_000_000, exp: 1_700_000_045},
+    }
+    for (const [why, claims] of Object.entries(refused))
+      expect({why, status: (await connect(claims)).status}).toEqual({
+        why,
+        status: 400,
+      })
+    expect((await connect({email}, true)).status).toBe(400)
+
+    const once = h.claude.assertion({email})
+    expect((await h.claude.exchange(h, once)).status).toBe(200)
+    expect((await h.claude.exchange(h, once)).status).toBe(400)
+  })
+
+  test("reaches the trusting account only, not the person's others", async () => {
+    const {access_token: token} = await connect({email: frank.email})
+    await h.db
+      .prepare(
+        "INSERT INTO memberships SELECT 'other', id, 'member', created_at FROM people WHERE email = ?",
+      )
+      .bind(frank.email)
+      .run()
+    const session = await (async () => {
+      const s = await signIn(frank, 'other-web', OTHER)
+      const tab = new FakeTab(h, 'tab-elsewhere')
+      await tab.connect({siteId: 'other-web', session: s.token, origin: OTHER})
+      return tab
+    })()
+    const ids = async (t: string) =>
+      (await tool(h, t, 'listSessions')).value.sessions.map(
+        (x: any) => x.sessionId,
+      )
+    expect(await ids(token)).not.toContain('tab-elsewhere')
+    const own = await connectorToken(h, frank)
+    expect(await ids(own.token!)).toContain('tab-elsewhere')
+    session.close()
+
+    // Out of the account: the token is no good, whatever else they belong to.
+    await h.db
+      .prepare(
+        "DELETE FROM memberships WHERE account_id = 'unseen' AND person_id = (SELECT id FROM people WHERE email = ?)",
+      )
+      .bind(frank.email)
+      .run()
+    expect((await mcp(h, token, 'tools/list')).status).toBe(403)
+  })
+
+  test('removing the issuer ends it', async () => {
+    await signIn(frank)
+    expect(
+      await h.api('DELETE', `${route}/${encodeURIComponent(CLAUDE_ISSUER)}`, {
+        key: ROOT,
+      }),
+    ).toMatchObject({status: 200})
+    expect((await connect({email: frank.email})).status).toBe(400)
   })
 })

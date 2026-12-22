@@ -3,7 +3,7 @@
  * R2, KV and the relay's Durable Object, a fake Google, and helpers for the
  * sign-in, relay and connector flows. Not part of the package build.
  */
-import {createHash, randomBytes} from 'crypto'
+import {createHash, createSign, generateKeyPairSync, randomBytes} from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import {build} from 'esbuild'
@@ -103,10 +103,127 @@ export class FakeGoogle {
   }
 }
 
+export const CLAUDE_ISSUER = 'https://identity.anthropic.com/issuers/unseen-org'
+export const CLAUDE_CALLBACK = 'https://claude.ai/api/mcp/auth_callback'
+const CLAUDE_CLIENT =
+  'https://claude.ai/oauth/mcp-oauth-client-metadata/confidential_client'
+
+const newKey = () => generateKeyPairSync('ec', {namedCurve: 'P-256'})
+
+/**
+ * Claude's side of the organisation auto-connect: its client metadata, its
+ * issuers' discovery and keys, and the assertions it signs.
+ */
+export class FakeClaude {
+  private client = newKey()
+  private issuer = newKey()
+
+  handle(url: string): Response | undefined {
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), {
+        headers: {'content-type': 'application/json'},
+      })
+    const jwks = (key: ReturnType<typeof newKey>) =>
+      json({
+        keys: [
+          {
+            ...(key.publicKey as any).export({format: 'jwk'}),
+            kid: 'k1',
+            alg: 'ES256',
+            use: 'sig',
+          },
+        ],
+      })
+    if (url === CLAUDE_CLIENT)
+      return json({
+        client_id: CLAUDE_CLIENT,
+        client_name: 'Claude',
+        client_uri: 'https://claude.ai',
+        redirect_uris: [CLAUDE_CALLBACK],
+        grant_types: [
+          'authorization_code',
+          'refresh_token',
+          'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        ],
+        response_types: ['code'],
+        token_endpoint_auth_method: 'private_key_jwt',
+        token_endpoint_auth_signing_alg: 'ES256',
+        jwks_uri: 'https://claude.ai/v1/mcp/jwks',
+      })
+    if (url === 'https://claude.ai/v1/mcp/jwks') return jwks(this.client)
+    if (url === 'https://identity.anthropic.com/keys') return jwks(this.issuer)
+    const m = /^(.+)\/\.well-known\/openid-configuration$/.exec(url)
+    if (m?.[1].startsWith('https://identity.anthropic.com/issuers/'))
+      return json({
+        issuer: m[1],
+        jwks_uri: 'https://identity.anthropic.com/keys',
+      })
+    return undefined
+  }
+
+  private sign(key: ReturnType<typeof newKey>, typ: string, claims: object) {
+    const segment = (v: object) => b64url(Buffer.from(JSON.stringify(v)))
+    const input = `${segment({alg: 'ES256', kid: 'k1', typ})}.${segment(
+      claims,
+    )}`
+    const signature = createSign('SHA256')
+      .update(input)
+      .sign({key: key.privateKey, dsaEncoding: 'ieee-p1363'} as any)
+    return `${input}.${b64url(signature)}`
+  }
+
+  /** "This is a member of the Claude organisation behind the issuer." */
+  assertion(claims: Record<string, unknown>, forged = false): string {
+    const now = Math.floor(Date.now() / 1000)
+    return this.sign(forged ? newKey() : this.issuer, 'oauth-id-jag+jwt', {
+      iss: CLAUDE_ISSUER,
+      sub: 'opaque-claude-id',
+      aud: [PUBLIC],
+      client_id: CLAUDE_CLIENT,
+      resource: PUBLIC + '/v1/mcp',
+      scope: 'studio',
+      iat: now,
+      exp: now + 45,
+      jti: randomBytes(12).toString('hex'),
+      ...claims,
+    })
+  }
+
+  /** Exchanges an assertion for a token, as Claude does. */
+  async exchange(
+    h: Hosted,
+    assertion: string,
+  ): Promise<{status: number; [key: string]: any}> {
+    const now = Math.floor(Date.now() / 1000)
+    const res = await h.fetch(PUBLIC + '/oauth/token', {
+      method: 'POST',
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+        client_id: CLAUDE_CLIENT,
+        client_assertion_type:
+          'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+        client_assertion: this.sign(this.client, 'JWT', {
+          iss: CLAUDE_CLIENT,
+          sub: CLAUDE_CLIENT,
+          aud: PUBLIC,
+          iat: now,
+          exp: now + 60,
+          jti: randomBytes(12).toString('hex'),
+        }),
+        scope: 'studio',
+        resource: PUBLIC + '/v1/mcp',
+      }),
+    })
+    return {status: res.status, ...((await res.json()) as object)}
+  }
+}
+
 export type Hosted = {
   mf: any
   db: any
   google: FakeGoogle
+  claude: FakeClaude
   /** A request to the Worker; the body is JSON when it's an object. */
   fetch(
     url: string,
@@ -145,6 +262,7 @@ export async function startHosted(
     write: false,
   })
   const google = new FakeGoogle()
+  const claude = new FakeClaude()
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       modules: true,
@@ -155,7 +273,8 @@ export async function startHosted(
       r2Buckets: ['VERSIONS_BUCKET'],
       kvNamespaces: ['OAUTH_KV'],
       durableObjects: {RELAY: {className: 'AccountRelay', useSQLite: true}},
-      outboundService: (request: Request) => google.handle(request),
+      outboundService: (request: Request) =>
+        claude.handle(request.url) ?? google.handle(request),
       bindings: {
         BACKSTAGE_VERSIONS_ROOT_KEY: ROOT,
         BACKSTAGE_VERSIONS_KEY_SECRET: 'key-secret-for-tests',
@@ -202,6 +321,7 @@ export async function startHosted(
     mf,
     db,
     google,
+    claude,
     fetch: fetchFn,
     async api(method, route, options = {}) {
       const res = await fetchFn(WORKER + '/v1' + route, {
@@ -423,8 +543,8 @@ export async function connectorToken(
   h: Hosted,
   account: GoogleAccount,
   clientName = 'Test Agent',
+  redirectUri = 'https://agent.test/callback',
 ): Promise<{token?: string; denied?: string}> {
-  const redirectUri = 'https://agent.test/callback'
   const registered = await h.fetch(PUBLIC + '/oauth/register', {
     method: 'POST',
     body: {

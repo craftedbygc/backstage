@@ -11,6 +11,7 @@ import {
 } from '../crypto'
 import {originIsAllowed} from '../allowedOrigins'
 import {HttpError} from '../httpError'
+import {escapeHtml, messagePage as textPage, signInPage} from '../pages'
 import {
   STUDIO_SESSION_DAYS,
   STUDIO_SIGN_IN_CODE_TTL_MS,
@@ -51,29 +52,9 @@ const STATE = /^[\w-]{8,200}$/
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/
 const VERIFIER = /^[A-Za-z0-9\-._~]{43,128}$/
 
-const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
-
-function page(body: string, status: number, headers = new Headers()) {
-  headers.set('content-type', 'text/html; charset=utf-8')
-  headers.set('cache-control', 'no-store')
-  headers.set('referrer-policy', 'no-referrer')
-  headers.set('x-content-type-options', 'nosniff')
-  return new Response(body, {status, headers})
-}
-
 /** A page for failures before the page's origin is known to be trustworthy. */
-function errorPage(message: string, status: number, headers?: Headers) {
-  headers ??= new Headers()
-  headers.set('content-security-policy', "default-src 'none'")
-  return page(
-    `<!doctype html><meta charset="utf-8"><title>Backstage sign-in</title><p>${escapeHtml(
-      message,
-    )}</p>`,
-    status,
-    headers,
-  )
-}
+const errorPage = (message: string, status: number, headers?: Headers) =>
+  textPage("Couldn't sign in", message, status, headers)
 
 /**
  * The popup's last page: tells its opener the result, aimed at exactly the
@@ -85,21 +66,15 @@ function messagePage(
   headers: Headers,
   text: string,
 ) {
-  const nonce = randomToken(16)
-  headers.set(
-    'content-security-policy',
-    `default-src 'none'; script-src 'nonce-${nonce}'`,
-  )
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c')
-  return page(
-    `<!doctype html><meta charset="utf-8"><title>Backstage sign-in</title><p>${escapeHtml(
-      text,
-    )}</p><script nonce="${nonce}">if(window.opener){window.opener.postMessage(${json(
-      message,
-    )},${json(origin)})}window.close()</script>`,
-    200,
+  return signInPage({
+    title: message.ok ? 'Signed in' : "Couldn't sign in",
+    body: `<p>${escapeHtml(text)}</p>`,
     headers,
-  )
+    script: `if(window.opener){window.opener.postMessage(${json(
+      message,
+    )},${json(origin)})}window.close()`,
+  })
 }
 
 const redirect = (location: string, headers: Headers) => {
@@ -279,10 +254,7 @@ export function createStudioSignIn(options: StudioSignInOptions) {
             at.getTime() + STUDIO_SIGN_IN_CODE_TTL_MS,
           ).toISOString(),
         })
-        return done(
-          {ok: true, code: oneTime},
-          'Signed in. You can close this window.',
-        )
+        return done({ok: true, code: oneTime}, 'You can close this window.')
       } catch {
         return failed('failed')
       }

@@ -244,6 +244,15 @@ All of this needs Ash's go-ahead. From `packages/server`:
 7. **Sites:** on the admin page (or `backstage-versions site update <id> --origins … --agents on`) list each site's Studio origins and switch agents on; sign-in refuses sites with no origins.
 8. **Netlify:** the proxy rewrites from the spike (`/v1/mcp`, `/oauth/*`, the two `/.well-known/` rules) pointed at the new Worker, then add `https://backstage.unseen.co/v1/mcp` in Claude as before.
 
+### Connect flow: pages, prompt and Claude's auto-connect (built 2026-12-22, not deployed)
+
+- **Sign-in pages** (connector consent and errors, Studio's popup) share `packages/server/src/pages.ts`: Studio's tokens (a test keeps them equal to `deriveStudioTokens()`) and Geist inlined.
+- **Prompt:** `GET /v1/sites/<id>` tells a signed-in person's Studio `claude: 'connected'` (they hold a live grant that went to claude.ai) or `'automatic'` (their account trusts a Claude organisation). Never inferred from the email domain.
+- **Auto-connect:** Claude's "Enterprise Managed Auth" ([developer guide](https://claude.com/docs/connectors/building/enterprise-managed-auth), [admin guide](https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude)), Claude-issued identity only, in `src/connector/claude.ts`. Works for unlisted custom connectors on Team and Enterprise. Matches a member by the email Google verified, so they need one Studio sign-in first; tokens last an hour and reach the trusting account only.
+- **Not possible:** opening the desktop app at its connectors. Claude documents `claude://` links for chats, projects, Cowork and Code only ([list](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link)), so "Open connectors" stays on the website and only the new-chat step links to the app.
+
+To go live: apply migration 0004 (`yarn wrangler d1 migrations apply DB --remote`, only adds tables and an index) **before** `yarn wrangler deploy`. Then, for auto-connect, an owner copies the issuer URL from Claude and the root key (set as a secret for as long as this takes) trusts it: `backstage-versions account issuer add <account> <issuer> --server …`. Steps in the guide, "Connect Claude for a whole organisation". Not built: Claude's express admin setup (`ema_issuer:manage`), which would save that copying.
+
 ## Parked: chat inside Studio
 
 The earlier plan had a Chat tab in Studio calling a model through the dev server (`POST /__backstage/ai`) and later the Worker (`POST /v1/ai`), with an `AiProvider` interface, model keys as server secrets, per-site AI budgets, a fast-model router (Haiku-class or Jev) and an in-browser model experiment. It reuses phase 1 unchanged if it comes back. Open questions it carried: who pays on remote links, model choice, and UI placement.

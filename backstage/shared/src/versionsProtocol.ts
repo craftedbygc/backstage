@@ -148,6 +148,12 @@ export type SiteInfo = {
   key: {id: string; name: string; kind: 'site' | 'admin' | 'user'}
   person?: {id: string; name: string; email: string}
   mcpEnabled?: boolean
+  /**
+   * For a session where agents are on: `connected` when this person has
+   * connected Claude to the server, `automatic` when the site's account lets a
+   * Claude organisation connect its members itself. Absent otherwise.
+   */
+  claude?: 'connected' | 'automatic'
 }
 
 export type VersionList = {

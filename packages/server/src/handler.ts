@@ -19,6 +19,7 @@ import type {
 import {sessionFromSubprotocols} from './relayProtocol'
 import {STUDIO_SESSION_PREFIX} from './studioAuthProtocol'
 import {adminAsset} from './adminUi/assets'
+import {isClaudeIssuer} from './connector/claude'
 import {HttpError} from './httpError'
 import {
   ID_PATTERN_SOURCE,
@@ -93,6 +94,11 @@ export interface VersionsHandlerOptions {
    * Without it `/v1/sites/<id>/relay` doesn't exist.
    */
   relay?: RelayGateway
+  /**
+   * Whether a person has connected Claude, which only a server with the
+   * connector knows. Studio then leaves those steps out.
+   */
+  hasConnectedClaude?: (personId: string) => Promise<boolean>
   /** Clock, for tests. */
   now?: () => Date
 }
@@ -371,6 +377,26 @@ export function createVersionsHandler(
     return {kind: 'session', session, person}
   }
 
+  /**
+   * How far a signed-in person is with connecting Claude, from what the
+   * server has seen: never a guess from their email. Only a hint for Studio,
+   * so a failure to look it up says nothing instead of failing the request.
+   */
+  async function claudeSetup(
+    personId: string,
+    accountId: string,
+  ): Promise<SiteInfo['claude']> {
+    if (!options.hasConnectedClaude || !identity) return undefined
+    try {
+      if (await options.hasConnectedClaude(personId)) return 'connected'
+      return (await identity.store.listIssuers(accountId)).length > 0
+        ? 'automatic'
+        : undefined
+    } catch {
+      return undefined
+    }
+  }
+
   /** The site a site route names, if this key may use it. */
   async function siteFor(
     auth: Auth,
@@ -480,6 +506,10 @@ export function createVersionsHandler(
     if (parts.length === 1) {
       if (method !== 'GET') throw methodNotAllowed()
       if (auth.kind === 'root') throw forbidden('Not for the root key.') // narrows; siteFor already refused it
+      const claude =
+        auth.kind === 'session' && site.mcpEnabled
+          ? await claudeSetup(auth.person.id, site.accountId)
+          : undefined
       const body: SiteInfo = {
         ok: true,
         site: {id: site.id, name: site.name},
@@ -489,6 +519,7 @@ export function createVersionsHandler(
             : {id: auth.key.id, name: auth.key.name, kind: auth.key.kind},
         ...(site.mcpEnabled ? {mcpEnabled: true} : {}),
         ...(auth.kind === 'session' ? {person: studioPerson(auth.person)} : {}),
+        ...(claude ? {claude} : {}),
       }
       return json(request, 200, body)
     }
@@ -745,6 +776,45 @@ export function createVersionsHandler(
         account.id,
       )
       if (!removed) throw notFound('No such domain.')
+      return json(request, 200, {ok: true})
+    }
+
+    if (parts[0] === 'accounts' && parts[2] === 'issuers') {
+      // Which Claude organisations may sign this account's people in. As
+      // sensitive as the domains above, so the root key again.
+      if (auth.kind !== 'root')
+        throw forbidden('Only the root key manages trusted issuers.')
+      if (!identity) throw notFound()
+      if (parts.length > 4) throw notFound()
+      const account = await directory.getAccount(parts[1])
+      if (!account) throw notFound('No such account.')
+      if (parts.length === 3) {
+        if (method === 'GET')
+          return json(request, 200, {
+            ok: true,
+            issuers: await identity.store.listIssuers(account.id),
+          })
+        if (method === 'POST') {
+          const {issuer} = await readBody(request)
+          if (!isClaudeIssuer(issuer))
+            throw badRequest(
+              '`issuer` must be the issuer URL Claude shows, like `https://identity.anthropic.com/issuers/<id>`.',
+            )
+          await identity.store.addIssuer(
+            issuer,
+            account.id,
+            now().toISOString(),
+          )
+          return json(request, 201, {ok: true, issuer})
+        }
+        throw methodNotAllowed()
+      }
+      if (method !== 'DELETE') throw methodNotAllowed()
+      const removed = await identity.store.removeIssuer(
+        decodeURIComponent(parts[3]),
+        account.id,
+      )
+      if (!removed) throw notFound('No such issuer.')
       return json(request, 200, {ok: true})
     }
 

@@ -6,7 +6,7 @@
  */
 import {McpToolError} from '@unseenco/backstage/dev-server/mcp-core'
 import type {McpBackend} from '@unseenco/backstage/dev-server/mcp-core'
-import type {IdentityStore} from '../identity/types'
+import type {IdentityStore, MembershipRecord} from '../identity/types'
 import type {RelayClient} from '../relay/gateway'
 import type {RelayTab} from '../relay/accountRelay'
 import type {Directory} from '../storage/types'
@@ -15,10 +15,23 @@ export type ConnectorBackendOptions = {
   personId: string
   /** The agent's own name for itself (display only). */
   agentName: string
+  /** Only this account's tabs. Default: every account the person belongs to. */
+  accountId?: string
   store: IdentityStore
   directory: Directory
   relay: RelayClient
   now?: () => Date
+}
+
+/** The memberships a token reaches: the person's, or its one account's. */
+export async function reachableAccounts(
+  store: IdentityStore,
+  who: {personId: string; accountId?: string},
+): Promise<MembershipRecord[]> {
+  const memberships = await store.listMemberships(who.personId)
+  return who.accountId === undefined
+    ? memberships
+    : memberships.filter((m) => m.accountId === who.accountId)
 }
 
 type OwnTab = RelayTab & {accountId: string}
@@ -43,9 +56,9 @@ export function createConnectorBackend(
     }
   }
 
-  /** The person's open tabs in every account they belong to, and their choice. */
+  /** The person's open tabs in every account in reach, and their choice. */
   async function ownTabs(): Promise<{tabs: OwnTab[]; chosen?: string}> {
-    const memberships = await store.listMemberships(personId)
+    const memberships = await reachableAccounts(store, options)
     const answers = await Promise.all(
       memberships.map(async (m) => ({
         accountId: m.accountId,
@@ -97,7 +110,7 @@ export function createConnectorBackend(
     },
 
     async useSession(sessionId) {
-      const memberships = await store.listMemberships(personId)
+      const memberships = await reachableAccounts(store, options)
       let found = false
       for (const m of memberships)
         if (await relay.choose(m.accountId, personId, sessionId)) found = true

@@ -90,6 +90,18 @@ export interface IdentityStore {
   removeDomain(domain: string, accountId: string): Promise<boolean>
   listDomains(accountId: string): Promise<string[]>
 
+  /** The account that trusts a Claude organisation's issuer URL. */
+  accountForIssuer(issuer: string): Promise<string | undefined>
+  /** Throws {@link StorageConflictError} if an account already trusts it. */
+  addIssuer(issuer: string, accountId: string, at: string): Promise<void>
+  removeIssuer(issuer: string, accountId: string): Promise<boolean>
+  listIssuers(accountId: string): Promise<string[]>
+  /** `true` the first time it's called with this id, `false` after. */
+  markAssertionUsed(id: string, expiresAt: string): Promise<boolean>
+
+  /** Members of the account with this email (lowercase). */
+  findMembersByEmail(accountId: string, email: string): Promise<PersonRecord[]>
+
   /** Does nothing if the person already belongs. */
   addMembership(membership: MembershipRecord, at: string): Promise<void>
   listMemberships(personId: string): Promise<MembershipRecord[]>

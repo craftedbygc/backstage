@@ -1,6 +1,6 @@
 /**
  * {@link IdentityStore} on D1, with the tables from
- * `migrations/0003_identity.sql`.
+ * `migrations/0003_identity.sql` and `0004_claude_auto_connect.sql`.
  */
 import type {D1DatabaseLike} from '../storage/cloudflare'
 import {StorageConflictError} from '../storage/types'
@@ -146,6 +146,60 @@ export function d1Identity(db: D1DatabaseLike): IdentityStore {
         .bind(accountId)
         .all<{domain: string}>()
       return results.map((r) => r.domain)
+    },
+
+    async accountForIssuer(issuer) {
+      const row = await db
+        .prepare('SELECT account_id FROM account_issuers WHERE issuer = ?')
+        .bind(issuer)
+        .first<{account_id: string}>()
+      return row?.account_id
+    },
+    async addIssuer(issuer, accountId, at) {
+      const result = await run(
+        'INSERT INTO account_issuers (issuer, account_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+        issuer,
+        accountId,
+        at,
+      )
+      if (result.meta.changes === 0)
+        throw new StorageConflictError(`Issuer ${issuer} exists`)
+    },
+    async removeIssuer(issuer, accountId) {
+      const result = await run(
+        'DELETE FROM account_issuers WHERE issuer = ? AND account_id = ?',
+        issuer,
+        accountId,
+      )
+      return result.meta.changes > 0
+    },
+    async listIssuers(accountId) {
+      const {results} = await db
+        .prepare(
+          'SELECT issuer FROM account_issuers WHERE account_id = ? ORDER BY issuer',
+        )
+        .bind(accountId)
+        .all<{issuer: string}>()
+      return results.map((r) => r.issuer)
+    },
+    async markAssertionUsed(id, expiresAt) {
+      await sweep('used_assertions')
+      const result = await run(
+        'INSERT INTO used_assertions (id, expires_at) VALUES (?, ?) ON CONFLICT DO NOTHING',
+        id,
+        expiresAt,
+      )
+      return result.meta.changes === 1
+    },
+
+    async findMembersByEmail(accountId, email) {
+      const {results} = await db
+        .prepare(
+          'SELECT p.* FROM people p JOIN memberships m ON m.person_id = p.id WHERE p.email = ? AND m.account_id = ?',
+        )
+        .bind(email, accountId)
+        .all<PersonRow>()
+      return results.map(person)
     },
 
     async addMembership(m, at) {

@@ -84,14 +84,12 @@ per site (one per reviewer, say) and revoke them one by one.
 
 ### Sign in instead of a key
 
-::: info Where it works
-Signing in works on Unseen's hosted server and on your own Cloudflare Worker
-with Google set up, for Google Workspace accounts whose domain the server lists
-for your account. The Node server only has keys.
-:::
+::: info Where it works Signing in works on Unseen's hosted server and on your
+own Cloudflare Worker with Google set up, for Google Workspace accounts whose
+domain the server lists for your account. The Node server only has keys. :::
 
-The dialog leads with **Sign in with Google** and
-keeps **Use a key instead** below it. Signing in:
+The dialog leads with **Sign in with Google** and keeps **Use a key instead**
+below it. Signing in:
 
 - opens a pop-up from your click (allow pop-ups for the site if your browser
   blocks it) and keeps you signed in on that site for up to 30 days;
@@ -100,9 +98,9 @@ keeps **Use a key instead** below it. Signing in:
   versions but can't connect an agent, and an agent only ever reaches its own
   person's tabs.
 
-The account button, next to the bell in the toolbar, is where you **Sign in** and
-**Sign out**; signed in, it shows your initials. If the session
-ends or is revoked, Studio asks you to sign in again the next time it needs to.
+The account button, next to the bell in the toolbar, is where you **Sign in**
+and **Sign out**; signed in, it shows your initials. If the session ends or is
+revoked, Studio asks you to sign in again the next time it needs to.
 
 Sign-in only works from page origins listed in the site's allowed origins. A
 site with none listed keeps using its key. Two wildcards are allowed:
@@ -119,26 +117,35 @@ site. You need to be signed in there, and the site needs **agents turned on** on
 the [admin page](#the-admin-page) (they're off by default).
 
 Once you're signed in on a site with agents turned on, the toolbar shows
-**Connect Claude** with these steps, until an agent first reaches your tab or you
-hide it.
+**Connect Claude** with these steps, until an agent first reaches your tab or
+you hide it.
 
-If your organisation has already added Backstage to Claude, you still connect it
-yourself, once: open [your connectors](https://claude.ai/customize/connectors/yours),
-find **Backstage** and press **Connect**, then carry on from step 2. Claude can't
-use Backstage until you do.
+If you have already connected Claude with the account you're signed in with, the
+button says **Ask Claude** instead and goes straight to starting a chat. It does
+the same if your organisation has
+[auto-connect](#connect-claude-for-a-whole-organisation) set up.
+
+If your organisation has added Backstage to Claude without auto-connect, you
+still connect it yourself, once: open
+[your connectors](https://claude.ai/customize/connectors/yours), find
+**Backstage** and press **Connect**, then carry on from step 2. Claude can't use
+Backstage until you do.
 
 1. In your agent, add a custom connector (a remote MCP server) with the URL
    `https://backstage.unseen.co/v1/mcp`. In Claude that's **Settings →
-   Connectors → Add custom connector**. Name it **Backstage**: Claude may suggest
-   another name.
-2. Press **Connect**, and sign in with the Google account you use in Studio.
+   Connectors → Add custom connector**. Name it **Backstage**: Claude may
+   suggest another name.
+2. Press **Connect**. A Backstage page says which app is asking and where the
+   access goes; press **Continue with Google** and pick the account you use in
+   Studio.
 3. Open the remote site with Studio and sign in there too.
 4. Start a new chat and ask for a change, for example "Using Backstage, fade the
    title in over half a second".
 
 The toolbar gets an agent button once one has connected; **Disconnect** in its
-popover stops it reaching this tab. Edits arrive as a preview that you **Apply** or **Discard**, exactly as with
-the [local dev server](./dev-server.md#connect-claude-code). Apply or discard it
+popover stops it reaching this tab. Edits arrive as a preview that you **Apply**
+or **Discard**, exactly as with the
+[local dev server](./dev-server.md#connect-claude-code). Apply or discard it
 before you save a version: a preview isn't saved with it. The agent can't apply,
 save or publish.
 
@@ -146,15 +153,45 @@ With several tabs open, the agent works in the one you focused last, and can
 switch with its `listSessions` and `useSession` tools. When you're developing
 locally with the dev server's own MCP turned on, the tab uses that instead.
 
+### Connect Claude for a whole organisation
+
+On a Claude Team or Enterprise plan, an owner can turn on Claude's
+[auto-connect](https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude)
+for the Backstage connector, so members don't press **Connect** or see a consent
+page. It needs an owner of the Claude organisation and whoever holds the
+server's root key (on the hosted server, that's Unseen):
+
+1. In Claude, open **Organization settings → Connectors**, pick **Backstage**
+   (add it first as a custom connector, with the URL above) and press **Set up**
+   next to **Auto-connect**.
+2. Choose **Claude-issued** and copy the **Issuer URL**. Leave the tenant ID
+   empty.
+3. Trust that issuer for your account on the Backstage server:
+
+   ```sh
+   export BACKSTAGE_VERSIONS_ROOT_KEY=…
+   backstage-versions account issuer add <account> <issuer URL> --server <url>
+   ```
+
+4. Back in Claude, press **Test connection**, choose who gets it and save. The
+   person testing has to have signed in to Studio once.
+
+Claude then connects each member whose Claude email is the one they sign in to
+Studio with. They have to have signed in to Studio at least once; until then
+Claude shows them the usual **Connect** button. Access it gives reaches that
+account's sites only and is renewed hourly, so removing someone from the Claude
+organisation, or `account issuer remove`, takes effect within the hour. Removing
+them from the Backstage account ends it at once.
+
 ## 3. What reviewers see
 
 On the remote site the toolbar has two extra buttons.
 
 **Save version** opens a popover: your name (asked once, unless you're signed
-in), a version name and an
-optional note. It tells you how many props changed and across how many objects,
-compared with this build. Saving makes the version visible to everyone with the
-site's key. If several projects changed, each gets its own version.
+in), a version name and an optional note. It tells you how many props changed
+and across how many objects, compared with this build. Saving makes the version
+visible to everyone with the site's key. If several projects changed, each gets
+its own version.
 
 **Versions** opens a panel in the details pane's slot, so the page doesn't
 resize. Each row shows the name, a **Merged** badge once a developer has taken
@@ -219,9 +256,9 @@ it reverts that change to the published value, so use it deliberately.
 You only need this to host your own server instead of Unseen's.
 
 The versions server is **AGPL-3.0**, like Studio. It lives in this repo at
-`packages/server` and isn't published to npm yet, so for now you run it
-from a checkout. It's a single web-standard `Request` → `Response` handler with
-two ready-made hosts: a Node server and a Cloudflare Worker.
+`packages/server` and isn't published to npm yet, so for now you run it from a
+checkout. It's a single web-standard `Request` → `Response` handler with two
+ready-made hosts: a Node server and a Cloudflare Worker.
 
 ### On Node
 
@@ -253,9 +290,9 @@ exposing the server (any reverse proxy will do).
 
 The same server runs as a Worker, with a D1 database for accounts, sites, keys
 and the version index, and an R2 bucket for each version's state. The config is
-`packages/server/wrangler.toml`; fill in every value marked
-`PLACEHOLDER` (Worker name, account id, route or custom domain, database and
-bucket names). Then, from `packages/server`:
+`packages/server/wrangler.toml`; fill in every value marked `PLACEHOLDER`
+(Worker name, account id, route or custom domain, database and bucket names).
+Then, from `packages/server`:
 
 ```sh
 wrangler d1 create backstage-versions            # paste the database_id into wrangler.toml
@@ -279,10 +316,11 @@ backstage-versions account create acme              # prints the admin key
 
 Open the server's root URL (the Worker's URL, or `http://127.0.0.1:4719/` for
 `serve`) and sign in with the admin key. From there you can create sites, edit
-their allowed origins, turn agents on, end people's Studio sign-ins, show, copy or rotate each site's default key, copy the
-`studio.initialize` snippet, the `.env.local` line and the reviewer link, look
-through each site's projects and versions (delete and restore), and manage named
-keys. The key is kept for the browser tab only.
+their allowed origins, turn agents on, end people's Studio sign-ins, show, copy
+or rotate each site's default key, copy the `studio.initialize` snippet, the
+`.env.local` line and the reviewer link, look through each site's projects and
+versions (delete and restore), and manage named keys. The key is kept for the
+browser tab only.
 
 `BACKSTAGE_VERSIONS_KEY_SECRET` encrypts the default keys so the page can show
 them again; only hashes of other keys are stored. Keep it for good: if it

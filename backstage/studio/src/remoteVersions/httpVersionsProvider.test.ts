@@ -32,4 +32,12 @@ describe('checkAccess', () => {
     const res = await provider({mcpEnabled: true}).checkAccess()
     expect(res).toEqual({site: {id: 's', name: 'S'}, agents: true})
   })
+
+  test('passes on how far connecting Claude is, if it knows the value', async () => {
+    const claude = async (value: unknown) =>
+      (await provider({mcpEnabled: true, claude: value}).checkAccess()).claude
+    expect(await claude('connected')).toBe('connected')
+    expect(await claude('automatic')).toBe('automatic')
+    expect(await claude('something-newer')).toBeUndefined()
+  })
 })
