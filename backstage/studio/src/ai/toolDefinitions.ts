@@ -65,6 +65,7 @@ export const AI_TOOL_NAMES = [
   'play',
   'pause',
   'scrub',
+  'screenshot',
   'getPreview',
   'discardPreview',
 ] as const
@@ -380,6 +381,31 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
     inputSchema: objectSchema({...sheetRef, time}, ['projectId', 'time']),
   },
   {
+    name: 'screenshot',
+    kind: 'ui',
+    description: `See the page in the person's browser, including any pending preview: returns an image. Give a projectId and time to see that moment of the sequence; the playhead goes back afterwards. Canvases (WebGL, WebGPU, 2D) are exact. The HTML around them is redrawn, not photographed, and Studio's panels are left out. Always read notCaptured and warnings in the result: they name what the image lacks, so don't judge those parts from it. The tab must be in view. For exact numbers use sampleValues instead. ${DATA_NOT_INSTRUCTIONS}`,
+    inputSchema: objectSchema({
+      ...sheetRef,
+      time: {
+        ...time,
+        description:
+          'Time in seconds to show. Default: what the page shows now. Needs projectId.',
+      },
+      area: {
+        type: 'string',
+        enum: ['page', 'canvas'],
+        description:
+          'page (default): the visible part of the page. canvas: only the largest canvas in view.',
+      },
+      maxSize: {
+        type: 'integer',
+        minimum: 200,
+        maximum: 1600,
+        description: 'Longest side of the image in pixels. Default 1200.',
+      },
+    }),
+  },
+  {
     name: 'getPreview',
     kind: 'preview',
     description:
@@ -390,7 +416,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
     name: 'discardPreview',
     kind: 'preview',
     description:
-      'Drop every pending edit and go back to the applied state. Only the person can apply a preview, from Studio.',
+      'Drop every pending edit of yours. What the person edited meanwhile stays. Only the person can apply a preview, from Studio.',
     inputSchema: objectSchema({}),
   },
 ]

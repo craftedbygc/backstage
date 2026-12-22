@@ -441,6 +441,18 @@ export function currentProjectState(
 }
 
 /**
+ * A project's state as it would be saved: the person's own, without the edits
+ * of an agent's pending preview. Read this for anything that is written back.
+ */
+export function ownProjectState(projectId: string): OnDiskState | undefined {
+  return val(
+    getStudio().atomP.$persistent.historic.innerState.coreByProject[
+      projectId as ProjectId
+    ],
+  ) as OnDiskState | undefined
+}
+
+/**
  * Each project's state against what this build shipped, changed ones first.
  *
  * @param forSave - build the states with `createContentOfSaveFile()` (adds a

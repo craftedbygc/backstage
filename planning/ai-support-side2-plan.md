@@ -131,7 +131,7 @@ First thing to check when building: that Google's sign-in page leaves the popup'
 ### 6. Later options
 
 - **Headless edits:** Claude saves a version without a tab open. Needs a schema manifest: Studio uploads `describeProject` output (types, ranges, names) with each Save version or once per build, and a pure JSON editor applies tools to the saved state, checked by side 1's validator. The person then previews the version in the Versions panel as usual.
-- **Visual feedback:** a screenshot of the page or the three.js canvas returned as an image result, so Claude can see what it changed.
+- **Visual feedback:** built as the `screenshot` tool (`backstage/studio/src/ai/screenshot/`): canvases read in the frame they're drawn in, HTML redrawn through an SVG `foreignObject`, anything missing reported. No permission prompt. A later opt-in could use `getDisplayMedia` for a true photograph, at the cost of a click and a browser prompt per page load. The hosted connector lists the tool once the Worker is redeployed.
 - **Hand-off to the coding agent (local only)** for requests that need code (new objects, new sheets).
 - **In-Studio chat**, using the same action layer: see Parked.
 - **Opening it to other organisations:** sign-up, invitations and roles; sign-in beyond Google Workspace; Google's consent screen from "Internal" to "External" (with Google's verification); usage limits, billing, terms and privacy; probably a paid Cloudflare plan; access tokens for agents that can't do OAuth; the relay for self-hosted servers.

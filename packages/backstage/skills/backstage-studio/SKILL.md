@@ -1,6 +1,6 @@
 ---
 name: backstage-studio
-description: Edit the animation open in a Backstage Studio tab through the dev server MCP tools (listProjects, describeProject, findProps, animateProp, sampleValues and the rest). Use when the user asks Claude to animate, retime, ease or inspect something in Studio, or when the backstage MCP server is connected. Edits land as a preview the person applies or discards in Studio.
+description: Edit the animation open in a Backstage Studio tab through the dev server MCP tools (listProjects, describeProject, findProps, animateProp, sampleValues, screenshot and the rest). Use when the user asks Claude to animate, retime, ease or inspect something in Studio, or when the backstage MCP server is connected. Edits land as a preview the person applies or discards in Studio.
 ---
 
 # Edit Studio over MCP
@@ -40,13 +40,36 @@ types and sequences are in
    Prefer the easing presets the tools list over hand-written béziers.
 
 5. **Check the result.** Call `sampleValues` at a few times to confirm the
-   motion does what was asked. `getPreview` lists what is pending. Fix mistakes
-   with more edits, or `discardPreview` and start again.
+   motion does what was asked: it is exact and cheap. When the look matters
+   (overlaps, framing, colour, a shader), call `screenshot` with the `projectId`
+   and a `time`; one or two well-chosen times are enough. `getPreview` lists what
+   is pending. Fix mistakes with more edits, or `discardPreview` and start again.
 
 6. **Hand over.** Nothing is applied until the person clicks **Apply** in
    Studio's preview bar (one undo step) or **Discard**. Tell them what you
    changed, in a sentence or two, and ask them to Apply or Discard. Point out
    edits the tools mark as destructive: they replace existing keyframes.
+
+The person can keep editing while a preview is pending, on your keyframes too,
+and keeps their own edits whether they apply or discard. So read a track again
+(`getTrack`) before changing it in a later turn, and don't put back something
+they changed.
+
+## Screenshots
+
+`screenshot` shows the page with the pending preview, and puts the playhead back.
+You don't need a browser tool for this. Read `notCaptured` and `warnings` before
+you judge the image:
+
+- What `notCaptured` lists is on the page but not in the image. Don't report it as
+  missing or broken; ask the person to look, or check it another way.
+- Canvases are exact. The HTML is redrawn, so don't report small differences in
+  text rendering or effects as bugs.
+- `area: "canvas"` returns only the largest canvas, without the HTML over it.
+- `PAGE_NOT_VISIBLE` means the browser isn't drawing the tab: ask the person to
+  bring it into view, then try again. Until then, `sampleValues` still works.
+
+## Playhead and selection
 
 `play`, `pause`, `scrub` and `select` move Studio's playhead and selection so
 the person can see the change; use them sparingly.

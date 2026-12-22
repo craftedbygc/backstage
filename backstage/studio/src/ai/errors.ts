@@ -13,6 +13,9 @@ export type AiToolErrorCode =
   | 'NOT_SEQUENCABLE'
   | 'KEYFRAME_NOT_FOUND'
   | 'UNSUPPORTED'
+  | 'PAGE_NOT_VISIBLE'
+  | 'NO_CANVAS'
+  | 'CAPTURE_FAILED'
   | 'INTERNAL'
 
 /** A structured error Claude can correct its call from. */

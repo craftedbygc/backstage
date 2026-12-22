@@ -47,7 +47,7 @@ function setProjectState(
     drafts.historic.coreByProject[projectId as ProjectId] = clone(state)
   }
   if (temporary) return getStudio().tempTransaction(write as never)
-  getStudio().transaction(write as never)
+  getStudio().transaction(write as never, {beneathPreview: true})
   return undefined
 }
 

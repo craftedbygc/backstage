@@ -269,6 +269,51 @@ describe('MCP endpoint', () => {
       expect(toolBody(json)).toEqual({projects: [{id: 'home'}]})
     })
 
+    /** What the agent gets when the tab answers a screenshot with `result`. */
+    const screenshot = async (result: unknown) => {
+      const handle = make()
+      const pollRes = handle(bridge('poll', {sessionId: 'tab1', info: info()}))
+      await new Promise((r) => setTimeout(r, 5))
+      const callRes = handle(
+        mcp(rpc('tools/call', {name: 'screenshot', arguments: {}})),
+      )
+      const {calls} = await (await pollRes).json()
+      await handle(
+        bridge('result', {
+          sessionId: 'tab1',
+          callId: calls[0].id,
+          result: {ok: true, result},
+        }),
+      )
+      return (await (await callRes).json()).result
+    }
+
+    test('a screenshot is image content, with what it lacks as text', async () => {
+      const data = 'A'.repeat(400_000)
+      const result = await screenshot({
+        image: {data, mimeType: 'image/jpeg'},
+        width: 1200,
+        notCaptured: ['a video'],
+      })
+      expect(result.isError).toBeUndefined()
+      expect(result.content).toHaveLength(2)
+      expect(result.content[0]).toEqual({
+        type: 'image',
+        data,
+        mimeType: 'image/jpeg',
+      })
+      expect(JSON.parse(result.content[1].text)).toEqual({
+        width: 1200,
+        notCaptured: ['a video'],
+      })
+    })
+
+    test('a screenshot without an image is an error, not an empty success', async () => {
+      const result = await screenshot({width: 1200})
+      expect(result.isError).toBe(true)
+      expect(JSON.parse(result.content[0].text).code).toBe('CAPTURE_FAILED')
+    })
+
     test('a tool error comes back as an error result', async () => {
       const handle = make()
       const pollRes = handle(bridge('poll', {sessionId: 'tab1', info: info()}))
