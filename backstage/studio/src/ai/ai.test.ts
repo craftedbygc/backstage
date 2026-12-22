@@ -309,17 +309,15 @@ describe('sequence variants', () => {
     expect(opacityIn('mobile')).toBe(0.8)
   })
 
-  test('a variant the page no longer declares can’t be edited', async () => {
-    const {box, show, sheet} = await setupVariants()
+  test('edits go to default when the page no longer declares the shown variant', async () => {
+    const {box, show, sheet, opacityIn} = await setupVariants()
     ok(show('mobile'))
     sheet.publicApi.declareSequenceVariants(['default'])
-    const e = err(
+    const res = ok(
       run('setStatic', {object: box, propPath: 'opacity', value: 0.5}),
     )
-    expect(e.code).toBe('UNSUPPORTED')
-    expect(e.hint).toMatch(/showVariant.*default/)
-    // Tests share one Studio, which throws on this when a project is added.
-    ok(show('default'))
+    expect(res.variant).toBeUndefined()
+    expect(opacityIn('default')).toBe(0.5)
   })
 
   testFull('keyframe tools edit the shown variant only', async () => {

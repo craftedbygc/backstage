@@ -44,7 +44,10 @@ function trackPointer(
   )
 }
 
-/** The sequence variant Studio shows, which all the tools read and edit. */
+/**
+ * The sequence variant Studio shows, which all the tools read and edit. It is
+ * `default` if the page no longer declares the one Studio remembers.
+ */
 export const shownVariant = (sheet: Sheet): SequenceVariantId =>
   getStudioActiveSequenceVariant(sheet.address)
 
@@ -188,21 +191,4 @@ export function sequenceInfo(sheet: Sheet): {
     mode: val(sheet.sequenceModeP),
     variant: shownVariant(sheet),
   }
-}
-
-/**
- * The variant an edit goes to: the one Studio shows, so the person sees every
- * edit. Studio can remember one that the page no longer declares.
- */
-export function editableVariant(sheet: Sheet): SequenceVariantId {
-  const variant = shownVariant(sheet)
-  const variants = variantsOf(sheet)
-  if (!variants.includes(variant)) {
-    throw new AiToolError(
-      'UNSUPPORTED',
-      `Studio is showing variant "${variant}" of sheet "${sheet.address.sheetId}", which the page doesn't declare`,
-      {hint: `Call showVariant with one of: ${variants.join(', ')}.`},
-    )
-  }
-  return variant
 }

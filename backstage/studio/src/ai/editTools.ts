@@ -44,7 +44,7 @@ import type {Bezier, ResolvedEasing} from './easing'
 import {AiToolError} from './errors'
 import {
   currentValue,
-  editableVariant,
+  shownVariant,
   getTrackOfProp,
   getTracksOfObject,
   isInVariant,
@@ -84,7 +84,7 @@ type ObjAddr = {
 
 function addrOf(obj: SheetObject): ObjAddr {
   return {
-    sequenceVariant: editableVariant(obj.sheet),
+    sequenceVariant: shownVariant(obj.sheet),
     projectId: obj.address.projectId,
     sheetId: obj.address.sheetId,
     objectKey: obj.address.objectKey,
@@ -100,7 +100,7 @@ function roundTime(t: number): number {
 }
 
 function label(obj: SheetObject, path?: ReadonlyArray<string>): string {
-  const variant = editableVariant(obj.sheet)
+  const variant = shownVariant(obj.sheet)
   return (
     (path && path.length > 0
       ? `${obj.address.objectKey} / ${dotted(path)}`
@@ -110,7 +110,7 @@ function label(obj: SheetObject, path?: ReadonlyArray<string>): string {
 }
 
 const variantField = (sheet: Sheet): {variant?: SequenceVariantId} =>
-  variantsOf(sheet).length > 1 ? {variant: editableVariant(sheet)} : {}
+  variantsOf(sheet).length > 1 ? {variant: shownVariant(sheet)} : {}
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`
@@ -855,7 +855,7 @@ export function planSetSequenceLength(
 ): PlannedEdit {
   const project = resolveProject(studio, args.projectId)
   const sheet = resolveSheet(project, args.sheetId)
-  const variant = editableVariant(sheet)
+  const variant = shownVariant(sheet)
   if (isSheetInPageMode(sheet)) {
     throw new AiToolError(
       'UNSUPPORTED',
