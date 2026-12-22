@@ -8,7 +8,6 @@ import path from 'path'
 import {build} from 'esbuild'
 
 // Untyped for the reason given in `storage/cloudflare.test.ts`.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const {Miniflare, convertV4MiniflareOptions} = require('miniflare')
 
 jest.setTimeout(60_000)

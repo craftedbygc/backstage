@@ -26,11 +26,9 @@ function readRegistryRevision(): number {
 }
 
 function main(): void {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const core = require(coreEntry) as {
     getActivePageScrollContext: () => {axis?: string}
   }
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const gsap = require(gsapEntry) as {
     configureBackstageGsap: (config: {
       pageScroll?: {axis?: 'vertical' | 'horizontal'}

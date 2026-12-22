@@ -11,7 +11,7 @@ export type PointerMeta = {
 type WeakPointerKey = {}
 
 export type UnindexableTypesForPointer =
-  number | string | boolean | null | void | undefined | Function // eslint-disable-line @typescript-eslint/ban-types
+  number | string | boolean | null | void | undefined | Function
 
 export type UnindexablePointer = {
   [K in $IntentionalAny]: Pointer<undefined>

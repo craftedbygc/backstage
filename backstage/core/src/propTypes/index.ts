@@ -18,7 +18,6 @@ import type {
   ShorthandCompoundPropsToLonghandCompoundProps,
 } from './internals'
 import {propTypeSymbol, sanitizeCompoundProps} from './internals'
-// eslint-disable-next-line unused-imports/no-unused-imports
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {Asset, File} from '@unseenco/backstage-shared/utils/assets'
 

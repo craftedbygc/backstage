@@ -85,7 +85,6 @@ const isSvg = (el: Element): el is SVGElement => el.namespaceURI === SVG
 
 /** Characters XML doesn't allow would break the whole picture. */
 const xmlSafe = (s: string) =>
-  // eslint-disable-next-line no-control-regex
   s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
 
 const xmlText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')

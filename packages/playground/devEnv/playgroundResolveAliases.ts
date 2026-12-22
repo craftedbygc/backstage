@@ -23,7 +23,6 @@ function srcPathTemplateToDistMjs(template: string): string {
 export function getPlaygroundDistAliasesForRollup(): ReturnType<
   typeof getAliasesFromTsConfigForRollup
 > {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const tsConfigPaths = require('../../../tsconfig.base.json').compilerOptions
     .paths as Record<string, string[]>
 

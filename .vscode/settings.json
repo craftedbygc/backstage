@@ -13,12 +13,8 @@
     "docs/api": true
   },
   "eslint.workingDirectories": ["./"],
-  "eslint.options": {
-    "rulePaths": ["./devEnv/eslint/rules"],
-    "ignorePath": ".gitignore"
-  },
   "eslint.run": "onSave",
   "eslint.lintTask.enable": true,
-  "eslint.lintTask.options": ". --ext ts,tsx --ignore-path=.gitignore --rulesdir ./devEnv/eslint/rules",
+  "eslint.lintTask.options": ".",
   "jest.jestCommandLine": "yarn jest"
 }

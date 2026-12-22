@@ -1,5 +1,4 @@
 import type {Pointer, Prism} from '@unseenco/backstage/dataverse'
-// eslint-disable-next-line import/no-extraneous-dependencies
 import {
   isPointer,
   isPrism,

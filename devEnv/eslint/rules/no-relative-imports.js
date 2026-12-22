@@ -1,5 +1,4 @@
 const path = require('path')
-const minimatch = require('minimatch')
 
 // @todo find and acknowledge the original source of this (it was a github gist)
 // @todo this rule is clearly ignoring a bunch of files that do have parent
@@ -13,12 +12,6 @@ const replace = {
       {
         type: 'object',
         properties: {
-          ignore: {
-            type: 'array',
-            items: {
-              type: 'string',
-            },
-          },
           method: {
             type: 'string',
             enum: ['all', 'only-parent'],
@@ -54,17 +47,7 @@ const replace = {
   create: (context) => {
     return {
       ImportDeclaration: (node) => {
-        const config = getConfiguration(context)
-
-        if (
-          config.ignorePatterns.some((pattern) =>
-            minimatch(context.getFilename(), pattern),
-          )
-        ) {
-          return
-        }
-
-        evaluateImport(node, config, context)
+        evaluateImport(node, getConfiguration(context), context)
       },
     }
   },
@@ -81,7 +64,7 @@ function evaluateImport(node, config, context) {
   }
 
   let canFix = false
-  const currentFileDirectory = path.dirname(context.getFilename())
+  const currentFileDirectory = path.dirname(context.filename)
   for (const alias of config.replaceAliases) {
     const {replaceDir, replaceWith} = alias
     const fullImportPath = path.resolve(currentFileDirectory, value)
@@ -113,13 +96,11 @@ function evaluateImport(node, config, context) {
 
 function getConfiguration(context) {
   const options = {
-    ignore: [],
     method: 'only-parent',
     ...context.options[0],
   }
 
   return {
-    ignorePatterns: options.ignore,
     replaceMethod: options.method,
     replaceAliases: options.aliases.map((alias) => ({
       replaceDir: alias.path,

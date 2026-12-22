@@ -1,7 +1,6 @@
 import React from 'react'
 import styles from './KeyframeEditor.module.css'
 import type KeyframeEditor from './KeyframeEditor'
-import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {transformBox} from './Curve'
 
 type IProps = Parameters<typeof KeyframeEditor>[0]

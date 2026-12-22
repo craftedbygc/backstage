@@ -24,7 +24,6 @@ describe('@unseenco/backstage/studio/utils/redux/actionCreator()', () => {
     })
   })
 
-  /* eslint-disable unused-imports/no-unused-vars-ts */
   function typeTests() {
     const creator = actionCreator(actionType)
     // @ts-ignore
@@ -37,5 +36,4 @@ describe('@unseenco/backstage/studio/utils/redux/actionCreator()', () => {
     a = action.payload.a as 2
     a = action.payload as {a: number; b: number}
   }
-  /* eslint-enable unused-imports/no-unused-vars-ts */
 })

@@ -10,7 +10,6 @@ import {cloudflareStorage, versionBodyKey} from './cloudflare'
 
 // Required untyped: Miniflare's types pull in `@cloudflare/workers-types`,
 // whose `.ts` sources don't compile with this repo's TypeScript and DOM lib.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const {Miniflare, convertV4MiniflareOptions} = require('miniflare')
 
 jest.setTimeout(30_000)

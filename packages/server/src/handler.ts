@@ -208,7 +208,6 @@ function projectId(raw: string): string {
   if (
     value === '' ||
     value.length > VERSIONS_LIMITS.projectId ||
-    // eslint-disable-next-line no-control-regex
     /[\u0000-\u001f\u007f]/.test(value)
   )
     throw badRequest('Bad project id.')
@@ -856,7 +855,7 @@ export function createVersionsHandler(
       // also closes the tabs connected right now.
       // A relay that fails to answer mustn't hide that the removal happened.
       await Promise.allSettled(
-        removed.revokedSessionIds.map((sessionId) =>
+        removed.revokedSessionIds.map(async (sessionId) =>
           relay?.disconnect(account.id, {authSessionId: sessionId}),
         ),
       )

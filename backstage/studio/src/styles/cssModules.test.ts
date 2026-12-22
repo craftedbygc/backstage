@@ -1,6 +1,6 @@
 import * as path from 'path'
 // The compiler is build tooling, outside any path alias.
-// eslint-disable-next-line no-relative-imports
+// eslint-disable-next-line local/no-relative-imports
 import {compileCssModule, cssModuleId} from '../../../devEnv/cssModules'
 
 const notifyCss = path.join(__dirname, '../notify.module.css')

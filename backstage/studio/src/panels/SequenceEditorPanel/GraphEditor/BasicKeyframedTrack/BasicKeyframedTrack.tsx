@@ -1,4 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/consistent-type-imports -- prop type only
 import type {
   BasicKeyframedTrack,
   Keyframe,

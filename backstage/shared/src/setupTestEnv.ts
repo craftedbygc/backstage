@@ -6,7 +6,6 @@ export {}
 // and later throws "removeAbortListener is not a function". Align the symbol
 // with the one Node's `events` module actually uses.
 {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const {addAbortListener} = require('events')
   if (typeof addAbortListener === 'function') {
     const disposable = addAbortListener(new AbortController().signal, () => {})
