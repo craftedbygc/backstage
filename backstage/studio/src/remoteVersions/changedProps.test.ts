@@ -157,6 +157,47 @@ test('variant overrides name their variant', () => {
   ])
 })
 
+test('keyframe changes name their variant, one row per variant', () => {
+  const seq = (positions: number[]) => ({
+    type: 'PositionalSequence',
+    length: 10,
+    subUnitsPerUnit: 60,
+    tracksByObject: {
+      Box: {
+        trackIdByPropPath: {'["pos","x"]': 't'},
+        trackData: {t: track(positions)},
+      },
+    },
+  })
+  const at = (
+    desktop: number[],
+    mobile: number[],
+    overrides: {base?: number; mobile?: number} = {},
+  ) => ({
+    sheetsById: {
+      S: {
+        staticOverrides: {byObject: {Box: {pos: {x: overrides.base ?? 0}}}},
+        staticOverridesByVariant: {
+          mobile: {byObject: {Box: {pos: {x: overrides.mobile ?? 0}}}},
+        },
+        sequencesById: {default: seq(desktop), mobile: seq(mobile)},
+      },
+    },
+  })
+  const rows = (state: ReturnType<typeof at>) =>
+    listChangedProps(at([0], [0]), state).map((c) => [c.path, c.kind, c.to])
+
+  expect(rows(at([0, 1], [0, 1, 2]))).toEqual([
+    ['[mobile].pos.x', 'keyframes', '3 keys'],
+    ['pos.x', 'keyframes', '2 keys'],
+  ])
+  // A static change joins its own variant's row only.
+  expect(rows(at([0], [0, 1], {base: 5, mobile: 6}))).toEqual([
+    ['[mobile].pos.x', 'keyframes', '2 keys'],
+    ['pos.x', 'value', '5'],
+  ])
+})
+
 test('formats values for display', () => {
   expect(formatChangedValue(0.123456)).toBe('0.123')
   expect(formatChangedValue(-0.0001)).toBe('0')

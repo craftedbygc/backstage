@@ -14,8 +14,8 @@ export function summarizeChangedProps(props: ChangedProp[]): VersionSummary {
 
 /**
  * What the Save version popover says changed: props that differ from the
- * build's state (one per object and prop path; see `listChangedProps`), and
- * the sheets they're in.
+ * build's state (one per object, sequence variant and prop path; see
+ * `listChangedProps`), and the sheets they're in.
  */
 export function summarizeChanges(
   base: StateLike | undefined,

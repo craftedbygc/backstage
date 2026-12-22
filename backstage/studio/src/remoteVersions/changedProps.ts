@@ -1,3 +1,4 @@
+import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isUntouchedDefaultSequence} from '@unseenco/backstage/studio/propEditors/untouchedSequence'
 import {isColourValue} from './merge/diff3'
 import {colourToHex, formatNumber} from './merge/describe'
@@ -10,7 +11,11 @@ export type ChangedProp = {
   sheetId: string
   /** The sheet object's key; absent for sheet-level values (sequence length…). */
   objectKey?: string
-  /** Dotted path to the prop within the object (or the sheet, without one). */
+  /**
+   * Dotted path to the prop within the object (or the sheet, without one). In
+   * a sequence variant other than `default` it starts with the variant's name:
+   * `[mobile].position.x`.
+   */
   path: string
   /** `value`: a static value. `keyframes`: the prop's sequence track. */
   kind: 'value' | 'keyframes'
@@ -132,6 +137,13 @@ const formatTrack = (track: unknown): string => {
   return n === undefined ? 'track' : `${n} ${n === 1 ? 'key' : 'keys'}`
 }
 
+/** An object's prop path for display, naming the variant unless it's `default`. */
+const variantPath = (variant: string | undefined, propPath: string[]) =>
+  (variant && variant !== DEFAULT_SEQUENCE_VARIANT
+    ? [`[${variant}]`, ...propPath]
+    : propPath
+  ).join('.')
+
 type TrackEntry = {
   /** The prop path as the state stores it (JSON). */
   encoded: string
@@ -158,7 +170,13 @@ export function tracksByProp(tracks: unknown): Map<string, TrackEntry> {
   return out
 }
 
-function diffSequence(a: unknown, b: unknown, prefix: string[], push: Push) {
+function diffSequence(
+  a: unknown,
+  b: unknown,
+  prefix: string[],
+  variant: string | undefined,
+  push: Push,
+) {
   if (a === b) return
   // An untouched default sequence is what a reset leaves behind: not a change.
   if (isUntouchedDefaultSequence(a)) a = undefined
@@ -191,7 +209,7 @@ function diffSequence(a: unknown, b: unknown, prefix: string[], push: Push) {
         const propPath = (pa.get(path) ?? pb.get(path))!.propPath
         push({
           objectKey,
-          path,
+          path: variantPath(variant, propPath),
           kind: 'keyframes',
           from: formatTrack(before),
           to: formatTrack(after),
@@ -221,7 +239,7 @@ function diffSheet(a: unknown, b: unknown, push: Push) {
       walkLeaves(x, y, [], (path, from, to) =>
         push({
           objectKey,
-          path: (variant ? [`[${variant}]`, ...path] : path).join('.'),
+          path: variantPath(variant, path),
           kind: 'value',
           from: fmt(from),
           to: fmt(to),
@@ -269,12 +287,12 @@ function diffSheet(a: unknown, b: unknown, push: Push) {
           each(objectKey, bx[objectKey], by[objectKey])
       }
     } else if (key === 'sequence') {
-      diffSequence(x, y, ['sequence'], push)
+      diffSequence(x, y, ['sequence'], undefined, push)
     } else if (key === 'sequencesById') {
       const qx = isObject(x) ? x : {}
       const qy = isObject(y) ? y : {}
       for (const id of keysOf(qx, qy))
-        diffSequence(qx[id], qy[id], ['sequencesById', id], push)
+        diffSequence(qx[id], qy[id], ['sequencesById', id], id, push)
     } else {
       walkLeaves(x, y, [key], (path, from, to) =>
         push({
@@ -291,8 +309,9 @@ function diffSheet(a: unknown, b: unknown, push: Push) {
 
 /**
  * Every prop that differs between `base` and `state`, one entry per sheet,
- * object and prop path. A prop whose value and track both changed is listed
- * once, as `keyframes`. Sorted by sheet, then object, then path.
+ * object, sequence variant and prop path. A prop whose value and track both
+ * changed (in the same variant) is listed once, as `keyframes`. Sorted by
+ * sheet, then object, then path.
  *
  * Identical subtrees are skipped by reference first, so diffing a state
  * against one it shares structure with (Immer drafts do) stays cheap.
