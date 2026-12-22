@@ -81,15 +81,32 @@ function assertNoVersionPreview(studio: Studio, args: Args) {
 
 function editResult(studio: Studio, edit: PlannedEdit): Json {
   const session = getAiPreviewSession(studio)
-  session.add(edit)
+  const changed = session.add(edit)
   const preview = session.preview()
+  const pending = {
+    pendingEdits: preview.edits.length,
+    summary: preview.summary,
+  }
+  if (!changed) {
+    return {
+      edit: edit.summary,
+      changed: false,
+      preview: pending,
+      note: 'Studio already shows this, so nothing was added to the preview.',
+    }
+  }
+  if (!session.hasPending) {
+    return {
+      edit: edit.summary,
+      changed: true,
+      preview: pending,
+      note: "This took back your earlier edits, so nothing is pending: there's nothing to Apply or Discard.",
+    }
+  }
   return {
     edit: edit.summary,
     destructive: edit.destructive,
-    preview: {
-      pendingEdits: preview.edits.length,
-      summary: preview.summary,
-    },
+    preview: pending,
     note: PREVIEW_NOTE,
   }
 }

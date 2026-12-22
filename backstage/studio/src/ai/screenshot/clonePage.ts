@@ -435,7 +435,8 @@ export function clonePage(opts: CloneOptions): PageClone {
     if (el instanceof HTMLInputElement) {
       if (el.type === 'password') {
         out.setAttribute('type', 'text')
-        out.setAttribute('value', '•'.repeat(el.value.length))
+        // Always as many, so the picture doesn't tell its length.
+        out.setAttribute('value', el.value && '•'.repeat(8))
       } else if (el.type !== 'file') {
         out.setAttribute('value', xmlSafe(el.value))
       }

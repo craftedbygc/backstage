@@ -9,6 +9,14 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import {previewState} from '@unseenco/backstage/studio/remoteVersions/preview'
+import {remoteVersionsConfig} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
+import {
+  applyMergeSession,
+  mergeSession,
+  openMerge,
+} from '@unseenco/backstage/studio/remoteVersions/mergeSession'
+import {devServerStatus} from '@unseenco/backstage/studio/devServer/devServerClient'
+import {resolveDiskChange} from '@unseenco/backstage/studio/devServer/diskChanges'
 import {getAiPreviewSession, runToolSync} from './index'
 
 type R = Record<string, $IntentionalAny>
@@ -112,6 +120,7 @@ async function setup() {
   return {
     ...s,
     projectId,
+    address,
     box,
     object,
     session,
@@ -372,6 +381,196 @@ describeFull('editing while an agent preview is pending', () => {
     s.session.discard()
     expect(s.box.value.x).toBe(33)
     expect(s.keyframes('opacity')).toHaveLength(2)
+  })
+
+  test('a keyframe put where the agent deleted one takes its place', async () => {
+    const s = await setup()
+    ok('deleteKeyframes', {
+      object: s.object,
+      propPath: 'opacity',
+      keyframeIds: ['b'],
+    })
+    s.sheet.publicApi.sequence.position = 1
+    s.set(s.box.props.opacity, 0.6)
+    s.session.discard()
+    // Two can't share a time, and the person's own edit is the later one.
+    expect(s.keyframes('opacity')).toEqual([
+      [0, 0],
+      [1, 0.6],
+    ])
+    s.studio.undo()
+    expect(s.keyframes('opacity')).toEqual([
+      [0, 0],
+      [1, 1],
+    ])
+  })
+
+  test('a keyframe put elsewhere leaves the one the agent deleted', async () => {
+    const s = await setup()
+    ok('deleteKeyframes', {
+      object: s.object,
+      propPath: 'opacity',
+      keyframeIds: ['b'],
+    })
+    s.sheet.publicApi.sequence.position = 2
+    s.set(s.box.props.opacity, 0.6)
+    s.session.discard()
+    expect(s.keyframes('opacity')).toEqual([
+      [0, 0],
+      [1, 1],
+      [2, 0.6],
+    ])
+  })
+
+  test('a track the agent deleted and the person started again keeps both', async () => {
+    const s = await setup()
+    ok('clearAnimation', {object: s.object, propPath: 'opacity', value: 0.4})
+    s.sheet.publicApi.sequence.position = 3
+    s.studio.transaction(({stateEditors}) => {
+      stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsSequenced(
+        {...s.address, pathToProp: ['opacity']} as never,
+        t.number(0.9),
+      )
+    })
+    s.set(s.box.props.opacity, 0.7)
+    expect(s.keyframes('opacity')).toEqual([[3, 0.7]])
+    s.session.discard()
+    expect(s.trackOf('opacity')!.id).toBe('T')
+    expect(s.keyframes('opacity')).toEqual([
+      [0, 0],
+      [1, 1],
+      [3, 0.7],
+    ])
+  })
+
+  test('redo during a preview brings back the person’s edit, in both states', async () => {
+    const s = await setup()
+    s.animate('opacity', [[0.5, 0.2]])
+    s.set(s.box.props.x, 12)
+    s.drag('opacity', ['b'], 1)
+    s.studio.undo()
+    s.studio.undo()
+    expect(s.box.value.x).toBe(7)
+    s.studio.redo()
+    expect(s.box.value.x).toBe(12)
+    expect(s.keyframes('opacity', true)).toEqual([
+      [0, 0],
+      [1, 1],
+    ])
+    s.studio.redo()
+    expect(s.keyframes('opacity')).toEqual([
+      [0, 0],
+      [0.5, 0.2],
+      [2, 1],
+    ])
+    s.session.discard()
+    expect(s.box.value.x).toBe(12)
+    expect(s.keyframes('opacity')).toEqual([
+      [0, 0],
+      [2, 1],
+    ])
+  })
+
+  test('agent edits that change nothing leave no preview', async () => {
+    const s = await setup()
+    s.set(s.box.props.x, 12)
+    const res = ok('setStatic', {object: s.object, propPath: 'x', value: 12})
+    expect(res).toMatchObject({changed: false, preview: {pendingEdits: 0}})
+    expect(s.session.hasPending).toBe(false)
+
+    // Nor do edits that take each other back.
+    ok('setStatic', {object: s.object, propPath: 'x', value: 5})
+    ok('setStatic', {object: s.object, propPath: 'x', value: 12})
+    expect(s.session.hasPending).toBe(false)
+    s.studio.undo()
+    expect(s.box.value.x).toBe(7)
+  })
+
+  test('one that changes nothing leaves the others pending', async () => {
+    const s = await setup()
+    s.animate('opacity', [[0.5, 0.2]])
+    s.set(s.box.props.x, 12)
+    ok('setStatic', {object: s.object, propPath: 'x', value: 12})
+    expect(s.session.edits).toHaveLength(1)
+    expect(s.keyframes('opacity')).toHaveLength(3)
+  })
+
+  describe('merging a version', () => {
+    const open = async () => {
+      const s = await setup()
+      const own = (): R =>
+        val(s.studio.atomP.$persistent.historic.innerState).coreByProject[
+          s.projectId
+        ] as R
+      s.set(s.box.props.x, 12)
+      const base = JSON.parse(JSON.stringify(own()))
+      const theirs = JSON.parse(JSON.stringify(base))
+      theirs.sheetsById.Sheet.staticOverrides.byObject.Box.y = 3
+      s.animate('opacity', [[0.5, 0.2]])
+      const version = {id: 'v', label: 'V', baseState: base, state: theirs}
+      remoteVersionsConfig.set({
+        provider: {site: 'test', get: async () => version},
+      } as never)
+      await openMerge(s.projectId, 'v')
+      return {...s, own}
+    }
+    afterEach(() => {
+      mergeSession.set(undefined)
+      remoteVersionsConfig.set(undefined)
+    })
+
+    test('writes the person’s state without the agent’s edits', async () => {
+      const s = await open()
+      await applyMergeSession({save: false})
+      expect(mergeSession.get()).toBeUndefined()
+      const {Box} = s.own().sheetsById.Sheet.staticOverrides.byObject
+      expect(Box).toEqual({x: 12, y: 3})
+      expect(s.keyframes('opacity', true)).toHaveLength(2)
+      // The preview is still there, and still goes away.
+      expect(s.keyframes('opacity')).toHaveLength(3)
+      s.session.discard()
+      expect(s.keyframes('opacity')).toHaveLength(2)
+    })
+
+    test('an agent edit while it is open doesn’t ask to compare again', async () => {
+      const s = await open()
+      s.animate('opacity', [[0.7, 0.4]])
+      await applyMergeSession({save: false})
+      expect(mergeSession.get()).toBeUndefined()
+    })
+  })
+
+  test('loading the file from disk keeps the preview on top, and removable', async () => {
+    const s = await setup()
+    const onDisk = JSON.parse(
+      JSON.stringify(
+        val(s.studio.atomP.$persistent.historic.innerState).coreByProject[
+          s.projectId
+        ],
+      ),
+    )
+    onDisk.sheetsById.Sheet.staticOverrides.byObject = {Box: {x: 33}}
+    onDisk.revisionHistory = ['disk']
+    s.set(s.box.props.x, 12)
+    s.animate('opacity', [[0.5, 0.2]])
+    devServerStatus.set({state: 'connected', url: 'http://x'} as never)
+    const {fetch} = globalThis
+    globalThis.fetch = (async () => ({
+      ok: true,
+      json: async () => onDisk,
+    })) as never
+    await resolveDiskChange(
+      {projectId: s.projectId as never, revision: 'disk'},
+      'load',
+    )
+    globalThis.fetch = fetch
+    expect(s.box.value.x).toBe(33)
+    expect(s.keyframes('opacity')).toHaveLength(3)
+    s.session.discard()
+    expect(s.box.value.x).toBe(33)
+    expect(s.keyframes('opacity')).toHaveLength(2)
+    s.studio.undo()
+    expect(s.box.value.x).toBe(12)
   })
 
   test('agent edits are refused while a saved version is previewed', async () => {

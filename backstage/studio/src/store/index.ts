@@ -346,7 +346,7 @@ function editLayer(
     ahistoric: permanent.$persistent.ahistoric,
     ephemeral: permanent.ephemeral,
   }).historic
-  if (after === before) return prev
+  if (jsonEqual(after, before)) return prev
 
   const layer = prev ?? withStep({steps: {}, env}, permanent, before)
   const {listOfCommitHashes} = permanent.$persistent.historic
@@ -405,6 +405,17 @@ export const studioReducer: ReduxReducer<FullStudioState> = (
       tempActions = tempActions.filter((a) => a.payload.id !== action.payload)
     } else if (_editPreviewLayer.is(action)) {
       previewLayer = editLayer(permanent, previewLayer, action.payload)
+      if (
+        previewLayer &&
+        jsonEqual(shownHistoric(permanent, previewLayer), historicOf(permanent))
+      ) {
+        // The edits come to nothing, so there is nothing to apply or discard.
+        permanent = withHistoric(
+          permanent,
+          dropEmptyCommits(permanent.$persistent.historic),
+        )
+        previewLayer = undefined
+      }
     } else if (
       _commitPreviewLayer.is(action) ||
       _discardPreviewLayer.is(action)

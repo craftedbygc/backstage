@@ -49,12 +49,18 @@ export class AiPreviewSession {
 
   /**
    * Adds an edit to the preview. If applying it fails, the preview is left as
-   * it was and the error is thrown.
+   * it was and the error is thrown. Returns false when it changes nothing, and
+   * then it isn't added. Edits that take each other back end the preview.
    */
-  add(edit: PlannedEdit): void {
-    this._studio.editPreviewLayer(edit.apply, this._env)
-    this._edits = [...this._edits, edit]
+  add(edit: PlannedEdit): boolean {
+    const {changed, pending} = this._studio.editPreviewLayer(
+      edit.apply,
+      this._env,
+    )
+    if (!changed) return false
+    this._edits = pending ? [...this._edits, edit] : []
     this._notify()
+    return true
   }
 
   preview(): AiPreviewJson {

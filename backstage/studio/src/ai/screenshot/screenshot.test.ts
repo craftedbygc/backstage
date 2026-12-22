@@ -117,6 +117,49 @@ describeFull('the screenshot tool', () => {
     expect(sequence.position).toBe(7)
   })
 
+  test('puts the playhead back when the sequence takes another position', async () => {
+    const {run, sequence, projectId} = await setup()
+    // A sequence that only stops on whole frames.
+    const {get, set} = Object.getOwnPropertyDescriptor(
+      Object.getPrototypeOf(sequence),
+      'position',
+    )!
+    Object.defineProperty(sequence, 'position', {
+      get: () => get!.call(sequence),
+      set: (v: number) => set!.call(sequence, Math.round(v * 30) / 30),
+    })
+    const {result} = await run({projectId, time: 4.01})
+    expect(result.time).toBe(4)
+    expect(result.warnings[0]).toMatch('This shows 4.00s, not 4.01s')
+    expect(sequence.position).toBe(1)
+  })
+
+  test('a nudge leaves no trace, even when the capture then fails', async () => {
+    const {run, sequence, projectId} = await setup()
+    capture.mockImplementation(async ({nudge}) => {
+      nudge()
+      expect(sequence.position).toBeCloseTo(0.999)
+      throw new CaptureError('PAGE_NOT_VISIBLE', 'hidden')
+    })
+    await run({projectId})
+    expect(sequence.position).toBe(1)
+    await run({projectId, time: 1})
+    // Nor does the frame that would have undone it come late.
+    sequence.position = 2
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    expect(sequence.position).toBe(2)
+  })
+
+  test('pauses a sequence that plays, says so, and puts it back', async () => {
+    const {run, sequence, projectId} = await setup()
+    jest.spyOn(sequence, 'playing', 'get').mockReturnValueOnce(true)
+    const {result} = await run({projectId, time: 4})
+    expect(result.warnings).toEqual([
+      'The sequence was playing; it is paused now',
+    ])
+    expect(sequence.position).toBe(1)
+  })
+
   test('refuses arguments it cannot follow', async () => {
     const {run, projectId} = await setup()
     const code = async (args: object) => (await run(args)).error?.code
@@ -249,7 +292,8 @@ describe('clonePage', () => {
     expect(svg).toContain('Hello &amp; ')
     expect(svg).toContain('typed')
     expect(svg).not.toContain('hunter2')
-    expect(svg).toContain('•••••••')
+    // The same number of dots, however long it is.
+    expect(svg.match(/•+/g)).toEqual(['•'.repeat(8)])
   })
 
   test("leaves out scripts, handlers and Studio's own elements", async () => {

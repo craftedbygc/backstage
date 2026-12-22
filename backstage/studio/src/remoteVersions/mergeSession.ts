@@ -17,7 +17,7 @@ import {
 } from './merge/diff3'
 import {exitPreview, previewState} from './preview'
 import {
-  currentProjectState,
+  ownProjectState,
   fetchVersionOnce,
   getVersion,
   setVersionStatus,
@@ -57,9 +57,10 @@ export async function openMerge(
   latest?: RemoteVersionMeta,
 ) {
   if (mergeSession.get()) return
-  // Merge against the person's own state, not a previewed one.
+  // Merge into the person's own state, not a previewed version or an agent's
+  // pending edits: what is merged is written there.
   if (previewState.get()?.type === 'previewing') exitPreview()
-  const mine = currentProjectState(projectId)
+  const mine = ownProjectState(projectId)
   if (!mine) {
     notify.error(
       "Couldn't merge",
@@ -151,7 +152,7 @@ export async function applyMergeSession({save}: {save: boolean}) {
   if (!merged) return
 
   // Someone may have edited since the dialog opened: merge against that.
-  const current = currentProjectState(s.projectId)
+  const current = ownProjectState(s.projectId)
   if (current && current !== s.mine) {
     const plan = diff3(s.base, s.theirs, current)
     notify.warning(
@@ -230,7 +231,7 @@ export function versionChangeSummary(
   projectId: string,
   versionId: string,
 ): Promise<VersionChangeSummary> | undefined {
-  const mine = currentProjectState(projectId)
+  const mine = ownProjectState(projectId)
   if (!mine) return undefined
   let byVersion = summaryCache.get(mine)
   if (!byVersion) summaryCache.set(mine, (byVersion = new Map()))

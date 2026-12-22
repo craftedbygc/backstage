@@ -315,8 +315,8 @@ export class Studio {
   editPreviewLayer(
     fn: (api: ITransactionPrivateApi) => void,
     env?: ApplyChangesEnv,
-  ): void {
-    this._store.editPreviewLayer(fn, env)
+  ): {changed: boolean; pending: boolean} {
+    return this._store.editPreviewLayer(fn, env)
   }
 
   commitPreviewLayer(): void {

@@ -5,7 +5,7 @@
  * edit to the second also has to land on the first.
  *
  * Changes are carried over in small pieces: one field of one keyframe, one
- * leaf of a static override. Tracks are matched by the prop they animate, and
+ * leaf of a static override, one name in a list of names. Tracks are matched by the prop they animate, and
  * keyframes by id. Pure apart from `env`, and it returns the same reference
  * when nothing changes.
  */
@@ -51,6 +51,19 @@ const isRecord = (v: unknown): v is Json =>
 
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
 
+/** A list that says which names are in it, such as blocked prop paths. */
+const isNameList = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((item) => typeof item === 'string')
+
+/** Adds and removes in `onto` what the change added and removed. */
+function mergeNames(base: string[], next: string[], onto: string[]): string[] {
+  const kept = onto.filter((n) => next.includes(n) || !base.includes(n))
+  const added = next.filter((n) => !base.includes(n) && !kept.includes(n))
+  if (added.length === 0 && kept.length === onto.length) return onto
+  // New revisions go in front, everything else at the end.
+  return next[0] === added[0] ? [...added, ...kept] : [...kept, ...added]
+}
+
 type Merge = (key: string, base: any, next: any, onto: any) => unknown
 
 /** Merges two records key by key with `merge`, for the keys that changed. */
@@ -60,7 +73,13 @@ function mergeKeys(base: Json, next: Json, onto: Json, merge: Merge): Json {
   for (const key of new Set([...Object.keys(base), ...Object.keys(next)])) {
     if (base[key] === next[key]) continue
     if (next[key] === undefined) {
-      if (has(out, key)) delete write()[key]
+      if (!has(out, key)) continue
+      const left =
+        isNameList(base[key]) && isNameList(onto[key])
+          ? mergeNames(base[key] as string[], [], onto[key] as string[])
+          : []
+      if (left.length > 0) write()[key] = left
+      else delete write()[key]
       continue
     }
     const merged = merge(key, base[key], next[key], onto[key])
@@ -78,6 +97,10 @@ const mergeValue: Merge = (_key, base, next, onto) => {
       isRecord(onto) ? onto : {},
       mergeValue,
     )
+  }
+  const [b, o] = [base ?? [], onto ?? []]
+  if (isNameList(next) && isNameList(b) && isNameList(o)) {
+    return mergeNames(b, next, o)
   }
   return jsonEqual(onto, next) ? onto : next
 }
@@ -180,8 +203,11 @@ function keepStaticEdits(
 ): Record<string, HistoricPositionalSequence> {
   const variant = DEFAULT_SEQUENCE_VARIANT
   const sequence = sequences[variant]
-  const before = base.staticOverrides.byObject as Json
-  const after = next.staticOverrides.byObject as Json
+  // State files can lack them, whatever the type says.
+  const overridesOf = (s: Partial<SheetState_Historic>) =>
+    (s.staticOverrides?.byObject ?? {}) as Json
+  const before = overridesOf(base)
+  const after = overridesOf(next)
   if (!sequence || before === after) return sequences
 
   const isAnimated = (s: SheetState_Historic, obj: string, encoded: string) =>
@@ -410,7 +436,9 @@ function mergeKeyframes(
   }
   if (!changed) return onto
 
-  // Two keyframes can't share a time: the changed one stays.
+  // Two keyframes can't share a time: the changed one stays, as when one is
+  // dropped on another in the timeline. The other may be one the agent had
+  // removed, so not visible while the change was made.
   const list = [...out.values()]
   const taken = list.filter((k) => touched.has(k.id)).map((k) => k.position)
   return byPosition(

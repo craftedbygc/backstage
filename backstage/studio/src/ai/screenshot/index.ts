@@ -115,14 +115,23 @@ export async function screenshot(
   }
 
   const before = sequence?.position
+  // Where this function last put the playhead, as the sequence took it.
+  let putAt: number | undefined
+  const moveTo = (position: number) => {
+    sequence!.position = position
+    putAt = sequence!.position
+  }
+  let nudgeBack = 0
   const warnings: string[] = []
   try {
     if (sequence && time !== undefined) {
       if (sequence.playing) {
+        // It can't be resumed: how it was started (range, rate, repeats) isn't
+        // kept, and the page has been told that it stopped.
         sequence.pause()
         warnings.push('The sequence was playing; it is paused now')
       }
-      sequence.position = time
+      moveTo(time)
       if (!(await settle())) {
         warnings.push(
           `The page was still moving ${
@@ -134,10 +143,17 @@ export async function screenshot(
     const nudge = () => {
       if (!sequence || sequence.playing) return
       const at = sequence.position
-      sequence.position = at > NUDGE_S ? at - NUDGE_S : at + NUDGE_S
-      requestAnimationFrame(() => (sequence.position = at))
+      moveTo(at > NUDGE_S ? at - NUDGE_S : at + NUDGE_S)
+      nudgeBack = requestAnimationFrame(() => moveTo(at))
     }
     const shownAt = sequence?.position
+    if (time !== undefined && Math.abs(shownAt! - time) > NUDGE_S) {
+      warnings.push(
+        `This shows ${shownAt!.toFixed(
+          2,
+        )}s, not ${time}s: the page or the person moved the playhead`,
+      )
+    }
     const shot = await capture({
       area,
       maxSize,
@@ -164,13 +180,10 @@ export async function screenshot(
     }
     throw err
   } finally {
+    cancelAnimationFrame(nudgeBack)
     // Unless the person has moved it themselves meanwhile.
-    if (
-      sequence &&
-      time !== undefined &&
-      Math.abs(sequence.position - time) <= NUDGE_S * 2
-    ) {
-      sequence.position = before!
+    if (putAt !== undefined && sequence!.position === putAt) {
+      sequence!.position = before!
     }
   }
 }

@@ -239,15 +239,21 @@ export default class StudioStore {
   /**
    * Adds edits to the preview layer: pending edits shown over the person's own
    * state while they keep editing. See `PreviewLayer` in `store/index.ts`.
+   *
+   * @returns whether the edit changed anything. `pending` is false when the
+   * layer, with this edit, shows the person's own state and so is gone.
    */
   editPreviewLayer(
     fn: (api: ITransactionPrivateApi) => void,
     env: ApplyChangesEnv = {},
-  ): void {
+  ): {changed: boolean; pending: boolean} {
+    const before = this._reduxStore.getState().$temps.previewLayer
     const {action, getError} = this._actionFor(fn)
     this._reduxStore.dispatch(_editPreviewLayer({originalAction: action, env}))
     const error = getError()
     if (error) throw error
+    const after = this._reduxStore.getState().$temps.previewLayer
+    return {changed: after !== before, pending: after !== undefined}
   }
 
   /** Makes the preview layer permanent, as one undo step. */
