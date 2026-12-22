@@ -26,6 +26,13 @@ the version is marked merged.
   rename, delete and mark merged that site's versions. Author is self-declared
   (name remembered in the browser), stored as `{name, id?}` so real ids can come
   later.
+- Since 2026-12-22, with Google sign-in on the hosted server: a signed-in person
+  may rename, edit the note of, delete and restore only versions they saved
+  while signed in (`author.id` is their person id, set by the server). Any site
+  access key or the admin key ("the main key" in the ticket) may do so for every
+  version, including those with no signed-in author. Status changes (merge,
+  dismiss) stay open to everyone. Studio falls back to a key it also holds when
+  the session is refused.
 - Access keys (`bs_site_…`) never ship in builds. They come from
   `?gui=bs_site_…` or `#gui=bs_site_…` (hash form never reaches server logs),
   from the Enter access key dialog, or in dev from a git-ignored `.env.local`

@@ -105,6 +105,44 @@ export function httpVersionsProvider(
     return json as T
   }
 
+  /**
+   * `request()` for changing a version. The server lets a signed-in person
+   * change only their own; a key they also hold may change any, so it's tried
+   * when the session is refused.
+   */
+  async function change<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<T> {
+    try {
+      return await request<T>(method, path, body)
+    } catch (refused) {
+      if (
+        !(refused instanceof RemoteVersionsError) ||
+        refused.code !== 'forbidden' ||
+        !signIn.session() ||
+        !key
+      )
+        throw refused
+      try {
+        return await request<T>(method, path, body, key)
+      } catch (e) {
+        if (!(e instanceof RemoteVersionsError) || e.code !== 'unauthorized')
+          throw e
+        // The key was revoked. The session is fine, so don't report a 401,
+        // which would sign the person out.
+        setKey(undefined)
+        throw refused
+      }
+    }
+  }
+
+  function setKey(value: string | undefined) {
+    key = value || undefined
+    writeStoredKey(storageId, key)
+  }
+
   const project = (projectId: string) =>
     `/sites/${encodeURIComponent(site)}/projects/${encodeURIComponent(
       projectId,
@@ -115,10 +153,7 @@ export function httpVersionsProvider(
     signIn,
     accessKey: {
       has: () => !!key,
-      set(value) {
-        key = value || undefined
-        writeStoredKey(storageId, key)
-      },
+      set: setKey,
     },
     async checkAccess(candidateKey) {
       const res = await request<SiteInfo>(
@@ -167,7 +202,7 @@ export function httpVersionsProvider(
       return res.version
     },
     async update(projectId, id, patch) {
-      const res = await request<{version: RemoteVersionMeta}>(
+      const res = await change<{version: RemoteVersionMeta}>(
         'PATCH',
         `${project(projectId)}/${encodeURIComponent(id)}`,
         patch,
@@ -175,10 +210,10 @@ export function httpVersionsProvider(
       return res.version
     },
     async remove(projectId, id) {
-      await request('DELETE', `${project(projectId)}/${encodeURIComponent(id)}`)
+      await change('DELETE', `${project(projectId)}/${encodeURIComponent(id)}`)
     },
     async restore(projectId, id) {
-      const res = await request<{version: RemoteVersionMeta}>(
+      const res = await change<{version: RemoteVersionMeta}>(
         'POST',
         `${project(projectId)}/${encodeURIComponent(id)}/restore`,
       )

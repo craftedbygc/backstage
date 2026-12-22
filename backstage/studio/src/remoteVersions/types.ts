@@ -57,7 +57,8 @@ export interface RemoteVersionsProvider {
   /**
    * Present when people can sign in instead of using a key (the Backstage
    * versions server). While signed in, requests use the person's session and
-   * their name is the author of saved versions.
+   * their name is the author of saved versions. Without a key too, Studio
+   * offers Rename and Delete only on versions whose `author.id` is theirs.
    */
   readonly signIn?: StudioSignIn
 

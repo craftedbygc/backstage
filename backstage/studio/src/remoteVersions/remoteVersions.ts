@@ -305,6 +305,16 @@ async function runVersionAction<T>(
   }
 }
 
+/**
+ * Whether to offer Rename and Delete on a version. Someone who is only signed
+ * in may change their own; a key may change any. The server decides for real.
+ */
+export function canChangeVersion(version: RemoteVersionMeta): boolean {
+  const p = remoteVersionsConfig.get()?.provider
+  const person = p?.signIn?.person()
+  return !person || !!p?.accessKey?.has() || version.author.id === person.id
+}
+
 export const MAX_LABEL_LENGTH = 120
 
 /** Trimmed, non-empty, at most 120 characters; `undefined` when invalid. */

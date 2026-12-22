@@ -58,6 +58,7 @@ import {
   shortRevision,
 } from '@unseenco/backstage/studio/remoteVersions/basedOn'
 import {
+  canChangeVersion,
   cleanVersionLabel,
   currentProjectState,
   deleteVersion,
@@ -509,6 +510,8 @@ const VersionRow: React.FC<{
   const previewing =
     preview?.type === 'previewing' && preview.version.id === version.id
   const merging = useVal(mergeSession.pointer)
+  useVal(signedInPerson.pointer) // canChangeVersion() depends on it
+  const canChange = canChangeVersion(version)
 
   if (mode === 'renaming') {
     return <RenameCard version={version} onDone={() => setMode('idle')} />
@@ -555,24 +558,28 @@ const VersionRow: React.FC<{
               <Eye />
             </IconButton>
           </Tooltip>
-          <Tooltip content="Rename">
-            <IconButton
-              label="Rename"
-              size="sm"
-              onClick={() => setMode('renaming')}
-            >
-              <Pencil />
-            </IconButton>
-          </Tooltip>
-          <Tooltip content="Delete">
-            <IconButton
-              label="Delete"
-              size="sm"
-              onClick={() => setMode('deleting')}
-            >
-              <Trash />
-            </IconButton>
-          </Tooltip>
+          {canChange ? (
+            <>
+              <Tooltip content="Rename">
+                <IconButton
+                  label="Rename"
+                  size="sm"
+                  onClick={() => setMode('renaming')}
+                >
+                  <Pencil />
+                </IconButton>
+              </Tooltip>
+              <Tooltip content="Delete">
+                <IconButton
+                  label="Delete"
+                  size="sm"
+                  onClick={() => setMode('deleting')}
+                >
+                  <Trash />
+                </IconButton>
+              </Tooltip>
+            </>
+          ) : null}
           {devMode ? (
             <Menu
               tooltip="More"
@@ -690,6 +697,8 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const layer = useFloatingPaneLayer(floatingPaneBaseZIndex.propsPanel, !docked)
   const devMode = useVal(remoteVersionsConfig.pointer)?.mode === 'dev'
   const person = useVal(signedInPerson.pointer)
+  const ownOnly =
+    !!person && !remoteVersionsConfig.get()?.provider.accessKey?.has()
   const [tab, setTab] = useState<VersionStatus>('open')
   const [undo, setUndo] = useState<RemoteVersionMeta | undefined>()
   const closeUndo = useCallback(() => setUndo(undefined), [])
@@ -823,8 +832,9 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
         )}
       </div>
       <p className={styles.intro}>
-        Everyone who can open this site can see, preview, rename and delete
-        these.
+        {ownOnly
+          ? 'Everyone who can open this site can see and preview these. You can rename and delete your own.'
+          : 'Everyone who can open this site can see and preview these. With the access key, you can rename and delete any of them.'}
       </p>
       {devMode ? (
         <div className={styles.tabs}>

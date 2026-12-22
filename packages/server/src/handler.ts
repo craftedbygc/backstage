@@ -256,6 +256,18 @@ type Auth =
   | {kind: 'site' | 'admin'; key: KeyRecord}
   | {kind: 'session'; session: StudioSessionRecord; person: PersonRecord}
 
+/**
+ * Renaming, editing the note of, deleting and restoring a version: a key may
+ * for any of its site's versions, a signed-in person only for their own. A
+ * version saved with a key has no person behind it, so only a key changes it.
+ */
+function assertMayChange(auth: Auth, record: VersionRecord, what: string) {
+  if (auth.kind === 'session' && record.author.id !== auth.person.id)
+    throw forbidden(
+      `You can only ${what} versions you saved while signed in. The site's access key can ${what} any version.`,
+    )
+}
+
 export function createVersionsHandler(
   options: VersionsHandlerOptions,
 ): VersionsHandler {
@@ -555,6 +567,7 @@ export function createVersionsHandler(
       if (method !== 'POST') throw methodNotAllowed()
       const record = await versions.get(scope, versionId)
       if (!record) throw notFound('No such version.')
+      assertMayChange(auth, record, 'restore')
       if (!record.deletedAt)
         return json(request, 200, {ok: true, version: meta(record)})
       if (
@@ -598,6 +611,9 @@ export function createVersionsHandler(
 
     if (method === 'PATCH') {
       const body = await readBody(request)
+      // Status stays open to everyone: merging marks other people's versions.
+      if (body.label !== undefined || body.note !== undefined)
+        assertMayChange(auth, record, 'rename')
       const patch: VersionPatchRecord = {updatedAt: now().toISOString()}
       if (body.label !== undefined)
         patch.label = text(body.label, 'label', VERSIONS_LIMITS.label)
@@ -611,6 +627,7 @@ export function createVersionsHandler(
     }
 
     if (method === 'DELETE') {
+      assertMayChange(auth, record, 'delete')
       const at = now().toISOString()
       await versions.update(scope, versionId, {deletedAt: at, updatedAt: at})
       return json(request, 200, {ok: true})
