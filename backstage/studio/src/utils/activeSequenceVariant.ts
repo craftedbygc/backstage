@@ -28,6 +28,12 @@ export function getStudioSequence(sheet: Sheet): Sequence {
   return sheet.getSequence(getStudioActiveSequenceVariant(sheet.address))
 }
 
+/**
+ * The sequence variant Studio shows and edits: the one it remembers for the
+ * sheet, or `default` while the sheet doesn't declare that one (it was removed
+ * from the code, or isn't declared yet). Matches the page's preview, see
+ * `Sheet.effectiveActiveSequenceVariantD`.
+ */
 export function getStudioActiveSequenceVariant(
   p: WithoutSheetInstance<SheetAddress>,
 ): SequenceVariantId {
@@ -40,7 +46,14 @@ export function getStudioActiveSequenceVariant(
     ].activeSequenceVariant,
   )
 
-  return variant ?? DEFAULT_SEQUENCE_VARIANT
+  if (!variant || variant === DEFAULT_SEQUENCE_VARIANT)
+    return DEFAULT_SEQUENCE_VARIANT
+
+  const project = val(studio.projectsP[p.projectId])
+  const template = project && val(project.sheetTemplatesP[p.sheetId])
+  return !template || template.getSequenceVariants().includes(variant)
+    ? variant
+    : DEFAULT_SEQUENCE_VARIANT
 }
 
 function applyStudioPreviewVariantToSheet(
@@ -87,6 +100,22 @@ export function syncAllStudioPreviewVariants(studio: Studio): void {
       )
     }
   }
+}
+
+/** Does the same for one sheet, when it is created. */
+export function syncStudioPreviewVariant(studio: Studio, sheet: Sheet): void {
+  const {projectId, sheetId, sheetInstanceId} = sheet.address
+  // As above: only the default instance, once Studio has state for the sheet.
+  if (sheetInstanceId !== 'default') return
+  const sheetState = val(
+    studio.atomP.historic.projects.stateByProjectId[projectId].stateBySheetId[
+      sheetId
+    ],
+  )
+  if (!sheetState) return
+  sheet.setStudioPreviewVariantOverride(
+    sheetState.activeSequenceVariant ?? DEFAULT_SEQUENCE_VARIANT,
+  )
 }
 
 export function setStudioActiveSequenceVariant(

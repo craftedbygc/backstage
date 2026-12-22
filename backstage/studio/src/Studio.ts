@@ -17,6 +17,7 @@ import type {IExtension, IStudio} from './BackstageStudio'
 import BackstageStudio from './BackstageStudio'
 import {nanoid} from 'nanoid/non-secure'
 import type Project from '@unseenco/backstage/projects/Project'
+import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type {CoreBits} from '@unseenco/backstage/CoreBundle'
 import SimpleCache from '@unseenco/backstage-shared/utils/SimpleCache'
 import type {IProject, ISheet} from '@unseenco/backstage'
@@ -37,7 +38,10 @@ import {
 import {notify} from './notify'
 import {installStudioGlobalErrorNotificationListeners} from '@unseenco/backstage-shared/notify'
 import type {RafDriverPrivateAPI} from '@unseenco/backstage/rafDrivers'
-import {syncAllStudioPreviewVariants} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {
+  syncAllStudioPreviewVariants,
+  syncStudioPreviewVariant,
+} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {val} from '@unseenco/backstage/dataverse'
 import {setStudioAccentHex} from '@unseenco/backstage/studio/styles/tokens'
@@ -287,6 +291,14 @@ export class Studio {
       attachToProjects(projectsD.getValue())
     })
     attachToProjects(projectsD.getValue())
+  }
+
+  /**
+   * Called by a project for each sheet it creates, as one created after Studio
+   * attached misses the sync above.
+   */
+  syncPreviewVariant(sheet: Sheet) {
+    syncStudioPreviewVariant(this, sheet)
   }
 
   setCoreBits(coreBits: CoreBits) {

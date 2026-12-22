@@ -321,6 +321,30 @@ describe('revertChangesInState', () => {
     expect(listChangedProps(saved, draft)).toEqual([])
   })
 
+  test('reverts a prop in one variant, leaving the others', () => {
+    const at = (desktop: number, mobile: number) => ({
+      sheetsById: {
+        S: {
+          staticOverrides: {byObject: {}},
+          sequencesById: {
+            default: sequenced({Box: {x: track([kf('a', desktop)])}}),
+            mobile: sequenced({Box: {x: track([kf('a', mobile)])}}),
+          },
+        },
+      },
+    })
+    const saved = at(0, 0)
+    const draft = at(1, 2)
+    const changes = listUnsavedChanges([
+      {projectId: 'P', baseState: saved, state: draft},
+    ])
+    expect(changes.map((c) => c.path)).toEqual(['[mobile].x', 'x'])
+    expect(new Set(changes.map((c) => c.id)).size).toBe(2)
+
+    revertChangesInState(draft, saved, [changes[0]])
+    expect(draft).toEqual(at(1, 0))
+  })
+
   test('brings back a removed sheet’s values', () => {
     const draft = {sheetsById: {}} as {sheetsById: Record<string, unknown>}
     revertChangesInState(

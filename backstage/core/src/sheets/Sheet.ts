@@ -69,6 +69,9 @@ export default class Sheet {
    * When Studio is open, it sets this to control which variant is used for
    * value resolution (preview). User code can still update `_activeSequenceVariant`
    * via `setActiveSequenceVariant()` without affecting the Studio preview.
+   *
+   * Studio remembers this across page loads, so the sheet may not declare it
+   * (any more, or yet): see `effectiveActiveSequenceVariantD`.
    */
   private readonly _studioPreviewVariantOverride = new Atom<
     SequenceVariantId | undefined
@@ -109,7 +112,9 @@ export default class Sheet {
     this.effectiveActiveSequenceVariantD = prism(() => {
       const studioOverride = val(this._studioPreviewVariantOverride.pointer)
       if (studioOverride !== undefined) {
-        return studioOverride
+        return this.template.getSequenceVariants().includes(studioOverride)
+          ? studioOverride
+          : DEFAULT_SEQUENCE_VARIANT
       }
       return val(this._activeSequenceVariant.pointer)
     })
@@ -234,6 +239,10 @@ export default class Sheet {
     this._activeSequenceVariant.set(variantId)
   }
 
+  /**
+   * The variant Studio shows. One the sheet doesn't declare shows `default`
+   * until it is declared.
+   */
   setStudioPreviewVariantOverride(
     variant: SequenceVariantId | undefined,
   ): void {
@@ -242,19 +251,12 @@ export default class Sheet {
       return
     }
 
-    const variantId = validateSequenceVariantIdOrThrow(
-      variant,
-      'sheet.setStudioPreviewVariantOverride',
+    this._studioPreviewVariantOverride.set(
+      validateSequenceVariantIdOrThrow(
+        variant,
+        'sheet.setStudioPreviewVariantOverride',
+      ),
     )
-    const registeredVariants = this.template.getSequenceVariants()
-    if (!registeredVariants.includes(variantId)) {
-      throw new Error(
-        `Variant "${variantId}" is not registered on this sheet. ` +
-          `Registered variants: ${registeredVariants.join(', ')}. ` +
-          `Register variants via sheet.declareSequenceVariants([...]).`,
-      )
-    }
-    this._studioPreviewVariantOverride.set(variantId)
   }
 
   getSequenceMode(): SheetSequenceMode {

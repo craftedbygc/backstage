@@ -291,7 +291,9 @@ export default class Project {
       template.setVisibleInOutline(opts.visible)
     }
 
+    const isNew = !template.hasInstance(instanceId)
     const sheet = template.getInstance(instanceId)
+    if (isNew) this._studio?.syncPreviewVariant(sheet)
     applySheetRuntimeOptions(sheet, opts)
     this._remoteSync.registerSheet(sheet)
     return sheet

@@ -4,7 +4,7 @@ import type {
   SheetAddress,
   WithoutSheetInstance,
 } from '@unseenco/backstage-shared/utils/addresses'
-import {Atom} from '@unseenco/backstage/dataverse'
+import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import Sheet from './Sheet'
 import type {ObjectNativeObject} from './Sheet'
@@ -49,7 +49,9 @@ export default class SheetTemplate {
     OutlineNamespaceConfig
   > = {}
 
-  private _sequenceVariants: SequenceVariantId[] = [DEFAULT_SEQUENCE_VARIANT]
+  private readonly _sequenceVariants = new Atom<SequenceVariantId[]>([
+    DEFAULT_SEQUENCE_VARIANT,
+  ])
   private readonly _visibleInOutline = new Atom(true)
   readonly visibleInOutlineP: Pointer<boolean> = this._visibleInOutline.pointer
 
@@ -141,14 +143,17 @@ export default class SheetTemplate {
     return this._pendingOutlineNamespaces
   }
 
+  /** Reactive: a prism that calls this follows later declarations. */
   getSequenceVariants(): SequenceVariantId[] {
-    return this._sequenceVariants
+    return val(this._sequenceVariants.pointer)
   }
 
   declareSequenceVariants(variants: SequenceVariantId[]): void {
-    this._sequenceVariants = validateSequenceVariantsOrThrow(
-      variants,
-      'sheet.declareSequenceVariants',
+    this._sequenceVariants.set(
+      validateSequenceVariantsOrThrow(
+        variants,
+        'sheet.declareSequenceVariants',
+      ),
     )
   }
 
