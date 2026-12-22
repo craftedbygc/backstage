@@ -528,6 +528,27 @@ export function planAnimateProp(
   }
   list.sort((x, y) => x.position - y.position)
 
+  // Easing on the last keyframe alone does nothing, and means the agent thinks
+  // easing applies to the tween *into* a keyframe. Say so instead of dropping it.
+  const last = input[input.length - 1]
+  if (
+    last.easing &&
+    !input[input.length - 2]?.easing &&
+    list.length > 1 &&
+    Math.abs(list[list.length - 1].position - last.time) < 1e-6
+  ) {
+    throw new AiToolError(
+      'INVALID_ARGS',
+      `The keyframe at ${fmtTime(
+        last.time,
+      )} is the last one, so its easing would do nothing`,
+      {
+        path: `keyframes.${last.index}.easing`,
+        hint: 'Easing applies to the tween from a keyframe to the next one: put it on the keyframe the movement starts from.',
+      },
+    )
+  }
+
   // Easing, from the last keyframe back so insertions keep indices valid.
   for (const k of [...input].reverse()) {
     if (!k.easing) continue

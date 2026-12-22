@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "lib": ["ESNext", "DOM"],
+    "rootDir": ".",
+    "types": ["node", "jest"],
+    "noEmit": true,
+    "target": "es2020",
+    "composite": true
+  },
+  "include": ["./*.ts"],
+  "references": [
+    {"path": "../../backstage"},
+    {"path": "../../packages/dev-server"}
+  ]
+}

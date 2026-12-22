@@ -539,6 +539,27 @@ describe('easing', () => {
     },
   )
 
+  testFull(
+    'easing only on the last keyframe is refused, not dropped',
+    async () => {
+      const {box} = await setup()
+      const fade = (first?: string) =>
+        run('animateProp', {
+          object: box,
+          propPath: 'opacity',
+          keyframes: [
+            {time: 0, value: 0, ...(first ? {easing: first} : {})},
+            {time: 1, value: 1, easing: 'easeOut'},
+          ],
+        })
+      expect(err(fade())).toMatchObject({
+        code: 'INVALID_ARGS',
+        path: 'keyframes.1.easing',
+      })
+      ok(fade('easeOut'))
+    },
+  )
+
   testFull('elastic works on numbers only', async () => {
     const {box} = await setup()
     expect(

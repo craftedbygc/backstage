@@ -65,6 +65,7 @@ module.exports = {
           './packages/*/tsconfig.json',
           './packages/*/devEnv/tsconfig.json',
           './devEnv/tsconfig.json',
+          './devEnv/evals/tsconfig.json',
           './compat-tests/tsconfig.json',
         ],
       },
