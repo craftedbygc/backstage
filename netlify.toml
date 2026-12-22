@@ -21,3 +21,31 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# The Backstage server (packages/server): the versions API and the connector
+# people add to their AI agent, https://backstage.unseen.co/v1/mcp. Netlify only
+# allows `*` at the end of a path, so the well-known documents are listed one by
+# one. Studio's sign-in popup and live connection use the Worker's own host.
+[[redirects]]
+  from = "/v1/*"
+  to = "https://backstage-server.unseen-studio.workers.dev/v1/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/oauth/*"
+  to = "https://backstage-server.unseen-studio.workers.dev/oauth/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-authorization-server"
+  to = "https://backstage-server.unseen-studio.workers.dev/.well-known/oauth-authorization-server"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource/*"
+  to = "https://backstage-server.unseen-studio.workers.dev/.well-known/oauth-protected-resource/:splat"
+  status = 200
+  force = true
