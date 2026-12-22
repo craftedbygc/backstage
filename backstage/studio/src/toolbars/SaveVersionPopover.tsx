@@ -221,13 +221,17 @@ const SaveVersionForm: React.FC<{
  */
 const SaveVersionPopover: React.FC<{
   trigger: React.ReactElement
+  /** The trigger's label is hidden: name it in a tooltip. */
+  labelInTooltip: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
-}> = ({trigger, open, onOpenChange}) => {
+}> = ({trigger, labelInTooltip, open, onOpenChange}) => {
   const labelRef = useRef<HTMLInputElement>(null)
   return (
     <Popover
       trigger={trigger}
+      tooltip="Save version"
+      tooltipDisabled={!labelInTooltip}
       open={open}
       onOpenChange={onOpenChange}
       side="bottom"

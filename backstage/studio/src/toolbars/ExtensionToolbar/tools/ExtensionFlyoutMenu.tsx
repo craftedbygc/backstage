@@ -6,6 +6,8 @@ import type {
 import {Menu, MenuItem} from '@unseenco/backstage/studio/primitives/Menu/Menu'
 import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
+import {TooltipContent} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
+import {useIsCollapsed} from '@unseenco/backstage/studio/toolbars/toolbarCollapse'
 import styles from './tools.module.css'
 
 /**
@@ -46,6 +48,7 @@ const ExtensionFlyoutMenu: React.FC<{
 }> = ({config}) => {
   const label = renderableLabel(config)
   const dot = config.showUnsavedIndicator ? <UnsavedDot /> : null
+  const mayBeCutShort = useIsCollapsed('names') && typeof label === 'string'
   // An icon gets an icon button; text gets a quiet text button.
   const trigger = isValidElement(label) ? (
     <IconButton
@@ -62,13 +65,22 @@ const ExtensionFlyoutMenu: React.FC<{
       className={styles.flyoutTrigger}
       data-testid={config['data-testid']}
     >
-      {label}
+      <span className={styles.flyoutText}>{label}</span>
       {dot}
     </Button>
   )
 
   return (
-    <Menu trigger={trigger} tooltip={config.title}>
+    <Menu
+      trigger={trigger}
+      tooltip={
+        mayBeCutShort ? (
+          <TooltipContent title={label}>{config.title}</TooltipContent>
+        ) : (
+          config.title
+        )
+      }
+    >
       {config.items.map((item: ToolconfigFlyoutMenuItem, index: number) => (
         <MenuItem
           key={index}

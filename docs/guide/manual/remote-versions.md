@@ -100,7 +100,8 @@ keeps **Use a key instead** below it. Signing in:
   versions but can't connect an agent, and an agent only ever reaches its own
   person's tabs.
 
-The toolbar shows **Sign in** or your name, with **Sign out**. If the session
+The account button, next to the bell in the toolbar, is where you **Sign in** and
+**Sign out**; signed in, it shows your initials. If the session
 ends or is revoked, Studio asks you to sign in again the next time it needs to.
 
 Sign-in only works from page origins listed in the site's allowed origins. A
@@ -123,8 +124,8 @@ the [admin page](#the-admin-page) (they're off by default).
 4. Start a new chat and ask for a change, for example "Using Backstage, fade the
    title in over half a second".
 
-The toolbar shows the agent while it's connected; click it to disconnect this
-tab. Edits arrive as a preview that you **Apply** or **Discard**, exactly as with
+The toolbar gets an agent button once one has connected; **Disconnect** in its
+popover stops it reaching this tab. Edits arrive as a preview that you **Apply** or **Discard**, exactly as with
 the [local dev server](./dev-server.md#connect-claude-code). Apply or discard it
 before you save a version: a preview isn't saved with it. The agent can't apply,
 save or publish.

@@ -66,7 +66,7 @@ export const remoteAccess = new Atom<RemoteAccess>({state: 'unknown'})
 // ---------------------------------------------------------------------------
 // Enter access key dialog
 
-export type AccessKeyReason = 'save' | 'view' | 'connect'
+export type AccessKeyReason = 'save' | 'view'
 
 export type AccessKeyRequest = {
   reason: AccessKeyReason
@@ -150,13 +150,30 @@ export async function startSignIn(): Promise<void> {
 }
 
 export function cancelAccessKey() {
-  remoteVersionsConfig.get()?.provider.signIn?.cancel()
+  cancelSignIn()
   settleAccessKeyRequest?.(false)
 }
 
-/** Opens the sign-in dialog from the toolbar. */
-export function openSignIn(): Promise<boolean> {
-  return askForAccessKey('connect')
+/**
+ * The toolbar's "Sign in with Google", without the dialog. Call it straight
+ * from the click: the popup opens before anything is awaited. Resolves with
+ * what to tell the person if it failed.
+ */
+export async function signInToStudio(): Promise<string | undefined> {
+  const signIn = remoteVersionsConfig.get()?.provider.signIn
+  if (!signIn) return undefined
+  const result = await signIn.start()
+  if (result.ok) {
+    remoteAccess.set({state: 'unknown'})
+    return undefined
+  }
+  // The person closed the window on purpose: no scolding.
+  return result.error === 'cancelled' ? undefined : result.message
+}
+
+/** Closes a sign-in window that's still open. */
+export function cancelSignIn() {
+  remoteVersionsConfig.get()?.provider.signIn?.cancel()
 }
 
 /** Signs out of the versions server (and so ends agent connections). */

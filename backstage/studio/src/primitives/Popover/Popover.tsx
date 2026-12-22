@@ -2,6 +2,7 @@ import React from 'react'
 import {Popover as BasePopover} from '@base-ui/react/popover'
 import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import styles from './Popover.module.css'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 
@@ -45,12 +46,18 @@ export type PopoverProps = {
    * `anchor`.
    */
   trigger?: React.ReactElement
+  /** A tooltip on the trigger (wrapping the trigger in `Tooltip` won't work). */
+  tooltip?: React.ReactNode
+  /** Don't show the tooltip for now; the trigger isn't remounted. */
+  tooltipDisabled?: boolean
   /** What a popover without a trigger points at. */
   anchor?: React.RefObject<Element | null>
   /** Where focus goes when it closes; the trigger by default. */
   finalFocus?: React.RefObject<HTMLElement | null>
   /** A heading at the top; also the popover's accessible name. */
   title?: React.ReactNode
+  /** The accessible name of a popover without a `title`. */
+  'aria-label'?: string
   /** Show a close button in the head. */
   closeButton?: boolean
   /** Buttons along the bottom edge, right-aligned. */
@@ -89,9 +96,12 @@ export type PopoverProps = {
  */
 export function Popover({
   trigger,
+  tooltip,
+  tooltipDisabled,
   anchor,
   finalFocus,
   title,
+  'aria-label': ariaLabel,
   closeButton,
   footer,
   children,
@@ -114,7 +124,14 @@ export function Popover({
       defaultOpen={defaultOpen}
       onOpenChange={onOpenChange ? (o) => onOpenChange(o) : undefined}
     >
-      {trigger && <BasePopover.Trigger render={trigger} />}
+      {trigger &&
+        (tooltip ? (
+          <Tooltip content={tooltip} disabled={tooltipDisabled || open}>
+            <BasePopover.Trigger render={trigger} />
+          </Tooltip>
+        ) : (
+          <BasePopover.Trigger render={trigger} />
+        ))}
       <BasePopover.Portal container={container}>
         <BasePopover.Positioner
           className={styles.positioner}
@@ -127,6 +144,7 @@ export function Popover({
           <BasePopover.Popup
             className={cx(styles.surface, className)}
             style={width ? {width} : undefined}
+            aria-label={ariaLabel}
             initialFocus={initialFocus}
             finalFocus={finalFocus}
           >

@@ -346,8 +346,8 @@ your own. The endpoint only takes requests with that token and without a browser
 Then open the page with Studio and ask Claude for a change ("fade the title in
 over half a second"). Claude's tools run in the Studio tab:
 
-- **Claude connected** shows in the toolbar while the tab listens. Click it to
-  disconnect this tab, and again to reconnect.
+- An agent button shows in the toolbar once Claude has connected to the tab. Click
+  it to **Disconnect** this tab, or to **Reconnect** it.
 - Edits are a **preview**: a bar at the top lists them, marking any that replace
   existing keyframes. **Apply** keeps them as one undo step; **Discard** drops
   them. Claude can't apply, save or publish.

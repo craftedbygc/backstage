@@ -106,6 +106,12 @@ on CSS modules and the `--studio-*` tokens.
   (`allowEmpty`), TextInput / TextArea / SearchInput / FieldLabel, Chip,
   Tooltip (one delay group), Menu / ContextMenu / PointerMenu, Popover,
   Dialog / AlertDialog, Checkbox, ScrollArea. None of it is published API.
+- **Toolbar room:** what's in the toolbar is open-ended (extension tools, names,
+  counts), so it measures itself and gives up labels in a fixed order until it
+  fits: `toolbars/toolbarCollapse.ts` has the steps, `toolbar.module.css` hides
+  each one. Put a new label in `<span data-label>`, hide it only in CSS, and
+  show it in a tooltip with `useIsCollapsed`. Boards: "B. When space runs out",
+  https://claude.ai/artifact/XerC9juLpTzR81kPCWG3dx.
 - **Scrolling:** every Studio scroll container is a `ScrollArea` (Base UI
   Scroll Area): native scrolling, the browser's bar hidden, a 4px overlay thumb that shows while hovered or scrolling, 5px
   from the edge so pane resize handles don't cover it. The vertical bar

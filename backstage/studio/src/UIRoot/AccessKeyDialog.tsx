@@ -17,14 +17,11 @@ import {
 const KEY_REASONS = {
   save: "Saving a version needs this site's access key.",
   view: "Seeing versions needs this site's access key.",
-  connect: 'Connecting an AI agent needs you to sign in.',
 }
 
 const SIGN_IN_REASONS = {
   save: 'Sign in to save a version. Your name goes on it.',
   view: 'Sign in to see versions.',
-  connect:
-    'Sign in so an AI agent you use can edit this tab for you. It only reaches your own tabs.',
 }
 
 /**
@@ -44,10 +41,7 @@ const Content: React.FC<{
   const [value, setValue] = useState('')
   const [wantsKey, setWantsKey] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  // A key can't connect an agent, so that reason only offers sign-in.
-  const showKey =
-    !request.canSignIn || (wantsKey && request.reason !== 'connect')
-  if (!showKey)
+  if (request.canSignIn && !wantsKey)
     return <SignInContent request={request} onKey={() => setWantsKey(true)} />
 
   const canSubmit = !request.checking && value.trim() !== ''
@@ -158,21 +152,17 @@ const SignInContent: React.FC<{
         {request.error}
       </div>
     ) : null}
-    {request.reason !== 'connect' && (
-      <div className={styles.tip}>
-        A site key can save versions, but can't connect an AI agent.
-      </div>
-    )}
-    {request.reason !== 'connect' && (
-      <button
-        type="button"
-        className={styles.linkButton}
-        data-testid="SignInDialog-UseKey"
-        onClick={onKey}
-      >
-        Use a key instead
-      </button>
-    )}
+    <div className={styles.tip}>
+      A site key can save versions, but can't connect an AI agent.
+    </div>
+    <button
+      type="button"
+      className={styles.linkButton}
+      data-testid="SignInDialog-UseKey"
+      onClick={onKey}
+    >
+      Use a key instead
+    </button>
   </Dialog>
 )
 
