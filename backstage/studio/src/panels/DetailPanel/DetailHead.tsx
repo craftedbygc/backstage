@@ -82,13 +82,12 @@ const DetailHead: React.FC<{
     <div
       className={cx(styles.head, !isDocked && dragZoneClassName)}
       data-prop-row={mark ? '' : undefined}
-      data-has-mark={mark ? '' : undefined}
       data-pane-bar={isDocked ? undefined : ''}
       data-dragging={isDragging || undefined}
       ref={mergeRefs(ref ? [ref, setNode] : [setNode])}
     >
       {!isDocked && <PaneGrip />}
-      {mark}
+      {mark ? <div className={styles.mark}>{mark}</div> : null}
       <Tooltip content={title ?? path.join(' › ')} disabled={!title}>
         <div className={styles.path}>
           {path.map((part, i) => {
