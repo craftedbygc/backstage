@@ -158,6 +158,8 @@ tr:last-child td { border-bottom: 0; }
   position: fixed; right: 16px; bottom: 16px; z-index: 10;
   display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
 }
+.switch { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.switch input { margin-top: 3px; }
 .toast {
   background: var(--raised); border: 1px solid var(--border-strong);
   border-radius: var(--radius); padding: 6px 12px; max-width: 360px;

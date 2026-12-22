@@ -12,7 +12,8 @@
   publish = "deploy"
   # Diff the full repo (no path filter). Do not append " .." — git treats that as revision
   # range syntax and can make PRs look unchanged.
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF"
+  # Without a build cache both refs are the same commit, so the diff is empty: build then.
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF"
 
 # Deploy previews must always build: PRs need a preview URL even when the ignore diff above
 # would skip (e.g. CACHED_COMMIT_REF equals COMMIT_REF on a re-run).
@@ -21,3 +22,35 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # The playground's Remote versions demo uses the hosted server on the deployed site.
+  # Its origin, https://backstage.unseen.co, has to be in that site's allowed origins.
+  VITE_BACKSTAGE_VERSIONS_ENDPOINT = "https://backstage-server.unseen-studio.workers.dev/v1"
+  VITE_BACKSTAGE_VERSIONS_SITE = "backstage-demo"
+
+# The Backstage server (packages/server): the versions API and the connector
+# people add to their AI agent, https://backstage.unseen.co/v1/mcp. Netlify only
+# allows `*` at the end of a path, so the well-known documents are listed one by
+# one. Studio's sign-in popup and live connection use the Worker's own host.
+[[redirects]]
+  from = "/v1/*"
+  to = "https://backstage-server.unseen-studio.workers.dev/v1/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/oauth/*"
+  to = "https://backstage-server.unseen-studio.workers.dev/oauth/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-authorization-server"
+  to = "https://backstage-server.unseen-studio.workers.dev/.well-known/oauth-authorization-server"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource/*"
+  to = "https://backstage-server.unseen-studio.workers.dev/.well-known/oauth-protected-resource/:splat"
+  status = 200
+  force = true

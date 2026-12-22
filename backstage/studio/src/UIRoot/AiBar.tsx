@@ -5,20 +5,22 @@ import {Button} from '@unseenco/backstage/studio/primitives'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {aiBridgeState} from '@unseenco/backstage/studio/ai/bridge'
 import {getAiPreviewSession} from '@unseenco/backstage/studio/ai/previewSession'
+import {displayAgentName} from '@unseenco/backstage/studio/ai/callRunner'
 import {previewState} from '@unseenco/backstage/studio/remoteVersions/preview'
 
 const ACTIVITY_MS = 5000
 const MAX_LINES = 6
 
 /**
- * Claude's pending edits, with Apply and Discard. Between previews it shows
- * Claude's last UI action or error for a few seconds; reads stay quiet.
+ * The agent's pending edits, with Apply and Discard. Between previews it shows
+ * its last UI action or error for a few seconds; reads stay quiet.
  */
 const AiBar: React.FC = () => {
   const session = getAiPreviewSession(getStudio())
   const [, rerender] = useReducer((n: number) => n + 1, 0)
   useEffect(() => session.subscribe(rerender), [session])
 
+  const agent = displayAgentName(useVal(aiBridgeState.pointer.mcpClient)?.name)
   const activity = useVal(aiBridgeState.pointer.activity)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -42,7 +44,7 @@ const AiBar: React.FC = () => {
         <div className={styles.head}>
           <span className={styles.dot} />
           <span className={styles.text}>
-            <strong>Claude's preview</strong> · {edits.length} edit
+            <strong>{agent}'s preview</strong> · {edits.length} edit
             {edits.length === 1 ? '' : 's'}
             {destructive > 0 && (
               <span className={styles.warning}>
@@ -56,7 +58,7 @@ const AiBar: React.FC = () => {
             <Button
               variant="quiet"
               data-testid="AiBar-Apply"
-              title="Apply Claude's edits (one undo step)"
+              title={`Apply ${agent}'s edits (one undo step)`}
               onClick={() => session.commit()}
             >
               Apply

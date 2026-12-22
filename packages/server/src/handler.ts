@@ -3,11 +3,22 @@ import {
   encryptKey,
   generateKey,
   keyKind,
+  parseSessionToken,
   safeEqual,
   sha256Hex,
   ulid,
 } from './crypto'
+import {createStudioSignIn, studioPerson} from './identity/studioSignIn'
+import type {GoogleConfig} from './identity/google'
+import type {
+  IdentityStore,
+  PersonRecord,
+  StudioSessionRecord,
+} from './identity/types'
+import {sessionFromSubprotocols} from './relayProtocol'
+import {STUDIO_SESSION_PREFIX} from './studioAuthProtocol'
 import {adminAsset} from './adminUi/assets'
+import {HttpError} from './httpError'
 import {
   ID_PATTERN_SOURCE,
   VERSIONS_API_PREFIX,
@@ -26,7 +37,6 @@ import type {
   VersionSource,
   VersionStatus,
   VersionSummary,
-  VersionsErrorCode,
   VersionsHealth,
 } from './protocol'
 import type {
@@ -61,8 +71,51 @@ export interface VersionsHandlerOptions {
   basePath?: string
   /** Largest request body, in bytes. Default: 32 MiB. */
   maxBodyBytes?: number
+  /**
+   * People, Studio sign-in and Studio sessions. Leave it out (as the
+   * self-hosted Node server does) and only keys work: the sign-in routes
+   * don't exist and a `bs_user_` session is just an unknown key.
+   */
+  identity?: {
+    store: IdentityStore
+    /** Without it the sign-in popup says it isn't set up. */
+    google?: GoogleConfig
+    /**
+     * The redirect URI registered with Google for Studio's popup. Default:
+     * the request's own origin plus `/v1/sign-in/callback`, which is the
+     * Worker's own host, never a proxy's.
+     */
+    signInRedirectUri?: string
+  }
+  /**
+   * The live relay to open Studio tabs, which only the hosted Worker has.
+   * Without it `/v1/sites/<id>/relay` doesn't exist.
+   */
+  relay?: RelayGateway
   /** Clock, for tests. */
   now?: () => Date
+}
+
+/** Who a relay socket belongs to. The server sets this, a tab can't. */
+export type RelayWho = {
+  accountId: string
+  siteId: string
+  personId: string
+  /** The Studio session the tab connected with: revoking it closes the socket. */
+  authSessionId: string
+  /** When that session ends (ISO date): the socket is closed then, not only at the upgrade. */
+  expiresAt: string
+}
+
+/** The hosted Worker's relay, as the handler sees it. */
+export interface RelayGateway {
+  /** Takes over the WebSocket upgrade for a signed-in person's tab. */
+  connect(request: Request, who: RelayWho): Promise<Response>
+  /** Closes the account's matching sockets (all that match every field given). */
+  disconnect(
+    accountId: string,
+    match: {authSessionId?: string; siteId?: string},
+  ): Promise<void>
 }
 
 /** A web-standard handler: works anywhere `Request`/`Response` exist. */
@@ -72,16 +125,6 @@ const ID = new RegExp(ID_PATTERN_SOURCE)
 const KEY_ID = /^[0-9a-z]{10}$/
 const VERSION_ID = /^[0-9A-Z]{26}$/
 const DAY_MS = 24 * 60 * 60 * 1000
-
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: VersionsErrorCode,
-    message: string,
-  ) {
-    super(message)
-  }
-}
 
 const badRequest = (message: string) =>
   new HttpError(400, 'bad-request', message)
@@ -202,7 +245,10 @@ function meta(record: VersionRecord): RemoteVersionMeta {
   return rest
 }
 
-type Auth = {kind: 'root'} | {kind: 'site' | 'admin'; key: KeyRecord}
+type Auth =
+  | {kind: 'root'}
+  | {kind: 'site' | 'admin'; key: KeyRecord}
+  | {kind: 'session'; session: StudioSessionRecord; person: PersonRecord}
 
 export function createVersionsHandler(
   options: VersionsHandlerOptions,
@@ -213,6 +259,17 @@ export function createVersionsHandler(
   const prefix = basePath + VERSIONS_API_PREFIX
   const maxBodyBytes = options.maxBodyBytes ?? VERSIONS_LIMITS.maxBodyBytes
   const now = options.now ?? (() => new Date())
+  const {identity, relay} = options
+  const signIn =
+    identity &&
+    createStudioSignIn({
+      store: identity.store,
+      directory,
+      google: identity.google,
+      callbackPath: prefix + '/sign-in/callback',
+      redirectUri: identity.signInRedirectUri,
+      now,
+    })
 
   function cors(request: Request, headers: Headers) {
     const origin = request.headers.get('origin')
@@ -278,6 +335,7 @@ export function createVersionsHandler(
     const key = match[1]
     if (options.rootKey && safeEqual(key, options.rootKey))
       return {kind: 'root'}
+    if (key.startsWith(STUDIO_SESSION_PREFIX)) return authenticateSession(key)
     const kind = keyKind(key)
     const record = kind && (await directory.findKeyByHash(await sha256Hex(key)))
     if (!record || record.kind !== kind || record.revokedAt)
@@ -287,6 +345,29 @@ export function createVersionsHandler(
         'Access key not recognised, or revoked.',
       )
     return {kind: record.kind, key: record}
+  }
+
+  /** A Studio session token's session and person; refused if it's no good. */
+  async function authenticateSession(token: string): Promise<Auth> {
+    const refused = () =>
+      new HttpError(
+        401,
+        'unauthorized',
+        'Studio session not recognised, expired or signed out.',
+      )
+    const parsed = identity && parseSessionToken(token)
+    if (!identity || !parsed) throw refused()
+    const session = await identity.store.getSession(parsed.id)
+    if (
+      !session ||
+      session.revokedAt ||
+      Date.parse(session.expiresAt) <= now().getTime() ||
+      !safeEqual(await sha256Hex(parsed.secret), session.secretHash)
+    )
+      throw refused()
+    const person = await identity.store.getPerson(session.personId)
+    if (!person) throw refused()
+    return {kind: 'session', session, person}
   }
 
   /** The site a site route names, if this key may use it. */
@@ -300,13 +381,25 @@ export function createVersionsHandler(
     const site = await directory.getSite(siteId)
     const allowed =
       site &&
-      (auth.kind === 'site'
+      (auth.kind === 'session'
+        ? auth.session.siteId === site.id &&
+          // Membership is looked up each time, so removing someone ends
+          // their sessions at once.
+          (await identity!.store.isMember(site.accountId, auth.person.id))
+        : auth.kind === 'site'
         ? auth.key.siteId === site.id
         : auth.key.accountId === site.accountId)
     // Same answer for "no such site" and "not your site".
     if (!site || !allowed) throw forbidden('This key is not for that site.')
     const origin = request.headers.get('origin')
-    if (
+    if (auth.kind === 'session') {
+      // A session belongs to the page it was made on, and that page has to
+      // still be on the site's list.
+      if (!site.allowedOrigins?.includes(auth.session.origin))
+        throw forbidden('Sign-in is no longer allowed from that page.')
+      if (origin && origin !== auth.session.origin)
+        throw forbidden(`This session is for another origin than ${origin}.`)
+    } else if (
       auth.kind === 'site' &&
       origin &&
       site.allowedOrigins?.length &&
@@ -389,9 +482,24 @@ export function createVersionsHandler(
       const body: SiteInfo = {
         ok: true,
         site: {id: site.id, name: site.name},
-        key: {id: auth.key.id, name: auth.key.name, kind: auth.key.kind},
+        key:
+          auth.kind === 'session'
+            ? {id: auth.session.id, name: auth.person.name, kind: 'user'}
+            : {id: auth.key.id, name: auth.key.name, kind: auth.key.kind},
+        ...(site.mcpEnabled ? {mcpEnabled: true} : {}),
+        ...(auth.kind === 'session' ? {person: studioPerson(auth.person)} : {}),
       }
       return json(request, 200, body)
+    }
+
+    if (parts[1] === 'session' && parts.length === 2) {
+      // Signing out: only a session can end itself.
+      if (method !== 'DELETE') throw methodNotAllowed()
+      if (auth.kind !== 'session')
+        throw badRequest('Only a Studio session can sign out.')
+      await identity!.store.revokeSession(auth.session.id, now().toISOString())
+      await relay?.disconnect(site.accountId, {authSessionId: auth.session.id})
+      return json(request, 200, {ok: true})
     }
 
     if (parts[1] !== 'projects' || parts.length < 4 || parts[3] !== 'versions')
@@ -404,7 +512,7 @@ export function createVersionsHandler(
 
     if (parts.length === 4) {
       if (method === 'GET') return listVersions(request, scope)
-      if (method === 'POST') return saveVersion(request, scope)
+      if (method === 'POST') return saveVersion(request, auth, scope)
       throw methodNotAllowed()
     }
 
@@ -517,6 +625,7 @@ export function createVersionsHandler(
 
   async function saveVersion(
     request: Request,
+    auth: Auth,
     scope: VersionScope,
   ): Promise<Response> {
     const body = await readBody(request)
@@ -524,16 +633,22 @@ export function createVersionsHandler(
       throw badRequest('`state` must be a project state (OnDiskState).')
     if (!isOnDiskState(body.baseState, true))
       throw badRequest('`baseState` must be a project state (OnDiskState).')
-    if (!isRecord(body.author)) throw badRequest('`author` must be `{name}`.')
-    const author: RemoteVersionMeta['author'] = {
-      name: text(body.author.name, 'author.name', VERSIONS_LIMITS.authorName),
+    let author: RemoteVersionMeta['author']
+    if (auth.kind === 'session') {
+      // Set here from the sign-in, whatever the request says.
+      author = {id: auth.person.id, name: auth.person.name}
+    } else {
+      if (!isRecord(body.author)) throw badRequest('`author` must be `{name}`.')
+      author = {
+        name: text(body.author.name, 'author.name', VERSIONS_LIMITS.authorName),
+      }
+      const authorId = optionalText(
+        body.author.id,
+        'author.id',
+        VERSIONS_LIMITS.authorId,
+      )
+      if (authorId) author.id = authorId
     }
-    const authorId = optionalText(
-      body.author.id,
-      'author.id',
-      VERSIONS_LIMITS.authorId,
-    )
-    if (authorId) author.id = authorId
 
     const createdAt = now()
     const record: VersionRecord = {
@@ -596,6 +711,42 @@ export function createVersionsHandler(
       throw methodNotAllowed()
     }
 
+    if (parts[0] === 'accounts' && parts[2] === 'domains') {
+      // Which Workspace domains belong to an account: the one place a
+      // company's domain is named. Root key only, as with creating accounts.
+      if (auth.kind !== 'root')
+        throw forbidden('Only the root key manages account domains.')
+      if (!identity) throw notFound()
+      if (parts.length > 4) throw notFound()
+      const account = await directory.getAccount(parts[1])
+      if (!account) throw notFound('No such account.')
+      if (parts.length === 3) {
+        if (method === 'GET')
+          return json(request, 200, {
+            ok: true,
+            domains: await identity.store.listDomains(account.id),
+          })
+        if (method === 'POST') {
+          const body = await readBody(request)
+          const domain = domainName(body.domain)
+          await identity.store.addDomain(
+            domain,
+            account.id,
+            now().toISOString(),
+          )
+          return json(request, 201, {ok: true, domain})
+        }
+        throw methodNotAllowed()
+      }
+      if (method !== 'DELETE') throw methodNotAllowed()
+      const removed = await identity.store.removeDomain(
+        domainName(decodeURIComponent(parts[3])),
+        account.id,
+      )
+      if (!removed) throw notFound('No such domain.')
+      return json(request, 200, {ok: true})
+    }
+
     if (parts[0] !== 'sites') throw notFound()
     const accountId = adminAccount(auth)
 
@@ -639,7 +790,18 @@ export function createVersionsHandler(
           patch.name = text(body.name, 'name', VERSIONS_LIMITS.siteName)
         if (body.allowedOrigins !== undefined)
           patch.allowedOrigins = allowedOrigins(body.allowedOrigins) ?? []
+        if (body.mcpEnabled !== undefined) {
+          if (typeof body.mcpEnabled !== 'boolean')
+            throw badRequest('`mcpEnabled` must be true or false.')
+          patch.mcpEnabled = body.mcpEnabled
+        }
         const updated = await directory.updateSite(site.id, patch)
+        // Tabs already connected lose the access that was just taken away.
+        if (
+          (site.mcpEnabled && patch.mcpEnabled === false) ||
+          patch.allowedOrigins
+        )
+          await relay?.disconnect(site.accountId, {siteId: site.id})
         return json(request, 200, {ok: true, site: updated})
       }
       throw methodNotAllowed()
@@ -651,6 +813,37 @@ export function createVersionsHandler(
         ok: true,
         projects: await versions.listProjects({accountId, siteId: site.id}),
       })
+    }
+
+    if (parts[2] === 'sessions') {
+      if (!identity) throw notFound()
+      if (parts.length === 3) {
+        if (method !== 'GET') throw methodNotAllowed()
+        const sessions = await identity.store.listSessions(
+          site.id,
+          now().toISOString(),
+        )
+        return json(request, 200, {
+          ok: true,
+          sessions: sessions.map((s) => ({
+            id: s.id,
+            person: studioPerson(s.person),
+            origin: s.origin,
+            createdAt: s.createdAt,
+            expiresAt: s.expiresAt,
+          })),
+        })
+      }
+      if (parts.length === 4) {
+        if (method !== 'DELETE') throw methodNotAllowed()
+        const session = await identity.store.getSession(parts[3])
+        if (!session || session.siteId !== site.id)
+          throw notFound('No such session.')
+        await identity.store.revokeSession(session.id, now().toISOString())
+        await relay?.disconnect(site.accountId, {authSessionId: session.id})
+        return json(request, 200, {ok: true})
+      }
+      throw notFound()
     }
 
     if (parts[2] === 'default-key' && parts.length === 3) {
@@ -731,6 +924,44 @@ export function createVersionsHandler(
     throw notFound()
   }
 
+  /**
+   * `GET /v1/sites/<siteId>/relay`: a WebSocket from a signed-in person's
+   * Studio tab. The session travels as a subprotocol (see relayProtocol.ts).
+   */
+  async function relayRoute(request: Request, siteId: string) {
+    if (request.method !== 'GET') throw methodNotAllowed()
+    if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket')
+      throw new HttpError(426, 'bad-request', 'Open this with a WebSocket.')
+    const token = sessionFromSubprotocols(
+      request.headers.get('sec-websocket-protocol'),
+    )
+    if (!token)
+      throw new HttpError(
+        401,
+        'unauthorized',
+        'Send a Studio session as a WebSocket subprotocol.',
+      )
+    // A shared key doesn't say whose tab it is, so it can't connect an agent.
+    if (!token.startsWith(STUDIO_SESSION_PREFIX))
+      throw forbidden('Sign in to connect an agent.')
+    const auth = await authenticateSession(token)
+    if (auth.kind !== 'session') throw forbidden('Sign in to connect an agent.')
+    const site = await siteFor(auth, siteId, request)
+    // Browsers always send the page's origin on a WebSocket; one without it
+    // isn't a page.
+    if (request.headers.get('origin') !== auth.session.origin)
+      throw forbidden('Connect from the page that signed in.')
+    if (!site.mcpEnabled)
+      throw forbidden('Agents are not turned on for this site.')
+    return relay!.connect(request, {
+      accountId: site.accountId,
+      siteId: site.id,
+      personId: auth.person.id,
+      authSessionId: auth.session.id,
+      expiresAt: auth.session.expiresAt,
+    })
+  }
+
   return async function handle(request: Request): Promise<Response> {
     try {
       const url = new URL(request.url)
@@ -776,6 +1007,37 @@ export function createVersionsHandler(
         return json(request, 200, body)
       }
 
+      // Studio's sign-in popup and the session exchange: no key yet.
+      if (signIn) {
+        if (
+          parts[0] === 'sign-in' &&
+          parts.length === 2 &&
+          parts[1] === 'callback'
+        ) {
+          if (request.method !== 'GET') throw methodNotAllowed()
+          return await signIn.callback(request)
+        }
+        if (parts[0] === 'sites' && parts.length === 3) {
+          if (parts[2] === 'sign-in') {
+            if (request.method !== 'GET') throw methodNotAllowed()
+            return await signIn.start(request, parts[1])
+          }
+          if (parts[2] === 'session' && request.method === 'POST')
+            return json(
+              request,
+              201,
+              await signIn.exchange(request, parts[1], await readBody(request)),
+            )
+        }
+      }
+      if (
+        relay &&
+        parts[0] === 'sites' &&
+        parts.length === 3 &&
+        parts[2] === 'relay'
+      )
+        return await relayRoute(request, parts[1])
+
       if (parts[0] !== 'sites' && parts[0] !== 'admin') throw notFound()
       const auth = await authenticate(request)
       if (parts[0] === 'sites') {
@@ -808,6 +1070,19 @@ export function createVersionsHandler(
 
 function methodNotAllowed() {
   return new HttpError(405, 'bad-request', 'Method not allowed here.')
+}
+
+/** A lowercase domain name like `example.com`. */
+function domainName(value: unknown): string {
+  const domain = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  if (
+    !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(
+      domain,
+    ) ||
+    domain.length > 253
+  )
+    throw badRequest('`domain` must be a domain name like `example.com`.')
+  return domain
 }
 
 function allowedOrigins(value: unknown): string[] | undefined {

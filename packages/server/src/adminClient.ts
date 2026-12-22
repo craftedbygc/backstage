@@ -17,6 +17,8 @@ export type AdminSite = {
   accountId: string
   name: string
   allowedOrigins?: string[]
+  /** Agents may reach this site's open Studio tabs. */
+  mcpEnabled?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -84,6 +86,27 @@ export function adminClient(options: AdminClientOptions) {
         '/admin/accounts',
         {id, name},
       ),
+    /** Root key only: members of an account are people from these Workspace domains. */
+    addAccountDomain: (accountId: string, domain: string) =>
+      call<{domain: string}>(
+        'POST',
+        `/admin/accounts/${encodeURIComponent(accountId)}/domains`,
+        {domain},
+      ),
+    listAccountDomains: async (accountId: string) =>
+      (
+        await call<{domains: string[]}>(
+          'GET',
+          `/admin/accounts/${encodeURIComponent(accountId)}/domains`,
+        )
+      ).domains,
+    removeAccountDomain: (accountId: string, domain: string) =>
+      call(
+        'DELETE',
+        `/admin/accounts/${encodeURIComponent(
+          accountId,
+        )}/domains/${encodeURIComponent(domain)}`,
+      ),
     listSites: async () =>
       (await call<{sites: AdminSite[]}>('GET', '/admin/sites')).sites,
     /** The site, and its default key when the server has a key secret. */
@@ -98,7 +121,7 @@ export function adminClient(options: AdminClientOptions) {
       }),
     updateSite: async (
       id: string,
-      patch: {name?: string; allowedOrigins?: string[]},
+      patch: {name?: string; allowedOrigins?: string[]; mcpEnabled?: boolean},
     ) => (await call<{site: AdminSite}>('PATCH', site(id), patch)).site,
     defaultKey: async (siteId: string) =>
       (await call<{key: IssuedKey}>('GET', `${site(siteId)}/default-key`)).key,

@@ -1,4 +1,5 @@
 import {ADMIN_KEY_PREFIX, SITE_KEY_PREFIX} from './protocol'
+import {STUDIO_SESSION_PREFIX} from './studioAuthProtocol'
 
 /**
  * Web Crypto. Global in Node 19+, Workers and Deno; `node.ts` installs it on
@@ -151,4 +152,45 @@ export async function decryptKey(
     fromB64url(data),
   )
   return new TextDecoder().decode(plain)
+}
+
+/** `byteLength` random bytes as base64url, for codes, secrets and nonces. */
+export function randomToken(byteLength = 32): string {
+  return b64url(webCrypto().getRandomValues(new Uint8Array(byteLength)))
+}
+
+/** SHA-256 of `text` as base64url: the PKCE `S256` challenge of a verifier. */
+export async function sha256Base64Url(text: string): Promise<string> {
+  return b64url(
+    new Uint8Array(
+      await webCrypto().subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(text),
+      ),
+    ),
+  )
+}
+
+/** A Studio session token and the id that names it. Only the secret's hash is stored. */
+export function generateSessionToken(): {
+  id: string
+  secret: string
+  token: string
+} {
+  const id = randomBase32(10).toLowerCase()
+  const secret = randomBase32(32).toLowerCase()
+  return {id, secret, token: `${STUDIO_SESSION_PREFIX}${id}_${secret}`}
+}
+
+/** Splits `bs_user_<id>_<secret>`; `undefined` if it isn't one. */
+export function parseSessionToken(
+  token: string,
+): {id: string; secret: string} | undefined {
+  const m = /^bs_user_([0-9a-z]{10})_([0-9a-z]{32})$/.exec(token)
+  return m ? {id: m[1], secret: m[2]} : undefined
+}
+
+/** A Backstage person id. */
+export function generatePersonId(): string {
+  return `p_${randomBase32(16).toLowerCase()}`
 }
