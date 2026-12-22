@@ -102,6 +102,22 @@ export function syncAllStudioPreviewVariants(studio: Studio): void {
   }
 }
 
+/** Does the same for one sheet, when it is created. */
+export function syncStudioPreviewVariant(studio: Studio, sheet: Sheet): void {
+  const {projectId, sheetId, sheetInstanceId} = sheet.address
+  // As above: only the default instance, once Studio has state for the sheet.
+  if (sheetInstanceId !== 'default') return
+  const sheetState = val(
+    studio.atomP.historic.projects.stateByProjectId[projectId].stateBySheetId[
+      sheetId
+    ],
+  )
+  if (!sheetState) return
+  sheet.setStudioPreviewVariantOverride(
+    sheetState.activeSequenceVariant ?? DEFAULT_SEQUENCE_VARIANT,
+  )
+}
+
 export function setStudioActiveSequenceVariant(
   p: WithoutSheetInstance<SheetAddress>,
   variant: SequenceVariantId,

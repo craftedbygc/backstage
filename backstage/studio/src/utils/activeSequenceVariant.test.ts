@@ -2,7 +2,9 @@
  * @jest-environment jsdom
  */
 import {getProject} from '@unseenco/backstage'
+import {privateAPI} from '@unseenco/backstage/privateAPIs'
 import {setupTestSheet} from '@unseenco/backstage-shared/testUtils'
+import type {SheetId} from '@unseenco/backstage-shared/utils/ids'
 import {prism, val} from '@unseenco/backstage/dataverse'
 import {
   getStudioActiveSequenceVariant,
@@ -79,6 +81,31 @@ test("prisms follow a sheet's variants as they are declared", async () => {
     'mobile mobile 2',
     'default default 2',
   ])
+})
+
+test('a sheet created after Studio opened shows the remembered variant', async () => {
+  const {studio, project, sheet} = await setupTestSheet({
+    staticOverrides: {byObject: {}},
+  })
+  studio.transaction(({stateEditors}) => {
+    stateEditors.studio.historic.projects.stateByProjectId.stateBySheetId.setActiveSequenceVariant(
+      {...sheet.address, sheetId: 'Late' as SheetId, variant: 'mobile'},
+    )
+  })
+  const create = () => {
+    const late = project.sheet('Late')
+    late.declareSequenceVariants(['default', 'mobile'])
+    const {effectiveActiveSequenceVariantD, address} = privateAPI(late)
+    expect([
+      val(effectiveActiveSequenceVariantD),
+      getStudioActiveSequenceVariant(address),
+    ]).toEqual(['mobile', 'mobile'])
+    return late
+  }
+
+  // Unloading drops the sheet, so the next one is new too.
+  privateAPI(create()).unload()
+  create()
 })
 
 test('choosing a variant while the remembered one is missing replaces it', async () => {
