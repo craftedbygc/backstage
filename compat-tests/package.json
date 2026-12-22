@@ -11,7 +11,6 @@
     "esbuild-register": "^3.4.2",
     "node-cleanup": "^2.1.2",
     "playwright": "^1.29.1",
-    "prettier": "^2.6.2",
     "verdaccio": "^5.26.1",
     "verdaccio-auth-memory": "^10.2.2",
     "verdaccio-memory": "^10.3.2"

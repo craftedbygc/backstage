@@ -2,7 +2,6 @@
  * Utility functions for the compatibility tests
  */
 
-import * as prettier from 'prettier'
 import * as path from 'path'
 import {globby, argv, YAML, $, fs, cd, os} from '@cspotcode/zx'
 import onCleanup from 'node-cleanup'
@@ -149,8 +148,8 @@ Original error: ${error}`)
   for (const pathToPackageDir of packagePaths) {
     result.push(
       await installOne(pathToPackageDir).then(
-        () => ({status: 'fulfilled', value: undefined} as const),
-        (reason) => ({status: 'rejected', reason} as const),
+        () => ({status: 'fulfilled', value: undefined}) as const,
+        (reason) => ({status: 'rejected', reason}) as const,
       ),
     )
   }
@@ -178,7 +177,7 @@ Original error: ${error}`)
  * @param {string} pathToPackageJson absolute path to the package.json file
  * @param {string} version The version to set all `@unseenco/backstage-*` dependencies to
  */
-async function patchBackstageDependencies(pathToPackageJson, version) {
+function patchBackstageDependencies(pathToPackageJson, version) {
   const originalFileContent = fs.readFileSync(pathToPackageJson, {
     encoding: 'utf-8',
   })
@@ -200,17 +199,12 @@ async function patchBackstageDependencies(pathToPackageJson, version) {
       }
     }
   }
-  // run the json through prettier
-  const jsonStringPrettified = prettier.format(
-    JSON.stringify(packageJson, null, 2),
-    {
-      parser: 'json',
-      filepath: pathToPackageJson,
-    },
-  )
 
-  // write the modified package.json file
-  fs.writeFileSync(pathToPackageJson, jsonStringPrettified, {encoding: 'utf-8'})
+  fs.writeFileSync(
+    pathToPackageJson,
+    JSON.stringify(packageJson, null, 2) + '\n',
+    {encoding: 'utf-8'},
+  )
 }
 
 async function patchTestPackageJsons(): Promise<() => void> {
