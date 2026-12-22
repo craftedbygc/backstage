@@ -94,6 +94,8 @@ export function describeCallForActivity(
         at,
         text: `${who} moved the playhead to ${round(args.time)}`,
       }
+    case 'screenshot':
+      return {kind: 'info', at, text: `${who} took a screenshot of the page`}
     case 'discardPreview':
       return {kind: 'info', at, text: `${who} discarded its preview`}
     default:

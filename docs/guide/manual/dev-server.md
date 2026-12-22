@@ -356,7 +356,14 @@ over half a second"). Claude's tools run in the Studio tab:
   A keyframe Claude added and you changed counts as yours, so Discard keeps it. If
   Claude removed a prop's animation and you then set its value, Discard brings the
   animation back with your value as a keyframe at the playhead.
-- Playhead moves, selections and errors show briefly in the same place.
+- Claude can take a **screenshot** of the page, now or at a time you name, to see
+  how its change looks. The tab has to be in view, but there's no permission
+  prompt. Canvases (WebGL, WebGPU and 2D) are exact. The HTML around them is
+  redrawn from its styles, and Studio's panels are left out. Claude is told what a
+  screenshot couldn't show: embedded pages, for example, or images and videos from
+  other origins without CORS. Passwords show as dots.
+- Playhead moves, selections, screenshots and errors show briefly in the same
+  place.
 
 With several tabs open, Claude talks to the one focused last; its `listSessions`
 and `useSession` tools pick another. When MCP is off, the server makes no token,

@@ -142,6 +142,11 @@ the [local dev server](./dev-server.md#connect-claude-code). Apply or discard it
 before you save a version: a preview isn't saved with it. The agent can't apply,
 save or publish.
 
+The agent can also ask for a
+[screenshot of the page](./dev-server.md#connect-claude-code), so it receives what
+your page shows. The server passes it on without storing or logging it; the
+agent's own provider handles it like the rest of your chat.
+
 With several tabs open, the agent works in the one you focused last, and can
 switch with its `listSessions` and `useSession` tools. When you're developing
 locally with the dev server's own MCP turned on, the tab uses that instead.
