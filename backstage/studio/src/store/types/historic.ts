@@ -9,6 +9,7 @@ import type {
 } from '@unseenco/backstage-shared/utils/addresses'
 import type {StrictRecord} from '@unseenco/backstage-shared/utils/types'
 import type {PointableSet} from '@unseenco/backstage-shared/utils/PointableSet'
+import type {ChangeLocation} from '@unseenco/backstage/studio/remoteVersions/changedProps'
 import type Project from '@unseenco/backstage/projects/Project'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
@@ -134,6 +135,16 @@ export type DockedLayoutSizes = {
   sequencerHeight?: number
 }
 
+/** A prop an agent set last. See `store/agentEdits.ts`. */
+export type StudioHistoricStateAgentEdit = {
+  projectId: string
+  sheetId: string
+  /** Where in the sheet the agent's change is. */
+  locations: ChangeLocation[]
+  /** Hash of what the agent left there. */
+  hash: string
+}
+
 export type StudioHistoricState = {
   projects: {
     stateByProjectId: StrictRecord<ProjectId, StudioHistoricStateProject>
@@ -157,5 +168,7 @@ export type StudioHistoricState = {
     PaneInstanceDescriptor
   >
   autoKey: boolean
+  /** The props an agent set last, among all projects. Not in saved states. */
+  agentEdits?: Record<string, StudioHistoricStateAgentEdit>
   coreByProject: Record<ProjectId, ProjectState_Historic>
 }

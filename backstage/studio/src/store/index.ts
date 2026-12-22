@@ -11,6 +11,12 @@ import type {ReduxReducer} from '@unseenco/backstage-shared/utils/types'
 import logger from '@unseenco/backstage-shared/logger'
 import {applyChanges} from './applyChanges'
 import type {ApplyChangesEnv} from './applyChanges'
+import {
+  carryAgentEdits,
+  markAgentEdits,
+  pruneAgentEdits,
+  sameApartFromAgentEdits,
+} from './agentEdits'
 import {jsonEqual} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
 
 const initialState: StudioState = {
@@ -157,7 +163,9 @@ const permanentReducer: ReduxReducer<PermanentState> = (
       if (historic.innerState !== reduced.historic) {
         historic = historicWrappedReducer(
           historic,
-          setInnerHistoricState(reduced.historic),
+          setInnerHistoricState(
+            pruneAgentEdits(historic.innerState, reduced.historic),
+          ),
         )
       }
 
@@ -310,7 +318,8 @@ function editThroughLayer(
     // has to be undone in its turn.
     next = withHistoric(next, pushEmptyCommit(next.$persistent.historic))
   }
-  return {permanent: next, layer: withStep(layer, next, edited.historic)}
+  const view = pruneAgentEdits(shown.historic, edited.historic)
+  return {permanent: next, layer: withStep(layer, next, view)}
 }
 
 /** The layer after the state beneath it changed (undo, redo, a file loaded). */
@@ -326,11 +335,15 @@ function moveLayer(
   const view =
     known && jsonEqual(known.base, historicOf(to))
       ? known.view
-      : applyChanges(
-          historicOf(from),
-          shownHistoric(from, layer),
+      : carryAgentEdits(
+          applyChanges(
+            historicOf(from),
+            shownHistoric(from, layer),
+            historicOf(to),
+            layer.env,
+          ),
           historicOf(to),
-          layer.env,
+          shownHistoric(from, layer),
         )
   return withStep(layer, to, view)
 }
@@ -362,7 +375,7 @@ function editLayer(
         : indexOf(key) < indexOf(current)
           ? applyChanges(before, after, step.view, env)
           : applyChanges(before, step.view, after, env)
-    steps[key] = {...step, view}
+    steps[key] = {...step, view: markAgentEdits(step.view, view, step.base)}
   }
   return {steps, env}
 }
@@ -407,7 +420,10 @@ export const studioReducer: ReduxReducer<FullStudioState> = (
       previewLayer = editLayer(permanent, previewLayer, action.payload)
       if (
         previewLayer &&
-        jsonEqual(shownHistoric(permanent, previewLayer), historicOf(permanent))
+        sameApartFromAgentEdits(
+          shownHistoric(permanent, previewLayer),
+          historicOf(permanent),
+        )
       ) {
         // The edits come to nothing, so there is nothing to apply or discard.
         permanent = withHistoric(

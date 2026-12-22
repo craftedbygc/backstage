@@ -105,3 +105,23 @@
   color: var(--studio-text-3);
   font-size: var(--studio-fs-sm);
 }
+
+/* ---- Agent's changes ---- */
+
+.agentTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  color: var(--studio-text-2);
+  font-size: var(--studio-fs-sm);
+  font-weight: 400;
+  vertical-align: middle;
+}
+.agentTag svg {
+  width: 12px;
+  height: 12px;
+}
+.row .agentTag {
+  vertical-align: bottom;
+}
