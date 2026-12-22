@@ -390,7 +390,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
     name: 'discardPreview',
     kind: 'preview',
     description:
-      'Drop every pending edit and go back to the applied state. Only the person can apply a preview, from Studio.',
+      'Drop every pending edit of yours. What the person edited meanwhile stays. Only the person can apply a preview, from Studio.',
     inputSchema: objectSchema({}),
   },
 ]

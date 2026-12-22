@@ -351,6 +351,11 @@ over half a second"). Claude's tools run in the Studio tab:
 - Edits are a **preview**: a bar at the top counts them and says how many replace
   existing keyframes. Click it to list them. **Apply** keeps them as one undo
   step; **Discard** drops them. Claude can't apply, save or publish.
+- You can **keep editing** during a preview, on Claude's keyframes too. Your own
+  edits stay whether you apply or discard, and undo takes them back one at a time.
+  A keyframe Claude added and you changed counts as yours, so Discard keeps it. If
+  Claude removed a prop's animation and you then set its value, Discard brings the
+  animation back with your value as a keyframe at the playhead.
 - Playhead moves, selections and errors show briefly in the same place.
 
 With several tabs open, Claude talks to the one focused last; its `listSessions`

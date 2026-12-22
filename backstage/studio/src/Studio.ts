@@ -9,8 +9,10 @@ import {Atom, PointerProxy, pointerToPrism} from '@unseenco/backstage/dataverse'
 import type {
   CommitOrDiscard,
   ITransactionPrivateApi,
+  TransactionOptions,
 } from './StudioStore/StudioStore'
 import StudioStore from './StudioStore/StudioStore'
+import type {ApplyChangesEnv} from './store/applyChanges'
 import type {IExtension, IStudio} from './BackstageStudio'
 import BackstageStudio from './BackstageStudio'
 import {nanoid} from 'nanoid/non-secure'
@@ -304,14 +306,30 @@ export class Studio {
 
   tempTransaction(
     fn: (api: ITransactionPrivateApi) => void,
-    opts?: {undoable?: boolean},
+    opts?: TransactionOptions,
   ): CommitOrDiscard {
     return this._store.tempTransaction(fn, opts)
   }
 
+  /** See {@link StudioStore.editPreviewLayer}. */
+  editPreviewLayer(
+    fn: (api: ITransactionPrivateApi) => void,
+    env?: ApplyChangesEnv,
+  ): void {
+    this._store.editPreviewLayer(fn, env)
+  }
+
+  commitPreviewLayer(): void {
+    this._store.commitPreviewLayer()
+  }
+
+  discardPreviewLayer(): void {
+    this._store.discardPreviewLayer()
+  }
+
   transaction(
     fn: (api: ITransactionPrivateApi) => void,
-    opts?: {undoable?: boolean},
+    opts?: TransactionOptions,
   ): void {
     return this.tempTransaction(fn, opts).commit()
   }

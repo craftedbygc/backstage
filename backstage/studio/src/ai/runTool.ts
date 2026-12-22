@@ -13,7 +13,9 @@ import {
 import type {PlannedEdit} from './editTools'
 import {AiToolError, didYouMean} from './errors'
 import type {AiToolErrorJson} from './errors'
+import {resolveObject, resolveProject} from './addresses'
 import {getAiPreviewSession} from './previewSession'
+import {previewState} from '@unseenco/backstage/studio/remoteVersions/preview'
 import type {Json} from './props'
 import {
   describeObject,
@@ -34,7 +36,17 @@ export type AiToolResult =
   | {ok: false; error: AiToolErrorJson}
 
 const PREVIEW_NOTE =
-  'This is a preview: the person sees it in Studio, and nothing is applied until they click Apply there. Tell them to Apply or Discard when you are done. Further edits join this preview.'
+  'This is a preview: the person sees it in Studio, and nothing is applied until they click Apply there. Tell them to Apply or Discard when you are done. Further edits join this preview. They can keep editing meanwhile, and keep their own edits either way.'
+
+const EDIT_TOOLS = new Set<AiToolName>([
+  'setStatic',
+  'animateProp',
+  'setEasing',
+  'shiftKeyframes',
+  'deleteKeyframes',
+  'setSequenceLength',
+  'clearAnimation',
+])
 
 /** The AI tools need Studio's sequencer, which Studio Lite doesn't have. */
 export function isAiActionLayerAvailable(): boolean {
@@ -44,6 +56,27 @@ export function isAiActionLayerAvailable(): boolean {
 // Arguments have been validated against the tool's JSON Schema before they
 // reach these functions, so the casts below only narrow what is known.
 type Args = $IntentionalAny
+
+/**
+ * A previewed version covers the project, so an edit would be planned on the
+ * version's values and land, unseen, on the person's own state.
+ */
+function assertNoVersionPreview(studio: Studio, args: Args) {
+  const current = previewState.get()
+  if (current?.type !== 'previewing') return
+  const projectId =
+    args.projectId !== undefined
+      ? resolveProject(studio, args.projectId).address.projectId
+      : resolveObject(studio, args.object).project.address.projectId
+  if (projectId !== current.projectId) return
+  throw new AiToolError(
+    'NOT_AVAILABLE',
+    `A saved version of "${projectId}" is being previewed, so it can't be edited`,
+    {
+      hint: 'Ask the person to exit the version preview, or to choose to edit from that version, in Studio.',
+    },
+  )
+}
 
 function editResult(studio: Studio, edit: PlannedEdit): Json {
   const session = getAiPreviewSession(studio)
@@ -146,6 +179,7 @@ export function runToolSync(
         path: violation.path || undefined,
       })
     }
+    if (EDIT_TOOLS.has(def.name)) assertNoVersionPreview(studio, input)
     return {ok: true, result: dispatch(studio, def.name, input)}
   } catch (err) {
     if (err instanceof AiToolError) return {ok: false, error: err.toJSON()}

@@ -165,9 +165,12 @@ export async function applyMergeSession({save}: {save: boolean}) {
   }
 
   mergeSession.set({...s, applying: save ? 'save' : 'apply'})
-  getStudio().transaction(({drafts}) => {
-    drafts.historic.coreByProject[s.projectId as ProjectId] = merged as never
-  })
+  getStudio().transaction(
+    ({drafts}) => {
+      drafts.historic.coreByProject[s.projectId as ProjectId] = merged as never
+    },
+    {beneathPreview: true},
+  )
 
   if (!save) {
     mergeSession.set(undefined)

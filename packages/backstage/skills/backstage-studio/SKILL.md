@@ -48,6 +48,11 @@ types and sequences are in
    changed, in a sentence or two, and ask them to Apply or Discard. Point out
    edits the tools mark as destructive: they replace existing keyframes.
 
+The person can keep editing while a preview is pending, on your keyframes too,
+and keeps their own edits whether they apply or discard. So read a track again
+(`getTrack`) before changing it in a later turn, and don't put back something
+they changed.
+
 `play`, `pause`, `scrub` and `select` move Studio's playhead and selection so
 the person can see the change; use them sparingly.
 

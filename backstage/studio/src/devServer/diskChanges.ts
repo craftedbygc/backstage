@@ -97,9 +97,12 @@ export async function resolveDiskChange(
   const diskRevision = onDisk.revisionHistory[0]
 
   if (choice === 'load') {
-    getStudio().transaction(({drafts}) => {
-      drafts.historic.coreByProject[change.projectId] = onDisk as never
-    })
+    getStudio().transaction(
+      ({drafts}) => {
+        drafts.historic.coreByProject[change.projectId] = onDisk as never
+      },
+      {beneathPreview: true},
+    )
   } else if (diskRevision !== undefined) {
     // Mark Studio's state as based on the file, as the browser-vs-file dialog
     // does, so it isn't asked about again.

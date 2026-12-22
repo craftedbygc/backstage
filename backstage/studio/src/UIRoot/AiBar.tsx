@@ -90,6 +90,7 @@ const AiBar: React.FC = () => {
             <Button
               variant="quiet"
               data-testid="AiBar-Discard"
+              title={`Drop ${agent}'s edits and keep your own`}
               onClick={() => session.discard()}
             >
               Discard

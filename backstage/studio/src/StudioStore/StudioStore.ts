@@ -1,9 +1,13 @@
 import type {FullStudioState} from '@unseenco/backstage/studio/store'
 import {
+  _commitPreviewLayer,
+  _discardPreviewLayer,
+  _editPreviewLayer,
   studioActions,
   studioReducer,
   tempActionGroup,
 } from '@unseenco/backstage/studio/store'
+import type {ApplyChangesEnv} from '@unseenco/backstage/studio/store/applyChanges'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
 import {setDrafts__onlyMeantToBeCalledByTransaction} from '@unseenco/backstage/studio/store/stateEditors'
 import type {
@@ -62,6 +66,16 @@ export interface ITransactionPrivateApi {
 export type CommitOrDiscard = {
   commit: VoidFn
   discard: VoidFn
+}
+
+export type TransactionOptions = {
+  undoable?: boolean
+  /**
+   * For replacing a project's whole state (loading a file, say): applies to the
+   * person's own state, with a pending preview of agent edits put back on top.
+   * Without it, an edit applies to what the preview shows as well.
+   */
+  beneathPreview?: boolean
 }
 
 export default class StudioStore {
@@ -144,15 +158,16 @@ export default class StudioStore {
     )
   }
 
-  tempTransaction(
+  /** `fn` as an action, and the error it threw when the action last ran. */
+  private _actionFor(
     fn: (api: ITransactionPrivateApi) => void,
-    opts?: {undoable?: boolean},
-  ): CommitOrDiscard {
-    const group = tempActionGroup()
+    opts?: TransactionOptions,
+  ) {
     let errorDuringTransaction: Error | undefined = undefined
 
-    const action = group.push(
-      studioActions.reduceParts((wholeState) => {
+    return {
+      getError: () => errorDuringTransaction,
+      action: studioActions.reduceParts((wholeState) => {
         const drafts = {
           historic: createDraft(wholeState.historic),
           ahistoric: createDraft(wholeState.ahistoric),
@@ -193,14 +208,22 @@ export default class StudioStore {
           setDrafts__onlyMeantToBeCalledByTransaction(undefined)
         }
       }),
-    )
+    }
+  }
 
-    this._reduxStore.dispatch(action)
+  tempTransaction(
+    fn: (api: ITransactionPrivateApi) => void,
+    opts?: TransactionOptions,
+  ): CommitOrDiscard {
+    const group = tempActionGroup()
+    const {action, getError} = this._actionFor(fn, opts)
 
-    if (errorDuringTransaction) {
+    this._reduxStore.dispatch(group.push(action, opts))
+
+    const error = getError()
+    if (error) {
       this._reduxStore.dispatch(group.discard())
-      // eslint-disable-next-line @typescript-eslint/no-throw-literal
-      throw errorDuringTransaction
+      throw error
     }
 
     return {
@@ -211,6 +234,30 @@ export default class StudioStore {
         this._reduxStore.dispatch(group.discard())
       },
     }
+  }
+
+  /**
+   * Adds edits to the preview layer: pending edits shown over the person's own
+   * state while they keep editing. See `PreviewLayer` in `store/index.ts`.
+   */
+  editPreviewLayer(
+    fn: (api: ITransactionPrivateApi) => void,
+    env: ApplyChangesEnv = {},
+  ): void {
+    const {action, getError} = this._actionFor(fn)
+    this._reduxStore.dispatch(_editPreviewLayer({originalAction: action, env}))
+    const error = getError()
+    if (error) throw error
+  }
+
+  /** Makes the preview layer permanent, as one undo step. */
+  commitPreviewLayer(): void {
+    this._reduxStore.dispatch(_commitPreviewLayer())
+  }
+
+  /** Drops the preview layer, keeping what the person edited meanwhile. */
+  discardPreviewLayer(): void {
+    this._reduxStore.dispatch(_discardPreviewLayer())
   }
 
   undo() {

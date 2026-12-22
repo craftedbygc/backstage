@@ -1,5 +1,13 @@
 import type {Studio} from '@unseenco/backstage/studio/Studio'
-import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
+import type {ApplyChangesEnv} from '@unseenco/backstage/studio/store/applyChanges'
+import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {val} from '@unseenco/backstage/dataverse'
+import type {
+  ObjectAddressKey,
+  ProjectId,
+  SheetInstanceId,
+} from '@unseenco/backstage-shared/utils/ids'
+import get from 'lodash-es/get'
 import type {PlannedEdit} from './editTools'
 import type {Json} from './props'
 
@@ -17,17 +25,19 @@ export type AiPreviewJson = {
 }
 
 /**
- * The pending preview of AI edits in one Studio. Every edit call joins it:
- * the session keeps the list of planned edits, discards its temp transaction
- * and replays the whole list in a new one. The person applies the preview
- * (one undo step) or discards it.
+ * The pending preview of AI edits in one Studio. Every edit call joins it, on
+ * Studio's preview layer: the person sees the edits and can keep working on
+ * them, and applies the preview (one undo step) or discards it. Their own
+ * edits are kept either way, also where they touch what the agent changed.
  */
 export class AiPreviewSession {
   private _edits: PlannedEdit[] = []
-  private _temp: CommitOrDiscard | undefined
   private readonly _listeners = new Set<() => void>()
+  private readonly _env: ApplyChangesEnv
 
-  constructor(private readonly _studio: Studio) {}
+  constructor(private readonly _studio: Studio) {
+    this._env = envOf(_studio)
+  }
 
   get hasPending(): boolean {
     return this._edits.length > 0
@@ -38,32 +48,13 @@ export class AiPreviewSession {
   }
 
   /**
-   * Adds an edit to the preview. If replaying fails, the preview is left as
+   * Adds an edit to the preview. If applying it fails, the preview is left as
    * it was and the error is thrown.
    */
   add(edit: PlannedEdit): void {
-    this._replay([...this._edits, edit])
+    this._studio.editPreviewLayer(edit.apply, this._env)
+    this._edits = [...this._edits, edit]
     this._notify()
-  }
-
-  private _runInTemp(edits: PlannedEdit[]): CommitOrDiscard {
-    return this._studio.tempTransaction((api) => {
-      for (const e of edits) e.apply(api)
-    })
-  }
-
-  private _replay(edits: PlannedEdit[]): void {
-    const previous = this._edits
-    this._temp?.discard()
-    this._temp = undefined
-    try {
-      this._temp = edits.length > 0 ? this._runInTemp(edits) : undefined
-      this._edits = edits
-    } catch (err) {
-      this._temp = previous.length > 0 ? this._runInTemp(previous) : undefined
-      this._edits = previous
-      throw err
-    }
   }
 
   preview(): AiPreviewJson {
@@ -90,19 +81,20 @@ export class AiPreviewSession {
 
   /** Applies the preview as one undo step. Returns false when nothing was pending. */
   commit(): boolean {
-    if (!this._temp) return false
-    this._temp.commit()
-    this._temp = undefined
+    if (!this.hasPending) return false
+    this._studio.commitPreviewLayer()
     this._edits = []
     this._notify()
     return true
   }
 
-  /** Drops the preview. Returns false when nothing was pending. */
+  /**
+   * Drops the agent's edits and keeps the person's own. Returns false when
+   * nothing was pending.
+   */
   discard(): boolean {
-    if (!this._temp && this._edits.length === 0) return false
-    this._temp?.discard()
-    this._temp = undefined
+    if (!this.hasPending) return false
+    this._studio.discardPreviewLayer()
     this._edits = []
     this._notify()
     return true
@@ -118,6 +110,30 @@ export class AiPreviewSession {
 
   private _notify() {
     for (const fn of [...this._listeners]) fn()
+  }
+}
+
+function envOf(studio: Studio): ApplyChangesEnv {
+  const sheetAt = (projectId: string, sheetId: string) => {
+    const project = val(studio.projectsP)[projectId as ProjectId]
+    const template = project && val(project.sheetTemplatesP)[sheetId]
+    return (
+      template?.getInstance('default' as SheetInstanceId) ??
+      template?.getInstances()[0]
+    )
+  }
+  return {
+    playheadOf: (projectId, sheetId) => {
+      const sheet = sheetAt(projectId, sheetId)
+      const sequence = sheet && getStudioSequence(sheet)
+      return sequence?.closestGridPosition(sequence.position)
+    },
+    defaultOf: (projectId, sheetId, objectKey, path) => {
+      const obj = sheetAt(projectId, sheetId)?.getObject(
+        objectKey as ObjectAddressKey,
+      )
+      return get(obj?.template.getDefaultValues().getValue(), path)
+    },
   }
 }
 
