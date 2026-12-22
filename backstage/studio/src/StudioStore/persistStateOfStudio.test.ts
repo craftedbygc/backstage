@@ -60,7 +60,7 @@ function createTestStore(): Store<FullStudioState> & {dispatched: unknown[]} {
     },
     subscribe: () => () => {},
     replaceReducer: () => {},
-  } as Store<FullStudioState> & {dispatched: unknown[]}
+  } as unknown as Store<FullStudioState> & {dispatched: unknown[]}
 }
 
 describe('persistStateOfStudio theatre → backstage migration', () => {

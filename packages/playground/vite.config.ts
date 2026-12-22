@@ -1,8 +1,6 @@
 import {defineConfig} from 'vite'
 import type {Plugin} from 'vite'
 
-import react from '@vitejs/plugin-react-swc'
-
 import path from 'path'
 
 import fg from 'fast-glob'
@@ -43,6 +41,10 @@ function globDemoHtmlEntries(dir: string): Promise<string[]> {
 // https://vitejs.dev/config/
 
 const config = defineConfig(async ({command, mode}) => {
+  // TypeScript 5.3 can't parse this package's types, and `as string` stops it from trying.
+  // Import it normally once TypeScript is upgraded.
+  const {default: react} = await import('@vitejs/plugin-react' as string)
+
   const isPreview = process.argv.includes('preview')
 
   const dev = command === 'serve' && !isPreview
@@ -166,7 +168,7 @@ const config = defineConfig(async ({command, mode}) => {
 
       sourcemap: true,
 
-      rollupOptions: {
+      rolldownOptions: {
         input: {
           ...rollupInputs,
 

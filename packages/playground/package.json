@@ -8,11 +8,11 @@
     "dist/**/*"
   ],
   "scripts": {
-    "serve": "vite",
-    "build": "vite build --force",
-    "build:dist": "vite build --force --mode playground-dist",
+    "serve": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true vite",
+    "build": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true vite build",
+    "build:dist": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true vite build --mode playground-dist",
     "build:static": "echo 'building for vercel' && yarn run build",
-    "preview": "vite preview --port 8082",
+    "preview": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true vite preview --port 8082",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
@@ -21,7 +21,7 @@
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
     "@types/three": "^0.185.1",
-    "@vitejs/plugin-react-swc": "^3.3.2",
+    "@vitejs/plugin-react": "^6.4.0",
     "fast-glob": "^3.3.0",
     "gsap": "^3.12.5",
     "lenis": "^1.1.18",
@@ -29,7 +29,7 @@
     "react-dom": "^19.2.0",
     "three": "^0.185.1",
     "typescript": "5.3.3",
-    "vite": "^4.3.9"
+    "vite": "^8.4.0"
   },
   "dependencies": {
     "@unseenco/backstage": "workspace:*"

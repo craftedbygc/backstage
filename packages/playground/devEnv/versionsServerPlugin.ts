@@ -53,13 +53,12 @@ export function playgroundVersionsServer(): Plugin {
         createVersionsHandler({storage, basePath: PLAYGROUND_VERSIONS_PATH}),
       )
       server.middlewares.use((req, res, next) => {
-        const url = (req as {url?: string}).url ?? '/'
+        const url = req.url ?? '/'
         if (
           url === PLAYGROUND_VERSIONS_PATH ||
           url.startsWith(PLAYGROUND_VERSIONS_PATH + '/')
         ) {
-          // Vite's Connect types come from a newer @types/node than this repo's.
-          listener(req as never, res as never)
+          listener(req, res)
         } else {
           next()
         }
