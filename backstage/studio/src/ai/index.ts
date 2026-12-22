@@ -14,7 +14,7 @@ export type {
   ToolKind,
 } from './toolDefinitions'
 export {validateJsonSchema} from './validateJsonSchema'
-export {runTool, runToolSync, isAiActionLayerAvailable} from './runTool'
+export {runTool, runToolSync} from './runTool'
 export type {AiToolResult} from './runTool'
 export {AiPreviewSession, getAiPreviewSession} from './previewSession'
 export type {AiPreviewJson} from './previewSession'

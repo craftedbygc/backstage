@@ -48,9 +48,35 @@ const EDIT_TOOLS = new Set<AiToolName>([
   'clearAnimation',
 ])
 
-/** The AI tools need Studio's sequencer, which Studio Lite doesn't have. */
-export function isAiActionLayerAvailable(): boolean {
-  return !isBackstageLiteStudio()
+/**
+ * Tools about animation, which Studio Lite doesn't have, and what to use
+ * there instead. The MCP servers list every tool whichever tab is open, so an
+ * agent can call these on a Lite page.
+ */
+const SEQUENCE_TOOLS = new Map<AiToolName, string>([
+  ['getTrack', 'Use describeObject to read a prop.'],
+  ['sampleValues', 'Values never change over time: use describeObject.'],
+  ['animateProp', 'Use setStatic to set a prop.'],
+  ['setEasing', 'Use setStatic to set a prop.'],
+  ['shiftKeyframes', 'Use setStatic to set a prop.'],
+  ['deleteKeyframes', 'Use setStatic to set a prop.'],
+  ['setSequenceLength', 'Use setStatic to set a prop.'],
+  ['clearAnimation', 'Every prop is static already: use setStatic.'],
+  ['play', 'There is nothing to play.'],
+  ['pause', 'There is nothing to pause.'],
+  ['scrub', 'There is no playhead to move.'],
+])
+
+function assertNotSequenceToolInLite(name: AiToolName) {
+  const instead = SEQUENCE_TOOLS.get(name)
+  if (instead === undefined || !isBackstageLiteStudio()) return
+  throw new AiToolError(
+    'NOT_AVAILABLE',
+    `This page uses Backstage Lite, which has static values only and no animation, so ${name} doesn't work here`,
+    {
+      hint: `${instead} If the person wants an animation, tell them it needs full Backstage.`,
+    },
+  )
 }
 
 // Arguments have been validated against the tool's JSON Schema before they
@@ -176,12 +202,7 @@ function prepareCall(
       hint: didYouMean(name, [...AI_TOOL_NAMES]),
     })
   }
-  if (!isAiActionLayerAvailable()) {
-    throw new AiToolError(
-      'NOT_AVAILABLE',
-      'Studio Lite has no sequencer, so the Backstage tools are off on this page',
-    )
-  }
+  assertNotSequenceToolInLite(def.name)
   const studio = opts.studio ?? getStudio()
   if (!studio) {
     throw new AiToolError('NOT_AVAILABLE', 'Studio is not running on this page')

@@ -346,6 +346,9 @@ over half a second"). Claude's tools run in the Studio tab:
 - Playhead moves, selections, screenshots and errors show briefly in the same
   place.
 
+On a [Backstage Lite](../backstage-lite/index.md) page Claude can read and set static
+values; its animation tools say that they don't work there.
+
 With several tabs open, Claude talks to the one focused last; its `listSessions`
 and `useSession` tools pick another. When MCP is off, the server makes no token,
 prints no command, doesn't serve `/mcp` or `/bridge`, and Studio shows no Claude

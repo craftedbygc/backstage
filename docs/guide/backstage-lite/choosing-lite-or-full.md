@@ -12,6 +12,7 @@ Pick the stack that matches how you ship animation—not just how you author dur
 | Page scroll or other [sequence modes](../manual/sheet-modes.md) | Yes | No |
 | Static prop values + export JSON | Yes | Yes (primary workflow) |
 | Per-sheet **variants** (breakpoint layouts, quality tiers) | Yes (static + per-variant timelines) | Yes (**static overrides only**) |
+| Coding agents editing values in Studio over MCP | Yes | Yes (static values only) |
 | Smaller production bundle (no interpolation/playback code) | No | Yes |
 | Open same JSON in full Studio later and add sequences | — | Yes |
 

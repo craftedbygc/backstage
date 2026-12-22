@@ -20,6 +20,7 @@ import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import pointerDeep from '@unseenco/backstage-shared/utils/pointerDeep'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {AiToolError} from './errors'
 import {dotted} from './props'
 
@@ -45,9 +46,13 @@ function trackPointer(
   )
 }
 
-/** Every sequenced prop of an object, keyed by dotted path. */
+/**
+ * Every sequenced prop of an object, keyed by dotted path. None in Studio
+ * Lite, which ignores the tracks a state made in full Studio can still have.
+ */
 export function getTracksOfObject(obj: SheetObject): Map<string, TrackInfo> {
   const out = new Map<string, TrackInfo>()
+  if (isBackstageLiteStudio()) return out
   const tracks = val(
     obj.template.getArrayOfValidSequenceTracks(DEFAULT_VARIANT),
   )
@@ -133,6 +138,15 @@ export function sampleValue(
     return currentValue(obj, path)
   }
   return createKeyframedTrackReader(conf)(track.keyframes, time)
+}
+
+/** What the read tools say about a sheet's sequence; Studio Lite has none. */
+export function sequenceField(
+  sheet: Sheet,
+): {sequence: ReturnType<typeof sequenceInfo>} | {variant: string} {
+  return isBackstageLiteStudio()
+    ? {variant: getStudioActiveSequenceVariant(sheet.address)}
+    : {sequence: sequenceInfo(sheet)}
 }
 
 export function sequenceInfo(sheet: Sheet): {

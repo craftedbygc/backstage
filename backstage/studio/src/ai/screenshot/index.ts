@@ -4,6 +4,7 @@ import {
   resolveProject,
   resolveSheet,
 } from '@unseenco/backstage/studio/ai/addresses'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {AiToolError} from '@unseenco/backstage/studio/ai/errors'
 import type {Json} from '@unseenco/backstage/studio/ai/props'
 import {atEndOfFrame, capture, CaptureError} from './capture'
@@ -98,7 +99,15 @@ export async function screenshot(
     args.projectId === undefined
       ? undefined
       : resolveSheet(resolveProject(studio, args.projectId), args.sheetId)
-  const sequence = sheet && getStudioSequence(sheet)
+  const lite = isBackstageLiteStudio()
+  if (lite && time !== undefined) {
+    throw new AiToolError(
+      'NOT_AVAILABLE',
+      'This page uses Backstage Lite, which has no animation, so there are no times to show',
+      {path: 'time', hint: 'Leave time out to see the page as it is.'},
+    )
+  }
+  const sequence = sheet && !lite ? getStudioSequence(sheet) : undefined
   if (sequence && time !== undefined && time > sequence.length + 1e-9) {
     throw new AiToolError(
       'OUT_OF_RANGE',
@@ -168,7 +177,9 @@ export async function screenshot(
       area,
       ...(sheet && {
         sheetId: sheet.address.sheetId as string,
-        time: Math.round(shownAt! * 1000) / 1000,
+        ...(shownAt !== undefined && {
+          time: Math.round(shownAt * 1000) / 1000,
+        }),
       }),
       notCaptured: atMost(shot.notCaptured, MAX_REPORTED),
       warnings: [...warnings, ...shot.warnings],

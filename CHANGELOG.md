@@ -9,6 +9,7 @@
   - **Studio:** The sequencer's grid now defaults to 60 sub-units per unit (was 30), and the frame rate can be changed from the sequencer's title bar (undoable, saved with the sheet). Sequences that already store a value keep it. Sequences saved without one get the finer grid; keyframe positions are stored in units and don't move.
   - **Core:** Playing a sequence takes about a tenth of the CPU time per frame it did (16.1 ms to 1.6 ms for 2,600 animated props), and uses less memory.
   - **Studio:** The unsaved changes dialog tags the changes an agent made, and can show only those. A prop you edit yourself afterwards loses the tag.
+  - **Studio Lite:** Agents can connect to a Backstage Lite page over MCP, to read it, set static values and take screenshots. The animation tools say that they don't work there.
 - Bug fixes
   - **Core:** An error thrown in an `onChange()` or `onValuesChange()` callback no longer stops the animation loop, or permanently silences the other callbacks due on that frame. The error is still thrown.
   - **Core:** Waking up right after going idle no longer starts a second `requestAnimationFrame` loop.

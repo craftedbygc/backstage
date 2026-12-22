@@ -69,6 +69,14 @@ you judge the image:
 - `PAGE_NOT_VISIBLE` means the browser isn't drawing the tab: ask the person to
   bring it into view, then try again. Until then, `sampleValues` still works.
 
+## Backstage Lite pages
+
+`listProjects` and `describeProject` return a `lite` field when the page uses
+Backstage Lite, which has static values and no animation. Edit with `setStatic`
+and check with `describeObject` and `screenshot` (without a `time`). The keyframe,
+easing and playback tools return `NOT_AVAILABLE` there. If the person asks for an
+animation, tell them it needs full Backstage.
+
 ## Playhead and selection
 
 `play`, `pause`, `scrub` and `select` move Studio's playhead and selection so
