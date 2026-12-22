@@ -4,6 +4,8 @@
     "outDir": "dist",
     "lib": ["ESNext", "DOM"],
     "rootDir": ".",
+    // Vite only publishes its types through `exports`, which "node" ignores
+    "moduleResolution": "bundler",
     "types": ["jest", "node", "vite/client"],
     "emitDeclarationOnly": false,
     "composite": true,

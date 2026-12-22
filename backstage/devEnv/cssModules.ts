@@ -10,7 +10,7 @@
  *   document.
  *
  * The same compiler backs the esbuild plugin (dist builds) and the Vite plugin
- * (playground). Jest maps `.css` to `identity-obj-proxy` instead.
+ * (`packages/playground/devEnv/studioCssModulesVitePlugin.ts`). Jest maps `.css` to `identity-obj-proxy` instead.
  *
  * Use variants and states as `data-*` attribute selectors
  * (`.item[data-type='error']`), and always read class names from the import:
@@ -22,14 +22,13 @@ import {promises as fs} from 'fs'
 import {createHash} from 'crypto'
 import * as esbuild from 'esbuild'
 import type {Plugin as EsbuildPlugin} from 'esbuild'
-import type {Plugin as VitePlugin} from 'vite'
 
 export const CSS_MODULE_RE = /\.module\.css$/
 
 const repoRoot = path.join(__dirname, '../..')
-const studioSrc = path.join(__dirname, '../studio/src')
+export const studioSrc = path.join(__dirname, '../studio/src')
 
-const toPosix = (p: string) => p.replace(/\\/g, '/')
+export const toPosix = (p: string) => p.replace(/\\/g, '/')
 
 /** Absolute path of the registry every compiled module imports. */
 export const studioStyleRegistryPath = toPosix(
@@ -125,45 +124,6 @@ export function studioCssModulesEsbuildPlugin(): EsbuildPlugin {
         resolveDir: path.dirname(args.path),
         watchFiles: [args.path],
       }))
-    },
-  }
-}
-
-/**
- * For the playground's Vite server and build. A Studio `.module.css` import is
- * resolved to `<file>.module.css.studio.js` so Vite's own CSS handling (which
- * would inject into the page's `<head>`) never sees it.
- */
-export function studioCssModulesVitePlugin(): VitePlugin {
-  const SUFFIX = '.studio.js'
-  const studioSrcPosix = toPosix(studioSrc) + '/'
-  const isStudioCssModule = (file: string) =>
-    CSS_MODULE_RE.test(file) && toPosix(file).startsWith(studioSrcPosix)
-
-  return {
-    name: 'studio-css-modules',
-    enforce: 'pre',
-    async resolveId(source, importer) {
-      if (source.endsWith('.module.css' + SUFFIX)) return source
-      // Vite's build adds queries such as `?used` to CSS imports.
-      const [bare] = source.split('?')
-      if (!importer || !CSS_MODULE_RE.test(bare)) return null
-      const resolved = await this.resolve(bare, importer, {skipSelf: true})
-      if (!resolved || !isStudioCssModule(resolved.id)) return null
-      return toPosix(resolved.id) + SUFFIX
-    },
-    async load(id) {
-      if (!id.endsWith('.module.css' + SUFFIX)) return null
-      const file = id.slice(0, -SUFFIX.length).replace(/^\/@fs\//, '')
-      this.addWatchFile(file)
-      return compileCssModule(file)
-    },
-    handleHotUpdate({file, server, modules}) {
-      if (!isStudioCssModule(file)) return
-      const mod = server.moduleGraph.getModuleById(toPosix(file) + SUFFIX)
-      if (!mod) return
-      server.moduleGraph.invalidateModule(mod)
-      return [...modules, mod]
     },
   }
 }

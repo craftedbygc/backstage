@@ -1,5 +1,5 @@
 import {defineConfig} from 'vite'
-import type {Plugin} from 'vite'
+import type {Plugin, UserConfig} from 'vite'
 
 import path from 'path'
 
@@ -9,7 +9,7 @@ import {getAliasesFromTsConfigForRollup} from '../../devEnv/getAliasesFromTsConf
 
 import {definedGlobals} from '../../backstage/devEnv/definedGlobals'
 
-import {studioCssModulesVitePlugin} from '../../backstage/devEnv/cssModules'
+import {studioCssModulesVitePlugin} from './devEnv/studioCssModulesVitePlugin'
 
 import {backstageLiteThreePeersPlugin} from './devEnv/backstageLiteThreeVitePlugin'
 
@@ -40,7 +40,7 @@ function globDemoHtmlEntries(dir: string): Promise<string[]> {
 
 // https://vitejs.dev/config/
 
-const config = defineConfig(async ({command, mode}) => {
+const config = defineConfig(async ({command, mode}): Promise<UserConfig> => {
   // TypeScript 5.3 can't parse this package's types, and `as string` stops it from trying.
   // Import it normally once TypeScript is upgraded.
   const {default: react} = await import('@vitejs/plugin-react' as string)
