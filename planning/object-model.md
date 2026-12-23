@@ -455,7 +455,7 @@ Sizes are rough lines of product code, without tests: S under 150, M 150–500, 
 | 0a ✓  | Keep an override that equals the prop default when the value underneath differs. Fixes variants now.     | S    | –                         |
 | 0b ✓  | Include clip tracks in remote version merges. Fixes GSAP and Anime.js clips now.                         | S–M  | Anime.js branch merged    |
 | 1 ✓   | `shared` in core, edit routing, outline badge, prop menu, converting existing objects, agent tools, docs | M    | 0a                        |
-| 2     | Three.js: `shared` option, automatic shared materials across sheets, one object in several scenes        | M    | 1, Three.js branch merged |
+| 2 ✓   | Three.js: `shared` option, automatic shared materials across sheets, one object in several scenes        | M    | 1, Three.js branch merged |
 | 3 ✓   | Clips in core, schema, merge, sampling. Usable by hand-written state in tests only.                      | M    | 0b                        |
 | 4 ✓   | Clips in Studio: add, move, stretch, trim, loop, mode, broken and driven states, agent tools, docs       | L    | 3                         |
 | 5 ✓   | Factories in core with per-object merging                                                                | M    | –                         |
