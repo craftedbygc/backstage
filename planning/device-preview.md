@@ -1,8 +1,8 @@
 # Device preview
 
 Ticket: "Resize page with sensible default sizes for mobile + tablet to preview
-without resizing browser". Explored 2026-12-23 on `main` at 111d48f0. Nothing
-is built.
+without resizing browser". Explored 2026-12-23 on `main` at 111d48f0. Ash
+agreed the recommendation and decisions the same day. Nothing is built.
 
 ## Recommendation: ship a smaller version
 
@@ -101,7 +101,7 @@ works and holds until the next size change. A page that never calls
 Picking a variant shouldn't change the size: variants have free-form names and
 Studio has no breakpoints to map them to.
 
-## Decisions for Ash
+## Decisions (agreed by Ash, 2026-12-23)
 
 1. **Build it, given that some projects can't use it?** Yes, off by default.
    It suits normal sites on a dev server; see the risks for what it won't suit.

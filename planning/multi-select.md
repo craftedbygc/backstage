@@ -2,7 +2,8 @@
 
 Ticket: "select multiple objects and view them in multiple details panes",
 "maybe through ctrl + click or right click + select multiple". Explored
-2026-12-23 on `main` at 111d48f0. Nothing is built.
+2026-12-23 on `main` at 111d48f0. Ash agreed the recommendation and
+decisions the same day. Nothing is built.
 
 ## Recommendation: ship, in two parts
 
@@ -103,7 +104,7 @@ mode with a way out, and copy values already has tick boxes for that job.
 **Undo.** One gesture is one undo step for every object. Selecting is already
 part of the undo history, and stays so.
 
-## Decisions for Ash
+## Decisions (agreed by Ash, 2026-12-23)
 
 1. **Stacked first, then shared?** Yes.
 2. **Dragging a mixed number: offset each, or set all the same?** Offset. It
