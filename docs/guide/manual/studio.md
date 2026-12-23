@@ -257,8 +257,13 @@ sheet**, **Use shared value** and **Use this value on every sheet**.
 - **Filter:** **Filter objects** above the names column (separate from the
   outline's).
 - **Names column:** drag its right edge to resize it. Click a folder row to open
-  it; `Shift` + click applies to everything under it. Clicking an object or prop
-  row selects the object.
+  it; `Shift` + click applies to everything under it. Click an object row to
+  select the object.
+- **Find a prop in Details:** click its row. Details opens the folders it's in
+  and scrolls to it if it's out of view. A **Filter properties** text that hides
+  the prop is cleared. If the object is one of
+  [several selected](#several-objects), they stay selected and its section
+  opens.
 - **Keyframes:** click one to edit its value; drag to move it (it snaps to other
   keyframes). Click the line between two keyframes to edit the
   [**easing**](./sequences.md#easing): search presets, drag the curve, or switch

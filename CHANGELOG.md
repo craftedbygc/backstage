@@ -12,6 +12,8 @@
     Extensions that read only `studio.selection[0]` now more often miss objects.
   - **Three.js:** `Ctrl`/`Cmd` or `Shift` + click in the scene selects several
     objects, with a box around each. The gizmo is on the last one clicked.
+  - **Studio:** Clicking a prop in the sequencer shows it in Details: collapsed
+    folders on the way to it open, and Details scrolls to it if it's out of view.
 
 ## 0.8.1-dev.3
 

@@ -34,4 +34,7 @@ export function useDetailFilterQuery(): string {
   return React.useContext(DetailFilterIgnored) ? '' : query
 }
 
+export const getDetailFilterQuery = filter.getQuery
+export const clearDetailFilter = () => filter.setQuery('')
+
 export const DetailFilterField = filter.Field

@@ -8,7 +8,7 @@ import {selectionMenuItemsD} from '@unseenco/backstage/studio/panels/OutlinePane
 import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
 import {canMultiSelect} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineMultiSelect'
 import {findCommonProps} from '@unseenco/backstage/studio/propEditors/commonProps/findCommonProps'
-import React, {useRef, useState} from 'react'
+import React, {useEffect, useRef, useState} from 'react'
 import CommonPropsRows from './CommonPropsRows'
 import DetailHead from './DetailHead'
 import styles from './DetailPanel.module.css'
@@ -20,10 +20,10 @@ import {
 import {TwistIcon} from './DeterminePropEditorForDetail/DetailCompoundPropEditor'
 import rowStyles from './DeterminePropEditorForDetail/detailRows.module.css'
 import ObjectDetails from './ObjectDetails'
+import {MAX_SECTIONS, onSectionNeeded} from './shownProps'
 
 /** Each open section follows the playhead, so only the first few start open. */
 const OPEN_AT_FIRST = 3
-const MAX_SECTIONS = 20
 
 const hasMatchingProps = (query: string, config: PropTypeConfig) =>
   config.type === 'compound' &&
@@ -77,6 +77,13 @@ const SelectionDetails: React.FC<{objects: SheetObject[]}> = (props) => {
   const objects = useStableList(props.objects)
   const [toggled, setToggled] = useState<ReadonlyMap<unknown, boolean>>(
     new Map(),
+  )
+  useEffect(
+    () =>
+      onSectionNeeded((obj) =>
+        setToggled((current) => new Map([...current, [obj, true]])),
+      ),
+    [],
   )
   const query = useDetailFilterQuery()
   const filtering = query !== ''

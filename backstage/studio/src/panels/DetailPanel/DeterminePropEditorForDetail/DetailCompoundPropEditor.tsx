@@ -18,9 +18,10 @@ import NumberPropEditor from '@unseenco/backstage/studio/propEditors/simpleEdito
 import type {IDetailSimplePropEditorProps} from './DetailSimplePropEditor'
 import {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
 import {usePrism, useVal} from '@unseenco/backstage/react'
-import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
 import {collapsedInCommon, collapsedInObject} from './collapsedMap'
 import {setAllCompoundsCollapsed} from './collapseAllCompounds'
+import {isVectorProp} from './isVectorProp'
+import {useShownPropRef} from '@unseenco/backstage/studio/panels/DetailPanel/shownProps'
 import {
   DetailFilterField,
   propSubtreeMatches,
@@ -44,19 +45,6 @@ import {
 const useCollapsedProps = () =>
   useContext(CommonPropsContext) ? collapsedInCommon : collapsedInObject
 
-const isVectorProp = memoizeFn((propConfig: PropTypeConfig_Compound<any>) => {
-  const props = Object.entries(propConfig.props)
-
-  return (
-    props.length > 0 &&
-    props.length <= 3 &&
-    props.every(
-      ([name, conf]) =>
-        conf.type === 'number' && ['x', 'y', 'z'].includes(name),
-    )
-  )
-})
-
 function VectorComponentEditor<TPropTypeConfig extends PropTypeConfig_Number>({
   propConfig,
   pointerToProp,
@@ -73,10 +61,12 @@ function VectorComponentEditor<TPropTypeConfig extends PropTypeConfig_Number>({
     editingTools.type === 'Sequenced' && !!editingTools.nearbyKeyframes.cur
 
   const {clipNote, valueSource} = editingTools
+  const shownPropRef = useShownPropRef(pointerToProp)
 
   return (
     <Tooltip content={clipNote?.label} disabled={!clipNote}>
       <div
+        ref={shownPropRef}
         className={styles.mini}
         data-detail-prop-chip=""
         data-kfd={onKeyframe ? '' : undefined}
@@ -252,6 +242,7 @@ function DetailCompoundPropEditor<
   })
 
   const isHighlighted = useVal(isPropHighlightedD)
+  const shownPropRef = useShownPropRef(pointerToProp as $FixMe)
   const toggleCollapsed = (e?: React.MouseEvent) => {
     // Shift: every compound in the pane follows what this one is about to do.
     const next = !isCollapsedAtom.get()
@@ -380,6 +371,7 @@ function DetailCompoundPropEditor<
   if (isVector && showCollapsed) {
     return (
       <div
+        ref={shownPropRef}
         className={styles.row}
         data-prop-row=""
         data-transient={isTransient ? '' : undefined}
@@ -408,6 +400,7 @@ function DetailCompoundPropEditor<
   return (
     <>
       <div
+        ref={shownPropRef}
         className={styles.grph}
         data-prop-row=""
         onClick={onTitleClick}
