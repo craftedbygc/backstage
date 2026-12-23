@@ -13,6 +13,15 @@
     every sheet. Editing one in Studio changes them all, unless you override a
     prop on one sheet. See
     [Shared objects](https://backstage.unseen.co/docs/guide/manual/shared-objects).
+  - **Core, Studio:** Add objects in Studio. Register a factory with the new
+    `sheet.factory(name, create)`, and the outline gets a plus and a **New** menu
+    beside the sheet, with **Duplicate** and **Delete** for the objects made
+    there. They are saved with the sheet and made on the live site too, and
+    merges keep what two people added. See
+    [Objects made in Studio](https://backstage.unseen.co/docs/guide/manual/created-objects).
+  - **Three.js:** New `addObjectFactories(scene, sheet)` lets people add an empty
+    point, a light or a primitive mesh in Studio. `addObjectFactory()` does it
+    for objects of your own.
   - **Dev server:** `npx backstage resolve` resolves the `revisionHistory`
     conflict git reports when two branches both saved a state file.
   - **Three.js:** `autoAddObject()` also creates a `rendering` object

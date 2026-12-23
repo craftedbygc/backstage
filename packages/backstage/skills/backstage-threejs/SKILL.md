@@ -18,6 +18,7 @@ Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The full refe
    - TSL or classic uniforms: `autoAddUniforms(uniforms, sheet, {objectKey, gui})`, or `uniforms` on `autoAddObject`. TSL uniforms named with `.setName('uGlow')` are found by themselves, except inside an `Fn()`
    - the camera: `autoAddCamera(camera, sheet, {objectKey})`. To cut between cameras with keyframes: `autoAddCameraSwitcher(sheet, [{name, camera}])`, then render with its `getCamera()`
    - tone mapping and exposure: `autoAddRenderer(renderer, sheet)`
+   - what people may add themselves in Studio's outline: `addObjectFactories(scene, sheet)` for a point, a light and a mesh, or `addObjectFactory(scene, sheet, 'Tree', () => tree.clone())`. Register these in production too, and again after `detachAutoAdded(scene)`. See `dist/docs/guide/manual/created-objects.md`
 
    Trim props with `exclude`, `include`, `transient` and `static`. A flat list applies to every category; use `{transform, material, uniforms, light, scene, rendering, morphs}` to be specific. A flat `include` only filters material props and uniforms. `configureBackstageThreejs()` sets defaults. In a new project add `materials: 'separate'`, so each named material has its own object; in an existing one, saved material values need `moveMaterialState()` first. Name materials, or they fall back to UUID keys. Don't exclude `matrixAutoUpdate` or `renderOrder` by hand: transforms already work with `matrixAutoUpdate = false`, and `renderOrder` is in `rendering`.
 

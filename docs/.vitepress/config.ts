@@ -37,6 +37,10 @@ const guideSidebar = [
       {text: 'Sheet objects', link: '/guide/manual/objects'},
       {text: 'Shared objects', link: '/guide/manual/shared-objects'},
       {
+        text: 'Objects made in Studio',
+        link: '/guide/manual/created-objects',
+      },
+      {
         text: 'Linking props (showPropsOf)',
         link: '/guide/manual/show-props-of',
       },

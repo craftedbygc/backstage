@@ -39,6 +39,8 @@ Useful when swapping scenes, tearing down React routes, or disposing a Three.js 
 
 Detaching and unloading also clean up what extensions registered on those objects: [GSAP](../extensions/gsap.md#unregistering) and [Anime.js](../extensions/animejs.md#unregistering) animations, ScrollTriggers and scroll observers are unregistered, and [Three.js](../extensions/threejs.md) auto-added objects stop syncing. `onDetach` callbacks run for every object an unload removes.
 
+An object made in Studio with a [factory](./created-objects.md) that you detach yourself stays away until its factory is registered again.
+
 ## Forgetting state
 
 Detaching keeps an object's values so it can come back. To drop them for good, so the object or sheet no longer appears in exported state, forget it in a Studio transaction:
