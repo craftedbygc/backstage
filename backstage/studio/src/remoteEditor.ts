@@ -1,12 +1,21 @@
-import {formatRemoteEditorHash} from '@unseenco/backstage-shared/remoteEditorWindow'
+import {
+  formatRemoteEditorHash,
+  isRemoteEditorWindow,
+} from '@unseenco/backstage-shared/remoteEditorWindow'
 import {getBackstageWindowTabId} from '@unseenco/backstage-shared/utils/backstageWindowTabId'
 import getStudio from './getStudio'
 import {
   disableVisibilityToggleKeyboardShortcut,
   enableVisibilityToggleKeyboardShortcut,
 } from './UIRoot/useKeyboardShortcuts'
+import {loadPlacement, savePlacement} from './remoteEditorPlacement'
 
 export {isRemoteEditorWindow} from '@unseenco/backstage-shared/remoteEditorWindow'
+
+// The popup records where it is as it goes: moving a window fires no event.
+if (typeof window !== 'undefined' && isRemoteEditorWindow()) {
+  window.addEventListener('pagehide', () => savePlacement(window))
+}
 
 let remoteEditorWindow: Window | null = null
 let pollIntervalId: number | undefined
@@ -42,6 +51,17 @@ export function onRemoteEditorOpenChange(
   }
 }
 
+/** Centred over the opener, at 60% of its size. */
+function defaultPlacement() {
+  const width = Math.round(window.outerWidth * 0.6)
+  const height = Math.round(window.outerHeight * 0.6)
+  const openerLeft = window.screenX ?? window.screenLeft ?? 0
+  const openerTop = window.screenY ?? window.screenTop ?? 0
+  const left = Math.round(openerLeft + (window.outerWidth - width) / 2)
+  const top = Math.round(openerTop + (window.outerHeight - height) / 2)
+  return {width, height, left, top}
+}
+
 export function openRemoteEditorWindow(): void {
   if (isRemoteEditorOpen()) {
     remoteEditorWindow!.focus()
@@ -53,12 +73,8 @@ export function openRemoteEditorWindow(): void {
   // Note: no noopener/noreferrer, since we need the returned reference to
   // detect when the popup closes. This is a same-origin popup of the app's
   // own URL, not a third-party link, so the tabnabbing risk doesn't apply.
-  const width = Math.round(window.outerWidth * 0.6)
-  const height = Math.round(window.outerHeight * 0.6)
-  const openerLeft = window.screenX ?? window.screenLeft ?? 0
-  const openerTop = window.screenY ?? window.screenTop ?? 0
-  const left = Math.round(openerLeft + (window.outerWidth - width) / 2)
-  const top = Math.round(openerTop + (window.outerHeight - height) / 2)
+  const {width, height, left, top} =
+    loadPlacement(window.screen) ?? defaultPlacement()
   remoteEditorWindow = window.open(
     url.toString(),
     'backstage-remote-editor',

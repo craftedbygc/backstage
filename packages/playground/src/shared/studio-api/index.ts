@@ -17,6 +17,7 @@ import {
   inks,
   layout,
   mapIcon,
+  resizeIcon,
   shapeNames,
   shuffleIcon,
   tileSvg,
@@ -35,7 +36,7 @@ const shell = mountDemoShell({
   studio,
   title: 'Studio API',
   description:
-    'Each button runs the call written on it. Click a tile to select it. The shuffle and map buttons in Studio’s own toolbar come from an extension on this page.',
+    'Each button runs the call written on it. Click a tile to select it: Details then has buttons for it, added by this page. The shuffle and map buttons in Studio’s own toolbar come from an extension on this page.',
   css,
   backdrop: '<div class="tiles"></div>',
   markup: '<h1 class="title"></h1>',
@@ -305,6 +306,44 @@ studio.extend({
     },
   ],
 })
+
+// Buttons in the Details pane, for every tile. Reset is one undo step, and so
+// is the resize: a scrub plays it, then keeps only where it ended.
+studio.addDetailsButtons(
+  (object) => object.address.objectKey.startsWith('Tiles / '),
+  ({object}) => [
+    {
+      label: object.value.scale < 1 ? 'Grow' : 'Shrink',
+      svgSource: resizeIcon,
+      onClick: () => resizeTile(object, object.value.scale < 1 ? 1 : 0.5),
+    },
+    {
+      label: 'Reset tile',
+      title: 'Back to the default values',
+      onClick: () => studio.transaction(({unset}) => unset(object.props)),
+    },
+  ],
+)
+studio.addDetailsButtons(sheet, [
+  {label: 'Shuffle', svgSource: shuffleIcon, onClick: shuffle},
+])
+
+/** The button stays disabled until this resolves. */
+async function resizeTile(object: Tile['object'], to: number) {
+  const from = object.value.scale
+  const duration = prefersReducedMotion ? 0 : 500
+  const start = performance.now()
+  const scrub = studio.scrub()
+  for (let t = 0; t < 1;) {
+    const now = await new Promise(requestAnimationFrame)
+    t = duration ? Math.min(1, Math.max(0, now - start) / duration) : 1
+    const eased = 1 - (1 - t) ** 3
+    scrub.capture(({set}) =>
+      set(object.props.scale, from + (to - from) * eased),
+    )
+  }
+  scrub.commit()
+}
 
 let folderCollapsed = false
 const calls: Array<[what: string, code: string, run: () => void]> = [

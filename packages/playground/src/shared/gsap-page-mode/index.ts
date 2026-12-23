@@ -182,11 +182,8 @@ void Promise.all([
 
   // A plain mouse wheel should move a sideways page too.
   if (axis === 'horizontal') {
-    addEventListener('wheel', ({target, deltaX, deltaY, shiftKey}) => {
-      const overStudio = (target as Element).closest?.(
-        '#backstagejs-studio-root',
-      )
-      if (overStudio || shiftKey || Math.abs(deltaX) > Math.abs(deltaY)) return
+    addEventListener('wheel', ({deltaX, deltaY, shiftKey}) => {
+      if (shiftKey || Math.abs(deltaX) > Math.abs(deltaY)) return
       window.scrollBy({left: deltaY})
     })
   }

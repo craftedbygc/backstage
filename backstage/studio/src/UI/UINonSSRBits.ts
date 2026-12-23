@@ -13,6 +13,16 @@ import ExtensionToolbar from '@unseenco/backstage/studio/toolbars/ExtensionToolb
 
 const StyledPropRow = withStyledShadow(PropRow)
 
+const hostScrollEventTypes = [
+  'wheel',
+  'touchstart',
+  'touchmove',
+  'touchend',
+  'touchcancel',
+] as const
+
+const stopPropagation = (event: Event) => event.stopPropagation()
+
 export default class UINonSSRBits {
   readonly containerEl = document.createElement('div')
   private _renderTimeout: NodeJS.Timer | undefined = undefined
@@ -22,12 +32,15 @@ export default class UINonSSRBits {
   constructor() {
     // @todo we can't bootstrap Backstage.js (as in, to design Backstage.js using backstage), if we rely on IDed elements
     this.containerEl.id = 'backstagejs-studio-root'
-    // Wheel and touch events inside Studio's panes are Studio's own: a host
-    // page's Lenis would otherwise smooth-scroll the page instead of the pane.
-    // Lenis only skips its handling (it does not cancel the event), so the
-    // sequencer's zoom and pan still see the wheel. Events over the page
-    // don't pass through this element, so page scrolling is unchanged.
-    this.containerEl.setAttribute('data-lenis-prevent', '')
+    // Wheel and touch events inside Studio are Studio's own: the host page's
+    // smooth-scroll library (Lenis, Locomotive, ScrollSmoother's normalizer…)
+    // would otherwise scroll the page instead of the pane. Studio's events
+    // bubble out of its shadow root to `window`, so stop them here. Nothing is
+    // cancelled, and events over the page don't pass through this element.
+    // Listeners in the capture phase still see them.
+    for (const type of hostScrollEventTypes) {
+      this.containerEl.addEventListener(type, stopPropagation, {passive: true})
+    }
 
     this.containerEl.style.cssText = `
       position: fixed;

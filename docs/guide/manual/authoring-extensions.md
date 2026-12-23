@@ -246,6 +246,8 @@ work as in the rest of your app. Your page's global rules apply too, and the
   capsule (Outline, Sequencer, Dock panels, Open in remote mode).
 - **Selection** — `studio.selection`, `studio.onSelectionChange(fn)` and
   `studio.setSelection([...])`, for gizmos tied to sheet objects.
+- **Details buttons** — `studio.addDetailsButtons(target, buttons)` adds buttons
+  for the selected object ([guide](./details-buttons.md)).
 - **Edits** — `studio.transaction(({set}) => set(obj.props.x, 10))` (undoable);
   `studio.scrub()` for drags.
 

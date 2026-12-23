@@ -95,13 +95,28 @@ export function SingleRowPropEditor<T>({
       data-transient={isTransient ? '' : undefined}
     >
       <span className={styles.gut}>{editingTools.controlIndicators}</span>
-      <Tooltip content={chordialTitle}>
+      <Tooltip
+        content={
+          editingTools.valueSource ? (
+            <>
+              {chordialTitle}
+              <br />
+              {editingTools.valueSource.label}
+            </>
+          ) : (
+            chordialTitle
+          )
+        }
+      >
         <div
           className={styles.chip}
           data-detail-prop-chip=""
           data-owns-label={ownsLabel ? '' : undefined}
           data-interactive={interactive ? '' : undefined}
           data-highlighted={isHighlighted || undefined}
+          data-overridden={
+            editingTools.valueSource?.overridden ? '' : undefined
+          }
           ref={targetRef as $FixMe}
           onClick={
             interactive

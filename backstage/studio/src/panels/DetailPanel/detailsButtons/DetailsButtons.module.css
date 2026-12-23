@@ -1,0 +1,45 @@
+/* Buttons added with studio.addDetailsButtons(): a bar along the pane's
+   bottom edge (`.foot`), its buttons wrapping. */
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  flex: none;
+  margin-top: auto;
+  border-top: 1px solid var(--studio-line-soft);
+  background: var(--studio-panel);
+}
+
+/* Three rows and a peek of the fourth, then it scrolls. */
+.area {
+  max-height: calc(var(--studio-ctl) * 3.5 + 28px);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.button {
+  max-width: 100%;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.icon {
+  display: contents;
+}
+
+.icon svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}

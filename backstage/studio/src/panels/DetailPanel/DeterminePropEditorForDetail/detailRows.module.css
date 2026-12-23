@@ -92,7 +92,8 @@
   border-radius: var(--studio-radius);
   background: var(--studio-chip);
   box-shadow: var(--studio-chip-ring);
-  transition: background-color var(--studio-t-fast) var(--studio-ease),
+  transition:
+    background-color var(--studio-t-fast) var(--studio-ease),
     box-shadow var(--studio-t-fast) var(--studio-ease);
 }
 
@@ -111,9 +112,14 @@
 }
 
 /* Editing text in the chip (`.chip.is-focus`). */
-.chip:not([data-owns-label]):has(input[type='text']:focus, input:not([type]):focus, textarea:focus) {
+.chip:not([data-owns-label]):has(
+    input[type='text']:focus,
+    input:not([type]):focus,
+    textarea:focus
+  ) {
   background: var(--studio-field);
-  box-shadow: inset 0 0 0 1px var(--studio-accent-line),
+  box-shadow:
+    inset 0 0 0 1px var(--studio-accent-line),
     0 0 0 3px var(--studio-accent-soft);
 }
 
@@ -121,7 +127,8 @@
    `data-drop` on the chip. */
 .chip[data-drop] {
   background: var(--studio-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--studio-accent-line),
+  box-shadow:
+    inset 0 0 0 1px var(--studio-accent-line),
     0 0 0 3px var(--studio-accent-soft);
 }
 
@@ -279,7 +286,8 @@
   border-radius: var(--studio-radius);
   background: var(--studio-chip);
   box-shadow: var(--studio-chip-ring);
-  transition: background-color var(--studio-t-fast) var(--studio-ease),
+  transition:
+    background-color var(--studio-t-fast) var(--studio-ease),
     box-shadow var(--studio-t-fast) var(--studio-ease);
 }
 
@@ -292,7 +300,26 @@
   color: var(--studio-text-3);
 }
 
+/* A shared object's prop that has its own value on this sheet: a marked corner.
+   Not an edge, because a line on the left reads as the number editor's fill, and
+   one along the bottom means "on a keyframe" (below). Drawn over the fill. */
+.chip[data-overridden]::before,
+.mini[data-overridden]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border-top-right-radius: var(--studio-radius);
+  background: linear-gradient(45deg, transparent 48%, var(--studio-accent) 54%);
+  pointer-events: none;
+}
+
 /* On a keyframe at the playhead (`.mini.kfd`). */
 .mini[data-kfd] {
-  box-shadow: var(--studio-chip-ring), inset 0 -2px 0 var(--studio-key-line);
+  box-shadow:
+    var(--studio-chip-ring),
+    inset 0 -2px 0 var(--studio-key-line);
 }

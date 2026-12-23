@@ -7,6 +7,7 @@
 import {listChangedProps, tracksByProp} from './changedProps'
 import type {ChangedProp, ChangedPropRaw, ChangeLocation} from './changedProps'
 import {jsonEqual} from './merge/diff3'
+import {sheetDisplayName} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {
   SHEET_SETTINGS_LABEL,
   buildChangeTreeFrom,
@@ -159,7 +160,7 @@ export function changeSteps(
     {key: JSON.stringify([c.projectId]), label: c.projectId, level: 'project'},
     {
       key: JSON.stringify([c.projectId, c.sheetId]),
-      label: c.sheetId,
+      label: sheetDisplayName(c.sheetId),
       level: 'sheet',
     },
     ...objectSteps([c.projectId, c.sheetId], c.objectKey),
@@ -199,7 +200,14 @@ export function filterChanges(
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (words.length === 0) return changes
   return changes.filter((c) => {
-    const hay = [c.projectId, c.sheetId, objectLabel(c), c.path, c.from, c.to]
+    const hay = [
+      c.projectId,
+      sheetDisplayName(c.sheetId),
+      objectLabel(c),
+      c.path,
+      c.from,
+      c.to,
+    ]
       .join('\u0000')
       .toLowerCase()
     return words.every((w) => hay.includes(w))

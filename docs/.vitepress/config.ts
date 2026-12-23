@@ -35,6 +35,7 @@ const guideSidebar = [
         link: '/guide/manual/sheet-modes',
       },
       {text: 'Sheet objects', link: '/guide/manual/objects'},
+      {text: 'Shared objects', link: '/guide/manual/shared-objects'},
       {
         text: 'Linking props (showPropsOf)',
         link: '/guide/manual/show-props-of',
@@ -43,6 +44,7 @@ const guideSidebar = [
       {text: 'Sequences', link: '/guide/manual/sequences'},
       {text: 'Assets', link: '/guide/manual/assets'},
       {text: 'Studio', link: '/guide/manual/studio'},
+      {text: 'Details buttons', link: '/guide/manual/details-buttons'},
       {
         text: 'Saving and shipping state',
         link: '/guide/manual/saving-state',

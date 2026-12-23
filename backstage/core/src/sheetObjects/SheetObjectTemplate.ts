@@ -1,11 +1,8 @@
 import type Project from '@unseenco/backstage/projects/Project'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type SheetTemplate from '@unseenco/backstage/sheets/SheetTemplate'
-import type {
-  SheetObjectActionsConfig,
-  SheetObjectPropTypeConfig,
-} from '@unseenco/backstage/sheets/BackstageSheet'
-import {emptyArray} from '@unseenco/backstage-shared/utils'
+import type {SheetObjectPropTypeConfig} from '@unseenco/backstage/sheets/BackstageSheet'
+import {emptyArray, emptyObject} from '@unseenco/backstage-shared/utils'
 import type {
   PathToProp,
   PathToProp_Encoded,
@@ -48,7 +45,7 @@ import {
   valTrackIdByPropPathForObject,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
-import {cloneDeep, unset} from 'lodash-es'
+import {cloneDeep, merge, unset} from 'lodash-es'
 import type {
   TransientPropPath,
   StaticPropPath,
@@ -61,6 +58,15 @@ import {
   registerObjectTransientPropPaths,
   stripTransientPathsFromSerializableMap,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
+import {
+  isPathLocalToSheet,
+  normalizeSharedOption,
+  registerObjectSharedLink,
+} from '@unseenco/backstage-shared/utils/sharedObjects'
+import type {
+  SharedLink,
+  SharedObjectOption,
+} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {registerObjectPropConfig} from '@unseenco/backstage-shared/utils/defaultPropValues'
 import {InvalidArgumentError} from '@unseenco/backstage-shared/utils/errors'
 import type {UnknownShorthandCompoundProps} from '@unseenco/backstage/propTypes/internals'
@@ -106,7 +112,6 @@ export default class SheetObjectTemplate {
   readonly type: 'Backstage_SheetObjectTemplate' =
     'Backstage_SheetObjectTemplate'
   protected _config: Atom<SheetObjectPropTypeConfig>
-  readonly _temp_actions_atom: Atom<SheetObjectActionsConfig>
   /**
    * Runtime-only list of other sheet objects whose props are shown in this
    * object's Studio details pane. Not persisted to project state.
@@ -126,6 +131,7 @@ export default class SheetObjectTemplate {
   >
   private _transientPropPaths: ReadonlySet<PathToProp_Encoded> = new Set()
   private _staticPropPaths: ReadonlySet<PathToProp_Encoded> = new Set()
+  private readonly _sharedLink = new Atom<SharedLink | undefined>(undefined)
   private readonly _visibleInOutline_atom = new Atom<boolean>(true)
   private readonly _outlineOrder_atom = new Atom<number | undefined>(undefined)
   /**
@@ -152,14 +158,6 @@ export default class SheetObjectTemplate {
     return this._config.pointer
   }
 
-  get _temp_actions() {
-    return this._temp_actions_atom.get()
-  }
-
-  get _temp_actionsPointer() {
-    return this._temp_actions_atom.pointer
-  }
-
   get showPropsOf() {
     return this.showPropsOf_atom.get()
   }
@@ -173,7 +171,6 @@ export default class SheetObjectTemplate {
     objectKey: ObjectAddressKey,
     nativeObject: unknown,
     config: SheetObjectPropTypeConfig,
-    _temp_actions: SheetObjectActionsConfig,
     transient?: readonly TransientPropPath[],
     staticPropPaths?: readonly StaticPropPath[],
   ) {
@@ -183,7 +180,6 @@ export default class SheetObjectTemplate {
       sheetTemplate.project,
     )
     this._config = new Atom(configWithPrecisionDefaults)
-    this._temp_actions_atom = new Atom(_temp_actions)
     this.showPropsOf_atom = new Atom<SheetObject[]>([])
     this._transientPropPaths = normalizeTransientPropPaths(
       transient,
@@ -368,11 +364,29 @@ export default class SheetObjectTemplate {
     return this._transientPropPaths
   }
 
+  /** Sets or clears (`false`) the shared object this one takes its values from. */
+  setShared(option: SharedObjectOption, config: SheetObjectPropTypeConfig) {
+    const {projectId, sheetId, objectKey} = this.address
+    const link = normalizeSharedOption(option, objectKey, config)
+    this._sharedLink.set(link)
+    registerObjectSharedLink(projectId, sheetId, objectKey, link)
+  }
+
+  /** The shared object this one takes its values from, if any. */
+  get sharedLinkPointer(): Pointer<SharedLink | undefined> {
+    return this._sharedLink.pointer
+  }
+
   /**
-   * The `actions` api is temporary until we implement events.
+   * True when the prop at `path` reads its value from the shared object. Props
+   * that never reach the saved state (transient, `persist: false`) don't.
    */
-  _temp_setActions(actions: SheetObjectActionsConfig) {
-    this._temp_actions_atom.set(actions)
+  isSharedPropPath(path: PathToProp): boolean {
+    const link = this._sharedLink.get()
+    if (!link || isPathLocalToSheet(link, path)) return false
+    if (this.isTransientPropPath(path)) return false
+    const propConfig = getPropConfigByPath(this.staticConfig, path)
+    return !!propConfig && propTypeConfigPersists(propConfig)
   }
 
   setShowPropsOf(objects: SheetObject[]): void {
@@ -460,6 +474,34 @@ export default class SheetObjectTemplate {
           )
         }
         return withoutNonPersisting
+      }),
+    )
+  }
+
+  /**
+   * Returns the values of the shared object this one is linked to, read through
+   * this object's own config. They have no sequence variants.
+   */
+  getSharedStaticValues(): Prism<SerializableMap> {
+    return this._cache.get('getSharedStaticValues', () =>
+      prism(() => {
+        const link = val(this._sharedLink.pointer)
+        if (!link) return emptyObject as SerializableMap
+        const json = val(
+          this.project.pointers.historic.sheetsById[link.sheetId]
+            .staticOverrides.byObject[link.objectKey],
+        )
+        if (!json) return emptyObject as SerializableMap
+
+        const config = val(this.configPointer)
+        const values = stripNonPersistingPropValuesFromMap(
+          config.deserializeAndSanitize(json) || {},
+          config,
+        )
+        return stripTransientPathsFromSerializableMap(
+          stripTransientPathsFromSerializableMap(values, link.local),
+          this._transientPropPaths,
+        )
       }),
     )
   }
@@ -647,8 +689,8 @@ export default class SheetObjectTemplate {
   }
 
   /**
-   * @returns The static overrides that are not sequenced. Returns undefined if there are no static overrides,
-   * or if all those static overrides are sequenced.
+   * @returns The static overrides, shared ones included, that are not sequenced. Returns undefined if there
+   * are no static overrides, or if all those static overrides are sequenced.
    */
   getStaticButNotSequencedOverrides(
     sequenceVariant: SequenceVariantId,
@@ -662,7 +704,10 @@ export default class SheetObjectTemplate {
             this.getArrayOfValidSequenceTracks(sequenceVariant),
           )
 
-          const staticButNotSequencedOverrides = cloneDeep(staticOverrides)
+          const staticButNotSequencedOverrides = merge(
+            cloneDeep(val(this.getSharedStaticValues())),
+            cloneDeep(staticOverrides),
+          )
 
           for (const {pathToProp} of arrayOfValidSequenceTracks) {
             unset(staticButNotSequencedOverrides, pathToProp)

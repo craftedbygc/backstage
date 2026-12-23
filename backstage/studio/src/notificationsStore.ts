@@ -20,6 +20,10 @@ export type StudioNotification = {
   /** False until the notifications panel has shown it. */
   read: boolean
   actions: readonly NotificationAction[]
+  /** Never shown as a toast: only in the panel, behind the toolbar's bell. */
+  quiet?: boolean
+  /** Called when it is dismissed or cleared. */
+  onDismiss?: () => void
 }
 
 export type NewStudioNotification = Omit<
@@ -79,12 +83,16 @@ export function createNotificationsStore(now: () => number = Date.now) {
       return id
     },
     dismiss(id: string) {
-      if (!items.some((n) => n.id === id)) return
+      const dismissed = items.find((n) => n.id === id)
+      if (!dismissed) return
       set(items.filter((n) => n.id !== id))
+      dismissed.onDismiss?.()
     },
     clear() {
       if (items.length === 0) return
+      const cleared = items
       set([])
+      for (const n of cleared) n.onDismiss?.()
     },
     /** Marks every notification read. */
     markAllRead() {

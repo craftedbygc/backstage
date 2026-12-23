@@ -84,6 +84,18 @@ other values, and in full Studio another timeline. `listProjects` and
   meanwhile, so check it.
 - If it's unclear which variant a request is about, ask.
 
+## Shared objects
+
+An object with `sharedWith` in `describeObject` shares its static values with the
+objects listed there, on other sheets.
+
+- `setStatic` on a prop with `"shared": true` changes it on all of them, and the
+  result names them. Say so when you hand over. Pass `thisSheetOnly: true` when the
+  person wants it on one sheet only; if that's unclear, ask.
+- A prop with `"shared": "overridden"` has its own value on this sheet or variant,
+  so an edit stays here.
+- Animating a prop never affects the other sheets.
+
 ## Backstage Lite pages
 
 `listProjects` and `describeProject` return a `lite` field when the page uses

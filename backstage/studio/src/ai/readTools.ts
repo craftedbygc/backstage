@@ -18,6 +18,11 @@ import {
   resolveProject,
   resolveSheet,
 } from './addresses'
+import {val} from '@unseenco/backstage/dataverse'
+import {
+  getSharedPropLayer,
+  getTemplatesSharing,
+} from '@unseenco/backstage/studio/utils/sharedProps'
 import type {ObjectAddressArg} from './addresses'
 import {describeBezier, describeTween} from './easing'
 import {
@@ -27,6 +32,7 @@ import {
   requireKeyframes,
   sampleValue,
   sequenceField,
+  shownVariant,
   sequenceInfo,
 } from './model'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
@@ -79,6 +85,8 @@ export function listProjects(studio: Studio): Json {
 function describeProps(obj: SheetObject): Json[] {
   const tracks = getTracksOfObject(obj)
   const out: Json[] = []
+  const sheetsById = val(obj.template.project.pointers.historic.sheetsById)
+  const variant = shownVariant(obj.sheet)
   for (const {path, conf} of walkProps(obj.template.staticConfig)) {
     if (!isLeafProp(conf) && conf.type !== 'enum') continue
     const key = dotted(path)
@@ -89,6 +97,10 @@ function describeProps(obj: SheetObject): Json[] {
     }
     if (obj.template.isNonSequencablePropPath(path)) entry.animatable = false
     const track = tracks.get(key)
+    if (!track) {
+      const layer = getSharedPropLayer(obj, path, sheetsById, variant)
+      if (layer) entry.shared = layer === 'shared' ? true : 'overridden'
+    }
     if (track) {
       const kfs = track.keyframes
       entry.animated =
@@ -106,6 +118,16 @@ function describeProps(obj: SheetObject): Json[] {
     out.push(entry)
   }
   return out
+}
+
+/** The other objects that show this one's shared values. */
+function sharedField(obj: SheetObject): {sharedWith?: Json} {
+  if (!val(obj.template.sharedLinkPointer)) return {}
+  return {
+    sharedWith: getTemplatesSharing(obj.template)
+      .filter((t) => t !== obj.template)
+      .map((t) => `${t.address.sheetId} / ${t.address.objectKey}`),
+  }
 }
 
 /** `clips`, for an object that stands for a GSAP or Anime.js animation. */
@@ -127,6 +149,7 @@ function describeObjectJson(obj: SheetObject): {[k: string]: Json} {
   return {
     id: objectId(obj),
     objectKey: obj.address.objectKey as string,
+    ...sharedField(obj),
     props: describeProps(obj),
     ...describeClips(obj),
   }
@@ -141,6 +164,7 @@ function summariseObject(obj: SheetObject): Json {
   return {
     id: objectId(obj),
     objectKey: obj.address.objectKey as string,
+    ...sharedField(obj),
     propCount,
     animatedProps: [...tracks.keys()],
     ...describeClips(obj),

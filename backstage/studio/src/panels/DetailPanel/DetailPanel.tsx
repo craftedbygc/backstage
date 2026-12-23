@@ -20,6 +20,8 @@ import ProjectDetails from './ProjectDetails'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import EmptyState from './EmptyState'
 import DetailHead from './DetailHead'
+import DetailsButtons from './detailsButtons/DetailsButtons'
+import {sheetHasDetailsButtons} from './detailsButtons/detailsButtonsRegistry'
 import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import styles from './DetailPanel.module.css'
 import useLockSet from '@unseenco/backstage/studio/uiComponents/useLockSet'
@@ -105,6 +107,14 @@ const DetailPanelContent: React.FC<{}> = () => {
     } else if (sheet && getSheetPropsObject(sheet)) {
       testId = 'DetailPanel-Sheet'
       content = <SheetDetails sheetPropsObject={getSheetPropsObject(sheet)!} />
+    } else if (sheet && sheetHasDetailsButtons(sheet)) {
+      testId = 'DetailPanel-Sheet'
+      content = (
+        <>
+          <DetailHead path={[sheet.address.sheetId]} />
+          <DetailsButtons sheet={sheet} />
+        </>
+      )
     } else if (project) {
       content = (
         <>

@@ -58,7 +58,7 @@ function normalizePropPaths(
   paths: readonly TransientPropPath[] | undefined,
   config: PropTypeConfig,
   objectKeyForError: string,
-  optionName: 'transient' | 'static',
+  optionName: 'transient' | 'static' | 'shared.local',
 ): ReadonlySet<PathToProp_Encoded> {
   if (!paths || paths.length === 0) {
     return new Set()
@@ -109,6 +109,18 @@ export function normalizeStaticPropPaths(
   objectKeyForError: string,
 ): ReadonlySet<PathToProp_Encoded> {
   return normalizePropPaths(paths, config, objectKeyForError, 'static')
+}
+
+/**
+ * Normalizes the prop paths a shared object keeps per sheet, validates them
+ * against the object config, and returns an encoded set for fast lookup.
+ */
+export function normalizeLocalPropPaths(
+  paths: readonly TransientPropPath[] | undefined,
+  config: PropTypeConfig,
+  objectKeyForError: string,
+): ReadonlySet<PathToProp_Encoded> {
+  return normalizePropPaths(paths, config, objectKeyForError, 'shared.local')
 }
 
 /**

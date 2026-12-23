@@ -1,3 +1,4 @@
+import {sheetDisplayName} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {useVal} from '@unseenco/backstage/react'
 import React, {useMemo, useState} from 'react'
 import styles from './MergeDialog.module.css'
@@ -143,7 +144,11 @@ function kindTag(c: MergeChange): string {
 function changeSteps(c: MergeChange): ChangeTreeStep[] {
   const {sheetId, objectKey} = c.path
   const steps: ChangeTreeStep[] = [
-    {key: JSON.stringify([sheetId]), label: sheetId, level: 'sheet'},
+    {
+      key: JSON.stringify([sheetId]),
+      label: sheetDisplayName(sheetId),
+      level: 'sheet',
+    },
     ...objectSteps([sheetId], objectKey),
   ]
   const prop = propLabel(c)

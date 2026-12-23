@@ -16,6 +16,14 @@ import type {PropTypeConfig_AllSimples} from '@unseenco/backstage/propTypes'
 import {isPropConfSequencable} from '@unseenco/backstage-shared/propTypes/utils'
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import DefaultOrStaticValueIndicator from './DefaultValueIndicator'
+import {
+  getPropValueSource,
+  getStaticEditAddress,
+  resetPropToDefault,
+  storedStaticValue,
+} from '@unseenco/backstage/studio/utils/sharedProps'
+import type {PropValueSource} from '@unseenco/backstage/studio/utils/sharedProps'
+import {getSharedMenuItems} from './sharedMenuItems'
 import type {NearbyKeyframes} from './getNearbyKeyframesOfTrack'
 import {getNearbyKeyframesOfTrack} from './getNearbyKeyframesOfTrack'
 import type {NearbyKeyframesControls} from './NextPrevKeyframeCursors'
@@ -46,6 +54,8 @@ interface EditingToolsCommon<T> {
   contextMenuItems: Array<ContextMenuItem>
   /** e.g. `< • >` or `<   >` for {@link EditingToolsSequenced} */
   controlIndicators: React.ReactElement
+  /** Set for props of a shared object (`sheet.object(..., {shared})`). */
+  valueSource?: PropValueSource
 
   temporarilySetValue(v: T): void
   discardTemporaryValue(): void
@@ -168,6 +178,16 @@ function createPrism<T extends SerializablePrimitive>(
       beingScrubbed,
       contextMenuItems,
       controlIndicators: <></>,
+      valueSource: stableVal(
+        'valueSource',
+        () =>
+          getPropValueSource(
+            obj,
+            pathToProp,
+            getStudioActiveSequenceVariant(obj.sheet.address),
+          ),
+        [],
+      ),
     }
 
     const isSequencable =
@@ -365,24 +385,33 @@ function createPrism<T extends SerializablePrimitive>(
       stableVal(
         'staticState',
         () => {
+          const sheetsById = val(
+            obj.template.project.pointers.historic.sheetsById,
+          )
           const ownStaticOverrides =
             getVariantOwnStaticOverridesByObject(
-              val(
-                obj.template.project.pointers.historic.sheetsById[
-                  obj.address.sheetId
-                ],
-              ),
+              sheetsById?.[obj.address.sheetId],
               activeVariant,
             )?.[obj.address.objectKey] ?? {}
+          const editAddress = getStaticEditAddress(
+            obj,
+            pathToProp,
+            sheetsById,
+            activeVariant,
+          )
 
           return {
             hasStaticOverride:
               getDeep(
                 val(obj.template.getStaticValues(activeVariant)),
                 pathToProp,
-              ) !== undefined,
+              ) !== undefined ||
+              getDeep(val(obj.template.getSharedStaticValues()), pathToProp) !==
+                undefined,
             hasOwnStaticOverride:
-              getDeep(ownStaticOverrides, pathToProp) !== undefined,
+              getDeep(ownStaticOverrides, pathToProp) !== undefined ||
+              storedStaticValue(sheetsById, editAddress, pathToProp) !==
+                undefined,
             canRevert: propCanRevertToSavedState(obj, pathToProp, {
               sequenceVariant: activeVariant,
             }),
@@ -398,13 +427,7 @@ function createPrism<T extends SerializablePrimitive>(
         label: 'Reset to default',
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
-            stateEditors.coreByProject.historic.sheetsById.sequence.resetPrimitivePropOnVariant(
-              {
-                ...obj.address,
-                pathToProp,
-                sequenceVariant: activeVariant,
-              },
-            )
+            resetPropToDefault(stateEditors, obj, pathToProp, activeVariant)
           })
         },
       })
@@ -423,6 +446,10 @@ function createPrism<T extends SerializablePrimitive>(
         },
       })
     }
+
+    contextMenuItems.push(
+      ...getSharedMenuItems(obj, propConfig, pathToProp, activeVariant),
+    )
 
     if (isSequencable && !isNonSequencable) {
       contextMenuItems.push({

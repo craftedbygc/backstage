@@ -12,8 +12,8 @@ import {
   DEFAULT_SEQUENCE_VARIANT,
   blockInheritedSequencePropOnVariantInSheet,
   ensureSequenceStateInSheet,
-  getEffectiveStaticOverrideForObject,
   getSequenceStateFromSheet,
+  getVariantOwnStaticOverridesByObject,
   unblockInheritedSequencePropOnVariantInSheet,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
@@ -28,12 +28,18 @@ import type {
 import type {SerializablePrimitive} from '@unseenco/backstage-shared/utils/types'
 import {generateSequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
+import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {val} from '@unseenco/backstage/dataverse'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {
+  sharedAddressOf,
+  sharedValueHasDiverged,
+  storedStaticValue,
+} from '@unseenco/backstage/studio/utils/sharedProps'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
-type SheetState = Parameters<typeof getEffectiveStaticOverrideForObject>[0]
+type SheetState = Parameters<typeof getSequenceStateFromSheet>[0]
 
 function getTrackAtPropPath(
   sheetState: SheetState,
@@ -56,6 +62,26 @@ function getTrackAtPropPath(
   return {trackId, track}
 }
 
+/**
+ * The variant's own value. Not the default variant's when it has none: writing
+ * that one back would give the variant a value that was never saved.
+ */
+const ownStaticAtPath = (
+  sheetState: SheetState,
+  sequenceVariant: SequenceVariantId,
+  objectKey: ObjectAddressKey,
+  pathToProp: PathToProp,
+) =>
+  getDeep(
+    getVariantOwnStaticOverridesByObject(
+      sheetState,
+      isSheetPropsObjectKey(objectKey)
+        ? DEFAULT_SEQUENCE_VARIANT
+        : sequenceVariant,
+    )?.[objectKey] ?? {},
+    pathToProp,
+  )
+
 function staticOverrideAtPathDiffers(
   currentSheetState: SheetState,
   onDiskSheetState: SheetState,
@@ -63,24 +89,10 @@ function staticOverrideAtPathDiffers(
   objectKey: ObjectAddressKey,
   pathToProp: PathToProp,
 ): boolean {
-  const currentStatic = getDeep(
-    getEffectiveStaticOverrideForObject(
-      currentSheetState,
-      sequenceVariant,
-      objectKey,
-    ) ?? {},
-    pathToProp,
+  return !deepEqual(
+    ownStaticAtPath(currentSheetState, sequenceVariant, objectKey, pathToProp),
+    ownStaticAtPath(onDiskSheetState, sequenceVariant, objectKey, pathToProp),
   )
-  const onDiskStatic = getDeep(
-    getEffectiveStaticOverrideForObject(
-      onDiskSheetState,
-      sequenceVariant,
-      objectKey,
-    ) ?? {},
-    pathToProp,
-  )
-
-  return !deepEqual(currentStatic, onDiskStatic)
 }
 
 function sequenceAtPathDiffers(
@@ -164,12 +176,10 @@ function revertStaticOverrideToSavedState(
     sequenceVariant,
   }
 
-  const onDiskStatic = getDeep(
-    getEffectiveStaticOverrideForObject(
-      onDiskSheetState,
-      sequenceVariant,
-      obj.address.objectKey,
-    ) ?? {},
+  const onDiskStatic = ownStaticAtPath(
+    onDiskSheetState,
+    sequenceVariant,
+    obj.address.objectKey,
     pathToProp,
   ) as SerializablePrimitive | undefined
 
@@ -319,9 +329,10 @@ export function propCanRevertToSavedState(
   const sequenceVariant =
     opts?.sequenceVariant ?? getStudioActiveSequenceVariant(obj.sheet.address)
   const sheetId = obj.address.sheetId
-  const currentSheetState = val(
+  const currentSheetsById = val(
     getStudio()!.atomP.historic.coreByProject[obj.address.projectId],
-  )?.sheetsById[sheetId]
+  )?.sheetsById
+  const currentSheetState = currentSheetsById?.[sheetId]
   const onDiskSheetState = loadedProjectHistoric.sheetsById[sheetId]
 
   return (
@@ -338,8 +349,53 @@ export function propCanRevertToSavedState(
       sequenceVariant,
       obj.address.objectKey,
       pathToProp,
+    ) ||
+    sharedValueHasDiverged(
+      obj,
+      pathToProp,
+      currentSheetsById,
+      loadedProjectHistoric.sheetsById,
+      sequenceVariant,
     )
   )
+}
+
+/**
+ * Puts back the saved shared value, on every sheet, when that's what the saved
+ * state shows for this prop here.
+ */
+function revertSharedValueToSavedState(
+  stateEditors: IStateEditors,
+  obj: SheetObject,
+  pathToProp: PathToProp,
+  sequenceVariant: SequenceVariantId,
+  savedSheetsById: Parameters<typeof storedStaticValue>[0],
+): void {
+  const shared = sharedAddressOf(obj.template)
+  if (!shared) return
+  const {sheetsById} = stateEditors.coreByProject.historic
+  const current = {[shared.sheetId]: sheetsById._ensure(shared)}
+  if (
+    !sharedValueHasDiverged(
+      obj,
+      pathToProp,
+      current,
+      savedSheetsById,
+      sequenceVariant,
+    )
+  ) {
+    return
+  }
+  const address = {...shared, pathToProp}
+  const saved = storedStaticValue(savedSheetsById, shared, pathToProp)
+  if (saved === undefined) {
+    sheetsById.staticOverrides.byObject.unsetValueOfPrimitiveProp(address)
+  } else {
+    sheetsById.staticOverrides.byObject.setValueOfPrimitiveProp({
+      ...address,
+      value: saved as SerializablePrimitive,
+    })
+  }
 }
 
 export function revertPropToSavedState(
@@ -360,6 +416,14 @@ export function revertPropToSavedState(
   const currentSheetState =
     stateEditors.coreByProject.historic.sheetsById._ensure(obj.address)
   const onDiskSheetState = loadedProjectHistoric.sheetsById[sheetId]
+
+  revertSharedValueToSavedState(
+    stateEditors,
+    obj,
+    pathToProp,
+    sequenceVariant,
+    loadedProjectHistoric.sheetsById,
+  )
 
   const staticDiffers = staticOverrideAtPathDiffers(
     currentSheetState,
