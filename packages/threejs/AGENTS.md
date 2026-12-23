@@ -307,7 +307,7 @@ While docked, Studio makes `<body>` absolute at the docked rect and sets `--back
 - `@unseenco/backstage/studio` is an optional peer (`peerDependenciesMeta`); required only when importing `/extension`.
 - `src/r3f.ts` imports the helpers as `@unseenco/backstage/threejs`, never by relative path. Otherwise its bundle gets its own `configureBackstageThreejs()` settings and registries, which only shows in published builds.
 - Runtime, `/extension` and `/r3f` are separate esbuild bundles. Any module-level mutable state shared between them (today: `objectRegistry`) must live on `globalThis` (or an equivalent cross-bundle singleton), or selection sync will break in published builds while still working in the playground (source aliases).
-- `devEnv/build.ts` must be covered by `devEnv/tsconfig.json` or ESLint pre-commit fails.
+- `devEnv/build.ts` must be covered by `devEnv/tsconfig.json`, or it isn't typechecked.
 - `@unseenco/backstage/studio` must not import `@unseenco/backstage` value exports (lint rule) — remote-editor helpers live in `backstage/studio/src/remoteEditor.ts` with a local `isRemoteEditorWindow()` duplicate.
 - This package **may** import `isRemoteEditorWindow` from `@unseenco/backstage` and remote-editor helpers (`isRemoteEditorOpen`, `onRemoteEditorOpenChange`) from `@unseenco/backstage/studio`.
 - OrbitControls import path: `three/examples/jsm/controls/OrbitControls.js` (not `three/addons/...`).

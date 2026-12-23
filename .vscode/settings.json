@@ -12,9 +12,5 @@
     "**/dist": true,
     "docs/api": true
   },
-  "eslint.workingDirectories": ["./"],
-  "eslint.run": "onSave",
-  "eslint.lintTask.enable": true,
-  "eslint.lintTask.options": ".",
   "jest.jestCommandLine": "yarn jest"
 }

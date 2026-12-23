@@ -17,8 +17,8 @@ Concise agent-facing notes for the Backstage.js monorepo. Read `CONTRIBUTING.md`
 | Build all packages | `yarn cli build` |
 | Clean build artifacts | `yarn cli build clean` |
 | Typecheck all projects | `yarn typecheck` → `tsc --build devEnv/typecheck-all-projects/tsconfig.all.json` |
-| Lint (CI mode) | `yarn lint:all --max-warnings 0` (lint needs `NODE_OPTIONS=--max_old_space_size=4096` in CI) |
-| Lint autofix | `yarn lint:all --fix` |
+| Lint (CI mode) | `yarn lint:all --max-warnings 0` (Oxlint, config in `.oxlintrc.json`; takes paths, e.g. `yarn lint:all backstage/studio`) |
+| Lint autofix | `yarn lint:all --fix` (one pass; overlapping fixes can need a second run) |
 | Unit/integration tests | `yarn test` (`--watch` supported) |
 | Single test file | `yarn test path/to/file.test.ts` |
 | Compat tests | `yarn test:compat:install` then `yarn test:compat:run` (two-step; install runs a local verdaccio) |
@@ -56,6 +56,12 @@ TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@u
 - `yarn docs:build` writes `llms.txt` and `llms-full.txt` into the VitePress output (the `buildEnd` hook in `docs/.vitepress/config.ts`, built by `buildLlmsFiles` in `devEnv/agentDocs.ts`); `yarn build:site` also copies `llms.txt` to the site root. `context7.json` scopes Context7 to `docs/guide`.
 - Workflow skills ship from `packages/backstage/skills/<name>/SKILL.md`; `devEnv/skills.test.ts` checks their frontmatter and guide links.
 
+## Lint quirks
+
+- Oxlint's type-aware rules run in `tsgolint`, which uses TypeScript 7. It reads each file's nearest `tsconfig.json`, so those can't use options TypeScript 7 removed (`moduleResolution: node`, `baseUrl`). Typecheck and builds still use TypeScript 5.3.3.
+- ESLint isn't run, but `eslint` and `@typescript-eslint/eslint-plugin` stay installed because the ESLint plugins that Oxlint loads (`jsPlugins`) need them. Rules specific to this repo are in `devEnv/oxlint/`.
+- Measure memory when turning on another `typescript/*` rule: `typescript/no-deprecated` used over 14 GB here and never finished.
+
 ## Testing quirks
 
 - Jest config picks up `packages/*/src/**/*.test.ts`, `backstage/*/src/**/*.test.ts`, `devEnv/**/*.test.ts`. Compat tests use a **separate** config (`jest.compat-tests.config.js`) — `yarn test` will not run them.
@@ -65,7 +71,7 @@ TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@u
 
 ## Pre-commit hook
 
-`.husky/pre-commit` runs `yarn lint-staged` only (eslint + prettier).
+`.husky/pre-commit` runs `yarn lint-staged` only (oxlint + prettier).
 
 ## Release flow (do not run unless asked)
 

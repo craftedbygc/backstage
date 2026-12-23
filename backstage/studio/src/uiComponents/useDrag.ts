@@ -258,7 +258,7 @@ export default function useDrag(
           DRAG_DETECTION_DISTANCE_THRESHOLD
         ) {
           if (isPointerLockUsedForEvent(stateStarted.pointerType)) {
-            target.requestPointerLock()
+            void target.requestPointerLock()
           }
 
           stateStarted.detection = {

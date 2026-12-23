@@ -1,5 +1,7 @@
 const path = require('path')
 
+const repoRoot = path.resolve(__dirname, '../../..')
+
 // @todo find and acknowledge the original source of this (it was a github gist)
 // @todo this rule is clearly ignoring a bunch of files that do have parent
 // relative paths but don't get caught.
@@ -78,7 +80,7 @@ function evaluateImport(node, config, context) {
         fix: (fixer) =>
           fixer.replaceTextRange(
             range,
-            `'${fullImportPath.replace(replaceDir, replaceWith)}'`,
+            `'${fullImportPath.replace(replaceDir, replaceWith).replaceAll('\\', '/')}'`,
           ),
       })
 
@@ -103,7 +105,7 @@ function getConfiguration(context) {
   return {
     replaceMethod: options.method,
     replaceAliases: options.aliases.map((alias) => ({
-      replaceDir: alias.path,
+      replaceDir: path.resolve(repoRoot, alias.path),
       replaceWith: alias.name,
     })),
   }

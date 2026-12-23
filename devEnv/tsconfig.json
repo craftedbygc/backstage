@@ -7,7 +7,11 @@
     "types": ["node", "jest"],
     "noEmit": true,
     "target": "es6",
-    "composite": true
+    "composite": true,
+    // zx ships types, but its package.json "exports" doesn't point at them
+    "paths": {
+      "@cspotcode/zx": ["../node_modules/@cspotcode/zx/src/index.d.ts"]
+    }
   },
   "exclude": ["dist", "evals"]
 }

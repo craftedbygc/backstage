@@ -1,0 +1,130 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": {"typeAware": true},
+  "plugins": ["typescript", "react"],
+  // Rules that Oxlint doesn't have built in. We don't use the react-hooks rules, because they
+  // disallow valid uses such as leaving a value out of the deps when it's only read on mount.
+  "jsPlugins": [
+    "eslint-plugin-tsdoc",
+    "eslint-plugin-unused-imports",
+    // `import` is taken by Oxlint's own version, which has no `no-extraneous-dependencies`
+    {"name": "import-js", "specifier": "eslint-plugin-import"},
+    "./devEnv/oxlint/plugin.js"
+  ],
+  "categories": {"correctness": "off"},
+  // Besides everything in .gitignore
+  "ignorePatterns": [
+    // Folders such as .yarn, .claude/worktrees and docs/.vitepress
+    "**/.*/**",
+    "**/*.js",
+    "**/*.jsx",
+    "**/*.cjs",
+    "**/*.mjs",
+    "**/*.d.ts",
+    "**/*.ignore.ts",
+    "compat-tests/*",
+    "packages/*/spikes/*",
+    "packages/playground/build/**"
+  ],
+  // Don't turn on `typescript/no-deprecated`: on this repo it uses over 14 GB of memory and
+  // doesn't finish.
+  "rules": {
+    "no-debugger": "error",
+    "react/no-unsafe": ["error", {"checkAliases": true}],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "lodash",
+            "message": "Use lodash-es which is tree-shaking friendly"
+          }
+        ]
+      }
+    ],
+    "typescript/await-thenable": "warn",
+    "typescript/consistent-type-imports": ["warn", {"prefer": "type-imports"}],
+    "typescript/no-floating-promises": "warn",
+    "typescript/only-throw-error": "warn",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {"considerDefaultExhaustiveForUnions": true}
+    ],
+    "tsdoc/syntax": "warn",
+    "unused-imports/no-unused-imports": "warn"
+  },
+  "overrides": [
+    {
+      "files": ["packages/**/*.ts", "packages/**/*.tsx"],
+      "rules": {"import-js/no-extraneous-dependencies": "error"}
+    },
+    {
+      "files": ["backstage/**/*.ts", "backstage/**/*.tsx"],
+      "rules": {
+        "local/no-relative-imports": [
+          "warn",
+          {
+            // Paths are relative to the repo root
+            "aliases": [
+              {"name": "@unseenco/backstage", "path": "backstage/core/src"},
+              {
+                "name": "@unseenco/backstage-shared",
+                "path": "backstage/shared/src"
+              },
+              {
+                "name": "@unseenco/backstage/studio",
+                "path": "backstage/studio/src"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // Package boundaries. Tests aren't bundled, and many of them need both core and Studio.
+    {
+      "files": ["backstage/core/src/**/*.ts", "backstage/core/src/**/*.tsx"],
+      "excludeFiles": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "local/package-boundary": [
+          "error",
+          {
+            "forbidden": "^@unseenco/backstage/studio(-lite)?(/|$)",
+            "message": "@unseenco/backstage may not import @unseenco/backstage/studio modules except via type imports."
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "backstage/studio/src/**/*.ts",
+        "backstage/studio/src/**/*.tsx"
+      ],
+      "excludeFiles": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "local/package-boundary": [
+          "error",
+          {
+            "forbidden": "^@unseenco/backstage(?!-)(?!/(studio|studio-lite|dataverse|react|gsap|threejs|dev-server|server|browser-bundles)(/|$))",
+            "message": "@unseenco/backstage/studio may not import @unseenco/backstage modules except via type imports."
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "backstage/shared/src/**/*.ts",
+        "backstage/shared/src/**/*.tsx"
+      ],
+      "excludeFiles": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "local/package-boundary": [
+          "error",
+          {
+            "forbidden": "^@unseenco/backstage(?!-)(?!/(dataverse|react)(/|$))",
+            "message": "@unseenco/backstage-shared may not import @unseenco/backstage or @unseenco/backstage/studio modules except via type imports."
+          }
+        ]
+      }
+    }
+  ]
+}
