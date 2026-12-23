@@ -12,8 +12,9 @@ module.exports = {
   ],
   modulePathIgnorePatterns: ['<rootDir>/\\.claude/worktrees/'],
   moduleNameMapper: {
-    ...require('./devEnv/getAliasesFromTsConfig').getAliasesFromTsConfigForJest(),
+    // Before the aliases: the first match wins.
     '\\.(css|svg|png|woff2)$': 'identity-obj-proxy',
+    ...require('./devEnv/getAliasesFromTsConfig').getAliasesFromTsConfigForJest(),
     'lodash-es/(.*)': 'lodash/$1',
     'lodash-es': 'lodash',
     // ES modules that jest can't handle at the moment.

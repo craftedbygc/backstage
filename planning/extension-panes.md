@@ -1,8 +1,8 @@
 # Extension panes: plan
 
 Status (2026-12-23): Ash accepted every recommendation below, with no support
-for the old pane API, because nothing uses it yet. Step 1 (the bug fixes) is
-built. Ticket: "Rethink extension panes".
+for the old pane API, because nothing uses it yet. Step 1 (the bug fixes) and
+step 6 (tokens and classes) are built. Ticket: "Rethink extension panes".
 Based on `main` at 111d48f0 and the uncommitted work in
 `.claude/worktrees/threejs-improvements` (called "the Three.js branch" below).
 
@@ -379,7 +379,7 @@ also needs design or touches layout.
 | 3 | `studio.panes`, `ctx.pane`, `signal`, async mount, saved state, move out of undo, `extend()` cleanup, remove the old calls | Medium | **Yes.** Same `PaneManager.createPane` and `BackstageStudio.ts` |
 | 4 | `Pane` toolbar item | Small | **Yes.** Same toolbar types |
 | 5 | Move the inspector and `pattern-map` to the new API, rewrite the guide page and the skill | Medium | **Yes.** The inspector lives there. This is the test of steps 2 to 4: if it still needs a workaround, fix the API before release |
-| 6 | Tokens and classes, documented, with a gallery section | Medium | No, but step 5's inspector is the check |
+| 6 | **Built.** Tokens and classes, documented, with a gallery section (`studio/src/styles/paneClasses.ts`). The control classes are generated from the primitives' own CSS | Medium | No, but step 5's inspector is the check |
 | 7 | `styles: 'page'` | Medium | After step 3 |
 | 8 | Docked side column | Large | After step 3, and after a board |
 | 9 | `ui.renderProp` | Large | No. Coordinate with details-buttons, since both touch Details' rows |

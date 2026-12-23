@@ -247,6 +247,10 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  color: var(--studio-text);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
 }
 
 .error {

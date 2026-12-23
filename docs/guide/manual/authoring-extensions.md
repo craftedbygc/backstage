@@ -80,6 +80,51 @@ Pane `mount` receives a plain DOM `node`. Render into it with anything,
 including your app's own React (`createRoot(node).render(<MyPane />)`, unmounted
 in the returned function). Studio's React never touches it.
 
+## Looking like Studio
+
+A pane's `node` is inside Studio's shadow root. Your page's CSS doesn't reach it,
+including Tailwind, CSS modules and styled-components, so use Studio's classes and
+tokens, or a `<style>` element in the pane.
+
+The classes work on plain HTML, in any framework:
+
+| Class | For | States and variants |
+| --- | --- | --- |
+| `bs-button` | `<button>` | `data-variant="primary"`, `ghost`, `quiet` or `danger`; `aria-pressed="true"`; `disabled` |
+| `bs-icon-button` | `<button>` with only an SVG in it | `data-size="sm"`; `aria-pressed="true"`; `disabled` |
+| `bs-input` | `<input>`, `<textarea>`, `<select>` | `data-error`; `disabled` |
+| `bs-segmented` | the box around a set of options | |
+| `bs-segmented-option` | each `<button>` in it | `aria-pressed="true"` |
+| `bs-row` | a row in a list or tree | `aria-selected="true"` |
+| `bs-section` | a small heading | |
+| `bs-scroll` | a box that scrolls; give it a height | |
+
+```ts
+mount({node}) {
+  const button = document.createElement('button')
+  button.className = 'bs-button'
+  button.textContent = 'Shuffle'
+  button.addEventListener('click', shuffle)
+  node.append(button)
+  return () => {}
+}
+```
+
+For anything else, these custom properties are supported. They follow the
+person's accent colour and settings. Studio has more `--studio-*` properties, but
+the others can change in any release.
+
+| | |
+| --- | --- |
+| Surfaces | `--studio-panel`, `--studio-field`, `--studio-chip`, `--studio-hover`, `--studio-press` |
+| Text, strongest first | `--studio-text`, `--studio-text-2`, `--studio-text-3`, `--studio-text-4` |
+| Lines | `--studio-line`, `--studio-line-soft`, `--studio-line-strong` |
+| Accent | `--studio-accent`, `--studio-accent-ink` (text on it), `--studio-accent-text`, `--studio-accent-soft`, `--studio-accent-line` |
+| Status | `--studio-danger`, `--studio-danger-soft`, `--studio-ok`, `--studio-unsaved` |
+| Shape and size | `--studio-radius`, `--studio-r-sm`, `--studio-ctl` (control height), `--studio-tree-row` (row height) |
+| Type | `--studio-font`, `--studio-mono`, `--studio-fs`, `--studio-fs-sm`, `--studio-fs-mono`, `--studio-lh` |
+| Motion | `--studio-t-fast`, `--studio-ease` |
+
 ## Concepts
 
 - **Global toolbar** — top-left; extension controls sit after Studio's own

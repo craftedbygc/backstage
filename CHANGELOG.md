@@ -6,6 +6,7 @@
   - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page are gone. To follow a sound, set `sequence.position` from its current time.
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of `configureBackstageGsap()`, which did nothing.
 - New features
+  - **Studio:** Extension panes can look like Studio: `bs-*` CSS classes for buttons, inputs, segmented controls and rows, and a documented list of supported `--studio-*` custom properties.
   - **Dev server:** `npx backstage resolve` resolves the `revisionHistory` conflict git reports when two branches both saved a state file.
   - **Three.js:** `autoAddObject()` also creates a `rendering` object (`castShadow`, `receiveShadow`, `renderOrder`) for meshes, lines, points and sprites, a `light` object (colour, intensity, range, cone, target, shadow settings) for lights, and a `scene` object (background, environment, fog) for scenes. `exclude` and `include` take a `{transform, material, uniforms, light, scene, rendering, morphs}` map.
   - **Three.js:** New `autoAddObjects(root, sheet, options)` registers a whole model or scene in one call. Keys follow the node names, with `namespace`, `filter` and `getOptions` to control them, and it returns a `detach()`.

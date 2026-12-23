@@ -978,3 +978,85 @@ export const PropControlsSection: React.FC = () => {
     </Section>
   )
 }
+
+/* ------------------------------------------------------------------ */
+
+/** Plain HTML with the classes extension panes can use (`paneClasses.ts`). */
+export const PaneClassesSection: React.FC = () => {
+  const attrs = ({selected, ...p}: StateProps) => ({
+    ...p,
+    'aria-pressed': selected,
+  })
+  const rows: SpecRow[] = [
+    ...[undefined, ...buttonVariants.slice(1)].map((variant) => ({
+      label: variant ? `bs-button · ${variant}` : 'bs-button',
+      cells: stateCells((p) => (
+        <button className="bs-button" data-variant={variant} {...attrs(p)}>
+          Shuffle
+        </button>
+      )),
+    })),
+    {
+      label: 'bs-icon-button',
+      cells: stateCells((p) => (
+        <button className="bs-icon-button" aria-label="Settings" {...attrs(p)}>
+          <GearIcon />
+        </button>
+      )),
+    },
+    {
+      label: 'bs-input',
+      cells: stateCells(
+        ({selected, ...p}) => (
+          <input
+            className="bs-input"
+            aria-label="Search"
+            placeholder="Search"
+            {...p}
+          />
+        ),
+        ['active', 'selected'],
+      ),
+    },
+    {
+      label: 'bs-segmented',
+      cells: {
+        default: (
+          <div className="bs-segmented" role="group" aria-label="View">
+            <button className="bs-segmented-option" aria-pressed="true">
+              Objects
+            </button>
+            <button className="bs-segmented-option" aria-pressed="false">
+              Textures
+            </button>
+          </div>
+        ),
+      },
+    },
+  ]
+  return (
+    <Section
+      title="Pane classes"
+      note="Public CSS for extension panes, on plain HTML."
+    >
+      <SpecGrid rows={rows} />
+      <div style={{width: 240, marginTop: 16}}>
+        <div className="bs-section">bs-section, bs-scroll and bs-row</div>
+        <div className="bs-scroll" role="listbox" style={{height: 90}}>
+          {['Camera', 'Hero', 'Key light', 'Floor', 'Fog'].map((name) => (
+            <div
+              key={name}
+              className="bs-row"
+              role="option"
+              aria-selected={name === 'Hero'}
+              tabIndex={0}
+            >
+              {name}
+            </div>
+          ))}
+        </div>
+        <textarea className="bs-input" aria-label="Notes" rows={2} />
+      </div>
+    </Section>
+  )
+}

@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom/client'
 import {getMounter} from '@unseenco/backstage/studio/utils/renderInPortalInContext'
 import {withStyledShadow} from '@unseenco/backstage/studio/css'
 import {refreshStudioTokenSheet} from '@unseenco/backstage/studio/styles/tokens'
+import {registerPaneClasses} from '@unseenco/backstage/studio/styles/paneClasses'
 import {adoptStudioStyles} from '@unseenco/backstage/studio/styles/styleRegistry'
 import ExtensionToolbar from '@unseenco/backstage/studio/toolbars/ExtensionToolbar/ExtensionToolbar'
 
@@ -52,6 +53,7 @@ export default class UINonSSRBits {
     // the root keeps both, and this one is never released (the root lives as
     // long as the page).
     refreshStudioTokenSheet()
+    registerPaneClasses()
     adoptStudioStyles(this.containerShadow)
   }
 
