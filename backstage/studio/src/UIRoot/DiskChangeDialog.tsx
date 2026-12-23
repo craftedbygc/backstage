@@ -2,7 +2,7 @@ import {usePrism} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useRef, useState} from 'react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import {projectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
+import {projectHasUnpublishedChanges} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
 import {AlertDialog, Button} from '@unseenco/backstage/studio/primitives'
 import {
   pendingDiskChanges,
@@ -21,7 +21,7 @@ const DiskChangeDialog: React.FC = () => {
     const project = val(getStudio().projectsP)[change.projectId]
     return {
       change,
-      hasUnsaved: !!project && projectHasDivergedFromSavedState(project),
+      hasUnsaved: !!project && projectHasUnpublishedChanges(project),
     }
   }, [])
 

@@ -61,7 +61,7 @@ export async function setupTestSheet(sheetState: SheetState_Historic) {
   }
 }
 
-export async function setupTestProject(projectState: ProjectState_Historic) {
+export async function setupTestProject(projectState?: ProjectState_Historic) {
   const projectPublic = getProject('Test Project ' + lastProjectN++, {
     state: projectState,
   })

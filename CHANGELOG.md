@@ -59,6 +59,7 @@
   - **GSAP:** Clips of animations with `repeat` play every cycle instead of only the first, and `repeat: -1` no longer makes a clip billions of seconds long.
   - **GSAP:** A timeline made only of nested timelines shows its children.
   - **GSAP:** **Reset to original state** on a timeline's child also takes back the length it added to the clip, and children keep their names when they are moved past each other.
+  - **Studio:** **Publish** writes the first state file of a project whose `getProject()` call has no `state`, instead of reporting nothing to publish, and asks before replacing a file the page didn't load. It also saves a change made only to a sequence's length or frame rate.
   - **Studio:** Closing the easing popover no longer applies a preset that was only hovered, and Escape works when it was opened from a right-click menu.
   - **Studio:** Clip lengths show in % in page mode, not in seconds.
   - **Studio:** A state file changed by a git merge or by hand is no longer ignored, then overwritten by the next Publish. Studio compares its content as well as its revision, and asks which to keep if you have unsaved changes.
