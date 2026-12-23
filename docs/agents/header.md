@@ -89,6 +89,7 @@ sheet id and object key, so don't rename them. See
   [Dev server](guide/manual/dev-server.md)
 - **Remote versions:** save versions from deployed sites with
   `httpVersionsProvider` (from `/studio`). Never put access keys in a build.
+  Gate Studio there with `/studio-requested`.
   [Remote versions](guide/manual/remote-versions.md)
 
 ## Workflow skills

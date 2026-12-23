@@ -928,7 +928,7 @@ ${endpointLine}      site: '${site.id}',
     snippet(
       'Reviewer link',
       'The key after # never reaches server logs; Studio stores it and removes it from the address bar.',
-      (k) => origins.map((o) => `${o}/#gui=${k}`).join('\n') + '\n',
+      (k) => origins.map((o) => `${o}/#backstage=${k}`).join('\n') + '\n',
       ctx,
       true,
     ),

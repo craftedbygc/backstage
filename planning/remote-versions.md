@@ -1,13 +1,14 @@
 # Remote versions
 
-Status: all nine slices are built and merged into `main`. The hosted Worker is deployed (see
-"Deployment"); slice 9 (admin page, default keys) went live on 2026-12-19 with
-the `0002` migration and the key secret. Still open: the Free/Paid check under
-"Open questions". Also left: publishing the versions server (see "Later") and
-the follow-ups in the handoff notes. Design sketch: the "Backstage remote
-versions & merge UI" canvas (claude.ai artifact `Sou6ka9jFcy94J4kkGSnZB`); its
-boards are Main (spec), StagingVersions (remote panel and preview), Merge,
-VersionsPanel (dev table), SaveVersion, AccessKey and DevPublish.
+Status: all nine slices are built and merged into `main`. The hosted Worker is
+deployed (see "Deployment"); slice 9 (admin page, default keys) went live on
+2026-12-19 with the `0002` migration and the key secret. Still open: the
+Free/Paid check under "Open questions". Also left: publishing the versions
+server (see "Later") and the follow-ups in the handoff notes. Design sketch: the
+"Backstage remote versions & merge UI" canvas (claude.ai artifact
+`Sou6ka9jFcy94J4kkGSnZB`); its boards are Main (spec), StagingVersions (remote
+panel and preview), Merge, VersionsPanel (dev table), SaveVersion, AccessKey and
+DevPublish.
 
 A remote site (a deployed build with Studio loaded, for example a review site)
 saves named **versions** of a project's state to a **versions server**. Local
@@ -32,12 +33,12 @@ the version is marked merged.
   dismiss) stay open to everyone. Studio falls back to a key it also holds when
   the session is refused.
 - Access keys (`bs_site_…`) never ship in builds. They come from
-  `?gui=bs_site_…` or `#gui=bs_site_…` (hash form never reaches server logs),
-  from the Enter access key dialog, or in dev from a git-ignored `.env.local`
-  (`VITE_BACKSTAGE_KEY`, passed as `devKey`). Studio stores the key in
-  localStorage and strips it from the URL with `history.replaceState`. Several
-  named keys per site, each revocable. Allowed origins per site are optional.
-  Remote sites should send `Referrer-Policy: no-referrer`.
+  `?backstage=bs_site_…` or `#backstage=bs_site_…` (hash form never reaches
+  server logs), from the Enter access key dialog, or in dev from a git-ignored
+  `.env.local` (`VITE_BACKSTAGE_KEY`, passed as `devKey`). Studio stores the key
+  in localStorage and strips it from the URL with `history.replaceState`.
+  Several named keys per site, each revocable. Allowed origins per site are
+  optional. Remote sites should send `Referrer-Policy: no-referrer`.
 - An admin key (`bs_admin_…`, one or more per account, never in builds) creates
   sites and issues, names and revokes access keys. Site keys can restore a
   deleted version within 30 days (they could delete it, so undo adds no power).
@@ -79,8 +80,8 @@ Two seams for other backends:
 
 ### Package: `packages/server`
 
-- Workspace name `@unseenco/backstage-server`, `private: true` until
-  going public, AGPL-3.0.
+- Workspace name `@unseenco/backstage-server`, `private: true` until going
+  public, AGPL-3.0.
 - Same shape as `packages/dev-server`: a web-standard handler,
   `createVersionsHandler(options)`, `(request: Request) => Promise<Response>`,
   so one implementation runs on Node 18+, Cloudflare Workers, Deno or any
@@ -259,11 +260,11 @@ type SaveVersionInput = {
   `remove`, `checkAccess`) and the shared types.
 - `httpVersionsProvider.ts`: `httpVersionsProvider({endpoint, site, devKey?})`,
   exported from `@unseenco/backstage/studio`.
-- `accessKey.ts`: reads `gui` from the query or hash at init (only values
-  starting `bs_site_`; `?gui` / `?gui=1` keep today's meaning), stores it in
-  localStorage scoped by endpoint + site, strips it from the URL. `devKey` wins
-  in dev. A 401 clears the stored key and reopens the dialog. "Forget key" in
-  the panel footer clears it.
+- `accessKey.ts`: reads any param of the query or hash at init (only values
+  starting `bs_site_`; other values stay), stores it in localStorage scoped by
+  endpoint + site, strips it from the URL. `devKey` wins in dev. A 401 clears
+  the stored key and reopens the dialog. "Forget key" in the panel footer clears
+  it.
 - `remoteVersions.ts`: config and access atoms, the access key dialog flow
   (`withAccess` re-asks once on 401), panel open state, row actions (rename,
   status, delete, restore, JSON), Save version, `currentProjectState()`
@@ -291,9 +292,9 @@ type SaveVersionInput = {
 
   Without `remoteVersions` the UI stays hidden. The mode only decides which UI
   shows (dev adds Merge…, JSON and the dev filters). The app decides whether
-  Studio loads on the remote site at all (for example only when `gui` is in the
-  URL); Studio opens without a key and only asks for one when Save version or
-  Versions needs it.
+  Studio loads on the remote site at all (for example only when `backstage` is
+  in the URL); Studio opens without a key and only asks for one when Save
+  version or Versions needs it.
 
 ## Studio UI
 
@@ -316,8 +317,8 @@ From the design; exact copy lives on the canvas.
 - **Enter access key dialog** (380px): reason line ("Saving a version needs…" /
   "Seeing versions needs…"), mono input with `bs_site_…` placeholder, "Key not
   recognised for this site." error with `--studio-conflict`, Cancel / Continue,
-  tip about `?gui=bs_site_…`. Validates with `GET /v1/sites/:siteId` before
-  storing.
+  tip about `?backstage=bs_site_…`. Validates with `GET /v1/sites/:siteId`
+  before storing.
 - **Versions panel**: takes the details pane's slot (floating: right 12px,
   320px; docked: the 350px right column), so the page never resizes; a details
   icon button in its header switches back to details. Intro line, rows with
@@ -408,14 +409,14 @@ Commits (oldest first): plan `effa5181`; slice 1 `049379e1`; slice 2 `f1c0f0b9`,
 `cb795d12`; slice 7 `79b3f721`; slice 8 is the commit "docs: remote versions
 manual page, changelog and compat coverage".
 
-1. [x] **Versions server core**: `packages/server` with protocol (+
-       shared copy and equality test), keys, handler (site + admin routes, auth,
-       CORS, limits, soft delete), memory and filesystem storage, conformance
-       suite, handler tests, Node adapter and `backstage-versions` CLI (`serve`,
+1. [x] **Versions server core**: `packages/server` with protocol (+ shared copy
+       and equality test), keys, handler (site + admin routes, auth, CORS,
+       limits, soft delete), memory and filesystem storage, conformance suite,
+       handler tests, Node adapter and `backstage-versions` CLI (`serve`,
        `account create`).
 2. [x] **Studio client + toolbar**: `RemoteVersionsProvider`,
-       `httpVersionsProvider`, `remoteVersions` initialize option, `gui` key
-       handling, access key dialog, Save version button + popover, Versions
+       `httpVersionsProvider`, `remoteVersions` initialize option, `backstage`
+       key handling, access key dialog, Save version button + popover, Versions
        button toggling the panel slot (list only), new tokens. Playground page
        `src/shared/remote-versions/` with the server mounted in the playground's
        Vite dev server (memory storage, a seeded site and key).
@@ -542,8 +543,9 @@ the later option if the URL should be permanent; changing it then means changing
 Per project:
 `remoteVersions: {mode, provider: httpVersionsProvider({site, devKey: import.meta.env.VITE_BACKSTAGE_KEY})}`;
 the review site sends `Referrer-Policy: no-referrer` and loads Studio only with
-`gui` in the URL; share keys as `#gui=bs_site_…`; developers keep
-`VITE_BACKSTAGE_KEY` in a git-ignored `.env.local`.
+`backstage` in the URL (`isStudioRequested()`, see `url-param.md`); share keys
+as `#backstage=bs_site_…`; developers keep `VITE_BACKSTAGE_KEY` in a git-ignored
+`.env.local`.
 
 Answered:
 
@@ -582,14 +584,14 @@ don't run prettier on it.
 **Playground:** `yarn workspace playground run serve --port 8082 --strictPort`
 (background; stop it with `taskkill /PID <pid> /T /F` when done). Page:
 `http://localhost:8082/shared/remote-versions/`; add `?mode=dev` for dev mode
-and `?gui=bs_site_playground_demokeydemokeydemokeydemokey0000` to store the demo
-key. The versions server is in memory
+and `?backstage=bs_site_playground_demokeydemokeydemokeydemokey0000` to store
+the demo key. The versions server is in memory
 (`packages/playground/devEnv/versionsServerPlugin.ts`, mounted at
 `/__versions/v1`, account `demo`, site `playground`), so versions vanish when
 the server restarts. The demo loads `state.json`, and Apply & save to project
 writes it through the dev server (`packages/playground/backstage.config.json`):
-revert it with git after testing. `window.remoteVersionsDemo = {studio, headline}`
-lets a script drive edits.
+revert it with git after testing.
+`window.remoteVersionsDemo = {studio, headline}` lets a script drive edits.
 
 **Browser checks:** the veamos MCP was often unreachable ("Session not found"),
 so checks ran as headless Playwright scripts
@@ -616,19 +618,19 @@ can be made by POSTing a version with crafted `state` / `baseState` to
 - Compat tests need Node 22: prefix PATH with
   `/c/Users/Ash/AppData/Local/nvm/v22.18.0` for that command only.
 
-**Cloudflare Worker locally** (from `packages/server`; needs Node ≥
-22.19 for Wrangler/Miniflare, the machine default Node 26 works): copy
-`.dev.vars.example` to `.dev.vars`, `yarn cf:migrate:local`, then `yarn cf:dev`
-(port 8787, state in `.wrangler/`, both git-ignored). Bootstrap with
+**Cloudflare Worker locally** (from `packages/server`; needs Node ≥ 22.19 for
+Wrangler/Miniflare, the machine default Node 26 works): copy `.dev.vars.example`
+to `.dev.vars`, `yarn cf:migrate:local`, then `yarn cf:dev` (port 8787, state in
+`.wrangler/`, both git-ignored). Bootstrap with
 `node -r esbuild-register src/cli.ts account create demo --server http://127.0.0.1:8787/v1`
 (root key from `.dev.vars` in `BACKSTAGE_VERSIONS_ROOT_KEY`), then
 `site create playground` and `key create playground --name dev` with the admin
 key. Point the playground at it with
 `VITE_BACKSTAGE_VERSIONS_ENDPOINT=http://127.0.0.1:8787/v1 yarn workspace playground run serve --port 8082 --strictPort`
-and open the page with `?gui=<the site key>`. For a site with another id (e.g.
-on the deployed Worker), also set `VITE_BACKSTAGE_VERSIONS_SITE=<site id>`.
-Playwright: the toolbar buttons are found by
-`getByTestId('GlobalToolbar-SaveVersionButton')` /
+and open the page with `?backstage=<the site key>`. For a site with another id
+(e.g. on the deployed Worker), also set
+`VITE_BACKSTAGE_VERSIONS_SITE=<site id>`. Playwright: the toolbar buttons are
+found by `getByTestId('GlobalToolbar-SaveVersionButton')` /
 `'GlobalToolbar-VersionsButton'` (not by `title`); wait for
 `box.sheet.project.ready` before scripting edits.
 
@@ -646,7 +648,7 @@ local-only changes too (reverting them), which may not be what people expect.
 - Offline cache of fetched versions in the dev server
   (`planning/dev-server.md`).
 - Purge job for soft-deleted versions after 30 days; per-site quotas.
-- Public release: publish `@unseenco/backstage-server`, storage
-  adapters (Cloudflare, Node + SQLite, S3 + Postgres), deploy button, Docker
-  image; hosted mode with sign-up and dashboard.
+- Public release: publish `@unseenco/backstage-server`, storage adapters
+  (Cloudflare, Node + SQLite, S3 + Postgres), deploy button, Docker image;
+  hosted mode with sign-up and dashboard.
 - Per-person sign-in: editor tokens minted with the admin key, real author ids.

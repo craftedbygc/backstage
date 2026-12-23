@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Breaking changes
+  - **Studio, versions server:** Links that carry an access key are now
+    `#backstage=bs_site_…` instead of `#gui=…`. Studio takes a key from any
+    param, so old links still work on sites that load Studio on `gui`.
 - New features
   - **Studio:** Select several objects: `Ctrl`/`Cmd` + click adds one, `Shift` +
     click selects a range, and `Ctrl`/`Cmd` + click on a folder takes all that's
@@ -20,6 +24,12 @@
     update it. Without a terminal, run the new `npx backstage mcp add`.
   - **Studio:** The agent button shows as disconnected, with how to fix it, when
     a dev server that had MCP on stops answering.
+  - **Core:** `isStudioRequested()`, from the new entry point
+    `@unseenco/backstage/studio-requested`, says whether the URL asks for
+    Studio, so a site can decide whether to load it. `?backstage` (or a param
+    name of your own) turns it on for the browser tab, `?backstage=0` turns it
+    off. See
+    [Load Studio from the URL](https://backstage.unseen.co/docs/guide/manual/studio#load-studio-from-the-url).
 - Changes
   - **Three.js:** The orbit camera no longer shows the scene's fog. Turn it on
     with **Fog** in the View menu.

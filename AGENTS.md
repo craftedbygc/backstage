@@ -40,6 +40,7 @@ Everything ships as **one npm package**, `@unseenco/backstage`, assembled in `pa
 - `@unseenco/backstage/studio` → `backstage/studio/` — visual editor (AGPL-3.0, dev-time only)
 - `@unseenco/backstage/core-lite`, `/studio-lite` → `index-lite.ts` in `backstage/core/src` and `backstage/studio/src` (manifests in `backstage/core-lite/`, `backstage/studio-lite/`). Same source as the full versions, built with `__BACKSTAGE_LITE__`: static props and variants only.
 - `@unseenco/backstage/lenis` → `backstage/core/src/lenis.ts` — Lenis scroll driver
+- `@unseenco/backstage/studio-requested` → `backstage/core/src/studio-requested.ts` — `isStudioRequested()`, whether the URL asks for Studio. Must import neither core nor Studio.
 - `@unseenco/backstage/threejs` → `packages/threejs/` — Three.js helpers + Studio extension (AGPL-3.0). Package root is runtime-only (`autoAddObject`, etc.); Studio `buildExtension` is `@unseenco/backstage/threejs/extension`; React Three Fiber hooks and devtools component are `@unseenco/backstage/threejs/r3f`. When developing this package, read `packages/threejs/AGENTS.md`.
 - `@unseenco/backstage/gsap` → `packages/gsap/` — GSAP bridge (AGPL-3.0). When developing it, read `packages/gsap/AGENTS.md`.
 - `@unseenco/backstage/animejs` → `packages/animejs/` — Anime.js bridge (AGPL-3.0), same pipeline as `packages/gsap`. When developing it, read `packages/animejs/AGENTS.md`.

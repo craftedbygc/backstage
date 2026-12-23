@@ -106,7 +106,7 @@ const Content: React.FC<{
         ) : null}
       </form>
       <div className={styles.tip}>
-        Tip: a link with <code>?gui=bs_site_…</code> does this for you.
+        Tip: a link with <code>?backstage=bs_site_…</code> does this for you.
       </div>
       {request.canSignIn && (
         <button
