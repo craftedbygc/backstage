@@ -29,6 +29,7 @@ import type {ILogger} from '@unseenco/backstage-shared/logger'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
 import {getOrCreateFullSequence} from './sheetGetSequenceFull'
+import SheetFactories from './SheetFactories'
 import {
   clearGsapRegistriesForSheetAddress,
   clearGsapRegistriesForSheetObject,
@@ -96,6 +97,8 @@ export default class Sheet {
   readonly publicApi: BackstageSheet
   readonly project: Project
   readonly objectsP = this._objects.pointer
+  /** Makes the objects that were added in Studio. */
+  readonly factories = new SheetFactories(this)
   type: 'Backstage_Sheet' = 'Backstage_Sheet'
   readonly _logger: ILogger
 
@@ -214,6 +217,7 @@ export default class Sheet {
         sequence.pause()
       }
     }
+    this.factories.dispose()
     for (const objectKey of Object.keys(
       this._objects.get(),
     ) as ObjectAddressKey[]) {
