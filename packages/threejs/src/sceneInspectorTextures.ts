@@ -192,19 +192,17 @@ export function createTexturesView({
     }
 
     // Channels
-    const seg = el('div', 'bs3-seg')
+    const seg = el('div', 'bs-segmented')
     seg.setAttribute('role', 'group')
     seg.setAttribute('aria-label', 'Channel')
     const channelButtons = CHANNELS.map(({id, label}) => {
-      const b = button(
-        label,
-        () => {
-          channel = id
-          sync()
-          void draw()
-        },
-        '',
-      )
+      const b = el('button', 'bs-segmented-option', label)
+      b.type = 'button'
+      b.addEventListener('click', () => {
+        channel = id
+        sync()
+        void draw()
+      })
       b.setAttribute('aria-pressed', String(id === channel))
       seg.append(b)
       return b
