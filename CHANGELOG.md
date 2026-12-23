@@ -57,9 +57,9 @@
     Studio. Loading Studio Lite used to turn them off, and let you save static
     values that were hidden behind them once Studio was gone. Props with
     keyframes are now read-only there and say why.
-  - **Studio:** With full core and Studio in Lite mode, an agent's `setStatic` on
-    a prop with keyframes is refused with a reason. It used to save a value that
-    didn't show.
+  - **Studio:** With full core and Studio in Lite mode, an agent's `setStatic`
+    on a prop with keyframes is refused with a reason. It used to save a value
+    that didn't show.
 
 ## 0.8.1-dev.3
 
