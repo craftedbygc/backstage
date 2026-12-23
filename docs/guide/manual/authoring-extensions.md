@@ -78,6 +78,8 @@ in the returned function). Studio's React never touches it.
   `studio.createPane(class)` opens an instance.
 - **Selection** — `studio.selection`, `studio.onSelectionChange(fn)` and
   `studio.setSelection([...])`, for gizmos tied to sheet objects.
+- **Details buttons** — `studio.addDetailsButtons(target, buttons)` adds buttons
+  for the selected object ([guide](./details-buttons.md)).
 - **Edits** — `studio.transaction(({set}) => set(obj.props.x, 10))` (undoable);
   `studio.scrub()` for drags.
 

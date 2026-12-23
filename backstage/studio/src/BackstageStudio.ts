@@ -3,6 +3,7 @@ import type {
   IRafDriver,
   ISheet,
   ISheetObject,
+  UnknownShorthandCompoundProps,
 } from '@unseenco/backstage'
 import type {Prism, Pointer} from '@unseenco/backstage/dataverse'
 import {prism} from '@unseenco/backstage/dataverse'
@@ -34,6 +35,12 @@ import type BackstageSheetObject from '@unseenco/backstage/sheetObjects/Backstag
 import type BackstageSheet from '@unseenco/backstage/sheets/BackstageSheet'
 import type {__UNSTABLE_Project_OnDiskState} from '@unseenco/backstage'
 import type {RemoteVersionsOption} from '@unseenco/backstage/studio/remoteVersions/types'
+import {addDetailsButtons} from './panels/DetailPanel/detailsButtons/detailsButtonsRegistry'
+import type {
+  DetailsButtonContext,
+  DetailsButtons,
+  SheetDetailsButtonContext,
+} from './panels/DetailPanel/detailsButtons/detailsButtonsRegistry'
 
 export interface ITransactionAPI {
   /**
@@ -566,6 +573,56 @@ export interface IStudio {
   ): void
 
   /**
+   * Adds your own buttons to the bottom of the Details pane, e.g. to reset an
+   * object or play an animation on it. They exist only in Studio.
+   *
+   * @param target - The object to show them on, a sheet (for the sheet's own
+   * Details), or a function that picks objects, including ones created later
+   * @param buttons - The buttons, or a function that returns them. See
+   * {@link DetailsButton}
+   * @returns A function that removes them
+   *
+   * @example
+   * Usage:
+   * ```ts
+   * const box = sheet.object('Box', {x: 0, y: 0})
+   *
+   * studio.addDetailsButtons(box, [
+   *   {
+   *     label: 'Reset',
+   *     onClick: ({object, studio}) =>
+   *       studio.transaction(({unset}) => unset(object.props)),
+   *   },
+   * ])
+   *
+   * // On every object in a folder, disabled while there's nothing to do
+   * studio.addDetailsButtons(
+   *   (object) => object.address.objectKey.startsWith('Enemies / '),
+   *   ({object}) => [
+   *     {
+   *       label: 'Kill',
+   *       disabled: object.value.health === 0,
+   *       onClick: () =>
+   *         studio.transaction(({set}) => set(object.props.health, 0)),
+   *     },
+   *   ],
+   * )
+   * ```
+   */
+  addDetailsButtons<Props extends UnknownShorthandCompoundProps>(
+    target: ISheetObject<Props>,
+    buttons: DetailsButtons<DetailsButtonContext<Props>>,
+  ): VoidFunction
+  addDetailsButtons(
+    target: ISheet,
+    buttons: DetailsButtons<SheetDetailsButtonContext>,
+  ): VoidFunction
+  addDetailsButtons(
+    target: (object: ISheetObject<any>) => boolean,
+    buttons: DetailsButtons<DetailsButtonContext>,
+  ): VoidFunction
+
+  /**
    * Creates a new pane
    *
    * @param paneClass - The class name of the pane (provided by an extension)
@@ -824,6 +881,13 @@ export default class BackstageStudio implements IStudio {
     }
 
     return {capture}
+  }
+
+  addDetailsButtons(
+    target: Parameters<typeof addDetailsButtons>[0],
+    buttons: DetailsButtons<any>,
+  ): VoidFn {
+    return addDetailsButtons(target, buttons)
   }
 
   createPane<PaneClass extends string>(

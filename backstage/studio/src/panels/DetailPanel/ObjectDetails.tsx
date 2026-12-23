@@ -10,6 +10,7 @@ import uniqueKeyForAnyObject from '@unseenco/backstage-shared/utils/uniqueKeyFor
 import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
 import styles from './DetailPanel.module.css'
 import DetailHead, {detailPathOf} from './DetailHead'
+import DetailsButtons from './detailsButtons/DetailsButtons'
 import GsapClipSequenceIndicator from '@unseenco/backstage/studio/gsap/GsapClipSequenceIndicator'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
@@ -167,6 +168,7 @@ const ObjectDetails: React.FC<{
           })}
         </div>
       ) : null}
+      <DetailsButtons sheet={obj.sheet} object={obj} />
     </>
   )
 }

@@ -88,6 +88,10 @@ export type ISheetObjectOptions = {
    * A prefix path like `'foo'` marks the entire subtree as static.
    */
   static?: readonly StaticPropPath[]
+  /**
+   * @deprecated Use `studio.addDetailsButtons()`, which doesn't ship to
+   * production.
+   */
   __actions__THIS_API_IS_UNSTABLE_AND_WILL_CHANGE_IN_THE_NEXT_VERSION?: SheetObjectActionsConfig
 }
 
@@ -120,7 +124,7 @@ export interface ISheet {
    *
    * @param key - Each object is identified by a key, which is a non-empty string
    * @param props - The props of the object. See examples
-   * @param options - (Optional) Provide `{reconfigure: true}` to reconfigure an existing object, `{visible: false}` to hide it from the Studio outline panel, or `{actions: { ... }}` to add custom buttons to the UI. Read the example below for details.
+   * @param options - (Optional) Provide `{reconfigure: true}` to reconfigure an existing object, or `{visible: false}` to hide it from the Studio outline panel. To add buttons to its Details pane, see `studio.addDetailsButtons()`. Read the example below for details.
    *
    * @returns An Object
    *
@@ -149,18 +153,6 @@ export interface ISheet {
    * console.log(object.value.bar) // prints 0, since we've introduced this prop by reconfiguring the object
    *
    * assert(obj === obj2) // passes, because reconfiguring the object returns the same object
-   *
-   * // you can add custom actions to an object:
-   * const obj = sheet.object("obj", {foo: 0}, {
-   *   actions: {
-   *     // This will display a button in the UI that will reset the value of `foo` to 0
-   *     Reset: () => {
-   *       studio.transaction((api) => {
-   *         api.set(obj.props.foo, 0)
-   *       })
-   *     }
-   *   }
-   * })
    *
    * // you can mark props as transient (excluded from exported state JSON):
    * const obj = sheet.object("Camera", {
