@@ -20,7 +20,10 @@ export function useAssetDrop(
     const target = root.closest<HTMLElement>('[data-detail-prop-chip]') ?? root
 
     const hasFiles = (e: DragEvent) =>
-      !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')
+      // Inert while a clip drives the prop
+      !root.closest('[inert]') &&
+      !!e.dataTransfer &&
+      Array.from(e.dataTransfer.types).includes('Files')
 
     const setState = (on: boolean) => {
       setDropping(on)

@@ -49,6 +49,8 @@ const DefaultOrStaticValueIndicator: React.FC<{
   propConfig: PropTypeConfig
   isStatic?: boolean
   isTransient?: boolean
+  /** A clip drives the prop. It can still be sequenced from its menu. */
+  isLocked?: boolean
 }> = (props) => {
   const {
     hasDivergedFromSavedState,
@@ -57,9 +59,11 @@ const DefaultOrStaticValueIndicator: React.FC<{
     pathToProp,
     isStatic,
     isTransient,
+    isLocked,
   } = props
 
-  const canSequence = !isStatic && !isTransient && !isBackstageLiteStudio()
+  const canSequence =
+    !isStatic && !isTransient && !isLocked && !isBackstageLiteStudio()
 
   if (!canSequence) {
     return (

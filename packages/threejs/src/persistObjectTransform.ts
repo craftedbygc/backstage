@@ -98,6 +98,28 @@ function writeChangedComponents(
   return wrote
 }
 
+/**
+ * Puts back what the sheet object didn't take, such as a move of an object whose
+ * position an animation clip sets. Nothing else would: its value didn't change.
+ */
+export function syncChangedComponents(
+  sheetObject: Pick<ISheetObject, 'value'>,
+  object3d: Object3D,
+  changed: ChangedComponents,
+): void {
+  const {transform} = sheetObject.value as {
+    transform?: Partial<TransformSnapshot>
+  }
+  for (const group of GROUPS) {
+    for (const axis of AXES) {
+      const value = transform?.[group]?.[axis]
+      if (changed[group]?.[axis] !== undefined && typeof value === 'number') {
+        object3d[group][axis] = value
+      }
+    }
+  }
+}
+
 export type ObjectTransformScrub = {
   /** Start a drag; only components that change from `object3d`'s current transform are written. */
   begin(object3d?: Object3D): void
@@ -145,6 +167,7 @@ export function createObjectTransformScrub(
       scrub.capture((api) => {
         wrote = writeChangedComponents(api, sheetObject, changed)
       })
+      if (wrote) syncChangedComponents(sheetObject, object3d, changed)
       hasCaptured ||= wrote
     },
     end,

@@ -252,6 +252,18 @@ export function getPropClipNote(
 }
 
 /**
+ * Whether a clip sets a prop's value, whatever is saved for it. Such a prop
+ * can't be edited: the change wouldn't show.
+ */
+export const isDrivenByClip = (
+  obj: SheetObject,
+  path: PathToProp,
+  variant: SequenceVariantId,
+  position: number,
+): boolean =>
+  getClipEffectOnProp(obj, path, variant, position)?.mode === 'replace'
+
+/**
  * What `value` is without what `add` clips put on top of it: the value to save
  * for the object to show `value` at this position.
  */

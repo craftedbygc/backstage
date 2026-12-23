@@ -14,6 +14,7 @@ import {
   getStudioSequence,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {getPropClipNote} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {getNearbyKeyframesOfTrack} from '@unseenco/backstage/studio/propEditors/getNearbyKeyframesOfTrack'
 import NextPrevKeyframeCursors from '@unseenco/backstage/studio/propEditors/NextPrevKeyframeCursors'
 import {propHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/propHasDivergedFromSavedState'
@@ -97,6 +98,9 @@ export function usePropRowKeyframeNav(
           [sequenceTrackId, trackVariant],
         )
 
+        const isLocked =
+          getPropClipNote(obj, pathToProp, activeVariant)?.mode === 'replace'
+
         const sequence = getStudioSequence(obj.sheet)
         const nearby = getNearbyKeyframesOfTrack(
           obj,
@@ -145,6 +149,7 @@ export function usePropRowKeyframeNav(
                   }
                 }
                 hasDivergedFromSavedState={hasDiverged}
+                isLocked={isLocked}
               />
             )
           },
@@ -156,6 +161,7 @@ export function usePropRowKeyframeNav(
             next?.itemKey,
             next?.kf.position,
             hasDiverged,
+            isLocked,
           ],
         )
       }),

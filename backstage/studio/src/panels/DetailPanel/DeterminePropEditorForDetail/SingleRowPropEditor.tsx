@@ -65,7 +65,9 @@ export function SingleRowPropEditor<T>({
   })
 
   const ownsLabel = editorOwnsLabel(propConfig)
-  const interactive = chipHostClickable(propConfig)
+  // A clip sets the value, so there is nothing to edit.
+  const isDriven = editingTools.clipNote?.mode === 'replace'
+  const interactive = chipHostClickable(propConfig) && !isDriven
   const hostClickRef = useRef<((e: React.MouseEvent) => void) | null>(null)
 
   const editor = React.Children.map(children, (child) => {
@@ -131,7 +133,9 @@ export function SingleRowPropEditor<T>({
           }
         >
           {!ownsLabel && <span className={styles.lbl}>{label}</span>}
-          <div className={styles.slot}>{editor}</div>
+          <div className={styles.slot} inert={isDriven}>
+            {editor}
+          </div>
         </div>
       </Tooltip>
     </div>

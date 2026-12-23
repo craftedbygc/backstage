@@ -61,7 +61,10 @@ interface EditingToolsCommon<T> {
   controlIndicators: React.ReactElement
   /** Set for props of a shared object (`sheet.object(..., {shared})`). */
   valueSource?: PropValueSource
-  /** Set while an animation clip drives the prop, or adds to it. */
+  /**
+   * Set while an animation clip drives the prop, or adds to it. A driven one
+   * (`replace`) can't be edited, and setting it does nothing.
+   */
   clipNote?: PropClipNote
 
   temporarilySetValue(v: T): void
@@ -206,6 +209,8 @@ function createPrism<T extends SerializablePrimitive>(
         [],
       ),
     }
+
+    const isLocked = common.clipNote?.mode === 'replace'
 
     const isSequencable =
       isPropConfSequencable(propConfig) && !isBackstageLiteStudio()
@@ -388,6 +393,7 @@ function createPrism<T extends SerializablePrimitive>(
           <NextPrevKeyframeCursors
             {...controls}
             hasDivergedFromSavedState={hasDivergedFromSavedState}
+            isLocked={isLocked}
           />
         )
 
@@ -509,6 +515,7 @@ function createPrism<T extends SerializablePrimitive>(
             obj={obj}
             pathToProp={pathToProp}
             propConfig={propConfig}
+            isLocked={isLocked}
           />
         ),
       }
@@ -528,6 +535,7 @@ function createPrism<T extends SerializablePrimitive>(
           obj={obj}
           pathToProp={pathToProp}
           propConfig={propConfig}
+          isLocked={isLocked}
         />
       ),
     }

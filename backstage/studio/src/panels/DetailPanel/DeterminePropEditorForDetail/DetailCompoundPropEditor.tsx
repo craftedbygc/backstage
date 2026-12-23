@@ -79,13 +79,15 @@ function VectorComponentEditor<TPropTypeConfig extends PropTypeConfig_Number>({
         data-overridden={valueSource?.overridden ? '' : undefined}
         data-clip={clipNote?.mode}
       >
-        <NumberPropEditor
-          editingTools={editingTools}
-          propConfig={propConfig}
-          value={editingTools.value}
-          label={label}
-          embedded
-        />
+        <div className={styles.lock} inert={clipNote?.mode === 'replace'}>
+          <NumberPropEditor
+            editingTools={editingTools}
+            propConfig={propConfig}
+            value={editingTools.value}
+            label={label}
+            embedded
+          />
+        </div>
       </div>
     </Tooltip>
   )

@@ -324,8 +324,12 @@
     inset 0 -2px 0 var(--studio-key-line);
 }
 
-/* An animation clip sets the value, or adds to it. The value is still editable:
-   it is what applies without the clip. */
+/* The editor of a mini, `inert` while a clip drives the prop. */
+.lock {
+  height: 100%;
+}
+
+/* An animation clip adds to the value, or sets it: then it can't be edited. */
 .chip[data-clip]::after,
 .mini[data-clip]::after {
   content: '';
@@ -335,6 +339,14 @@
   border: 1px dashed var(--studio-key-line);
   border-radius: var(--studio-radius);
   pointer-events: none;
+}
+
+.chip[data-clip='replace'],
+.chip[data-clip='replace']:hover,
+.mini[data-clip='replace'],
+.mini[data-clip='replace']:hover {
+  background: transparent;
+  box-shadow: none;
 }
 
 .chip[data-clip='replace'] .slot,

@@ -40,6 +40,8 @@ export const nextPrevCursorsTheme = {
 const NextPrevKeyframeCursors: React.FC<
   NearbyKeyframesControls & {
     hasDivergedFromSavedState?: boolean
+    /** A clip drives the prop, so its own keyframes can't be set here. */
+    isLocked?: boolean
   }
 > = (props) => {
   const prevPresence = usePresence(props.prev?.itemKey)
@@ -64,9 +66,15 @@ const NextPrevKeyframeCursors: React.FC<
           sequenced
           onKeyframe={isOn}
           changed={props.hasDivergedFromSavedState}
-          action="toggle"
+          action={props.isLocked ? undefined : 'toggle'}
           onClick={props.cur.toggle}
-          label={isOn ? 'Remove keyframe' : 'Add keyframe at playhead'}
+          label={
+            props.isLocked
+              ? undefined
+              : isOn
+                ? 'Remove keyframe'
+                : 'Add keyframe at playhead'
+          }
           tooltip={
             props.hasDivergedFromSavedState
               ? DIVERGED_FROM_SAVED_STATE_TITLE

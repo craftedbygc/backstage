@@ -1,4 +1,5 @@
 import type {Pointer} from '@unseenco/backstage/dataverse'
+import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {isSheetObject} from '@unseenco/backstage-shared/instanceTypes'
 import type {
   $FixMe,
@@ -37,7 +38,10 @@ import {
   storedStaticValue,
 } from '@unseenco/backstage/studio/utils/sharedProps'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
-import {withoutAddedByClips} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {
+  isDrivenByClip,
+  withoutAddedByClips,
+} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 
 /**
  * TODO replace with {@link iteratePropType}
@@ -60,6 +64,16 @@ function forEachDeepSimplePropOfCompoundProp(
     }
   }
 }
+
+/** A prop that a clip sets keeps what is saved for it: see `isDrivenByClip`. */
+const isLockedByClip = (obj: SheetObject, path: PathToProp) =>
+  !obj.template.isNonSequencablePropPath(path) &&
+  isDrivenByClip(
+    obj,
+    path,
+    getStudioActiveSequenceVariant(obj.sheet.address),
+    getStudioSequence(obj.sheet).position,
+  )
 
 export default function createTransactionPrivateApi(
   ensureRunning: () => void,
@@ -101,6 +115,7 @@ export default function createTransactionPrivateApi(
           if (valueToShow === undefined || valueToShow === null) {
             return
           }
+          if (isUndoable && isLockedByClip(root, path)) return
           const isTransient = root.template.isTransientPropPath(path)
           const isStatic = root.template.isStaticPropPath(path)
 
@@ -331,6 +346,7 @@ export default function createTransactionPrivateApi(
         ) as PropTypeConfig
 
         const unsetStaticOrKeyframeProp = <T>(value: T, path: PathToProp) => {
+          if (isUndoable && isLockedByClip(root, path)) return
           const propAddress = {...root.address, pathToProp: path}
           const isTransient = root.template.isTransientPropPath(path)
           const isStatic = root.template.isStaticPropPath(path)
