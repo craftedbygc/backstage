@@ -130,6 +130,11 @@
       "import": "./dist/gsap/index.mjs",
       "require": "./dist/gsap/index.js"
     },
+    "./animejs": {
+      "types": "./dist/animejs/index.d.ts",
+      "import": "./dist/animejs/index.mjs",
+      "require": "./dist/animejs/index.js"
+    },
     "./dev-server": {
       "types": "./dist/dev-server/index.d.ts",
       "import": "./dist/dev-server/index.mjs",
@@ -148,6 +153,7 @@
     "lodash-es": "^4.17.21"
   },
   "peerDependencies": {
+    "animejs": ">=4.2.0 <6",
     "gsap": ">=3.0.0",
     "lenis": ">=1.0.0",
     "react": ">=16.8.0",
@@ -155,6 +161,9 @@
     "three": ">=0.185.0"
   },
   "peerDependenciesMeta": {
+    "animejs": {
+      "optional": true
+    },
     "gsap": {
       "optional": true
     },

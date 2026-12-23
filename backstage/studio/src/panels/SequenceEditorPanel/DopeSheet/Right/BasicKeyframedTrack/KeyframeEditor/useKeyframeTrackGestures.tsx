@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {val} from '@unseenco/backstage/dataverse'
+import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import {usePrism} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
@@ -380,6 +381,7 @@ function keyframeDragHandlers(
   // part of.
   snapToSome(
     collectSequenceEditorSnapPositions(tracksByObject, {
+      sheetAddress: props.leaf.sheetObject.address,
       shouldIncludeKeyframe(keyframe, {trackId, objectKey}) {
         return (
           keyframe.id !== props.keyframe.id &&
@@ -660,6 +662,7 @@ const SingleCurveEditorPopover: React.FC<
       <CurveEditorPopover
         curveConnection={curveConnection}
         additionalConnections={selectedConnections}
+        unit={isSheetInPageMode(props.leaf.sheetObject.sheet) ? '%' : 's'}
         onRequestClose={props.closePopover}
       />
     </BasicPopover>

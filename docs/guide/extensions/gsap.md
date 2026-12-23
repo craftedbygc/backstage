@@ -130,8 +130,13 @@ registerGsapAnimation(animation, sheet, {
 | **`id`** | Stable clip id on the sheet object. Defaults to the sanitised object key (`GSAP / …`). Re-registering with the same id updates the registry entry. |
 | **`defaultDuration`** | Clip length when first added to the sequence (defaults to tween duration in time mode; use **percent** in page mode). |
 | **`onRebuildTimeline`** | Rebuild callback when native child timing edits cannot be applied in place (timelines with editable child spans). |
+| **`callbacks`** | Run the animation's own callbacks (`onUpdate`, `onComplete`, `.call()` and so on) while the sequence plays it. Off by default. |
 
 Animations are **paused** on registration so Backstage can set `progress` during sequence scrubbing and playback.
+
+By default Backstage seeks silently, so scrubbing never fires callbacks. With **`callbacks: true`**, they fire as GSAP fires them for the same seek, so scrubbing backwards or jumping can fire them repeatedly or out of order.
+
+**Nested timelines** show as nested child rows. **Repeats** are part of the length when finite. An infinite `repeat: -1` shows as **one cycle**.
 
 ## ScrollTrigger (page mode, read-only sequencer)
 
@@ -172,6 +177,32 @@ registerAllGsapScrollTriggers(sheet) // optional catch-all for getAll()
 Outline proxies appear under **`GSAP / ScrollTriggers / …`**. They **automatically** show as read-only bars in the page-mode sequencer (no **Add to sequence at playhead**). Controlled tweens/timelines show as **child rows** under each trigger bar.
 
 Page mode behaviour and scroller setup: [Sheet sequence modes](../manual/sheet-modes.md#page-mode).
+
+## Registering automatically
+
+`autoRegisterGsapAnimations(gsap, sheet)` registers tweens and timelines as they are created, so you do not call `registerGsapAnimation()` for each one. It is opt in. Call it once at startup:
+
+```ts
+import gsap from 'gsap'
+import {
+  attachGsapSequenceBridge,
+  autoRegisterGsapAnimations,
+} from '@unseenco/backstage/gsap'
+
+attachGsapSequenceBridge(sheet)
+const stop = autoRegisterGsapAnimations(gsap, sheet)
+
+gsap.to('.box', {x: 100, paused: true, id: 'box-move'})
+```
+
+- Only animations created **paused** (`paused: true`) are taken, because registering pauses them. Animations with a `scrollTrigger`, timeline children, `delayedCall()`s, zero-duration `set()`s and animations you registered by hand are left alone. If you register one by hand later, that registration replaces the automatic one.
+- **Give animations an `id`.** It becomes the name, and placed clips are found again by name. Without an `id` the name is built from the targets and the animated properties (`.box x, rotate`), so a clip can lose its animation when that code changes.
+- It checks `gsap.globalTimeline` once and then on each `gsap.ticker` tick, so an animation is registered a frame after it is created, once a timeline has its children.
+- When `kill()`, `revert()`, `gsap.context().revert()` (also `matchMedia()`), `killTweensOf()` or `overwrite` ends a registered animation, its registration and outline object are removed straight away, so the same code running again gets the same name. An animation that finishes playing stays registered.
+- `gsap.quickTo()` tweens are skipped.
+- It also works in production builds, where placed clips need their animation registered to play.
+- Options: `filter(animation)` narrows what is taken, `namespace` and `callbacks` work as in `registerGsapAnimation()`.
+- `stop()` ends pickup. What was registered stays.
 
 ## Unregistering
 
@@ -221,6 +252,18 @@ After registration, each animation appears as a **proxy sheet object** (no seque
 Only **one clip per registered animation** on the sequence at a time (toggle add/remove rather than stacking duplicates).
 
 Runtime reads clip layout via `sheet.sequence.getGsapClips()` (see [backstage-core API](/api/backstage-core)).
+
+### Easing a clip
+
+Right-click a clip and pick **Edit easing**, or use **easing** in its details, to ease the whole clip on top of the eases inside the animation. It takes the same presets and curves as keyframes, but the curve can't go past the clip's start or end, so bounce, elastic, hold and back aren't available. The child rows of a timeline move to where they really play. **Linear** (or **Reset to original state**) removes the easing. In page mode the easing follows the scroll position.
+
+### Looping clips
+
+A clip of an animation with `repeat: -1` repeats when you make it longer, and keeps its speed. While you drag, the edge snaps to whole cycles, and the bar has a mark at each repeat. Change the speed with **cycle length** in the clip's details. The child rows of a timeline show its first cycle. Clips with a set number of repeats still stretch, and so do clips saved by earlier versions until you resize them.
+
+### Labels and inner timing
+
+The labels of a timeline (`addLabel()`) show as small marks on its clip, and dragged clips, children and keyframes snap to them. Hover a mark to see its name. A label moves with the child it was written beside when you retime that child. A tween with a stagger or keyframes can be unfolded to see when each target or property moves. Both are read from your code, so you change them there. A tween shows at most 20 rows.
 
 ## Production bundles
 

@@ -1,13 +1,5 @@
 import {labelDomElementForHighlight} from './domElementHighlightTarget'
-import {
-  resolveGsapAnimationRegistrationLabel,
-  resolveGsapTimelineChildSequencerLabel,
-} from './gsapAnimationLabel'
-import {
-  introspectGsapTimelineChildren,
-  isGsapTimeline,
-  linkGsapTimelineChildAnimations,
-} from './introspectGsapTimelineChildren'
+import type {AnimationLibraryAdapter} from '@unseenco/backstage-shared/animationLibraries/types'
 
 export type GsapVarDisplayRow = {
   key: string
@@ -89,16 +81,8 @@ function readGsapVarsObject(
   return rows
 }
 
-/** Reads GSAP tween `targets()` when available. */
-export function readGsapTargets(animation: unknown): GsapTargetDescriptor[] {
-  const tween = animation as {targets?: () => unknown[]}
-  if (typeof tween.targets !== 'function') {
-    return []
-  }
-  const raw = tween.targets()
-  if (!Array.isArray(raw)) {
-    return []
-  }
+/** Describes raw animation targets (DOM elements or plain objects) for the details panel. */
+export function describeTargets(raw: unknown[]): GsapTargetDescriptor[] {
   return raw.map((item) => {
     if (typeof Element !== 'undefined' && item instanceof Element) {
       return {
@@ -124,34 +108,82 @@ export function readGsapTweenVars(animation: unknown): GsapVarDisplayRow[] {
   return readGsapVarsObject(vars, TWEEN_VARS_SKIP_KEYS)
 }
 
+/** Nested timelines deeper than this only list their targets and own settings. */
+const MAX_NESTED_LEVELS = 3
+/** Sections shown for the children of nested timelines, all together. */
+const MAX_NESTED_BLOCKS = 60
+
+/**
+ * One section per child. A nested timeline is followed by its own children, whose
+ * names start with the timeline's: `Intro / Tween 1`.
+ */
+function describeTimelineChildren(
+  adapter: AnimationLibraryAdapter,
+  timeline: unknown,
+  parent?: {name: string; level: number; budget: {left: number}},
+): GsapTweenDetailsBlock[] {
+  const budget = parent?.budget ?? {left: MAX_NESTED_BLOCKS}
+  const level = parent?.level ?? 0
+  const blocks: GsapTweenDetailsBlock[] = []
+  const children = adapter.readChildren(timeline)
+  for (const child of parent ? children.slice(0, budget.left) : children) {
+    if (parent) budget.left--
+    const name = parent ? `${parent.name} / ${child.label}` : child.label
+    const block: GsapTweenDetailsBlock = {
+      name,
+      targets: describeTargets(adapter.readTargets(child.animation)),
+      vars: adapter.describe(child.animation),
+    }
+    blocks.push(block)
+    if (adapter.kindOf(child.animation) !== 'timeline') continue
+
+    const count = adapter.readChildren(child.animation).length
+    const shown = level < MAX_NESTED_LEVELS ? Math.min(count, budget.left) : 0
+    if (shown < count) {
+      block.vars = [
+        ...block.vars,
+        {
+          key: 'children',
+          displayValue:
+            shown > 0 ? `${count} (first ${shown} shown)` : `${count}`,
+        },
+      ]
+    }
+    if (shown > 0) {
+      blocks.push(
+        ...describeTimelineChildren(adapter, child.animation, {
+          name,
+          level: level + 1,
+          budget,
+        }),
+      )
+    }
+  }
+  return blocks
+}
+
 export function introspectGsapAnimationDetails(
+  adapter: AnimationLibraryAdapter,
   animation: unknown,
   options?: {registrationLabel?: string},
 ): {kind: 'tween' | 'timeline'; blocks: GsapTweenDetailsBlock[]} {
-  if (isGsapTimeline(animation)) {
-    const children = introspectGsapTimelineChildren(animation)
-    const childMap = linkGsapTimelineChildAnimations(animation)
-    const blocks = children.map((childData) => {
-      const childAnim = childMap.get(childData.childId)
-      return {
-        name: resolveGsapTimelineChildSequencerLabel(animation, childData),
-        targets: childAnim ? readGsapTargets(childAnim) : [],
-        vars: childAnim ? readGsapTweenVars(childAnim) : [],
-      }
-    })
-    return {kind: 'timeline', blocks}
+  if (adapter.kindOf(animation) === 'timeline') {
+    return {
+      kind: 'timeline',
+      blocks: describeTimelineChildren(adapter, animation),
+    }
   }
 
   return {
     kind: 'tween',
     blocks: [
       {
-        name: resolveGsapAnimationRegistrationLabel(
-          animation,
-          options?.registrationLabel,
-        ),
-        targets: readGsapTargets(animation),
-        vars: readGsapTweenVars(animation),
+        name:
+          options?.registrationLabel ||
+          adapter.readId(animation) ||
+          `${adapter.displayName} animation`,
+        targets: describeTargets(adapter.readTargets(animation)),
+        vars: adapter.describe(animation),
       },
     ],
   }

@@ -34,6 +34,7 @@ import {
 } from '@unseenco/backstage-shared/gsap/clearGsapRegistriesForSheet'
 import {
   disposeRuntimeIntegrationsForSheet,
+  enableAnimeSequenceBridgeForSheet,
   enableGsapSequenceBridgeForSheet,
   reattachGsapBridgeForSheet,
   setPageScrollDriverForSheet,
@@ -84,6 +85,8 @@ export default class Sheet {
   _customPageScrollDriver: ScrollDriver | undefined
   /** @internal */
   _gsapBridgeDisposer: VoidFn | undefined
+  /** @internal */
+  _animeBridgeDisposer: VoidFn | undefined
   /** @internal */
   _effectiveVariantRuntimeSyncDisposer: VoidFn | undefined
   readonly activeSequenceVariantP = this._activeSequenceVariant.pointer
@@ -274,6 +277,11 @@ export default class Sheet {
   enableGsapSequenceBridge(): void {
     if (isBackstageLiteMode()) return
     enableGsapSequenceBridgeForSheet(this)
+  }
+
+  enableAnimeSequenceBridge(): void {
+    if (isBackstageLiteMode()) return
+    enableAnimeSequenceBridgeForSheet(this)
   }
 
   disposeRuntimeIntegrations(): void {

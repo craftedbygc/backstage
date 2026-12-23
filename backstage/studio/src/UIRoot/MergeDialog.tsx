@@ -40,6 +40,7 @@ import {
   keyframesOf,
   summarizeSide,
   trackKeyframes,
+  gsapClipKindLabel,
 } from '@unseenco/backstage/studio/remoteVersions/merge/describe'
 import {
   applyMergeSession,
@@ -122,7 +123,7 @@ function kindTag(c: MergeChange): string {
     case 'track':
       return 'track'
     case 'gsapClip':
-      return 'GSAP clip'
+      return gsapClipKindLabel(c)
     case 'sequenceLength':
       return 'sequence length'
     case 'object':

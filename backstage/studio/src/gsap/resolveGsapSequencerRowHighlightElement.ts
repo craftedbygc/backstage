@@ -7,11 +7,19 @@ import {
   getScrollTriggerEntryForSheetObject,
   introspectScrollTriggerDetails,
 } from '@unseenco/backstage-shared/gsap/introspectScrollTriggerDetails'
-import {readGsapTargets} from '@unseenco/backstage-shared/gsap/introspectGsapTweenDetails'
+import {describeTargets} from '@unseenco/backstage-shared/gsap/introspectGsapTweenDetails'
 import type {GsapTargetDescriptor} from '@unseenco/backstage-shared/gsap/introspectGsapTweenDetails'
-import {linkGsapTimelineChildAnimations} from '@unseenco/backstage-shared/gsap/introspectGsapTimelineChildren'
+import {adapterForEntry} from '@unseenco/backstage-shared/animationLibraries/resolveAdapter'
+import {linkTimelineChildren} from '@unseenco/backstage-shared/animationLibraries/timelineChildren'
 import {resolveScrollTriggerAnimation} from '@unseenco/backstage-shared/gsap/scrollTriggerGuards'
 import type {SequenceEditorTree_AllRowTypes} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+
+function targetsOf(
+  entry: Parameters<typeof adapterForEntry>[0],
+  animation: unknown,
+): GsapTargetDescriptor[] {
+  return describeTargets(adapterForEntry(entry).readTargets(animation))
+}
 
 function firstConnectedElementTarget(
   targets: GsapTargetDescriptor[],
@@ -45,21 +53,25 @@ export function resolveGsapSequencerRowHighlightElement(
       ) {
         const entry = getAnimationEntryForSheetObject(leaf.sheetObject)
         if (!entry?.animation) return null
-        return firstConnectedElementTarget(readGsapTargets(entry.animation))
+        return firstConnectedElementTarget(targetsOf(entry, entry.animation))
       }
       return null
     }
     case 'gsapClipTrack': {
       const entry = getAnimationEntryForSheetObject(leaf.sheetObject)
       if (!entry?.animation) return null
-      return firstConnectedElementTarget(readGsapTargets(entry.animation))
+      return firstConnectedElementTarget(targetsOf(entry, entry.animation))
     }
     case 'gsapChildClip': {
       const entry = getAnimationEntryForSheetObject(leaf.sheetObject)
       const childAnimation = entry?.timelineChildById?.get(leaf.childId)
       if (!childAnimation) return null
-      return firstConnectedElementTarget(readGsapTargets(childAnimation))
+      return firstConnectedElementTarget(targetsOf(entry, childAnimation))
     }
+    case 'gsapPart':
+      return leaf.target
+        ? firstConnectedElementTarget(describeTargets([leaf.target]))
+        : null
     case 'gsapScrollTriggerTrack': {
       const entry = getScrollTriggerEntryForSheetObject(leaf.sheetObject)
       if (!entry) return null
@@ -71,11 +83,12 @@ export function resolveGsapSequencerRowHighlightElement(
       if (!entry) return null
       const animation = resolveScrollTriggerAnimation(entry.scrollTrigger)
       if (!animation) return null
-      const childAnimation = linkGsapTimelineChildAnimations(animation).get(
-        leaf.childId,
-      )
+      const childAnimation = linkTimelineChildren(
+        adapterForEntry(entry),
+        animation,
+      ).get(leaf.childId)
       if (!childAnimation) return null
-      return firstConnectedElementTarget(readGsapTargets(childAnimation))
+      return firstConnectedElementTarget(targetsOf(entry, childAnimation))
     }
     default:
       return null
@@ -95,6 +108,7 @@ function isGsapSequencerHighlightRow(
   return (
     leaf.type === 'gsapClipTrack' ||
     leaf.type === 'gsapChildClip' ||
+    leaf.type === 'gsapPart' ||
     leaf.type === 'gsapScrollTriggerTrack' ||
     leaf.type === 'gsapScrollTriggerChild'
   )

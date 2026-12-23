@@ -1,4 +1,4 @@
-import {readGsapTweenTimelineDuration} from './syncGsapClipProgress'
+import type {AnimationLibraryAdapter} from '@unseenco/backstage-shared/animationLibraries/types'
 
 export type GsapScrollTriggerSurface = {
   start: number
@@ -41,8 +41,11 @@ export function defaultScrollTriggerLabel(
   return `ScrollTrigger ${fallbackIndex + 1}`
 }
 
-export function readAnimationSpanSeconds(animation: unknown): number {
-  return Math.max(readGsapTweenTimelineDuration(animation), MIN_ANIMATION_SPAN)
+export function readAnimationSpanSeconds(
+  adapter: AnimationLibraryAdapter,
+  animation: unknown,
+): number {
+  return Math.max(adapter.readDuration(animation), MIN_ANIMATION_SPAN)
 }
 
 const MIN_ANIMATION_SPAN = 0.01

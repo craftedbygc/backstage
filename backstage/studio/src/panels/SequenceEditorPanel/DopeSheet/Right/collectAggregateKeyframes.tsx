@@ -138,6 +138,7 @@ function collectAggregateKeyframesCompoundOrObject(
     if (childLeaf.type === 'gsapClipTrack') return []
     if (childLeaf.type === 'gsapScrollTriggerChild') return []
     if (childLeaf.type === 'gsapChildClip') return []
+    if (childLeaf.type === 'gsapPart') return []
     return childLeaf.type === 'propWithChildren'
       ? collectAggregateKeyframesCompoundOrObject(childLeaf)
       : collectAggregateKeyframesPrimitiveProp(childLeaf)
@@ -218,6 +219,7 @@ export function collectAggregateSnapPositionsObjectOrCompound(
       if (childLeaf.type === 'gsapClipTrack') return []
       if (childLeaf.type === 'gsapScrollTriggerChild') return []
       if (childLeaf.type === 'gsapChildClip') return []
+      if (childLeaf.type === 'gsapPart') return []
       return childLeaf.type === 'propWithChildren'
         ? collectAggregateSnapPositionsObjectOrCompound(
             childLeaf,

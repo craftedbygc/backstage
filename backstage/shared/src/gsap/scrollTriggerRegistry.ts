@@ -1,4 +1,5 @@
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
+import type {AnimationLibraryAdapter} from '@unseenco/backstage-shared/animationLibraries/types'
 import type {GsapTimelineChildClip} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {SheetAddress} from '@unseenco/backstage-shared/utils/addresses'
 import type {SheetInstanceId} from '@unseenco/backstage-shared/utils/ids'
@@ -17,6 +18,15 @@ export type GsapScrollTriggerRegistryEntry = {
   id: string
   label: string
   scrollTrigger: unknown
+  /** Library of the linked animation. Absent means GSAP. */
+  adapter?: AnimationLibraryAdapter
+  /**
+   * Set for a scroll observer (Anime.js `onScroll()`): the animation may be
+   * missing, and `scrollTrigger` is a live facade that can be unmeasured at first.
+   */
+  scrollObserver?: boolean
+  /** Re-measures the underlying scroll controller before its layout is read again. */
+  remeasure?: () => void
   sheetObject?: SheetObject
   layout: GsapScrollTriggerLayout
   kind: 'tween' | 'timeline'

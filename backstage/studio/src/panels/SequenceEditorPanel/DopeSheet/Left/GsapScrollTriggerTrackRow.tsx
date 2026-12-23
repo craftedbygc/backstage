@@ -6,14 +6,21 @@ import React from 'react'
 import AnyCompositeRow from './AnyCompositeRow'
 import {setCollapsedSheetItem} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/setCollapsedSheetObjectOrCompoundProp'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import {renderGsapListLabel} from '@unseenco/backstage/studio/gsap/GsapKindBadge'
+import {
+  libraryOfSheetObject,
+  renderGsapListLabel,
+} from '@unseenco/backstage/studio/gsap/GsapKindBadge'
 import GsapScrollTriggerChildLeftRow from './GsapScrollTriggerChildRow'
 
 const GsapScrollTriggerTrackLeftRow: React.FC<{
   leaf: SequenceEditorTree_GsapScrollTriggerTrack
 }> = ({leaf}) => {
   const hasChildren = leaf.children.length > 0
-  const stLabel = renderGsapListLabel('ST', leaf.displayLabel)
+  const stLabel = renderGsapListLabel(
+    'ST',
+    leaf.displayLabel,
+    libraryOfSheetObject(leaf.sheetObject),
+  )
   if (!leaf.shouldRender) return null
 
   if (!hasChildren) {

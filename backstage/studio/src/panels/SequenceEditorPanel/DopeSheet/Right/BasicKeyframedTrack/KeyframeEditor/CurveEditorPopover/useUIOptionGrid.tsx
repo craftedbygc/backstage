@@ -1,7 +1,6 @@
 import type {KeyboardEvent} from 'react'
 import type React from 'react'
 import {useState} from 'react'
-import {mod} from './CurveEditorPopover'
 
 export enum Outcome {
   Handled = 1,
@@ -30,6 +29,16 @@ type UIOptionGrid<Item> = {
   gridItems: React.ReactNode[]
   currentSelection: Item | null
 }
+
+/**
+ * n mod m without negative results e.g. `mod(-1,5) = 4` contrasted with `-1 % 5 = -1`.
+ *
+ * ref: https://web.archive.org/web/20090717035140if_/javascript.about.com/od/problemsolving/a/modulobug.htm
+ */
+function mod(n: number, m: number) {
+  return ((n % m) + m) % m
+}
+
 export function useUIOptionGrid<T>(
   options: UIOptionGridOptions<T>,
 ): UIOptionGrid<T> {

@@ -11,10 +11,12 @@ type GsapClipFromSequence = {
     duration: number
     timelineChildren?: GsapClipTimingSource['timelineChildren']
     timelineSpan?: number
+    ease?: GsapClipTimingSource['ease']
+    cycleDuration?: number
   }
 }
 
-/** Maps sequence GSAP clips to shared sync timings (includes timeline child fields). */
+/** Maps sequence GSAP clips to shared sync timings (includes timeline child fields, easing and looping). */
 export function buildGsapClipTimingsFromSequence(
   sheetAddress: SheetAddress,
   clips: ReadonlyArray<GsapClipFromSequence>,
@@ -31,5 +33,7 @@ export function buildGsapClipTimingsFromSequence(
     duration: clip.duration,
     timelineChildren: clip.timelineChildren,
     timelineSpan: clip.timelineSpan,
+    ease: clip.ease,
+    cycleDuration: clip.cycleDuration,
   }))
 }

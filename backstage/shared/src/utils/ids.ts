@@ -139,6 +139,21 @@ export const createStudioSheetItemKey = {
       c: childId,
     }) as StudioSheetItemKey
   },
+  /** A line of the inner timing of a clip's tween, or of a tween in its timeline. */
+  forSheetObjectGsapPart(
+    obj: SheetObject,
+    trackId: SequenceTrackId,
+    childId: string | undefined,
+    partId: string,
+  ): StudioSheetItemKey {
+    return stableValueHash({
+      o: obj.address.objectKey,
+      t: trackId,
+      g: 'gsapPart',
+      c: childId ?? '',
+      p: partId,
+    }) as StudioSheetItemKey
+  },
   forSheetObjectGsapScrollTriggerTrack(
     obj: SheetObject,
     scrollTriggerId: string,

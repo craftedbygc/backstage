@@ -146,11 +146,30 @@ export function clipName(change: MergeChange): string | undefined {
   return undefined
 }
 
+/** Whether a clip value (track data, or a `track` unit's `{trackId, data}`) is an Anime.js clip. */
+function isAnimejsClip(v: unknown): boolean {
+  if (!isObject(v)) return false
+  return (isObject(v.data) ? v.data : v).library === 'animejs'
+}
+
+/** `GSAP clip` or `Anime.js clip`, from whichever side of a change has the clip. */
+export function gsapClipKindLabel(change: MergeChange): string {
+  const anime = [change.theirs, change.mine, change.base].some(isAnimejsClip)
+  return anime ? 'Anime.js clip' : 'GSAP clip'
+}
+
 export function summarizeGsap(v: Json): string {
   const start = typeof v.start === 'number' ? formatTime(v.start) : '?'
   const duration =
     typeof v.duration === 'number' ? formatTime(v.duration) : undefined
-  return duration ? `clip at ${start}, ${duration} long` : `clip at ${start}`
+  const noun = isAnimejsClip(v) ? 'Anime.js clip' : 'clip'
+  let text = duration
+    ? `${noun} at ${start}, ${duration} long`
+    : `${noun} at ${start}`
+  if (typeof v.cycleDuration === 'number')
+    text += ` · repeats every ${formatTime(v.cycleDuration)}`
+  if (Array.isArray(v.ease)) text += ` · eased ${v.ease.join(', ')}`
+  return text
 }
 
 // ---------------------------------------------------------------------------

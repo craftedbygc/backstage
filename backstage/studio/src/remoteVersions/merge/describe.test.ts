@@ -84,6 +84,19 @@ test('summaries stay short for structured values', () => {
   expect(summarizeSide(wrapped, 'theirs')).toBe('clip at 2s')
   expect(clipName(wrapped)).toBe('panel')
   expect(clipData(wrapped.theirs)).toMatchObject({start: 2})
+
+  const easedClip = change('gsapClip', {
+    theirs: {
+      type: 'GsapClipTrack',
+      start: 0.5,
+      duration: 1.2,
+      ease: [0.42, 0, 1, 1],
+      cycleDuration: 0.4,
+    },
+  })
+  expect(summarizeSide(easedClip, 'theirs')).toBe(
+    'clip at 0.5s, 1.2s long · repeats every 0.4s · eased 0.42, 0, 1, 1',
+  )
 })
 
 test('fields compare side by side, differing ones first', () => {

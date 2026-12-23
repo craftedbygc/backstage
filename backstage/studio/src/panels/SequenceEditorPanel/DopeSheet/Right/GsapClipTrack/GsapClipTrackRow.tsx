@@ -17,12 +17,21 @@ import {
   getDopeSheetSelectionFromLayoutP,
   isSheetObjectSequencerSelected,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/dopeSheetSelectionHighlight'
-import React, {useCallback, useMemo} from 'react'
+import {
+  layoutGsapClipLabels,
+  readGsapClipLabels,
+} from '@unseenco/backstage/studio/gsap/gsapClipLabels'
+import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap/gsapStudioRegistryRevision'
+import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
+import {virtualRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
+import {uniq} from 'lodash-es'
+import React, {useCallback, useMemo, useRef, useState} from 'react'
 import RightRow from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Row'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {DragOpts} from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
+import {ANIMATION_LIBRARY_DISPLAY_NAMES} from '@unseenco/backstage-shared/animationLibraries/libraryNames'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {
@@ -33,11 +42,18 @@ import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import type {IContextMenuItem} from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import {applyGsapClipTrackToAnimation} from '@unseenco/backstage/studio/gsap/applyGsapClipTrackToAnimation'
+import {useGsapClipEasingPopover} from '@unseenco/backstage/studio/gsap/useGsapClipEasingPopover'
 import {previewGsapClipsAtCurrentPlayhead} from '@unseenco/backstage/studio/gsap/previewGsapClipsAtPlayhead'
 import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {shouldDeferToDopeSheetMarqueeSelection} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/shouldDeferToDopeSheetMarqueeSelection'
 import {gsapClipBarLayoutInScaledSpace} from './gsapClipBarLayout'
+import {
+  gsapClipCycleWhenResized,
+  gsapClipRepeatMarks,
+  snapGsapClipDurationToCycles,
+} from './gsapClipCycles'
 import GsapChildClipTrackRow from './GsapChildClipTrackRow'
+import GsapPartTrackRow from './GsapPartTrackRow'
 import {getAnimationEntry} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
 import {
   gsapClipTimingDeviatesFromBaseline,
@@ -50,10 +66,18 @@ import {
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/sequenceEditLimits'
 import {
   SequencerClipBar,
+  SequencerClipBarEaseMark,
   SequencerClipBarEdgeHandle,
   SequencerClipBarLabel,
+  SequencerClipBarLabelMark,
+  SequencerClipBarRepeatMarks,
   SequencerClipBarTrackContainer,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/sequencerClipBar'
+
+const EASING_POPOVER_MARGIN = 5
+
+/** Roughly, and rather too far: past the name, the length and the easing mark. */
+const estimateClipNameEnd = (text: string) => text.length * 7 + 48
 
 export const GsapClipTrackBarForTreeLeaf: React.FC<{
   leaf: SequenceEditorTree_GsapClipTrack
@@ -117,14 +141,20 @@ const GsapClipTrackRow: React.FC<{
         isCollapsed={leaf.isCollapsed}
         node={node}
       >
-        {leaf.children.map((child) => (
-          <GsapChildClipTrackRow
-            key={child.childId}
-            leaf={child}
-            layoutP={layoutP}
-            sequenceVariant={trackVariant}
-          />
-        ))}
+        {leaf.children.map((child) =>
+          child.type === 'gsapPart' ? (
+            virtualRow(child.partId, child, () => (
+              <GsapPartTrackRow leaf={child} layoutP={layoutP} />
+            ))
+          ) : (
+            <GsapChildClipTrackRow
+              key={child.childId}
+              leaf={child}
+              layoutP={layoutP}
+              sequenceVariant={trackVariant}
+            />
+          ),
+        )}
       </RightRow>
     )
   }, [leaf, layoutP])
@@ -163,7 +193,20 @@ const GsapClipTrackBar: React.FC<{
       : undefined) ?? []
 
   const snapToAllClipEdges = snapPositionsState.mode === 'snapToAll'
-  const ownClipEdgePositions = gsapClipEdgeTimes(trackData)
+  const {labels, animationLabel, isPageMode} = usePrism(() => {
+    val(gsapStudioRegistryRevisionPointer)
+    const entry = getAnimationEntry(leaf.sheetObject, trackData.gsapAnimationId)
+    return {
+      labels: readGsapClipLabels(trackData, entry),
+      animationLabel: entry?.label ?? displayLabel,
+      isPageMode: isSheetInPageMode(leaf.sheetObject.sheet),
+    }
+  }, [leaf.sheetObject, trackData, displayLabel])
+  const ownSnapPositions = uniq([
+    ...gsapClipEdgeTimes(trackData),
+    ...labels.map(({position}) => position),
+  ])
+  const [isOverLabel, setIsOverLabel] = useState(false)
 
   const {leftPx, widthPx} = gsapClipBarLayoutInScaledSpace(
     trackData,
@@ -177,9 +220,29 @@ const GsapClipTrackBar: React.FC<{
     null,
   )
 
+  const easingPopover = useGsapClipEasingPopover(
+    {
+      sheetObject: leaf.sheetObject,
+      trackId: leaf.trackId,
+      trackData,
+      sequenceVariant,
+    },
+    () => {
+      const {screenX, width} = val(layoutP.rightDims)
+      return {
+        minX: screenX + EASING_POPOVER_MARGIN,
+        maxX: screenX + width - EASING_POPOVER_MARGIN,
+      }
+    },
+  )
+  // The menu's easing item opens the popover where the bar was right-clicked.
+  const menuPoint = useRef({clientX: 0, clientY: 0})
   const [contextMenu] = useGsapClipContextMenu(barNode, {
     leaf,
     sequenceVariant,
+    openEasing: () => {
+      if (barNode) easingPopover.open(menuPoint.current, barNode)
+    },
   })
 
   const beginGsapClipSnapTargets = useCallback(() => {
@@ -192,6 +255,7 @@ const GsapClipTrackBar: React.FC<{
 
     snapToSome(
       collectSequenceEditorSnapPositions(tracksByObject, {
+        sheetAddress: leaf.sheetObject.address,
         shouldIncludeKeyframe() {
           return true
         },
@@ -264,6 +328,16 @@ const GsapClipTrackBar: React.FC<{
     trackData.start,
   ])
 
+  const {duration: savedDuration, cycleDuration: savedCycle} = trackData
+  const readCycleWhenResized = useCallback(
+    () =>
+      gsapClipCycleWhenResized(
+        {duration: savedDuration, cycleDuration: savedCycle},
+        getAnimationEntry(leaf.sheetObject, trackData.gsapAnimationId),
+      ),
+    [leaf.sheetObject, savedCycle, savedDuration, trackData.gsapAnimationId],
+  )
+
   const resizeStartOpts: DragOpts = useMemo(() => {
     let temp: CommitOrDiscard | undefined
     const startAtDrag = trackData.start
@@ -277,15 +351,21 @@ const GsapClipTrackBar: React.FC<{
         }
         selectSheetObjectInOutline(leaf.sheetObject)
         beginGsapClipSnapTargets()
+        const cycleDuration = readCycleWhenResized()
         return {
           onDrag(dx: number, _dy: number, event: MouseEvent) {
-            const delta = toUnitSpace(dx)
             const fixedEnd = startAtDrag + durationAtDrag
             const newStartRaw = Math.max(
               0,
               DopeSnap.checkIfMouseEventSnapToPos(event, {
                 ignore: startHandleNode,
-              }) ?? startAtDrag + delta,
+              }) ??
+                fixedEnd -
+                  snapGsapClipDurationToCycles(
+                    durationAtDrag - toUnitSpace(dx),
+                    cycleDuration,
+                    toUnitSpace,
+                  ),
             )
             const {start: newStart, duration: newDuration} =
               limitGsapClipResizeStart(
@@ -301,6 +381,7 @@ const GsapClipTrackBar: React.FC<{
                   trackId: leaf.trackId,
                   start: newStart,
                   duration: newDuration,
+                  cycleDuration,
                   sequenceVariant,
                 },
               )
@@ -309,6 +390,7 @@ const GsapClipTrackBar: React.FC<{
               trackId: leaf.trackId,
               start: newStart,
               duration: newDuration,
+              cycleDuration,
             })
           },
           onDragEnd(dragHappened) {
@@ -325,6 +407,7 @@ const GsapClipTrackBar: React.FC<{
     leaf,
     layoutP,
     sequenceVariant,
+    readCycleWhenResized,
     startHandleNode,
     trackData.duration,
     trackData.start,
@@ -343,6 +426,7 @@ const GsapClipTrackBar: React.FC<{
         }
         selectSheetObjectInOutline(leaf.sheetObject)
         beginGsapClipSnapTargets()
+        const cycleDuration = readCycleWhenResized()
         return {
           onDrag(dx: number, _dy: number, event: MouseEvent) {
             const snappedEnd = DopeSnap.checkIfMouseEventSnapToPos(event, {
@@ -352,7 +436,11 @@ const GsapClipTrackBar: React.FC<{
               clipStart,
               snappedEnd != null
                 ? snappedEnd - clipStart
-                : startDuration + toUnitSpace(dx),
+                : snapGsapClipDurationToCycles(
+                    startDuration + toUnitSpace(dx),
+                    cycleDuration,
+                    toUnitSpace,
+                  ),
               leaf.sheetObject.sheet,
             )
             temp?.discard()
@@ -362,6 +450,7 @@ const GsapClipTrackBar: React.FC<{
                   ...leaf.sheetObject.address,
                   trackId: leaf.trackId,
                   duration: newDuration,
+                  cycleDuration,
                   sequenceVariant,
                 },
               )
@@ -370,6 +459,7 @@ const GsapClipTrackBar: React.FC<{
               trackId: leaf.trackId,
               start: clipStart,
               duration: newDuration,
+              cycleDuration,
             })
           },
           onDragEnd(dragHappened) {
@@ -387,6 +477,7 @@ const GsapClipTrackBar: React.FC<{
     leaf,
     layoutP,
     sequenceVariant,
+    readCycleWhenResized,
     trackData.duration,
     trackData.start,
   ])
@@ -412,7 +503,7 @@ const GsapClipTrackBar: React.FC<{
 
   const additionalSnapTargets = !snapToAllClipEdges
     ? null
-    : ownClipEdgePositions.map((position) => (
+    : ownSnapPositions.map((position) => (
         <KeyframeSnapTarget
           key={`gsap-additional-snap-target-${position}`}
           layoutP={layoutP}
@@ -421,21 +512,50 @@ const GsapClipTrackBar: React.FC<{
         />
       ))
 
+  const lengthText = `${trackData.duration.toFixed(2)}${isPageMode ? '%' : 's'}`
+
   return (
     <SequencerClipBarTrackContainer>
       {snapTargets}
       {additionalSnapTargets}
       {contextMenu}
-      <Tooltip content={trackData.gsapAnimationId}>
+      {easingPopover.node}
+      <Tooltip
+        content={trackData.ease ? `${animationLabel} (eased)` : animationLabel}
+        disabled={isOverLabel}
+      >
         <SequencerClipBar
           ref={barRef}
           style={{left: leftPx, width: widthPx}}
           $colorScheme={isTimeline ? 'gsapTimeline' : 'gsap'}
           $selected={isSelected}
+          // Capture: the menu stops the event at the bar.
+          onContextMenuCapture={({clientX, clientY}) => {
+            menuPoint.current = {clientX, clientY}
+          }}
         >
-          <SequencerClipBarLabel hint={`${trackData.duration.toFixed(2)}s`}>
+          <SequencerClipBarRepeatMarks
+            positions={gsapClipRepeatMarks(
+              trackData,
+              scaledSpace.fromUnitSpace,
+            )}
+          />
+          <SequencerClipBarLabel hint={lengthText}>
             {displayLabel}
           </SequencerClipBarLabel>
+          {trackData.ease && <SequencerClipBarEaseMark ease={trackData.ease} />}
+          {layoutGsapClipLabels(
+            labels,
+            trackData,
+            scaledSpace.fromUnitSpace,
+            estimateClipNameEnd(`${displayLabel}${lengthText}`),
+          ).map((mark) => (
+            <SequencerClipBarLabelMark
+              key={mark.names[0]}
+              {...mark}
+              onHoverChange={setIsOverLabel}
+            />
+          ))}
           <SequencerClipBarEdgeHandle ref={startHandleRef} $side="left" />
           <SequencerClipBarEdgeHandle ref={endHandleRef} $side="right" />
         </SequencerClipBar>
@@ -449,10 +569,11 @@ function useGsapClipContextMenu(
   opts: {
     leaf: SequenceEditorTree_GsapClipTrack
     sequenceVariant: string
+    openEasing: () => void
   },
 ) {
   return useContextMenu(node, {
-    displayName: 'GSAP clip',
+    displayName: `${ANIMATION_LIBRARY_DISPLAY_NAMES[opts.leaf.trackData.library ?? 'gsap']} clip`,
     menuItems: (): IContextMenuItem[] => {
       const sheetState = val(
         getStudio()!.atomP.historic.coreByProject[
@@ -465,6 +586,11 @@ function useGsapClipContextMenu(
       ]
       const items: IContextMenuItem[] = []
       if (track?.type === 'GsapClipTrack') {
+        items.push({
+          type: 'normal',
+          label: 'Edit easing',
+          callback: opts.openEasing,
+        })
         const entry = getAnimationEntry(
           opts.leaf.sheetObject,
           track.gsapAnimationId,

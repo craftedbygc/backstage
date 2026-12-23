@@ -1,51 +1,28 @@
 import type {GsapTimelineChildClip} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import {readGsapTweenTimelineDuration} from './syncGsapClipProgress'
+import type {
+  AnimationLibraryAdapter,
+  AnimationLibraryChildTiming,
+} from '@unseenco/backstage-shared/animationLibraries/types'
 
-export function applyTimelineChildTimingToGsap(
-  rootAnimation: unknown,
-  timelineChildren: ReadonlyArray<GsapTimelineChildClip>,
-  childById: ReadonlyMap<string, unknown> | undefined,
-  onRebuild?: () => unknown,
+/** Writes child start and length straight onto live GSAP children. */
+export function writeGsapChildTimings(
+  timings: ReadonlyArray<AnimationLibraryChildTiming>,
+  childById: ReadonlyMap<string, unknown>,
 ): boolean {
-  if (!timelineChildren.length) return true
-  let ok = applyTimelineChildTimingToGsapInner(
-    rootAnimation,
-    timelineChildren,
-    childById,
-  )
-  if (!ok && onRebuild) {
-    const rebuilt = onRebuild()
-    if (rebuilt) {
-      ok = applyTimelineChildTimingToGsapInner(
-        rebuilt,
-        timelineChildren,
-        childById,
-      )
-    }
-  }
-  return ok
-}
-
-function applyTimelineChildTimingToGsapInner(
-  rootAnimation: unknown,
-  timelineChildren: ReadonlyArray<GsapTimelineChildClip>,
-  childById: ReadonlyMap<string, unknown> | undefined,
-): boolean {
-  if (!childById || timelineChildren.length === 0) return true
   let ok = true
-  for (const childState of timelineChildren) {
-    const tween = childById.get(childState.childId)
-    if (!tween) continue
+  for (const timing of timings) {
+    const child = childById.get(timing.childId)
+    if (!child) continue
     try {
-      const t = tween as {
+      const t = child as {
         startTime?: (time: number) => unknown
         duration?: (dur: number) => unknown
       }
       if (typeof t.startTime === 'function') {
-        t.startTime(childState.localStart)
+        t.startTime(timing.localStart)
       }
       if (typeof t.duration === 'function') {
-        t.duration(childState.localDuration)
+        t.duration(timing.localDuration)
       }
     } catch {
       ok = false
@@ -54,10 +31,39 @@ function applyTimelineChildTimingToGsapInner(
   return ok
 }
 
+export function applyTimelineChildTimingToGsap(
+  adapter: AnimationLibraryAdapter,
+  rootAnimation: unknown,
+  timelineChildren: ReadonlyArray<GsapTimelineChildClip>,
+  childById: ReadonlyMap<string, unknown> | undefined,
+  onRebuild?: () => unknown,
+): boolean {
+  if (!timelineChildren.length) return true
+  let ok = applyInner(adapter, rootAnimation, timelineChildren, childById)
+  if (!ok && onRebuild) {
+    const rebuilt = onRebuild()
+    if (rebuilt) {
+      ok = applyInner(adapter, rebuilt, timelineChildren, childById)
+    }
+  }
+  return ok
+}
+
+function applyInner(
+  adapter: AnimationLibraryAdapter,
+  rootAnimation: unknown,
+  timelineChildren: ReadonlyArray<GsapTimelineChildClip>,
+  childById: ReadonlyMap<string, unknown> | undefined,
+): boolean {
+  if (!childById || timelineChildren.length === 0) return true
+  return adapter.writeChildTimings(rootAnimation, timelineChildren, childById)
+}
+
 export function readTimelineSpanSeconds(
+  adapter: AnimationLibraryAdapter,
   rootAnimation: unknown,
   fallback: number,
 ): number {
-  const total = readGsapTweenTimelineDuration(rootAnimation)
+  const total = adapter.readDuration(rootAnimation)
   return total > 0 ? total : fallback
 }

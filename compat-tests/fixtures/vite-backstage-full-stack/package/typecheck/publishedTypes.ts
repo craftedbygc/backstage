@@ -9,6 +9,7 @@ import type {IProject, ISheet} from '@unseenco/backstage'
 import studio from '@unseenco/backstage/studio'
 import type {IStudio} from '@unseenco/backstage/studio'
 import {configureBackstageGsap} from '@unseenco/backstage/gsap'
+import {registerAnimeAnimation} from '@unseenco/backstage/animejs'
 import {autoAddObject} from '@unseenco/backstage/threejs'
 import {buildExtension} from '@unseenco/backstage/threejs/extension'
 import {createLenisScrollDriver} from '@unseenco/backstage/lenis'
@@ -34,6 +35,7 @@ export const checks: Array<true> = [
   true as NotAny<typeof obj.value>,
   true as NotAny<typeof studio>,
   true as NotAny<typeof configureBackstageGsap>,
+  true as NotAny<typeof registerAnimeAnimation>,
   true as NotAny<typeof autoAddObject>,
   true as NotAny<typeof buildExtension>,
   true as NotAny<typeof createLenisScrollDriver>,
