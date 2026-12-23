@@ -53,8 +53,8 @@ Editing a shared prop changes it on **every** sheet. To make one sheet
 different, right-click the prop:
 
 - **Override on this sheet** gives this sheet its own value, starting at the one
-  it shows. Edits here then stay here. An overridden prop has a light left edge
-  in the Details Panel.
+  it shows. Edits here then stay here. An overridden prop has a marked top-right
+  corner in the Details Panel.
 - **Use shared value** drops the sheet's own value.
 - **Use this value on every sheet** makes this value the shared one, and drops
   the values the other sheets had instead.
