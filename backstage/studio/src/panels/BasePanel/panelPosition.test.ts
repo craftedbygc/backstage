@@ -1,4 +1,5 @@
-import {panelDimsToPanelPosition, panelPositionToEdges} from './BasePanel'
+import {panelDimsToPanelPosition} from './BasePanel'
+import {panelPositionToEdges} from './common'
 
 const roundTrip = (
   dims: {left: number; top: number; width: number; height: number},

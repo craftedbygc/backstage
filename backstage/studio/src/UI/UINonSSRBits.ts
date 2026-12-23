@@ -1,6 +1,8 @@
 import UIRoot from '@unseenco/backstage/studio/UIRoot/UIRoot'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import type {Pointer} from '@unseenco/backstage/dataverse'
 import React from 'react'
+import PropRow from './PropRow'
 import ReactDOM from 'react-dom/client'
 import {getMounter} from '@unseenco/backstage/studio/utils/renderInPortalInContext'
 import {withStyledShadow} from '@unseenco/backstage/studio/css'
@@ -8,6 +10,8 @@ import {refreshStudioTokenSheet} from '@unseenco/backstage/studio/styles/tokens'
 import {registerPaneClasses} from '@unseenco/backstage/studio/styles/paneClasses'
 import {adoptStudioStyles} from '@unseenco/backstage/studio/styles/styleRegistry'
 import ExtensionToolbar from '@unseenco/backstage/studio/toolbars/ExtensionToolbar/ExtensionToolbar'
+
+const StyledPropRow = withStyledShadow(PropRow)
 
 export default class UINonSSRBits {
   readonly containerEl = document.createElement('div')
@@ -82,6 +86,12 @@ export default class UINonSSRBits {
       htmlNode,
     )
 
+    return s.unmount
+  }
+
+  renderProp(pointer: Pointer<$IntentionalAny>, htmlNode: HTMLElement) {
+    const s = getMounter()
+    s.mountOrRender(StyledPropRow, {pointer}, htmlNode)
     return s.unmount
   }
 }

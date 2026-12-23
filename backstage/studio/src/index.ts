@@ -120,11 +120,14 @@ export type {
 } from './remoteVersions/types'
 
 export type {IScrub} from './Scrub'
+export {definePane} from './BackstageStudio'
 export type {
   IStudio,
   IExtension,
-  PaneInstance,
   PaneClassDefinition,
+  PaneContext,
+  IPane,
+  IStudioPanes,
   IStudioUI,
   IDockedViewport,
   _StudioInitializeOpts,
@@ -134,5 +137,6 @@ export type {
   ToolConfigSwitch,
   ToolConfigOption,
   ToolConfigFlyoutMenu,
+  ToolConfigPane,
   ToolconfigFlyoutMenuItem,
 } from './BackstageStudio'

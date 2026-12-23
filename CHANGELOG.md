@@ -4,8 +4,15 @@
 
 - Breaking changes
   - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page are gone. To follow a sound, set `sequence.position` from its current time.
+  - **Studio:** `studio.createPane()`, `studio.destroyPane()` and the `PaneInstance` type are gone. Use `studio.panes.open()` and `studio.panes.close()`. A pane opens once unless its definition sets `multiple: true`, and panes left open in an earlier version start closed.
+  - **Three.js:** `@unseenco/backstage/threejs/extension` no longer exports its own copies of Studio's types. Import `IExtension` (it was `BackstageExtension`), `ToolConfig` and `ToolsetConfig` from `@unseenco/backstage/studio`.
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of `configureBackstageGsap()`, which did nothing.
 - New features
+  - **Studio:** New `studio.panes` opens, closes, toggles and lists extension panes. Panes can set a `title`, `icon`, `minSize`, `defaultPosition` and `height: 'auto'`, and a `{type: 'Pane', pane: 'my-pane'}` toolbar item opens and closes one. Opening and closing panes is no longer an undo step.
+  - **Studio:** Panes keep their own state: `pane.state` and `pane.setState()`, typed with the new `definePane()` helper. It survives closing, docking, reloads and hot reload.
+  - **Studio:** A pane's `mount` can be async, gets a `signal` for cleaning up, and no longer has to return a function. `studio.extend()` returns a function that removes the extension.
+  - **Studio:** `styles: 'page'` puts a pane's content in your page's DOM, so Tailwind, CSS modules and CSS-in-JS work in it.
+  - **Studio:** New experimental `studio.ui.renderProp(pointer, node)` shows a prop as the details pane does, in a pane or anywhere on the page.
   - **Studio:** Extension panes can look like Studio: `bs-*` CSS classes for buttons, inputs, segmented controls and rows, and a documented list of supported `--studio-*` custom properties.
   - **Dev server:** `npx backstage resolve` resolves the `revisionHistory` conflict git reports when two branches both saved a state file.
   - **Three.js:** `autoAddObject()` also creates a `rendering` object (`castShadow`, `receiveShadow`, `renderOrder`) for meshes, lines, points and sprites, a `light` object (colour, intensity, range, cone, target, shadow settings) for lights, and a `scene` object (background, environment, fog) for scenes. `exclude` and `include` take a `{transform, material, uniforms, light, scene, rendering, morphs}` map.
@@ -27,7 +34,7 @@
   - **Studio, Core:** `sheet.object()` takes a `typeLabel` option, a short type name shown beside the object in the outline and at the head of the details panel.
   - **Studio, Core:** `types.number(value, {display: 'degrees'})` shows an angle in degrees and stores radians. `types.compound(props, {groups})` puts props under collapsible headings in the details panel.
   - **Studio:** New `studio.ui.fitDockedCanvas(canvas)` fits any canvas to the docked viewport.
-  - **Studio:** Toolbar flyout items can set `checked` and `separatorBefore`. Extension panes can set a `defaultSize`, and open above the other panes instead of behind them.
+  - **Studio:** Toolbar flyout items can set `checked` and `separatorBefore`. Extension panes open above the other panes instead of behind them.
   - **Anime.js:** New `@unseenco/backstage/animejs` (AGPL-3.0). `registerAnimeAnimation()` puts Anime.js animations, timelines, timers and `waapi.animate()` animations on a sheet's sequence, and `registerAnimeScrollObserver()` shows `onScroll()` observers as read-only bars in page mode. Works with Anime.js v4.2+ and v5. Sheets take `animejs: true`.
   - **GSAP:** `registerGsapAnimation()` takes `callbacks` to run an animation's own callbacks during sequence playback.
   - **Anime.js:** `autoRegisterAnimeAnimations()` registers animations created paused (`autoplay: false`) as they are made, without a `registerAnimeAnimation()` call for each. Opt in; it uses Anime.js' undocumented `globals.editor` hook and steps aside if that is taken.

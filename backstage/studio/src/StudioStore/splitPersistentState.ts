@@ -77,7 +77,6 @@ function createEmptyStudioOnlyHistoric(): IWithHistory<StudioOnlyHistoricState> 
         stateByProjectId: {},
       },
       autoKey: true,
-      panelInstanceDesceriptors: {},
     },
   }
 }

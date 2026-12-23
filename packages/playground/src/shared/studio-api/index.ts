@@ -12,13 +12,21 @@ import {
   setVars,
   textProps,
 } from '../../kit/props'
-import {css, inks, layout, shapeNames, shuffleIcon, tileSvg} from './scene'
+import {
+  css,
+  inks,
+  layout,
+  mapIcon,
+  shapeNames,
+  shuffleIcon,
+  tileSvg,
+} from './scene'
 import type {Shape} from './scene'
 import state from './state.json'
 
 /**
  * What a page can do to Studio from code: notifications, transactions, outline
- * folders, selection, and an extension with a toolbar button and a pane.
+ * folders, selection, and an extension with toolbar buttons and a pane.
  */
 const PROJECT_ID = 'Studio API'
 studio.initialize(demoStudio(PROJECT_ID, httpVersionsProvider))
@@ -27,7 +35,7 @@ const shell = mountDemoShell({
   studio,
   title: 'Studio API',
   description:
-    'Each button runs the call written on it. Click a tile to select it. The shuffle button in Studio’s own toolbar comes from an extension on this page.',
+    'Each button runs the call written on it. Click a tile to select it. The shuffle and map buttons in Studio’s own toolbar come from an extension on this page.',
   css,
   backdrop: '<div class="tiles"></div>',
   markup: '<h1 class="title"></h1>',
@@ -257,6 +265,8 @@ studio.extend({
           svgSource: shuffleIcon,
           onClick: shuffle,
         },
+        // Opens and closes the pane below, with its icon and title.
+        {type: 'Pane', pane: 'pattern-map'},
       ])
       return () => {}
     },
@@ -264,10 +274,13 @@ studio.extend({
   panes: [
     {
       class: 'pattern-map',
+      title: 'Pattern map',
+      icon: mapIcon,
+      defaultSize: {width: 300, height: 'auto'},
       // A pane is an empty node. This one is a live, clickable map of the grid.
       mount({node}) {
         const map = document.createElement('div')
-        map.style.cssText = `display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); padding: 14px; background: #161618; min-height: 100%; box-sizing: border-box; align-content: start;`
+        map.style.cssText = `display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); padding: 14px; align-content: start;`
         node.appendChild(map)
         const unsubscribes = tiles.map(({name, object, area}) => {
           const button = document.createElement('button')
@@ -303,8 +316,8 @@ const calls: Array<[what: string, code: string, run: () => void]> = [
   ],
   [
     'Open the pattern map',
-    'studio.createPane()',
-    () => void studio.createPane('pattern-map'),
+    'studio.panes.open()',
+    () => void studio.panes.open('pattern-map'),
   ],
   [
     'Fold the Tiles folder',

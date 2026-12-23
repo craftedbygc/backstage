@@ -143,7 +143,8 @@
   box-sizing: border-box;
   border: 0 solid var(--studio-text-4);
   opacity: 0;
-  transition: opacity var(--studio-t-fast) var(--studio-ease),
+  transition:
+    opacity var(--studio-t-fast) var(--studio-ease),
     border-color var(--studio-t-fast) var(--studio-ease);
   --arc: calc(var(--studio-pane-r) - 4px);
 }
@@ -226,8 +227,18 @@
    dragging something, so the drag isn't lost to the extension's DOM. */
 .extensionContent {
   position: relative;
-  flex-grow: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
+  outline: none;
+  color: var(--studio-text);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+}
+
+.extensionContent[hidden] {
+  display: none;
 }
 
 .extensionContent::after {
@@ -242,15 +253,29 @@
   pointer-events: auto;
 }
 
-/* The node an extension's pane is mounted into: new for every mount. */
-.extensionMount {
+/* The node an extension's pane is mounted into: new for every mount. With
+   `styles: 'page'` it's in the page's DOM and a slot shows it here. */
+.extensionContent > div,
+.extensionContent > slot::slotted(div) {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  color: var(--studio-text);
-  font-family: var(--studio-font);
-  font-size: var(--studio-fs);
-  line-height: var(--studio-lh);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--studio-line-strong) transparent;
+}
+
+/* As tall as its content, and no taller than the pane may be. */
+.extensionContent[data-auto-height]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.extensionContent[data-auto-height] > div,
+.extensionContent[data-auto-height] > slot::slotted(div) {
+  position: relative;
+  inset: auto;
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .error {
@@ -276,6 +301,11 @@
   color: var(--studio-danger);
   font-family: var(--studio-mono);
   font-size: var(--studio-fs-mono);
+}
+
+.errorActions {
+  display: flex;
+  gap: 6px;
 }
 
 .errorPre > pre {
