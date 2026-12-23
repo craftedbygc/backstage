@@ -186,8 +186,11 @@ Studio has no breakpoints to map them to.
 - During a drag in the frame, and just after, it ignores values coming back.
 - Docked mode moved out of the undo history, and a project's first load no
   longer adds an undo step: undoing that removed the project's state.
-- Not covered: the Three.js view modes (wireframe and so on) and isolate, which
-  aren't saved, only change the page behind.
+- The gizmo's mode and space, the view mode and the isolated object are saved
+  with the Three.js devtools state, since that is how the toolbar reaches the
+  frame. The isolated object is saved as a path of names (`objectPath.ts`).
+- Not covered: selecting or hiding an object that isn't registered, in the
+  scene inspector, only changes the page behind.
 
 Steps 1 and 2 also fix the existing remote editor, so they're worth doing even
 if the rest is dropped. **Stop after step 4 and try it on two client sites**

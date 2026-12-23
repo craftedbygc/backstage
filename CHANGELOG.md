@@ -28,7 +28,7 @@
   - **Studio:** Phone and tablet preview: **Page size** in the toolbar shows the page at 390 × 844 or 820 × 1180 in docked Studio, with rotate. Media queries and viewport units are right for the size, and Studio follows the sequence variant the page picks there. Picking, gizmo and orbit camera work in the preview.
   - **Studio, Core:** `studio.ui.isPageCovered` and `studio.ui.onPageCoveredToggle()` tell your page that the preview covers it, so it can stop drawing. `isPreviewWindow()` is true in the preview itself.
   - **Studio:** Docking or floating Studio is no longer an undo step, and undo can no longer remove a project's state by going back past the page load.
-  - **Three.js:** The gizmo's mode and world/local space are remembered.
+  - **Three.js:** The gizmo's mode, world/local space, the view mode and what's isolated are remembered per scene, and work in the phone and tablet preview.
   - **Studio:** New `studio.ui.fitDockedCanvas(canvas)` fits any canvas to the docked viewport.
   - **Studio:** Toolbar flyout items can set `checked` and `separatorBefore`. Extension panes can set a `defaultSize`, and open above the other panes instead of behind them.
   - **Anime.js:** New `@unseenco/backstage/animejs` (AGPL-3.0). `registerAnimeAnimation()` puts Anime.js animations, timelines, timers and `waapi.animate()` animations on a sheet's sequence, and `registerAnimeScrollObserver()` shows `onScroll()` observers as read-only bars in page mode. Works with Anime.js v4.2+ and v5. Sheets take `animejs: true`.
