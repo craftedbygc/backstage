@@ -12,7 +12,10 @@
  *   track for that prop
  * - `track`: a whole track, when the sides disagree on which track (or
  *   whether there is one) animates a prop
- * - `gsapClip`: a GSAP clip track's timing and settings
+ * - `gsapClip`: a GSAP clip track, as one value. Linked to a prop path, it's
+ *   matched by that path; Studio's own clips aren't (they're in `trackData`
+ *   only), so those are matched by object and track id. The same animation
+ *   added on both sides under different track ids is one clip.
  * - `sequenceLength`: a sequence's `length` + `subUnitsPerUnit`
  * - `object`: an object's membership of a sequence variant
  * - `other`: any other sheet field, compared whole
@@ -42,6 +45,8 @@ export type MergePath = {
   /** Prop path, e.g. `['position', 'x']`. */
   prop?: Array<string | number>
   keyframeId?: string
+  /** Track id of a GSAP clip that isn't linked to a prop path. */
+  clipId?: string
   /** Name of the sheet field, for `other` units. */
   field?: string
 }
@@ -165,6 +170,17 @@ type UnitAddress =
       trackId: string
       keyframeId: string
     }
+  | {
+      /** A GSAP clip in `trackData` that no prop path links to. */
+      kind: 'clip'
+      sheetId: string
+      seqId: string
+      objectKey: string
+      /** Identifies the clip on every side: its id where the sides share it, else the remote one. */
+      trackId: string
+      /** Every track id this clip has across the sides. */
+      aliases: string[]
+    }
   | {kind: 'object'; sheetId: string; variant: string; objectKey: string}
   | {kind: 'other'; sheetId: string; field: string}
 
@@ -208,6 +224,8 @@ function unitId(a: UnitAddress): string {
         a.objectKey,
         a.propEncoded,
       ])
+    case 'clip':
+      return JSON.stringify(['c', a.sheetId, a.seqId, a.objectKey, a.trackId])
     case 'keyframe':
       return JSON.stringify([
         'k',
@@ -288,6 +306,38 @@ function trackBindings(
         data: isObject(data[trackId]) ? (data[trackId] as Json) : undefined,
       })
     }
+  }
+  return out
+}
+
+export type Clip = {trackId: string; data: Json}
+
+/**
+ * The GSAP clips of one object's tracks that no prop path links to: the ones
+ * Studio makes, which are in `trackData` only.
+ */
+export function unlinkedClipsOf(tracks: unknown): Clip[] {
+  if (!isObject(tracks) || !isObject(tracks.trackData)) return []
+  const linked = new Set(
+    isObject(tracks.trackIdByPropPath)
+      ? Object.values(tracks.trackIdByPropPath)
+      : [],
+  )
+  const clips: Clip[] = []
+  for (const [trackId, data] of Object.entries(tracks.trackData)) {
+    if (isObject(data) && data.type === 'GsapClipTrack' && !linked.has(trackId))
+      clips.push({trackId, data})
+  }
+  return clips
+}
+
+/** The unlinked GSAP clips of a sequence, by object. */
+function unlinkedClips(seq: Json): Map<string, Clip[]> {
+  const out = new Map<string, Clip[]>()
+  const byObject = isObject(seq.tracksByObject) ? seq.tracksByObject : {}
+  for (const [objectKey, tracks] of Object.entries(byObject)) {
+    const clips = unlinkedClipsOf(tracks)
+    if (clips.length) out.set(objectKey, clips)
   }
   return out
 }
@@ -467,6 +517,62 @@ function collectUnits(states: Sides<OnDiskState>): Map<string, Sides<Unit>> {
           })
         }
       }
+
+      // Clips Studio made: in `trackData` only.
+      const clips = {
+        base: seq('base') && unlinkedClips(seq('base')!),
+        theirs: seq('theirs') && unlinkedClips(seq('theirs')!),
+        mine: seq('mine') && unlinkedClips(seq('mine')!),
+      }
+      const clipObjects = new Set(
+        sides.flatMap((side) => [...(clips[side]?.keys() ?? [])]),
+      )
+      for (const objectKey of clipObjects) {
+        const of = (side: (typeof sides)[number]) =>
+          clips[side]?.get(objectKey) ?? []
+        const ids = (side: (typeof sides)[number]) =>
+          new Set(of(side).map((c) => c.trackId))
+        const inBase = ids('base')
+        const inTheirs = ids('theirs')
+        const inMine = ids('mine')
+        // Clips both sides added get different track ids: pair them by
+        // animation, or applying both would leave two clips.
+        const canonicalOfMine = new Map<string, string>()
+        const isNew = (c: Clip, other: Set<string>) =>
+          !inBase.has(c.trackId) && !other.has(c.trackId)
+        const newMine = of('mine').filter((c) => isNew(c, inTheirs))
+        for (const t of of('theirs').filter((c) => isNew(c, inMine))) {
+          const animation = t.data.gsapAnimationId
+          if (typeof animation !== 'string') continue
+          const m = newMine.find(
+            (c) =>
+              !canonicalOfMine.has(c.trackId) &&
+              c.data.gsapAnimationId === animation,
+          )
+          if (m) canonicalOfMine.set(m.trackId, t.trackId)
+        }
+        const canonical = (side: (typeof sides)[number], c: Clip) =>
+          (side === 'mine' && canonicalOfMine.get(c.trackId)) || c.trackId
+        const aliases = new Map<string, Set<string>>()
+        for (const side of sides)
+          for (const c of of(side)) {
+            const id = canonical(side, c)
+            aliases.set(id, (aliases.get(id) ?? new Set()).add(c.trackId))
+          }
+        for (const side of sides)
+          for (const c of of(side)) {
+            const trackId = canonical(side, c)
+            const address: UnitAddress = {
+              kind: 'clip',
+              sheetId,
+              seqId,
+              objectKey,
+              trackId,
+              aliases: [...aliases.get(trackId)!],
+            }
+            put(side, {address, value: {trackId: c.trackId, data: c.data}})
+          }
+      }
     }
   }
   return all
@@ -492,6 +598,13 @@ function mergePath(a: UnitAddress): MergePath {
         objectKey: a.objectKey,
         prop: decodePropPath(a.propEncoded),
       }
+    case 'clip':
+      return {
+        sheetId: a.sheetId,
+        variant: a.seqId,
+        objectKey: a.objectKey,
+        clipId: a.trackId,
+      }
     case 'keyframe':
       return {
         sheetId: a.sheetId,
@@ -506,6 +619,9 @@ function mergePath(a: UnitAddress): MergePath {
       return {sheetId: a.sheetId, field: a.field}
   }
 }
+
+/** The clip of a `clip` unit's value; its track id differs per side when both added it. */
+const clipOf = (v: unknown) => (isObject(v) ? v.data : v)
 
 /** Compare track units by what they animate, not by their ids alone. */
 const unitValueEqual = (a: unknown, b: unknown) => jsonEqual(a, b)
@@ -534,13 +650,17 @@ export function diff3(
     const vBase = u.base?.value
     const vTheirs = u.theirs?.value
     const vMine = u.mine?.value
-    const theirsChanged = !unitValueEqual(vBase, vTheirs)
-    const mineChanged = !unitValueEqual(vBase, vMine)
+    const equal =
+      address.kind === 'clip'
+        ? (a: unknown, b: unknown) => unitValueEqual(clipOf(a), clipOf(b))
+        : unitValueEqual
+    const theirsChanged = !equal(vBase, vTheirs)
+    const mineChanged = !equal(vBase, vMine)
     if (!theirsChanged && !mineChanged) continue
 
     let side: MergeSide
     if (theirsChanged && mineChanged)
-      side = unitValueEqual(vTheirs, vMine) ? 'same' : 'conflict'
+      side = equal(vTheirs, vMine) ? 'same' : 'conflict'
     else side = theirsChanged ? 'theirs' : 'mine'
 
     const changed = side === 'mine' ? vMine : vTheirs
@@ -549,7 +669,11 @@ export function diff3(
 
     // Kind as the sides see it: a gsap/track unit's kind can differ per side.
     let kind: MergeKind =
-      address.kind === 'unsequenced' ? 'track' : address.kind
+      address.kind === 'unsequenced'
+        ? 'track'
+        : address.kind === 'clip'
+          ? 'gsapClip'
+          : address.kind
     if (address.kind === 'gsapClip' || address.kind === 'track') {
       const kinds = [u.base, u.theirs, u.mine]
         .filter(Boolean)
@@ -595,6 +719,7 @@ function compareChanges(a: MergeChange, b: MergeChange): number {
     JSON.stringify(c.path.prop ?? []),
     String(KIND_ORDER.indexOf(c.kind)).padStart(2, '0'),
     c.path.variant ?? '',
+    c.path.clipId ?? '',
   ]
   const ka = key(a)
   const kb = key(b)
@@ -790,6 +915,42 @@ function writeUnit(
         const v = value as {trackId: string; data: unknown}
         byProp[address.propEncoded] = v.trackId
         if (v.data !== undefined) data[v.trackId] = clone(v.data)
+      }
+      return
+    }
+    case 'clip': {
+      const seq = exists
+        ? ensureSequence(
+            result,
+            address.sheetId,
+            address.seqId,
+            sequenceOf(source, address.sheetId, address.seqId),
+          )
+        : sequenceOf(
+            result as unknown as OnDiskState,
+            address.sheetId,
+            address.seqId,
+          )
+      const tracks =
+        seq && isObject(seq.tracksByObject)
+          ? seq.tracksByObject[address.objectKey]
+          : undefined
+      if (!exists && !(isObject(tracks) && isObject(tracks.trackData))) return
+      const target = exists
+        ? ensure(ensure(seq!, 'tracksByObject'), address.objectKey)
+        : (tracks as Json)
+      const linked = new Set(
+        isObject(target.trackIdByPropPath)
+          ? Object.values(target.trackIdByPropPath)
+          : [],
+      )
+      const data = ensure(target, 'trackData')
+      // The clip under every id the sides gave it, so it ends up once.
+      for (const id of address.aliases) if (!linked.has(id)) delete data[id]
+      if (exists) {
+        ensure(target, 'trackIdByPropPath')
+        const v = value as {trackId: string; data: unknown}
+        data[v.trackId] = clone(v.data)
       }
       return
     }

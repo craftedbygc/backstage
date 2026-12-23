@@ -29,6 +29,16 @@ const kf = (
   ...extra,
 })
 
+/** A GSAP clip as `addGsapClipTrack` creates it. */
+const gsapClip = (animation: string, start: number, duration: number) => ({
+  type: 'GsapClipTrack',
+  gsapAnimationId: animation,
+  start,
+  duration,
+  __debugName: `gsap:${animation}`,
+  baselineTiming: {duration},
+})
+
 /** A state with one sheet `Home`: Title static props, a y track and a GSAP clip. */
 function baseState(): Json {
   return {
@@ -58,16 +68,10 @@ function baseState(): Json {
                   },
                 },
               },
+              // As Studio saves a clip: in trackData, linked to no prop.
               GSAP: {
-                trackIdByPropPath: {'["panelShow"]': 'clip1'},
-                trackData: {
-                  clip1: {
-                    type: 'GsapClipTrack',
-                    gsapAnimationId: 'panel',
-                    start: 0.5,
-                    duration: 1,
-                  },
-                },
+                trackIdByPropPath: {},
+                trackData: {clip1: gsapClip('panel', 0.5, 1)},
               },
             },
           },
@@ -80,6 +84,13 @@ function baseState(): Json {
 const s = (j: Json) => j as unknown as OnDiskState
 const sheet = (j: Json) => j.sheetsById.Home
 const title = (j: Json) => sheet(j).staticOverrides.byObject['Hero / Title']
+const gsapTracks = (j: Json) =>
+  sheet(j).sequencesById.default.tracksByObject.GSAP
+/** The clips of the GSAP object, by animation id. */
+const clipsOf = (j: Json, animation = 'panel') =>
+  Object.values(gsapTracks(j).trackData).filter(
+    (t: any) => t.gsapAnimationId === animation,
+  ) as Json[]
 const yTrack = (j: Json) =>
   sheet(j).sequencesById.default.tracksByObject['Hero / Title'].trackData
     .track_y
@@ -358,6 +369,213 @@ test('GSAP clip timing and sequence length are single units', () => {
   })
 })
 
+test('a GSAP clip linked to a prop path is matched by the path', () => {
+  const b = baseState()
+  gsapTracks(b).trackIdByPropPath['["panelShow"]'] = 'clip1'
+  const theirs = clone(b)
+  gsapTracks(theirs).trackData.clip1.start = 2
+  const mine = clone(b)
+  const p = plan(b, theirs, mine)
+  expect(p.changes).toHaveLength(1)
+  expect(p.changes[0]).toMatchObject({
+    kind: 'gsapClip',
+    side: 'theirs',
+    path: {prop: ['panelShow']},
+  })
+  const m = merged(p, b, theirs, mine)
+  expect(gsapTracks(m).trackData.clip1.start).toBe(2)
+  expect(gsapTracks(m).trackIdByPropPath).toEqual({'["panelShow"]': 'clip1'})
+})
+
+describe('GSAP clips that no prop path links to', () => {
+  test('moved and resized on one side', () => {
+    const b = baseState()
+    const theirs = clone(b)
+    gsapTracks(theirs).trackData.clip1.start = 2
+    const mine = clone(b)
+    let p = plan(b, theirs, mine)
+    expect(p.changes).toHaveLength(1)
+    expect(p.changes[0]).toMatchObject({
+      kind: 'gsapClip',
+      op: 'modify',
+      side: 'theirs',
+      pick: 'theirs',
+      path: {objectKey: 'GSAP', variant: 'default', clipId: 'clip1'},
+    })
+    expect(gsapTracks(merged(p, b, theirs, mine)).trackData.clip1.start).toBe(2)
+
+    // The other way round: mine's change survives.
+    p = plan(b, mine, theirs)
+    expect(p.changes[0]).toMatchObject({side: 'mine', pick: 'mine'})
+    expect(gsapTracks(merged(p, b, mine, theirs)).trackData.clip1.start).toBe(2)
+
+    gsapTracks(theirs).trackData.clip1.duration = 3
+    p = plan(b, theirs, mine)
+    expect(p.changes).toHaveLength(1)
+    expect(gsapTracks(merged(p, b, theirs, mine)).trackData.clip1).toEqual(
+      gsapTracks(theirs).trackData.clip1,
+    )
+  })
+
+  test('changed differently on both sides conflicts; the same way does not', () => {
+    const b = baseState()
+    const theirs = clone(b)
+    gsapTracks(theirs).trackData.clip1.start = 2
+    const mine = clone(b)
+    gsapTracks(mine).trackData.clip1.start = 1
+    let p = plan(b, theirs, mine)
+    expect(p.conflicts).toBe(1)
+    expect(p.changes[0]).toMatchObject({kind: 'gsapClip', side: 'conflict'})
+    expect(() => merged(p, b, theirs, mine)).toThrow('Resolve every conflict')
+    const start = (pick: 'theirs' | 'mine' | 'base') =>
+      gsapTracks(merged(setPick(p, p.changes[0].id, pick), b, theirs, mine))
+        .trackData.clip1.start
+    expect([start('theirs'), start('mine'), start('base')]).toEqual([2, 1, 0.5])
+
+    // Both sides made the same edit to different fields: still one clip, so
+    // it conflicts (the clip is the unit).
+    gsapTracks(mine).trackData.clip1.start = 2
+    gsapTracks(mine).trackData.clip1.duration = 4
+    p = plan(b, theirs, mine)
+    expect(p.changes[0].side).toBe('conflict')
+    gsapTracks(mine).trackData.clip1 = clone(gsapTracks(theirs).trackData.clip1)
+    p = plan(b, theirs, mine)
+    expect(p.changes[0].side).toBe('same')
+    expect(p.conflicts).toBe(0)
+  })
+
+  test('added on one side', () => {
+    const b = baseState()
+    const theirs = clone(b)
+    gsapTracks(theirs).trackData.clip2 = gsapClip('hero', 1, 2)
+    const mine = clone(b)
+    let p = plan(b, theirs, mine)
+    expect(p.changes).toHaveLength(1)
+    expect(p.changes[0]).toMatchObject({
+      kind: 'gsapClip',
+      op: 'add',
+      side: 'theirs',
+      path: {clipId: 'clip2'},
+    })
+    expect(clipsOf(merged(p, b, theirs, mine), 'hero')).toHaveLength(1)
+
+    // Added only locally: nothing to merge, and it stays.
+    p = plan(b, mine, theirs)
+    expect(p.changes[0]).toMatchObject({op: 'add', side: 'mine'})
+    expect(clipsOf(merged(p, b, mine, theirs), 'hero')).toHaveLength(1)
+  })
+
+  test('removed on one side', () => {
+    const b = baseState()
+    const theirs = clone(b)
+    delete gsapTracks(theirs).trackData.clip1
+    const mine = clone(b)
+    const p = plan(b, theirs, mine)
+    expect(p.changes).toHaveLength(1)
+    expect(p.changes[0]).toMatchObject({op: 'remove', side: 'theirs'})
+    expect(gsapTracks(merged(p, b, theirs, mine)).trackData).toEqual({})
+    // Removed locally: stays removed.
+    const q = plan(b, mine, theirs)
+    expect(gsapTracks(merged(q, b, mine, theirs)).trackData).toEqual({})
+  })
+
+  test('removed on one side and edited on the other conflicts', () => {
+    const b = baseState()
+    const theirs = clone(b)
+    delete gsapTracks(theirs).trackData.clip1
+    const mine = clone(b)
+    gsapTracks(mine).trackData.clip1.start = 2
+    const p = plan(b, theirs, mine)
+    expect(p.changes).toHaveLength(1)
+    expect(p.changes[0]).toMatchObject({side: 'conflict', op: 'remove'})
+    const gone = merged(setPick(p, p.changes[0].id, 'theirs'), b, theirs, mine)
+    expect(gsapTracks(gone).trackData).toEqual({})
+    const kept = merged(setPick(p, p.changes[0].id, 'mine'), b, theirs, mine)
+    expect(gsapTracks(kept).trackData.clip1.start).toBe(2)
+  })
+
+  test('clips on one object are separate units', () => {
+    const b = baseState()
+    gsapTracks(b).trackData.clip2 = gsapClip('hero', 1, 1)
+    const theirs = clone(b)
+    gsapTracks(theirs).trackData.clip1.start = 2
+    const mine = clone(b)
+    gsapTracks(mine).trackData.clip2.duration = 5
+    const p = plan(b, theirs, mine)
+    expect(p.changes.map((c) => [c.path.clipId, c.side])).toEqual([
+      ['clip1', 'theirs'],
+      ['clip2', 'mine'],
+    ])
+    const m = merged(p, b, theirs, mine)
+    expect(gsapTracks(m).trackData.clip1.start).toBe(2)
+    expect(gsapTracks(m).trackData.clip2.duration).toBe(5)
+  })
+
+  test('the same animation added on both sides is one clip', () => {
+    const b = baseState()
+    const theirs = clone(b)
+    gsapTracks(theirs).trackData.t_new = gsapClip('hero', 1, 2)
+    const mine = clone(b)
+    gsapTracks(mine).trackData.m_new = gsapClip('hero', 3, 2)
+
+    let p = plan(b, theirs, mine)
+    expect(p.changes).toHaveLength(1)
+    expect(p.changes[0]).toMatchObject({side: 'conflict', op: 'add'})
+    for (const pick of ['theirs', 'mine', 'base'] as const) {
+      const m = merged(setPick(p, p.changes[0].id, pick), b, theirs, mine)
+      expect(clipsOf(m, 'hero').map((c) => c.start)).toEqual(
+        pick === 'theirs' ? [1] : pick === 'mine' ? [3] : [],
+      )
+      expect(clipsOf(m)).toHaveLength(1)
+    }
+
+    // The same clip: nothing to choose, and still one clip.
+    gsapTracks(mine).trackData.m_new = gsapClip('hero', 1, 2)
+    p = plan(b, theirs, mine)
+    expect(p.changes).toHaveLength(1)
+    expect(p.changes[0].side).toBe('same')
+    expect(clipsOf(merged(p, b, theirs, mine), 'hero')).toHaveLength(1)
+    expect(
+      clipsOf(merged(pickAll(p, 'mine'), b, theirs, mine), 'hero'),
+    ).toHaveLength(1)
+  })
+
+  test('two different animations added on both sides stay two clips', () => {
+    const b = baseState()
+    const theirs = clone(b)
+    gsapTracks(theirs).trackData.t_new = gsapClip('hero', 1, 2)
+    const mine = clone(b)
+    gsapTracks(mine).trackData.m_new = gsapClip('nav', 1, 2)
+    const p = plan(b, theirs, mine)
+    expect(p.changes.map((c) => c.side).sort()).toEqual(['mine', 'theirs'])
+    const m = merged(p, b, theirs, mine)
+    expect(clipsOf(m, 'hero')).toHaveLength(1)
+    expect(clipsOf(m, 'nav')).toHaveLength(1)
+  })
+
+  test('a clip on an object or sequence only one side has', () => {
+    const b = baseState()
+    const theirs = clone(b)
+    sheet(theirs).sequencesById.default.tracksByObject.Other = {
+      trackIdByPropPath: {},
+      trackData: {c9: gsapClip('other', 0, 1)},
+    }
+    sheet(theirs).sequencesById.mobile = {
+      type: 'PositionalSequence',
+      length: 3,
+      subUnitsPerUnit: 30,
+      tracksByObject: {
+        GSAP: {trackIdByPropPath: {}, trackData: {c8: gsapClip('panel', 0, 1)}},
+      },
+    }
+    const mine = clone(b)
+    const p = plan(b, theirs, mine)
+    expect(p.changes.filter((c) => c.kind === 'gsapClip')).toHaveLength(2)
+    const m = merged(pickAll(p, 'theirs'), b, theirs, mine)
+    expect(jsonEqual(m.sheetsById, theirs.sheetsById)).toBe(true)
+  })
+})
+
 test('variant static overrides and variant membership', () => {
   const b = baseState()
   sheet(b).staticOverridesByVariant = {
@@ -470,11 +688,14 @@ test('applying with every pick on theirs reproduces theirs', () => {
   const theirs = clone(b)
   title(theirs).opacity = 0.2
   yTrack(theirs).keyframes.push(kf('k9', 2, 3))
+  gsapTracks(theirs).trackData.clip1.start = 2
+  gsapTracks(theirs).trackData.clip2 = gsapClip('hero', 1, 1)
   delete sheet(theirs).staticOverrides.byObject.Nav
   const mine = clone(b)
   title(mine).opacity = 0.9
   sheet(mine).staticOverrides.byObject['Hero / Image'].scale = 2
   yTrack(mine).keyframes[0].value = 50
+  gsapTracks(mine).trackData.clip1.start = 1
   const m = merged(pickAll(plan(b, theirs, mine), 'theirs'), b, theirs, mine)
   expect(jsonEqual(m.sheetsById, theirs.sheetsById)).toBe(true)
 })

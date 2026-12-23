@@ -110,8 +110,10 @@ export function summarizeSide(change: MergeChange, side: MergeSideName) {
         return summarizeGsap(data)
       return formatValue(v)
     }
-    case 'gsapClip':
-      return isObject(v) ? summarizeGsap(v) : formatValue(v)
+    case 'gsapClip': {
+      const clip = clipData(v)
+      return isObject(clip) ? summarizeGsap(clip) : formatValue(v)
+    }
     case 'sequenceLength': {
       if (!isObject(v)) return formatValue(v)
       const parts = []
@@ -127,7 +129,24 @@ export function summarizeSide(change: MergeChange, side: MergeSideName) {
   }
 }
 
-function summarizeGsap(v: Json): string {
+/** A `gsapClip` change's value as the clip itself, without its track id. */
+export function clipData(v: unknown): unknown {
+  return isObject(v) && typeof v.trackId === 'string' && 'data' in v
+    ? v.data
+    : v
+}
+
+/** Which animation a `gsapClip` change is about, for a label. */
+export function clipName(change: MergeChange): string | undefined {
+  for (const side of ['theirs', 'mine', 'base'] as const) {
+    const clip = clipData(change[side])
+    if (isObject(clip) && typeof clip.gsapAnimationId === 'string')
+      return clip.gsapAnimationId
+  }
+  return undefined
+}
+
+export function summarizeGsap(v: Json): string {
   const start = typeof v.start === 'number' ? formatTime(v.start) : '?'
   const duration =
     typeof v.duration === 'number' ? formatTime(v.duration) : undefined
