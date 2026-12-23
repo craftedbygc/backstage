@@ -474,6 +474,15 @@ export function buildSceneTree(options: BuildSceneTreeOptions): TreeRow[] {
   return rows
 }
 
+/** How many objects the tree can show under `root`, not counting `root`. */
+export function countSceneObjects(root: Object3D): number {
+  let count = 0
+  for (const child of visibleChildren(root)) {
+    count += 1 + countSceneObjects(child)
+  }
+  return count
+}
+
 /** Everything under `root` down to `depth` levels, for the default expansion. */
 export function collectExpandedToDepth(
   root: Object3D,

@@ -1,7 +1,14 @@
 /*
  * @jest-environment jsdom
  */
-import {Group, Mesh, BoxGeometry, MeshBasicMaterial, Scene} from 'three'
+import {
+  Group,
+  Mesh,
+  BoxGeometry,
+  MeshBasicMaterial,
+  Scene,
+  DataTexture,
+} from 'three'
 import type {Object3D} from 'three'
 import type {ISheetObject} from '@unseenco/backstage'
 import type {IPane} from '@unseenco/backstage/studio'
@@ -373,7 +380,11 @@ describe('scene inspector pane', () => {
     input.value = 'crate'
     input.dispatchEvent(new Event('input'))
     node.querySelector<HTMLButtonElement>('[data-view=textures]')!.click()
-    expect(handle.state).toEqual({view: 'textures', query: 'crate'})
+    expect(handle.state).toEqual({
+      view: 'textures',
+      query: 'crate',
+      detailsHeight: null,
+    })
     unmount()
 
     mountWith(pane, 'a', node, handle)
@@ -383,6 +394,43 @@ describe('scene inspector pane', () => {
       node.querySelector('[data-view=textures]')?.getAttribute('aria-pressed'),
     ).toBe('true')
     expect(node.querySelector('.bs3-texlist')?.closest('[hidden]')).toBeNull()
+  })
+
+  it('counts objects and textures on the view tabs', () => {
+    const {pane, node, mesh} = setup()
+    mountWith(pane, 'a', node)
+    const counts = () =>
+      Array.from(node.querySelectorAll('.bs3-count'), (c) => c.textContent)
+    expect(counts()).toEqual(['2', '0 · 0 B'])
+    ;(mesh.material as MeshBasicMaterial).map = new DataTexture(
+      new Uint8Array(512 * 512 * 4),
+      512,
+      512,
+    )
+    jest.advanceTimersByTime(600)
+    expect(counts()[1]).toBe('1 · 1.0 MB')
+  })
+
+  it('resizes the details with the keyboard and remembers the height', () => {
+    const {pane, node, mesh, selection} = setup()
+    const handle = createPaneHandle(pane.definition)
+    const unmount = mountWith(pane, 'a', node, handle)
+    const resizer = node.querySelector<HTMLElement>('[role=separator]')!
+    expect(resizer.hidden).toBe(true)
+    selection.setInspectedObject(mesh)
+    expect(resizer.hidden).toBe(false)
+    resizer.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowUp'}))
+    expect(handle.state.detailsHeight).toBe(80)
+    unmount()
+
+    mountWith(pane, 'a', node, handle)
+    const details = node.querySelector<HTMLElement>('.bs3-details')!
+    expect(details.style.getPropertyValue('--bs3-details-h')).toBe('80px')
+    node
+      .querySelector('[role=separator]')!
+      .dispatchEvent(new MouseEvent('dblclick'))
+    expect(handle.state.detailsHeight).toBeNull()
+    expect(details.dataset.sized).toBeUndefined()
   })
 
   it('switches between the objects and textures views', () => {

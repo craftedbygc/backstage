@@ -5,6 +5,9 @@
 - Changes
   - **Three.js:** The orbit camera no longer shows the scene's fog. Turn it on
     with **Fog** in the View menu.
+  - **Three.js:** The scene inspector's tabs count objects and textures, with
+    the textures' total GPU memory. Its details area can be resized, and the
+    search field has an icon. Italic unnamed objects are no longer clipped.
 
 ## 0.8.1-dev.3
 

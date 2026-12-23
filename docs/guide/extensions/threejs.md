@@ -658,6 +658,11 @@ mode. It opens a pane with:
   format and estimated memory. Click one to look at it, one channel or mip level
   at a time.
 
+The **Objects** and **Textures** tabs show how many of each the scene has, and
+**Textures** also the estimated GPU memory they take. Drag the top edge of the
+details area to resize it (double-click the edge to reset). The height is
+remembered.
+
 Pass `stats: true` for a line of renderer stats at the bottom of the pane: draw
 calls, triangles, textures and programs. It is off by default, since many
 projects have their own.

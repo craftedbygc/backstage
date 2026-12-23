@@ -17,11 +17,23 @@ export const STYLE = `
 .bs3-errlist button{display:block;width:100%;padding:3px 6px;border:0;border-radius:var(--studio-r-sm);background:transparent;color:var(--studio-text);text-align:left;cursor:pointer}
 .bs3-errlist button:hover{background:var(--studio-hover)}
 .bs3-errlist small{display:block;color:var(--studio-text-3);font-size:var(--studio-fs-sm)}
-.bs3-root .bs3-search{flex:none;width:auto;margin:8px 8px 6px;user-select:text}
+.bs3-count{margin-left:6px;color:var(--studio-text-3);font-size:var(--studio-fs-sm);font-variant-numeric:tabular-nums}
+.bs3-search{flex:none;display:flex;align-items:center;gap:6px;height:var(--studio-ctl,28px);margin:8px 8px 6px;padding:0 8px;border-radius:var(--studio-r-sm);background:var(--studio-field);box-shadow:inset 0 0 0 1px var(--studio-field-line);color:var(--studio-text-3);transition:box-shadow var(--studio-t-fast) var(--studio-ease)}
+.bs3-search:hover{box-shadow:inset 0 0 0 1px var(--studio-field-line-hover)}
+.bs3-search:focus-within{box-shadow:inset 0 0 0 1px var(--studio-accent-line),0 0 0 3px var(--studio-accent-soft)}
+.bs3-search svg{flex:none}
+.bs3-search input{flex:1;min-width:0;margin:0;padding:0;border:0;outline:0;background:none;appearance:none;font:inherit;color:var(--studio-text);user-select:text}
+.bs3-search input::placeholder{color:var(--studio-text-3)}
+.bs3-search input::-webkit-search-cancel-button{display:none}
 .bs3-pane{min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--studio-line-strong) transparent}
-.bs3-treewrap{flex:55 1 0}
+.bs3-treewrap{flex:55 1 0;min-height:60px}
 .bs3-details{flex:45 1 0;border-top:1px solid var(--studio-line-soft);padding-bottom:8px}
+.bs3-details[data-sized]{flex:0 1 var(--bs3-details-h)}
 .bs3-details:has(>.bs3-empty){flex:none}
+.bs3-resize{position:relative;z-index:1;flex:none;height:0;outline:0;touch-action:none}
+.bs3-resize::before{content:'';position:absolute;left:0;right:0;top:-3px;height:7px;cursor:ns-resize}
+.bs3-resize::after{content:'';position:absolute;left:0;right:0;top:-1px;height:2px;background:var(--studio-accent-line);opacity:0;pointer-events:none;transition:opacity var(--studio-t-fast) var(--studio-ease)}
+.bs3-resize:hover::after,.bs3-resize:focus-visible::after,.bs3-resize[data-dragging]::after{opacity:1}
 .bs3-tree{padding:0 6px 8px;display:flex;flex-direction:column;gap:1px;outline:0}
 .bs3-row{position:relative;height:var(--studio-tree-row);flex:none;display:flex;align-items:center;gap:6px;padding-left:calc(4px + var(--depth,0) * 14px);padding-right:8px;border-radius:var(--studio-r-sm);color:var(--studio-text-2);white-space:nowrap;cursor:default;outline:0;transition:background-color var(--studio-t-fast) var(--studio-ease),color var(--studio-t-fast) var(--studio-ease)}
 .bs3-row::before{content:'';position:absolute;left:9.5px;top:-1px;bottom:0;width:calc(var(--depth,0) * 14px);background:linear-gradient(to right,var(--studio-line) 1px,transparent 1px) 0 0 / 14px 100% repeat-x;pointer-events:none}
@@ -83,9 +95,7 @@ export const STYLE = `
 .bs3-ln[data-error]>span{color:var(--studio-text)}
 .bs3-errlog{margin:0 0 8px;padding:6px 8px;border-radius:var(--studio-r-sm);background:var(--studio-danger-soft);color:var(--studio-text);font-family:var(--studio-mono);font-size:var(--studio-fs-mono,11px);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .bs3-errlog-title{color:var(--studio-danger);font-family:var(--studio-font);font-size:var(--studio-fs);margin-bottom:4px}
-.bs3-texhead{flex:none;padding:10px 14px 6px;color:var(--studio-text-2)}
-.bs3-texhead small{color:var(--studio-text-3)}
-.bs3-texlist{flex:1 1 0;padding:0 6px 8px;display:flex;flex-direction:column;gap:1px}
+.bs3-texlist{flex:1 1 0;padding:8px 6px;display:flex;flex-direction:column;gap:1px}
 .bs3-tex{display:flex;flex-direction:column;gap:1px;width:100%;flex:none;padding:5px 8px;border:0;border-radius:var(--studio-r-sm);background:transparent;color:var(--studio-text-2);text-align:left;cursor:pointer}
 .bs3-tex:hover{background:var(--studio-hover);color:var(--studio-text)}
 .bs3-tex:focus-visible{outline:0;box-shadow:inset 0 0 0 1px var(--studio-accent-line)}

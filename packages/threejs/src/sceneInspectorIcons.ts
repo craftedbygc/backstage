@@ -7,6 +7,13 @@ const svg = (body: string, size = 14, strokeWidth = 1.4): string =>
 /** The outline's twist: points down, rotated -90° by CSS when collapsed. */
 export const twistIcon = svg('<path d="m4 6 4 4 4-4"/>', 12, 1.7)
 
+/** The magnifier in Studio's `SearchInput`. */
+export const searchIcon = svg(
+  '<circle cx="7" cy="7" r="4.75"/><path d="m10.5 10.5 3.25 3.25"/>',
+  13,
+  1.6,
+)
+
 const ICONS = {
   scene: svg(
     '<circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11"/><path d="M8 2.5c2 1.7 2 9.3 0 11"/><path d="M8 2.5c-2 1.7-2 9.3 0 11"/>',
