@@ -13,7 +13,9 @@ import globals from '@unseenco/backstage-shared/globals'
 import type {ProjectState_Historic} from '@unseenco/backstage/projects/store/storeTypes'
 import {
   projectHasDivergedFromSavedState,
+  projectHasUnpublishedChanges,
   studioHasDivergedFromSavedState,
+  studioHasUnpublishedChanges,
 } from './projectHasDivergedFromSavedState'
 import {setWrittenProjectState} from './savedProjectState'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
@@ -92,5 +94,47 @@ describe('projectHasDivergedFromSavedState', () => {
 
     expect(projectHasDivergedFromSavedState(project)).toBe(true)
     expect(studioHasDivergedFromSavedState()).toBe(true)
+  })
+})
+
+describe('projectHasUnpublishedChanges', () => {
+  async function setupWithoutState() {
+    const {project, projectPublic, studio} = await setupTestProject()
+    const sheet = projectPublic.sheet('Scene')
+    const object = sheet.object('Box', {x: 0})
+    return {project, studio, sheet, object}
+  }
+
+  test('is false for an untouched project with no saved state', async () => {
+    const {project} = await setupWithoutState()
+
+    expect(projectHasUnpublishedChanges(project)).toBe(false)
+  })
+
+  test('is true for edits with no saved state to mark them against', async () => {
+    const {project, studio, object} = await setupWithoutState()
+    studio.transaction(({set}) => set(object.props.x, 5))
+
+    expect(projectHasUnpublishedChanges(project)).toBe(true)
+    expect(studioHasUnpublishedChanges()).toBe(true)
+    expect(projectHasDivergedFromSavedState(project)).toBe(false)
+
+    const projectId = project.address.projectId as ProjectId
+    setWrittenProjectState(projectId, studio.createContentOfSaveFile(projectId))
+    expect(projectHasUnpublishedChanges(project)).toBe(false)
+  })
+
+  test('counts a change of sequence length alone', async () => {
+    const {project, studio, sheet} = await setupWithoutState()
+    studio.transaction((api) => {
+      ;(
+        api as any
+      ).stateEditors.coreByProject.historic.sheetsById.sequence.setLength({
+        ...sheet.address,
+        length: 3,
+      })
+    })
+
+    expect(projectHasUnpublishedChanges(project)).toBe(true)
   })
 })

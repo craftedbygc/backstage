@@ -6,7 +6,7 @@ import {stringifyProjectState} from '@unseenco/backstage-shared/utils/stringifyP
 import {versionedProjects} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {notify} from '@unseenco/backstage/studio/notify'
-import {projectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
+import {projectHasUnpublishedChanges} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
 import {
   getSavedProjectState,
   setWrittenProjectState,
@@ -32,7 +32,15 @@ type PublishConflict = {
   projectId: ProjectId
   /** The state that would have been written, kept so a retry writes the same thing. */
   state: OnDiskState
+  /** The project has no saved state, but its file already exists. */
+  neverLoaded: boolean
 }
+
+/**
+ * The expected revision when there's no saved state: no revision has this id,
+ * so the dev server writes a new file but won't replace an existing one.
+ */
+const NO_FILE = 'no-file'
 
 /** Files that changed on disk since the page loaded them; drives the confirm dialog. */
 export const publishConflicts = new Atom<PublishConflict[]>([])
@@ -49,7 +57,7 @@ function showSaved(paths: string[]) {
 function changedProjectIds(): ProjectId[] {
   const projects = versionedProjects(val(getStudio().projectsP))
   return Object.values(projects)
-    .filter((p) => p && projectHasDivergedFromSavedState(p))
+    .filter((p) => p && projectHasUnpublishedChanges(p))
     .map((p) => p!.address.projectId as ProjectId)
 }
 
@@ -94,25 +102,30 @@ async function writeAll(
   items: Array<{
     projectId: ProjectId
     state: OnDiskState
-    /** What the file should still contain. Leave out to overwrite anything. */
-    expect?: OnDiskState
+    /**
+     * What the file should still contain, or `NO_FILE` if it shouldn't exist.
+     * Leave out to overwrite anything.
+     */
+    expect?: OnDiskState | typeof NO_FILE
   }>,
 ): Promise<{paths: string[]; conflicts: PublishConflict[]}> {
   const paths: string[] = []
   const conflicts: PublishConflict[] = []
   for (const {projectId, state, expect} of items) {
-    if (expect && (await wasEditedByHand(url, projectId, expect))) {
-      conflicts.push({projectId, state})
+    const neverLoaded = expect === NO_FILE
+    const saved = expect === NO_FILE ? undefined : expect
+    if (saved && (await wasEditedByHand(url, projectId, saved))) {
+      conflicts.push({projectId, state, neverLoaded})
       continue
     }
     const res = await writeProjectStateFile(url, projectId, state, {
-      expectRevision: expect?.revisionHistory[0],
+      expectRevision: neverLoaded ? NO_FILE : saved?.revisionHistory[0],
     })
     if (res.type === 'saved') {
       setWrittenProjectState(projectId, state)
       paths.push(res.result.path)
     } else if (res.type === 'changedOnDisk') {
-      conflicts.push({projectId, state})
+      conflicts.push({projectId, state, neverLoaded})
     } else {
       notify.error(`Couldn't save ${projectId}`, res.message, [], true)
     }
@@ -186,7 +199,7 @@ export async function publishToProject(
         return {
           projectId,
           state: getStudio().createContentOfSaveFile(projectId),
-          expect: project ? getSavedProjectState(project) : undefined,
+          expect: (project && getSavedProjectState(project)) ?? NO_FILE,
         }
       }),
     )
