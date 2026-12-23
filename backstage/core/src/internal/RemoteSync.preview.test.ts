@@ -25,6 +25,10 @@ class MockBroadcastChannel {
   close() {}
 }
 
+const isLite = process.env.BACKSTAGE_LITE_TEST === '1'
+/** Studio Lite has no playhead. */
+const testFull = isLite ? test.skip : test
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Sets up a sheet in a window of the given role, with the other side mocked. */
@@ -130,7 +134,7 @@ describe('RemoteSync variants and previews', () => {
     ])
   })
 
-  test('the playhead applies to the variant being shown', async () => {
+  testFull('the playhead applies to the variant being shown', async () => {
     const {receive, sheet} = await setup('page')
     receive('showVariants', {variants: {Sheet: 'mobile'}})
     receive('updateTimeline', {sheet: 'Sheet', position: 3})
@@ -247,9 +251,11 @@ describe('RemoteSync variants and previews', () => {
 
     sheet.getSequence('default').position = 2
     await settle()
-    expect(take('updateTimeline')).toMatchObject([
-      {targetId: 'other-window', data: {sheet: 'Sheet', position: 2}},
-    ])
+    expect(take('updateTimeline')).toMatchObject(
+      isLite
+        ? []
+        : [{targetId: 'other-window', data: {sheet: 'Sheet', position: 2}}],
+    )
 
     studio.transaction(({stateEditors}) => {
       stateEditors.coreByProject.historic.sheetsById.staticOverrides.byObject.setValueOfPrimitiveProp(

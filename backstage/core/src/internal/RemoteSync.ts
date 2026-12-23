@@ -6,6 +6,7 @@ import type {
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type {ISheet} from '@unseenco/backstage/sheets/BackstageSheet'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
+import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
 import {
   onPageScrollDrivenSequencePosition,
   syncPageScrollToSequencePosition,
@@ -777,6 +778,8 @@ export default class RemoteSync {
 
     const sheet = this.activeSheet
     if (!sheet || !this.driving) return
+    // Lite has no playhead.
+    if (isBackstageLiteMode()) return
 
     const sequence = getEffectiveSequence(sheet)
     let lastPosition: number | undefined
