@@ -8,10 +8,12 @@ Pick the stack that matches how you ship animation—not just how you author dur
 | --- | --- | --- |
 | Timelines & keyframes on props | Yes | No |
 | `sheet.sequence.play()` / scrubbing in production | Yes | No (stub only) |
-| GSAP bridge / clip tracks in Studio | Yes | No |
+| [Animation clips](../manual/animation-clips.md) | Yes | No |
+| GSAP and Anime.js clips | Yes | No |
 | Page scroll or other [sequence modes](../manual/sheet-modes.md) | Yes | No |
 | Static prop values + export JSON | Yes | Yes (primary workflow) |
 | Per-sheet **variants** (breakpoint layouts, quality tiers) | Yes (static + per-variant timelines) | Yes (**static overrides only**) |
+| [Shared objects](../manual/shared-objects.md) and [objects made in Studio](../manual/created-objects.md) | Yes | Yes |
 | Coding agents editing values in Studio over MCP | Yes | Yes (static values only) |
 | Smaller production bundle (no interpolation/playback code) | No | Yes |
 | Open same JSON in full Studio later and add sequences | — | Yes |

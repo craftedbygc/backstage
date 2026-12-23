@@ -1,6 +1,6 @@
 # Three.js package: findings and what was built
 
-Read this before working on `packages/threejs`. Branch: `worktree-threejs-improvements`.
+Read this before working on `packages/threejs`. Built and merged into `main`.
 
 ## Bugs found
 

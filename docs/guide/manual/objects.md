@@ -107,4 +107,4 @@ sheet.object(
 
 ## API
 
-[Sheet object API](/api/backstage-core#object)
+[Sheet object API](/api/backstage-core.isheetobject)

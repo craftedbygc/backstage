@@ -1,6 +1,6 @@
 # AI support, side 1: coding agents using Backstage as a dependency
 
-Plan, 2026-12-20. The background and evidence are in `planning/ai-support.md`.
+Plan, 2026-12-20. Status: built and merged into `main`. The background and evidence are in `planning/ai-support.md`.
 
 **Goal:** an agent (Claude Code, Codex, Cursor) in a consumer project with `@unseenco/backstage` installed writes correct Backstage code first time. That means:
 - real types

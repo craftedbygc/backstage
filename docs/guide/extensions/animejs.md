@@ -106,6 +106,7 @@ registerAnimeAnimation(animation, sheet, {
 | **`defaultDuration`**   | Clip length when first added to the sequence, in seconds (percent in page mode).                                            |
 | **`callbacks`**         | Run the animation's own `onUpdate`, `onComplete` and so on while the sequence plays it. Off by default.                     |
 | **`onRebuildTimeline`** | Rebuild callback when child timing edits cannot be applied in place.                                                        |
+| **`namespace`**         | Outline folder for this animation, instead of the configured one.                                                           |
 
 ### Callbacks
 
@@ -164,6 +165,8 @@ animate('.hero h1', {y: -100, autoplay: observer})
 registerAnimeScrollObserver(observer, sheet, {label: 'Hero'})
 ```
 
+- Options are `label` (required), `id` (defaults to the observer's `id`) and
+  `namespace`.
 - Anime.js measures an observer **one frame after** you create it. You can
   register right away; the bar appears with the first measurement and follows
   resizes.
@@ -225,7 +228,7 @@ unregisterAnimeAnimation(sheet, {id})
 ```ts
 configureBackstageAnime({
   namespace: 'Anime.js',
-  outlineNamespace: {defaultCollapsed: true},
+  outlineNamespace: {defaultCollapsed: false},
   pageScroll: {scroller: null, axis: 'vertical'},
 })
 ```
@@ -236,8 +239,8 @@ Returns `{reset}` to restore the previous config.
 
 Right-click a clip and pick **Edit easing**, or use **easing** in its details,
 to ease the whole clip on top of the eases inside the animation. The curve can't
-go past the clip's start or end, so bounce, elastic, hold and back aren't
-available. The child rows of a timeline move to where they really play.
+go past the clip's start or end, so springs, bounces, elastic, hold and
+back aren't available. The child rows of a timeline move to where they really play.
 **Linear** (or **Reset to original state**) removes the easing.
 
 ## Looping clips

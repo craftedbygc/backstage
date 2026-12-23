@@ -18,6 +18,14 @@
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of
     `configureBackstageGsap()`, which did nothing.
 - New features
+  - **Studio, dev server:** Claude Code can read and edit the open Studio over
+    MCP (`mcp: true` on the Vite plugin, or `backstage dev --mcp`). Its edits
+    are a preview you apply or discard, and it can take screenshots of the page.
+    `npx backstage agents` installs a skill for it.
+  - **Studio:** Sign in with Google for remote versions, instead of an access
+    key, and connect an agent to a deployed site.
+  - **Studio, dev server:** A Settings pane, with preferences of your own and
+    project settings that are saved in `backstage.config.json`.
   - **Studio:** Phone and tablet preview: **Page size** in the toolbar shows the
     page at 390 × 844 or 820 × 1180 in docked Studio, with rotate. Media queries
     and viewport units are right for the size, and Studio follows the sequence
@@ -57,11 +65,11 @@
     every sheet. Editing one in Studio changes them all, unless you override a
     prop on one sheet. See
     [Shared objects](https://backstage.unseen.co/docs/guide/manual/shared-objects).
-  - **Three.js:** The `autoAdd*` helpers take the `shared` option too, and
-    `autoAddObjects()` shares a whole model. A material used by meshes on
-    several sheets is shared between them by itself; before, this threw an
-    error. One `Object3D` can be on several sheets, and has the values of the
-    scene that is being rendered. See
+  - **Three.js:** The `autoAdd*` helpers (except `autoAddCameraSwitcher()`) take
+    the `shared` option too, and `autoAddObjects()` shares a whole model. A
+    material used by meshes on several sheets is shared between them by itself;
+    before, this threw an error. One `Object3D` can be on several sheets, and
+    has the values of the scene that is being rendered. See
     [The same object in several scenes](https://backstage.unseen.co/docs/guide/extensions/threejs#the-same-object-in-several-scenes).
   - **Studio:** New `studio.panes` opens, closes, toggles and lists extension
     panes. Panes can set a `title`, `icon`, `minSize`, `defaultPosition` and

@@ -11,7 +11,7 @@ Use it when you author layout and design tokens in Studio, export JSON, and driv
 | [`@unseenco/backstage/core-lite`](https://www.npmjs.com/package/@unseenco/backstage) | Apache-2.0 | Production runtime: projects, sheets, objects, prop types, static + variant value resolution, `onValuesChange` / `val`. |
 | [`@unseenco/backstage/studio-lite`](https://www.npmjs.com/package/@unseenco/backstage) | AGPL-3.0-only | Dev-time editor: outline, details, variants, export. Peers `core-lite`. |
 
-[`@unseenco/backstage/threejs`](/guide/extensions/threejs.md) stays one package: runtime helpers work with either core; the `/extension` entry peers full Studio or studio-lite.
+[`@unseenco/backstage/threejs`](/guide/extensions/threejs.md) works with Lite too, with [two aliases](./three-js.md#alias-core-and-studio) in your bundler.
 
 Quick API notes live in the package READMEs under `backstage/core-lite/` and `backstage/studio-lite/` in the monorepo. This guide is the narrative walkthrough.
 
@@ -25,10 +25,10 @@ BACKSTAGE_LITE_LOG_BUNDLE_SIZES=1 yarn workspace backstage build:js
 
 | Package | Unminified | Minified | vs full |
 | --- | ---: | ---: | ---: |
-| `@unseenco/backstage` | ~318 KiB | ~139 KiB | — |
-| `@unseenco/backstage/core-lite` | ~243 KiB | ~107 KiB | ~24% / ~23% smaller |
-| `@unseenco/backstage/studio` | ~2150 KiB | ~960 KiB | — |
-| `@unseenco/backstage/studio-lite` | ~1602 KiB | ~744 KiB | ~23% smaller |
+| `@unseenco/backstage` | ~389 KiB | ~173 KiB | — |
+| `@unseenco/backstage/core-lite` | ~318 KiB | ~143 KiB | ~18% / ~17% smaller |
+| `@unseenco/backstage/studio` | ~4477 KiB | ~1910 KiB | — |
+| `@unseenco/backstage/studio-lite` | ~3719 KiB | ~1610 KiB | ~17% / ~16% smaller |
 
 Lite builds **exclude** sequence interpolation, playback controllers, GSAP/scroll drivers, and the full sequence editor UI from the import graph—not merely disabled at runtime.
 
@@ -37,13 +37,14 @@ Lite builds **exclude** sequence interpolation, playback controllers, GSAP/scrol
 - Same project id, object keys, prop schemas, and **`OnDiskState`** JSON shape as full Backstage (lite state is a valid subset).
 - **Static overrides** on objects and [sheet-level props](../manual/sheets.md#sheet-level-props).
 - **Sheet variants** via `declareSequenceVariants` / `setActiveSequenceVariant`—static override layers only ([Variants](./variants.md)).
+- [Shared objects](../manual/shared-objects.md) and [objects made in Studio](../manual/created-objects.md).
 - Studio-lite: outline, details, transactions, extensions, export (`createContentOfSaveFile`). Exports can strip sequence-only data automatically.
 - Upgrade later by swapping packages; same `{ state }` loads in full Studio ([Upgrading to full](./upgrading-to-full.md)).
 
 ## What lite does not do
 
 - Keyframes, sequenced props, or the Sequence Editor ([Sequences](../manual/sequences.md)).
-- `sheet.sequence.play()`, scrubbing, GSAP clip tracks, or [sheet sequence modes](../manual/sheet-modes.md) (page scroll, etc.).
+- `sheet.sequence.play()`, scrubbing, [animation clips](../manual/animation-clips.md), GSAP and Anime.js clips, or [sheet sequence modes](../manual/sheet-modes.md) (page scroll, etc.).
 - Persisting the variant **manifest** in JSON—apps must call `declareSequenceVariants([...])` with the same ids after deploy (variant static data *is* in JSON).
 
 `sheet.sequence` exists for API compatibility but is an inert stub (`position` 0, `play()` no-op).

@@ -46,9 +46,10 @@ See [Projects](./projects.md) for where project config lives.
 | `types.compound({ ... })` | Grouped props (e.g. `rotation.x/y/z`) |
 | `types.boolean(default, opts?)` | Toggles |
 | `types.string(default, opts?)` | Text; optional custom `interpolate` |
-| `types.stringLiteral(default, labels)` | Enum / radio / switch UI |
+| `types.stringLiteral(default, labels, opts?)` | Enum / radio / switch UI |
 | `types.rgba(default?)` | Colors |
-| `types.image(default?, opts?)` | Image assets (see [Assets](./assets.md)) |
+| `types.image(default, opts?)` | Image assets (see [Assets](./assets.md)) |
+| `types.file(default, opts?)` | Other files, such as a `.glb` model |
 
 ### Angles in degrees
 
@@ -82,7 +83,11 @@ It only changes how the list looks. Values and prop paths stay the same, so you 
 types.stringLiteral('a', {a: 'Option A', b: 'Option B'})
 ```
 
-Pass object-level options `{as: 'switch', label: 'Mode'}` as the third argument to `sheet.object()` when needed.
+It shows as a menu. For a switch, pass `{as: 'switch'}` as the third argument, which also takes a `label`:
+
+```ts
+types.stringLiteral('a', {a: 'Option A', b: 'Option B'}, {as: 'switch', label: 'Mode'})
+```
 
 ## Sequencing
 

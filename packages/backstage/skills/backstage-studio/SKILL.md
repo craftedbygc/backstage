@@ -67,6 +67,8 @@ you judge the image:
 - Canvases are exact. The HTML is redrawn, so don't report small differences in
   text rendering or effects as bugs.
 - `area: "canvas"` returns only the largest canvas, without the HTML over it.
+- With Studio's phone or tablet preview open, the image is still of the full-size
+  page. Don't judge the small layout from it; ask the person to look.
 - `PAGE_NOT_VISIBLE` means the browser isn't drawing the tab: ask the person to
   bring it into view, then try again. Until then, `sampleValues` still works.
 
@@ -79,8 +81,11 @@ other values, and in full Studio another timeline. `listProjects` and
 - Every tool reads and edits the variant Studio shows, given as `variant`. Call
   `showVariant` to show another one; the person sees the switch.
 - `default` is the base. An edit there also shows in each variant that doesn't
-  override that prop. The first edit to an object in another variant gives that
-  variant its own version of the object, with a copy of its animations.
+  override that object. The first edit to an object in another variant gives that
+  variant its own version of the object, with a copy of its animations. The
+  person's own edits work differently: they go to `default` until the object is
+  overridden. So for a change meant for every variant, call `showVariant` with
+  `default` first.
 - Each edit result says which `variant` it went to. The person can switch
   meanwhile, so check it.
 - If it's unclear which variant a request is about, ask.
@@ -90,8 +95,9 @@ other values, and in full Studio another timeline. `listProjects` and
 An object with `sharedWith` in `describeObject` shares its static values with the
 objects listed there, on other sheets.
 
-- `setStatic` on a prop with `"shared": true` changes it on all of them, and the
-  result names them. Say so when you hand over. Pass `thisSheetOnly: true` when the
+- In the `default` variant, `setStatic` on a prop with `"shared": true` changes it
+  on all of them, and the result names them. In another variant the edit stays in
+  that variant. Say so when you hand over. Pass `thisSheetOnly: true` when the
   person wants it on one sheet only; if that's unclear, ask.
 - A prop with `"shared": "overridden"` has its own value on this sheet or variant,
   so an edit stays here.
@@ -129,6 +135,12 @@ Backstage Lite, which has static values and no animation. Edit with `setStatic`
 and check with `describeObject` and `screenshot` (without a `time`). The keyframe,
 easing and playback tools return `NOT_AVAILABLE` there. If the person asks for an
 animation, tell them it needs full Backstage.
+
+## Page-mode sheets
+
+A sheet in page mode follows the page scroll, so its times are 0 to 100 (percent
+of the scroll), not seconds. Use `scrub` there; `play` and `setSequenceLength`
+don't work.
 
 ## Playhead and selection
 

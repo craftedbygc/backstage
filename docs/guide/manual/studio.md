@@ -23,10 +23,11 @@ React your app uses (or none).
 
 ```ts
 studio.initialize({
-  accentHex: '#617a8d', // accent for selection, keyframes, playhead
+  accentHex: undefined, // accent for selection, keyframes, playhead (cream)
   collapseOutlineFolders: false, // start outline folders collapsed
   devServer: undefined, // see Dev server
   remoteVersions: undefined, // see Remote versions
+  easePresets: undefined, // your own eases, by name
   persistenceKey: 'backstage-0.4', // localStorage prefix
   usePersistentStorage: true, // false: keep nothing in localStorage
   rafDriver: undefined, // share a raf driver with core
@@ -39,6 +40,7 @@ studio.initialize({
 | `collapseOutlineFolders`                 | Fallback collapsed state for outline folders ([Runtime lifecycle](./runtime-lifecycle.md#outline-folders)). Can also be a [project setting](#project-settings).        |
 | `devServer`                              | Lets **Publish** write state files. Omitted: look on localhost pages only; `true`: always; `false`: never; `{url, token}`: use this one. [Dev server](./dev-server.md) |
 | `remoteVersions`                         | Adds **Save version** and **Versions**. [Remote versions](./remote-versions.md)                                                                                        |
+| `easePresets`                            | Your own eases for the easing popover, by name ([Your own presets](./sequences.md#your-own-presets)). The project's config file can hold more.                         |
 | `persistenceKey`, `usePersistentStorage` | Where (and whether) Studio keeps edits in the browser.                                                                                                                 |
 | `rafDriver`                              | A driver from `createRafDriver()`, shared with `@unseenco/backstage` ([Advanced](./advanced.md)).                                                                      |
 
@@ -135,7 +137,8 @@ until it fits.
   close it; `Shift` + click to do the same to everything inside it.
 - **Filter:** type in **Filter objects** (or press `/` over the pane). Matching
   is fuzzy: the letters must appear in order, so `hdbtn` finds
-  `Header / Button`. A matching sheet shows all its objects.
+  `Header / Button`. It matches [type labels](./objects.md#type-label) such as
+  `Mesh` too. A matching sheet shows all its objects.
 - **Variants:** each sheet lists its variants; click one to make it active. A
   non-default variant lists only the objects overridden in it. Edits to any
   other object [go to `default`](./sheet-variants.md#overriding-an-object).
@@ -144,14 +147,20 @@ until it fits.
 
 Right-click an object for:
 
-| Item                                                       | Does                                                  |
-| ---------------------------------------------------------- | ----------------------------------------------------- |
-| **Reset all to saved**                                     | revert the object to the state file                   |
-| **Reset all to default**                                   | remove its overrides and tracks in the active variant |
-| **Copy all values**                                        | start [copying values](#copy-values-between-objects)  |
-| **Open in state file**                                     | jump to it in your editor (dev server only)           |
-| **Override in variant: …** / **Remove override**           | manage [variant overrides](./sheet-variants.md)       |
-| **Add to sequence at playhead** / **Remove from sequence** | GSAP objects only ([GSAP](../extensions/gsap.md))     |
+| Item                                                        | Does                                                                                |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **Reset all to saved**                                      | revert the object to the state file                                                 |
+| **Reset all to default**                                    | remove its overrides and tracks in the active variant                               |
+| **Copy all values**                                         | start [copying values](#copy-values-between-objects)                                |
+| **Open in state file**                                      | jump to it in your editor (dev server only)                                         |
+| **Override in variant: …** / **Remove override**            | manage [variant overrides](./sheet-variants.md)                                     |
+| **Add to sequence at playhead** / **Remove from sequence**  | [GSAP](../extensions/gsap.md) and [Anime.js](../extensions/animejs.md) objects only |
+| **Add animation from…**                                     | play another object's keyframes on it ([Animation clips](./animation-clips.md))     |
+| **Duplicate** / **Delete**                                  | objects [made in Studio](./created-objects.md) only                                 |
+| **Use shared values** / **Use these values on every sheet** | [shared objects](./shared-objects.md) only                                          |
+
+If your code registers factories, a sheet has a plus beside it to
+[add an object](./created-objects.md). Right-clicking the sheet does the same.
 
 Right-click a project for **Open state file** (dev server only).
 
@@ -245,7 +254,9 @@ of changed props.
 Click it to open the **Unsaved changes** dialog:
 
 - every changed prop, with its **Saved** and **Current** value, grouped in a
-  tree by project, sheet, folder and object;
+  tree by project, sheet, folder and object.
+  [Animation clips](./animation-clips.md) and
+  [objects made in Studio](./created-objects.md) are listed too;
 - click a tree node to narrow the list to it, filter with **Filter changes**, or
   show only **Values** or **Keyframes**;
 - select a change to see what happened (for example, an override that was
@@ -317,7 +328,7 @@ function loop() {
   requestAnimationFrame(loop)
   devtools.update()
   if (studio.ui.isPageCovered) return
-  renderer.render(scene, camera)
+  devtools.render((view) => renderer.render(scene, view))
 }
 ```
 
@@ -335,7 +346,8 @@ and hides Studio in the first, so you can edit on one screen and watch the clean
 page on another. The window's URL ends in `#backstage-editor` (old `#editor`
 links still work). Selection, values, playhead, scroll and Studio state stay in
 sync between the two over `BroadcastChannel`, with no changes to your code.
-Closing the window brings Studio back in the first one.
+Closing the window brings Studio back in the first one, and it opens next time
+with the size and position you left it at.
 
 If your page can't use the
 [phone and tablet preview](#phone-and-tablet-preview), or you need touch and

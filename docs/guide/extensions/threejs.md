@@ -8,7 +8,7 @@
 yarn add @unseenco/backstage three
 ```
 
-> **Backstage Lite:** Peer `@unseenco/backstage/core-lite` and `@unseenco/backstage/studio-lite` instead for static + variant workflows. Runtime helpers and `/extension` work the same; see [Three.js with Backstage Lite](../backstage-lite/three-js.md).
+> **Backstage Lite:** The helpers and `/extension` work with Lite too, with two aliases in your bundler; see [Three.js with Backstage Lite](../backstage-lite/three-js.md).
 
 ## Studio (development)
 
@@ -156,6 +156,7 @@ Each object is added to `scene` and registered with [`autoAddObject`](#autoaddob
 The factories have to be in your production build, because the saved objects are made with them there too. They return handles with `objects` and `onChange()`, so your code can use what was added:
 
 ```ts
+const origin = {x: 0, y: 0, z: 0}
 let target
 Point.onChange((points) => {
   target = points[0]
@@ -171,7 +172,7 @@ If you call [`detachAutoAdded(scene)`](#teardown) and set the scene up again, re
 
 ## The same object in several scenes
 
-Every `autoAdd*` helper takes the [`shared`](../manual/shared-objects.md) option. Objects with the same shared key show the same static values on every sheet:
+Every `autoAdd*` helper except `autoAddCameraSwitcher()` takes the [`shared`](../manual/shared-objects.md) option. Objects with the same shared key show the same static values on every sheet:
 
 ```ts
 autoAddObject(car, showroom, {shared: true})
@@ -187,7 +188,7 @@ autoAddObjects(gltf.scene, street, {shared: {local: ['material']}})
 ```
 
 - `true` shares under the object's own key, including its `namespace`. Give another key with `shared: 'Car'` or `{key: 'Car'}`.
-- `local` takes the same paths as `static`: a category (`transform`, `material`, `light`), a single prop (`position`), or a full path (`material.color`).
+- `local` takes a category (`transform`, `material`, `light`), a single prop (`position`), or a full path (`material.color`).
 - A mesh's `shared` covers its material too, also once the material has [an object of its own](#shared-materials).
 - `autoAddObjects()` takes `true` or `{local}`. For other keys, return `shared` from `getOptions`.
 
@@ -216,7 +217,7 @@ import {autoAddRenderer} from '@unseenco/backstage/threejs'
 autoAddRenderer(renderer, sheet) // key: 'Renderer'
 ```
 
-The object has two props, `toneMapping` (a menu) and `toneMappingExposure`. The menu lists the tone mappings your three.js version has. Options are `objectKey`, `namespace`, `additionalConfig`, `transient` and `static`.
+The object has two props, `toneMapping` (a menu) and `toneMappingExposure`. The menu lists the tone mappings your three.js version has. Options are `objectKey`, `namespace`, `additionalConfig`, `transient`, `static` and [`shared`](#the-same-object-in-several-scenes).
 
 ## Type labels
 
@@ -337,7 +338,9 @@ Registers camera transform (`position` and `rotation`, no `scale`) and lens prop
 autoAddCamera(camera, sheet, {objectKey: 'Main camera', exclude: ['zoom']})
 ```
 
-Nothing is added to the scene, so a camera costs no draw call and doesn't show up in your own raycasts. In orbit mode you can still click a registered camera, light or empty group: Studio picks them by their position, without adding anything to the scene.
+Two options are only for cameras. `scene` adds the camera to that scene if it has no parent, which the gizmo needs. `sensorHeight` (in mm, default 24) converts between focal length and field of view.
+
+Otherwise nothing is added to the scene, so a camera costs no draw call and doesn't show up in your own raycasts. In orbit mode you can still click a registered camera, light or empty group: Studio picks them by their position, without adding anything to the scene.
 
 ## autoAddCameraSwitcher
 
@@ -431,6 +434,8 @@ In orbit mode the toolbar has more tools for looking around:
 - **Frame** moves the orbit camera to fit the selected object.
 - **Isolate** shows only the selected object (and the lights). Click it again to show everything.
 - **View** menu: **Shaded**, **Wireframe**, **Normals** or **Clay** shading, a **Selection box** toggle, and **Light helpers**. Light helpers include the shadow camera of lights that cast shadows.
+- **Camera helper** shows the frustum of each of the scene's cameras. **Scene lines** shows lines and curves that are otherwise hard to see.
+- **Transform controls** puts a gizmo on the selected object, with move, rotate and scale, in world or local space.
 - **Snap** (with the gizmo on) moves in steps. Hold Shift while dragging to switch it for that drag. Set the steps with `snap: {translate: 0.5, rotate: 15, scale: 0.1}`, where `rotate` is in degrees.
 
 While the pointer is over the canvas, these keys work: `F` frames the selection, `W`, `E` and `R` pick move, rotate and scale, and `Escape` leaves isolation, then clears the selection. Turn them off with `shortcuts: false`.
@@ -444,6 +449,18 @@ devtools.frame(mesh) // switches to orbit mode; no argument frames the selection
 devtools.isolate(mesh)
 devtools.isolate(null) // show everything
 ```
+
+### Phone and tablet preview
+
+Picking, the gizmo and the orbit view also work in Studio's [phone and tablet preview](../manual/studio.md#phone-and-tablet-preview). Your page keeps running behind it, so skip drawing there, but keep calling `devtools.update()`:
+
+```ts
+devtools.update()
+if (studio.ui.isPageCovered) return
+devtools.render((view) => renderer.render(scene, view))
+```
+
+`<BackstageDevtools />` does this for you.
 
 ### Scene inspector
 

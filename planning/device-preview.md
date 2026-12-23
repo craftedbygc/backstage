@@ -2,8 +2,8 @@
 
 Ticket: "Resize page with sensible default sizes for mobile + tablet to preview
 without resizing browser". Explored 2026-12-23 on `main` at 111d48f0. Ash
-agreed the recommendation and decisions the same day. Steps 0–4 are built; try
-it on two client sites before 5–7.
+agreed the recommendation and decisions the same day. Steps 0–6 and custom
+sizes are built and merged into `main`.
 
 ## Recommendation: ship a smaller version
 

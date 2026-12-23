@@ -104,16 +104,16 @@ studio.panes.list() // the open panes
 studio.panes.onChange((panes) => {}) // now, and when one opens or closes
 ```
 
-| Definition field  |                                                                                 |
-| ----------------- | ------------------------------------------------------------------------------- |
-| `class`           | The pane's permanent id. Saved layouts refer to it, so rename `title` instead.  |
-| `title`, `icon`   | Shown in its bar and on its toolbar button. `icon` is SVG source.               |
-| `defaultSize`     | `{width, height}` in pixels. With `height: 'auto'` it's as tall as its content. |
-| `minSize`         | The smallest a floating pane can be. Default 220 × 120.                         |
-| `defaultPosition` | `'left'` (beside the outline), `'right'` (beside the details) or `'center'`.    |
-| `defaultState`    | What `pane.state` starts as.                                                    |
-| `multiple`        | Allow several at once.                                                          |
-| `styles`          | `'page'` to use your page's CSS. See [below](#using-your-page-s-css).           |
+| Definition field  |                                                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
+| `class`           | The pane's permanent id, 3 or more characters. Saved layouts refer to it, so rename `title` instead. |
+| `title`, `icon`   | Shown in its bar and on its toolbar button. `icon` is SVG source.                                    |
+| `defaultSize`     | `{width, height}` in pixels. With `height: 'auto'` it's as tall as its content.                      |
+| `minSize`         | The smallest a floating pane can be. Default 220 × 120.                                              |
+| `defaultPosition` | `'left'` (beside the outline), `'right'` (beside the details) or `'center'`.                         |
+| `defaultState`    | What `pane.state` starts as.                                                                         |
+| `multiple`        | Allow several at once.                                                                               |
+| `styles`          | `'page'` to use your page's CSS. See [below](#using-your-page-s-css).                                |
 
 In docked mode, panes sit in a column between your page and Details, as tabs
 when there are several. The first button in the column's bar floats a pane over
@@ -249,7 +249,7 @@ page's own CSS and `studio.ui.renderProp()`.
 ## Concepts
 
 - **Global toolbar** — top-left; extension controls sit after Studio's own
-  capsule (Outline, Sequencer, Dock panels, Open in remote mode).
+  capsule (Outline, Sequencer, Dock panels, Page size, Open in remote mode).
 - **Selection** — `studio.selection`, `studio.onSelectionChange(fn)` and
   `studio.setSelection([...])`, for gizmos tied to sheet objects.
 - **Details buttons** — `studio.addDetailsButtons(target, buttons)` adds buttons

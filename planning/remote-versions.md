@@ -1,8 +1,6 @@
 # Remote versions
 
-Status: all nine slices are built (1 to 6 on branch
-`worktree-remote-versions-f0b5f8`, 7 to 9 on `worktree-remote-versions-2-85812e`
-on top of it; not merged or pushed). The hosted Worker is deployed (see
+Status: all nine slices are built and merged into `main`. The hosted Worker is deployed (see
 "Deployment"); slice 9 (admin page, default keys) went live on 2026-12-19 with
 the `0002` migration and the key secret. Still open: the Free/Paid check under
 "Open questions". Also left: publishing the versions server (see "Later") and

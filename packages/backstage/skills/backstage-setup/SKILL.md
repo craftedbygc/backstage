@@ -39,6 +39,6 @@ Reference lives in the installed package. Read `node_modules/@unseenco/backstage
 
 ## Don't
 
-- Hand-edit sequences, keyframes, `revisionHistory` or `definitionVersion` in state files. Static values under `staticOverrides` are fine; run `npx backstage validate` after.
+- Hand-edit sequences, keyframes, `revisionHistory` or `definitionVersion` in state files. Static values under `staticOverrides` are fine (shared objects keep theirs under `sheetsById.$shared`); run `npx backstage validate` after. For a git conflict in `revisionHistory`, run `npx backstage resolve`.
 - Mix `@unseenco/backstage` and `@unseenco/backstage/core-lite` in one bundle.
 - Put remote-versions access keys in client code.

@@ -10,7 +10,7 @@ const project = getProject('My project', {
 })
 ```
 
-Defaults to `'/'` if omitted.
+Always set it if you use assets: production builds each URL from it. For files in the site root, use `''`.
 
 ## Image props
 

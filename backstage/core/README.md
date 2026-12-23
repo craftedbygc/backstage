@@ -60,7 +60,7 @@ Try the interactive demo in the playground: `/shared/runtime-lifecycle/`.
 
 ## Bundle size
 
-`@unseenco/backstage` is currently around 20KiB compressed with all its dependencies.
+`@unseenco/backstage` is currently around 55 KiB gzipped with all its dependencies.
 
 ## License
 

@@ -10,7 +10,7 @@ Bridge GSAP tweens to Backstage.js **sequence time mode** and, for sheets with `
 
 Peers: `gsap`, `@unseenco/backstage`; optional `@unseenco/backstage/studio` for authoring.
 
-Studio GSAP UI (outline menus, sequence clip tracks) lives in **`backstage/studio/src/gsap/`** — not a separate `studio.extend()` package export.
+Studio GSAP UI lives in **`backstage/studio/src/gsap/`** (outline menus, details, highlight) and `backstage/studio/src/panels/SequenceEditorPanel/DopeSheet/` (`Gsap*` clip rows) — not a separate `studio.extend()` package export.
 
 ## Typical integration
 
@@ -37,7 +37,9 @@ registerGsapAnimation(tween, sheet, {label: 'Box move'})
 attachGsapSequenceBridge(sheet)
 ```
 
-Clips are stored as `GsapClipTrack` rows on the outline proxy object (`GSAP/<label>`). Runtime reads them via `sheet.sequence.getGsapClips()` and sets `animation.progress(localProgress, true)`. A clip's `ease` and `cycleDuration` change what `localProgress` is: convert between a clip's own time and the sequence only with `backstage/shared/src/gsap/gsapClipTime.ts`.
+Clips are stored as `GsapClipTrack` rows on the outline proxy object (`GSAP/<label>`). Runtime reads them via `sheet.sequence.getGsapClips()` and seeks each animation through its adapter (`adapter.seek()` in `backstage/shared/src/gsap/prepareGsapClipSync.ts`), muted unless `callbacks` is set. A clip's `ease` and `cycleDuration` change what `localProgress` is: convert between a clip's own time and the sequence only with `backstage/shared/src/gsap/gsapClipTime.ts`.
+
+`autoRegisterGsapAnimations()` (`src/autoRegisterGsapAnimations.ts`) picks up paused animations by itself; naming and release code is shared with Anime.js in `backstage/shared/src/autoRegister/`.
 
 User-facing docs: `docs/guide/extensions/gsap.md`.
 
@@ -49,13 +51,13 @@ The pipeline is shared with `packages/animejs` (`backstage/shared/src/animationL
 | --- | --- |
 | Build package | `yarn workspace @unseenco/backstage-gsap run build` |
 | Monorepo typecheck | `yarn typecheck` |
-| Unit tests | `yarn test packages/gsap backstage/shared/src/sequence/trackData.test.ts` |
+| Unit tests | `yarn test packages/gsap backstage/shared/src/gsap backstage/shared/src/animationLibraries backstage/shared/src/autoRegister backstage/studio/src/gsap backstage/shared/src/sequence/trackData.test.ts` |
 
 Register in root `devEnv/cli.ts`, `tsconfig.base.json`, and `devEnv/typecheck-all-projects/tsconfig.all.json` when adding exports.
 
 ## v2 notes (partial)
 
 - **Page mode (sequencer):** `project.sheet(id, { sequenceMode: 'page', gsap: true })` — see `docs/guide/extensions/gsap.md`. Playground: `/shared/gsap-page-mode/` (`?scroll=horizontal` or `?scroll=lenis` for the other scrollers).
-- **ScrollTrigger (page mode):** `registerGsapScrollTrigger()` / `registerAllGsapScrollTriggers()` — read-only sequencer bars (document vertical scroll only). Backstage resolves the plugin from `gsap/ScrollTrigger` (or `bindGsapScrollTriggerPlugin()` / `globalThis.ScrollTrigger`).
+- **ScrollTrigger (page mode):** `registerGsapScrollTrigger()` / `registerAllGsapScrollTriggers()` — read-only sequencer bars, for triggers on the configured page scroller and axis (`configureBackstageGsap({pageScroll})`; default: document, vertical). Backstage resolves the plugin from `gsap/ScrollTrigger` (or `bindGsapScrollTriggerPlugin()` / `globalThis.ScrollTrigger`).
 - **Page / route modes (later):** multiple sequences per route; variant-aware binding.
 - Time mode playground: `/shared/gsap-tweens/`

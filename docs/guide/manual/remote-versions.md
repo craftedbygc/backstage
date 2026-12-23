@@ -350,8 +350,15 @@ exposing the server (any reverse proxy will do).
 
 The same server runs as a Worker, with a D1 database for accounts, sites, keys
 and the version index, and an R2 bucket for each version's state. The config is
-`packages/server/wrangler.toml`; fill in every value marked `PLACEHOLDER`
-(Worker name, account id, route or custom domain, database and bucket names).
+`packages/server/wrangler.toml`, which holds the values of Unseen's own server.
+Put in yours: the Worker name, `account_id`, and the database and bucket names.
+
+The file also sets up signing in with Google and connecting agents. For versions
+only, remove `PUBLIC_ORIGIN`, `GOOGLE_CLIENT_ID`, and the Durable Object,
+`[[migrations]]` and KV sections. To keep them, set both to your own, put the id
+from `wrangler kv namespace create` in the KV section, and add the secret with
+`wrangler secret put GOOGLE_CLIENT_SECRET`.
+
 Then, from `packages/server`:
 
 ```sh

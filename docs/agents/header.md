@@ -7,8 +7,8 @@ Backstage is a web motion-design library: you declare animatable props in code
 (`getProject` → `sheet` → `sheet.object`) and tune values and keyframes in a
 visual editor (Studio). It is a **fork of Theatre.js**, with mostly the same API
 but **different imports**. It is one npm package with the subpaths below:
-`npm i @unseenco/backstage`, plus `three`, `gsap`, `lenis` or `react` if you use
-those.
+`npm i @unseenco/backstage`, plus `three`, `gsap`, `animejs`, `lenis` or `react`
+if you use those.
 
 | Theatre.js                 | Backstage                                                                                                                             |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,7 +19,9 @@ those.
 | `@theatre/r3f`             | `@unseenco/backstage/threejs/r3f` (`useAutoAdd()`, `<BackstageDevtools />`, [guide](guide/getting-started/with-react-three-fiber.md)) |
 | `@theatre/browser-bundles` | `@unseenco/backstage/browser-bundles/core-and-studio.js`                                                                              |
 
-Never import from `@theatre/*`.
+Never import from `@theatre/*`. Gone: `sequence.attachAudio()`, `__actions__`
+(use `studio.addDetailsButtons()`) and `studio.createPane()` (use
+`studio.panes`).
 
 ## Minimal setup: core, with Studio in development only
 
@@ -102,8 +104,11 @@ Studio writes the project state JSON: `sheetsById`, `revisionHistory` and
 
 - You may hand-edit **static values**:
   `sheetsById.<sheet>.staticOverrides.byObject.<objectKey>.<prop>` (and
-  `staticOverridesByVariant`). A missing prop has its default.
+  `staticOverridesByVariant`). A missing prop has its default. Shared objects
+  keep theirs in the sheet `$shared`.
 - **Never** hand-edit sequence data (`sequencesById`, `tracksByObject`,
-  `trackData`, keyframes, handles), `revisionHistory` or `definitionVersion`.
-- Then run `npx backstage validate [files]`. Schema:
+  `trackData`, keyframes, handles), `createdObjects`, `variantObjectOverrides`,
+  `revisionHistory` or `definitionVersion`.
+- Git conflict in `revisionHistory`: run `npx backstage resolve`.
+- After edits run `npx backstage validate [files]`. Schema:
   `dist/schema/project-state.schema.json`.

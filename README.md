@@ -15,8 +15,10 @@ For the original project, docs, and community, see [theatrejs.com](https://www.t
 | [`@unseenco/backstage`](https://backstage.unseen.co/docs/guide/manual/) | Runtime animation library (ships in production bundles) |
 | [`@unseenco/backstage/core-lite`](https://backstage.unseen.co/docs/guide/backstage-lite/) | Smaller runtime without sequence playback |
 | [`@unseenco/backstage/studio`](https://backstage.unseen.co/docs/guide/manual/studio) | Visual editor (dev-time only) |
+| [`@unseenco/backstage/studio-lite`](https://backstage.unseen.co/docs/guide/backstage-lite/) | Smaller editor for static values (dev-time only) |
 | [`@unseenco/backstage/threejs`](https://backstage.unseen.co/docs/guide/extensions/threejs) | Three.js helpers (`autoAddObject`); the Studio extension is `/threejs/extension` (dev-time only), and React Three Fiber bindings are `/threejs/r3f` |
 | [`@unseenco/backstage/gsap`](https://backstage.unseen.co/docs/guide/extensions/gsap) | Bridge between GSAP timelines and Backstage sequences |
+| [`@unseenco/backstage/animejs`](https://backstage.unseen.co/docs/guide/extensions/animejs) | Bridge between Anime.js animations and Backstage sequences |
 | [`@unseenco/backstage/dev-server`](https://backstage.unseen.co/docs/guide/manual/dev-server) | Dev server and Vite plugin that save Studio state to disk (`backstage dev`) |
 | [`@unseenco/backstage/dataverse`](https://backstage.unseen.co/docs/api/backstage-dataverse) | Reactive dataflow library used internally |
 | [`@unseenco/backstage/react`](https://github.com/craftedbygc/backstage/blob/main/packages/react/README.md) | React bindings |
@@ -46,8 +48,8 @@ yarn cli release x.y.z
 
 This fork inherits the upstream licenses:
 
-- `@unseenco/backstage` and most packages: **Apache-2.0**
-- `@unseenco/backstage/studio`: **AGPL-3.0** (editor only; not included in production bundles)
-- `@unseenco/backstage/threejs`: **AGPL-3.0** (Studio extension only; not included in production bundles)
+- `@unseenco/backstage`, `/core-lite`, `/dataverse` and `/react`: **Apache-2.0**
+- `/studio`, `/studio-lite` and `/dev-server`: **AGPL-3.0** (development only; not included in production bundles)
+- `/threejs`, `/gsap` and `/animejs`: **AGPL-3.0**
 
 Original copyright notices are preserved in each package's `LICENSE` file.

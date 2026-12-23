@@ -8,19 +8,20 @@ and travels on the registry entry.
 
 ## Layout
 
-| File                                 | Purpose                                                                                                                                                                            |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/animeAdapter.ts`                | Reads and drives Anime.js instances (v4 and v5), in seconds                                                                                                                        |
-| `src/nameEase.ts`                    | Names an ease function for the details panel by comparing its curve with the ones in `eases`                                                                                       |
-| `src/waapiDetails.ts`                | Reads timing, keyframes and eases from the native animations behind `waapi.animate()`                                                                                              |
-| `src/registerAnimeAnimation.ts`      | Pauses the animation, creates the `Anime.js/<label>` outline object, registers it                                                                                                  |
-| `src/autoRegisterAnimeAnimations.ts` | Opt-in auto-registration: sets `globals.editor` (v4 and v5), registers paused animations on a microtask; shared naming and release code is in `backstage/shared/src/autoRegister/` |
-| `src/unregisterAnimeAnimation.ts`    | Removes one registration                                                                                                                                                           |
-| `src/config.ts`                      | `configureBackstageAnime` (outline namespace, `pageScroll` via core's `configureBackstagePageScroll`)                                                                              |
-| `src/attachAnimeSequenceBridge.ts`   | Core's bridge under an Anime.js name                                                                                                                                               |
-| `src/bindAnimeEngineToRafDriver.ts`  | Runs `engine.update()` from a Backstage rAF driver                                                                                                                                 |
-| `src/registerAnimeScrollObserver.ts` | Registers an `onScroll()` observer as a read-only page-mode bar                                                                                                                    |
-| `src/scrollObserverSurface.ts`       | Live facade giving an observer the shape of a ScrollTrigger (`start`, `end`, `scroller`, `trigger`, `animation`, `vars`)                                                           |
+| File                                   | Purpose                                                                                                                                                                            |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/animeAdapter.ts`                  | Reads and drives Anime.js instances (v4 and v5), in seconds                                                                                                                        |
+| `src/nameEase.ts`                      | Names an ease function for the details panel by comparing its curve with the ones in `eases`                                                                                       |
+| `src/waapiDetails.ts`                  | Reads timing, keyframes and eases from the native animations behind `waapi.animate()`                                                                                              |
+| `src/registerAnimeAnimation.ts`        | Pauses the animation, creates the `Anime.js/<label>` outline object, registers it                                                                                                  |
+| `src/autoRegisterAnimeAnimations.ts`   | Opt-in auto-registration: sets `globals.editor` (v4 and v5), registers paused animations on a microtask; shared naming and release code is in `backstage/shared/src/autoRegister/` |
+| `src/unregisterAnimeAnimation.ts`      | Removes one registration                                                                                                                                                           |
+| `src/config.ts`                        | `configureBackstageAnime` (outline namespace, `pageScroll` via core's `configureBackstagePageScroll`)                                                                              |
+| `src/attachAnimeSequenceBridge.ts`     | Core's bridge under an Anime.js name                                                                                                                                               |
+| `src/bindAnimeEngineToRafDriver.ts`    | Runs `engine.update()` from a Backstage rAF driver                                                                                                                                 |
+| `src/registerAnimeScrollObserver.ts`   | Registers an `onScroll()` observer as a read-only page-mode bar                                                                                                                    |
+| `src/unregisterAnimeScrollObserver.ts` | Removes one scroll observer and restores its `onResize`                                                                                                                            |
+| `src/scrollObserverSurface.ts`         | Live facade giving an observer the shape of a ScrollTrigger (`start`, `end`, `scroller`, `trigger`, `animation`, `vars`)                                                           |
 
 Peers: `animejs` (`>=4.2.0 <6`), `@unseenco/backstage`. `animejs` stays external
 in the build.

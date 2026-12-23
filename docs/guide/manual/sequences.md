@@ -107,4 +107,4 @@ const keyframes = sheet.sequence.getKeyframes(obj.props.x)
 
 ## API
 
-[Sequence API](/api/backstage-core#sequence)
+[Sequence API](/api/backstage-core.isequence)

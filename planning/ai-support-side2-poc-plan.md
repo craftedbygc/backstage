@@ -88,7 +88,7 @@ Branch name, commits, decisions made under "decide", test results, what the end-
 
 ## Trying it
 
-Built and checked on `twig/ai-support-poc` (not merged). From the worktree (or main, once merged):
+Built and merged into `main`. From the repo root:
 
 MCP is opt-in (`mcp: true` on the Vite plugin, or `backstage dev --mcp`); the playground's `vite.config.ts` turns it on.
 

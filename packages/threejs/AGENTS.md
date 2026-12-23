@@ -4,11 +4,11 @@ Agent-facing notes for developing this package. See the repo root `AGENTS.md` fo
 
 ## What this package is
 
-A **Studio extension** (dev-time only, AGPL-3.0) that adds Three.js scene inspection tools. It also exports runtime helpers (`autoAddObject()`, `autoAddMaterial()`, `autoAddCamera()`) that bind Three.js objects and materials to Backstage sheets. Consumers still use `@unseenco/backstage` for animation; these helpers automate the manual `sheet.object()` + `onValuesChange` wiring.
+A **Studio extension** (dev-time only, AGPL-3.0) that adds Three.js scene inspection tools. It also exports runtime helpers (the `autoAdd*` family) that bind Three.js objects and materials to Backstage sheets. Consumers still use `@unseenco/backstage` for animation; these helpers automate the manual `sheet.object()` + `onValuesChange` wiring.
 
 The main entry points are:
 
-- Package root (`@unseenco/backstage/threejs`) — runtime helpers: `autoAddObject()`, `autoAddMaterial()`, `autoAddCamera()`, `configureBackstageThreejs()` (no Studio)
+- Package root (`@unseenco/backstage/threejs`) — runtime helpers, no Studio: the `autoAdd*` family, `addObjectFactories()` / `addObjectFactory()`, `detachAutoAdded()`, `moveMaterialState()`, `configureBackstageThreejs()` (see `src/index.ts`)
 - `@unseenco/backstage/threejs/extension` — `buildExtension()` Studio devtools (cameras, orbit controls, selection sync)
 - `@unseenco/backstage/threejs/r3f` — React Three Fiber: `useAutoAdd()`, `useAutoAddObjects()`, `<BackstageDevtools />`. It imports Studio and `/extension` dynamically, inside an effect of `<BackstageDevtools />`, so production bundles of the hooks stay free of both
 
@@ -28,7 +28,7 @@ The main entry points are:
 - `update()` — call each frame (orbit controls, helpers; with `stats: true` the scene inspector's renderer stats snapshot also runs here, before rendering)
 - `dispose()` — leaves orbit mode, clears the toolbar, removes every helper/gizmo/box it added, restores `overrideMaterial`, pointer-events and docked-canvas marks
 
-`three` and `@unseenco/backstage` are **peer dependencies** (use `@unseenco/backstage/core-lite` instead for Backstage Lite apps — do not install both in one bundle). `@unseenco/backstage/studio` and `@unseenco/backstage/studio-lite` are **optional** peers (required only for `/extension`; use studio-lite with core-lite). The bundle marks them external in `devEnv/build.ts`.
+`three` and `@unseenco/backstage` (which includes Studio) are **peer dependencies**; `react` and `@react-three/fiber` are optional ones, for `/r3f`. The bundle marks them external in `devEnv/build.ts`. The bundles import full core and Studio, so Backstage Lite apps alias those to `core-lite` and `studio-lite` (`docs/guide/backstage-lite/three-js.md`).
 
 ## Source layout
 
@@ -57,12 +57,19 @@ The main entry points are:
 | `src/moveMaterialState.ts` | State migration for `materials: 'separate'` |
 | `src/pointerEventsGuard.ts` | Turns `pointer-events: none` canvases on in orbit mode and restores them |
 | `src/autoAddObject.ts` | Register Three.js objects on Backstage sheets |
+| `src/autoAddObjects.ts` | Register a whole subtree: key generation, filtering, `detach()` |
+| `src/autoAddCamera.ts` / `src/autoAddRenderer.ts` | Register a camera / the renderer's tone mapping and exposure |
+| `src/registrationGuard.ts` | What happens when a key is already taken on the sheet |
+| `src/propPathOptions.ts` | Turns `transient`, `static` and `shared.local` paths into Backstage prop paths |
+| `src/objectTypes.ts` | Type labels for objects and materials |
 | `src/addObjectFactories.ts` | Factories for Studio's New menu (`sheet.factory()` + `autoAddObject()`): point, light, mesh, and `addObjectFactory()` for any object |
 | `src/autoAddMaterial.ts` | Register Three.js materials on Backstage sheets (material props only) |
 | `src/autoAddUniforms.ts` | Register a map of TSL / classic uniforms on a sheet |
 | `src/uniformProps.ts` | Shared uniform prop config + applier (classic and TSL, duck-typed) |
 | `src/detachAutoAdded.ts` | Public teardown helper for auto-added objects |
 | `src/buildTransformProps.ts` | Transform prop config + applier |
+| `src/buildCameraProps.ts` / `buildLightProps.ts` / `buildRenderingProps.ts` / `buildSceneProps.ts` | The same for the `camera`, `light`, `rendering` and `scene` props |
+| `src/parseUniformGui.ts` | Reads `gui` metadata (range, step) of uniforms |
 | `src/buildMaterialProps.ts` | Material prop introspection + applier |
 | `src/textureUtils.ts` | Texture slot detection, settings copy, async loading |
 | `src/objectRegistry.ts` | Object3D ↔ ISheetObject registry, one link per sheet (singleton on `globalThis` so runtime + `/extension` bundles share it) |
@@ -78,6 +85,8 @@ The main entry points are:
 | `src/config.ts` | Project-wide `configureBackstageThreejs()` defaults |
 | `src/colorUtils.ts` | Linear ↔ sRGB color conversion for Backstage rgba props |
 | `src/persistence.ts` | Studio sheet object for persisted devtools state |
+| `src/sceneSavedStateDivergence.ts` | Which scenes have unsaved changes, for the dots in the toolbar |
+| `src/transformControlsSetup.ts` | The gizmo |
 | `src/persistObjectTransform.ts` | Gizmo → sheet writes; only components that changed during the drag |
 | `src/constants.ts` | `EXTENSION_ID`, `DEVTOOLS_SHEET_ID`, registry flags |
 | `src/types.ts` | Renderer types. Extension, toolbar and pane types are `import type`d from `@unseenco/backstage/studio` |
@@ -175,7 +184,7 @@ const sheetObject = autoAddObject(mesh, sheet, {
 })
 ```
 
-`autoAddObject` calls `sheet.object()` without `reconfigure` — same `objectKey` returns the existing instance per Backstage's normal rules. It registers the Object3D in an internal registry used by `buildExtension` for bidirectional selection.
+Adding the same Object3D under the same key returns the existing sheet object. A key that a helper made earlier is reconfigured, so rebuilding a scene works; a key the app made itself keeps Backstage's "called twice" error (`registrationGuard.ts`). `autoAddObject` registers the Object3D in an internal registry used by `buildExtension` for bidirectional selection.
 
 ### Values are applied as a diff
 
@@ -288,7 +297,7 @@ The package depends on Studio remote-editor APIs in `backstage/studio/src/remote
 
 - `isRemoteEditorOpen()` — main window has a remote editor popup open
 - `onRemoteEditorOpenChange(listener)` — subscribe to open/close
-- `isRemoteEditorWindow()` from `@unseenco/backstage` — current window is the `#editor` popup
+- `isRemoteEditorWindow()` from `@unseenco/backstage` — current window is the `#backstage-editor` popup
 
 Intended behaviour (do not regress):
 
@@ -325,9 +334,8 @@ While docked, Studio makes `<body>` absolute at the docked rect and sets `--back
 ## Build / lint quirks
 
 - Follow `packages/react` for package scaffolding: `devEnv/build.ts`, api-extractor, `tsconfig.json` with `composite: true`.
-- Publish both CJS (`dist/index.js`, `dist/extension.js`) and ESM (`dist/index.mjs`, `dist/extension.mjs`) via `exports` so Vite/Nuxt share the consumer's `three` peer instead of nesting a second copy during CJS prebundling. Keep `three` / Backstage peers external in esbuild; target `es2020`.
+- Publish both CJS and ESM of `index`, `extension` and `r3f` (`dist/*.js`, `dist/*.mjs`) via `exports` so Vite/Nuxt share the consumer's `three` peer instead of nesting a second copy during CJS prebundling. Keep `three` / Backstage peers external in esbuild; target `es2020`.
 - The package root must not import `@unseenco/backstage/studio` (runtime-only). Studio imports belong only in the `/extension` entry and files it pulls in (`buildExtension`, remote-editor helpers, etc.).
-- `@unseenco/backstage/studio` is an optional peer (`peerDependenciesMeta`); required only when importing `/extension`.
 - `src/r3f.ts` imports the helpers as `@unseenco/backstage/threejs`, never by relative path. Otherwise its bundle gets its own `configureBackstageThreejs()` settings and registries, which only shows in published builds.
 - Runtime, `/extension` and `/r3f` are separate esbuild bundles. Any module-level mutable state shared between them (today: `objectRegistry`, `materialRegistry`, `sceneWriters`) must live on `globalThis` (or an equivalent cross-bundle singleton), or selection sync will break in published builds while still working in the playground (source aliases).
 - `devEnv/build.ts` must be covered by `devEnv/tsconfig.json`, or it isn't typechecked.
@@ -341,7 +349,6 @@ While docked, Studio makes `<body>` absolute at the docked rect and sets `--back
 - `backstage/studio/src/remoteEditor.ts` — remote editor open/close tracking (extracted from `GlobalToolbar.tsx`)
 - `backstage/core/src/coreExports.ts` — exports `isRemoteEditorWindow`
 - `backstage/studio/src/index.ts` — exports `isRemoteEditorOpen`, `onRemoteEditorOpenChange`
-- `packages/playground/package.json` — workspace devDependency for the demo
 
 ## When extending
 

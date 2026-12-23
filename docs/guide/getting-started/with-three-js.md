@@ -99,21 +99,35 @@ Instead of hand-written `sheet.object` + `onValuesChange`, you can register mesh
 
 ```ts
 import {autoAddObject} from '@unseenco/backstage/threejs'
-import {buildExtension} from '@unseenco/backstage/threejs/extension'
 
-const devtools = buildExtension({
-  renderer,
-  studio,
-  scenes: [{scene, camera}],
-})
-studio.extend(devtools.extension)
 autoAddObject(mesh, sheet)
-// In your render loop: devtools.update(); renderer.render(scene, devtools.getCamera())
 ```
+
+For an orbit camera, a gizmo and picking in Studio, add the extension, in development only:
+
+```ts
+let devtools
+
+if (import.meta.env.DEV) {
+  const [{default: studio}, {buildExtension}] = await Promise.all([
+    import('@unseenco/backstage/studio'),
+    import('@unseenco/backstage/threejs/extension'),
+  ])
+  studio.initialize()
+  devtools = buildExtension({renderer, studio, scenes: [{scene, camera}]})
+  studio.extend(devtools.extension)
+}
+
+// In your render loop
+devtools?.update()
+renderer.render(scene, devtools?.getCamera() ?? camera)
+```
+
+This replaces the static Studio import and `studio.initialize()` from the start of this page.
 
 Use `transient` / `static` prop paths when you need session-only or non-sequenced props (see [Three.js extension](../extensions/threejs.md)).
 
 ## Next steps
 
 - [Manual](../manual/index.md)
-- [API: `getProject`](/api/backstage-core#getproject)
+- [API: `getProject`](/api/backstage-core.getproject)

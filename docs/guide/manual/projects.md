@@ -39,7 +39,7 @@ See [Prop types — number precision](./prop-types.md#number-precision).
 
 When in-memory state diverges from the JSON you passed to `getProject({ state })`, the toolbar shows **N unsaved changes** (the number of changed props) and the outline marks each changed sheet and object with a dot. Click the count to [see and revert every change](./studio.md#unsaved-changes).
 
-Without `state` there's nothing to compare against, so no count or dots show. [Publish](./dev-server.md#3-publish) still writes the project's first state file.
+Without `state` there's nothing to compare against, so no count or dots show. [Publish](./dev-server.md#_3-publish) still writes the project's first state file.
 
 Write the changes with **Publish** (with the [dev server](./dev-server.md)) or export the file again before deploying, so production matches what you authored. The whole flow: [Saving and shipping state](./saving-state.md).
 
@@ -70,4 +70,4 @@ Use [`Project.isReady`](/api/backstage-core) for a synchronous check.
 
 ## API
 
-[Project API](/api/backstage-core#project)
+[Project API](/api/backstage-core.iproject)

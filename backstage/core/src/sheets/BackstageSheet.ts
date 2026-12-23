@@ -331,7 +331,7 @@ export interface ISheet {
    * independent sequence data, allowing the same properties to be animated differently
    * per variant (e.g. mobile vs desktop).
    *
-   * The `"default"` variant is always required and is included automatically if omitted.
+   * The list must include `"default"`; it throws otherwise.
    *
    * @param variants - An array of variant names (each at least 3 characters long)
    *

@@ -404,9 +404,11 @@ over half a second"). Claude's tools run in the Studio tab:
 - Claude can take a **screenshot** of the page, now or at a time you name, to
   see how its change looks. The tab has to be in view, but there's no permission
   prompt. Canvases (WebGL, WebGPU and 2D) are exact. The HTML around them is
-  redrawn from its styles, and Studio's panels are left out. Claude is told what
-  a screenshot couldn't show: embedded pages, for example, or images and videos
-  from other origins without CORS. Passwords show as dots.
+  redrawn from its styles, and Studio's panels are left out. With the
+  [phone and tablet preview](./studio.md#phone-and-tablet-preview) open, it's
+  still of the full-size page. Claude is told what a screenshot couldn't show:
+  embedded pages, for example, or images and videos from other origins without
+  CORS. Passwords show as dots.
 - On a sheet with [variants](./sheet-variants.md), Claude reads and edits the
   one Studio shows, and can switch to another. The first time it changes an
   object in a variant other than `default`, it adds the object to that variant,
@@ -435,7 +437,7 @@ All routes live under `/__backstage`:
 | `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file). Also `files` (each project's path), `settings`, and `settingsWritable` |
 | `GET /state/:projectId` | the project's state file                                                                                                                                                                                                                     |
 | `PUT /state/:projectId` | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                                                                                 |
-| `PUT /settings`         | changes the config file's `settings`: send `{accentHex?, collapseOutlineFolders?, numberPrecision?, easePresets?}`, with `null` to remove one. `easePresets` merges by name: `{"Card pop": null}` deletes that preset                        |
+| `PUT /settings`         | changes the config file's `settings`: send `{accentHex?, collapseOutlineFolders?, numberPrecision?, previewSizes?, easePresets?}`, with `null` to remove one. `easePresets` merges by name: `{"Card pop": null}` deletes that preset         |
 | `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                                                                                           |
 | `POST /mcp`             | with `mcp: true`: MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                                                                                               |
 | `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                                                                                              |

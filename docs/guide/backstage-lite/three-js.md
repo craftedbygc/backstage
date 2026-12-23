@@ -1,10 +1,26 @@
 # Three.js with Backstage Lite
 
-[`@unseenco/backstage/threejs`](/guide/extensions/threejs.md) supports both full Backstage and lite: `autoAddObject`, `autoAddMaterial`, and `autoAddCamera` only need `ISheet` and `onValuesChange`, so they work with `@unseenco/backstage/core-lite`.
+[`@unseenco/backstage/threejs`](/guide/extensions/threejs.md) works with both full Backstage and Lite.
 
-## Peer dependencies
+## Alias core and Studio
 
-In `package.json`, declare peers for the stack you ship—**one** core and **one** studio per app:
+The Three.js helpers import `@unseenco/backstage`, and the extension also imports `@unseenco/backstage/studio`. In a Lite app, point both at the Lite versions in your bundler. Without that, the full versions end up in your bundle next to Lite. In Vite:
+
+```ts
+// vite.config.ts
+export default defineConfig({
+  resolve: {
+    alias: [
+      {find: /^@unseenco\/backstage$/, replacement: '@unseenco/backstage/core-lite'},
+      {find: /^@unseenco\/backstage\/studio$/, replacement: '@unseenco/backstage/studio-lite'},
+    ],
+  },
+})
+```
+
+Match the whole name, as above, so that `@unseenco/backstage/threejs` and the other subpaths stay as they are.
+
+Use **one** core and **one** Studio per app:
 
 | Runtime | Studio (dev) |
 | --- | --- |
@@ -37,7 +53,7 @@ import {autoAddObject} from '@unseenco/backstage/threejs'
 import {getProject} from '@unseenco/backstage/core-lite'
 ```
 
-See the [Three.js extension guide](/guide/extensions/threejs.md) for `configureBackstageThreejs`, shared materials, and orbit mode—the APIs are the same; only package names change.
+See the [Three.js extension guide](/guide/extensions/threejs.md) for `configureBackstageThreejs`, shared materials, and orbit mode—the APIs are the same.
 
 ## Playground reference
 
@@ -55,7 +71,7 @@ import {autoAddObject} from '@unseenco/backstage/threejs?backstage-lite-peers'
 import {buildExtension} from '@unseenco/backstage/threejs/extension?backstage-lite-peers'
 ```
 
-That query suffix is resolved by a **Vite plugin** in `packages/playground` so the demo graph aliases threejs peers to lite packages. **Do not use `?backstage-lite-peers` in published apps**—install `@unseenco/backstage` and import `@unseenco/backstage/core-lite`, `@unseenco/backstage/studio-lite`, and normal `@unseenco/backstage/threejs` paths instead.
+That query suffix is resolved by a **Vite plugin** in `packages/playground` so that Lite and full demos can share one dev server. **Do not use `?backstage-lite-peers` in your own app**: use the [aliases](#alias-core-and-studio) and the normal `@unseenco/backstage/threejs` paths.
 
 ## Related
 

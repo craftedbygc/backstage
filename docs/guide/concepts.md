@@ -6,7 +6,7 @@ Backstage organizes animation around a small set of ideas. Once these click, the
 
 **Everything you animate is an object.** An object can mirror a Three.js mesh, a DOM element, or a virtual value that never appears on screen.
 
-You create objects with `sheet.object(name, props)` (or helpers such as `autoAddObject` from `@unseenco/backstage/threejs`).
+You create objects with `sheet.object(name, props)` (or helpers such as `autoAddObject` from `@unseenco/backstage/threejs`). Objects can [share values](./manual/shared-objects.md) across sheets, and people can [add more in Studio](./manual/created-objects.md) from factories you register.
 
 ## Props
 
@@ -49,7 +49,7 @@ See [Sheets](./manual/sheets.md#sheet-level-props).
 
 ## Sequences
 
-Each sheet’s **sequence** holds keyframes for all sequenced props on that sheet. The Sequence Editor (dope sheet) is where you add keyframes, edit curves, and set focus ranges.
+Each sheet’s **sequence** holds keyframes for all sequenced props on that sheet. The Sequence Editor (dope sheet) is where you add keyframes, edit curves, and set focus ranges. Keyframes ease with curves, springs or bounces, and [animation clips](./manual/animation-clips.md) play one object's keyframes on another.
 
 ## Where values live
 
@@ -57,7 +57,7 @@ Studio edits land in the browser first (`localStorage`). Your app ships a **stat
 
 ## Extensions
 
-**Extensions** add Studio UI and workflows: toolbar buttons, panes, viewport gizmos. `@unseenco/backstage/threejs/extension` (`buildExtension`) and built-in GSAP clip authoring in Studio are the main extension-style workflows in this monorepo; you can author your own via the Studio API. See [GSAP](./extensions/gsap.md) and [Three.js](./extensions/threejs.md).
+**Extensions** add Studio UI and workflows: toolbar buttons, panes, viewport gizmos. `@unseenco/backstage/threejs/extension` (`buildExtension`) and built-in GSAP and Anime.js clip authoring in Studio are the main extension-style workflows in this monorepo; you can author your own via the Studio API. See [GSAP](./extensions/gsap.md), [Anime.js](./extensions/animejs.md) and [Three.js](./extensions/threejs.md).
 
 ## What we skip here
 
