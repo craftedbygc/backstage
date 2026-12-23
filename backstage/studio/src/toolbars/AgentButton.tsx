@@ -44,7 +44,7 @@ const AgentButton: React.FC = () => {
           data-testid="GlobalToolbar-AgentButton"
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() => setOpen(true)}
+          onClick={() => setOpen(!open)}
         >
           <Agent />
           <span className={styles.mark} />
@@ -53,8 +53,7 @@ const AgentButton: React.FC = () => {
       <Popover
         open={open}
         onOpenChange={setOpen}
-        anchor={buttonRef}
-        finalFocus={buttonRef}
+        opener={buttonRef}
         side="bottom"
         align="end"
         width={292}

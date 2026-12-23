@@ -1,5 +1,11 @@
 # Backstage.js changelog
 
+## Unreleased
+
+- Bug fixes
+  - **Studio:** Pressing a toolbar button again closes the popover it opened:
+    agent, account, Publish and Reset state.
+
 ## 0.8.1-dev.3
 
 Everything since 0.8.1-dev.0. It includes 0.8.1-dev.1 and 0.8.1-dev.2, which had

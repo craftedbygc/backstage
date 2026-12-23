@@ -264,7 +264,7 @@ const PublishButton: React.FC = () => {
           aria-busy={phase.type === 'saving'}
           onClick={() => {
             if (phase.type === 'saving') return
-            if (confirmFirst) setConfirming(true)
+            if (confirmFirst || confirming) setConfirming(!confirming)
             else publish()
           }}
         >
@@ -280,8 +280,7 @@ const PublishButton: React.FC = () => {
       <Popover
         open={confirming}
         onOpenChange={setConfirming}
-        anchor={buttonRef}
-        finalFocus={buttonRef}
+        opener={buttonRef}
         side="bottom"
         align="end"
         width={300}

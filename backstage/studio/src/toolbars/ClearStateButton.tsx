@@ -24,6 +24,8 @@ const confirmations: Record<
   },
 }
 
+type BaseUIEvent = React.MouseEvent & {preventBaseUIHandler?: () => void}
+
 /**
  * The Reset state menu (it clears persisted state). Each item asks first, in a popover anchored to the
  * button (behaviour rule: destructive actions confirm in place, not in a
@@ -33,6 +35,12 @@ const ClearStateButton: React.FC = () => {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [confirming, setConfirming] = useState<Target | undefined>()
   const confirmation = confirming ? confirmations[confirming] : undefined
+
+  // While the button's question is open, pressing the button closes that and
+  // doesn't open the menu.
+  const keepMenuClosed = (e: BaseUIEvent) => {
+    if (confirming) e.preventBaseUIHandler?.()
+  }
 
   return (
     <>
@@ -44,6 +52,11 @@ const ClearStateButton: React.FC = () => {
             label="Reset state"
             data-testid="GlobalToolbar-ClearStateButton"
             selected={confirming !== undefined ? true : undefined}
+            onMouseDown={keepMenuClosed}
+            onClick={(e) => {
+              keepMenuClosed(e)
+              setConfirming(undefined)
+            }}
           >
             <ArrowClockwise />
           </IconButton>
@@ -61,8 +74,7 @@ const ClearStateButton: React.FC = () => {
         onOpenChange={(open) => {
           if (!open) setConfirming(undefined)
         }}
-        anchor={buttonRef}
-        finalFocus={buttonRef}
+        opener={buttonRef}
         side="bottom"
         align="end"
         width={300}
