@@ -1324,6 +1324,7 @@ namespace stateEditors {
             p: WithoutSheetInstance<SheetObjectAddress> & {
               trackId: SequenceTrackId
               keyframeId: KeyframeId
+              sequenceVariant?: SequenceVariantId
               start?: [number, number]
               end?: [number, number]
             },
@@ -1358,6 +1359,7 @@ namespace stateEditors {
             p: WithoutSheetInstance<SheetObjectAddress> & {
               trackId: SequenceTrackId
               keyframeId: KeyframeId
+              sequenceVariant?: SequenceVariantId
               keyframeType: KeyframeType
             },
           ) {
@@ -1365,6 +1367,22 @@ namespace stateEditors {
             if (kf) {
               kf.type = p.keyframeType
               delete kf.ease
+            }
+          }
+
+          /** Eases the tween after a keyframe with a spring or a bounce. */
+          export function setKeyframeEase(
+            p: WithoutSheetInstance<SheetObjectAddress> & {
+              trackId: SequenceTrackId
+              keyframeId: KeyframeId
+              sequenceVariant?: SequenceVariantId
+              ease: KeyframeEase
+            },
+          ) {
+            const kf = _getKeyframeById(p)
+            if (kf) {
+              kf.type = 'bezier'
+              kf.ease = p.ease
             }
           }
 

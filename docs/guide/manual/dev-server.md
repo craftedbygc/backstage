@@ -84,8 +84,9 @@ where one is running; for a deployed site, pass `accentHex` and
 `collapseOutlineFolders` to `studio.initialize()`. A value passed there wins
 over the one in this file.
 
-`easePresets` holds your own eases, each under a name of up to 40 characters.
-For now only agents can use them; they aren't in the ease selector yet. A bezier is four numbers, `[x1, y1, x2, y2]`, with `x1`
+`easePresets` holds [your own eases](./sequences.md#your-own-presets), each
+under a name of up to 40 characters. Studio saves them here, and coding agents
+can use them by name. A bezier is four numbers, `[x1, y1, x2, y2]`, with `x1`
 and `x2` from 0 to 1. A spring takes a `bounce` from 0 to 0.95. A bounce takes a
 whole `count` from 1 to 8 and a `height` above 0 and up to 0.95. A bad preset is
 skipped and reported; the others still load.

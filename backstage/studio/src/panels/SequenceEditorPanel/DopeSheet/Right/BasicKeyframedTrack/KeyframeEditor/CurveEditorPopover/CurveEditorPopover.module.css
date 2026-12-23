@@ -50,6 +50,18 @@
   color: var(--studio-text-3);
 }
 
+/* a heading between the project's presets and Studio's */
+.section {
+  grid-column: 1 / -1;
+  padding: 2px 4px 0;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+}
+
+.section:not(:first-child) {
+  padding-top: 6px;
+}
+
 /* a preset (`.ez-o`) */
 .option {
   min-width: 0;
@@ -117,6 +129,92 @@
   width: calc(100% - 44px);
   height: calc(100% - 32px);
   overflow: visible;
+}
+
+/* curve, spring, bounce or hold */
+.types {
+  display: flex;
+  margin-top: 8px;
+}
+
+.types > * {
+  flex: 1;
+}
+
+/* Below the canvas: the easing's numbers or code, or a new preset's name. One height for
+   every type, so the popover doesn't move when the type changes. */
+.settings {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--studio-row);
+}
+
+.save {
+  margin-left: auto;
+}
+
+.number {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border-radius: var(--studio-radius);
+  background: var(--studio-chip);
+}
+
+.code,
+.hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--studio-text-3);
+}
+
+.code {
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.problem {
+  padding-top: 4px;
+  color: var(--studio-danger);
+}
+
+/* the dialog with a preset to paste */
+.pasteLine {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: var(--studio-r-sm);
+  background: var(--studio-field);
+  box-shadow: inset 0 0 0 1px var(--studio-field-line);
+  color: var(--studio-text);
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.places {
+  list-style: disc;
+  margin: 0;
+  padding-left: 16px;
+}
+
+.places li + li {
+  margin-top: 6px;
+}
+
+.places code {
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
 }
 
 /* drag handle on the canvas' bottom edge */
@@ -187,7 +285,8 @@
   stroke: var(--studio-kf);
   stroke-width: 2px;
   pointer-events: none;
-  transition: r var(--studio-t-fast) var(--studio-ease),
+  transition:
+    r var(--studio-t-fast) var(--studio-ease),
     fill var(--studio-t-fast) var(--studio-ease);
 }
 

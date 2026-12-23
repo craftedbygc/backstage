@@ -11,6 +11,10 @@ type UIOptionGridOptions<Item> = {
   uiColumns: number
   /** each item in the grid */
   items: Item[]
+  /** Tells items apart, also from one render to the next. */
+  keyOf: (item: Item) => string
+  /** How many items each section has, when each starts on a new row. */
+  sectionSizes?: number[]
   /** display of items */
   renderItem: (value: {
     select(e?: Pick<Event, 'preventDefault' | 'stopPropagation'>): void
@@ -39,11 +43,39 @@ function mod(n: number, m: number) {
   return ((n % m) + m) % m
 }
 
+/** The grid's rows, as the index of the first item and the number of items. */
+export function rowsOf(
+  sectionSizes: number[],
+  columns: number,
+): Array<{start: number; size: number}> {
+  const rows: Array<{start: number; size: number}> = []
+  let start = 0
+  for (const sectionSize of sectionSizes) {
+    const end = start + sectionSize
+    for (; start < end; start += columns) {
+      rows.push({start, size: Math.min(columns, end - start)})
+    }
+    start = end
+  }
+  return rows
+}
+
 export function useUIOptionGrid<T>(
   options: UIOptionGridOptions<T>,
 ): UIOptionGrid<T> {
   // Helper functions for moving the highlight in the grid of presets
-  const [selectionIndex, setSelectionIndex] = useState<number | null>(null)
+  // Kept by key, so the highlight doesn't move to another item when the items change
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const foundIndex = options.items.findIndex(
+    (item) => options.keyOf(item) === selectedKey,
+  )
+  const selectionIndex = foundIndex === -1 ? null : foundIndex
+  const setSelectionIndex = (index: number | null) =>
+    setSelectedKey(
+      index === null || !options.items[index]
+        ? null
+        : options.keyOf(options.items[index]),
+    )
   const moveCursorVertical = (vdir: number) => {
     if (selectionIndex === null) {
       if (options.items.length > 0) {
@@ -56,9 +88,14 @@ export function useUIOptionGrid<T>(
       return
     }
 
-    const nextSelectionIndex = selectionIndex + vdir * options.uiColumns
-    const exitsTop = nextSelectionIndex < 0
-    const exitsBottom = nextSelectionIndex > options.items.length - 1
+    const rows = rowsOf(
+      options.sectionSizes ?? [options.items.length],
+      options.uiColumns,
+    )
+    const row = rows.findIndex(({start, size}) => selectionIndex < start + size)
+    const nextRow = rows[row + vdir]
+    const exitsTop = row + vdir < 0
+    const exitsBottom = row + vdir >= rows.length
     if (exitsTop || exitsBottom) {
       // up and out
       if (options.canVerticleExit) {
@@ -74,7 +111,10 @@ export function useUIOptionGrid<T>(
     }
 
     // we know this highlight is in bounds now
-    setSelectionIndex(nextSelectionIndex)
+    setSelectionIndex(
+      nextRow.start +
+        Math.min(selectionIndex - rows[row].start, nextRow.size - 1),
+    )
   }
   const moveCursorHorizontal = (hdir: number) => {
     if (selectionIndex === null)

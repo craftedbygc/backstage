@@ -1,3 +1,11 @@
+import {isValidEase} from '@unseenco/backstage-shared/devServerProtocol'
+import {
+  BUILT_IN_EASES,
+  easePresets,
+} from '@unseenco/backstage/studio/easing/easePresets'
+import type {Ease} from '@unseenco/backstage/studio/easing/easePresets'
+import {jsonEqual} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
+
 /**
  * This 4-tuple defines the start control point x1,y1 and the end control point x2,y2
  * of a cubic bezier curve. It is assumed that the start of the curve is fixed at 0,0
@@ -12,126 +20,141 @@ export type CubicBezierHandles = [
   y2: number,
 ]
 
+/** An easing of a tween: a curve, a spring, a bounce, or a hold until its end. */
+export type Easing = Ease | 'hold'
+
+export type EasingType = 'curve' | 'spring' | 'bounce' | 'hold'
+
+export function typeOfEasing(easing: Easing): EasingType {
+  if (easing === 'hold') return 'hold'
+  return Array.isArray(easing) ? 'curve' : easing.type
+}
+
+/** To 3 decimals, as in the presets. */
+export function roundEasing<E extends Easing>(easing: E): E
+export function roundEasing(easing: Easing): Easing {
+  return Array.isArray(easing)
+    ? (easing.map((v) => Number(v.toFixed(3))) as CubicBezierHandles)
+    : easing
+}
+
 /**
- * A full CSS cubic bezier string looks like `cubic-bezier(0, 0, 1, 1)`.
- * the "args" part of the name refers specifically to the comma separated substring
- * inside the parentheses of the CSS cubic bezier string i.e. `0, 0, 1, 1`.
+ * An easing as the search field shows and reads it: `0.250, 0.460, 0.450, 0.940`,
+ * `spring(0.5)`, `bounce(3, 0.25)` or `hold`.
  */
-export type CSSCubicBezierArgsString = string
-
-const CSS_BEZIER_ARGS_DECIMAL_POINTS = 3 // Doesn't have to be 3, but it matches our preset data
-
-/** Returns e.g. `"0, 0, 1, 1"`. See {@link CSSCubicBezierArgsString} docs for more context. */
-export function cssCubicBezierArgsFromHandles(
-  points: CubicBezierHandles,
-): CSSCubicBezierArgsString {
-  return points.map((p) => p.toFixed(CSS_BEZIER_ARGS_DECIMAL_POINTS)).join(', ')
+export function textOfEasing(easing: Easing): string {
+  if (easing === 'hold') return 'hold'
+  if (Array.isArray(easing)) return easing.map((v) => v.toFixed(3)).join(', ')
+  return easing.type === 'spring'
+    ? `spring(${easing.bounce})`
+    : `bounce(${easing.count}, ${easing.height})`
 }
 
-const MAX_REASONABLE_BEZIER_STRING = 128
-export function handlesFromCssCubicBezierArgs(
-  str: CSSCubicBezierArgsString | undefined | null,
-): null | CubicBezierHandles {
-  if (!str || str?.length > MAX_REASONABLE_BEZIER_STRING) return null
-  const args = str.split(',')
-  if (args.length !== 4) return null
-  const nums = args.map((arg) => {
-    return Number(arg.trim())
-  })
-
-  if (!nums.every((v) => isFinite(v))) return null
-
-  if (nums[0] < 0 || nums[0] > 1 || nums[2] < 0 || nums[2] > 1) return null
-  return nums as CubicBezierHandles
-}
+const MAX_REASONABLE_EASING_LENGTH = 128
+const DEFAULT_BOUNCE_HEIGHT = 0.25
 
 /**
- * A collection of cubic-bezier approximations of common easing functions
+ * Reads the curves, springs and bounces that {@link textOfEasing} writes, plus CSS's
+ * `cubic-bezier(…)` and Anime.js's `spring({bounce: 0.5, duration: 600})`. `null` when
+ * it is something else, or not finished yet.
+ */
+export function easingFromText(text: string): Easing | null {
+  if (text.length > MAX_REASONABLE_EASING_LENGTH) return null
+  const [, name, args] =
+    /^\s*([a-z-]*)\s*\(?([^()]*)\)?;?\s*$/i.exec(text) ?? []
+  if (args === undefined) return null
+  const numbers = args
+    .replace(/^\s*\{.*\bbounce\s*:\s*([\d.]+).*\}\s*$/, '$1')
+    .split(',')
+    .map((v) => (v.trim() === '' ? NaN : Number(v)))
+
+  const ease = ((): unknown => {
+    switch (name.toLowerCase()) {
+      case '':
+      case 'cubic-bezier':
+        return numbers
+      case 'spring':
+        return numbers.length === 1 && {type: 'spring', bounce: numbers[0]}
+      case 'bounce': {
+        const [count, height = DEFAULT_BOUNCE_HEIGHT, ...rest] = numbers
+        return rest.length === 0 && {type: 'bounce', count, height}
+      }
+      default:
+        return undefined
+    }
+  })()
+  return isValidEase(ease) ? ease : null
+}
+
+export type EasingPreset = {label: string; easing: Easing}
+
+/**
+ * Studio's own presets: cubic-bezier approximations of common easing functions, springs
+ * and bounces, and a hold.
  * - ref: https://developer.mozilla.org/en-US/docs/Web/CSS/easing-function
  * - ref: [GitHub issue 28 comment "michaeltheory's suggested default easing presets"](https://github.com/theatre-js/theatre/issues/28#issuecomment-938752916)
  **/
-export const EASING_PRESETS = [
-  {label: 'Quad Out', value: '0.250, 0.460, 0.450, 0.940'},
-  {label: 'Quad In Out', value: '0.455, 0.030, 0.515, 0.955'},
-  {label: 'Quad In', value: '0.550, 0.085, 0.680, 0.530'},
+export const EASING_PRESETS: EasingPreset[] = [
+  {label: 'Quad Out', easing: [0.25, 0.46, 0.45, 0.94]},
+  {label: 'Quad In Out', easing: [0.455, 0.03, 0.515, 0.955]},
+  {label: 'Quad In', easing: [0.55, 0.085, 0.68, 0.53]},
 
-  {label: 'Cubic Out', value: '0.215, 0.610, 0.355, 1.000'},
-  {label: 'Cubic In Out', value: '0.645, 0.045, 0.355, 1.000'},
-  {label: 'Cubic In', value: '0.550, 0.055, 0.675, 0.190'},
+  {label: 'Cubic Out', easing: [0.215, 0.61, 0.355, 1]},
+  {label: 'Cubic In Out', easing: [0.645, 0.045, 0.355, 1]},
+  {label: 'Cubic In', easing: [0.55, 0.055, 0.675, 0.19]},
 
-  {label: 'Quart Out', value: '0.165, 0.840, 0.440, 1.000'},
-  {label: 'Quart In Out', value: '0.770, 0.000, 0.175, 1.000'},
-  {label: 'Quart In', value: '0.895, 0.030, 0.685, 0.220'},
+  {label: 'Quart Out', easing: [0.165, 0.84, 0.44, 1]},
+  {label: 'Quart In Out', easing: [0.77, 0, 0.175, 1]},
+  {label: 'Quart In', easing: [0.895, 0.03, 0.685, 0.22]},
 
-  {label: 'Quint Out', value: '0.230, 1.000, 0.320, 1.000'},
-  {label: 'Quint In Out', value: '0.860, 0.000, 0.070, 1.000'},
-  {label: 'Quint In', value: '0.755, 0.050, 0.855, 0.060'},
+  {label: 'Quint Out', easing: [0.23, 1, 0.32, 1]},
+  {label: 'Quint In Out', easing: [0.86, 0, 0.07, 1]},
+  {label: 'Quint In', easing: [0.755, 0.05, 0.855, 0.06]},
 
-  {label: 'Sine Out', value: '0.390, 0.575, 0.565, 1.000'},
-  {label: 'Sine In Out', value: '0.445, 0.050, 0.550, 0.950'},
-  {label: 'Sine In', value: '0.470, 0.000, 0.745, 0.715'},
+  {label: 'Sine Out', easing: [0.39, 0.575, 0.565, 1]},
+  {label: 'Sine In Out', easing: [0.445, 0.05, 0.55, 0.95]},
+  {label: 'Sine In', easing: [0.47, 0, 0.745, 0.715]},
 
-  {label: 'Expo Out', value: '0.190, 1.000, 0.220, 1.000'},
-  {label: 'Expo In Out', value: '1.000, 0.000, 0.000, 1.000'},
-  {label: 'Expo In', value: '0.780, 0.000, 0.810, 0.00'},
+  {label: 'Expo Out', easing: [0.19, 1, 0.22, 1]},
+  {label: 'Expo In Out', easing: [1, 0, 0, 1]},
+  {label: 'Expo In', easing: [0.78, 0, 0.81, 0]},
 
-  {label: 'Circ Out', value: '0.075, 0.820, 0.165, 1.000'},
-  {label: 'Circ In Out', value: '0.785, 0.135, 0.150, 0.860'},
-  {label: 'Circ In', value: '0.600, 0.040, 0.980, 0.335'},
+  {label: 'Circ Out', easing: [0.075, 0.82, 0.165, 1]},
+  {label: 'Circ In Out', easing: [0.785, 0.135, 0.15, 0.86]},
+  {label: 'Circ In', easing: [0.6, 0.04, 0.98, 0.335]},
 
-  {label: 'Back Out', value: '0.175, 0.885, 0.320, 1.275'},
-  {label: 'Back In Out', value: '0.680, -0.550, 0.265, 1.550'},
-  {label: 'Back In', value: '0.600, -0.280, 0.735, 0.045'},
+  {label: 'Back Out', easing: [0.175, 0.885, 0.32, 1.275]},
+  {label: 'Back In Out', easing: [0.68, -0.55, 0.265, 1.55]},
+  {label: 'Back In', easing: [0.6, -0.28, 0.735, 0.045]},
 
-  {label: 'linear', value: '0.5, 0.5, 0.5, 0.5'},
-  {label: 'In Out', value: '0.42,0,0.58,1'},
-  {label: 'Hold', value: '0, 0, Infinity, Infinity'},
+  ...Object.entries(BUILT_IN_EASES).map(([label, easing]) => ({label, easing})),
 
-  /* These easings are not being included initially in order to
-     simplify the choices */
-  // {label: 'Back In Out', value: '0.680, -0.550, 0.265, 1.550'},
-  // {label: 'Back In', value: '0.600, -0.280, 0.735, 0.045'},
-  // {label: 'Back Out', value: '0.175, 0.885, 0.320, 1.275'},
-
-  // {label: 'Circ In Out', value: '0.785, 0.135, 0.150, 0.860'},
-  // {label: 'Circ In', value: '0.600, 0.040, 0.980, 0.335'},
-  // {label: 'Circ Out', value: '0.075, 0.820, 0.165, 1'},
-
-  // {label: 'Quad In Out', value: '0.455, 0.030, 0.515, 0.955'},
-  // {label: 'Quad In', value: '0.550, 0.085, 0.680, 0.530'},
-  // {label: 'Quad Out', value: '0.250, 0.460, 0.450, 0.940'},
-
-  // {label: 'Ease Out In', value: '.42, 0, .58, 1'},
+  {label: 'linear', easing: [0.5, 0.5, 0.5, 0.5]},
+  {label: 'In Out', easing: [0.42, 0, 0.58, 1]},
+  {label: 'Hold', easing: 'hold'},
 ]
 
-/** An easing's name if it is (close to) a preset, else its bezier arguments. */
+/**
+ * An easing's name if it is (close to) a preset, else its bezier arguments. The
+ * project's own presets go first. Reactive in a prism.
+ */
 export function labelOfEasing(easing: CubicBezierHandles): string {
   return (
-    EASING_PRESETS.find(({value}) =>
-      areEasingsSimilar(easing, handlesFromCssCubicBezierArgs(value)),
-    )?.label ?? easing.join(', ')
+    easePresets.getValue().find(({ease}) => areEasingsSimilar(easing, ease))
+      ?.name ??
+    EASING_PRESETS.find((preset) => areEasingsSimilar(easing, preset.easing))
+      ?.label ??
+    easing.join(', ')
   )
 }
 
-/**
- * Compares two easings and returns true iff they are similar up to a threshold
- *
- * @param easing1 - first easing to compare
- * @param easing2 - second easing to compare
- * @param options - optionally pass an object with a threshold that determines how similar the easings should be
- * @returns boolean if the easings are similar
- */
-export function areEasingsSimilar(
-  easing1: CubicBezierHandles | null | undefined,
-  easing2: CubicBezierHandles | null | undefined,
-  options: {
-    threshold: number
-  } = {threshold: 0.02},
-) {
-  if (!easing1 || !easing2) return false
-  let totalDiff = 0
-  for (let i = 0; i < 4; i++) {
-    totalDiff += Math.abs(easing1[i] - easing2[i])
-  }
-  return totalDiff < options.threshold
+/** Whether two easings are the same, up to a small difference between curves. */
+export function areEasingsSimilar(a: Easing, b: Easing): boolean {
+  if (!Array.isArray(a) || !Array.isArray(b)) return jsonEqual(a, b)
+  return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) < 0.02
+}
+
+/** Whether an easing stays between its start and its end, and moves. */
+export function staysInRange(easing: Easing): easing is CubicBezierHandles {
+  return Array.isArray(easing) && easing.every((v) => v >= 0 && v <= 1)
 }

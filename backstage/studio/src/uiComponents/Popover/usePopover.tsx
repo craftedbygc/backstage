@@ -172,6 +172,19 @@ export default function usePopover(
 }
 
 /**
+ * Keeps the popover that this is used in open while `isOpen`, for something that isn't a
+ * {@link usePopover} of its own: a menu, a dialog, or a field being filled in.
+ */
+export function useKeepParentPopoverOpen(isOpen: boolean): void {
+  const parentLock = useContext(PopoverAutoCloseLock)
+  useEffect(() => {
+    if (!isOpen) return
+    const focused = parentLock.takeFocus()
+    return () => focused.releaseFocus()
+  }, [isOpen, parentLock])
+}
+
+/**
  * Keep track of the current lock state, and provide
  * a lock that can be passed down to popover children.
  *

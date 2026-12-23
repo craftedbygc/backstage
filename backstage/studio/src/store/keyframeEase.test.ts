@@ -17,11 +17,11 @@ const keyframe = (id: string, position: number, ease?: KeyframeEase) => ({
   ...(ease && {ease}),
 })
 
-async function setup() {
+async function setup(sequenceVariant = 'default') {
   const {obj} = await setupTestSheet({
     staticOverrides: {byObject: {}},
     sequencesById: {
-      default: {
+      [sequenceVariant]: {
         type: 'PositionalSequence',
         length: 5,
         subUnitsPerUnit: 30,
@@ -46,7 +46,7 @@ async function setup() {
         getStudio().atomP.historic.coreByProject[obj.address.projectId]
           .sheetsById[obj.address.sheetId],
       ) as any
-    ).sequencesById.default.tracksByObject.obj.trackData.x.keyframes
+    ).sequencesById[sequenceVariant].tracksByObject.obj.trackData.x.keyframes
   return {track, keyframes}
 }
 
@@ -60,6 +60,22 @@ test('picking a curve or hold clears the ease', async () => {
     })
   })
   expect(keyframes()[0]).toEqual(keyframe('a', 0))
+})
+
+test('a spring or bounce replaces a hold, and keeps the handles', async () => {
+  const {track, keyframes} = await setup('mobile')
+  const inVariant = {
+    ...track,
+    keyframeId: 'b' as any,
+    sequenceVariant: 'mobile',
+  }
+  getStudio().transaction(({stateEditors}) => {
+    const {setKeyframeType, setKeyframeEase} =
+      stateEditors.coreByProject.historic.sheetsById.sequence
+    setKeyframeType({...inVariant, keyframeType: 'hold'})
+    setKeyframeEase({...inVariant, ease: spring})
+  })
+  expect(keyframes()[1]).toEqual(keyframe('b', 1, spring))
 })
 
 test('a pasted keyframe keeps its ease', async () => {

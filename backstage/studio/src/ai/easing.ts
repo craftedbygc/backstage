@@ -33,16 +33,14 @@ function normalizeName(s: string): string {
  */
 export const BEZIER_PRESETS: Record<string, Bezier> = (() => {
   const out: Record<string, Bezier> = {}
-  for (const {label, value} of EASING_PRESETS) {
+  for (const {label, easing} of EASING_PRESETS) {
     const words = label.split(' ')
-    // "linear", "In Out" and "Hold" are handled below.
-    if (words.length < 2 || label === 'In Out') continue
-    const [family, ...rest] = words
-    const name = family.toLowerCase() + rest.join('')
-    const nums = value.split(',').map((v) => Number(v.trim()))
-    if (nums.length === 4 && nums.every((n) => Number.isFinite(n))) {
-      out[name] = nums as Bezier
+    // "linear" and "In Out" are handled below, springs and bounces by EASE_NAMES.
+    if (!Array.isArray(easing) || words.length < 2 || label === 'In Out') {
+      continue
     }
+    const [family, ...rest] = words
+    out[family.toLowerCase() + rest.join('')] = easing
   }
   out.linear = [0.5, 0.5, 0.5, 0.5]
   out.easeIn = [0.42, 0, 1, 1]

@@ -1,8 +1,8 @@
 # Springs, bounces and custom ease presets
 
 Plan for two backlog tickets (2026-12-23). **Status:** Ash approved every
-recommendation below. Steps 1 to 4 are built on this branch; 5 to 7 wait for the
-Anime.js branch.
+recommendation below. All steps are built, except for the spring in the Sequencing
+demo (see step 7).
 
 Older versions don't matter: Ash is the only user, so nothing here has to work with
 an older core, Studio or dev server. Existing state files still load as they are.
@@ -239,16 +239,18 @@ Easing                      0.00 → 1.40s
  Built-in
  [Quad Out] [Quad In Out] …
  … [Spring] [Soft spring] [Elastic] [Bounce]
-[ Curve | Spring | Bounce ]        [ + ]
+[ Curve | Spring | Bounce | Hold ]
 ┌──────────────────────────────────────┐
 │            curve preview             │
 └──────────────────────────────────────┘
- Bounciness  ───●───── 0.50
- spring({bounce: 0.5, duration: 628})  ⧉
+ Bounciness  ───●───── 0.50     ⧉   +
 ```
 
-- **Curve / Spring / Bounce** is a `SegmentedControl`. Curve keeps its two handles.
-  Spring has Bounciness; Bounce has Bounces and Height.
+- **Curve / Spring / Bounce / Hold** is a `SegmentedControl`. Curve keeps its two
+  handles. Spring has Bounciness; Bounce has Bounces and Height. Hold was added while
+  building, so the control always shows what the tween has.
+- The copy button's tooltip shows what it copies: `cubic-bezier(…)`, or the Anime.js
+  `spring({bounce: 0.5, duration: 628})`.
 - **+** is **Save as preset**. It turns the row into a name field.
 - The preview and the preset icons draw a sampled line for springs and bounces.
 - **Search** also accepts `spring(0.5)` and `bounce(3, 0.25)`. Text is read as an
@@ -256,7 +258,8 @@ Easing                      0.00 → 1.40s
 - Hover preview, Escape, Enter, arrow keys and several selected tweens work as now.
   "Several different easings" must compare `ease` too.
 - **Clip easing** (GSAP and Anime.js) shows only Curve and hides springs, bounces and
-  presets that overshoot: a clip's time can't run backwards.
+  presets that overshoot: a clip's time can't run backwards. With only curves left,
+  there is no type switch.
 - **Graph editor:** draws the real curve, hides the bezier handles on that segment,
   and makes room for the overshoot.
 
@@ -322,6 +325,8 @@ rewrites them: take its version of `CurveEditorPopover.tsx`, and pass `ease` to 
    dialog, rename, replace and delete.
 7. **Docs (S).** `sequences.md`, `studio.md`, `dev-server.md`, the agent docs,
    changelog, and a spring in the Sequencing demo.
+   - The demo's spring is still to do: keyframes are edited through the
+     `backstage-local` MCP tools, which weren't connected.
 
 Step 6 needs 4 and 5. The presets ticket is done after 6.
 
