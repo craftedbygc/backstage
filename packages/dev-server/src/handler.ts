@@ -332,7 +332,7 @@ export function createDevStateHandler(
         return fail(
           403,
           'forbidden',
-          'Missing or wrong MCP token. Send Authorization: Bearer <token>; the dev server prints the command to add it to Claude Code when it starts.',
+          'Missing or wrong MCP token. Send Authorization: Bearer <token>; run npx backstage mcp add to update Claude Code.',
         )
       }
       return handleMcpRequest(request, {

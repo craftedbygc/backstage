@@ -19,6 +19,61 @@ React your app uses (or none).
 > [`@unseenco/backstage/studio-lite`](../backstage-lite/index.md) keeps the
 > outline, details, variants and export for static authoring only.
 
+## Load Studio from the URL
+
+On a deployed review site, load Studio only for people who ask for it, so other
+visitors never download it. `isStudioRequested()` reads that from the URL. It is
+a tiny entry point of its own, without core or Studio in it:
+
+```ts
+import {isStudioRequested} from '@unseenco/backstage/studio-requested'
+import {getProject} from '@unseenco/backstage'
+import state from './state.json'
+
+if (import.meta.env.DEV || isStudioRequested()) {
+  const {default: studio} = await import('@unseenco/backstage/studio')
+  studio.initialize()
+  // studio.extend(…)
+}
+
+const project = getProject('Homepage', {state})
+```
+
+| URL                                | Studio                                           |
+| ---------------------------------- | ------------------------------------------------ |
+| `?backstage`, or any value but off | On, and remembered in this browser tab           |
+| `#backstage=1`                     | The same (a bare `#backstage` is only an anchor) |
+| `?backstage=0`, `false` or `off`   | Off, and forgotten                               |
+| No param                           | As it was in this tab; off in a new one          |
+
+Because the tab remembers, Studio stays through reloads and links to other pages
+of the site. For another name, pass `isStudioRequested({param: 'review'})` and
+use `?review`.
+
+- **It isn't access control.** Anyone can add the param. What protects
+  [remote versions](./remote-versions.md#_2-access-keys) is the access key or
+  sign-in.
+- **Load it before `getProject()`**, as above. A project with `{state}` that
+  gets Studio later has already resolved `ready`.
+- **Your bundler puts Studio in a separate chunk.** Browsers fetch it only when
+  asked, but it is deployed with the site, and Studio is AGPL. To leave it out
+  of the public build altogether, add a flag the bundler can resolve. With
+  `VITE_REVIEW=1` set only for the review site's build:
+
+  ```ts
+  if (
+    import.meta.env.DEV ||
+    (import.meta.env.VITE_REVIEW && isStudioRequested())
+  ) {
+  ```
+
+- **Server rendering (Next, Nuxt):** it returns `false` on a server, so call it
+  in the browser (in an effect or a client-only component), not while rendering.
+- **[Backstage Lite](../backstage-lite/index.md):** the same, importing
+  `@unseenco/backstage/studio-lite` instead.
+- **React Three Fiber:**
+  `{(import.meta.env.DEV || isStudioRequested()) && <BackstageDevtools />}`.
+
 ## Options
 
 ```ts
@@ -164,6 +219,19 @@ If your code registers factories, a sheet has a plus beside it to
 
 Right-click a project for **Open state file** (dev server only).
 
+### Select several objects
+
+- `Ctrl`/`Cmd` + click adds an object to the selection or takes it out.
+- `Shift` + click selects every object between the last one you clicked and this
+  one.
+- `Ctrl`/`Cmd` + click a folder to select the objects in it.
+
+The objects can be on different sheets of one project. Details then shows
+[all of them](#several-objects). Right-click any selected object for what works
+on them all: the resets, **Paste all values** (after a copy), variant overrides,
+and **Duplicate** and **Delete** if they were all made in Studio. Right-clicking an object outside
+the selection selects just that one.
+
 ### Copy values between objects
 
 1. Right-click the source object → **Copy all values**.
@@ -191,6 +259,28 @@ project** (dev server) or **Export … to JSON**.
 - **Colours:** type `#rrggbb` (or `#rrggbbaa`) straight into the field, or click
   the swatch for the picker.
 - **⋯ menu:** the object's actions (the same as right-clicking its header).
+
+### Several objects
+
+With [several objects selected](#select-several-objects), Details has a section
+for each, and one on top called **Shared props**: the props they all have, with
+the same name and type. An edit there changes every object, in one undo step.
+
+- A prop whose values differ shows **Mixed**. Drag a number to move each value
+  by the same amount, or type to set them all.
+- As with one object, the edit is a keyframe where the prop is sequenced, and a
+  static value where it isn't.
+- The mark and the right-click menu work on all of them too: sequence, add or
+  remove keyframes, make static, reset.
+- An object whose prop is driven by an [animation clip](./animation-clips.md) is
+  left out. The prop's tooltip says which.
+
+The first three sections start open. `Shift` + click a section's title to open
+or close them all. Details lists up to 20 objects, but **Shared props** always
+edits the whole selection.
+
+**Shared props** has nothing to do with [shared objects](./shared-objects.md),
+which keep the same values on several sheets.
 
 ### Prop marks
 
@@ -222,8 +312,13 @@ sheet**, **Use shared value** and **Use this value on every sheet**.
 - **Filter:** **Filter objects** above the names column (separate from the
   outline's).
 - **Names column:** drag its right edge to resize it. Click a folder row to open
-  it; `Shift` + click applies to everything under it. Clicking an object or prop
-  row selects the object.
+  it; `Shift` + click applies to everything under it. Click an object row to
+  select the object.
+- **Find a prop in Details:** click its row. Details opens the folders it's in
+  and scrolls to it if it's out of view. A **Filter properties** text that hides
+  the prop is cleared. If the object is one of
+  [several selected](#several-objects), they stay selected and its section
+  opens.
 - **Keyframes:** click one to edit its value; drag to move it (it snaps to other
   keyframes). Click the line between two keyframes to edit the
   [**easing**](./sequences.md#easing): search presets, drag the curve, or switch

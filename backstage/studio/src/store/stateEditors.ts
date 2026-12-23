@@ -155,11 +155,14 @@ export namespace stateEditors {
               outline._ensure().selection = newSelectionState
             }
 
-            /** For an object that isn't on the page yet. */
-            export function setObjectByAddress(
-              address: WithoutSheetInstance<SheetObjectAddress>,
+            /** For objects that aren't on the page yet. */
+            export function setObjectsByAddress(
+              addresses: WithoutSheetInstance<SheetObjectAddress>[],
             ) {
-              outline._ensure().selection = [{type: 'SheetObject', ...address}]
+              outline._ensure().selection = addresses.map((address) => ({
+                type: 'SheetObject',
+                ...address,
+              }))
             }
 
             export function removeObject(

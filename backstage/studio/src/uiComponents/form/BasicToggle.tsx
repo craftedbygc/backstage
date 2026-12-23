@@ -15,7 +15,8 @@ export default function BasicToggle({
   autoFocus,
   className,
 }: {
-  value: boolean
+  /** `null` for several values that aren't the same: neither is pressed. */
+  value: boolean | null
   onChange: (value: boolean) => void
   autoFocus?: boolean
   className?: string
@@ -34,7 +35,8 @@ export default function BasicToggle({
       <SegmentedControl
         size="row"
         aria-label="Toggle"
-        value={value ? 'on' : 'off'}
+        allowEmpty
+        value={value === null ? null : value ? 'on' : 'off'}
         onChange={onSegmentChange}
         options={options}
         autoFocus={autoFocus}

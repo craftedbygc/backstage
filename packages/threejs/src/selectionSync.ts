@@ -127,8 +127,8 @@ export type SelectionSync = {
   onInspectedObjectChange: (
     callback: (object: Object3D | null) => void,
   ) => () => void
-  /** The selection box, so isolation can keep it on the isolate layer. */
-  getBoxHelper: () => Object3D | null
+  /** The selection boxes, so isolation can keep them on the isolate layer. */
+  getBoxHelpers: () => Object3D[]
 }
 
 function isSheetObject(item: ISheetObject | ISheet): item is ISheetObject {
@@ -149,6 +149,23 @@ function isInScene(object: Object3D, scene: Object3D): boolean {
   return false
 }
 
+/**
+ * `Ctrl` or `Shift` + click: adds the object, or takes it out. As in the
+ * outline, only objects of one project are selected together.
+ */
+function toggleInSelection(
+  selection: Array<ISheetObject | ISheet>,
+  clicked: ISheetObject,
+): ISheetObject[] {
+  const others = selection.filter(
+    (item): item is ISheetObject =>
+      isSheetObject(item) &&
+      item !== clicked &&
+      item.project === clicked.project,
+  )
+  return selection.includes(clicked) ? others : [...others, clicked]
+}
+
 export function setupSelectionSync(config: SelectionSyncConfig): SelectionSync {
   const {
     studio,
@@ -163,49 +180,57 @@ export function setupSelectionSync(config: SelectionSyncConfig): SelectionSync {
   const domElement = renderer.domElement
   const eventTarget = config.controlsElement ?? domElement
 
-  let boxHelper: BoxHelper | null = null
+  /** By the object each is around. */
+  const boxHelpers = new Map<Object3D, BoxHelper>()
   let helperScene: Scene | null = null
+  /** The object the gizmo and the inspector are about: the last one selected. */
   let inspected: Object3D | null = null
+  let selected: Object3D[] = []
   let settingSelection = false
   const inspectedListeners = new Set<(object: Object3D | null) => void>()
   const raycaster = new Raycaster()
   const clicks = createClickTracker()
 
-  const clearBoxHelper = () => {
-    if (boxHelper && helperScene) {
-      helperScene.remove(boxHelper)
-      boxHelper.dispose()
-    }
-    boxHelper = null
-    helperScene = null
+  const removeBox = (object3d: Object3D, boxHelper: BoxHelper) => {
+    boxHelper.removeFromParent()
+    boxHelper.dispose()
+    boxHelpers.delete(object3d)
   }
 
-  const showBoxHelperForObject = (object3d: Object3D) => {
-    const scene = getActiveScene()
-    if (boxHelper && boxHelper.object === object3d && helperScene === scene) {
-      return
-    }
-    clearBoxHelper()
+  const clearBoxes = () => {
+    for (const [object3d, box] of boxHelpers) removeBox(object3d, box)
+  }
 
-    boxHelper = new BoxHelper(object3d)
+  const addBox = (object3d: Object3D, scene: Scene) => {
+    const boxHelper = new BoxHelper(object3d)
     markDevtoolsObject(boxHelper)
     excludeFromMaterialOverride(boxHelper)
     scene.add(boxHelper)
-    helperScene = scene
+    boxHelpers.set(object3d, boxHelper)
     boxHelper.update()
     applyEmptyObjectBox(boxHelper, object3d, getCamera())
   }
 
-  const syncBox = () => {
-    if (
-      inspected &&
-      isOrbitMode() &&
-      isSelectionBoxEnabled() &&
-      isInScene(inspected, getActiveScene())
-    ) {
-      showBoxHelperForObject(inspected)
-    } else {
-      clearBoxHelper()
+  const syncBoxes = () => {
+    const scene = getActiveScene()
+    if (helperScene !== scene) {
+      clearBoxes()
+      helperScene = scene
+    }
+    if (!isOrbitMode() || !isSelectionBoxEnabled()) {
+      clearBoxes()
+      return
+    }
+    const isShown = (object3d: Object3D) =>
+      (object3d === inspected || selected.includes(object3d)) &&
+      isInScene(object3d, scene)
+    for (const [object3d, box] of boxHelpers) {
+      if (!isShown(object3d)) removeBox(object3d, box)
+    }
+    for (const object3d of inspected ? [...selected, inspected] : selected) {
+      if (!boxHelpers.has(object3d) && isShown(object3d)) {
+        addBox(object3d, scene)
+      }
     }
   }
 
@@ -215,15 +240,17 @@ export function setupSelectionSync(config: SelectionSyncConfig): SelectionSync {
     for (const listener of [...inspectedListeners]) listener(next)
   }
 
-  const findSelectedObject = (
-    selection: Array<ISheetObject | ISheet>,
-  ): Object3D | null => {
+  /** Reads the selection's objects that are in the active scene. */
+  const followSelection = (selection: Array<ISheetObject | ISheet>) => {
     const activeScene = getActiveScene()
-    for (const sheetObject of selection.filter(isSheetObject)) {
-      const object3d = getObject3DForSheetObject(sheetObject)
-      if (object3d && isInScene(object3d, activeScene)) return object3d
-    }
-    return null
+    selected = selection
+      .filter(isSheetObject)
+      .map(getObject3DForSheetObject)
+      .filter(
+        (object3d): object3d is Object3D =>
+          !!object3d && isInScene(object3d, activeScene),
+      )
+    setInspected(selected[selected.length - 1] ?? null)
   }
 
   const onSelectionChange = (selection: Array<ISheetObject | ISheet>) => {
@@ -231,9 +258,11 @@ export function setupSelectionSync(config: SelectionSyncConfig): SelectionSync {
     // unregistered object arrives once that object is already shown: keep it.
     const isLocal = inspected && !getSheetObjectForObject3D(inspected)
     if (!settingSelection && !(isLocal && selection.length === 0)) {
-      setInspected(findSelectedObject(selection))
+      followSelection(selection)
+    } else if (selection.length === 0) {
+      selected = []
     }
-    syncBox()
+    syncBoxes()
   }
 
   const setSelection = (selection: Array<ISheetObject | ISheet>) => {
@@ -279,9 +308,14 @@ export function setupSelectionSync(config: SelectionSyncConfig): SelectionSync {
 
       const resolved = resolveRegisteredAncestor(hit.object)
       if (resolved) {
-        studio.setSelection([resolved.sheetObject])
-        setInspected(resolved.object3d)
-        syncBox()
+        const {sheetObject} = resolved
+        const isAdding = event.ctrlKey || event.metaKey || event.shiftKey
+        const selection = isAdding
+          ? toggleInSelection(studio.selection, sheetObject)
+          : [sheetObject]
+        studio.setSelection(selection)
+        followSelection(selection)
+        syncBoxes()
         return
       }
     }
@@ -303,18 +337,18 @@ export function setupSelectionSync(config: SelectionSyncConfig): SelectionSync {
         inspected &&
         !getSheetObjectForObject3D(inspected) &&
         isInScene(inspected, getActiveScene())
-      if (!local) setInspected(findSelectedObject(studio.selection))
-      syncBox()
+      if (!local) followSelection(studio.selection)
+      syncBoxes()
     },
     update() {
       if (!isOrbitMode()) {
-        clearBoxHelper()
+        clearBoxes()
         return
       }
-      syncBox()
-      if (boxHelper) {
+      syncBoxes()
+      for (const [object3d, boxHelper] of boxHelpers) {
         boxHelper.update()
-        applyEmptyObjectBox(boxHelper, boxHelper.object, getCamera())
+        applyEmptyObjectBox(boxHelper, object3d, getCamera())
       }
     },
     setInspectedObject(object) {
@@ -332,7 +366,7 @@ export function setupSelectionSync(config: SelectionSyncConfig): SelectionSync {
         }
         setInspected(object)
       }
-      syncBox()
+      syncBoxes()
     },
     getInspectedObject: () => inspected,
     onInspectedObjectChange(callback) {
@@ -341,12 +375,12 @@ export function setupSelectionSync(config: SelectionSyncConfig): SelectionSync {
         inspectedListeners.delete(callback)
       }
     },
-    getBoxHelper: () => boxHelper,
+    getBoxHelpers: () => [...boxHelpers.values()],
     dispose() {
       unsubscribeFromSelection()
       eventTarget.removeEventListener('pointerdown', onPointerDown)
       eventTarget.removeEventListener('pointerup', onPointerUp)
-      clearBoxHelper()
+      clearBoxes()
       inspectedListeners.clear()
     },
   }

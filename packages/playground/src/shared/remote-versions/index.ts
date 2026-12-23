@@ -30,7 +30,7 @@ import state from './state.json'
  * to save, and a developer who merges them.
  *
  * Every demo can save versions; this one also shows the sign-in. Studio asks
- * for the site's access key the first time. `?gui=<key>` passes it in the URL,
+ * for the site's access key the first time. `?backstage=<key>` passes it in the URL,
  * and Studio stores it and strips it from the address bar.
  *
  * `?mode=dev` is the developer's side, which adds Merge…. "Apply & save to
@@ -347,7 +347,7 @@ if (!hasVersionsServer) {
   })
   $('.use-key').addEventListener('click', () => {
     const search = new URLSearchParams(location.search)
-    search.set('gui', LOCAL_VERSIONS_KEY)
+    search.set('backstage', LOCAL_VERSIONS_KEY)
     location.search = String(search)
   })
 }

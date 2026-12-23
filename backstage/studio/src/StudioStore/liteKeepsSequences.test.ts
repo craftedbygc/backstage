@@ -21,7 +21,7 @@ import {setStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/a
 import {resetPropToDefault} from '@unseenco/backstage/studio/utils/sharedProps'
 import {
   createObject,
-  deleteObject,
+  deleteObjects,
 } from '@unseenco/backstage/studio/utils/createdObjects'
 
 const key = 'obj' as ObjectAddressKey
@@ -160,7 +160,7 @@ test('making and deleting an object leaves the other keyframes', async () => {
   s.ticker.tick()
   expect(Object.keys(s.exported().createdObjects)).toEqual([objectKey])
 
-  deleteObject(s.sheet, objectKey)
+  deleteObjects([{...s.sheet.address, objectKey}])
   s.ticker.tick()
   expect(s.exported().createdObjects?.[objectKey]).toBeUndefined()
   expect(s.exported().sequencesById).toEqual(s.sequencesById)

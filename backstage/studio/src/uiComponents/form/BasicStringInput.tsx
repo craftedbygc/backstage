@@ -5,6 +5,7 @@ import {mergeRefs} from 'react-merge-refs'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import styles from './BasicStringInput.module.css'
+import {MIXED} from './BasicNumberInput'
 import useOnClickOutside from '@unseenco/backstage/studio/uiComponents/useOnClickOutside'
 
 type IState_NoFocus = {
@@ -14,7 +15,9 @@ type IState_NoFocus = {
 type IState_EditingViaKeyboard = {
   mode: 'editingViaKeyboard'
   currentEditedValueInString: string
-  valueBeforeEditing: string
+  /** `undefined` for several values: any text that's typed is a change. */
+  valueBeforeEditing: string | undefined
+  hasTyped: boolean
 }
 
 type IState = IState_NoFocus | IState_EditingViaKeyboard
@@ -48,6 +51,11 @@ const BasicStringInput: React.FC<{
   variant?: 'embedded' | 'field'
   /** The input's id, for a `FieldLabel`'s `htmlFor`. */
   id?: string
+  /**
+   * The input edits several values that aren't the same: it's empty, says
+   * "Mixed", and what's typed sets them all.
+   */
+  mixed?: boolean
   'aria-label'?: string
 }> = (props) => {
   const [stateRef] = useRefAndState<IState>({mode: 'noFocus'})
@@ -72,7 +80,11 @@ const BasicStringInput: React.FC<{
       const {value} = target
       const curState = stateRef.current as IState_EditingViaKeyboard
 
-      stateRef.current = {...curState, currentEditedValueInString: value}
+      stateRef.current = {
+        ...curState,
+        currentEditedValueInString: value,
+        hasTyped: true,
+      }
 
       if (!isValid(value)) return
 
@@ -94,7 +106,7 @@ const BasicStringInput: React.FC<{
       if (!isValid(value)) {
         propsRef.current.discardTemporaryValue()
       } else {
-        if (curState.valueBeforeEditing === value) {
+        if (!curState.hasTyped || curState.valueBeforeEditing === value) {
           propsRef.current.discardTemporaryValue()
         } else {
           propsRef.current.permanentlySetValue(value)
@@ -132,11 +144,12 @@ const BasicStringInput: React.FC<{
     }
 
     const transitionToEditingViaKeyboardMode = () => {
-      const curValue = propsRef.current.value
+      const {mixed, value} = propsRef.current
       stateRef.current = {
         mode: 'editingViaKeyboard',
-        currentEditedValueInString: String(curValue),
-        valueBeforeEditing: curValue,
+        currentEditedValueInString: mixed ? '' : String(value),
+        valueBeforeEditing: mixed ? undefined : value,
+        hasTyped: false,
       }
 
       setTimeout(() => {
@@ -163,11 +176,15 @@ const BasicStringInput: React.FC<{
 
   let value =
     stateRef.current.mode !== 'editingViaKeyboard'
-      ? format(props.value)
+      ? props.mixed
+        ? ''
+        : format(props.value)
       : stateRef.current.currentEditedValueInString
 
   const _refs = [inputRef]
   if (props.inputRef) _refs.push(props.inputRef)
+
+  const length = value.length || (props.mixed ? MIXED.length : 1)
 
   const theInput = (
     <input
@@ -178,15 +195,18 @@ const BasicStringInput: React.FC<{
       className={cx(styles.input, props.className)}
       data-variant={props.variant === 'field' ? 'field' : undefined}
       data-fit={props.fitContent ? '' : undefined}
-      data-invalid={!isValid(value) ? '' : undefined}
+      data-invalid={
+        !isValid(value) && !(props.mixed && value === '') ? '' : undefined
+      }
       style={
         props.fitContent
           ? ({
-              ['--char-count' as string]: Math.max(String(value).length, 1),
+              ['--char-count' as string]: length,
             } as React.CSSProperties)
           : undefined
       }
-      size={Math.max(String(value).length, 1)}
+      size={length}
+      placeholder={props.mixed ? MIXED : undefined}
       onChange={callbacks.inputChange}
       value={value}
       onBlur={callbacks.onBlur}

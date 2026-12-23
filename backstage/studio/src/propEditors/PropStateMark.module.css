@@ -46,7 +46,8 @@ button.mark {
   /* Static and unchanged: a faint dot. */
   background: color-mix(in srgb, var(--studio-text) 22%, transparent);
   opacity: 1;
-  transition: background-color var(--studio-t-fast) var(--studio-ease),
+  transition:
+    background-color var(--studio-t-fast) var(--studio-ease),
     box-shadow var(--studio-t-fast) var(--studio-ease),
     opacity var(--studio-t-fast) var(--studio-ease);
 }
@@ -144,7 +145,8 @@ button.mark {
   padding: 0 1px;
   border-radius: 11px;
   background: var(--studio-pop);
-  box-shadow: inset 0 0 0 1px var(--studio-pop-line),
+  box-shadow:
+    inset 0 0 0 1px var(--studio-pop-line),
     var(--studio-chip-shadow);
   pointer-events: auto;
 }

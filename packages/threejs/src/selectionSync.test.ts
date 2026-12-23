@@ -1,7 +1,15 @@
 /*
  * @jest-environment jsdom
  */
-import {Object3D, PerspectiveCamera, Scene} from 'three'
+import {
+  BoxGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  Object3D,
+  PerspectiveCamera,
+  Scene,
+} from 'three'
+import {registerObjectLink} from './objectRegistry'
 import {createClickTracker, setupSelectionSync} from './selectionSync'
 import type {PointerLike} from './selectionSync'
 
@@ -118,6 +126,93 @@ describe('setInspectedObject', () => {
     // Something else picked in Studio replaces it.
     report([{type: 'Backstage_Sheet_PublicAPI'}])
     expect(sync.getInspectedObject()).toBe(null)
+    sync.dispose()
+  })
+})
+
+describe('several selected objects', () => {
+  const sheetObject = (project: unknown = 'project') =>
+    ({type: 'Backstage_SheetObject_PublicAPI', project}) as never
+
+  function setup() {
+    const scene = new Scene()
+    const canvas = document.createElement('canvas')
+    canvas.getBoundingClientRect = () =>
+      ({left: 0, top: 0, width: 100, height: 100}) as DOMRect
+    const camera = new PerspectiveCamera(50, 1)
+    camera.position.set(0, 0, 5)
+    camera.updateMatrixWorld(true)
+    const add = (x: number, project?: unknown) => {
+      const mesh = new Mesh(new BoxGeometry(), new MeshBasicMaterial())
+      mesh.position.x = x
+      scene.add(mesh)
+      mesh.updateMatrixWorld(true)
+      const object = sheetObject(project)
+      registerObjectLink(mesh, object)
+      return {mesh, object}
+    }
+    const left = add(-1.5)
+    const right = add(1.5)
+    const studio = {
+      selection: [] as unknown[],
+      setSelection(next: unknown[]) {
+        studio.selection = next
+      },
+      onSelectionChange: () => () => {},
+    }
+    const sync = setupSelectionSync({
+      studio: studio as never,
+      renderer: {domElement: canvas} as never,
+      getActiveScene: () => scene,
+      getCamera: () => camera,
+      isOrbitMode: () => true,
+    })
+    const click = ({mesh}: typeof left, keys: object = {}) => {
+      const at = mesh.position.clone().project(camera)
+      for (const type of ['pointerdown', 'pointerup']) {
+        const event = new Event(type, {bubbles: true})
+        Object.assign(event, {
+          clientX: (at.x + 1) * 50,
+          clientY: (1 - at.y) * 50,
+          button: 0,
+          pointerId: 1,
+          ...keys,
+        })
+        canvas.dispatchEvent(event)
+      }
+    }
+    return {left, right, add, studio, sync, click, scene}
+  }
+
+  it('ctrl and shift click add and remove, with a box around each', () => {
+    const {left, right, studio, sync, click} = setup()
+    click(left)
+    expect(sync.getBoxHelpers()).toHaveLength(1)
+
+    click(right, {shiftKey: true})
+    expect(studio.selection).toEqual([left.object, right.object])
+    expect(sync.getBoxHelpers()).toHaveLength(2)
+    expect(sync.getInspectedObject()).toBe(right.mesh)
+
+    click(right, {ctrlKey: true})
+    expect(studio.selection).toEqual([left.object])
+    expect(sync.getBoxHelpers()).toHaveLength(1)
+    expect(sync.getInspectedObject()).toBe(left.mesh)
+
+    click(right)
+    expect(studio.selection).toEqual([right.object])
+    sync.dispose()
+    expect(sync.getBoxHelpers()).toEqual([])
+  })
+
+  it('starts again with an object of another project', () => {
+    const {left, add, studio, sync, click} = setup()
+    const other = add(0, 'other project')
+    studio.selection = [{type: 'Backstage_Sheet_PublicAPI'}]
+    click(left, {metaKey: true})
+    expect(studio.selection).toEqual([left.object])
+    click(other, {metaKey: true})
+    expect(studio.selection).toEqual([other.object])
     sync.dispose()
   })
 })

@@ -1,8 +1,7 @@
 import type {Pointer} from '@unseenco/backstage/dataverse'
-import {Atom} from '@unseenco/backstage/dataverse'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
-import {collapsedMap, getGroupCollapsedAtom} from './collapsedMap'
+import type {CollapsedProps} from './collapsedMap'
 
 /**
  * Collapses or expands every compound prop and prop group under `pointer` (not
@@ -12,17 +11,16 @@ export function setAllCompoundsCollapsed(
   pointer: Pointer<$FixMe>,
   config: PropTypeConfig,
   collapsed: boolean,
+  store: CollapsedProps,
 ) {
   if (config.type !== 'compound') return
   for (const group of config.groups ?? []) {
-    getGroupCollapsedAtom(pointer, group).set(collapsed)
+    store.ofGroup(pointer, group).set(collapsed)
   }
   for (const [key, subConfig] of Object.entries(config.props)) {
     if (subConfig.type !== 'compound') continue
     const subPointer = pointer[key] as Pointer<$FixMe>
-    const existing = collapsedMap.get(subPointer)
-    if (existing) existing.set(collapsed)
-    else collapsedMap.set(subPointer, new Atom(collapsed))
-    setAllCompoundsCollapsed(subPointer, subConfig, collapsed)
+    store.ofCompound(subPointer, collapsed).set(collapsed)
+    setAllCompoundsCollapsed(subPointer, subConfig, collapsed, store)
   }
 }

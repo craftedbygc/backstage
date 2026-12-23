@@ -3,17 +3,52 @@
 ## Unreleased
 
 - Breaking changes
+  - **Studio, versions server:** Links that carry an access key are now
+    `#backstage=bs_site_…` instead of `#gui=…`. Studio takes a key from any
+    param, so old links still work on sites that load Studio on `gui`.
   - **Studio Lite:** Exporting and publishing keep a project's sequences. Studio
     Lite used to leave them out, which lost the keyframes of a project animated
     in full Studio.
+- New features
+  - **Studio:** Select several objects: `Ctrl`/`Cmd` + click adds one, `Shift` +
+    click selects a range, and `Ctrl`/`Cmd` + click on a folder takes all that's
+    in it. Details shows a section for each, and **Shared props** on top edits
+    the props they have in common, in one undo step: drag a number to move each
+    value by the same amount, or type to set them all. See
+    [Several objects](https://backstage.unseen.co/docs/guide/manual/studio#several-objects).
+    Extensions that read only `studio.selection[0]` now more often miss objects.
+  - **Three.js:** `Ctrl`/`Cmd` or `Shift` + click in the scene selects several
+    objects, with a box around each. The gizmo is on the last one clicked.
+  - **Studio:** Clicking a prop in the sequencer shows it in Details: collapsed
+    folders on the way to it open, and Details scrolls to it if it's out of view.
+  - **Dev server:** With MCP on, the dev server offers to add itself to Claude
+    Code when it starts, and says nothing once it's there. It tells you when
+    Claude Code has an old token or another server's address, and offers to
+    update it. Without a terminal, run the new `npx backstage mcp add`.
+  - **Studio:** The agent button shows as disconnected, with how to fix it, when
+    a dev server that had MCP on stops answering.
+  - **Core:** `isStudioRequested()`, from the new entry point
+    `@unseenco/backstage/studio-requested`, says whether the URL asks for
+    Studio, so a site can decide whether to load it. `?backstage` (or a param
+    name of your own) turns it on for the browser tab, `?backstage=0` turns it
+    off. See
+    [Load Studio from the URL](https://backstage.unseen.co/docs/guide/manual/studio#load-studio-from-the-url).
+- Changes
+  - **Three.js:** The orbit camera no longer shows the scene's fog. Turn it on
+    with **Fog** in the View menu.
+  - **Three.js:** The scene inspector's tabs count objects and textures, with
+    the textures' total GPU memory. Its details area can be resized, and the
+    search field has an icon. Italic unnamed objects are no longer clipped.
 - Performance
   - **Core Lite, Studio Lite:** Lite has no sequencing code left in it: no
     interpolation, easing, playback, animation clips, GSAP and Anime.js support,
     scroll drivers or sequence editing. Minified and gzipped, `core-lite` goes
-    from 45 to 32 KB and `studio-lite` from 593 to 564 KB. A page with
+    from 45 to 32 KB and `studio-lite` from 593 to 571 KB. A page with
     `core-lite` no longer listens to scroll and resize for sequences.
   - **Core:** 5 KB smaller too (minified and gzipped).
 - Bug fixes
+  - **Studio:** Pressing a toolbar button again closes the popover it opened:
+    agent, account, Publish and Reset state.
   - **Core Lite, Studio Lite:** Setting the value of a prop that was animated in
     full Studio now sets its static value, which is what Lite shows. It used to
     add a keyframe that Lite can't show.

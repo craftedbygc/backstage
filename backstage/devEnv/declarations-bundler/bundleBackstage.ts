@@ -26,11 +26,13 @@ async function main() {
         index: declarations('core/src/index.d.ts'),
         'lenis-entry': declarations('core/src/lenis.d.ts'),
         privateAPIs: declarations('core/src/privateAPIs.d.ts'),
+        'studio-requested': declarations('core/src/studio-requested.d.ts'),
       },
       provides: [
         '@unseenco/backstage',
         '@unseenco/backstage/lenis',
         '@unseenco/backstage/privateAPIs',
+        '@unseenco/backstage/studio-requested',
       ],
       outDir: dist('core'),
       requiredExports: {'index.d.ts': coreRequiredExports},

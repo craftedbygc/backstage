@@ -4,6 +4,7 @@ import type {PropTypeConfig_File} from '@unseenco/backstage/propTypes'
 import {Package, Trash} from '@unseenco/backstage/studio/uiComponents/icons'
 import React, {useCallback, useLayoutEffect, useRef, useState} from 'react'
 import styles from './AssetPropEditor.module.css'
+import {MIXED} from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
 import {useAssetDrop} from './useAssetDrop'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
@@ -13,6 +14,7 @@ const acceptsAnyFile = () => true
 function FilePropEditor({
   editingTools,
   value,
+  mixed,
   autoFocus,
   hostClickRef,
 }: ISimplePropEditorReactProps<PropTypeConfig_File>) {
@@ -33,11 +35,14 @@ function FilePropEditor({
 
   const upload = useCallback(
     async (file: File) => {
-      editingTools.permanentlySetValue({type: 'file', id: undefined})
+      // Mixed ones have no single value to go back to
+      if (!mixed) {
+        editingTools.permanentlySetValue({type: 'file', id: undefined})
+      }
       const fileId = await editingTools.createAsset(file)
 
       if (!fileId) {
-        editingTools.permanentlySetValue(value)
+        if (!mixed) editingTools.permanentlySetValue(value)
       } else {
         editingTools.permanentlySetValue({
           type: 'file',
@@ -45,7 +50,7 @@ function FilePropEditor({
         })
       }
     },
-    [editingTools, value],
+    [editingTools, value, mixed],
   )
 
   const onChange = useCallback(
@@ -60,7 +65,8 @@ function FilePropEditor({
 
   const dropping = useAssetDrop(root, acceptsAnyFile, upload)
 
-  const empty = !value?.id
+  const empty = !mixed && !value?.id
+  const name = mixed ? MIXED : value?.id
 
   return (
     <div
@@ -106,11 +112,13 @@ function FilePropEditor({
                 <Trash />
               </IconButton>
             </Tooltip>
-            <span className={styles.name}>
-              {dropping ? 'Drop to replace' : value.id}
+            <span className={styles.name} data-mixed={mixed ? '' : undefined}>
+              {dropping ? 'Drop to replace' : name}
             </span>
           </span>
-          <Tooltip content={`"${value.id}" (Click to upload new file)`}>
+          <Tooltip
+            content={`${mixed ? MIXED : `"${name}"`} (Click to upload new file)`}
+          >
             <span className={styles.thumb} data-icon="">
               <Package />
             </span>

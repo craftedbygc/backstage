@@ -6,6 +6,7 @@ import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 function StringPropEditor({
   editingTools,
   value,
+  mixed,
   autoFocus,
   hostClickRef,
 }: ISimplePropEditorReactProps<PropTypeConfig_String>) {
@@ -24,6 +25,7 @@ function StringPropEditor({
   return (
     <BasicStringInput
       value={value}
+      mixed={mixed}
       temporarilySetValue={editingTools.temporarilySetValue}
       discardTemporaryValue={editingTools.discardTemporaryValue}
       permanentlySetValue={editingTools.permanentlySetValue}

@@ -1,8 +1,10 @@
 import {val} from '@unseenco/backstage/dataverse'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {ContextMenuItem} from '@unseenco/backstage/studio/uiComponents/chordial/chordialInternals'
+import {isBackstageLiteStudioLocked} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {
   isPropConfigComposite,
   iteratePropType,
@@ -18,6 +20,55 @@ import {
 
 const hasKeys = (o: unknown): boolean =>
   typeof o === 'object' && o !== null && Object.keys(o).length > 0
+
+/** Whether "Reset all to default" would do something. Reactive. */
+export function canResetObject(
+  obj: SheetObject,
+  variant: SequenceVariantId,
+): boolean {
+  const {template} = obj
+  return (
+    (hasKeys(val(template.getStaticButNotSequencedOverrides(variant))) ||
+      // The `studio-lite` package leaves keyframes as they are
+      (!isBackstageLiteStudioLocked() &&
+        hasKeys(
+          val(template.getMapOfValidSequenceTracks_forStudio(variant)),
+        ))) &&
+    getEditableLeafPaths(obj, val(template.configPointer), [], variant).length >
+      0
+  )
+}
+
+/** Whether "Reset all to saved" would do something. Reactive. */
+export const canRevertObject = (obj: SheetObject): boolean =>
+  compoundCanRevertToSavedState(obj, [], val(obj.template.configPointer))
+
+export function resetObject(
+  stateEditors: IStateEditors,
+  obj: SheetObject,
+  variant: SequenceVariantId,
+): void {
+  const propConfig = val(obj.template.configPointer)
+  for (const path of getEditableLeafPaths(obj, propConfig, [], variant)) {
+    resetPropToDefault(stateEditors, obj, path, variant)
+  }
+}
+
+export function revertObject(
+  stateEditors: IStateEditors,
+  obj: SheetObject,
+  variant: SequenceVariantId,
+): void {
+  for (const {path, conf} of iteratePropType(
+    val(obj.template.configPointer),
+    [],
+  )) {
+    if (isPropConfigComposite(conf)) continue
+    revertPropToSavedState(stateEditors, obj, path, conf, {
+      sequenceVariant: variant,
+    })
+  }
+}
 
 /**
  * "Reset all to default" / "Reset all to saved" for a whole object, and the
@@ -40,44 +91,25 @@ export function getObjectResetMenuItems(
 
   const items: ContextMenuItem[] = []
 
-  const hasOverrides =
-    hasKeys(val(obj.template.getStaticButNotSequencedOverrides(variant))) ||
-    hasKeys(val(obj.template.getMapOfValidSequenceTracks_forStudio(variant)))
-  const canReset =
-    hasOverrides &&
-    getEditableLeafPaths(obj, propConfig, [], variant).length > 0
-
-  if (compoundCanRevertToSavedState(obj, [], propConfig)) {
+  if (canRevertObject(obj)) {
     items.push({
       type: 'normal',
       label: 'Reset all to saved',
       callback: () => {
         getStudio()!.transaction(({stateEditors}) => {
-          for (const {path, conf} of iteratePropType(propConfig, [])) {
-            if (isPropConfigComposite(conf)) continue
-            revertPropToSavedState(stateEditors, obj, path, conf, {
-              sequenceVariant: variant,
-            })
-          }
+          revertObject(stateEditors, obj, variant)
         })
       },
     })
   }
 
-  if (canReset) {
+  if (canResetObject(obj, variant)) {
     items.push({
       type: 'normal',
       label: 'Reset all to default',
       callback: () => {
         getStudio()!.transaction(({stateEditors}) => {
-          for (const path of getEditableLeafPaths(
-            obj,
-            propConfig,
-            [],
-            variant,
-          )) {
-            resetPropToDefault(stateEditors, obj, path, variant)
-          }
+          resetObject(stateEditors, obj, variant)
         })
       },
     })

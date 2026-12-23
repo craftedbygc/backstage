@@ -180,6 +180,13 @@ let started = false
 let checking: Promise<DevServerStatus> | undefined
 let lastCheckAt = 0
 
+/**
+ * How long to wait before each look for a server that stopped answering. It may
+ * only have been slow, or be restarting; after these, only focus looks again.
+ */
+const LOST_RETRY_MS = [3000, 6000, 12000, 24000, 48000]
+let lostRetries: number[] = []
+
 /** Looks for a dev server and updates {@link devServerStatus}. */
 export function checkDevServer(): Promise<DevServerStatus> {
   if (checking) return checking
@@ -188,9 +195,8 @@ export function checkDevServer(): Promise<DevServerStatus> {
     devServerStatus.set({state: 'disabled'})
     return Promise.resolve(devServerStatus.get())
   }
-  if (devServerStatus.get().state !== 'connected') {
-    devServerStatus.set({state: 'checking'})
-  }
+  const wasConnected = devServerStatus.get().state === 'connected'
+  if (!wasConnected) devServerStatus.set({state: 'checking'})
   checking = (async () => {
     for (const url of urls) {
       const health = await probe(url)
@@ -214,6 +220,7 @@ export function checkDevServer(): Promise<DevServerStatus> {
         return status
       }
     }
+    if (wasConnected) lostRetries = [...LOST_RETRY_MS]
     const status: DevServerStatus = {state: 'absent'}
     devServerStatus.set(status)
     return status
@@ -231,7 +238,8 @@ const POLL_MS = 3000
  * Checks once now, then again when the window regains focus (at most every
  * 5s when connected, every 30s when not, to keep connection errors out of the
  * console). While connected and the page is visible, also checks every 3s, so
- * Studio notices state files that change on disk. Returns a stop function.
+ * Studio notices state files that change on disk. A server that stops answering
+ * is looked for a few more times. Returns a stop function.
  */
 export function startDevServerDetection(): () => void {
   started = true
@@ -243,11 +251,19 @@ export function startDevServerDetection(): () => void {
     }
   }
   const poll = setInterval(() => {
+    const {state} = devServerStatus.get()
+    const wait =
+      state === 'connected'
+        ? POLL_MS
+        : state === 'absent'
+          ? lostRetries[0]
+          : undefined
     if (
-      devServerStatus.get().state === 'connected' &&
+      wait !== undefined &&
       document.visibilityState === 'visible' &&
-      Date.now() - lastCheckAt >= POLL_MS - 100
+      Date.now() - lastCheckAt >= wait - 100
     ) {
+      if (state === 'absent') lostRetries.shift()
       void checkDevServer()
     }
   }, POLL_MS)

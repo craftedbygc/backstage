@@ -76,6 +76,8 @@ The main entry points are:
 | `src/selectionSync.ts` | Bidirectional outline ↔ orbit selection via BoxHelper + raycasting; the inspected object |
 | `src/sceneInspectorData.ts` | Pure readers for the scene inspector: geometry / material / object descriptions, normalised `renderer.info` (WebGL vs WebGPU), tree rows + search, structural signature |
 | `src/sceneInspectorPane.ts` | The `Scene inspector` pane (class `threejs-inspector`; vanilla DOM, Studio's `bs-*` controls plus `bs3-` styles; view and search query in `pane.state`): tree, row actions, details, `Objects \| Textures` views. Zero cost unmounted |
+| `src/sceneInspectorResize.ts` | The details area's drag handle (height in `pane.state.detailsHeight`) |
+| `src/orbitFog.ts` | Zeroes fog uniforms while the orbit view renders (`Scene` before/after render hooks) |
 | `src/sceneInspectorStyle.ts` / `Icons` / `Dom` | Pane CSS (tree rules mirror `OutlinePanel.module.css`: change both together), row icons, element helper |
 | `src/sceneInspectorStats.ts` | Stats footer, only with `stats: true`. Otherwise `renderer.info` is never read. Owns `info.autoReset` while mounted |
 | `src/sceneInspectorShaders.ts` / `src/shaderInspection.ts` | Shaders section / compiled source per backend, and the shader error collector (`debug.onShaderError`, WebGL only; restored on dispose) |
@@ -272,6 +274,7 @@ Devtools state is stored on a **Studio project sheet** (`studio.getStudioProject
 - `orbitEnabled` — scene vs orbit camera
 - `position` / `target` — orbit camera pose (default: the scene camera's world position, target straight ahead of it)
 - `cameraHelperEnabled`, `linesHelperEnabled`, `transformControlsEnabled`
+- `fogEnabled` (default false: fog is hidden from the orbit camera)
 - `selectionBoxEnabled` (default from config `selectionBox`, else true), `lightHelpersEnabled` (default false), `snapEnabled` (default false)
 - `transformMode` (default `translate`), `transformSpace` (default `world`)
 - `viewMode` (default `shaded`)

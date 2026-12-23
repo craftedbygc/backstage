@@ -13,6 +13,7 @@ import {registerAnimeAnimation} from '@unseenco/backstage/animejs'
 import {autoAddObject} from '@unseenco/backstage/threejs'
 import {buildExtension} from '@unseenco/backstage/threejs/extension'
 import {createLenisScrollDriver} from '@unseenco/backstage/lenis'
+import {isStudioRequested} from '@unseenco/backstage/studio-requested'
 import {getProject as getLiteProject} from '@unseenco/backstage/core-lite'
 import liteStudio from '@unseenco/backstage/studio-lite'
 import {prism} from '@unseenco/backstage/dataverse'
@@ -38,6 +39,7 @@ export const checks: Array<true> = [
   true as NotAny<typeof registerAnimeAnimation>,
   true as NotAny<typeof autoAddObject>,
   true as NotAny<typeof buildExtension>,
+  true as NotAny<typeof isStudioRequested>,
   true as NotAny<typeof createLenisScrollDriver>,
   true as NotAny<typeof getLiteProject>,
   true as NotAny<typeof liteStudio>,

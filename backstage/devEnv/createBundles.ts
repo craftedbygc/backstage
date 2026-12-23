@@ -287,18 +287,13 @@ export async function createBundles(watch: boolean) {
     copyStudioLitePackageArtifacts(studioDist, studioLiteDist)
     writeStudioSubpathShims(studioLiteDist, 'index')
 
-    const lenisOutputs: Array<{outfile: string; format: 'cjs' | 'esm'}> = [
-      {
-        outfile: path.join(corePackage, 'dist/lenis-entry.js'),
-        format: 'cjs',
+    // Small entry points of their own, outside the core bundle.
+    const smallEntries: Parameters<typeof esbuild.build>[0] = {
+      entryPoints: {
+        'lenis-entry': path.join(corePackage, 'src/lenis.ts'),
+        'studio-requested': path.join(corePackage, 'src/studio-requested.ts'),
       },
-      {
-        outfile: path.join(corePackage, 'dist/lenis-entry.mjs'),
-        format: 'esm',
-      },
-    ]
-    const lenisConfig: Parameters<typeof esbuild.context>[0] = {
-      entryPoints: [path.join(corePackage, 'src/lenis.ts')],
+      outdir: coreDist,
       target: 'es2020',
       loader: {'.png': 'file', '.svg': 'dataurl'},
       bundle: true,
@@ -315,15 +310,12 @@ export async function createBundles(watch: boolean) {
       mainFields: ['browser', 'module', 'main'],
       conditions: ['browser', 'node'],
     }
-    for (const {outfile, format} of lenisOutputs) {
-      const ctx = await esbuild.context({
-        ...lenisConfig,
-        outfile,
-        format,
-      })
-      await ctx.rebuild()
-      await ctx.dispose()
-    }
+    await esbuild.build({...smallEntries, format: 'cjs'})
+    await esbuild.build({
+      ...smallEntries,
+      format: 'esm',
+      outExtension: {'.js': '.mjs'},
+    })
 
     try {
       await logBackstageLiteBundleSizesIfRequested()

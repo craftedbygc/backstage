@@ -371,25 +371,62 @@ Studio and previews edits to it. It's off until you turn it on:
 backstageDevServer({mcp: true})
 ```
 
-or `npx backstage dev --mcp` (or `mcp: true` in the middleware options). Then,
-when the dev server starts, it prints the command to add it, for example:
+or `npx backstage dev --mcp` (or `mcp: true` in the middleware options). When
+the dev server starts and Claude Code doesn't have it yet, it asks in the
+terminal whether to add it. Answer `y` and press Enter, then start a new Claude
+Code session. If you answer `n`, it doesn't ask again in that project.
+
+Without a terminal to ask in (a script or an agent started the server), it
+prints a command to run instead, with your config file and your server's
+address:
 
 ```sh
-claude mcp add --transport http backstage-local http://localhost:5173/__backstage/mcp --header "Authorization: Bearer <token>"
+npx backstage mcp add --config /path/to/backstage.config.json --url http://localhost:5173/__backstage/mcp
 ```
 
-Run it once from your project. If Claude reports `backstage-local` as failed to
-connect, the dev server isn't running. The token is made the first time MCP is
-on, and kept in `.backstage/mcp-token`, next to `backstage.config.json` (the
-folder gets its own `.gitignore`, so it isn't committed). Set
-`BACKSTAGE_MCP_TOKEN` to use your own. The endpoint only takes requests with
-that token and without a browser `Origin`, so web pages can't call it.
+Both run `claude mcp add` for you, which saves the server as `backstage-local`
+in your own Claude Code settings, for this repository only. If the `claude`
+command isn't on your PATH, the full `claude mcp add` command is printed. With
+the middleware (Next.js, Express), nothing is printed, so run that command
+yourself.
+
+Once it's added, the server says nothing more about it unless something no
+longer matches:
+
+- **The token is an old one**, for example after deleting `.backstage/`. It
+  offers to update it.
+- **Claude Code has another address**, because the port changed or another
+  Backstage server had the port first. It says whether a server is running at
+  the old address. Restart on that port, or let it switch Claude Code to this
+  one.
+
+It only ever changes the `backstage-local` entry. An entry you added under
+another name stays as it is, and if adding fails, the old `backstage-local` is
+put back.
+
+Over HTTPS (Vite's `server.https`), Claude Code connects only if it trusts the
+certificate, so the server explains that instead of asking. For a self-signed or
+mkcert certificate, set `NODE_EXTRA_CA_CERTS` to the certificate authority's
+file where you start Claude Code, then run the command.
+
+Git worktrees share one entry with their main checkout, so Claude Code edits the
+server you switched to last.
+
+If Claude reports `backstage-local` as failed to connect, the dev server isn't
+running. The token is made the first time MCP is on, and kept in
+`.backstage/mcp-token`, next to `backstage.config.json` (the folder gets its own
+`.gitignore`, so it isn't committed). Set `BACKSTAGE_MCP_TOKEN` to use your own.
+The endpoint only takes requests with that token and without a browser `Origin`,
+so web pages can't call it.
 
 Then open the page with Studio and ask Claude for a change ("fade the title in
 over half a second"). Claude's tools run in the Studio tab:
 
 - An agent button shows in the toolbar once Claude has connected to the tab.
   Click it to **Disconnect** this tab, or to **Reconnect** it.
+- The button also shows, as **Agent disconnected**, when a dev server that had
+  MCP on stops answering. Click it to see how to start it again. **Hide** puts
+  the button away until Studio next finds a dev server with MCP on.
 - Edits are a **preview**: a bar at the top counts them and says how many
   replace existing keyframes. Click it to list them. **Apply** keeps them as one
   undo step; **Discard** drops them. Claude can't apply, save or publish.
@@ -424,9 +461,9 @@ static values; its animation tools say that they don't work there.
 
 With several tabs open, Claude talks to the one focused last; its `listSessions`
 and `useSession` tools pick another. When MCP is off, the server makes no token,
-prints no command, doesn't serve `/mcp` or `/bridge`, and Studio shows no Claude
-indicator. The `backstage-studio` skill (installed by `npx backstage agents`)
-tells Claude how to use the tools.
+doesn't ask about Claude Code, doesn't serve `/mcp` or `/bridge`, and Studio
+shows no Claude indicator. The `backstage-studio` skill (installed by
+`npx backstage agents`) tells Claude how to use the tools.
 
 ## Protocol
 

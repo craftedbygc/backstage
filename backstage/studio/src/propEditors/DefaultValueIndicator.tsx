@@ -6,6 +6,7 @@ import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import {getEditableLeafPaths} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {makePropSequenced} from './propEdits'
 import {DIVERGED_FROM_SAVED_STATE_TITLE, PropStateMark} from './PropStateMark'
 
 function sequenceProp(
@@ -22,16 +23,7 @@ function sequenceProp(
       pathToProp,
       activeVariant,
     )) {
-      const propAddress = {
-        ...obj.address,
-        pathToProp: path,
-        sequenceVariant: activeVariant,
-      }
-
-      stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsSequenced(
-        propAddress,
-        propConfig,
-      )
+      makePropSequenced(stateEditors, obj, path, activeVariant, propConfig)
     }
   })
 }

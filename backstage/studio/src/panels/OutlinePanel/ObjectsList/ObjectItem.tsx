@@ -1,13 +1,8 @@
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
-import getStudio from '@unseenco/backstage/studio/getStudio'
-import {
-  getStudioActiveSequenceVariant,
-  setStudioActiveSequenceVariant,
-} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/variantObjectOverrides'
-import React from 'react'
+import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import React, {useCallback, useEffect, useMemo} from 'react'
 import BaseItem, {
   RowOverrideDot,
   RowSharedMark,
@@ -39,19 +34,22 @@ import {
   toggleCopyTarget,
 } from '@unseenco/backstage/studio/propEditors/copyPasteValues'
 import {
-  deleteObject,
-  duplicateObject,
-  isCreatedObject,
-} from '@unseenco/backstage/studio/utils/createdObjects'
+  getCreatedObjectMenuItems,
+  getVariantMenuItems,
+  selectionMenuItemsD,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/objectMenuItems'
+import {
+  clickObjectRow,
+  getClickIntent,
+  isInMultiSelection,
+  registerObjectRow,
+  selectRowForMenu,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineMultiSelect'
 import {
   getAddClipMenuItems,
   getAddClipTick,
   toggleAddClipTarget,
 } from '@unseenco/backstage/studio/sequenceClips/addClipRequest'
-import {
-  closeOpenClip,
-  getOpenClip,
-} from '@unseenco/backstage/studio/sequenceClips/openClip'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {ObjectTickBox} from './ObjectTickBox'
 import {
@@ -68,20 +66,14 @@ export const ObjectItem: React.FC<{
 }> = ({sheetObject, depth, overrideLabel, variant}) => {
   const [headerRef, headerNode] = useRefAndState<HTMLDivElement | null>(null)
 
-  const select = () => {
-    // Selected here, the source of an unfolded clip shows its own timeline
-    if (!isBackstageLiteStudio()) {
-      if (getOpenClip()?.sourceObject === sheetObject) closeOpenClip()
-    }
-    getStudio()!.transaction(({stateEditors}) => {
-      setStudioActiveSequenceVariant(
-        sheetObject.sheet.address,
-        variant,
-        stateEditors,
-      )
-      stateEditors.studio.historic.panels.outline.selection.set([sheetObject])
-    })
-  }
+  const row = useMemo(
+    () => ({object: sheetObject, variant}),
+    [sheetObject, variant],
+  )
+  useEffect(
+    () => (headerNode ? registerObjectRow(headerNode, row) : undefined),
+    [headerNode, row],
+  )
 
   const selectionStatus = usePrism(() => {
     const outlineSelection = getOutlineSelection()
@@ -133,9 +125,10 @@ export const ObjectItem: React.FC<{
         ],
       )
     }
-    const variants = sheetObject.sheet.template.getSequenceVariants()
 
-    const commonItems = [
+    if (isInMultiSelection(row)) return selectionMenuItemsD.getValue()
+
+    return [
       ...(isBackstageLiteStudio()
         ? []
         : [
@@ -148,92 +141,17 @@ export const ObjectItem: React.FC<{
         sheetId: sheetAddress.sheetId,
         objectKey,
       }),
+      ...getVariantMenuItems([row]),
+      ...getCreatedObjectMenuItems([sheetObject]),
     ]
+  }, [sheetObject, variant, row])
 
-    const createdItems: IContextMenuItem[] = isCreatedObject(sheetObject)
-      ? [
-          {
-            type: 'normal',
-            label: 'Duplicate',
-            callback: () => duplicateObject(sheetObject),
-          },
-          {
-            type: 'normal',
-            label: 'Delete',
-            danger: true,
-            callback: () => deleteObject(sheetObject.sheet, objectKey),
-          },
-        ]
-      : []
-
-    if (variant === DEFAULT_SEQUENCE_VARIANT) {
-      return [
-        ...commonItems,
-        ...variants
-          .filter((v) => v !== DEFAULT_SEQUENCE_VARIANT)
-          .filter(
-            (v) => !isObjectOverriddenInVariant(sheetAddress, v, objectKey),
-          )
-          .map((targetVariant) => ({
-            type: 'normal' as const,
-            label: `Override in variant: ${targetVariant}`,
-            callback: () => {
-              getStudio()!.transaction(({stateEditors}) => {
-                stateEditors.studio.historic.projects.stateByProjectId.stateBySheetId.addVariantObjectOverride(
-                  {
-                    ...sheetAddress,
-                    variant: targetVariant,
-                    objectKey,
-                  },
-                )
-                setStudioActiveSequenceVariant(
-                  sheetAddress,
-                  targetVariant,
-                  stateEditors,
-                )
-                stateEditors.studio.historic.panels.outline.selection.set([
-                  sheetObject,
-                ])
-              })
-            },
-          })),
-        ...createdItems,
-      ]
-    }
-
-    return [
-      ...commonItems,
-      {
-        type: 'normal',
-        label: 'Remove override',
-        callback: () => {
-          getStudio()!.transaction(({stateEditors}) => {
-            stateEditors.studio.historic.projects.stateByProjectId.stateBySheetId.removeVariantObjectOverride(
-              {
-                ...sheetAddress,
-                variant,
-                objectKey,
-              },
-            )
-            setStudioActiveSequenceVariant(
-              sheetAddress,
-              DEFAULT_SEQUENCE_VARIANT,
-              stateEditors,
-            )
-            stateEditors.studio.historic.panels.outline.selection.set([
-              sheetObject,
-            ])
-          })
-        },
-      },
-      ...createdItems,
-    ]
-  }, [sheetObject, variant])
-
+  const selectForMenu = useCallback(() => selectRowForMenu(row), [row])
   const [contextMenu] = useContextMenu(headerNode, {
     menuItems: contextMenuItems,
     displayName: 'Outline object',
     disabled: contextMenuItems.length === 0,
+    onOpen: selectForMenu,
   })
 
   const displayName = overrideLabel ?? sheetObject.address.objectKey
@@ -262,7 +180,7 @@ export const ObjectItem: React.FC<{
     <>
       {contextMenu}
       <BaseItem
-        select={select}
+        select={(e) => clickObjectRow(row, getClickIntent(e))}
         label={
           isBackstageLiteStudio()
             ? label

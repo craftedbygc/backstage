@@ -11,6 +11,7 @@ import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
 import {Link} from '@unseenco/backstage/studio/uiComponents/icons'
 import styles from './DetailPanel.module.css'
 import DetailHead, {detailPathOf} from './DetailHead'
+import {IsOwnRowsContext} from './shownProps'
 import DetailsButtons from './detailsButtons/DetailsButtons'
 import ClipsSection from '@unseenco/backstage/studio/sequenceClips/ClipsSection'
 import GsapClipSequenceIndicator from '@unseenco/backstage/studio/gsap/GsapClipSequenceIndicator'
@@ -103,10 +104,12 @@ const GsapActions: React.FC<{obj: SheetObject}> = ({obj}) => {
 }
 
 const ObjectDetails: React.FC<{
-  /** TODO: add support for multiple objects (it would show their common props) */
-  objects: [SheetObject]
-}> = ({objects}) => {
-  const obj = objects[0]
+  obj: SheetObject
+  /** One of several selected objects: without the pane's head and filter. */
+  inSection?: boolean
+  /** The filter matched the object's name, so all its props show. */
+  nameMatched?: boolean
+}> = ({obj, inSection, nameMatched}) => {
   const config = useVal(obj.template.configPointer)
   const showPropsOf = useVal(obj.template.showPropsOfPointer)
 
@@ -118,23 +121,29 @@ const ObjectDetails: React.FC<{
     <>
       {!isBackstageLiteStudio() && isGsapProxy ? (
         <>
-          <DetailHead
-            path={detailPathOf(obj)}
-            obj={obj}
-            mark={<GsapClipSequenceIndicator sheetObject={obj} />}
-          />
+          {!inSection && (
+            <DetailHead
+              path={detailPathOf(obj)}
+              obj={obj}
+              mark={<GsapClipSequenceIndicator sheetObject={obj} />}
+            />
+          )}
           <GsapReadOnlyDetailsPanel sheetObject={obj} />
         </>
       ) : (
-        <DeterminePropEditorForDetail
-          // we don't use the object's address as the key because if a user calls `sheet.detachObject(key)` and later
-          // calls `sheet.object(key)` with the same key, we want to re-render the object details panel.
-          key={uniqueKeyForAnyObject(obj)}
-          obj={obj}
-          pointerToProp={obj.propsP as Pointer<$FixMe>}
-          propConfig={config}
-          visualIndentation={1}
-        />
+        <IsOwnRowsContext.Provider value={true}>
+          <DeterminePropEditorForDetail
+            // we don't use the object's address as the key because if a user calls `sheet.detachObject(key)` and later
+            // calls `sheet.object(key)` with the same key, we want to re-render the object details panel.
+            key={uniqueKeyForAnyObject(obj)}
+            obj={obj}
+            pointerToProp={obj.propsP as Pointer<$FixMe>}
+            propConfig={config}
+            visualIndentation={1}
+            hideRootHeader={inSection}
+            ancestorMatched={nameMatched}
+          />
+        </IsOwnRowsContext.Provider>
       )}
       {!isBackstageLiteStudio() && !isGsapProxy && (
         <ClipsSection sheetObject={obj} />

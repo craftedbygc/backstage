@@ -23,7 +23,9 @@ const collapsibleRows = new Set<{current: CollapsibleHandle}>()
  */
 const BaseItem: React.FC<{
   label: React.ReactNode
-  select?: VoidFn
+  select?: (e: React.MouseEvent) => void
+  /** `Ctrl` or `Cmd` + click on a row that otherwise only expands (a folder). */
+  onCtrlClick?: VoidFn
   depth: number
   selectionStatus: SelectionStatus
   /** The row's icon. */
@@ -46,6 +48,7 @@ const BaseItem: React.FC<{
   children,
   depth,
   select,
+  onCtrlClick,
   selectionStatus,
   icon,
   end,
@@ -92,6 +95,10 @@ const BaseItem: React.FC<{
 
   // Rows with nothing to select (folders) toggle from anywhere on the row.
   const toggleOnRowClick = canContainChildren && !select
+  const onTogglableRowClick = (e: React.MouseEvent) => {
+    if (onCtrlClick && (e.ctrlKey || e.metaKey)) onCtrlClick()
+    else toggle(e)
+  }
 
   return (
     <li
@@ -106,7 +113,7 @@ const BaseItem: React.FC<{
           ref={headerRef}
           className={styles.row}
           style={{'--depth': depth} as React.CSSProperties}
-          onClick={toggleOnRowClick ? toggle : select}
+          onClick={toggleOnRowClick ? onTogglableRowClick : select}
           data-togglable={toggleOnRowClick ? '' : undefined}
           data-header
           data-kind={kind}

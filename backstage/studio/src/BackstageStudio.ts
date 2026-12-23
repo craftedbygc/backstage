@@ -606,7 +606,7 @@ export interface _StudioInitializeOpts {
    * `mode` only decides which UI shows (`'dev'` adds Merge…).
    *
    * Never put an access key in a build: people pass it with
-   * `?gui=bs_site_…`, or Studio asks for it. `devKey` is for local dev only.
+   * `?backstage=bs_site_…`, or Studio asks for it. `devKey` is for local dev only.
    *
    * Default: omitted (no remote versions UI)
    *

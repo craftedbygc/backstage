@@ -54,6 +54,9 @@ To keep `Space` for your own page, call `studio.disablePlayPauseKeyboardShortcut
 | Expand / collapse a folder | Click its row |
 | Expand / collapse a row and everything under it | `Shift` + click its chevron or folder row |
 | Expand / collapse every nested group (details) | `Shift` + click a group's title |
+| Add an object to the selection, or take it out (outline) | `Ctrl`/`Cmd` + click |
+| Select every object in between (outline) | `Shift` + click |
+| Select the objects in a folder (outline) | `Ctrl`/`Cmd` + click the folder |
 | Clear a filter, then leave the field | `Escape` |
 
 ## Details pane

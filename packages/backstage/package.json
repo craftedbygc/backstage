@@ -55,6 +55,11 @@
       "import": "./dist/core/lenis.mjs",
       "require": "./dist/core/lenis.js"
     },
+    "./studio-requested": {
+      "types": "./dist/core/studio-requested.d.ts",
+      "import": "./dist/core/studio-requested.mjs",
+      "require": "./dist/core/studio-requested.js"
+    },
     "./core-lite": {
       "types": "./dist/core-lite/index.d.ts",
       "import": "./dist/core-lite/index.mjs",

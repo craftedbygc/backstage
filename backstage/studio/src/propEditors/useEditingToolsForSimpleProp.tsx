@@ -1,5 +1,5 @@
 import get from 'lodash-es/get'
-import React from 'react'
+import React, {useContext} from 'react'
 import type {Prism, Pointer} from '@unseenco/backstage/dataverse'
 import {getPointerParts, prism, val} from '@unseenco/backstage/dataverse'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
@@ -23,13 +23,12 @@ import {
   storedStaticValue,
 } from '@unseenco/backstage/studio/utils/sharedProps'
 import type {PropValueSource} from '@unseenco/backstage/studio/utils/sharedProps'
-import {
-  getPropClipNote,
-  withoutAddedByClips,
-} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {getPropClipNote} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import type {PropClipNote} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {getDrivenPropMenuItems} from '@unseenco/backstage/studio/sequenceClips/drivenPropMenuItems'
 import {getSharedMenuItems} from './sharedMenuItems'
+import {makePropSequenced, makePropStatic} from './propEdits'
+import {CommonPropsContext} from './commonProps/CommonPropsContext'
 import type {NearbyKeyframes} from './getNearbyKeyframesOfTrack'
 import {getNearbyKeyframesOfTrack} from './getNearbyKeyframesOfTrack'
 import type {NearbyKeyframesControls} from './NextPrevKeyframeCursors'
@@ -73,13 +72,29 @@ interface EditingToolsCommon<T> {
    * be edited, and setting it does nothing.
    */
   clipNote?: Omit<PropClipNote, 'source'>
+  /** It is a prop of several objects, whose values differ. */
+  mixed?: boolean
+  /** Differs from the saved state. */
+  hasDiverged: boolean
+  /** Which menu items do something. */
+  can: PropAbilities
 
   temporarilySetValue(v: T): void
   discardTemporaryValue(): void
   permanentlySetValue(v: T): void
+  /** Only for several objects: see `IEditingTools`. */
+  temporarilyChangeEach?(change: (v: T) => T): void
+  permanentlyChangeEach?(change: (v: T) => T): void
 
   getAssetUrl: (asset: Asset | AssetFile) => string | undefined
   createAsset(asset: File): Promise<string | null>
+}
+
+export type PropAbilities = {
+  reset: boolean
+  revert: boolean
+  makeStatic: boolean
+  sequence: boolean
 }
 
 interface EditingToolsDefault<T> extends EditingToolsCommon<T> {
@@ -99,7 +114,7 @@ interface EditingToolsSequenced<T> extends EditingToolsCommon<T> {
   nearbyKeyframes: NearbyKeyframes
 }
 
-type EditingTools<T> =
+export type EditingTools<T> =
   EditingToolsDefault<T> | EditingToolsStatic<T> | EditingToolsSequenced<T>
 
 const cache = new WeakMap<{}, Prism<EditingTools<$IntentionalAny>>>()
@@ -188,7 +203,7 @@ function createPrism<T extends SerializablePrimitive>(
 
     const contextMenuItems: ContextMenuItem[] = []
 
-    const common: EditingToolsCommon<T> = {
+    const common: Omit<EditingToolsCommon<T>, 'hasDiverged' | 'can'> = {
       ...editPropValue,
       ...editAssets,
       value: final,
@@ -275,33 +290,16 @@ function createPrism<T extends SerializablePrimitive>(
             label: 'Make static',
             callback: () => {
               getStudio()!.transaction(({stateEditors}) => {
-                const propAddress = {
-                  ...obj.address,
-                  pathToProp,
-                  sequenceVariant: activeVariant,
-                }
-                stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
-                  {
-                    ...propAddress,
-                    value: withoutAddedByClips(
-                      obj,
-                      pathToProp,
-                      activeVariant,
-                      getStudioSequence(obj.sheet).position,
-                      obj.getValueByPointer(pointerToProp),
-                    ) as T,
-                  },
-                )
+                makePropStatic(stateEditors, obj, pathToProp, activeVariant)
               })
             },
           })
         }
 
-        if (
-          propCanRevertToSavedState(obj, pathToProp, {
-            sequenceVariant: activeVariant,
-          })
-        ) {
+        const canRevert = propCanRevertToSavedState(obj, pathToProp, {
+          sequenceVariant: activeVariant,
+        })
+        if (canRevert) {
           contextMenuItems.push({
             type: 'normal',
             label: 'Revert to saved value',
@@ -432,6 +430,13 @@ function createPrism<T extends SerializablePrimitive>(
         const ret: EditingToolsSequenced<T> = {
           ...common,
           type: 'Sequenced',
+          hasDiverged: hasDivergedFromSavedState,
+          can: {
+            reset: false,
+            revert: canRevert,
+            makeStatic: !isLocked,
+            sequence: false,
+          },
           shade,
           nearbyKeyframes,
           controlIndicators: nextPrevKeyframeCursors,
@@ -482,7 +487,18 @@ function createPrism<T extends SerializablePrimitive>(
         [activeVariant],
       )
 
-    if (hasOwnStaticOverride && !isLocked) {
+    const can: PropAbilities = {
+      reset: hasOwnStaticOverride && !isLocked,
+      revert: canRevert,
+      makeStatic: false,
+      sequence:
+        !isBackstageLiteStudio() &&
+        isSequencable &&
+        !isNonSequencable &&
+        !isLocked,
+    }
+
+    if (can.reset) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Reset to default',
@@ -512,25 +528,17 @@ function createPrism<T extends SerializablePrimitive>(
       ...getSharedMenuItems(obj, propConfig, pathToProp, activeVariant),
     )
 
-    if (
-      !isBackstageLiteStudio() &&
-      isSequencable &&
-      !isNonSequencable &&
-      !isLocked
-    ) {
+    if (!isBackstageLiteStudio() && can.sequence) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Sequence',
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
-            const propAddress = {
-              ...obj.address,
+            makePropSequenced(
+              stateEditors,
+              obj,
               pathToProp,
-              sequenceVariant: activeVariant,
-            }
-
-            stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsSequenced(
-              propAddress,
+              activeVariant,
               propConfig,
             )
           })
@@ -542,6 +550,8 @@ function createPrism<T extends SerializablePrimitive>(
       const ret: EditingToolsStatic<T> = {
         ...common,
         type: 'Static',
+        hasDiverged,
+        can,
         shade: common.beingScrubbed ? 'Static_BeingScrubbed' : 'Static',
         controlIndicators: (
           <DefaultOrStaticValueIndicator
@@ -562,6 +572,8 @@ function createPrism<T extends SerializablePrimitive>(
     const ret: EditingToolsDefault<T> = {
       ...common,
       type: 'Default',
+      hasDiverged,
+      can,
       shade: 'Default',
       controlIndicators: (
         <DefaultOrStaticValueIndicator
@@ -581,7 +593,7 @@ function createPrism<T extends SerializablePrimitive>(
   })
 }
 
-function getPrism<T extends SerializablePrimitive>(
+export function getEditingToolsD<T extends SerializablePrimitive>(
   pointerToProp: Pointer<T>,
   obj: SheetObject,
   propConfig: PropTypeConfig_AllSimples,
@@ -602,6 +614,9 @@ function getPrism<T extends SerializablePrimitive>(
  * `state.flagsTransaction` to keep a list of these touched paths
  * for the UI to be able to recognize. (e.g. to highlight the
  * item in the scene as you change its scale).
+ *
+ * In a {@link CommonPropsContext}, the tools are for the prop of every one of
+ * its objects.
  */
 export function useEditingToolsForSimplePropInDetailsPanel<
   T extends SerializablePrimitive,
@@ -610,7 +625,10 @@ export function useEditingToolsForSimplePropInDetailsPanel<
   obj: SheetObject,
   propConfig: PropTypeConfig_AllSimples,
 ): EditingTools<T> {
-  const der = getPrism(pointerToProp, obj, propConfig)
+  const commonProps = useContext(CommonPropsContext)
+  const der = commonProps
+    ? commonProps.getSimpleTools<T>(pointerToProp, propConfig)
+    : getEditingToolsD(pointerToProp, obj, propConfig)
   return usePrismInstance(der)
 }
 

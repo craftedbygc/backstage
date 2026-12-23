@@ -69,8 +69,7 @@ const AccountButton: React.FC = () => {
       if (!next && !person) cancelSignIn()
       setOpen(next)
     },
-    anchor: buttonRef,
-    finalFocus: buttonRef,
+    opener: buttonRef,
     side: 'bottom',
     align: 'end',
   } as const
@@ -86,7 +85,7 @@ const AccountButton: React.FC = () => {
           }
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() => setOpen(true)}
+          onClick={() => popover.onOpenChange(!open)}
         >
           {name ? (
             <span className={styles.avatar}>{initialsOf(name)}</span>

@@ -30,11 +30,13 @@ export type TexturesViewDeps = {
   dom: Dom
   renderer: ThreejsRenderer
   getScene: () => Object3D
+  /** The totals, for the view's tab. */
+  onSummary: (summary: {count: number; totalBytes: number}) => void
 }
 
 export type TexturesView = {
   element: HTMLElement
-  /** Rebuilds the list when the scene's textures changed. */
+  /** Reports the totals, and rebuilds the list when the textures changed. */
   update(): void
   open(texture: unknown): void
   isViewing(): boolean
@@ -64,6 +66,7 @@ export function createTexturesView({
   dom,
   renderer,
   getScene,
+  onSummary,
 }: TexturesViewDeps): TexturesView {
   const {el, button} = dom
   const element = el('div', 'bs3-pane')
@@ -73,9 +76,8 @@ export function createTexturesView({
 
   const listPane = el('div', 'bs3-pane')
   listPane.style.flex = '1 1 0'
-  const head = el('div', 'bs3-texhead')
   const list = el('div', 'bs3-texlist')
-  listPane.append(head, list)
+  listPane.append(list)
 
   const viewer = el('div', 'bs3-viewer')
   viewer.hidden = true
@@ -85,10 +87,7 @@ export function createTexturesView({
   let disposed = false
 
   // --- list ---------------------------------------------------------------
-  const rebuild = (entries: SceneTexture[], totalBytes: number) => {
-    head.textContent = `${entries.length} ${
-      entries.length === 1 ? 'texture' : 'textures'
-    } · ${formatMegabytes(totalBytes)} estimated`
+  const rebuild = (entries: SceneTexture[]) => {
     if (!entries.length) {
       list.replaceChildren(el('div', 'bs3-empty', 'No textures in this scene.'))
       return
@@ -119,12 +118,14 @@ export function createTexturesView({
   }
 
   const update = () => {
-    if (disposed || !viewer.hidden) return
+    if (disposed) return
     const {textures, totalBytes} = collectSceneTextures(getScene())
+    onSummary({count: textures.length, totalBytes})
+    if (!viewer.hidden) return
     const key = listKey(textures)
     if (key === lastKey) return
     lastKey = key
-    rebuild(textures, totalBytes)
+    rebuild(textures)
   }
 
   // --- viewer -------------------------------------------------------------

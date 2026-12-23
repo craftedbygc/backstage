@@ -3,18 +3,17 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {ContextMenuItem} from '@unseenco/backstage/studio/uiComponents/chordial/chordialInternals'
 import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import {usePrism} from '@unseenco/backstage/react'
-import type {
-  $IntentionalAny,
-  SerializablePrimitive,
-} from '@unseenco/backstage-shared/utils/types'
+import type {SerializablePrimitive} from '@unseenco/backstage-shared/utils/types'
 import {getPointerParts, prism, val} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import get from 'lodash-es/get'
-import React from 'react'
+import React, {useContext} from 'react'
 import DefaultOrStaticValueIndicator from './DefaultValueIndicator'
 import {resetPropToDefault} from '@unseenco/backstage/studio/utils/sharedProps'
 import {getDrivenPropMenuItems} from '@unseenco/backstage/studio/sequenceClips/drivenPropMenuItems'
 import {getSharedMenuItems} from './sharedMenuItems'
+import {makePropSequenced, makePropStatic} from './propEdits'
+import {CommonPropsContext} from './commonProps/CommonPropsContext'
 import type {PropTypeConfig_Compound} from '@unseenco/backstage/propTypes'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import {
@@ -25,7 +24,6 @@ import {
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import {createStudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 import type {IPropPathToTrackIdTree} from '@unseenco/backstage/sheetObjects/SheetObjectTemplate'
-import pointerDeep from '@unseenco/backstage-shared/utils/pointerDeep'
 import type {NearbyKeyframesControls} from './NextPrevKeyframeCursors'
 import NextPrevKeyframeCursors from './NextPrevKeyframeCursors'
 import {getNearbyKeyframesOfTrack} from './getNearbyKeyframesOfTrack'
@@ -48,10 +46,7 @@ import GsapClipSequenceIndicator from '@unseenco/backstage/studio/gsap/GsapClipS
 import {getGsapStudioOutlineMenuItems} from '@unseenco/backstage/studio/gsap/gsapOutlineMenuItems'
 import {getCopyPasteMenuItems} from './copyPasteValues'
 import {getAddClipMenuItems} from '@unseenco/backstage/studio/sequenceClips/addClipRequest'
-import {
-  getEditableLeafPaths,
-  withoutAddedByClips,
-} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {getEditableLeafPaths} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 interface CommonStuff {
@@ -74,19 +69,23 @@ interface HasSequences extends CommonStuff {
   type: 'HasSequences'
 }
 
-type Stuff = AllStatic | HasSequences
+export type CompoundTools = AllStatic | HasSequences
 
 export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
   pointerToProp: Pointer<{}>,
   obj: SheetObject,
   propConfig: PropTypeConfig_Compound<{}>,
-): Stuff {
+): CompoundTools {
   const pathToProp = getPointerParts(pointerToProp).path
   const isTransient = obj.template.isTransientPropPath(pathToProp)
   const isStatic = obj.template.isStaticPropPath(pathToProp)
   const isNonSequencable = isStatic || isTransient
+  const commonProps = useContext(CommonPropsContext)
 
-  return usePrism((): Stuff => {
+  return usePrism((): CompoundTools => {
+    if (commonProps) {
+      return val(commonProps.getCompoundTools(pointerToProp, propConfig))
+    }
     if (
       !isBackstageLiteStudio() &&
       isGsapSheetObjectKey(obj.address.objectKey)
@@ -282,25 +281,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
             for (const path of getEditableLeaves()) {
-              const propAddress = {...obj.address, pathToProp: path}
-              const pointerToSub = pointerDeep(
-                pointerToProp,
-                path.slice(pathToProp.length),
-              )
-
-              stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
-                {
-                  ...propAddress,
-                  value: withoutAddedByClips(
-                    obj,
-                    path,
-                    activeVariant,
-                    getStudioSequence(obj.sheet).position,
-                    obj.getValueByPointer(pointerToSub as $IntentionalAny),
-                  ) as SerializablePrimitive,
-                  sequenceVariant: activeVariant,
-                },
-              )
+              makePropStatic(stateEditors, obj, path, activeVariant)
             }
           })
         },
@@ -314,10 +295,11 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
             for (const path of getEditableLeaves()) {
-              const propAddress = {...obj.address, pathToProp: path}
-
-              stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsSequenced(
-                {...propAddress, sequenceVariant: activeVariant},
+              makePropSequenced(
+                stateEditors,
+                obj,
+                path,
+                activeVariant,
                 propConfig,
               )
             }
@@ -375,7 +357,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
         ),
       }
     }
-  }, [pointerToProp, obj, propConfig, isStatic, isTransient])
+  }, [commonProps, pointerToProp, obj, propConfig, isStatic, isTransient])
 }
 
 function ControlIndicators({

@@ -38,6 +38,11 @@
       "types": "./dist/lenis.d.ts",
       "import": "./dist/lenis.mjs",
       "require": "./dist/lenis.js"
+    },
+    "./studio-requested": {
+      "types": "./dist/studio-requested.d.ts",
+      "import": "./dist/studio-requested.mjs",
+      "require": "./dist/studio-requested.js"
     }
   },
   "files": [

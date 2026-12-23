@@ -9,6 +9,11 @@ export type ISimplePropEditorReactProps<
   propConfig: TPropTypeConfig
   editingTools: IEditingTools<TPropTypeConfig['valueType']>
   value: TPropTypeConfig['valueType']
+  /**
+   * It edits several objects whose values aren't the same. `value` is then the
+   * first one's.
+   */
+  mixed?: boolean
   autoFocus?: boolean
   /** Details-pane Dialkit layout: label rendered inside the control. */
   label?: string

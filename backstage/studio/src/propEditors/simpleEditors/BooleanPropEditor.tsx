@@ -7,6 +7,7 @@ function BooleanPropEditor({
   propConfig,
   editingTools,
   value,
+  mixed,
   autoFocus,
   hostClickRef,
 }: ISimplePropEditorReactProps<PropTypeConfig_Boolean>) {
@@ -20,14 +21,20 @@ function BooleanPropEditor({
   useLayoutEffect(() => {
     if (!hostClickRef) return
     hostClickRef.current = () => {
-      onChange(!value)
+      onChange(mixed || !value)
     }
     return () => {
       hostClickRef.current = null
     }
-  }, [hostClickRef, onChange, value])
+  }, [hostClickRef, onChange, value, mixed])
 
-  return <BasicToggle value={value} onChange={onChange} autoFocus={autoFocus} />
+  return (
+    <BasicToggle
+      value={mixed ? null : value}
+      onChange={onChange}
+      autoFocus={autoFocus}
+    />
+  )
 }
 
 export default BooleanPropEditor

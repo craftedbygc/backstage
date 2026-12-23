@@ -38,8 +38,9 @@ export type AiBridgeState = {
    * off: no connection to an agent (no dev server with a bridge, and no relay).
    * listening: polling for calls, or connected to the relay. disconnected: the
    * person turned it off. retrying: the last poll failed, or the relay dropped.
+   * unreachable: this page's dev server had MCP on, and now doesn't answer.
    */
-  status: 'off' | 'listening' | 'retrying' | 'disconnected'
+  status: 'off' | 'listening' | 'retrying' | 'disconnected' | 'unreachable'
   /**
    * The agent last heard from: its MCP client's name, as the dev server or the
    * relay reports it. Untrusted text: use `displayAgentName` to show it.
@@ -226,6 +227,33 @@ export function fetchBridgeTransport(baseUrl: string): BridgeTransport {
 /** Set by the person from the toolbar; lasts until the page reloads. */
 export const aiBridgeDisconnected = new Atom<boolean>(false)
 
+const LOCAL_MCP_KEY = 'backstage.ai.localMcp'
+
+function readLocalMcp(): string | undefined {
+  try {
+    return localStorage.getItem(LOCAL_MCP_KEY) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The dev server that last had MCP on for this origin. Remembered, because once
+ * the server is down nothing else says that MCP is on.
+ */
+export const localMcpServer = new Atom<string | undefined>(readLocalMcp())
+
+export function setLocalMcpServer(url: string | undefined) {
+  if (localMcpServer.get() === url) return
+  localMcpServer.set(url)
+  try {
+    if (url) localStorage.setItem(LOCAL_MCP_KEY, url)
+    else localStorage.removeItem(LOCAL_MCP_KEY)
+  } catch {
+    // Blocked storage: known until the page reloads.
+  }
+}
+
 /**
  * Runs the bridge while a dev server with a bridge is connected and the person
  * hasn't disconnected Claude. Returns a stop function.
@@ -239,9 +267,30 @@ export function startAiBridgeWhenConnected(): () => void {
   const inputs = prism(() => ({
     status: val(devServerStatus.pointer) as DevServerStatus,
     disconnected: val(aiBridgeDisconnected.pointer),
+    localMcp: val(localMcpServer.pointer),
   }))
+  // While the server is being looked for, keep saying what was last known.
+  const updateUnreachable = (
+    server: DevServerStatus['state'],
+    expected: boolean,
+  ) => {
+    if (server === 'checking') return
+    const {status, transport} = aiBridgeState.get()
+    if (server === 'absent' && expected && transport !== 'relay') {
+      if (status !== 'unreachable') setAiBridgeState({status: 'unreachable'})
+    } else if (status === 'unreachable') {
+      setAiBridgeState({status: 'off'})
+    }
+  }
   const update = () => {
-    const {status, disconnected} = inputs.getValue()
+    const {status, disconnected, localMcp} = inputs.getValue()
+    if (status.state === 'connected') {
+      setLocalMcpServer(status.bridge ? status.url : undefined)
+    }
+    syncBridge(status, disconnected)
+    updateUnreachable(status.state, localMcp !== undefined && !disconnected)
+  }
+  const syncBridge = (status: DevServerStatus, disconnected: boolean) => {
     const wanted =
       status.state === 'connected' && status.bridge && !disconnected
         ? status.url

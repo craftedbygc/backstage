@@ -46,7 +46,7 @@ export function LeftRow({
   isHighlighted?: boolean
   isInGraphEditor?: boolean
   mutedLabel?: boolean
-  onClick?: VoidFn
+  onClick?: (e: React.MouseEvent) => void
   children?: React.ReactNode
   ref?: React.Ref<HTMLDivElement>
 }) {

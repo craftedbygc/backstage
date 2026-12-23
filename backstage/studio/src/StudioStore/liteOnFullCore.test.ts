@@ -15,6 +15,9 @@ import type * as Addresses from '@unseenco/backstage-shared/utils/addresses'
 import type * as PropTypeUtils from '@unseenco/backstage-shared/propTypes/utils'
 import type * as Revert from '@unseenco/backstage/studio/propEditors/revertPropToSavedState'
 import type * as ResetMenu from '@unseenco/backstage/studio/propEditors/objectResetMenuItems'
+import type * as CommonPropsModule from '@unseenco/backstage/studio/propEditors/commonProps/createCommonProps'
+import type * as FindCommonProps from '@unseenco/backstage/studio/propEditors/commonProps/findCommonProps'
+import type * as PrivateAPIs from '@unseenco/backstage/privateAPIs'
 import type * as EditingTools from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
 import type * as LiteMode from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import type * as LiteAnimatedProps from '@unseenco/backstage/studio/utils/liteAnimatedProps'
@@ -51,6 +54,12 @@ const {propCanRevertToSavedState, revertPropToSavedState} =
   require('@unseenco/backstage/studio/propEditors/revertPropToSavedState') as typeof Revert
 const {getObjectResetMenuItems} =
   require('@unseenco/backstage/studio/propEditors/objectResetMenuItems') as typeof ResetMenu
+const {createCommonProps} =
+  require('@unseenco/backstage/studio/propEditors/commonProps/createCommonProps') as typeof CommonPropsModule
+const {findCommonProps} =
+  require('@unseenco/backstage/studio/propEditors/commonProps/findCommonProps') as typeof FindCommonProps
+const {privateAPI} =
+  require('@unseenco/backstage/privateAPIs') as typeof PrivateAPIs
 const {useEditingToolsForSimplePropInDetailsPanel} =
   require('@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp') as typeof EditingTools
 const {setRuntimeStudioMode} =
@@ -143,6 +152,35 @@ async function editingToolsOf(s: Setup, path: 'x' | 'y') {
   return tools!
 }
 
+/**
+ * What "Shared props" has to edit `position.x`, which is animated in `s.obj`
+ * and not in the object `Still`.
+ */
+function sharedPropsOf(s: Setup, withStill = true) {
+  const still = privateAPI(
+    s.sheet.publicApi.object('Still', {position: {x: 0, y: 0, z: 0}}),
+  )
+  const objects = withStill ? [s.obj, still] : [s.obj]
+  const common = createCommonProps(objects)
+  const {position} = findCommonProps(
+    objects.map(({template}) => val(template.configPointer)),
+  ).props as $IntentionalAny
+  const pointer = (s.obj.propsP as $IntentionalAny).position
+  const toolsD = common.getSimpleTools<number>(pointer.x, position.props.x)
+  const compoundD = common.getCompoundTools(pointer, position)
+  toolsD.keepHot()
+  compoundD.keepHot()
+  return {
+    tools: () => toolsD.getValue(),
+    compoundLabels: () => labels(compoundD.getValue().contextMenuItems),
+    xOfBoth: () => [
+      s.shown().x,
+      (val(still.getValues().getValue() as $IntentionalAny) as $IntentionalAny)
+        .position.x,
+    ],
+  }
+}
+
 const labels = (items: ReadonlyArray<object>) =>
   items.map((item) => (item as {label?: string}).label)
 
@@ -194,6 +232,17 @@ describeFull("full Studio with `mode: 'lite'`", () => {
     tools.permanentlySetValue(7)
     expect(s.shown().x).toBe(7)
   })
+
+  test('"Shared props" edits keyframes, without sequencing UI', async () => {
+    const s = await setup()
+    const {tools, compoundLabels, xOfBoth} = sharedPropsOf(s)
+    expect(tools().clipNote).toBeUndefined()
+    tools().permanentlyChangeEach!((v) => v + 10)
+    expect(xOfBoth()).toEqual([11, 10])
+    expect(s.keyframes()).toEqual([11, 2])
+    expect(tools().can).toMatchObject({makeStatic: false, sequence: false})
+    expect(compoundLabels()).not.toContain('Sequence all')
+  })
 })
 
 describeFull('the studio-lite package with full core', () => {
@@ -231,6 +280,50 @@ describeFull('the studio-lite package with full core', () => {
     reset.callback()
     expect(s.shown()).toEqual({x: 1, y: 0, z: 0})
     expect(s.keyframes()).toEqual([1, 2])
+    expect(
+      labels(prism(() => getObjectResetMenuItems(s.obj, 'default')).getValue()),
+    ).not.toContain('Reset all to default')
+  })
+
+  test('"Shared props" leaves out the animated one, and says why', async () => {
+    const s = await setup()
+    const {tools, xOfBoth} = sharedPropsOf(s)
+    expect(tools()).toMatchObject({
+      value: 0,
+      mixed: false,
+      clipNote: {
+        mode: 'add',
+        label:
+          'Not edited: obj, animated with keyframes. Use full Studio for those.',
+      },
+    })
+
+    // Dragging
+    tools().temporarilyChangeEach!((v) => v + 1)
+    expect(xOfBoth()).toEqual([1, 1])
+    tools().permanentlyChangeEach!((v) => v + 5)
+    expect(xOfBoth()).toEqual([1, 5])
+    // Typing
+    tools().temporarilySetValue(6)
+    expect(xOfBoth()).toEqual([1, 6])
+    tools().permanentlySetValue(7)
+    expect(xOfBoth()).toEqual([1, 7])
+    expect(s.staticX()).toBeUndefined()
+    expect(s.keyframes()).toEqual([1, 2])
+  })
+
+  test('"Shared props" is read-only if all are animated', async () => {
+    const s = await setup()
+    const {tools, xOfBoth} = sharedPropsOf(s, false)
+    expect(tools().clipNote).toEqual({
+      mode: 'replace',
+      label: LITE_READ_ONLY_REASON,
+    })
+    expect(labels(tools().contextMenuItems)).toEqual([])
+    tools().permanentlyChangeEach!((v) => v + 5)
+    tools().permanentlySetValue(7)
+    expect(xOfBoth()[0]).toBe(1)
+    expect(s.current()).toEqual(s.saved)
   })
 
   test('the details pane makes the prop read-only and says why', async () => {

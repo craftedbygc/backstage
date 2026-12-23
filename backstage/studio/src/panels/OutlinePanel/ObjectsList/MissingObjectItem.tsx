@@ -5,7 +5,7 @@ import BaseItem, {
 } from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
 import {ObjectIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
-import {deleteObject} from '@unseenco/backstage/studio/utils/createdObjects'
+import {deleteObjects} from '@unseenco/backstage/studio/utils/createdObjects'
 import type {MissingObject} from '@unseenco/backstage/studio/utils/createdObjects'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 
@@ -24,7 +24,8 @@ export const MissingObjectItem: React.FC<{
         type: 'normal',
         label: 'Delete',
         danger: true,
-        callback: () => deleteObject(sheet, missing.objectKey),
+        callback: () =>
+          deleteObjects([{...sheet.address, objectKey: missing.objectKey}]),
       },
     ],
   })

@@ -11,6 +11,7 @@ import React, {
   useState,
 } from 'react'
 import styles from './AssetPropEditor.module.css'
+import {MIXED} from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
 import {useAssetDrop} from './useAssetDrop'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 
@@ -20,6 +21,7 @@ const acceptsImage = (file: File) =>
 function ImagePropEditor({
   editingTools,
   value,
+  mixed,
   autoFocus,
   hostClickRef,
 }: ISimplePropEditorReactProps<PropTypeConfig_Image>) {
@@ -49,11 +51,14 @@ function ImagePropEditor({
 
   const upload = useCallback(
     async (file: File) => {
-      editingTools.permanentlySetValue({type: 'image', id: undefined})
+      // Mixed ones have no single value to go back to
+      if (!mixed) {
+        editingTools.permanentlySetValue({type: 'image', id: undefined})
+      }
       const imageId = await editingTools.createAsset(file)
 
       if (!imageId) {
-        editingTools.permanentlySetValue(value)
+        if (!mixed) editingTools.permanentlySetValue(value)
       } else {
         editingTools.permanentlySetValue({
           type: 'image',
@@ -61,7 +66,7 @@ function ImagePropEditor({
         })
       }
     },
-    [editingTools, value],
+    [editingTools, value, mixed],
   )
 
   const onChange = useCallback(
@@ -76,7 +81,8 @@ function ImagePropEditor({
 
   const dropping = useAssetDrop(root, acceptsImage, upload)
 
-  const empty = !value?.id
+  const empty = !mixed && !value?.id
+  const name = mixed ? MIXED : value?.id
 
   return (
     <div
@@ -123,13 +129,15 @@ function ImagePropEditor({
                 <Trash />
               </IconButton>
             </Tooltip>
-            <span className={styles.name}>
-              {dropping ? 'Drop to replace' : value.id}
+            <span className={styles.name} data-mixed={mixed ? '' : undefined}>
+              {dropping ? 'Drop to replace' : name}
             </span>
           </span>
-          <Tooltip content={`"${value.id}" (Click to upload new image)`}>
+          <Tooltip
+            content={`${mixed ? MIXED : `"${name}"`} (Click to upload new image)`}
+          >
             <span className={styles.thumb}>
-              {previewUrl ? <img src={previewUrl} alt="" /> : null}
+              {previewUrl && !mixed ? <img src={previewUrl} alt="" /> : null}
             </span>
           </Tooltip>
         </>

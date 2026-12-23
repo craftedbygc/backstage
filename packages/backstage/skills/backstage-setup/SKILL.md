@@ -11,7 +11,7 @@ Reference lives in the installed package. Read `node_modules/@unseenco/backstage
 
 1. **Install one package.** `npm i @unseenco/backstage` (or yarn/pnpm). Every `@unseenco/backstage/...` import is a subpath of it. Never install or import `@theatre/*`.
 
-2. **Load Studio in development only.** Studio is AGPL and dev-time only. Import it dynamically behind the bundler's dev flag (`import.meta.env.DEV` in Vite) and call `studio.initialize()` before creating projects. Never import `@unseenco/backstage/studio` statically from code that ships. See `dist/docs/guide/manual/studio.md`.
+2. **Load Studio in development only.** Studio is AGPL and dev-time only. Import it dynamically behind the bundler's dev flag (`import.meta.env.DEV` in Vite) and call `studio.initialize()` before creating projects. Never import `@unseenco/backstage/studio` statically from code that ships. On a deployed review site, use `isStudioRequested()` from `@unseenco/backstage/studio-requested` as the condition. See `dist/docs/guide/manual/studio.md`.
 
 3. **Create the project, a sheet and an object.** `getProject(id, {state})` → `project.sheet('Main')` → `sheet.object('Key', props)`; apply values in `onValuesChange`. Use shorthand props or `types.*` (`dist/docs/guide/manual/prop-types.md`). Keep the project id, sheet ids and object keys stable: saved values are matched by them.
 

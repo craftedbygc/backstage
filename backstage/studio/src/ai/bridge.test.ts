@@ -4,7 +4,15 @@ import type {
   BridgePollResponse,
   BridgeResultRequest,
 } from '@unseenco/backstage-shared/devServerProtocol'
-import {AiBridge, aiBridgeState, describeCallForActivity} from './bridge'
+import {devServerStatus} from '@unseenco/backstage/studio/devServer/devServerClient'
+import {
+  AiBridge,
+  aiBridgeDisconnected,
+  aiBridgeState,
+  describeCallForActivity,
+  setLocalMcpServer,
+  startAiBridgeWhenConnected,
+} from './bridge'
 import type {BridgeTransport} from './bridge'
 import type {AiToolResult} from './runTool'
 
@@ -133,5 +141,71 @@ describe('AiBridge', () => {
       kind: 'error',
       text: expect.stringContaining('No project'),
     })
+  })
+})
+
+describe('startAiBridgeWhenConnected', () => {
+  const url = 'http://localhost:5173/__backstage'
+  const connected = (bridge: boolean) =>
+    devServerStatus.set({
+      state: 'connected',
+      url,
+      projects: [],
+      revisions: {},
+      bridge,
+    })
+  let stop = () => {}
+
+  beforeEach(() => {
+    aiBridgeState.set({status: 'off'})
+    setLocalMcpServer(undefined)
+    aiBridgeDisconnected.set(false)
+    devServerStatus.set({state: 'checking'})
+    // Polls hang, as they do while no agent calls.
+    ;(globalThis as any).fetch = jest.fn(() => new Promise(() => {}))
+    stop = startAiBridgeWhenConnected()
+  })
+  afterEach(() => {
+    stop()
+    delete (globalThis as any).fetch
+  })
+
+  test('is unreachable once a server that had MCP on stops answering', () => {
+    connected(true)
+    expect(aiBridgeState.get().status).toBe('listening')
+    devServerStatus.set({state: 'absent'})
+    expect(aiBridgeState.get().status).toBe('unreachable')
+    // Looking again doesn't make the button flash.
+    devServerStatus.set({state: 'checking'})
+    expect(aiBridgeState.get().status).toBe('unreachable')
+    connected(true)
+    expect(aiBridgeState.get().status).toBe('listening')
+  })
+
+  test('is off without a server that had MCP on, or once it is hidden', () => {
+    devServerStatus.set({state: 'absent'})
+    expect(aiBridgeState.get().status).toBe('off')
+
+    connected(true)
+    devServerStatus.set({state: 'absent'})
+    setLocalMcpServer(undefined)
+    expect(aiBridgeState.get().status).toBe('off')
+
+    // Restarted with MCP off: that's the setting now.
+    connected(true)
+    connected(false)
+    devServerStatus.set({state: 'absent'})
+    expect(aiBridgeState.get().status).toBe('off')
+  })
+
+  test('leaves the hosted relay alone', () => {
+    setLocalMcpServer(url)
+    aiBridgeState.set({status: 'listening', transport: 'relay'})
+    devServerStatus.set({state: 'absent'})
+    expect(aiBridgeState.get().status).toBe('listening')
+    // Never looked for: a deployed page.
+    aiBridgeState.set({status: 'off'})
+    devServerStatus.set({state: 'disabled'})
+    expect(aiBridgeState.get().status).toBe('off')
   })
 })
