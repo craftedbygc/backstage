@@ -217,6 +217,8 @@ sheet**, **Use shared value** and **Use this value on every sheet**.
   give it more room.
 - **Select several:** `Shift` + drag a box, across objects too; the view scrolls
   when you reach an edge. `Delete` removes the selection.
+- **Animation clips:** drag one to move it, drag its ends to change its speed,
+  double-click it to open its source ([Animation clips](./animation-clips.md)).
 - **Graph editor:** click a prop row's coloured dot to plot its curve, then drag
   keyframes and handles in value and time. `Alt` + drag keeps the neighbouring
   handles' speeds.

@@ -57,6 +57,8 @@ sheet id and object key, so don't rename them. See
   `types.*` for options. [Prop types](guide/manual/prop-types.md)
 - **Shared objects:** `{shared: true}` on `sheet.object()` shares static values
   across sheets. [Shared objects](guide/manual/shared-objects.md)
+- **Animation clips:** play one object's keyframes on another, set up in Studio.
+  [Animation clips](guide/manual/animation-clips.md)
 - **Sheet variants:** per-breakpoint values and sequences,
   `sheet.declareSequenceVariants([...])`.
   [Variants](guide/manual/sheet-variants.md)

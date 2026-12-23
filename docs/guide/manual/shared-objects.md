@@ -24,7 +24,7 @@ project's state file, so production reads them the same way as any other value.
 
 - **Static values only.** Sequences belong to a sheet. A prop you animate takes
   its values from that sheet's sequence, and the other sheets keep the shared
-  value.
+  value. To reuse animation, use [animation clips](./animation-clips.md).
 - **Every prop, including transforms**, unless you list it in `local`:
 
   ```ts

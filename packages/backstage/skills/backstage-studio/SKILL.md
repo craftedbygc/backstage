@@ -36,7 +36,8 @@ types and sequences are in
 
 4. **Batch edits.** Make all the changes for one request in a row of edit calls
    (`animateProp`, `setEasing`, `shiftKeyframes`, `deleteKeyframes`,
-   `setStatic`, `setSequenceLength`, `clearAnimation`). They join one preview.
+   `setStatic`, `setSequenceLength`, `clearAnimation`, `addClip`, `updateClip`,
+   `removeClip`). They join one preview.
    Prefer the easing presets the tools list over hand-written béziers.
 
 5. **Check the result.** Call `sampleValues` at a few times to confirm the
@@ -95,6 +96,23 @@ objects listed there, on other sheets.
 - A prop with `"shared": "overridden"` has its own value on this sheet or variant,
   so an edit stays here.
 - Animating a prop never affects the other sheets.
+
+## Animation clips
+
+A clip plays one object's keyframes on another object and follows later edits to
+them. When the person wants the same animation in a second place ("the same
+camera move in scene B", "give all the cards this entrance"), use `addClip`
+instead of writing the keyframes again.
+
+- `mode: "replace"` sets the source's values. `mode: "add"` adds how far the
+  source has moved, so the object starts from where it is. Use it for a shared
+  move on objects in different places.
+- `describeObject` lists an object's clips in `animationClips`, with the
+  `clipId` that `updateClip` and `removeClip` take. `sampleValues` includes
+  clips.
+- `playedByClips` lists the objects that play this one's keyframes. Editing them
+  changes those too, and the result says so. Say it when you hand over; if the
+  person wants only one place changed, ask.
 
 ## Backstage Lite pages
 

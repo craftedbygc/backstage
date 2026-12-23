@@ -1,10 +1,11 @@
 # Shared objects, objects made in Studio, and sub sequences
 
 Plan for three Claude Backlog tickets, explored 2026-12-23 against `main` at
-111d48f0. **Built so far:** steps 0a, 0b (with the Anime.js work) and 1 (shared
-objects), see [`shared-objects.md`](../docs/guide/manual/shared-objects.md). I
-tested the risky parts with a throwaway prototype; those results are marked
-**Tested**.
+111d48f0. **Built so far:** steps 0a, 0b (with the Anime.js work), 1 (shared
+objects, see [`shared-objects.md`](../docs/guide/manual/shared-objects.md)), 3
+and 4 (animation clips, see
+[`animation-clips.md`](../docs/guide/manual/animation-clips.md)). I tested the
+risky parts with a throwaway prototype; those results are marked **Tested**.
 
 ## Short answers
 
@@ -344,6 +345,38 @@ clips.
 | Agent tools          | `sampleValues` and `describeObject` must include clips. Add tools to add, change and remove a clip.                                                                                                |
 | Lite                 | No sequences in lite, so clips are stripped like other tracks.                                                                                                                                     |
 
+### As built (steps 3 and 4)
+
+Where the table left room, or building it showed something:
+
+- **`add` keeps what it added** after the clip ends, until a `replace` clip
+  starts. This is "after a clip, hold its last value" applied to `add`: a move
+  from 1000 to 1040 stays at 1040.
+- **`add` counts from `sourceStart`**, so a trimmed clip starts with no jump.
+- **Left out in the state:** `sourceStart` is 0 and `sourceEnd` is the source's
+  last keyframe. Studio always writes both, so adding a keyframe after the end
+  of a source doesn't change the speed of clips that already play it.
+- **Loops:** whole cycles restart. The end of a clip shows the end of its last
+  whole cycle, or wherever a cut-off cycle got to.
+- **A new clip runs at the source's speed**, and the sequence grows to fit.
+  Between seconds and percent there is no natural speed, so it takes a quarter of
+  the sequence.
+- **Setting a prop under an `add` clip** saves the value minus what the clip
+  adds, so the prop shows what was typed.
+- **Dragging an inherited clip in a variant** edits the default variant's clip.
+  Adding one there first gives the variant its own copy, and so do the agent
+  tools.
+- **An object can play its own keyframes** again, later on the same timeline.
+- **"Add to"** picks several objects in the add dialog, not through an outline
+  multi-selection.
+- **GSAP and Anime.js clips share the drag code** with these (`useClipBarDrag`).
+  Alt-drag to trim is for animation clips only.
+
+**Speed**, on the production playground build of `sequencer-stress` (24 objects,
+10 props each, playing, panels docked): main-thread time per frame was 0.6 ms at
+the median (0.9 ms p95) with keyframes only, 0.5 ms (0.8) with 23 of the objects
+playing a clip, and 0.7 ms (1.2) with four overlapping clips on each.
+
 ### Whole-sheet clips: why wait
 
 The core change is easy. **Tested:** a sheet's playhead can follow a parent
@@ -402,8 +435,8 @@ Sizes are rough lines of product code, without tests: S under 150, M 150–500, 
 | 0b ✓  | Include clip tracks in remote version merges. Fixes GSAP and Anime.js clips now.                         | S–M  | Anime.js branch merged    |
 | 1 ✓   | `shared` in core, edit routing, outline badge, prop menu, converting existing objects, agent tools, docs | M    | 0a                        |
 | 2     | Three.js: `shared` option, automatic shared materials across sheets, one object in several scenes        | M    | 1, Three.js branch merged |
-| 3     | Clips in core, schema, merge, sampling. Usable by hand-written state in tests only.                      | M    | 0b                        |
-| 4     | Clips in Studio: add, move, stretch, trim, loop, mode, broken and driven states, agent tools, docs       | L    | 3                         |
+| 3 ✓   | Clips in core, schema, merge, sampling. Usable by hand-written state in tests only.                      | M    | 0b                        |
+| 4 ✓   | Clips in Studio: add, move, stretch, trim, loop, mode, broken and driven states, agent tools, docs       | L    | 3                         |
 | 5     | Factories in core with per-object merging                                                                | M    | –                         |
 | 6     | Factories in Studio: New, Duplicate, Delete, missing state. Three.js built-in factories, docs            | M    | 5                         |
 | Later | Link objects in Studio, template sheets, whole-sheet clips, renaming created objects                     |      |                           |

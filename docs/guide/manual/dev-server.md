@@ -381,6 +381,9 @@ over half a second"). Claude's tools run in the Studio tab:
   one Studio shows, and can switch to another. The first time it changes an
   object in a variant other than `default`, it adds the object to that variant,
   as **Override in variant** does. Discard takes that back too.
+- Claude can reuse an animation with an [animation clip](./animation-clips.md)
+  instead of copying keyframes, and it's told which other objects play an
+  animation it edits.
 - Playhead moves, selections, screenshots and errors show briefly in the same
   place.
 
