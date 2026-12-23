@@ -104,8 +104,6 @@ Item 4 is dropped. All of it is built.
   was, since its old length isn't saved.
 - In a stretched, eased or looping clip the other bars can shift when a retimed
   child is dropped, because the timeline's new length is only applied then.
-- Clips are left out of remote version merges, as they already were for GSAP.
-  Fixed separately on `worktree-adoring-goldberg-b7c021`.
 
 ## To discuss
 
