@@ -181,6 +181,11 @@ Publish (click it to [review and revert changes](./studio.md#unsaved-changes)).
 Press **Publish** and confirm to write the file. The button shows a tick and
 **Published** when it's done.
 
+A project you create without `state` has nothing to compare against, so it shows
+no unsaved count or dots. **Publish** still writes its first state file once it
+has edits (and is in `backstage.config.json`). Pass that file to `getProject()`
+from then on. If the file already exists, Studio asks before replacing it.
+
 If the file changed on disk since the page loaded it (a `git pull`, a branch
 switch, another tab), Studio asks before replacing it.
 

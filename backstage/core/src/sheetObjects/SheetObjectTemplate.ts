@@ -126,8 +126,13 @@ export default class SheetObjectTemplate {
   >
   private _transientPropPaths: ReadonlySet<PathToProp_Encoded> = new Set()
   private _staticPropPaths: ReadonlySet<PathToProp_Encoded> = new Set()
-  private _visibleInOutline = true
-  private _outlineOrder: number | undefined = undefined
+  private readonly _visibleInOutline_atom = new Atom<boolean>(true)
+  private readonly _outlineOrder_atom = new Atom<number | undefined>(undefined)
+  /**
+   * Runtime-only short type name shown beside the object in Studio's outline
+   * and details header. Not persisted to project state.
+   */
+  readonly typeLabel_atom = new Atom<string | undefined>(undefined)
 
   get staticConfig() {
     return this._config.get()
@@ -374,20 +379,43 @@ export default class SheetObjectTemplate {
     this.showPropsOf_atom.set(objects)
   }
 
-  setVisibleInOutline(visible: boolean): void {
-    this._visibleInOutline = visible
+  get visibleInOutlineP(): Pointer<boolean> {
+    return this._visibleInOutline_atom.pointer
   }
 
+  get outlineOrderP(): Pointer<number | undefined> {
+    return this._outlineOrder_atom.pointer
+  }
+
+  get typeLabelPointer(): Pointer<string | undefined> {
+    return this.typeLabel_atom.pointer
+  }
+
+  setVisibleInOutline(visible: boolean): void {
+    this._visibleInOutline_atom.set(visible)
+  }
+
+  /** Tracks the atom when called inside a prism. */
   isVisibleInOutline(): boolean {
-    return this._visibleInOutline
+    return val(this._visibleInOutline_atom.pointer)
   }
 
   setOutlineOrder(order: number | undefined): void {
-    this._outlineOrder = order
+    this._outlineOrder_atom.set(order)
   }
 
+  /** Tracks the atom when called inside a prism. */
   getOutlineOrder(): number | undefined {
-    return this._outlineOrder
+    return val(this._outlineOrder_atom.pointer)
+  }
+
+  setTypeLabel(label: string | undefined): void {
+    this.typeLabel_atom.set(label)
+  }
+
+  /** Tracks the atom when called inside a prism. */
+  getTypeLabel(): string | undefined {
+    return val(this.typeLabel_atom.pointer)
   }
 
   /**

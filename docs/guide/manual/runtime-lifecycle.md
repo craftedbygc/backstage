@@ -92,6 +92,8 @@ sheet.object('Camera', {fov: 50}, {outlineOrder: 1})
 sheet.object('Lights / Key', {intensity: 1}, {outlineOrder: 2}) // "Lights" folder sorts at 2
 ```
 
+`outlineOrder` and `visible` can be changed after the first render; the outline updates. To label an object's type in the outline, see [`typeLabel`](./objects.md#type-label).
+
 ## Playground
 
 **`/shared/runtime-lifecycle/`** demonstrates list/unload APIs (`packages/playground/src/shared/runtime-lifecycle`).

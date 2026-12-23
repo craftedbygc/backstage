@@ -1,5 +1,7 @@
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import {val} from '@unseenco/backstage/dataverse'
+import type {FitDockedCanvasOptions} from './dockedCanvas'
+import {fitDockedCanvas} from './dockedCanvas'
 import type {IDockedViewport} from './dockedViewport'
 import {
   getDockedViewport,
@@ -89,6 +91,16 @@ export default class UI {
    */
   onDockedResize(listener: (viewport: IDockedViewport | null) => void) {
     return onDockedResize(listener)
+  }
+
+  /**
+   * Keep a canvas matching the docked viewport. See {@link fitDockedCanvas}.
+   */
+  fitDockedCanvas(
+    canvas: HTMLCanvasElement,
+    options?: FitDockedCanvasOptions,
+  ): () => void {
+    return fitDockedCanvas(canvas, options)
   }
 
   renderToolset(toolsetId: string, htmlNode: HTMLElement) {

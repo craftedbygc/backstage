@@ -3,7 +3,11 @@ import type {
   ToolConfigFlyoutMenu,
   ToolconfigFlyoutMenuItem,
 } from '@unseenco/backstage/studio/BackstageStudio'
-import {Menu, MenuItem} from '@unseenco/backstage/studio/primitives/Menu/Menu'
+import {
+  Menu,
+  MenuItem,
+  MenuSeparator,
+} from '@unseenco/backstage/studio/primitives/Menu/Menu'
 import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
 import {TooltipContent} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
@@ -48,6 +52,8 @@ const ExtensionFlyoutMenu: React.FC<{
 }> = ({config}) => {
   const label = renderableLabel(config)
   const dot = config.showUnsavedIndicator ? <UnsavedDot /> : null
+  // One checked item makes every item reserve the check column so they align.
+  const hasChecks = config.items.some((item) => item.checked !== undefined)
   const mayBeCutShort = useIsCollapsed('names') && typeof label === 'string'
   // An icon gets an icon button; text gets a quiet text button.
   const trigger = isValidElement(label) ? (
@@ -82,26 +88,35 @@ const ExtensionFlyoutMenu: React.FC<{
       }
     >
       {config.items.map((item: ToolconfigFlyoutMenuItem, index: number) => (
-        <MenuItem
-          key={index}
-          onClick={() => {
-            // a user-defined function, so don't let it break the menu
-            try {
-              item.onClick?.()
-            } catch (e) {
-              console.error(e)
+        <React.Fragment key={index}>
+          {item.separatorBefore && index > 0 && <MenuSeparator />}
+          <MenuItem
+            checked={item.checked}
+            // plain items in a flyout with checks keep the column empty
+            icon={
+              hasChecks && item.checked === undefined ? (
+                <span aria-hidden="true" />
+              ) : undefined
             }
-          }}
-        >
-          {item.showUnsavedIndicator ? (
-            <span className={styles.flyoutLabel}>
-              {item.label}
-              <UnsavedDot />
-            </span>
-          ) : (
-            item.label
-          )}
-        </MenuItem>
+            onClick={() => {
+              // a user-defined function, so don't let it break the menu
+              try {
+                item.onClick?.()
+              } catch (e) {
+                console.error(e)
+              }
+            }}
+          >
+            {item.showUnsavedIndicator ? (
+              <span className={styles.flyoutLabel}>
+                {item.label}
+                <UnsavedDot />
+              </span>
+            ) : (
+              item.label
+            )}
+          </MenuItem>
+        </React.Fragment>
       ))}
     </Menu>
   )

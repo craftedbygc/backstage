@@ -8,7 +8,7 @@ Backstage works with any front-end stack. Pick a tutorial that matches your proj
 
 - [With THREE.js](./getting-started/with-three-js.md) — vanilla Three.js and a bundler
 - [With HTML / SVG](./getting-started/with-html.md) — no bundler; CDN or script modules
-- [With React Three Fiber](./getting-started/with-react-three-fiber.md) — notes for R3F (no official extension in this fork yet)
+- [With React Three Fiber](./getting-started/with-react-three-fiber.md) — hooks and a devtools component for R3F
 
 ## Learn the model
 

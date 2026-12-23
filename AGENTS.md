@@ -36,7 +36,7 @@ Yarn workspaces: `packages/*`, `backstage`, `compat-tests`, `docs`. **All publis
 Published packages → source location:
 - `@unseenco/backstage` → `backstage/core/` — runtime animation library (Apache-2.0, ships in user bundles)
 - `@unseenco/backstage/studio` → `backstage/studio/` — visual editor (AGPL-3.0, dev-time only)
-- `@unseenco/backstage/threejs` → `packages/threejs/` — Three.js helpers + Studio extension (AGPL-3.0). Package root is runtime-only (`autoAddObject`, etc.); Studio `buildExtension` is `@unseenco/backstage/threejs/extension`. When developing this package, read `packages/threejs/AGENTS.md`.
+- `@unseenco/backstage/threejs` → `packages/threejs/` — Three.js helpers + Studio extension (AGPL-3.0). Package root is runtime-only (`autoAddObject`, etc.); Studio `buildExtension` is `@unseenco/backstage/threejs/extension`; React Three Fiber hooks and devtools component are `@unseenco/backstage/threejs/r3f`. When developing this package, read `packages/threejs/AGENTS.md`.
 - `@unseenco/backstage/animejs` → `packages/animejs/` — Anime.js bridge (AGPL-3.0), same pipeline as `packages/gsap`. When developing it, read `packages/animejs/AGENTS.md`.
 - `@unseenco/backstage/dataverse` → `packages/dataverse/` — reactive dataflow (published; API reference generated into VitePress via api-extractor)
 - `@unseenco/backstage/react` → `packages/react/`

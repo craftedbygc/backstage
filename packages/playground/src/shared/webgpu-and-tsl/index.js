@@ -3,8 +3,10 @@
  *
  * - `autoAddUniforms()` registers a map of `uniform()` nodes shared by both
  *   meshes ("Global Uniforms").
- * - `autoAddObject(mesh, sheet, {uniforms})` adds per-mesh uniform nodes under
- *   `material.uniforms`, next to the node material's own props.
+ * - `autoAddObject()` finds the uniforms of a node material that were named with
+ *   `setName()`, and puts them under `material.uniforms`. Ones used inside an
+ *   `Fn()` can't be found, so `uRipple` is passed in `{uniforms}`.
+ * - Props that a node replaces are listed under "Overridden by nodes".
  *
  * No shim: Backstage writes each node's `.value` directly.
  */
@@ -116,8 +118,8 @@ async function main() {
 
   const orbUniforms = {
     uRipple: uniform(0.02),
-    uShift: uniform(0),
-    uGlow: uniform(0.35),
+    uShift: uniform(0).setName('uShift'),
+    uGlow: uniform(0.35).setName('uGlow'),
   }
   const orb = new Mesh(
     new SphereGeometry(1.95, 256, 192),
@@ -128,8 +130,8 @@ async function main() {
 
   const ringUniforms = {
     uRipple: uniform(0.1),
-    uShift: uniform(0.35),
-    uGlow: uniform(0.35),
+    uShift: uniform(0.35).setName('uShift'),
+    uGlow: uniform(0.35).setName('uGlow'),
   }
   const ring = new Mesh(
     new TorusGeometry(3.4, 0.4, 96, 420),
@@ -162,8 +164,12 @@ async function main() {
     uShift: {min: 0, max: 1},
     uGlow: {min: 0, max: 2},
   }
-  autoAddObject(ring, sheet, {uniforms: ringUniforms, uniformsGui: localGui})
-  autoAddObject(orb, sheet, {uniforms: orbUniforms, uniformsGui: localGui})
+  for (const [mesh, {uRipple}] of [
+    [ring, ringUniforms],
+    [orb, orbUniforms],
+  ]) {
+    autoAddObject(mesh, sheet, {uniforms: {uRipple}, uniformsGui: localGui})
+  }
 
   addSurfaceObjects(sheet, surface)
   addBackgroundObject(sheet, background)
@@ -193,7 +199,7 @@ async function main() {
     updateSatellites(performance.now() / 1000)
     devtools.update()
     frameFreeArea(shell, camera, canvas, 1.5)
-    renderer.render(scene, devtools.getCamera())
+    devtools.render((view) => renderer.render(scene, view))
   }
   render()
   void addPlayback(shell, sheet, {loop: true, still: 5})

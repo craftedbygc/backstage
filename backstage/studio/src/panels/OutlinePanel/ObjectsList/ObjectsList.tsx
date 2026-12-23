@@ -58,7 +58,8 @@ const ObjectsList: React.FC<{
       .filter(
         (object) =>
           !filterObjects ||
-          matchesOutlineQuery(query, object.address.objectKey),
+          matchesOutlineQuery(query, object.address.objectKey) ||
+          matchesOutlineQuery(query, object.template.getTypeLabel() ?? ''),
       )
       .filter((object) => keysInVariant.includes(object.address.objectKey))
 

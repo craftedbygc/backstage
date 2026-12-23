@@ -1,0 +1,145 @@
+import {
+  HalfFloatType,
+  NeutralToneMapping,
+  VSMShadowMap,
+  Vector2,
+  WebGLRenderTarget,
+  WebGLRenderer,
+} from 'three'
+import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js'
+import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js'
+import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
+import {getProject} from '@unseenco/backstage'
+import {
+  autoAddCameraSwitcher,
+  autoAddObject,
+  autoAddObjects,
+  autoAddRenderer,
+  configureBackstageThreejs,
+} from '@unseenco/backstage/threejs'
+import {buildExtension} from '@unseenco/backstage/threejs/extension'
+import {demoStudio} from '../../kit/demoStudio'
+import {mountDemoShell} from '../../kit/demoShell'
+import {addPlayback} from '../../kit/playback'
+import {addGrade, num} from '../../kit/props'
+import {frameFreeArea} from '../../kit/safeAreaCamera'
+import {createSoftboxEnvironment} from '../../kit/softboxEnvironment'
+import {createScene} from './scene'
+import state from './state.json'
+
+/**
+ * A whole scene registered with `autoAddObjects()`. It covers the props that
+ * need more than a number: morph targets, a texture's repeat and offset, a
+ * colour above white, a material that several meshes share, and a camera
+ * switcher that cuts on keyframes.
+ */
+studio.initialize(demoStudio('Materials and cameras', httpVersionsProvider))
+
+configureBackstageThreejs({
+  // Every named material gets an object of its own.
+  materials: 'separate',
+  autoAddObject: {textureTransforms: true},
+})
+
+const canvas = document.getElementById('canvas')
+const shell = mountDemoShell({
+  studio,
+  canvas,
+  title: 'Materials and cameras',
+  description:
+    'Select <strong>Vase</strong> for its shapes and glaze. Keyframe <strong>Camera switcher</strong> to cut between the three cameras.',
+  breakout: 0.3,
+})
+
+async function main() {
+  const project = getProject('Materials and cameras', {state})
+  await project.ready
+  const sheet = project.sheet('Scene')
+
+  const renderer = new WebGLRenderer({
+    canvas,
+    powerPreference: 'high-performance',
+  })
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  renderer.toneMapping = NeutralToneMapping
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = VSMShadowMap
+
+  const {scene, cameras} = createScene(
+    createSoftboxEnvironment(renderer, {
+      room: '#1d0f1c',
+      panels: [
+        {position: [-8, 5, 4], size: [2.4, 11], power: 5, color: '#ffe9d6'},
+        {position: [9, 3, 1], size: [1.2, 12], power: 4, color: '#c99bff'},
+        {position: [0, 10, 2], size: [10, 2], power: 2},
+      ],
+    }),
+  )
+
+  autoAddObject(scene, sheet)
+  autoAddObjects(scene, sheet)
+  autoAddRenderer(renderer, sheet)
+  const switcher = autoAddCameraSwitcher(sheet, cameras)
+
+  const composer = new EffectComposer(
+    renderer,
+    new WebGLRenderTarget(1, 1, {type: HalfFloatType, samples: 4}),
+  )
+  const pass = new RenderPass(scene, switcher.getCamera())
+  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.5, 0.6, 1)
+  composer.addPass(pass)
+  composer.addPass(bloom)
+  composer.addPass(new OutputPass())
+  sheet
+    .object('Bloom', {
+      strength: num(0.5, 0, 3),
+      radius: num(0.6, 0, 1),
+      threshold: num(1, 0, 3),
+    })
+    .onValuesChange((values) => Object.assign(bloom, values))
+  addGrade(shell, sheet)
+
+  const resize = ({width, height}) => {
+    renderer.setSize(width, height, false)
+    composer.setPixelRatio(renderer.getPixelRatio())
+    composer.setSize(width, height)
+    for (const camera of cameras) {
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+    }
+  }
+
+  const devtools = buildExtension({
+    renderer,
+    studio,
+    // The camera menu gets `Timeline`, which follows the cuts, and each camera.
+    scenes: [{scene, cameraSwitcher: switcher}],
+    stats: true,
+    snap: {translate: 0.25, rotate: 15, scale: 0.1},
+    // Studio resized the canvas to its docked viewport.
+    onViewportResize: resize,
+  })
+  studio.extend(devtools.extension)
+
+  const fitWindow = () =>
+    resize({width: canvas.clientWidth, height: canvas.clientHeight})
+  addEventListener('resize', fitWindow)
+  fitWindow()
+
+  requestAnimationFrame(function render() {
+    requestAnimationFrame(render)
+    devtools.update()
+    for (const camera of cameras) frameFreeArea(shell, camera, canvas, 1.5)
+    // The composer renders whichever camera it is given, orbit mode included.
+    devtools.render((camera) => {
+      pass.camera = camera
+      composer.render()
+    })
+  })
+
+  void addPlayback(shell, sheet, {loop: true, still: 0})
+}
+
+main().catch(console.error)

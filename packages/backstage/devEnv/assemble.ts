@@ -46,10 +46,15 @@ const distCopies: DistCopy[] = [
     from: 'packages/threejs/dist',
     to: 'dist/threejs',
     declarations: {
-      entries: {index: 'index.d.ts', extension: 'extension.d.ts'},
+      entries: {
+        index: 'index.d.ts',
+        extension: 'extension.d.ts',
+        r3f: 'r3f.d.ts',
+      },
       provides: [
         '@unseenco/backstage/threejs',
         '@unseenco/backstage/threejs/extension',
+        '@unseenco/backstage/threejs/r3f',
       ],
     },
   },

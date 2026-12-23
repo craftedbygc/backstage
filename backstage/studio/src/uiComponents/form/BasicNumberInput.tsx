@@ -183,6 +183,8 @@ const BasicNumberInput: React.FC<{
   id?: string
   /** A suffix after the value, such as `s`, in standalone fields. */
   unit?: string
+  /** Shown right after the value while it isn't being edited, such as `°`. */
+  suffix?: string
 }> = (propsA) => {
   const [stateRef] = useRefAndState<IState>({mode: 'noFocus'})
   const isValid = propsA.isValid ?? alwaysValid
@@ -612,7 +614,10 @@ const BasicNumberInput: React.FC<{
           >
             {!isEditing ? (
               <span className={styles.valueText} data-number-value="">
-                {value}
+                {propsA.suffix
+                  ? // Editing shows every decimal; x, y and z have no room for them.
+                    `${roundNumberToPrecision(Number(value), 2)}${propsA.suffix}`
+                  : value}
               </span>
             ) : null}
             {theInput}

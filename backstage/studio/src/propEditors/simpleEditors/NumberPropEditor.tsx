@@ -1,8 +1,26 @@
 import type {PropTypeConfig_Number} from '@unseenco/backstage/propTypes'
 import {useSetting} from '@unseenco/backstage/studio/settings/settings'
 import BasicNumberInput from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
-import React, {useCallback} from 'react'
+import {
+  degreesToRadians,
+  radiansToDegrees,
+} from '@unseenco/backstage-shared/propTypes/degrees'
+import {roundNumberToPrecision} from '@unseenco/backstage-shared/propTypes/numberPrecision'
+import React, {useCallback, useMemo} from 'react'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
+
+/** The config with its range and step in degrees, for an angle shown in degrees. */
+function inDegrees(config: PropTypeConfig_Number): PropTypeConfig_Number {
+  return {
+    ...config,
+    range: config.range && [
+      roundNumberToPrecision(radiansToDegrees(config.range[0]), 6),
+      roundNumberToPrecision(radiansToDegrees(config.range[1]), 6),
+    ],
+    nudgeMultiplier:
+      config.nudgeMultiplier && radiansToDegrees(config.nudgeMultiplier),
+  }
+}
 
 function NumberPropEditor({
   propConfig,
@@ -21,20 +39,42 @@ function NumberPropEditor({
   const defaultPrecision = useSetting('numberPrecision')
   const precision = propConfig.precision ?? defaultPrecision
 
+  // Everything the input handles is in degrees; only what it sets is converted.
+  const asDegrees = propConfig.display === 'degrees'
+  const shownConfig = useMemo(
+    () => (asDegrees ? inDegrees(propConfig) : propConfig),
+    [propConfig, asDegrees],
+  )
+
   const nudge = useCallback(
     (params: {deltaX: number; deltaFraction: number; magnitude: number}) => {
-      return propConfig.nudgeFn({...params, config: propConfig})
+      return shownConfig.nudgeFn({...params, config: shownConfig})
     },
-    [propConfig],
+    [shownConfig],
   )
+
+  const {temporarilySetValue, permanentlySetValue} = editingTools
 
   return (
     <BasicNumberInput
-      value={value}
-      temporarilySetValue={editingTools.temporarilySetValue}
+      value={
+        asDegrees
+          ? roundNumberToPrecision(radiansToDegrees(value), precision)
+          : value
+      }
+      suffix={asDegrees ? '°' : undefined}
+      temporarilySetValue={
+        asDegrees
+          ? (v) => temporarilySetValue(degreesToRadians(v, precision))
+          : temporarilySetValue
+      }
       discardTemporaryValue={editingTools.discardTemporaryValue}
-      permanentlySetValue={editingTools.permanentlySetValue}
-      range={propConfig.range}
+      permanentlySetValue={
+        asDegrees
+          ? (v) => permanentlySetValue(degreesToRadians(v, precision))
+          : permanentlySetValue
+      }
+      range={shownConfig.range}
       nudge={nudge}
       precision={precision}
       autoFocus={autoFocus}

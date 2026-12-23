@@ -50,6 +50,32 @@ See [Projects](./projects.md) for where project config lives.
 | `types.rgba(default?)` | Colors |
 | `types.image(default?, opts?)` | Image assets (see [Assets](./assets.md)) |
 
+### Angles in degrees
+
+```ts
+types.number(Math.PI / 2, {display: 'degrees'}) // shown as 90°
+```
+
+Studio shows and edits the value in degrees. The value your code gets, the saved state, `range` and `nudgeMultiplier` stay in radians.
+
+### Grouping a long list
+
+`groups` puts the props of a compound under collapsible headings in the details panel:
+
+```ts
+types.compound(
+  {color: types.rgba(), opacity: 1, sheen: 0, sheenRoughness: 1},
+  {
+    groups: [
+      {label: 'Surface', props: ['color', 'opacity']},
+      {label: 'Sheen', props: ['sheen', 'sheenRoughness'], collapsed: true},
+    ],
+  },
+)
+```
+
+It only changes how the list looks. Values and prop paths stay the same, so you can regroup a list that already has saved values. Props in no group come first.
+
 ### String literals and switches
 
 ```ts

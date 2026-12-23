@@ -138,6 +138,10 @@ export default defineConfig({
               link: '/api/backstage-threejs-extension',
             },
             {
+              text: '@unseenco/backstage/threejs/r3f',
+              link: '/api/backstage-threejs-r3f',
+            },
+            {
               text: '@unseenco/backstage/dataverse',
               link: '/api/backstage-dataverse',
             },

@@ -1,12 +1,28 @@
 import type {ISheetObject} from '@unseenco/backstage'
 import type {Material} from 'three'
 import type {MaterialApplier} from './buildMaterialProps'
+import type {ExcludeInput, PropPathInput} from './config'
 import {detachSheetObjectIfAttached} from './detachAutoAdded'
+import type {UniformGuiMap, UniformMap} from './uniformProps'
 
 /**
  * Shared across the runtime and `/extension` bundles via `globalThis`.
  */
 const REGISTRY_KEY = '__unseenco_backstage_threejs_materialRegistry__'
+
+/**
+ * The options a material was first registered with. Kept on the registry entry
+ * so splitting the material into its own object later uses them.
+ */
+export type SharedMaterialOptions = {
+  exclude?: ExcludeInput
+  include?: ExcludeInput
+  transient?: PropPathInput
+  static?: PropPathInput
+  uniforms?: UniformMap
+  uniformsGui?: UniformGuiMap
+  textureTransforms?: boolean
+}
 
 export type MaterialBinding = {
   applyMaterial?: MaterialApplier
@@ -16,6 +32,8 @@ export type MaterialRegistryEntry = {
   /** Material sheet object when shared; host mesh sheet object when embedded. */
   sheetObject: ISheetObject
   mode: 'embedded' | 'shared'
+  /** Options of the first registration, used when the material is split off. */
+  options?: SharedMaterialOptions
   /** Mesh that still embeds material props (embedded mode only). */
   hostSheetObject?: ISheetObject
   /** Mutable binding so split can clear the host material applier. */
@@ -117,6 +135,10 @@ export function resolveSharedMaterialObjectKey(
   )
 
   return `${SHARED_MATERIALS_NAMESPACE} / Material (${uuid})`
+}
+
+export function isNamedMaterial(material: Material | Material[]): boolean {
+  return resolveMaterialDisplayName(material) !== undefined
 }
 
 function resolveMaterialDisplayName(

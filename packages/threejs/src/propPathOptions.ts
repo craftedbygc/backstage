@@ -94,6 +94,11 @@ function categorizedPropPathsToBackstagePaths(
     paths.push(`material.uniforms.${key}`)
   }
 
+  for (const key of categorized.light) paths.push(`light.${key}`)
+  for (const key of categorized.scene) paths.push(`scene.${key}`)
+  for (const key of categorized.rendering) paths.push(`rendering.${key}`)
+  for (const key of categorized.morphs) paths.push(`morphs.${key}`)
+
   return paths
 }
 
@@ -113,6 +118,10 @@ export function expandPropPathInput(
         shortKeys.transform = [...(shortKeys.transform ?? []), entry]
         shortKeys.material = [...(shortKeys.material ?? []), entry]
         shortKeys.uniforms = [...(shortKeys.uniforms ?? []), entry]
+        shortKeys.light = [...(shortKeys.light ?? []), entry]
+        shortKeys.scene = [...(shortKeys.scene ?? []), entry]
+        shortKeys.rendering = [...(shortKeys.rendering ?? []), entry]
+        shortKeys.morphs = [...(shortKeys.morphs ?? []), entry]
       }
     }
     paths.push(
@@ -133,6 +142,23 @@ export function mergePropPathInputs(
   return dedupePropPaths(inputs.flatMap((input) => expandPropPathInput(input)))
 }
 
+/**
+ * Like {@link mergePropPathInputs}, but a flat short key also matches a prop at
+ * the top level of the object (cameras, renderers: `near`, `toneMapping`).
+ */
+export function mergeTopLevelPropPaths(
+  ...inputs: (PropPathInput | undefined)[]
+): TransientPropPath[] {
+  const topLevel: string[] = []
+  for (const input of inputs) {
+    if (!Array.isArray(input)) continue
+    for (const entry of input as readonly string[]) {
+      if (!entry.includes('.')) topLevel.push(entry)
+    }
+  }
+  return dedupePropPaths([...mergePropPathInputs(...inputs), ...topLevel])
+}
+
 export function filterPropPathsMatchingConfig(
   paths: readonly TransientPropPath[],
   config: PropTypeConfigLike,
@@ -148,6 +174,8 @@ export function buildSheetObjectPathOptions(
   options: {
     transient?: readonly TransientPropPath[]
     static?: readonly StaticPropPath[]
+    /** Shown next to the object in Studio (`Mesh`, `PointLight`, …). */
+    typeLabel?: string
   },
 ): ISheetObjectOptions | undefined {
   const compoundConfig = types.compound(
@@ -163,11 +191,18 @@ export function buildSheetObjectPathOptions(
     compoundConfig,
   )
 
-  if (transient.length === 0 && staticPaths.length === 0) {
+  if (
+    transient.length === 0 &&
+    staticPaths.length === 0 &&
+    !options.typeLabel
+  ) {
     return undefined
   }
 
   const result: ISheetObjectOptions = {}
+  if (options.typeLabel) {
+    result.typeLabel = options.typeLabel
+  }
   if (transient.length > 0) {
     result.transient = transient
   }

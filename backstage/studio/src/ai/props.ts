@@ -77,6 +77,10 @@ export function propSchema(conf: PropTypeConfig): {[key: string]: Json} {
       out.default = toJsonSafe(conf.default) ?? null
       if (conf.range) out.range = [conf.range[0], conf.range[1]]
       out.precision = conf.precision ?? getSetting('numberPrecision')
+      if (conf.display === 'degrees') {
+        out.unit = 'radians'
+        out.shownAs = 'degrees'
+      }
       break
     case 'boolean':
     case 'string':

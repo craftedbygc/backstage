@@ -15,7 +15,7 @@ For the original project, docs, and community, see [theatrejs.com](https://www.t
 | [`@unseenco/backstage`](https://backstage.unseen.co/docs/guide/manual/) | Runtime animation library (ships in production bundles) |
 | [`@unseenco/backstage/core-lite`](https://backstage.unseen.co/docs/guide/backstage-lite/) | Smaller runtime without sequence playback |
 | [`@unseenco/backstage/studio`](https://backstage.unseen.co/docs/guide/manual/studio) | Visual editor (dev-time only) |
-| [`@unseenco/backstage/threejs`](https://backstage.unseen.co/docs/guide/extensions/threejs) | Three.js helpers (`autoAddObject`); the Studio extension is `/threejs/extension` (dev-time only) |
+| [`@unseenco/backstage/threejs`](https://backstage.unseen.co/docs/guide/extensions/threejs) | Three.js helpers (`autoAddObject`); the Studio extension is `/threejs/extension` (dev-time only), and React Three Fiber bindings are `/threejs/r3f` |
 | [`@unseenco/backstage/gsap`](https://backstage.unseen.co/docs/guide/extensions/gsap) | Bridge between GSAP timelines and Backstage sequences |
 | [`@unseenco/backstage/dev-server`](https://backstage.unseen.co/docs/guide/manual/dev-server) | Dev server and Vite plugin that save Studio state to disk (`backstage dev`) |
 | [`@unseenco/backstage/dataverse`](https://backstage.unseen.co/docs/api/backstage-dataverse) | Reactive dataflow library used internally |
