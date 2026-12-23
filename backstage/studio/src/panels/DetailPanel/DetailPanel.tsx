@@ -15,6 +15,7 @@ import {
   panelZIndexes,
 } from '@unseenco/backstage/studio/panels/BasePanel/common'
 import ObjectDetails from './ObjectDetails'
+import SelectionDetails from './SelectionDetails'
 import SheetDetails from './SheetDetails'
 import ProjectDetails from './ProjectDetails'
 import getStudio from '@unseenco/backstage/studio/getStudio'
@@ -92,18 +93,22 @@ const DetailPanelContent: React.FC<{}> = () => {
 
   return usePrism(() => {
     const selection = getOutlineSelection()
-    const obj = selection.find(isSheetObject)
+    const objects = selection.filter(isSheetObject)
+    const [obj] = objects
     const sheet = selection.find(isSheet)
     const project = selection.find(isProject)
 
     let testId: string | undefined
     let content: React.ReactNode
-    if (obj && isSheetPropsObjectKey(obj.address.objectKey)) {
+    if (objects.length > 1) {
+      testId = 'DetailPanel-Selection'
+      content = <SelectionDetails objects={objects} />
+    } else if (obj && isSheetPropsObjectKey(obj.address.objectKey)) {
       testId = 'DetailPanel-Sheet'
       content = <SheetDetails sheetPropsObject={obj} />
     } else if (obj) {
       testId = 'DetailPanel-Object'
-      content = <ObjectDetails objects={[obj]} />
+      content = <ObjectDetails obj={obj} />
     } else if (sheet && getSheetPropsObject(sheet)) {
       testId = 'DetailPanel-Sheet'
       content = <SheetDetails sheetPropsObject={getSheetPropsObject(sheet)!} />

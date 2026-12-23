@@ -19,6 +19,7 @@ const noop = () => {}
 function RgbaPropEditor({
   editingTools,
   value,
+  mixed,
   autoFocus,
   hostClickRef,
 }: ISimplePropEditorReactProps<PropTypeConfig_Rgba>) {
@@ -57,12 +58,13 @@ function RgbaPropEditor({
     }
   }, [hostClickRef, togglePicker])
 
-  const alphaSuffix = formatAlphaSuffix(value.a)
+  const alphaSuffix = mixed ? '' : formatAlphaSuffix(value.a)
 
   return (
     <span className={styles.root}>
       <BasicStringInput
         value={rgb2hex(value)}
+        mixed={mixed}
         temporarilySetValue={noop}
         discardTemporaryValue={noop}
         permanentlySetValue={onChange}
@@ -75,6 +77,7 @@ function RgbaPropEditor({
         ref={swatchRef}
         type="button"
         className={styles.swatch}
+        data-mixed={mixed ? '' : undefined}
         aria-label="Pick colour"
         onClick={(e) => {
           // Don't also fire the chip host handler (would toggle twice).
@@ -82,7 +85,7 @@ function RgbaPropEditor({
           togglePicker()
         }}
       >
-        <i style={{background: rgba2hex(value)}} />
+        {!mixed && <i style={{background: rgba2hex(value)}} />}
       </button>
       <Popover
         open={open}

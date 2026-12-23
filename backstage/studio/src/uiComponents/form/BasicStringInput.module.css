@@ -29,6 +29,13 @@
   field-sizing: content;
 }
 
+.input::placeholder {
+  color: var(--studio-text-3);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  opacity: 1;
+}
+
 .input[data-fit] {
   width: calc(var(--char-count, 1) * 1ch);
   min-width: 4ch;
@@ -63,7 +70,8 @@
 }
 
 .input[data-variant='field']:focus {
-  box-shadow: inset 0 0 0 1px var(--studio-accent-line),
+  box-shadow:
+    inset 0 0 0 1px var(--studio-accent-line),
     0 0 0 3px var(--studio-accent-soft);
 }
 
@@ -72,7 +80,8 @@
   box-shadow: inset 0 0 0 1px rgba(255, 143, 134, 0.6);
 }
 .input.input[data-variant='field'][data-invalid]:focus {
-  box-shadow: inset 0 0 0 1px rgba(255, 143, 134, 0.6),
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 143, 134, 0.6),
     0 0 0 3px var(--studio-accent-soft);
 }
 

@@ -5,6 +5,7 @@ import {mergeRefs} from 'react-merge-refs'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import styles from './BasicStringInput.module.css'
+import {MIXED} from './BasicNumberInput'
 import useOnClickOutside from '@unseenco/backstage/studio/uiComponents/useOnClickOutside'
 
 type IState_NoFocus = {
@@ -48,6 +49,11 @@ const BasicStringInput: React.FC<{
   variant?: 'embedded' | 'field'
   /** The input's id, for a `FieldLabel`'s `htmlFor`. */
   id?: string
+  /**
+   * The input edits several values that aren't the same: it's empty, says
+   * "Mixed", and what's typed sets them all.
+   */
+  mixed?: boolean
   'aria-label'?: string
 }> = (props) => {
   const [stateRef] = useRefAndState<IState>({mode: 'noFocus'})
@@ -132,7 +138,7 @@ const BasicStringInput: React.FC<{
     }
 
     const transitionToEditingViaKeyboardMode = () => {
-      const curValue = propsRef.current.value
+      const curValue = propsRef.current.mixed ? '' : propsRef.current.value
       stateRef.current = {
         mode: 'editingViaKeyboard',
         currentEditedValueInString: String(curValue),
@@ -163,11 +169,15 @@ const BasicStringInput: React.FC<{
 
   let value =
     stateRef.current.mode !== 'editingViaKeyboard'
-      ? format(props.value)
+      ? props.mixed
+        ? ''
+        : format(props.value)
       : stateRef.current.currentEditedValueInString
 
   const _refs = [inputRef]
   if (props.inputRef) _refs.push(props.inputRef)
+
+  const length = value.length || (props.mixed ? MIXED.length : 1)
 
   const theInput = (
     <input
@@ -178,15 +188,18 @@ const BasicStringInput: React.FC<{
       className={cx(styles.input, props.className)}
       data-variant={props.variant === 'field' ? 'field' : undefined}
       data-fit={props.fitContent ? '' : undefined}
-      data-invalid={!isValid(value) ? '' : undefined}
+      data-invalid={
+        !isValid(value) && !(props.mixed && value === '') ? '' : undefined
+      }
       style={
         props.fitContent
           ? ({
-              ['--char-count' as string]: Math.max(String(value).length, 1),
+              ['--char-count' as string]: length,
             } as React.CSSProperties)
           : undefined
       }
-      size={Math.max(String(value).length, 1)}
+      size={length}
+      placeholder={props.mixed ? MIXED : undefined}
       onChange={callbacks.inputChange}
       value={value}
       onBlur={callbacks.onBlur}

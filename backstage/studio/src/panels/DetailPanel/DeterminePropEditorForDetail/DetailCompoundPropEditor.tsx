@@ -417,7 +417,7 @@ function DetailCompoundPropEditor<
   )
 }
 
-const TwistIcon: React.FC = () => (
+export const TwistIcon: React.FC = () => (
   <svg
     width="12"
     height="12"

@@ -26,6 +26,7 @@ function NumberPropEditor({
   propConfig,
   editingTools,
   value,
+  mixed,
   autoFocus,
   label,
   embedded,
@@ -54,6 +55,27 @@ function NumberPropEditor({
   )
 
   const {temporarilySetValue, permanentlySetValue} = editingTools
+  const {temporarilyChangeEach, permanentlyChangeEach} = editingTools
+
+  const mixedNumbers = useMemo(() => {
+    if (!mixed || !temporarilyChangeEach || !permanentlyChangeEach) return
+    const offsetBy = (delta: number) => (start: number) =>
+      asDegrees
+        ? degreesToRadians(radiansToDegrees(start) + delta, precision)
+        : roundNumberToPrecision(start + delta, precision)
+    return {
+      temporarilyOffset: (delta: number) =>
+        temporarilyChangeEach(offsetBy(delta)),
+      permanentlyOffset: (delta: number) =>
+        permanentlyChangeEach(offsetBy(delta)),
+    }
+  }, [
+    mixed,
+    temporarilyChangeEach,
+    permanentlyChangeEach,
+    asDegrees,
+    precision,
+  ])
 
   return (
     <BasicNumberInput
@@ -74,6 +96,7 @@ function NumberPropEditor({
           ? (v) => permanentlySetValue(degreesToRadians(v, precision))
           : permanentlySetValue
       }
+      mixed={mixedNumbers}
       range={shownConfig.range}
       nudge={nudge}
       precision={precision}

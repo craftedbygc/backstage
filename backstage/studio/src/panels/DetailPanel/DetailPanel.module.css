@@ -264,6 +264,89 @@
   justify-content: flex-start;
 }
 
+/* ---- Sections of several selected objects ---- */
+
+.sec {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  border-top: 1px solid var(--studio-line-soft);
+}
+
+/* Stays under the filter while the section's rows scroll. */
+.secBar {
+  position: sticky;
+  top: calc(var(--detail-head-h) + var(--studio-ctl) + 16px);
+  z-index: 2;
+  padding: 4px 6px;
+  background: var(--studio-panel);
+}
+
+.secHead {
+  width: 100%;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--studio-radius);
+  background: none;
+  color: var(--studio-text-3);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.secHead:hover {
+  background: var(--studio-hover);
+}
+
+.secHead:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 0;
+}
+
+.secHead > svg {
+  flex: none;
+  transition: transform var(--studio-t-fast) var(--studio-ease);
+}
+
+.secHead[aria-expanded='false'] > svg {
+  transform: rotate(-90deg);
+}
+
+.secHead b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--studio-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.secHead span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--studio-fs-sm);
+  text-overflow: ellipsis;
+}
+
+/* The rows of the object. */
+.secBar + div {
+  margin: 0 10px 12px 2px;
+}
+
+.secNote {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--studio-line-soft);
+  color: var(--studio-text-3);
+}
+
 /* ---- Props shown from another object (`.sh-*`) ---- */
 
 .sh {

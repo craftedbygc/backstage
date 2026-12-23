@@ -22,6 +22,7 @@ import {
   MenuSection,
   PaneClassesSection,
   PopoverSection,
+  MixedSection,
   PropControlsSection,
   ScrollAreaSection,
   SegmentedSection,
@@ -69,6 +70,7 @@ export const Gallery: React.FC = () => {
         <EasingSection />
         <ScrollAreaSection />
         <PropControlsSection />
+        <MixedSection />
         <PaneClassesSection />
       </main>
     </GalleryShadow>

@@ -29,8 +29,8 @@ import {addClipsAtPlayhead} from '@unseenco/backstage/studio/sequenceClips/editC
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {
   createObject,
-  deleteObject,
-  duplicateObject,
+  deleteObjects,
+  duplicateObjects,
   getFactoryNames,
   getMissingObjects,
   isCreatedObject,
@@ -95,12 +95,14 @@ function handlesFor(
       return find(name)
     },
     duplicate: (name: string) => {
-      const key = duplicateObject(privateAPI(find(name)))
+      const [key] = duplicateObjects([privateAPI(find(name))])
       tick()
       return key
     },
     delete: (name: string) => {
-      deleteObject(sheet, own(name) as $IntentionalAny)
+      deleteObjects([
+        {...sheet.address, objectKey: own(name) as $IntentionalAny},
+      ])
       tick()
     },
     undo: () => {

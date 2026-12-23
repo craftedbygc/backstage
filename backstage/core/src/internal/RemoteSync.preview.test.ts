@@ -399,8 +399,8 @@ describe('RemoteSync variants and previews', () => {
       {items: [target]},
     ])
     // What the other window selected isn't sent back to it.
-    receive('clearSelection')
-    receive('setSheetObject', target)
+    receive('setSelection', {items: []})
+    receive('setSelection', {items: [target]})
     expect(publicApi.selection).toEqual([objPublicAPI])
     expect(take('previewSelection')).toEqual([])
   })
@@ -464,7 +464,10 @@ describe('RemoteSync variants and previews', () => {
     receive('previewSelection', {items: []})
     expect(studio.publicApi.selection).toEqual([])
     getCoreTicker().tick()
-    expect(take('clearSelection')).toMatchObject([{targetId: 'other-window'}])
+    expect(take('setSelection').at(-1)).toMatchObject({
+      targetId: 'other-window',
+      data: {items: []},
+    })
     receive('previewSelection', {items: [{sheet: 'Sheet', key: 'obj'}]})
     expect(studio.publicApi.selection).toEqual([objPublicAPI])
 

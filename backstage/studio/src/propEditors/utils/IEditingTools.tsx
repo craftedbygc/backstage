@@ -5,6 +5,13 @@ export interface IEditingTools<T> {
   discardTemporaryValue(): void
   permanentlySetValue(v: T): void
 
+  /**
+   * Only for several objects at once: change each one's value from what it was
+   * when the edit started.
+   */
+  temporarilyChangeEach?(change: (v: T) => T): void
+  permanentlyChangeEach?(change: (v: T) => T): void
+
   getAssetUrl(asset: Asset | File): string | undefined
   createAsset(asset: Blob): Promise<string | null>
 }

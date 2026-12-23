@@ -35,6 +35,7 @@ import {
   compareOutlineEntries,
   minOutlineOrder,
 } from '@unseenco/backstage-shared/utils/outlineNamespaces'
+import {toggleObjectRows} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineMultiSelect'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/variantObjectOverrides'
 
@@ -207,6 +208,14 @@ function Namespace(props: {
           // key necessary for no duplicate keys (next to other React.Fragments)
           key={`baseItem(${label})`}
           depth={props.visualIndentation}
+          onCtrlClick={() =>
+            toggleObjectRows(
+              listObjectsIn(nested!).map((child) => ({
+                object: child,
+                variant: props.variant,
+              })),
+            )
+          }
           children={nestedChildrenElt}
           collapsed={collapsed && !searching}
           setIsCollapsed={setCollapsed}
@@ -222,6 +231,7 @@ const FolderItem: React.FC<{
   label: string
   factoryName: string | undefined
   depth: number
+  onCtrlClick: () => void
   children: React.ReactNode
   collapsed: boolean
   setIsCollapsed: (collapsed: boolean) => void
@@ -267,6 +277,13 @@ function getNamespaceOrder(entry: {
   }
   return order
 }
+
+/** Every object in a folder and the folders in it, in the order of their rows. */
+const listObjectsIn = (namespace: NamespacedObjects): SheetObject[] =>
+  sortNamespaceEntries(namespace).flatMap(([, {object, nested}]) => [
+    ...(object ? [object] : []),
+    ...(nested ? listObjectsIn(nested) : []),
+  ])
 
 /** Alphabetical (natural, case-insensitive), with `outlineOrder` priority first. */
 function sortNamespaceEntries(namespace: NamespacedObjects) {

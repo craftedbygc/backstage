@@ -73,10 +73,12 @@ const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
 }
 
 const ObjectDetails: React.FC<{
-  /** TODO: add support for multiple objects (it would show their common props) */
-  objects: [SheetObject]
-}> = ({objects}) => {
-  const obj = objects[0]
+  obj: SheetObject
+  /** One of several selected objects: without the pane's head and filter. */
+  inSection?: boolean
+  /** The filter matched the object's name, so all its props show. */
+  nameMatched?: boolean
+}> = ({obj, inSection, nameMatched}) => {
   const config = useVal(obj.template.configPointer)
   const showPropsOf = useVal(obj.template.showPropsOfPointer)
   const gsapActions = usePrism(() => {
@@ -104,11 +106,13 @@ const ObjectDetails: React.FC<{
     <>
       {showGsapReadOnlyDetails ? (
         <>
-          <DetailHead
-            path={detailPathOf(obj)}
-            obj={obj}
-            mark={<GsapClipSequenceIndicator sheetObject={obj} />}
-          />
+          {!inSection && (
+            <DetailHead
+              path={detailPathOf(obj)}
+              obj={obj}
+              mark={<GsapClipSequenceIndicator sheetObject={obj} />}
+            />
+          )}
           <GsapReadOnlyDetailsPanel sheetObject={obj} />
         </>
       ) : (
@@ -120,6 +124,8 @@ const ObjectDetails: React.FC<{
           pointerToProp={obj.propsP as Pointer<$FixMe>}
           propConfig={config}
           visualIndentation={1}
+          hideRootHeader={inSection}
+          ancestorMatched={nameMatched}
         />
       )}
       {!isGsapProxy && <ClipsSection sheetObject={obj} />}

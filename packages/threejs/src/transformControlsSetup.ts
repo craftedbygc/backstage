@@ -65,7 +65,8 @@ function getSelectedTransformableObject(
   studio: StudioLike,
   activeScene: Scene,
 ): {object3d: Object3D; sheetObject: ISheetObject} | undefined {
-  const sheetObjects = studio.selection.filter(isSheetObject)
+  // With several selected, the gizmo is on the last one that has a transform.
+  const sheetObjects = studio.selection.filter(isSheetObject).reverse()
 
   for (const sheetObject of sheetObjects) {
     if (!sheetObjectHasTransformProps(sheetObject)) continue
