@@ -26,6 +26,7 @@ import type {
 } from '@unseenco/backstage-shared/utils/assets'
 import {
   getStudioActiveSequenceVariant,
+  getStudioEditedSequenceVariant,
   getStudioSequence,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {propHasDivergedFromSavedState} from './propHasDivergedFromSavedState'
@@ -372,7 +373,7 @@ function createPrism<T extends SerializablePrimitive>(
                   obj.address.sheetId
                 ],
               ),
-              activeVariant,
+              getStudioEditedSequenceVariant(obj),
             )?.[obj.address.objectKey] ?? {}
 
           return {

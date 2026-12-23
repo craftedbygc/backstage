@@ -1,3 +1,4 @@
+import {getEditedSequenceVariantForObject} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type Sequence from '@unseenco/backstage/sequences/Sequence'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
@@ -54,6 +55,25 @@ export function getStudioActiveSequenceVariant(
   return !template || template.getSequenceVariants().includes(variant)
     ? variant
     : DEFAULT_SEQUENCE_VARIANT
+}
+
+/**
+ * The variant a person's edits to the object go to: the active one if the object
+ * is overridden in it, else `default`, whose values it shows.
+ */
+export function getStudioEditedSequenceVariant(
+  obj: SheetObject,
+): SequenceVariantId {
+  const {sheetId, objectKey} = obj.address
+  const variantObjectOverrides = val(
+    obj.template.project.pointers.historic.sheetsById[sheetId]
+      .variantObjectOverrides,
+  )
+  return getEditedSequenceVariantForObject(
+    {variantObjectOverrides},
+    getStudioActiveSequenceVariant(obj.sheet.address),
+    objectKey,
+  )
 }
 
 function applyStudioPreviewVariantToSheet(

@@ -27,6 +27,9 @@ import {
   getStudioActiveSequenceVariant,
   getStudioSequence,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {getEditedSequenceVariantForObject} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 
 /**
  * Deep-clones a plain JS object or a `string | number | boolean`. In case of a plain
@@ -90,6 +93,17 @@ export default function createTransactionPrivateApi(
   opts?: {undoable?: boolean},
 ): ITransactionPrivateApi {
   const isUndoable = opts?.undoable !== false
+
+  /** The variant that static values set on the object go to. */
+  const editedVariantOf = (obj: SheetObject): SequenceVariantId =>
+    getEditedSequenceVariantForObject(
+      drafts.historic.coreByProject[obj.address.projectId]?.sheetsById[
+        obj.address.sheetId
+      ],
+      getStudioActiveSequenceVariant(obj.sheet.address),
+      obj.address.objectKey,
+    )
+
   return {
     set: (pointer, value) => {
       ensureRunning()
@@ -176,15 +190,12 @@ export default function createTransactionPrivateApi(
               propAddress,
             )
           } else if (isStatic) {
-            const activeVariant = getStudioActiveSequenceVariant(
-              root.sheet.address,
-            )
             setStaticOverride(
               stateEditors.coreByProject.historic.sheetsById.staticOverrides
                 .byObject.setValueOfPrimitiveProp,
               stateEditors.coreByProject.historic.sheetsById.staticOverrides
                 .byObject.unsetValueOfPrimitiveProp,
-              {...propAddress, sequenceVariant: activeVariant},
+              {...propAddress, sequenceVariant: editedVariantOf(root)},
             )
           } else if (isUndoable) {
             const activeVariant = getStudioActiveSequenceVariant(
@@ -222,7 +233,7 @@ export default function createTransactionPrivateApi(
                   .byObject.setValueOfPrimitiveProp,
                 stateEditors.coreByProject.historic.sheetsById.staticOverrides
                   .byObject.unsetValueOfPrimitiveProp,
-                {...propAddress, sequenceVariant: activeVariant},
+                {...propAddress, sequenceVariant: editedVariantOf(root)},
               )
             }
           } else {
@@ -303,11 +314,8 @@ export default function createTransactionPrivateApi(
               propAddress,
             )
           } else if (isStatic) {
-            const activeVariant = getStudioActiveSequenceVariant(
-              root.sheet.address,
-            )
             stateEditors.coreByProject.historic.sheetsById.staticOverrides.byObject.unsetValueOfPrimitiveProp(
-              {...propAddress, sequenceVariant: activeVariant},
+              {...propAddress, sequenceVariant: editedVariantOf(root)},
             )
           } else if (isUndoable) {
             const activeVariant = getStudioActiveSequenceVariant(
@@ -336,7 +344,7 @@ export default function createTransactionPrivateApi(
               )
             } else if (propConfig !== undefined) {
               stateEditors.coreByProject.historic.sheetsById.staticOverrides.byObject.unsetValueOfPrimitiveProp(
-                {...propAddress, sequenceVariant: activeVariant},
+                {...propAddress, sequenceVariant: editedVariantOf(root)},
               )
             }
           } else {

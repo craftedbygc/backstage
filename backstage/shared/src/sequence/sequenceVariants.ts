@@ -116,7 +116,7 @@ export function getEffectiveStaticOverrideForObject(
 }
 
 export function isObjectAssignedToSequenceVariant(
-  sheetState: SheetState_Historic | undefined,
+  sheetState: Pick<SheetState_Historic, 'variantObjectOverrides'> | undefined,
   variantId: SequenceVariantId,
   objectKey: ObjectAddressKey,
 ): boolean {
@@ -126,6 +126,22 @@ export function isObjectAssignedToSequenceVariant(
     sheetState?.variantObjectOverrides?.[variantId]?.includes(objectKey) ??
     false
   )
+}
+
+/**
+ * The variant an edit to an object goes to while `variantId` is shown. An object
+ * that isn't overridden in a variant shows the default variant's values there,
+ * so those are the ones an edit changes.
+ */
+export function getEditedSequenceVariantForObject(
+  sheetState: Pick<SheetState_Historic, 'variantObjectOverrides'> | undefined,
+  variantId: SequenceVariantId,
+  objectKey: ObjectAddressKey,
+): SequenceVariantId {
+  return !isSheetPropsObjectKey(objectKey) &&
+    isObjectAssignedToSequenceVariant(sheetState, variantId, objectKey)
+    ? variantId
+    : DEFAULT_SEQUENCE_VARIANT
 }
 
 export function ensureVariantStaticOverridesByObjectInSheet(

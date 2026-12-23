@@ -39,7 +39,7 @@ obj.onValuesChange((values, meta) => {
 ## How static values merge
 
 - **Default variant:** `staticOverrides.byObject`.
-- **Other variants:** `staticOverridesByVariant[variantId].byObject` merged over default when the object is assigned to that variant in Studio.
+- **Other variants:** `staticOverridesByVariant[variantId].byObject` merged over default when the object is assigned to that variant in Studio. Edits to an object that isn't [go to default](../manual/sheet-variants.md#overriding-an-object).
 
 Studio-lite writes the same historic fields as full Studio for static data. Sequence tracks, if present in JSON from a full export, are ignored at runtime in core-lite.
 

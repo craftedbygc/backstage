@@ -309,6 +309,23 @@ describe('sequence variants', () => {
     expect(opacityIn('mobile')).toBe(0.8)
   })
 
+  test("an agent's edit overrides the object in the shown variant, a person's goes to default", async () => {
+    const {box, show, sheet, studio, snapshot, opacityIn} =
+      await setupVariants()
+    ok(show('mobile'))
+    const overridden = () =>
+      snapshot().sheetsById.Sheet.variantObjectOverrides?.mobile ?? []
+    const props = sheet.getObject('Box' as $IntentionalAny)!.propsP as R
+
+    studio.transaction(({set}) => set(props.opacity, 0.7))
+    expect(overridden()).toEqual([])
+    expect([opacityIn('default'), opacityIn('mobile')]).toEqual([0.7, 0.7])
+
+    ok(run('setStatic', {object: box, propPath: 'opacity', value: 0.5}))
+    expect(overridden()).toEqual(['Box'])
+    expect([opacityIn('default'), opacityIn('mobile')]).toEqual([0.7, 0.5])
+  })
+
   test('edits go to default when the page no longer declares the shown variant', async () => {
     const {box, show, sheet, opacityIn} = await setupVariants()
     ok(show('mobile'))
