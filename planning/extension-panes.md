@@ -1,6 +1,8 @@
 # Extension panes: plan
 
-Status: proposal, nothing built (2026-12-23). Ticket: "Rethink extension panes".
+Status (2026-12-23): Ash accepted every recommendation below, with no support
+for the old pane API, because nothing uses it yet. Step 1 (the bug fixes) is
+built. Ticket: "Rethink extension panes".
 Based on `main` at 111d48f0 and the uncommitted work in
 `.claude/worktrees/threejs-improvements` (called "the Three.js branch" below).
 
@@ -23,17 +25,16 @@ Four changes make it robust:
 4. **Panes look like Studio without copying it**: documented tokens, a small set
    of CSS classes, and Studio's own prop rows rendered into a pane.
 
-Fix two bugs first, whatever we decide about the API (both reproduced with a
-throwaway test):
+Two bugs came first, whatever the API (fixed in step 1, with tests in
+`panels/BasePanel/ExtensionPaneWrapper.test.ts`):
 
-- **A pane that throws in `mount` removes the whole Studio UI.** `mount` runs in
-  `Content`'s effect, but the error boundary is inside `Content`, so it can't
-  catch it. There is no boundary above, so React unmounts everything. The open
-  pane is saved, so by the code it should happen again on every reload until
-  the stored state is cleared (that part I didn't run).
-- **Hot reload leaves the old content behind.** `extend(…, {reconfigure: true})`
-  mounts the new version into the same node. A pane whose cleanup doesn't empty
-  its node shows both. The playground's `pattern-map` is written that way.
+- **A pane that threw in `mount` removed the whole Studio UI.** `mount` ran in
+  `Content`'s effect, but the error boundary was inside `Content`, so it couldn't
+  catch it, and React unmounted everything. The open pane is saved, so a reload
+  brought the error back.
+- **Hot reload left the old content behind.** `extend(…, {reconfigure: true})`
+  mounted the new version into the same node, so a pane whose cleanup doesn't
+  empty its node showed both. The playground's `pattern-map` is written that way.
 
 ## Where we are
 
@@ -336,44 +337,35 @@ Pop-ups that a library adds to `document.body` would sit under Studio; people
 should point the library's container option at `node`, or use the browser's
 popover or `<dialog>`.
 
-## Decisions for Ash
+## Decisions (Ash, 2026-12-23)
 
-1. **One pane per type by default?** _Recommend yes_, with `multiple: true` to
-   opt out. Every pane in the repo wants one. It changes what calling
-   `createPane` twice does.
-2. **New `studio.panes`, or grow `createPane`?** _Recommend `studio.panes`_, and
-   keep `createPane` and `destroyPane` working as deprecated aliases until 1.0.
-3. **Should opening and closing panes stop being undo steps?** _Recommend yes._
-   It matches Studio's own Outline and Details buttons.
-4. **Where do panes go in docked mode?** _Recommend the side column with tabs_,
-   as a later step with a board first. The alternatives are to keep floating
-   over the viewport, or to share the Details area.
-5. **How much of Studio's look do we support publicly?** _Recommend tokens and
-   classes first, then prop rows._ Each is a promise to keep, so start small.
-6. **Add `styles: 'page'`?** _Recommend yes._ Without it, most React and Vue
-   projects can't style a pane.
-7. **Is it still "experimental" after this?** _Recommend_ calling definitions and
-   `studio.panes` stable once the inspector has used them in one release, and
-   keeping `renderProp` experimental for longer.
-8. **Ship the two bug fixes now, before the rest?** _Recommend yes._ They need no
-   API change.
+1. **One pane per type by default.** `multiple: true` opts out.
+2. **`studio.panes` replaces `createPane` and `destroyPane`.** No aliases, and any
+   part of the pane API may change, since nothing uses it yet.
+3. **Opening and closing panes stop being undo steps.** It matches Studio's own
+   Outline and Details buttons.
+4. **Docked mode gets the side column with tabs**, as a later step with a board
+   first.
+5. **Tokens and classes are public first, then prop rows.** Each is a promise to
+   keep, so start small.
+6. **`styles: 'page'` is in.** Without it, most React and Vue projects can't style
+   a pane.
+7. **Definitions and `studio.panes` become stable** once the inspector has used
+   them in one release. `renderProp` stays experimental for longer.
+8. **The two bug fixes go first.**
 
-## What breaks, and how people migrate
+## What changes for existing code
 
-| Change | Who notices | What to do |
-| --- | --- | --- |
-| A second `createPane('x')` focuses the first | Anyone opening several | Add `multiple: true` |
-| Opening a pane isn't undoable | Nobody on purpose | Nothing |
-| `node` is new on each mount | Panes that kept things in the old node | Use `pane.state` |
-| Minimum size drops from 300×300 | Panes that relied on it | Set `minSize` |
-| Extra copies of a single-type pane already saved | Anyone with `x #2` open | Studio keeps the lowest-numbered one and drops the rest on load |
+No migration code and no aliases. In the same change that adds `studio.panes`:
 
-Everything else is an addition: `{class, mount({paneId, node})}` still works
-unchanged. Saved open panes are read once from the old
-`panelInstanceDesceriptors` record (misspelt on purpose, some users read it),
-which is then left alone. Position keys (`pane-<class> #1`) don't change, so
-layouts survive. Going back to an older version shows the panes that were open
-before the upgrade.
+- Remove `createPane`, `destroyPane` and the `PaneInstance` type, and update the
+  users in this repo: `pattern-map`, the scene inspector, the guide page and the
+  `backstage-extension` skill.
+- Saved open panes start fresh. Remove `panelInstanceDesceriptors` from the state
+  type, and ignore it if an old saved state has it.
+- `title`, `icon` and `defaultSize` can be required or renamed if step 5 shows
+  that reads better.
+- Add a **Breaking** line to `CHANGELOG.md`, since the old calls were documented.
 
 ## Build steps
 
@@ -382,9 +374,9 @@ also needs design or touches layout.
 
 | # | Step | Size | Wait for the Three.js branch? |
 | --- | --- | --- | --- |
-| 1 | Bug fixes: catch `mount` errors, new node per mount, regression tests | Small | **Best before it.** It touches `Content` in `ExtensionPaneWrapper.tsx`, away from that branch's lines, so the merge should be simple |
+| 1 | **Built.** Bug fixes: catch `mount` and cleanup errors, new node per mount, regression tests | Small | No. It changes `Content` in `ExtensionPaneWrapper.tsx`; that branch's lines there are the title and the size |
 | 2 | Definition fields: `title`, `icon`, `multiple`, `minSize`, `defaultPosition`, auto height, cascade | Medium | **Yes.** Same lines as its `defaultSize` and title change |
-| 3 | `studio.panes`, `ctx.pane`, `signal`, async mount, saved state, move out of undo, `extend()` cleanup, aliases | Medium | **Yes.** Same `PaneManager.createPane` and `BackstageStudio.ts` |
+| 3 | `studio.panes`, `ctx.pane`, `signal`, async mount, saved state, move out of undo, `extend()` cleanup, remove the old calls | Medium | **Yes.** Same `PaneManager.createPane` and `BackstageStudio.ts` |
 | 4 | `Pane` toolbar item | Small | **Yes.** Same toolbar types |
 | 5 | Move the inspector and `pattern-map` to the new API, rewrite the guide page and the skill | Medium | **Yes.** The inspector lives there. This is the test of steps 2 to 4: if it still needs a workaround, fix the API before release |
 | 6 | Tokens and classes, documented, with a gallery section | Medium | No, but step 5's inspector is the check |
@@ -412,8 +404,8 @@ fixture (`compat-tests/fixtures/vite-backstage-full-stack`).
 - **`renderProp` could tie us to how Details works today.** Detail rows read
   hover, filter and context-menu state from the Details panel. Limit the first
   version to one prop per call.
-- **Moving open panes in storage** is a one-way change to saved state. Test it
-  with real saved state from 0.8.
+- **Removing the old saved panes** changes the shape of saved state. Check that
+  Studio still loads real saved state from 0.8.
 - **State size.** It shares `localStorage` with project data, and a full store
   stops Studio saving. Warn in the console above 100 KB per pane.
 

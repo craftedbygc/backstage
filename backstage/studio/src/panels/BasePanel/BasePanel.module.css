@@ -242,13 +242,26 @@
   pointer-events: auto;
 }
 
+/* The node an extension's pane is mounted into: new for every mount. */
+.extensionMount {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
 .error {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   padding: 12px;
   color: var(--studio-text-2);
 }
 
 .errorScroll {
-  margin: 8px 0;
+  min-height: 0;
+  width: 100%;
 }
 
 .errorPre {

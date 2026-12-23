@@ -62,6 +62,8 @@
   - **Studio:** **Publish** writes the first state file of a project whose `getProject()` call has no `state`, instead of reporting nothing to publish, and asks before replacing a file the page didn't load. It also saves a change made only to a sequence's length or frame rate.
   - **Studio:** Closing the easing popover no longer applies a preset that was only hovered, and Escape works when it was opened from a right-click menu.
   - **Studio:** Clip lengths show in % in page mode, not in seconds.
+  - **Studio:** An extension pane that throws while opening or closing no longer takes down the whole Studio UI. It shows the error in the pane, with a button to reload it.
+  - **Studio:** Hot-reloading an extension no longer leaves the pane's old content next to the new.
   - **Studio:** A state file changed by a git merge or by hand is no longer ignored, then overwritten by the next Publish. Studio compares its content as well as its revision, and asks which to keep if you have unsaved changes.
   - **Core:** An error thrown in an `onChange()` or `onValuesChange()` callback no longer stops the animation loop, or permanently silences the other callbacks due on that frame. The error is still thrown.
   - **Core:** Waking up right after going idle no longer starts a second `requestAnimationFrame` loop.

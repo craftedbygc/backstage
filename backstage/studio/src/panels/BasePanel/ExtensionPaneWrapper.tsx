@@ -1,13 +1,16 @@
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
-import type {PaneInstance} from '@unseenco/backstage/studio/BackstageStudio'
+import type {
+  PaneClassDefinition,
+  PaneInstance,
+} from '@unseenco/backstage/studio/BackstageStudio'
 import React, {useCallback, useLayoutEffect, useMemo, useState} from 'react'
 import styles from './BasePanel.module.css'
 import PaneBar from './PaneBar'
 import BasePanel from './BasePanel'
 import PanelWrapper from './PanelWrapper'
-import {ErrorBoundary} from 'react-error-boundary'
+import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
 import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import Close from '@unseenco/backstage/studio/uiComponents/icons/Close'
@@ -66,44 +69,76 @@ const ExtensionPaneWrapper: React.FC<{
   )
 }
 
-const ErrorFallback: React.FC<{error: Error}> = (props) => {
-  return (
-    <div className={styles.error}>
-      An error occurred rendering this pane. Open the console for more info.
-      <ScrollArea
-        orientation="both"
-        className={styles.errorScroll}
-        viewportClassName={styles.errorPre}
-      >
-        <pre>
-          {JSON.stringify(
-            {message: props.error.message, stack: props.error.stack},
-            null,
-            2,
-          )}
-        </pre>
-      </ScrollArea>
-    </div>
-  )
+const PaneError: React.FC<{error: Error; onReload: () => void}> = ({
+  error,
+  onReload,
+}) => (
+  <div className={styles.error} role="alert">
+    This pane couldn’t open. The console has the full error.
+    <ScrollArea
+      orientation="both"
+      className={styles.errorScroll}
+      viewportClassName={styles.errorPre}
+    >
+      <pre>{error.stack ?? error.message}</pre>
+    </ScrollArea>
+    <Button onClick={onReload}>Reload pane</Button>
+  </div>
+)
+
+/**
+ * Mounts a pane's content into a new node inside `container`. Its code is the
+ * extension's, so nothing it throws may reach React: Studio is one tree, and an
+ * uncaught error in an effect unmounts all of it.
+ */
+function mountPane(
+  container: HTMLElement,
+  paneId: string,
+  mount: PaneClassDefinition['mount'],
+): {unmount: () => void; error?: Error} {
+  const node = document.createElement('div')
+  node.className = styles.extensionMount
+  container.appendChild(node)
+
+  let cleanup: unknown
+  let error: Error | undefined
+  try {
+    cleanup = mount({paneId, node})
+  } catch (e) {
+    console.error(e)
+    error = e instanceof Error ? e : new Error(String(e))
+  }
+
+  return {
+    error,
+    unmount: () => {
+      try {
+        if (typeof cleanup === 'function') cleanup()
+      } catch (e) {
+        console.error(e)
+      }
+      // Whatever the extension left in it goes too, so a hot-reloaded pane
+      // never shows its old version next to the new one.
+      node.remove()
+    },
+  }
 }
 
 const Content: React.FC<{paneInstance: PaneInstance<$FixMe>}> = ({
   paneInstance,
 }) => {
-  const [mountingPoint, setMountingPoint] = useState<HTMLElement | null>(null)
+  const [container, setContainer] = useState<HTMLElement | null>(null)
+  const [error, setError] = useState<Error | undefined>(undefined)
+  const [attempt, setAttempt] = useState(0)
 
   const mount = paneInstance.definition.mount
 
   useLayoutEffect(() => {
-    if (!mountingPoint) return
-    const unmount = mount({
-      paneId: paneInstance.instanceId,
-      node: mountingPoint!,
-    })
-    if (typeof unmount === 'function') {
-      return unmount
-    }
-  }, [mountingPoint, mount, paneInstance.instanceId])
+    if (!container) return
+    const mounted = mountPane(container, paneInstance.instanceId, mount)
+    setError(mounted.error)
+    return mounted.unmount
+  }, [container, mount, paneInstance.instanceId, attempt])
 
   const closePane = useCallback(() => {
     getStudio().paneManager.destroyPane(
@@ -125,13 +160,15 @@ const Content: React.FC<{paneInstance: PaneInstance<$FixMe>}> = ({
           </IconButton>
         </Tooltip>
       </PaneBar>
-      <ErrorBoundary FallbackComponent={ErrorFallback}>
-        <div
-          className={styles.extensionContent}
-          data-testid={`backstage-pane-content-${paneInstance.instanceId}`}
-          ref={setMountingPoint}
-        />
-      </ErrorBoundary>
+      {error && (
+        <PaneError error={error} onReload={() => setAttempt((n) => n + 1)} />
+      )}
+      <div
+        className={styles.extensionContent}
+        data-testid={`backstage-pane-content-${paneInstance.instanceId}`}
+        hidden={error !== undefined}
+        ref={setContainer}
+      />
     </PanelWrapper>
   )
 }
