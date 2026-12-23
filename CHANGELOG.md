@@ -18,6 +18,22 @@
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of
     `configureBackstageGsap()`, which did nothing.
 - New features
+  - **Studio:** Phone and tablet preview: **Page size** in the toolbar shows the
+    page at 390 × 844 or 820 × 1180 in docked Studio, with rotate. Media queries
+    and viewport units are right for the size, and Studio follows the sequence
+    variant the page picks there. Picking, gizmo and orbit camera work in the
+    preview.
+  - **Studio, Dev server:** Preview sizes can be changed: drag the preview's
+    edges or type a size, which is kept in your settings. The `previewSizes`
+    setting in `backstage.config.json` changes or adds sizes for everyone on the
+    project.
+  - **Studio, Core:** `studio.ui.isPageCovered` and
+    `studio.ui.onPageCoveredToggle()` tell your page that the preview covers it,
+    so it can stop drawing. `isPreviewWindow()` is true in the preview itself.
+  - **Studio:** Docking or floating Studio is no longer an undo step, and undo
+    can no longer remove a project's state by going back past the page load.
+  - **Three.js:** The gizmo's mode, world/local space, the view mode and what's
+    isolated are remembered per scene, and work in the phone and tablet preview.
   - **Core, Studio:** Springs and bounces. A keyframe's `ease` can be
     `{type: 'spring', bounce}` or `{type: 'bounce', count, height}`, fitted to
     the time until the next keyframe. Pick them in the easing popover, next to
@@ -232,6 +248,14 @@
   - **Three.js:** In orbit mode, clicking empty space keeps the selection.
     Escape clears it.
 - Bug fixes
+  - **Studio:** Layout, settings and other Studio changes made in a remote
+    editor window are kept when it closes. The page behind it used to save its
+    own over them.
+  - **Studio:** The remote editor and the page show the same sequence variant,
+    and the playhead follows it. The page used to stay on its own variant when
+    you switched it in the editor.
+  - **Studio:** Undoing or redoing a variant switch switches the page back too,
+    not only Studio's panels.
   - **Studio:** Wheel and touch events over Studio no longer reach the page's
     own listeners, so smooth-scroll libraries don't scroll the page while you
     scroll a pane.

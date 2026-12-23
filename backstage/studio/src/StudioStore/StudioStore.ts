@@ -30,6 +30,7 @@ import {
   clearStudioPersistentStorage,
   persistStateOfStudio,
 } from './persistStateOfStudio'
+import type {StudioPersistence} from './persistStateOfStudio'
 import {
   resetProjectFieldsInPersistentState,
   resetStudioFieldsInPersistentState,
@@ -78,12 +79,27 @@ export type TransactionOptions = {
    * Without it, an edit applies to what the preview shows as well.
    */
   beneathPreview?: boolean
+  /**
+   * For what Studio does by itself: changes the state without adding an undo
+   * step, so undo doesn't take the person back to a state they never chose.
+   */
+  withoutUndoStep?: boolean
+}
+
+/** Makes `target` equal `source`, except for its projects. */
+function replaceStudioFields(target: object, source: object): void {
+  const fields = target as Record<string, unknown>
+  for (const key of Object.keys(fields)) {
+    if (key !== 'coreByProject' && !(key in source)) delete fields[key]
+  }
+  Object.assign(fields, source)
 }
 
 export default class StudioStore {
   private readonly _reduxStore: Store<FullStudioState>
   private readonly _atom: Atom<FullStudioState>
   readonly atomP: Pointer<FullStudioState>
+  private _persistence: StudioPersistence | undefined
 
   constructor() {
     this._reduxStore = configureStore({
@@ -97,10 +113,11 @@ export default class StudioStore {
   initialize(opts: {
     persistenceKey: string
     usePersistentStorage: boolean
+    canSave?: () => boolean
   }): Promise<void> {
     const d: Deferred<void> = defer<void>()
     if (opts.usePersistentStorage === true) {
-      persistStateOfStudio(
+      this._persistence = persistStateOfStudio(
         this._reduxStore,
         () => {
           this.tempTransaction(({drafts}) => {
@@ -109,6 +126,7 @@ export default class StudioStore {
           d.resolve()
         },
         opts.persistenceKey,
+        opts.canSave,
       )
     } else {
       this.tempTransaction(({drafts}) => {
@@ -118,6 +136,25 @@ export default class StudioStore {
       d.resolve()
     }
     return d.promise
+  }
+
+  /** Saves now instead of after the usual delay. */
+  save(): void {
+    this._persistence?.save()
+  }
+
+  /**
+   * Takes over the layout, settings and other Studio state that another window
+   * saved. Leaves the projects alone: `RemoteSync` keeps those in step.
+   */
+  loadSavedStudioState(): void {
+    const saved = this._persistence?.readSavedStudioState()
+    if (!saved?.historic?.innerState || !saved.ahistoric) return
+
+    this.tempTransaction(({drafts}) => {
+      replaceStudioFields(drafts.historic, saved.historic.innerState)
+      replaceStudioFields(drafts.ahistoric, saved.ahistoric)
+    }).commit()
   }
 
   getState(): FullStudioState {

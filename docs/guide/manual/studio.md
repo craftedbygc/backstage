@@ -108,6 +108,7 @@ The [Three.js extension](../extensions/threejs.md) does this for you.
 | Left   | **Outline**, **Sequencer**         | toggle those panes                                                                                                                           |
 | Left   | **Dock panels** / **Float panels** | switch layout                                                                                                                                |
 | Left   | **Open in remote mode**            | open the [remote editor window](#remote-editor-window)                                                                                       |
+| Left   | **Page size**                      | show the page at a [phone's or tablet's size](#phone-and-tablet-preview)                                                                     |
 | Left   | extension controls                 | from [extensions](./authoring-extensions.md)                                                                                                 |
 | Centre | breadcrumb                         | the project, sheet and active variant the sequencer shows                                                                                    |
 | Right  | **N unsaved changes**              | open the [unsaved changes dialog](#unsaved-changes)                                                                                          |
@@ -273,6 +274,59 @@ changes**. If you Publish over a file that changed since the page loaded it,
 Studio asks before it **Replaces** it. See
 [Dev server — Files that change on disk](./dev-server.md#files-that-change-on-disk).
 
+## Phone and tablet preview
+
+The **Page size** button in the toolbar opens a menu: **Full size**, **Tablet**
+(820 × 1180) or **Phone** (390 × 844). Your page shows at that size in the
+middle of docked Studio, which docks first if it floats. The page is scaled down
+when there isn't room, never up. **Rotate** above it turns it on its side.
+
+Drag the preview's right or bottom edge, or the corner between them, to change
+its size, or type one above it. The size is kept for you, in
+[Settings](#your-settings), until you reset it. There you can also add sizes of
+your own. To change or add sizes for everyone on the project, use the
+[project settings](#project-settings).
+
+The preview is your page loaded a second time, in a frame, so media queries,
+`vw` and `vh`, `innerWidth` and fixed elements are all right for the size.
+Edits, the playhead and page scroll stay in step with Studio. So does what you
+do in the preview with the [Three.js tools](../extensions/threejs.md): picking
+objects, moving them with the gizmo, and orbiting.
+
+- **Variants follow the size.** If your code calls
+  [`setActiveSequenceVariant()`](./sheet-variants.md), Studio switches to the
+  variant it picks in the preview. You can still pick another in the outline: it
+  holds until the size changes.
+- **It's a size, not a device.** Touch, pixel ratio and speed are still your
+  computer's.
+- **It starts fresh.** Open menus and form input don't carry over.
+- **Some sites refuse to be framed**, with an `X-Frame-Options` or
+  `frame-ancestors` header. Studio tells you, and offers
+  [remote mode](#remote-editor-window) instead.
+
+### Pausing the page behind the preview
+
+Both copies of your page run while the preview is open. Studio pauses `<video>`
+and `<audio>` elements in the one behind, but only your code can stop its
+rendering. Skip drawing while `studio.ui.isPageCovered` is true, and keep
+updating the rest, so values stay in step:
+
+```ts
+function loop() {
+  requestAnimationFrame(loop)
+  devtools.update()
+  if (studio.ui.isPageCovered) return
+  renderer.render(scene, camera)
+}
+```
+
+`studio.ui.onPageCoveredToggle(listener)` tells you when it changes, for sound
+you play with Web Audio, say. `<BackstageDevtools />` does this for you in React
+Three Fiber.
+
+In the preview's own copy, `isPreviewWindow()` from `@unseenco/backstage`
+returns true, for example to leave out analytics.
+
 ## Remote editor window
 
 **Open in remote mode** opens your page in a second window with Studio in it,
@@ -281,6 +335,15 @@ page on another. The window's URL ends in `#backstage-editor` (old `#editor`
 links still work). Selection, values, playhead, scroll and Studio state stay in
 sync between the two over `BroadcastChannel`, with no changes to your code.
 Closing the window brings Studio back in the first one.
+
+If your page can't use the
+[phone and tablet preview](#phone-and-tablet-preview), or you need touch and
+pixel ratio too, open remote mode and turn on your browser's device emulation in
+the first window (in Chrome, `F12`, then the **Toggle device toolbar** button).
+Studio keeps its full size in the second window. If your code calls
+[`setActiveSequenceVariant()`](./sheet-variants.md), pick the matching variant
+in Studio too: once a variant has been picked there, the page shows that one,
+not the one your code picks for that size.
 
 ## Settings
 
@@ -303,6 +366,7 @@ and **Reset state** leaves them alone.
 | Sequencer scroll wheel    | Whether the wheel scrolls the rows or zooms time. `Ctrl` + wheel does the other.                                                                                       |
 | Confirm before publishing | Off: **Publish** writes the state file without asking first. It still asks if the file changed on disk.                                                                |
 | New version notices       | Says when a newer `@unseenco/backstage` is on npm. Studio asks the registry at most once a day, only on local pages or with the dev server, and sends no project data. |
+| Preview sizes             | What **Page size** offers you for the [phone and tablet preview](#phone-and-tablet-preview): change a size or add your own.                                            |
 
 ### Project settings
 
@@ -311,11 +375,12 @@ The **Project** tab is for everyone on the project. With the
 [`backstage.config.json`](./dev-server.md#project-settings), so you can commit
 them:
 
-| Setting                  | Does                                                                                               |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| Accent colour            | The same as `accentHex`                                                                            |
-| Collapse outline folders | The same as `collapseOutlineFolders`                                                               |
-| Number precision         | Decimal places for numbers, unless the [project or prop](./prop-types.md) sets its own `precision` |
+| Setting                  | Does                                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Accent colour            | The same as `accentHex`                                                                                                 |
+| Collapse outline folders | The same as `collapseOutlineFolders`                                                                                    |
+| Number precision         | Decimal places for numbers, unless the [project or prop](./prop-types.md) sets its own `precision`                      |
+| Preview sizes            | What **Page size** offers for the [phone and tablet preview](#phone-and-tablet-preview). Your own sizes win over these. |
 
 A value passed to `studio.initialize()` wins, and its row then says it's set in
 your code. Without a dev server, and on deployed sites, these are read-only and

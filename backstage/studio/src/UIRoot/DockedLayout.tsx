@@ -10,6 +10,8 @@ import styles from './DockedLayout.module.css'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {useLayoutMode} from './LayoutModeContext'
 import DockResizeHandle from './DockResizeHandle'
+import DevicePreview from '@unseenco/backstage/studio/devicePreview/DevicePreview'
+import {useDevicePreview} from '@unseenco/backstage/studio/devicePreview/usePreviewSizes'
 import {notifyDockedResize} from '@unseenco/backstage/studio/UI/dockedViewport'
 import {
   applyDockedPageViewport,
@@ -75,9 +77,14 @@ export const DockedOutlineSlot: React.FC<SlotProps> = ({children}) => {
   )
 }
 
-export const DockedViewportSlot: React.FC = () => (
-  <div className={styles.viewport} />
-)
+export const DockedViewportSlot: React.FC = () => {
+  const preview = useDevicePreview()
+  return (
+    <div className={styles.viewport}>
+      {preview && <DevicePreview {...preview} />}
+    </div>
+  )
+}
 
 /** The column of extension panes, there only while one is docked in it. */
 export const DockedPanesSlot: React.FC<SlotProps> = ({children}) => (

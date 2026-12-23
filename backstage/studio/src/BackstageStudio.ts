@@ -20,6 +20,13 @@ import {
   isSheetPublicAPI,
 } from '@unseenco/backstage-shared/instanceTypes'
 import {getOutlineSelection} from './selectors'
+import {isPreviewWindow} from '@unseenco/backstage-shared/remoteEditorWindow'
+import {
+  recordEdits,
+  sendEdits,
+  sendScrub,
+  sendSelection,
+} from './devicePreview/sendEdits'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import getStudio from './getStudio'
 import {debounce} from 'lodash-es'
@@ -416,6 +423,28 @@ export interface IStudioUI {
    * the viewport is released (e.g. studio hidden while docked).
    */
   onDockedResize(listener: (viewport: IDockedViewport | null) => void): VoidFn
+
+  /**
+   * Whether Studio's phone or tablet preview covers this page. The page also
+   * runs in the preview then, so this copy can stop drawing. Always `false` in
+   * the preview itself.
+   *
+   * @example
+   * ```ts
+   * function loop() {
+   *   requestAnimationFrame(loop)
+   *   if (studio.ui.isPageCovered) return
+   *   renderer.render(scene, camera)
+   * }
+   * ```
+   */
+  readonly isPageCovered: boolean
+
+  /**
+   * Listen for {@link IStudioUI.isPageCovered} changing, to pause what this
+   * page draws or plays. Called immediately with the current value.
+   */
+  onPageCoveredToggle(listener: (covered: boolean) => void): VoidFn
 
   /**
    * Keeps a canvas matching the docked viewport, for apps whose canvas is
@@ -958,6 +987,14 @@ export default class BackstageStudio implements IStudio {
       return getStudio().ui.onDockedResize(listener)
     },
 
+    get isPageCovered(): boolean {
+      return getStudio().ui.isPageCovered
+    },
+
+    onPageCoveredToggle(listener: (covered: boolean) => void) {
+      return getStudio().ui.onPageCoveredToggle(listener)
+    },
+
     fitDockedCanvas(
       canvas: HTMLCanvasElement,
       options?: {
@@ -1001,7 +1038,8 @@ export default class BackstageStudio implements IStudio {
     fn: (api: ITransactionAPI) => void,
     opts?: {undoable?: boolean},
   ): void {
-    return getStudio().transaction(({set, unset, stateEditors}) => {
+    let ops: ReturnType<typeof recordEdits>['ops'] | undefined
+    getStudio().transaction(({set, unset, stateEditors}) => {
       const forgetObject = (object: BackstageSheetObject) => {
         if (!isSheetObjectPublicAPI(object)) {
           throw new Error(
@@ -1026,13 +1064,15 @@ export default class BackstageStudio implements IStudio {
         )
       }
 
-      return fn({
-        set,
-        unset,
+      const recorder = isPreviewWindow() && recordEdits({set, unset})
+      fn({
+        ...(recorder ? recorder.api : {set, unset}),
         forgetObject,
         forgetSheet,
       })
+      if (recorder) ops = recorder.ops
     }, opts)
+    if (ops) sendEdits(ops, opts)
   }
 
   private _getSelectionPrism(): Prism<(ISheetObject | ISheet)[]> {
@@ -1057,12 +1097,19 @@ export default class BackstageStudio implements IStudio {
     const sanitizedSelection = [...selection]
       .filter((s) => isSheetObjectPublicAPI(s) || isSheetPublicAPI(s))
       .map((s) => getStudio().corePrivateAPI!(s))
+    const previous = isPreviewWindow() ? this._getSelection() : []
 
     getStudio().transaction(({stateEditors}) => {
       stateEditors.studio.historic.panels.outline.selection.set(
         sanitizedSelection,
       )
     })
+    if (isPreviewWindow()) {
+      sendSelection(
+        sanitizedSelection,
+        previous.map((s) => getStudio().corePrivateAPI!(s)),
+      )
+    }
   }
 
   onSelectionChange(fn: (s: (ISheetObject | ISheet)[]) => void): VoidFn {
@@ -1076,7 +1123,7 @@ export default class BackstageStudio implements IStudio {
   }
 
   scrub(): IScrub {
-    return getStudio().scrub()
+    return sendScrub(getStudio().scrub())
   }
 
   getStudioProject() {

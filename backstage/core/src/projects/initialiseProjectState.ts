@@ -1,6 +1,7 @@
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import delay from '@unseenco/backstage-shared/utils/delay'
 import {original} from 'immer'
+import {val} from '@unseenco/backstage/dataverse'
 import type Project from './Project'
 import type {OnDiskState} from './store/storeTypes'
 import globals from '@unseenco/backstage-shared/globals'
@@ -27,9 +28,13 @@ export default async function initialiseProjectState(
    */
   await delay(0)
 
-  studio.transaction(({drafts}) => {
-    const projectId = project.address.projectId
+  const {projectId} = project.address
+  const opts = {
+    // Undoing the first load would leave the project without any state.
+    withoutUndoStep: !val(studio.atomP.historic.coreByProject[projectId]),
+  }
 
+  studio.transaction(({drafts}) => {
     drafts.ephemeral.coreByProject[projectId] = {
       lastExportedObject: null,
       loadingState: {type: 'loading'},
@@ -82,9 +87,7 @@ export default async function initialiseProjectState(
       }
     }
 
-    const browserState = original(drafts.historic)?.coreByProject[
-      project.address.projectId
-    ]
+    const browserState = original(drafts.historic)?.coreByProject[projectId]
 
     if (!browserState) {
       if (!onDiskState) {
@@ -127,5 +130,5 @@ export default async function initialiseProjectState(
         }
       }
     }
-  })
+  }, opts)
 }

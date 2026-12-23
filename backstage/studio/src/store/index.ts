@@ -125,9 +125,10 @@ const historicInnerReducer = (
 
 const historicWrappedReducer = withHistory(historicInnerReducer)
 
-const permanentReducer: ReduxReducer<PermanentState> = (
+const permanentReducer = (
   prevState: PermanentState | undefined,
   action: unknown,
+  opts: {withoutUndoStep?: boolean} = {},
 ): PermanentState => {
   if (replacePersistentState.is(action)) {
     const {historic, ahistoric} = action.payload
@@ -160,12 +161,13 @@ const permanentReducer: ReduxReducer<PermanentState> = (
       if (reduced === wholeState) return prevState
 
       if (historic.innerState !== reduced.historic) {
-        historic = historicWrappedReducer(
-          historic,
-          setInnerHistoricState(
-            pruneAgentEdits(historic.innerState, reduced.historic),
-          ),
+        const innerState = pruneAgentEdits(
+          historic.innerState,
+          reduced.historic,
         )
+        historic = opts.withoutUndoStep
+          ? {...historic, innerState}
+          : historicWrappedReducer(historic, setInnerHistoricState(innerState))
       }
 
       ahistoric = reduced.ahistoric
@@ -195,6 +197,7 @@ const _pushTemporaryAction = actionCreator(
     id: number
     originalAction: typeof reduceParts.ActionType
     beneathPreview?: boolean
+    withoutUndoStep?: boolean
   }) => input,
 )
 
@@ -211,7 +214,7 @@ const _commitTemporaryAction = actionCreator(
 interface ITempActionGroup {
   push(
     originalAction: typeof reduceParts.ActionType,
-    opts?: {beneathPreview?: boolean},
+    opts?: {beneathPreview?: boolean; withoutUndoStep?: boolean},
   ): typeof _pushTemporaryAction.ActionType
   discard(): typeof _discardTemporaryAction.ActionType
   commit(): typeof _commitTemporaryAction.ActionType
@@ -227,6 +230,7 @@ export const tempActionGroup = (): ITempActionGroup => {
       id,
       originalAction: originalAction,
       beneathPreview: opts?.beneathPreview,
+      withoutUndoStep: opts?.withoutUndoStep,
     })
 
   const discard = () => _discardTemporaryAction(id)
@@ -399,6 +403,7 @@ export const studioReducer: ReduxReducer<FullStudioState> = (
     let {tempActions, permanent, previewLayer} = prevState.$temps
     let actionToPassInToPermanentReducer: unknown = undefined
     let beneathPreview = false
+    let withoutUndoStep = false
 
     if (_pushTemporaryAction.is(action)) {
       tempActions = [...tempActions, action]
@@ -410,7 +415,8 @@ export const studioReducer: ReduxReducer<FullStudioState> = (
         )
       } else {
         actionToPassInToPermanentReducer = toCommit.payload.originalAction
-        beneathPreview = !!toCommit.payload.beneathPreview
+        withoutUndoStep = !!toCommit.payload.withoutUndoStep
+        beneathPreview = withoutUndoStep || !!toCommit.payload.beneathPreview
         tempActions = tempActions.filter((a) => a.payload.id !== action.payload)
       }
     } else if (_discardTemporaryAction.is(action)) {
@@ -468,7 +474,9 @@ export const studioReducer: ReduxReducer<FullStudioState> = (
         previewLayer = edited.layer
       } else {
         const before = permanent
-        permanent = permanentReducer(before, actionToPassInToPermanentReducer)
+        permanent = permanentReducer(before, actionToPassInToPermanentReducer, {
+          withoutUndoStep,
+        })
         if (previewLayer) {
           previewLayer = moveLayer(previewLayer, before, permanent)
         }

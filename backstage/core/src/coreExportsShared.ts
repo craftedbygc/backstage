@@ -29,7 +29,7 @@ export {types}
 export {createRafDriver} from './rafDrivers'
 export type {IRafDriver} from './rafDrivers'
 export {setCoreRafDriver} from './coreTicker'
-export {isRemoteEditorWindow} from './internal/remoteEditor'
+export {isPreviewWindow, isRemoteEditorWindow} from './internal/remoteEditor'
 /**
  * Returns a project of the given id, or creates one if it doesn't already exist.
  *

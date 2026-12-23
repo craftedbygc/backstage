@@ -34,10 +34,14 @@ import {
   persistCameraProps,
   persistLightHelpersEnabled,
   persistLinesHelperEnabled,
+  persistIsolatedObject,
   persistOrbitEnabled,
   persistSelectionBoxEnabled,
   persistSnapEnabled,
   persistTransformControlsEnabled,
+  persistTransformMode,
+  persistTransformSpace,
+  persistViewMode,
 } from './persistence'
 import type {
   DevtoolsState,
@@ -49,9 +53,14 @@ import type {SelectionSync} from './selectionSync'
 import {setupOutlineSceneVisibility} from './outlineSceneVisibility'
 import {applyValuesOfScene} from './sceneWriters'
 import {sceneHasDivergedFromSavedState} from './sceneSavedStateDivergence'
+import {findObjectByPath, getObjectPath} from './objectPath'
 import {onObjectRegistryChange} from './objectRegistry'
 import {setupTransformControls} from './transformControlsSetup'
-import type {TransformControlsSetup} from './transformControlsSetup'
+import type {
+  TransformControlsSetup,
+  TransformMode,
+  TransformSpace,
+} from './transformControlsSetup'
 import {buildSceneCameraList, findCameraIndex} from './sceneCameras'
 import type {
   CameraSwitcherLike,
@@ -287,6 +296,10 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   let selectionBoxEnabled = config.selectionBox ?? true
   let lightHelpersEnabled = false
   let snapEnabled = false
+  let transformMode: TransformMode = 'translate'
+  let transformSpace: TransformSpace = 'world'
+  /** Path of the isolated object. It may not be in the scene yet. */
+  let isolatedPath = ''
   const shortcutsEnabled = config.shortcuts !== false
   const snapSteps = resolveSnapSteps(config.snap)
   let setToolbar: ((config: ToolsetConfig) => void) | null = null
@@ -491,7 +504,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   }
 
   const applySceneSwitchSideEffects = () => {
-    isolation.clear()
+    clearIsolationLocal()
 
     if (isRemoteEditorWindow()) {
       applyActiveSceneDevtoolsState()
@@ -521,6 +534,11 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   const switchToScene = (index: number, source: 'user' | 'sync' = 'user') => {
     if (index < 0 || index >= normalizedScenes.length) return
     if (index === activeSceneIndex) return
+
+    // Isolation ends with the scene being shown.
+    if (source === 'user' && isolatedPath && shouldPersistDevtoolsState()) {
+      persistIsolatedObject(studio, getActiveStateObj(), '')
+    }
 
     activeSceneIndex = index
 
@@ -593,14 +611,35 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     updateBackstageCameraProps()
   }
 
+  const clearIsolationLocal = () => {
+    isolation.clear()
+    isolatedPath = ''
+  }
+
+  /** Isolates what `isolatedPath` names, once it's in the scene. */
+  const syncIsolation = () => {
+    const {scene} = getActiveScene()
+    const object = isolatedPath ? findObjectByPath(scene, isolatedPath) : null
+    if (object === isolation.getRoot()) return
+    if (object) isolation.isolate(object, scene)
+    else isolation.clear()
+  }
+
+  const isIsolated = () => isolation.isActive() || isolatedPath !== ''
+
   const isolate = (object: Object3D | null) => {
+    const {scene} = getActiveScene()
     if (object === null) {
-      isolation.clear()
+      clearIsolationLocal()
     } else {
       ensureOrbitMode()
-      isolation.isolate(object, getActiveScene().scene)
+      isolation.isolate(object, scene)
+      isolatedPath = getObjectPath(scene, object) ?? ''
     }
     updateToolbarConfig()
+    if (shouldPersistDevtoolsState()) {
+      persistIsolatedObject(studio, getActiveStateObj(), isolatedPath)
+    }
   }
 
   // --- Toolbar -----------------------------------------------------------
@@ -694,8 +733,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
             space: transformControls.getSpace(),
             snapEnabled,
             shortcuts: shortcutsEnabled,
-            onMode: (value) => transformControls?.setMode(value),
-            onSpace: (value) => transformControls?.setSpace(value),
+            onMode: setTransformMode,
+            onSpace: setTransformSpace,
             onToggleSnap: () => setSnapEnabled(!snapEnabled),
           }),
         )
@@ -705,13 +744,13 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
         ...buildViewTools({
           shortcuts: shortcutsEnabled,
           hasInspectedObject: !!selectionSync?.getInspectedObject(),
-          isolated: isolation.isActive(),
+          isolated: isIsolated(),
           viewMode: viewModes.getMode(),
           selectionBoxEnabled,
           lightHelpersEnabled,
           onFrame: () => frame(),
           onToggleIsolate: () => {
-            if (isolation.isActive()) {
+            if (isIsolated()) {
               isolate(null)
               return
             }
@@ -786,10 +825,29 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     }
   }
 
+  const setTransformMode = (next: TransformMode) => {
+    transformMode = next
+    transformControls?.setMode(next)
+    if (shouldPersistDevtoolsState()) {
+      persistTransformMode(studio, getActiveStateObj(), next)
+    }
+  }
+
+  const setTransformSpace = (next: TransformSpace) => {
+    transformSpace = next
+    transformControls?.setSpace(next)
+    if (shouldPersistDevtoolsState()) {
+      persistTransformSpace(studio, getActiveStateObj(), next)
+    }
+  }
+
   const setViewMode = (next: ViewMode) => {
     viewModes.setMode(next)
     syncViewMode()
     updateToolbarConfig()
+    if (shouldPersistDevtoolsState()) {
+      persistViewMode(studio, getActiveStateObj(), next)
+    }
   }
 
   // --- Orbit mode --------------------------------------------------------
@@ -806,7 +864,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     mode = nextMode
     controls.enabled = enabled
     pointerEventsGuard?.sync(enabled)
-    if (!enabled) isolation.clear()
+    if (!enabled) clearIsolationLocal()
     if (enabled) {
       syncOrbitCameraAspect(true)
       orbitCamera.layers.mask = getActiveSceneCamera().layers.mask
@@ -878,6 +936,27 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     if (values.snapEnabled !== snapEnabled) {
       snapEnabled = values.snapEnabled
       transformControls?.setSnapEnabled(snapEnabled)
+    }
+
+    if (values.transformMode !== transformMode) {
+      transformMode = values.transformMode
+      transformControls?.setMode(transformMode)
+    }
+
+    if (values.transformSpace !== transformSpace) {
+      transformSpace = values.transformSpace
+      transformControls?.setSpace(transformSpace)
+    }
+
+    if (values.viewMode !== viewModes.getMode()) {
+      viewModes.setMode(values.viewMode)
+      syncViewMode()
+    }
+
+    const nextIsolatedPath = values.orbitEnabled ? values.isolatedObject : ''
+    if (nextIsolatedPath !== isolatedPath) {
+      isolatedPath = nextIsolatedPath
+      syncIsolation()
     }
 
     applyCameraProps(values)
@@ -1021,6 +1100,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     snapSteps,
   })
   if (snapEnabled) transformControls.setSnapEnabled(true)
+  transformControls.setMode(transformMode)
+  transformControls.setSpace(transformSpace)
 
   // Following the timeline: a cut changes the scene camera without anyone
   // choosing it, so refresh what depends on it. Nothing is persisted.
@@ -1036,7 +1117,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   )
 
   const escapeViewport = () => {
-    if (isolation.isActive()) {
+    if (isIsolated()) {
       isolate(null)
       return true
     }
@@ -1054,9 +1135,9 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
           frame()
           return true
         },
-        onTransformMode: (transformMode) => {
+        onTransformMode: (next) => {
           if (!transformControlsEnabled) setTransformControlsEnabled(true)
-          transformControls?.setMode(transformMode)
+          setTransformMode(next)
         },
         onEscape: escapeViewport,
       })
@@ -1122,6 +1203,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     update() {
       if (mode === 'orbit') {
         controls.update()
+        // The object may load after the state that names it.
+        if (isolatedPath && !isolation.isActive()) syncIsolation()
         if (!isolation.isActive()) {
           orbitCamera.layers.mask = getActiveSceneCamera().layers.mask
         }

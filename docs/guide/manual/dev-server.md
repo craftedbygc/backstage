@@ -70,6 +70,10 @@ Change them in Studio's [Settings](./studio.md#project-settings), or by hand:
     "accentHex": "#c026d3",
     "collapseOutlineFolders": true,
     "numberPrecision": 2,
+    "previewSizes": {
+      "Phone": {"width": 375, "height": 812},
+      "Laptop": {"width": 1280, "height": 800}
+    },
     "easePresets": {
       "Soft land": [0.2, 0.9, 0.3, 1.1],
       "Card pop": {"type": "spring", "bounce": 0.4},
@@ -78,6 +82,11 @@ Change them in Studio's [Settings](./studio.md#project-settings), or by hand:
   }
 }
 ```
+
+`previewSizes` are the sizes of the
+[phone and tablet preview](./studio.md#phone-and-tablet-preview), by name.
+`Phone` and `Tablet` change the ones Studio has, other names add to them. Sides
+are whole numbers from 200 to 4000.
 
 All are optional. Studio reads them from the dev server, so they only apply
 where one is running; for a deployed site, pass `accentHex` and

@@ -24,11 +24,11 @@ describe('splitPersistentState', () => {
             revisionHistory: [],
           },
         },
-        dockedMode: true,
       },
     },
     ahistoric: {
       pinOutline: false,
+      dockedMode: true,
       visibilityState: 'everythingIsVisible',
       theTrigger: {
         position: {
@@ -62,7 +62,7 @@ describe('splitPersistentState', () => {
     const {studio, project} = splitPersistentState(sampleState)
 
     expect(studio.historic.innerState).not.toHaveProperty('coreByProject')
-    expect(studio.historic.innerState.dockedMode).toBe(true)
+    expect(studio.ahistoric.dockedMode).toBe(true)
     expect(studio.ahistoric).not.toHaveProperty('coreByProject')
     expect(studio.ahistoric.pinOutline).toBe(false)
 

@@ -1,8 +1,12 @@
 import {
   DEV_SERVER_PROJECT_SETTINGS,
+  isValidPreviewSizes,
   isValidProjectSetting,
 } from '@unseenco/backstage-shared/devServerProtocol'
-import type {DevServerProjectSettings} from '@unseenco/backstage-shared/devServerProtocol'
+import type {
+  DevServerProjectSettings,
+  PreviewSizes,
+} from '@unseenco/backstage-shared/devServerProtocol'
 import {DEFAULT_NUMBER_PRECISION} from '@unseenco/backstage-shared/propTypes/numberPrecision'
 
 /**
@@ -37,6 +41,7 @@ export type SettingDef = SettingBase &
       }
     | {type: 'boolean'; default: boolean}
     | {type: 'color'; default: string}
+    | {type: 'previewSizes'; default: PreviewSizes}
   )
 
 const percent = (value: number) => ({value, label: `${value}%`})
@@ -110,6 +115,14 @@ export const settingDefs = defineSettings({
     type: 'boolean',
     default: true as boolean,
   },
+  ownPreviewSizes: {
+    scope: 'user',
+    group: 'Preview',
+    label: 'Preview sizes',
+    hint: 'What Page size in the toolbar offers you. Dragging a preview’s edge changes its size here.',
+    type: 'previewSizes',
+    default: {} as PreviewSizes,
+  },
   updateNotifications: {
     scope: 'user',
     group: 'Updates',
@@ -145,6 +158,14 @@ export const settingDefs = defineSettings({
     options: precisionOptions,
     default: DEFAULT_NUMBER_PRECISION as number,
   },
+  previewSizes: {
+    scope: 'project',
+    group: 'Preview',
+    label: 'Preview sizes',
+    hint: 'What Page size in the toolbar offers everyone on the project.',
+    type: 'previewSizes',
+    default: {} as PreviewSizes,
+  },
 })
 
 export type SettingId = keyof typeof settingDefs
@@ -178,5 +199,7 @@ export function isValidSettingValue(id: SettingId, value: unknown): boolean {
         typeof value === 'string' &&
         /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)
       )
+    case 'previewSizes':
+      return isValidPreviewSizes(value)
   }
 }

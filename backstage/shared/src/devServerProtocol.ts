@@ -60,6 +60,12 @@ export type DevServerHealth = {
   settingsError?: string
 }
 
+/** A page size in CSS px. */
+export type PageSize = {width: number; height: number}
+
+/** Sizes to preview the page at, by the name Studio shows. */
+export type PreviewSizes = Record<string, PageSize>
+
 /** Studio settings a project keeps in its config file, for everyone on it. */
 export type DevServerProjectSettings = {
   /** Studio's accent colour, `#rgb` or `#rrggbb`. */
@@ -68,6 +74,8 @@ export type DevServerProjectSettings = {
   collapseOutlineFolders?: boolean
   /** Decimal places for numbers in projects that don't set their own. */
   numberPrecision?: number
+  /** Sizes to preview the page at, on top of Studio's Phone and Tablet. */
+  previewSizes?: PreviewSizes
   /** Custom eases in Studio's ease selector, by name. */
   easePresets?: Record<string, DevServerEase>
 }
@@ -157,10 +165,47 @@ export const DEV_SERVER_PROJECT_SETTINGS = {
   },
   collapseOutlineFolders: {expected: 'true or false'},
   numberPrecision: {min: 0, max: 10, expected: 'a whole number from 0 to 10'},
+  previewSizes: {
+    min: 200,
+    max: 4000,
+    maxNameLength: 40,
+    maxCount: 30,
+    expected:
+      'up to 30 sizes by name, such as {"Phone": {"width": 390, "height": 844}}, with whole numbers from 200 to 4000',
+  },
   easePresets: {
     expected: `an object of named eases (names up to ${EASE_PRESET_NAME_MAX} characters): [x1, y1, x2, y2] with x1 and x2 from 0 to 1, {"type": "spring", "bounce": 0 to 0.95} or {"type": "bounce", "count": 1 to 8, "height": above 0 and up to 0.95}`,
   },
 } as const
+
+/** Whether `value` can be the width or height of a preview. */
+export function isValidPreviewSide(value: unknown): value is number {
+  const {min, max} = DEV_SERVER_PROJECT_SETTINGS.previewSizes
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= min &&
+    value <= max
+  )
+}
+
+export function isValidPreviewSizes(value: unknown): value is PreviewSizes {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const {maxNameLength, maxCount} = DEV_SERVER_PROJECT_SETTINGS.previewSizes
+  const entries: [string, unknown][] = Object.entries(value)
+  return (
+    entries.length <= maxCount &&
+    entries.every(([name, size]) => {
+      const {width, height} = (size ?? {}) as Partial<PageSize>
+      return (
+        name.trim() !== '' &&
+        name.length <= maxNameLength &&
+        isValidPreviewSide(width) &&
+        isValidPreviewSide(height)
+      )
+    })
+  )
+}
 
 /** Whether `key` is a project setting and `value` is valid for it. */
 export function isValidProjectSetting(key: string, value: unknown): boolean {
@@ -179,6 +224,8 @@ export function isValidProjectSetting(key: string, value: unknown): boolean {
         value >= DEV_SERVER_PROJECT_SETTINGS.numberPrecision.min &&
         value <= DEV_SERVER_PROJECT_SETTINGS.numberPrecision.max
       )
+    case 'previewSizes':
+      return isValidPreviewSizes(value)
     case 'easePresets':
       return isValidEasePresets(value)
     default:

@@ -65,6 +65,11 @@ export default class Sheet {
   private readonly _activeSequenceVariant = new Atom<SequenceVariantId>(
     DEFAULT_SEQUENCE_VARIANT,
   )
+  /** What the page last passed to `setActiveSequenceVariant()`, if it has. */
+  private readonly _pageSequenceVariant = new Atom<
+    SequenceVariantId | undefined
+  >(undefined)
+  readonly pageSequenceVariantP = this._pageSequenceVariant.pointer
   /**
    * When Studio is open, it sets this to control which variant is used for
    * value resolution (preview). User code can still update `_activeSequenceVariant`
@@ -250,6 +255,7 @@ export default class Sheet {
       )
     }
     this._activeSequenceVariant.set(variantId)
+    this._pageSequenceVariant.set(variantId)
   }
 
   /**
@@ -270,6 +276,10 @@ export default class Sheet {
         'sheet.setStudioPreviewVariantOverride',
       ),
     )
+  }
+
+  hasStudioPreviewVariantOverride(): boolean {
+    return this._studioPreviewVariantOverride.get() !== undefined
   }
 
   getSequenceMode(): SheetSequenceMode {

@@ -1,0 +1,41 @@
+.root {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--studio-text-3);
+}
+
+.root[data-quiet] {
+  gap: 0;
+}
+
+.side {
+  width: 30px;
+  flex: none;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Doubled: these beat the field's own. */
+.quiet.quiet {
+  height: 22px;
+  padding: 0 2px;
+}
+
+.quiet.quiet:not(:hover, :focus-within) {
+  background: none;
+  box-shadow: none;
+}
+
+.quiet:not(:focus-within) .side {
+  color: var(--studio-text-3);
+}
+
+:global(#pointer-root) .root {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .root {
+  pointer-events: auto;
+}

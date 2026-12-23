@@ -59,6 +59,7 @@ import AccountButton from './AccountButton'
 import AgentButton from './AgentButton'
 import ConnectAgentButton from './ConnectAgentButton'
 import SaveVersionPopover from './SaveVersionPopover'
+import DevicePreviewControl from '@unseenco/backstage/studio/devicePreview/DevicePreviewControl'
 import {
   ToolbarCollapseContext,
   useIsCollapsed,
@@ -428,7 +429,7 @@ const GlobalToolbar: React.FC = () => {
     useVal(getStudio().atomP.ahistoric.pinSequenceEditor) ?? true
   const notificationsPinned =
     useVal(getStudio().atomP.ahistoric.pinNotifications) ?? false
-  const dockedMode = useVal(getStudio().atomP.historic.dockedMode) ?? false
+  const dockedMode = useVal(getStudio().atomP.ahistoric.dockedMode) ?? false
   const {isDocked} = useLayoutMode()
   const {hasNotifications, hasUnread} = useNotifications()
 
@@ -487,8 +488,8 @@ const GlobalToolbar: React.FC = () => {
               data-testid="DockedLayout-ToggleButton"
               onClick={() => {
                 getStudio().transaction(({stateEditors, drafts}) => {
-                  stateEditors.studio.historic.setDockedMode(
-                    !(drafts.historic.dockedMode ?? false),
+                  stateEditors.studio.ahistoric.setDockedMode(
+                    !(drafts.ahistoric.dockedMode ?? false),
                   )
                 })
               }}
@@ -503,6 +504,10 @@ const GlobalToolbar: React.FC = () => {
                 <RemoteEditorIcon />
               </ToolButton>
             )}
+            <span className={styles.devices}>
+              <span className={styles.sep} />
+              <DevicePreviewControl />
+            </span>
           </Cap>
           <ExtensionToolbar toolbarId="global" inToolbar />
         </div>

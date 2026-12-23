@@ -39,6 +39,7 @@ The main entry points are:
 | `src/sceneCameras.ts` | Pure: normalise `SceneConfig.cameras` (names, dedupe) and look cameras up |
 | `src/orbitPose.ts` | Pure: orbit start pose from a scene camera's world transform (target straight ahead) |
 | `src/picking.ts` | Pure: visibility filter, line/point thresholds in px, analytic picking of cameras/lights/empties |
+| `src/objectPath.ts` | Pure: names a scene object for another window with the same page |
 | `src/viewportTools.ts` | Frame maths, isolation (layer 31), view modes (`scene.overrideMaterial`) |
 | `src/lightHelpers.ts` / `src/cameraHelpers.ts` | Light helpers (orbit, toggle) / lazily created CameraHelpers for all cameras of the active scene |
 | `src/toolbarTools.ts` | Toolbar items: camera flyout, frame, isolate, View flyout |
@@ -263,9 +264,12 @@ Devtools state is stored on a **Studio project sheet** (`studio.getStudioProject
 - `position` / `target` — orbit camera pose (default: the scene camera's world position, target straight ahead of it)
 - `cameraHelperEnabled`, `linesHelperEnabled`, `transformControlsEnabled`
 - `selectionBoxEnabled` (default from config `selectionBox`, else true), `lightHelpersEnabled` (default false), `snapEnabled` (default false)
+- `transformMode` (default `translate`), `transformSpace` (default `world`)
+- `viewMode` (default `shaded`)
+- `isolatedObject` — path of the isolated object (`src/objectPath.ts`), `''` for none. Cleared on leaving orbit mode or switching scene. Looked up every update until it's in the scene, since models load late
 - `activeCameraName` — active camera of that scene; `''` is the default camera, unknown names fall back to it
 
-View mode and isolation are session-only. New fields always have defaults so older saved state loads.
+New fields always have defaults so older saved state loads.
 
 A shared object `Devtools: ActiveScene` stores `activeSceneName` so scene switches sync between the main window and the remote editor popup. Each scene keeps its own orbit/camera devtools state.
 
@@ -294,6 +298,12 @@ Intended behaviour (do not regress):
 | **Remote** | Always opens in **orbit** mode. Applies position/target from sheet until user toggles locally. Does **not** persist toggles or camera drags — keeps main window state independent. |
 
 Studio UI visibility: the main window calls `studio.ui.hide()` when opening remote; persisted visibility must not hide Studio in the remote window (see `backstage/studio/src/Studio.ts` and `UIRoot.tsx`).
+
+## Device preview
+
+In Studio's phone and tablet preview the page also runs in a frame (`isPreviewWindow()`), with its own extension instance and no toolbar. What it writes through `studio.transaction()`, `studio.scrub()` and `studio.setSelection()` is sent to the window that owns the state (`backstage/studio/src/devicePreview/sendEdits.ts`), and that window's toolbar works on the frame through the persisted state. So anything the toolbar sets must be persisted to work there.
+
+The page underneath is covered: `studio.ui.isPageCovered` is true, and its loop should skip rendering but keep calling `devtools.update()`.
 
 ## Toolbar
 

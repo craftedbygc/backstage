@@ -20,6 +20,8 @@ import {
   settingIds,
 } from './definitions'
 import type {SettingDef} from './definitions'
+import {listPresets} from '@unseenco/backstage/studio/devicePreview/previewDevices'
+import {resizePreset} from '@unseenco/backstage/studio/devicePreview/usePreviewSizes'
 import {getSetting, resolveSettings} from './settings'
 import {
   easePresets,
@@ -120,6 +122,25 @@ describe('storing settings', () => {
     const {ahistoric} = resetStudioFieldsInPersistentState(state as any)
     expect(ahistoric.userSettings).toEqual({a: 1})
     expect(ahistoric.pinOutline).toBeUndefined()
+  })
+
+  test('a preview’s size is stored only while it isn’t the one it has anyway', () => {
+    connect({previewSizes: {Phone: {width: 375, height: 812}}})
+    const [phone] = listPresets(getSetting('previewSizes'))
+    const wide = {width: 500, height: 812}
+
+    resizePreset(phone, wide, {save: false})
+    expect(getSetting('ownPreviewSizes')).toEqual({Phone: wide})
+    expect(userSettings()?.ownPreviewSizes).toBeUndefined()
+
+    resizePreset(phone, wide, {save: true})
+    expect(userSettings()?.ownPreviewSizes).toEqual({Phone: wide})
+    expect(settingSource('ownPreviewSizes')).toBe('stored')
+
+    resizePreset(phone, phone, {save: true})
+    expect(userSettings()?.ownPreviewSizes).toBeUndefined()
+    expect(settingSource('ownPreviewSizes')).toBe('default')
+    connect({})
   })
 
   test('a previewed value shows without being stored', () => {

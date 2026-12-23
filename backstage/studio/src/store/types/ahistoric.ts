@@ -10,6 +10,7 @@ import type {
   SerializableMap,
   StrictRecord,
 } from '@unseenco/backstage-shared/utils/types'
+import type {PreviewSizes} from '@unseenco/backstage-shared/devServerProtocol'
 import type {PointableSet} from '@unseenco/backstage-shared/utils/PointableSet'
 import type {StudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 
@@ -17,6 +18,8 @@ export type KeyframeWithPathToPropFromCommonRoot = {
   pathToProp: (string | number)[]
   keyframe: Keyframe
 }
+
+export type UserSettingValue = string | number | boolean | PreviewSizes
 
 export type OpenPane = {
   paneClass: string
@@ -69,8 +72,20 @@ export type StudioAhistoricState = {
    * `settings/definitions.ts`). Values are checked when read. Resetting
    * Studio's state keeps them.
    */
-  userSettings?: Record<string, string | number | boolean>
+  userSettings?: Record<string, UserSettingValue>
   visibilityState: 'everythingIsHidden' | 'everythingIsVisible'
+  /**
+   * When true, studio panels are arranged in a fixed dock layout around a
+   * center viewport instead of floating over the page.
+   */
+  dockedMode?: boolean
+  /** The size docked Studio shows the page at. undefined: the page itself. */
+  devicePreview?: {
+    /** The id of one of the preview sizes (see `previewDevices.ts`). */
+    device: string
+    /** On its side. */
+    rotated?: boolean
+  }
   clipboard?: {
     keyframesWithRelativePaths?: KeyframeWithPathToPropFromCommonRoot[]
     // future clipboard data goes here

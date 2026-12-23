@@ -13,6 +13,7 @@ import {
   setStudioMotionReduced,
   setStudioScale,
 } from '@unseenco/backstage/studio/styles/tokens'
+import {isEqual} from 'lodash-es'
 import {defaultSettingValues, isProjectSetting} from './definitions'
 import type {
   ProjectSettingId,
@@ -98,7 +99,7 @@ export type SettingSource = 'code' | 'stored' | 'default'
 export function settingSource(id: SettingId): SettingSource {
   if (val(codeSettings.pointer)[id] !== undefined) return 'code'
   const stored = val(storedSettings)[id]
-  return stored === undefined || stored === defaultSettingValues[id]
+  return stored === undefined || isEqual(stored, defaultSettingValues[id])
     ? 'default'
     : 'stored'
 }
@@ -126,7 +127,7 @@ export async function saveSetting<Id extends SettingId>(
   value: SettingValue<Id> | undefined,
 ): Promise<void> {
   const shown = value ?? defaultSettingValues[id]
-  const stored = shown === defaultSettingValues[id] ? undefined : value
+  const stored = isEqual(shown, defaultSettingValues[id]) ? undefined : value
   if (!isProjectSetting(id)) {
     getStudio().transaction(({stateEditors}) => {
       stateEditors.studio.ahistoric.setUserSetting({id, value: stored})

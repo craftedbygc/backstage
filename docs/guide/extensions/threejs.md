@@ -435,7 +435,7 @@ In orbit mode the toolbar has more tools for looking around:
 
 While the pointer is over the canvas, these keys work: `F` frames the selection, `W`, `E` and `R` pick move, rotate and scale, and `Escape` leaves isolation, then clears the selection. Turn them off with `shortcuts: false`.
 
-Isolate works through a camera layer, not `visible`, so it never changes values Backstage animates. View modes and helpers only exist while orbit mode is on, and nothing of them is added to the scene while they are off. The scene lines helper skips grids, axes and the other three.js helpers, and anything under an object with `userData.backstageIgnore = true`.
+Isolate works through a camera layer, not `visible`, so it never changes values Backstage animates. View modes and helpers only exist while orbit mode is on, and nothing of them is added to the scene while they are off. All of it is saved per scene, so a reload shows the same view. Leaving orbit mode or switching scene ends isolation. The scene lines helper skips grids, axes and the other three.js helpers, and anything under an object with `userData.backstageIgnore = true`.
 
 To start without the selection box, pass `selectionBox: false` (the toolbar choice is saved per scene afterwards). Call the same tools from code:
 

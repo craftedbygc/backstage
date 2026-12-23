@@ -4,6 +4,36 @@ export const REMOTE_EDITOR_HASH = '#backstage-editor'
 /** Legacy hash kept for backwards compatibility. */
 export const LEGACY_REMOTE_EDITOR_HASH = '#editor'
 
+/**
+ * Start of the `window.name` of a frame that only shows the page while Studio
+ * runs in another window. A name rather than a hash: it outlives navigation
+ * inside the frame, and routers that use the hash never see it.
+ */
+export const PREVIEW_WINDOW_NAME = 'backstage-preview'
+
+/** `backstage-preview=<tab id of the window Studio runs in>` */
+export function formatPreviewWindowName(editorTabId: string): string {
+  return `${PREVIEW_WINDOW_NAME}=${editorTabId}`
+}
+
+/** Tab id of the window this preview belongs to, if this window is one. */
+export function parsePreviewEditorTabId(
+  name: string = typeof window === 'undefined' ? '' : window.name,
+): string | undefined {
+  const prefix = `${PREVIEW_WINDOW_NAME}=`
+  return name.startsWith(prefix)
+    ? name.slice(prefix.length) || undefined
+    : undefined
+}
+
+/**
+ * True when this window only previews the page: Studio applies what the editor
+ * sends, but shows no UI, saves nothing and doesn't connect to the dev server.
+ */
+export function isPreviewWindow(): boolean {
+  return parsePreviewEditorTabId() !== undefined
+}
+
 const REMOTE_EDITOR_HASH_WITH_OPENER_PREFIX = `${REMOTE_EDITOR_HASH}=`
 
 function hashMatchesEditorToken(hash: string, token: string): boolean {
@@ -41,7 +71,7 @@ export function parseRemoteEditorOpenerTabId(
  * like `#editorial`.
  */
 export function isRemoteEditorWindow(): boolean {
-  if (typeof document === 'undefined') return false
+  if (typeof document === 'undefined' || isPreviewWindow()) return false
   const hash = document.location.hash
   if (hashMatchesEditorToken(hash, REMOTE_EDITOR_HASH)) return true
   if (hashMatchesEditorToken(hash, LEGACY_REMOTE_EDITOR_HASH)) return true

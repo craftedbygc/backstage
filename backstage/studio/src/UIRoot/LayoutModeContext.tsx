@@ -59,7 +59,7 @@ export const useLayoutMode = () => useContext(LayoutModeContext)
 export const LayoutModeProvider: React.FC<{
   children: React.ReactNode
 }> = ({children}) => {
-  const dockedMode = useVal(getStudio().atomP.historic.dockedMode) ?? false
+  const dockedMode = useVal(getStudio().atomP.ahistoric.dockedMode) ?? false
   const dockedLayout = useVal(getStudio().atomP.historic.dockedLayout)
   const pinOutline = useVal(getStudio().atomP.ahistoric.pinOutline) ?? true
   const pinDetails = useVal(getStudio().atomP.ahistoric.pinDetails) ?? true

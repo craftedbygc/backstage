@@ -35,11 +35,20 @@ export const BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX = 'backstage-0.4'
 /** Theatre.js 0.4 localStorage prefix migrated on first load. */
 export const THEATRE_LEGACY_PERSISTENCE_PREFIX = 'theatre-0.4'
 
+export type StudioPersistence = {
+  /** Saves now instead of after the usual delay. */
+  save: () => void
+  /** Studio's own part of the saved state, without the projects. */
+  readSavedStudioState: () => StudioOnlyPersistentState | null
+}
+
 export const persistStateOfStudio = (
   reduxStore: Store<FullStudioState>,
   onInitialize: () => void,
   localStoragePrefix: string,
-) => {
+  /** Asked at each save. Nothing is written while it returns false. */
+  canSave: () => boolean = () => true,
+): StudioPersistence => {
   const loadState = (s: StudioPersistentState) => {
     reduxStore.dispatch(studioActions.replacePersistentState(s))
   }
@@ -52,6 +61,7 @@ export const persistStateOfStudio = (
   loadFromPersistentStorage()
 
   const persist = () => {
+    if (!canSave()) return
     const newState = getState()
     const {studio, project} = splitPersistentState(newState)
     const lastState = lastStateByStore.get(reduxStore)
@@ -81,6 +91,12 @@ export const persistStateOfStudio = (
     window.addEventListener('beforeunload', persist)
   }
 
+  return {
+    save: persist,
+    readSavedStudioState: () =>
+      loadJsonFromStorage<StudioOnlyPersistentState>(studioStorageKey),
+  }
+
   function loadFromPersistentStorage() {
     try {
       const studioState =
@@ -98,6 +114,7 @@ export const persistStateOfStudio = (
           loadJsonFromStorage<StudioPersistentState>(legacyStorageKey)
         if (legacyState) {
           loadState(legacyState)
+          if (!canSave()) return
           const {studio, project} = splitPersistentState(legacyState)
           localStorage.setItem(studioStorageKey, JSON.stringify(studio))
           localStorage.setItem(projectStorageKey, JSON.stringify(project))

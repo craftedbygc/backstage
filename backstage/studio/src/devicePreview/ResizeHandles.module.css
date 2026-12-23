@@ -1,0 +1,64 @@
+/* Outside the preview's edges, in the padding around it. */
+
+.handle {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+
+.handle[data-edge='right'] {
+  left: 100%;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+}
+
+.handle[data-edge='bottom'] {
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 10px;
+}
+
+.handle[data-edge='corner'] {
+  z-index: 1;
+  left: calc(100% - 6px);
+  top: calc(100% - 6px);
+  width: 16px;
+  height: 16px;
+}
+
+/* The grip. The corner has only its cursor. */
+.handle::after {
+  content: '';
+  border-radius: 2px;
+  background: var(--studio-text-4);
+  transition: background-color var(--studio-t-fast) var(--studio-ease);
+}
+
+.handle[data-edge='right']::after {
+  width: 3px;
+  height: 28px;
+}
+
+.handle[data-edge='bottom']::after {
+  width: 28px;
+  height: 3px;
+}
+
+.handle:hover::after {
+  background: var(--studio-text-2);
+}
+
+.handle[data-dragging]::after {
+  background: var(--studio-accent-line);
+}
+
+:global(#pointer-root) .handle {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .handle {
+  pointer-events: auto;
+}

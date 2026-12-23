@@ -131,6 +131,7 @@ async function main() {
   requestAnimationFrame(function render() {
     requestAnimationFrame(render)
     devtools.update()
+    if (studio.ui.isPageCovered) return // the device preview draws it
     for (const camera of cameras) frameFreeArea(shell, camera, canvas, 1.5)
     // The composer renders whichever camera it is given, orbit mode included.
     devtools.render((camera) => {

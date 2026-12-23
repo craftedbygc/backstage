@@ -1,5 +1,6 @@
 import {
   formatRemoteEditorHash,
+  isPreviewWindow,
   isRemoteEditorWindow,
 } from '@unseenco/backstage-shared/remoteEditorWindow'
 import {getBackstageWindowTabId} from '@unseenco/backstage-shared/utils/backstageWindowTabId'
@@ -10,7 +11,10 @@ import {
 } from './UIRoot/useKeyboardShortcuts'
 import {loadPlacement, savePlacement} from './remoteEditorPlacement'
 
-export {isRemoteEditorWindow} from '@unseenco/backstage-shared/remoteEditorWindow'
+export {
+  isPreviewWindow,
+  isRemoteEditorWindow,
+} from '@unseenco/backstage-shared/remoteEditorWindow'
 
 // The popup records where it is as it goes: moving a window fires no event.
 if (typeof window !== 'undefined' && isRemoteEditorWindow()) {
@@ -35,6 +39,15 @@ function notifyListeners() {
  */
 export function isRemoteEditorOpen(): boolean {
   return remoteEditorWindow !== null && !remoteEditorWindow.closed
+}
+
+/**
+ * Whether this window may save Studio's state. Every window of the page shares
+ * one saved copy, so only the one being edited in writes it: not a preview, nor
+ * the page behind an open remote editor.
+ */
+export function canSaveStudioState(): boolean {
+  return !isPreviewWindow() && !isRemoteEditorOpen()
 }
 
 /**
@@ -68,6 +81,8 @@ export function openRemoteEditorWindow(): void {
     return
   }
 
+  getStudio().saveState()
+
   const url = new URL(window.location.href)
   url.hash = formatRemoteEditorHash(getBackstageWindowTabId()).slice(1)
   // Note: no noopener/noreferrer, since we need the returned reference to
@@ -92,6 +107,7 @@ export function openRemoteEditorWindow(): void {
       pollIntervalId = undefined
       remoteEditorWindow = null
       enableVisibilityToggleKeyboardShortcut()
+      getStudio().loadStateOfClosedEditor()
       getStudio().ui.restore()
       notifyListeners()
     }

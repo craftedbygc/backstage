@@ -48,6 +48,13 @@ function editByHand(file: OnDiskState, y: number): OnDiskState {
 const yOf = (file: any) =>
   file.sheetsById.Sheet.staticOverrides.byObject.obj.position.y
 
+test('undo never takes a project back to before it loaded', async () => {
+  const {studio, obj} = await setupTestSheet({staticOverrides: {byObject: {}}})
+  const {projectId} = obj.template.project.address
+  for (let i = 0; i < 10; i++) studio.undo()
+  expect(val(studio.atomP.historic.coreByProject[projectId])).toBeDefined()
+})
+
 describe('a state file edited or merged by hand, without a new revision', () => {
   test("asks which state to keep when the browser has changes that aren't in the file", async () => {
     const t = await setup()

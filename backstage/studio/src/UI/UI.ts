@@ -12,6 +12,8 @@ import {
   onDockedResize,
   onDockedToggle,
 } from './dockedViewport'
+import {isPageCovered, onPageCoveredToggle} from './coveredPage'
+import {isPreviewWindow} from '@unseenco/backstage-shared/remoteEditorWindow'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 
 const NonSSRBitsClass =
@@ -32,7 +34,7 @@ export default class UI {
   constructor(readonly studio: Studio) {}
 
   render() {
-    if (this._rendered) {
+    if (this._rendered || isPreviewWindow()) {
       return
     }
     this._rendered = true
@@ -54,6 +56,7 @@ export default class UI {
   }
 
   restore() {
+    if (isPreviewWindow()) return
     this.render()
     this.studio.transaction(({drafts}) => {
       drafts.ahistoric.visibilityState = 'everythingIsVisible'
@@ -70,7 +73,8 @@ export default class UI {
    * Whether the studio is in docked layout mode.
    */
   get isDocked(): boolean {
-    return val(getStudio().atomP.historic.dockedMode) ?? false
+    if (isPreviewWindow()) return false
+    return val(getStudio().atomP.ahistoric.dockedMode) ?? false
   }
 
   /**
@@ -95,6 +99,21 @@ export default class UI {
    */
   onDockedResize(listener: (viewport: IDockedViewport | null) => void) {
     return onDockedResize(listener)
+  }
+
+  /**
+   * Whether the device preview covers this page.
+   */
+  get isPageCovered(): boolean {
+    return isPageCovered()
+  }
+
+  /**
+   * Listen for the device preview covering this page. Called immediately with
+   * the current value.
+   */
+  onPageCoveredToggle(listener: (covered: boolean) => void) {
+    return onPageCoveredToggle(listener)
   }
 
   /**

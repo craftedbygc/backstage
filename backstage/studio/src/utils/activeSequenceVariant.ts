@@ -6,6 +6,7 @@ import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
+import type {TransactionOptions} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import type {
   WithoutSheetInstance,
   SheetAddress,
@@ -102,7 +103,22 @@ export function syncAllStudioPreviewVariants(studio: Studio): void {
   }
 }
 
-/** Does the same for one sheet, when it is created. */
+/**
+ * Makes the page show the variants Studio shows after undo or redo, which can
+ * switch a sheet's variant or drop Studio's state for the sheet.
+ */
+export function resyncStudioPreviewVariants(studio: Studio): void {
+  for (const project of Object.values(val(studio.projectsP))) {
+    for (const sheet of project?.getSheets() ?? []) {
+      if (!sheet.hasStudioPreviewVariantOverride()) continue
+      sheet.setStudioPreviewVariantOverride(
+        getStudioActiveSequenceVariant(sheet.address),
+      )
+    }
+  }
+}
+
+/** Like `syncAllStudioPreviewVariants`, for one sheet when it is created. */
 export function syncStudioPreviewVariant(studio: Studio, sheet: Sheet): void {
   const {projectId, sheetId, sheetInstanceId} = sheet.address
   // As above: only the default instance, once Studio has state for the sheet.
@@ -122,6 +138,7 @@ export function setStudioActiveSequenceVariant(
   p: WithoutSheetInstance<SheetAddress>,
   variant: SequenceVariantId,
   stateEditors?: IStateEditors,
+  opts?: Pick<TransactionOptions, 'withoutUndoStep'>,
 ): void {
   const apply = (editors: IStateEditors) => {
     editors.studio.historic.projects.stateByProjectId.stateBySheetId.setActiveSequenceVariant(
@@ -132,7 +149,7 @@ export function setStudioActiveSequenceVariant(
   if (stateEditors) {
     apply(stateEditors)
   } else {
-    getStudio()!.transaction(({stateEditors: editors}) => apply(editors))
+    getStudio()!.transaction(({stateEditors: editors}) => apply(editors), opts)
   }
 
   const studio = getStudio()

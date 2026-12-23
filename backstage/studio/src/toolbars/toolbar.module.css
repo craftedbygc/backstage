@@ -194,6 +194,11 @@
   display: contents;
 }
 
+/* The preview sizes and their separator; no box of their own. */
+.devices {
+  display: contents;
+}
+
 /* ---- Short of room ---- */
 
 /* `data-collapse` lists the steps taken and `data-measuring` is there while
@@ -237,6 +242,11 @@
 
 .toolbar[data-collapse~='publish'] .publish {
   padding: 0 13px;
+}
+
+/* The preview itself has a button to go back to full size. */
+.toolbar[data-collapse~='devices'] .devices {
+  display: none;
 }
 
 .toolbar[data-measuring] .crumbs {

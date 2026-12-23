@@ -102,6 +102,7 @@ import type {
   StudioAhistoricState,
   StudioEphemeralState,
   StudioHistoricStateSequenceEditorMarker,
+  UserSettingValue,
 } from './types'
 import type {DockedLayoutSizes} from './types/historic'
 import {clamp, uniq} from 'lodash-es'
@@ -158,9 +159,6 @@ namespace stateEditors {
           h.panelPositions ??= {}
           h.panelPositions[p.panelId] = p.position
         }
-      }
-      export function setDockedMode(dockedMode: boolean) {
-        drafts().historic.dockedMode = dockedMode
       }
       export namespace dockedLayout {
         export function setSize(p: {
@@ -587,6 +585,9 @@ namespace stateEditors {
       }
     }
     export namespace ahistoric {
+      export function setDockedMode(dockedMode: boolean) {
+        drafts().ahistoric.dockedMode = dockedMode
+      }
       export function setPinOutline(
         pinOutline: StudioAhistoricState['pinOutline'],
       ) {
@@ -608,7 +609,7 @@ namespace stateEditors {
       /** `undefined` goes back to the default. */
       export function setUserSetting(p: {
         id: string
-        value: string | number | boolean | undefined
+        value: UserSettingValue | undefined
       }) {
         const settings = (drafts().ahistoric.userSettings ??= {})
         if (p.value === undefined) delete settings[p.id]

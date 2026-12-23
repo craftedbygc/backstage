@@ -151,6 +151,7 @@ function renderThroughDevtools(
   renderer: ThreejsRenderer,
   camera: Camera,
   devtools: ThreejsDevtools,
+  isPageCovered: () => boolean,
 ): () => void {
   const target = renderer as unknown as {render: RenderFunction}
   const own = Object.prototype.hasOwnProperty.call(target, 'render')
@@ -160,6 +161,8 @@ function renderThroughDevtools(
     if (renderCamera !== camera) {
       return original.call(target, scene, renderCamera, ...rest)
     }
+    // Studio's device preview shows another copy of the page over this one.
+    if (isPageCovered()) return
     return devtools.render((active) =>
       original.call(target, scene, active, ...rest),
     )
@@ -232,7 +235,12 @@ export function BackstageDevtools(props: BackstageDevtoolsProps): null {
             latestProps.current.onViewportResize?.(...args),
         })
         studio.extend(devtools.extension, {reconfigure: true})
-        stopRendering = renderThroughDevtools(renderer, camera, devtools)
+        stopRendering = renderThroughDevtools(
+          renderer,
+          camera,
+          devtools,
+          () => studio.ui.isPageCovered,
+        )
         devtoolsRef.current = devtools
         onReady?.(devtools)
         invalidate()
