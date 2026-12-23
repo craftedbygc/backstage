@@ -101,27 +101,56 @@ export function stripNonPersistingPropValuesFromMap(
 }
 
 /**
+ * The value a prop has when nothing is set on top of `underneath`: the sanitized
+ * `underneath` when there is one, else the prop config's default.
+ */
+function valueUnderneath(
+  propConfig: PropTypeConfig_AllSimples,
+  underneath: unknown,
+): unknown {
+  if (underneath !== undefined) {
+    const sanitized = propConfig.deserializeAndSanitize(underneath)
+    if (sanitized !== undefined) return sanitized
+  }
+  return propConfig.default
+}
+
+/**
  * Returns true if `value` equals the prop config's default after sanitization.
+ *
+ * Pass `underneath` when the value sits on top of another layer (a non-default
+ * variant over the default variant): it then counts as redundant only when it
+ * equals that layer's value, if there is one.
  */
 export function isPropValueEqualToDefault(
   value: unknown,
   propConfig: PropTypeConfig_AllSimples,
+  underneath?: unknown,
 ): boolean {
   const sanitized = propConfig.deserializeAndSanitize(value)
   if (sanitized === undefined) {
     return true
   }
 
-  return deepEqual(sanitized, propConfig.default)
+  return deepEqual(sanitized, valueUnderneath(propConfig, underneath))
 }
 
 /**
  * Returns a copy of `map` with static override values removed when they equal
  * their prop defaults.
+ *
+ * `underneath` holds the values the map sits on top of (same shape as `map`).
+ * A leaf is only removed when it equals the value there, falling back to the
+ * prop default for leaves it has nothing for.
+ *
+ * Leaves for which `keep` returns true are never removed.
  */
 export function stripDefaultPropValuesFromMap(
   map: SerializableMap,
   config: PropTypeConfig,
+  underneath?: SerializableMap,
+  keep?: (path: PathToProp) => boolean,
+  path: PathToProp = [],
 ): SerializableMap {
   if (config.type === 'compound') {
     const result: SerializableMap = {}
@@ -133,15 +162,22 @@ export function stripDefaultPropValuesFromMap(
 
       if (!subConfig) continue
 
+      const subUnderneath = underneath?.[key]
       if (isPropConfigComposite(subConfig)) {
         const stripped = stripDefaultPropValuesFromMap(
           value as SerializableMap,
           subConfig,
+          isPlainObjectValue(subUnderneath) ? subUnderneath : undefined,
+          keep,
+          [...path, key],
         )
         if (Object.keys(stripped).length > 0) {
           result[key] = stripped
         }
-      } else if (!isPropValueEqualToDefault(value, subConfig)) {
+      } else if (
+        keep?.([...path, key]) ||
+        !isPropValueEqualToDefault(value, subConfig, subUnderneath)
+      ) {
         result[key] = value as SerializableValue
       }
     }
@@ -154,11 +190,18 @@ export function stripDefaultPropValuesFromMap(
   }
 
   const sanitized = config.deserializeAndSanitize(map)
-  if (sanitized !== undefined && !deepEqual(sanitized, config.default)) {
+  if (
+    sanitized !== undefined &&
+    !deepEqual(sanitized, valueUnderneath(config, underneath))
+  ) {
     return map
   }
 
   return {}
+}
+
+function isPlainObjectValue(v: unknown): v is SerializableMap {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
 /**

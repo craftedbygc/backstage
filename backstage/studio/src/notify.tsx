@@ -214,7 +214,7 @@ const Toasts: React.FC<{panelOpen: boolean}> = ({panelOpen}) => {
       if (n.read) seen.delete(n.id)
       else if (!seen.has(n.id)) {
         seen.add(n.id)
-        if (!panelOpen) fresh.push(n.id)
+        if (!panelOpen && !n.quiet) fresh.push(n.id)
       }
     }
     const ids = new Set(notifications.map((n) => n.id))

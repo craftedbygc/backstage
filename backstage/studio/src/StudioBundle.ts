@@ -3,6 +3,8 @@ import type {
   BackstageCoreBundle,
 } from '@unseenco/backstage/CoreBundle'
 import type {Studio} from './Studio'
+import type {DetailsButtonAddress} from './panels/DetailPanel/detailsButtons/detailsButtonsRegistry'
+import {runDetailsButtonForRemoteEditor} from './panels/DetailPanel/detailsButtons/detailsButtonsRegistry'
 
 export default class StudioBundle {
   private _coreBundle: undefined | BackstageCoreBundle
@@ -25,5 +27,10 @@ export default class StudioBundle {
     })
 
     this._studio.setCoreBits(coreBits)
+  }
+
+  /** Called from the remote editor window, for buttons with `runInPage`. */
+  runDetailsButton(address: DetailsButtonAddress, label: string): unknown {
+    return runDetailsButtonForRemoteEditor(address, label)
   }
 }

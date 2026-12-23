@@ -13,6 +13,8 @@ export function keyframesEqualForDopeSheetChrome(
     a.id === b.id &&
     a.position === b.position &&
     a.type === b.type &&
+    // The easing popover reads it from the row
+    a.ease === b.ease &&
     a.connectedRight === b.connectedRight &&
     a.tweenLabel === b.tweenLabel
   )

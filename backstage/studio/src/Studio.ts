@@ -1,5 +1,6 @@
 import {setDevServerOption} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {setRemoteVersionsOption} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
+import {setCodeEasePresets} from '@unseenco/backstage/studio/easing/easePresets'
 import {
   setCodeSetting,
   startSettings,
@@ -203,6 +204,10 @@ export class Studio {
 
     if (opts?.collapseOutlineFolders !== undefined) {
       setCodeSetting('collapseOutlineFolders', opts.collapseOutlineFolders)
+    }
+
+    if (opts?.easePresets !== undefined) {
+      setCodeEasePresets(opts.easePresets)
     }
 
     if (opts?.devServer !== undefined) {

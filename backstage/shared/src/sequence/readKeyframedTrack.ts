@@ -5,6 +5,7 @@ import type {
   SerializableValue,
 } from '@unseenco/backstage-shared/utils/types'
 import UnitBezier from 'timing-function/lib/UnitBezier'
+import {createEase} from './keyframeEase'
 
 /**
  * The part of a track between two neighbouring keyframes, or before the first keyframe, or after the last one.
@@ -134,6 +135,7 @@ function getEasing(
 ): (progression: number) => number {
   // 'hold'
   if (left.type && left.type !== 'bezier') return Math.floor
+  if (left.ease) return createEase(left.ease)
 
   const solver = new UnitBezier(
     left.handles[2],

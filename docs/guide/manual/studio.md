@@ -196,7 +196,9 @@ sequenced prop, click the mark to add or remove a keyframe at the playhead, and
 use the arrows that appear around it to jump to the previous or next keyframe.
 
 Right-click a prop for **Sequence**, **Make static**, **Reset to default** and
-**Revert to saved value**; groups have the **… all** versions of each.
+**Revert to saved value**; groups have the **… all** versions of each. Props of
+[shared objects](./shared-objects.md#in-studio) also have **Override on this
+sheet**, **Use shared value** and **Use this value on every sheet**.
 
 ## Sequencer
 
@@ -211,9 +213,10 @@ Right-click a prop for **Sequence**, **Make static**, **Reset to default** and
   it; `Shift` + click applies to everything under it. Clicking an object or prop
   row selects the object.
 - **Keyframes:** click one to edit its value; drag to move it (it snaps to other
-  keyframes). Click the line between two keyframes to edit the **easing**:
-  search presets or drag the curve, and drag the bottom edge of the curve to
-  give it more room.
+  keyframes). Click the line between two keyframes to edit the
+  [**easing**](./sequences.md#easing): search presets, drag the curve, or switch
+  to a spring or a bounce. Drag the bottom edge of the curve to give it more
+  room.
 - **Select several:** `Shift` + drag a box, across objects too; the view scrolls
   when you reach an edge. `Delete` removes the selection.
 - **Graph editor:** click a prop row's coloured dot to plot its curve, then drag
@@ -349,15 +352,16 @@ The **You** tab is only for you. These are saved in your browser, for the
 address you're on, so they also work on a staging site. They aren't undo steps,
 and **Reset state** leaves them alone.
 
-| Setting                   | Does                                                                                                                                                       |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UI scale                  | Sizes everything in Studio, from 80% to 150%. Your page keeps its size. Panes and toolbar controls from [extensions](./authoring-extensions.md) scale too. |
-| Motion                    | **Reduced** keeps Studio's menus and panels from moving, whatever your system says.                                                                        |
-| Tooltips                  | Names and shortcuts when you hover a control.                                                                                                              |
-| Number drag speed         | How fast a number changes when you drag it. Doesn't affect props with a range at both ends, which follow the pointer.                                      |
-| Sequencer scroll wheel    | Whether the wheel scrolls the rows or zooms time. `Ctrl` + wheel does the other.                                                                           |
-| Confirm before publishing | Off: **Publish** writes the state file without asking first. It still asks if the file changed on disk.                                                    |
-| Preview sizes             | What **Page size** offers you for the [phone and tablet preview](#phone-and-tablet-preview): change a size or add your own.                                |
+| Setting                   | Does                                                                                                                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI scale                  | Sizes everything in Studio, from 80% to 150%. Your page keeps its size. Panes and toolbar controls from [extensions](./authoring-extensions.md) scale too.             |
+| Motion                    | **Reduced** keeps Studio's menus and panels from moving, whatever your system says.                                                                                    |
+| Tooltips                  | Names and shortcuts when you hover a control.                                                                                                                          |
+| Number drag speed         | How fast a number changes when you drag it. Doesn't affect props with a range at both ends, which follow the pointer.                                                  |
+| Sequencer scroll wheel    | Whether the wheel scrolls the rows or zooms time. `Ctrl` + wheel does the other.                                                                                       |
+| Confirm before publishing | Off: **Publish** writes the state file without asking first. It still asks if the file changed on disk.                                                                |
+| New version notices       | Says when a newer `@unseenco/backstage` is on npm. Studio asks the registry at most once a day, only on local pages or with the dev server, and sends no project data. |
+| Preview sizes             | What **Page size** offers you for the [phone and tablet preview](#phone-and-tablet-preview): change a size or add your own.                                            |
 
 ### Project settings
 

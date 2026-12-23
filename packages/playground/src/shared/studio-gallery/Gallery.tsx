@@ -15,6 +15,7 @@ import {
   CheckboxSection,
   ChipsSection,
   DialogSection,
+  EasingSection,
   FieldsSection,
   IconButtonsSection,
   KbdSection,
@@ -64,6 +65,7 @@ export const Gallery: React.FC = () => {
         <MenuSection />
         <PopoverSection />
         <DialogSection />
+        <EasingSection />
         <ScrollAreaSection />
         <PropControlsSection />
       </main>

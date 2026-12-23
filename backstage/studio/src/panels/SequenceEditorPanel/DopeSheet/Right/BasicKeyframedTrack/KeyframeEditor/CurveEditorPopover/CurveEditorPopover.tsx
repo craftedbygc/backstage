@@ -1,9 +1,13 @@
-import {Atom, prism} from '@unseenco/backstage/dataverse'
+import {Atom, prism, val} from '@unseenco/backstage/dataverse'
 import React, {useEffect, useMemo} from 'react'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import {getSequenceVariantOwningTrackInSheetState} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import EasingEditor from './EasingEditor'
-import type {CubicBezierHandles} from './shared'
+import type {CubicBezierHandles, Easing} from './shared'
+import {jsonEqual} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
 import type {KeyframeConnectionWithAddress} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selections'
 
 type ICurveEditorPopoverProps = {
@@ -35,18 +39,12 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
       range={[curveConnection.left.position, curveConnection.right.position]}
       unit={props.unit}
       easing={easing}
-      isHold={
-        !!curveConnection.left.type && curveConnection.left.type !== 'bezier'
-      }
+      curve={curveOfConnection(curveConnection)}
       otherEasings={otherEasings}
-      hasMultipleValues={otherEasings.some((other) =>
-        other.some((v, i) => v !== easing[i]),
+      hasMultipleValues={otherEasings.some(
+        (other) => !jsonEqual(other, easing),
       )}
-      applyEasing={(handles) =>
-        handles === null
-          ? transactionSetHold(allConnections)
-          : transactionSetCubicBezier(allConnections, handles)
-      }
+      applyEasing={(easing) => setEasing(allConnections, easing)}
       onRequestClose={props.onRequestClose}
     />
   )
@@ -54,81 +52,69 @@ const CurveEditorPopover: React.FC<ICurveEditorPopoverProps> = (props) => {
 
 export default CurveEditorPopover
 
-function easingOfConnection({
+function easingOfConnection(connection: KeyframeConnectionWithAddress): Easing {
+  const {type, ease} = connection.left
+  if (type === 'hold') return 'hold'
+  return ease ?? curveOfConnection(connection)
+}
+
+/** Kept by the keyframes while they hold, or have a spring or bounce. */
+function curveOfConnection({
   left,
   right,
 }: KeyframeConnectionWithAddress): CubicBezierHandles {
   return [left.handles[2], left.handles[3], right.handles[0], right.handles[1]]
 }
 
-function transactionSetCubicBezier(
-  keyframeConnections: Array<KeyframeConnectionWithAddress>,
-  handles: CubicBezierHandles,
+/** Sets an easing on tweens. */
+function setEasing(
+  connections: Array<KeyframeConnectionWithAddress>,
+  easing: Easing,
 ): CommitOrDiscard {
   return getStudio().tempTransaction(({stateEditors}) => {
-    const {setHandlesForKeyframe, setKeyframeType: setKeyframeType} =
+    const {setHandlesForKeyframe, setKeyframeType, setKeyframeEase} =
       stateEditors.coreByProject.historic.sheetsById.sequence
 
-    for (const {
-      projectId,
-      sheetId,
-      objectKey,
-      trackId,
-      left,
-      right,
-    } of keyframeConnections) {
-      setHandlesForKeyframe({
+    for (const connection of connections) {
+      const {projectId, sheetId, objectKey, trackId, left, right} = connection
+      const track = {
         projectId,
         sheetId,
         objectKey,
         trackId,
-        keyframeId: left.id,
-        start: [handles[0], handles[1]],
-      })
-      setHandlesForKeyframe({
-        projectId,
-        sheetId,
-        objectKey,
-        trackId,
-        keyframeId: right.id,
-        end: [handles[2], handles[3]],
-      })
-      setKeyframeType({
-        projectId,
-        sheetId,
-        objectKey,
-        trackId,
-        keyframeId: left.id,
-        keyframeType: 'bezier',
-      })
+        sequenceVariant: sequenceVariantOf(connection),
+      }
+      if (easing === 'hold') {
+        setKeyframeType({...track, keyframeId: left.id, keyframeType: 'hold'})
+      } else if (Array.isArray(easing)) {
+        const [x1, y1, x2, y2] = easing
+        setHandlesForKeyframe({...track, keyframeId: left.id, start: [x1, y1]})
+        setHandlesForKeyframe({...track, keyframeId: right.id, end: [x2, y2]})
+        setKeyframeType({...track, keyframeId: left.id, keyframeType: 'bezier'})
+      } else {
+        setKeyframeEase({...track, keyframeId: left.id, ease: easing})
+      }
     }
   })
 }
 
-function transactionSetHold(
-  keyframeConnections: Array<KeyframeConnectionWithAddress>,
-): CommitOrDiscard {
-  return getStudio().tempTransaction(({stateEditors}) => {
-    const {setKeyframeType: setKeyframeType} =
-      stateEditors.coreByProject.historic.sheetsById.sequence
-
-    for (const {
-      projectId,
-      sheetId,
+function sequenceVariantOf({
+  projectId,
+  sheetId,
+  objectKey,
+  trackId,
+}: KeyframeConnectionWithAddress): SequenceVariantId {
+  const active = getStudioActiveSequenceVariant({projectId, sheetId})
+  return (
+    getSequenceVariantOwningTrackInSheetState(
+      val(
+        getStudio().atomP.historic.coreByProject[projectId].sheetsById[sheetId],
+      ),
       objectKey,
       trackId,
-      left,
-    } of keyframeConnections) {
-      setKeyframeType({
-        projectId,
-        sheetId,
-        objectKey,
-        trackId,
-        keyframeId: left.id,
-        keyframeType: 'hold',
-      })
-    }
-  })
+      active,
+    ) ?? active
+  )
 }
 
 const {isCurveEditorOpenD, isConnectionEditingInCurvePopover, getLock} =

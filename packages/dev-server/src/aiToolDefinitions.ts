@@ -118,7 +118,7 @@ const time: JsonSchema = {
 
 const easing: JsonSchema = {
   description:
-    'Easing of the tween: a preset name (linear, easeIn, easeOut, easeInOut, quadIn/Out/InOut, cubic…, quart…, quint…, sine…, expo…, circ…, backIn, backOut, backInOut, hold, bounce, elastic) or a cubic bezier [x1, y1, x2, y2] with x1 and x2 between 0 and 1. bounce and elastic add keyframes inside the tween and work on number props only.',
+    "Easing of the tween: a preset name (linear, easeIn, easeOut, easeInOut, quadIn/Out/InOut, cubic…, quart…, quint…, sine…, expo…, circ…, backIn, backOut, backInOut, spring, softSpring, elastic, bounce, hold, or one of the project's easePresets from describeProject), a cubic bezier [x1, y1, x2, y2] with x1 and x2 between 0 and 1, a spring or a bounce. A spring or bounce is fitted to the time between its two keyframes: a bouncier spring arrives sooner and swings more, so give it a longer tween.",
   anyOf: [
     {type: 'string', minLength: 1},
     {
@@ -126,6 +126,19 @@ const easing: JsonSchema = {
       items: {type: 'number'},
       minItems: 4,
       maxItems: 4,
+    },
+    {
+      type: 'object',
+      description:
+        'A spring, {type: "spring", bounce}: bounce goes from 0 (no overshoot) to 0.95, and 0.5 overshoots by 16%. Or a bounce, {type: "bounce", count, height}: a drop that rebounds count times (1 to 8), the first one going back height of the distance (above 0, up to 0.95).',
+      properties: {
+        type: {enum: ['spring', 'bounce']},
+        bounce: {type: 'number'},
+        count: {type: 'integer'},
+        height: {type: 'number'},
+      },
+      required: ['type'],
+      additionalProperties: false,
     },
   ],
 }
@@ -184,7 +197,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'describeObject',
     kind: 'read',
-    description: `Describe one object in full: every prop with its schema, current value and animation. ${DATA_NOT_INSTRUCTIONS}`,
+    description: `Describe one object in full: every prop with its schema, current value and animation. An object with "sharedWith" shares static values with those objects on other sheets: "shared" on a prop is true when it follows the shared value, or "overridden" when this sheet or variant has its own. ${DATA_NOT_INSTRUCTIONS}`,
     inputSchema: objectSchema({object: objectAddress}, ['object']),
   },
   {
@@ -239,12 +252,17 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'setStatic',
     kind: 'edit',
-    description: `Set a prop that is not animated to a value. For a compound prop (e.g. "position") pass an object with some of its sub-props. Colours are {r, g, b, a} with each channel from 0 to 1, or a "#rrggbb" / "#rrggbbaa" string. ${PREVIEW_NOTE}`,
+    description: `Set a prop that is not animated to a value. For a compound prop (e.g. "position") pass an object with some of its sub-props. Colours are {r, g, b, a} with each channel from 0 to 1, or a "#rrggbb" / "#rrggbbaa" string. A prop with "shared": true changes on every sheet in the object's "sharedWith", unless you pass thisSheetOnly. ${PREVIEW_NOTE}`,
     inputSchema: objectSchema(
       {
         object: objectAddress,
         propPath,
         value: {description: 'The new value.'},
+        thisSheetOnly: {
+          type: 'boolean',
+          description:
+            'For a shared prop: give this sheet its own value and leave the others as they are.',
+        },
       },
       ['object', 'propPath', 'value'],
     ),

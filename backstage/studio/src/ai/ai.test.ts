@@ -16,12 +16,8 @@ import {
   validateJsonSchema,
 } from './index'
 import type {AiToolResult} from './index'
-import {
-  BEZIER_PRESETS,
-  expandMultiKeyframeEasing,
-  pennerBounceOut,
-  resolveEasing,
-} from './easing'
+import {BEZIER_PRESETS, resolveEasing} from './easing'
+import {setCodeEasePresets} from '@unseenco/backstage/studio/easing/easePresets'
 import {describeProject} from './readTools'
 
 /** Studio Lite has static values only: tests that animate need full Studio. */
@@ -741,7 +737,21 @@ describe('easing', () => {
       bezier: BEZIER_PRESETS.backOut,
     })
     expect(resolveEasing('hold', 'e')).toEqual({kind: 'hold'})
-    expect(resolveEasing('bounce', 'e')).toEqual({kind: 'bounce'})
+    expect(resolveEasing('bounce', 'e')).toEqual({
+      kind: 'ease',
+      ease: {type: 'bounce', count: 3, height: 0.25},
+      name: 'bounce',
+    })
+    expect(resolveEasing('Soft Spring', 'e')).toMatchObject({
+      name: 'softSpring',
+    })
+    expect(resolveEasing('elastic.out', 'e')).toMatchObject({name: 'elastic'})
+    expect(resolveEasing({type: 'spring', bounce: 0.3}, 'e')).toMatchObject({
+      ease: {type: 'spring', bounce: 0.3},
+    })
+    expect(() => resolveEasing({type: 'spring', bounce: 2}, 'e')).toThrow(
+      /Not a valid spring/,
+    )
     expect(resolveEasing([0.1, 0.2, 0.3, 0.4], 'e')).toMatchObject({
       bezier: [0.1, 0.2, 0.3, 0.4],
     })
@@ -761,39 +771,58 @@ describe('easing', () => {
     }
   })
 
+  test('a project preset resolves by name', () => {
+    setCodeEasePresets({
+      'Pop 1': {type: 'spring', bounce: 0.4},
+      'Pop 2': [0.2, 0.9, 0.3, 1.1],
+    })
+    try {
+      expect(resolveEasing('pop 1', 'e')).toMatchObject({
+        kind: 'ease',
+        name: 'Pop 1',
+      })
+      expect(resolveEasing('Pop 2', 'e')).toMatchObject({
+        bezier: [0.2, 0.9, 0.3, 1.1],
+      })
+      expect(() => resolveEasing('Pop 3', 'e')).toThrow(/Unknown easing/)
+    } finally {
+      setCodeEasePresets({})
+    }
+  })
+
   testFull(
-    'bounce expands into keyframes that follow the bounce-out curve',
+    'a spring stays one tween, and another easing replaces it',
     async () => {
       const {box} = await setup()
-      expect(expandMultiKeyframeEasing('bounce')).toHaveLength(8)
+      const prop = {object: box, propPath: 'light.intensity'}
       ok(
         run('animateProp', {
-          object: box,
-          propPath: 'light.intensity',
+          ...prop,
           keyframes: [
-            {time: 0, value: 0, easing: 'bounce'},
+            {time: 0, value: 0, easing: 'spring'},
             {time: 1, value: 10},
           ],
         }),
       )
-      const track = ok(
-        run('getTrack', {object: box, propPath: 'light.intensity'}),
-      )
-      expect(track.keyframes).toHaveLength(8)
-      const times = [0.1, 0.3, 0.45, 0.6, 0.8, 0.9, 0.95, 0.99]
-      const sampled = ok(
-        run('sampleValues', {
-          object: box,
-          propPaths: ['light.intensity'],
-          times,
-        }),
-      )
-      times.forEach((time, i) => {
-        expect(sampled.values['light.intensity'][i]).toBeCloseTo(
-          10 * pennerBounceOut(time),
-          2,
-        )
-      })
+      const easings = () =>
+        ok(run('getTrack', prop)).keyframes.map((k: any) => k.easingToNext)
+      const at = (time: number) =>
+        ok(
+          run('sampleValues', {
+            object: box,
+            propPaths: [prop.propPath],
+            times: [time],
+          }),
+        ).values[prop.propPath][0]
+
+      expect(easings()).toEqual(['spring', null])
+      expect(at(0.26)).toBeGreaterThan(11)
+
+      ok(run('setEasing', {...prop, easing: {type: 'spring', bounce: 0.1}}))
+      expect(easings()).toEqual([{type: 'spring', bounce: 0.1}, null])
+      ok(run('setEasing', {...prop, easing: 'linear'}))
+      expect(easings()).toEqual(['linear', null])
+      expect(at(0.5)).toBeCloseTo(5, 2)
     },
   )
 
@@ -817,35 +846,6 @@ describe('easing', () => {
       ok(fade('easeOut'))
     },
   )
-
-  testFull('elastic works on numbers only', async () => {
-    const {box} = await setup()
-    expect(
-      err(
-        run('animateProp', {
-          object: box,
-          propPath: 'mode',
-          keyframes: [
-            {time: 0, value: 'solid', easing: 'elastic'},
-            {time: 1, value: 'dashed'},
-          ],
-        }),
-      ).code,
-    ).toBe('UNSUPPORTED')
-    ok(
-      run('animateProp', {
-        object: box,
-        propPath: 'opacity',
-        keyframes: [
-          {time: 0, value: 0, easing: 'elastic'},
-          {time: 1, value: 1},
-        ],
-      }),
-    )
-    // Elastic overshoots, so the range check doesn't apply to inner keyframes.
-    const track = ok(run('getTrack', {object: box, propPath: 'opacity'}))
-    expect(track.keyframes.length).toBeGreaterThan(2)
-  })
 })
 
 describeFull('UI tools', () => {
@@ -857,5 +857,51 @@ describeFull('UI tools', () => {
     const described = ok(run('describeProject', {projectId}))
     expect(described.selection).toEqual([box])
     expect(err(run('scrub', {projectId, time: 1e6})).code).toBe('OUT_OF_RANGE')
+  })
+})
+
+describe('shared objects', () => {
+  async function setupShared() {
+    const s = await setup()
+    const {sheet, project, projectId} = s
+    const config = {roughness: t.number(0.5), tint: t.rgba()}
+    const a = sheet.publicApi.object('Car', config, {shared: true})
+    const b = project
+      .sheet('Other')
+      .object('Props / Car', config, {shared: 'Car'})
+    return {...s, a, b, car: `${projectId}::Sheet::Car`}
+  }
+
+  test('setStatic changes the shared value and says where else it shows', async () => {
+    const {a, b, car} = await setupShared()
+    const set = {object: car, propPath: 'roughness', value: 0.2}
+    expect(ok(run('setStatic', set)).edit).toBe(
+      'Car / roughness: set to 0.2 (shared: also changes Other / Props / Car)',
+    )
+    expect([a.value.roughness, b.value.roughness]).toEqual([0.2, 0.2])
+  })
+
+  test('thisSheetOnly keeps the change on the sheet, and later edits too', async () => {
+    const {a, b, car} = await setupShared()
+    const set = {object: car, propPath: 'roughness', value: 0.2}
+    expect(ok(run('setStatic', {...set, thisSheetOnly: true})).edit).toBe(
+      'Car / roughness: set to 0.2',
+    )
+    ok(run('setStatic', {...set, value: 0.3}))
+    expect([a.value.roughness, b.value.roughness]).toEqual([0.3, 0.5])
+
+    const described = ok(run('describeObject', {object: car}))
+    expect(described.sharedWith).toEqual(['Other / Props / Car'])
+    expect(described.props.map((p: R) => [p.path, p.shared])).toEqual([
+      ['roughness', 'overridden'],
+      ['tint', true],
+    ])
+  })
+
+  test('objects that share nothing say nothing about it', async () => {
+    const {box} = await setupShared()
+    const described = ok(run('describeObject', {object: box}))
+    expect(described).not.toHaveProperty('sharedWith')
+    expect(described.props[0]).not.toHaveProperty('shared')
   })
 })

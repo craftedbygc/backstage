@@ -28,6 +28,7 @@ import type {
   TransientPropPath,
   StaticPropPath,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
+import type {SharedObjectOption} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {resolveShowPropsOfSources} from '@unseenco/backstage/sheetObjects/resolveShowPropsOf'
 import {
   getUnsanitizedObjectProps,
@@ -36,10 +37,6 @@ import {
 
 export type SheetObjectPropTypeConfig =
   PropTypeConfig_Compound<UnknownValidCompoundProps>
-
-export type SheetObjectAction = (object: ISheetObject) => void
-
-export type SheetObjectActionsConfig = Record<string, SheetObjectAction>
 
 /** Options for {@link ISheet.object} beyond prop definitions (visibility, showPropsOf, etc.). */
 export type ISheetObjectOptions = {
@@ -98,12 +95,28 @@ export type ISheetObjectOptions = {
    * A prefix path like `'foo'` marks the entire subtree as static.
    */
   static?: readonly StaticPropPath[]
-  __actions__THIS_API_IS_UNSTABLE_AND_WILL_CHANGE_IN_THE_NEXT_VERSION?: SheetObjectActionsConfig
+  /**
+   * Shares this object's values with every other object that has the same shared
+   * key, on any sheet: a change to one shows on all of them. `true` shares
+   * under the object's own key, a string under that key.
+   *
+   * Only static values are shared. A prop that is animated, or that is
+   * overridden on this sheet in Studio, keeps its own value here. List props in
+   * `local` to keep them per sheet. Pass `false` to stop sharing.
+   *
+   * @example
+   * ```ts
+   * sceneA.object('Car', carProps, {shared: true})
+   * sceneB.object('Props / Car', carProps, {shared: 'Car'})
+   * sceneC.object('Car', carProps, {shared: {local: ['position']}})
+   * ```
+   */
+  shared?: SharedObjectOption
 }
 
 export type ISheetPropsOptions = Omit<
   ISheetObjectOptions,
-  'visible' | 'showPropsOf' | 'typeLabel'
+  'visible' | 'showPropsOf' | 'shared' | 'typeLabel'
 >
 
 /** Public API for a Backstage.js sheet (objects, sequence, and runtime lifecycle). */
@@ -130,7 +143,7 @@ export interface ISheet {
    *
    * @param key - Each object is identified by a key, which is a non-empty string
    * @param props - The props of the object. See examples
-   * @param options - (Optional) Provide `{reconfigure: true}` to reconfigure an existing object, `{visible: false}` to hide it from the Studio outline panel, or `{actions: { ... }}` to add custom buttons to the UI. Read the example below for details.
+   * @param options - (Optional) Provide `{reconfigure: true}` to reconfigure an existing object, or `{visible: false}` to hide it from the Studio outline panel. To add buttons to its Details pane, see `studio.addDetailsButtons()`. Read the example below for details.
    *
    * @returns An Object
    *
@@ -159,18 +172,6 @@ export interface ISheet {
    * console.log(object.value.bar) // prints 0, since we've introduced this prop by reconfiguring the object
    *
    * assert(obj === obj2) // passes, because reconfiguring the object returns the same object
-   *
-   * // you can add custom actions to an object:
-   * const obj = sheet.object("obj", {foo: 0}, {
-   *   actions: {
-   *     // This will display a button in the UI that will reset the value of `foo` to 0
-   *     Reset: () => {
-   *       studio.transaction((api) => {
-   *         api.set(obj.props.foo, 0)
-   *       })
-   *     }
-   *   }
-   * })
    *
    * // you can mark props as transient (excluded from exported state JSON):
    * const obj = sheet.object("Camera", {
@@ -374,9 +375,6 @@ export default class BackstageSheet implements ISheet {
      */
     const nativeObject = null
 
-    const actions =
-      opts?.__actions__THIS_API_IS_UNSTABLE_AND_WILL_CHANGE_IN_THE_NEXT_VERSION
-
     if (existingObject) {
       if (process.env.NODE_ENV !== 'production') {
         const prevConfig = getUnsanitizedObjectProps(existingObject)
@@ -396,6 +394,9 @@ export default class BackstageSheet implements ISheet {
                   opts.static,
                   sanitizedConfig,
                 )
+              }
+              if (opts.shared !== undefined) {
+                existingObject.template.setShared(opts.shared, sanitizedConfig)
               }
               if (opts.showPropsOf !== undefined) {
                 existingObject.template.setShowPropsOf(
@@ -429,10 +430,6 @@ export default class BackstageSheet implements ISheet {
         }
       }
 
-      if (actions) {
-        existingObject.template._temp_setActions(actions)
-      }
-
       if (opts?.visible !== undefined) {
         existingObject.template.setVisibleInOutline(opts.visible)
       }
@@ -459,6 +456,13 @@ export default class BackstageSheet implements ISheet {
         )
       }
 
+      if (opts?.shared !== undefined) {
+        existingObject.template.setShared(
+          opts.shared,
+          existingObject.template.staticConfig,
+        )
+      }
+
       if (opts?.showPropsOf !== undefined) {
         existingObject.template.setShowPropsOf(
           resolveShowPropsOfSources(
@@ -476,11 +480,11 @@ export default class BackstageSheet implements ISheet {
         sanitizedPath as ObjectAddressKey,
         nativeObject,
         sanitizedConfig,
-        actions,
         opts?.visible,
         opts?.transient,
         opts?.static,
         opts?.outlineOrder,
+        opts?.shared,
         opts?.typeLabel,
       )
       if (process.env.NODE_ENV !== 'production') {
@@ -508,8 +512,6 @@ export default class BackstageSheet implements ISheet {
     const existingObject = internal.getSheetPropsObject()
 
     const nativeObject = null
-    const actions =
-      opts?.__actions__THIS_API_IS_UNSTABLE_AND_WILL_CHANGE_IN_THE_NEXT_VERSION
 
     if (existingObject) {
       if (process.env.NODE_ENV !== 'production') {
@@ -543,10 +545,6 @@ export default class BackstageSheet implements ISheet {
         }
       }
 
-      if (actions) {
-        existingObject.template._temp_setActions(actions)
-      }
-
       if (opts?.transient !== undefined) {
         existingObject.template.setTransientPropPaths(
           opts.transient,
@@ -569,7 +567,6 @@ export default class BackstageSheet implements ISheet {
       objectKey,
       nativeObject,
       sanitizedConfig,
-      actions,
       false,
       opts?.transient,
       opts?.static,

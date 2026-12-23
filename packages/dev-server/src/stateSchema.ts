@@ -32,6 +32,33 @@ const staticOverrides: Schema = {
   additionalProperties: false,
 }
 
+const keyframeEase: Schema = {
+  description:
+    'Eases the tween to the next keyframe instead of the handles: a spring or a bounce.',
+  discriminator: 'type',
+  oneOf: [
+    {
+      type: 'object',
+      required: ['type', 'bounce'],
+      properties: {
+        type: {const: 'spring'},
+        bounce: {type: 'number', minimum: 0, maximum: 0.95},
+      },
+      additionalProperties: false,
+    },
+    {
+      type: 'object',
+      required: ['type', 'count', 'height'],
+      properties: {
+        type: {const: 'bounce'},
+        count: {type: 'integer', minimum: 1, maximum: 8},
+        height: {type: 'number', exclusiveMinimum: 0, maximum: 0.95},
+      },
+      additionalProperties: false,
+    },
+  ],
+}
+
 const keyframe: Schema = {
   type: 'object',
   required: ['id', 'value', 'position', 'handles', 'connectedRight'],
@@ -52,6 +79,7 @@ const keyframe: Schema = {
     },
     connectedRight: {type: 'boolean'},
     type: {enum: ['bezier', 'hold']},
+    ease: keyframeEase,
     tweenLabel: {type: 'string'},
   },
   additionalProperties: false,

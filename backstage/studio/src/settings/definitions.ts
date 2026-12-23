@@ -123,6 +123,14 @@ export const settingDefs = defineSettings({
     type: 'previewSizes',
     default: {} as PreviewSizes,
   },
+  updateNotifications: {
+    scope: 'user',
+    group: 'Updates',
+    label: 'New version notices',
+    hint: 'Asks npm once a day for a newer Backstage.js.',
+    type: 'boolean',
+    default: true as boolean,
+  },
   accentHex: {
     scope: 'project',
     group: 'Studio',

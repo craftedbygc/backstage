@@ -80,6 +80,83 @@ export type DevServerProjectSettings = {
   numberPrecision?: number
   /** Sizes to preview the page at, on top of Studio's Phone and Tablet. */
   previewSizes?: PreviewSizes
+  /** Custom eases in Studio's ease selector, by name. */
+  easePresets?: Record<string, DevServerEase>
+}
+
+/**
+ * An ease a project keeps: a cubic bezier as `[x1, y1, x2, y2]`, a spring
+ * (`bounce` 0 to 0.95) or a bounce (`count` bounces, each `height` of the last).
+ */
+export type DevServerEase =
+  | [x1: number, y1: number, x2: number, y2: number]
+  | {type: 'spring'; bounce: number}
+  | {type: 'bounce'; count: number; height: number}
+
+/** Longest name an ease preset can have. */
+export const EASE_PRESET_NAME_MAX = 40
+
+const isFiniteNumber = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isFinite(v)
+
+const hasOnlyKeys = (o: object, keys: string[]) =>
+  Object.keys(o).every((k) => keys.includes(k))
+
+/** Whether `value` is a bezier, spring or bounce ease with in-range numbers. */
+export function isValidEase(value: unknown): value is DevServerEase {
+  if (Array.isArray(value)) {
+    return (
+      value.length === 4 &&
+      value.every(isFiniteNumber) &&
+      value[0] >= 0 &&
+      value[0] <= 1 &&
+      value[2] >= 0 &&
+      value[2] <= 1
+    )
+  }
+  if (!value || typeof value !== 'object') return false
+  const o = value as Record<string, unknown>
+  if (o.type === 'spring') {
+    return (
+      hasOnlyKeys(o, ['type', 'bounce']) &&
+      isFiniteNumber(o.bounce) &&
+      o.bounce >= 0 &&
+      o.bounce <= 0.95
+    )
+  }
+  if (o.type === 'bounce') {
+    return (
+      hasOnlyKeys(o, ['type', 'count', 'height']) &&
+      isFiniteNumber(o.count) &&
+      Number.isInteger(o.count) &&
+      o.count >= 1 &&
+      o.count <= 8 &&
+      isFiniteNumber(o.height) &&
+      o.height > 0 &&
+      o.height <= 0.95
+    )
+  }
+  return false
+}
+
+/** Whether `name` can name an ease preset. */
+export function isValidEasePresetName(name: unknown): name is string {
+  return (
+    typeof name === 'string' &&
+    name.length > 0 &&
+    name === name.trim() &&
+    name.length <= EASE_PRESET_NAME_MAX &&
+    !/[\r\n]/.test(name) &&
+    name !== '__proto__'
+  )
+}
+
+/** Whether `value` maps valid preset names to valid eases. */
+function isValidEasePresets(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  return Object.entries(value).every(
+    ([name, ease]) => isValidEasePresetName(name) && isValidEase(ease),
+  )
 }
 
 export type DevServerProjectSettingKey = keyof DevServerProjectSettings
@@ -99,6 +176,9 @@ export const DEV_SERVER_PROJECT_SETTINGS = {
     maxCount: 30,
     expected:
       'up to 30 sizes by name, such as {"Phone": {"width": 390, "height": 844}}, with whole numbers from 200 to 4000',
+  },
+  easePresets: {
+    expected: `an object of named eases (names up to ${EASE_PRESET_NAME_MAX} characters): [x1, y1, x2, y2] with x1 and x2 from 0 to 1, {"type": "spring", "bounce": 0 to 0.95} or {"type": "bounce", "count": 1 to 8, "height": above 0 and up to 0.95}`,
   },
 } as const
 
@@ -150,6 +230,8 @@ export function isValidProjectSetting(key: string, value: unknown): boolean {
       )
     case 'previewSizes':
       return isValidPreviewSizes(value)
+    case 'easePresets':
+      return isValidEasePresets(value)
     default:
       return false
   }
@@ -157,10 +239,14 @@ export function isValidProjectSetting(key: string, value: unknown): boolean {
 
 /**
  * Body of `PUT /settings`: the settings to change. `null` takes one out of the
- * config file; settings left out stay as they are.
+ * config file; settings left out stay as they are. `easePresets` is merged by
+ * name: a preset set to `null` is deleted, and `null` for the whole deletes all.
  */
 export type DevServerSettingsRequest = {
-  [K in DevServerProjectSettingKey]?: DevServerProjectSettings[K] | null
+  [K in Exclude<DevServerProjectSettingKey, 'easePresets'>]?:
+    DevServerProjectSettings[K] | null
+} & {
+  easePresets?: Record<string, DevServerEase | null> | null
 }
 
 export type DevServerSettingsResult = {

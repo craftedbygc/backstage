@@ -509,6 +509,218 @@ describe('project settings', () => {
     })
   })
 
+  describe('ease presets', () => {
+    const soft = [0.2, 0.9, 0.3, 1.1]
+    const card = {type: 'spring', bounce: 0.4}
+    const presetsInFile = () => JSON.parse(readConfig()).settings?.easePresets
+
+    it('adds, replaces and deletes presets by name', async () => {
+      const handle = createDevStateHandler({cwd: root})
+      const added = await handle(
+        putSettings({easePresets: {'Soft land': soft, 'Card pop': card}}),
+      )
+      expect(added.status).toBe(200)
+      expect((await added.json()).settings.easePresets).toEqual({
+        'Soft land': soft,
+        'Card pop': card,
+      })
+
+      await handle(putSettings({easePresets: {'Soft land': [0, 0, 1, 1]}}))
+      expect(presetsInFile()).toEqual({
+        'Soft land': [0, 0, 1, 1],
+        'Card pop': card,
+      })
+      expect(Object.keys(presetsInFile())).toEqual(['Soft land', 'Card pop'])
+
+      await handle(putSettings({easePresets: {'Soft land': null}}))
+      expect(presetsInFile()).toEqual({'Card pop': card})
+    })
+
+    it('removes the block when the last preset is deleted', async () => {
+      writeConfig(
+        '{\n  "projects": {\n    "home": "src/state/home.json"\n  }\n}\n',
+      )
+      const handle = createDevStateHandler({cwd: root})
+      const before = readConfig()
+      await handle(putSettings({easePresets: {Pop: card}}))
+      await handle(putSettings({easePresets: {Pop: null}}))
+      expect(readConfig()).toBe(before)
+    })
+
+    it('deletes every preset with null, and keeps other settings', async () => {
+      const handle = createDevStateHandler({cwd: root})
+      await handle(putSettings({numberPrecision: 2, easePresets: {a: card}}))
+      await handle(putSettings({easePresets: null}))
+      expect(JSON.parse(readConfig()).settings).toEqual({numberPrecision: 2})
+    })
+
+    it('keeps both when two saves add different names', async () => {
+      const handle = createDevStateHandler({cwd: root})
+      await handle(putSettings({easePresets: {One: soft}}))
+      await handle(putSettings({easePresets: {Two: card}}))
+      expect(presetsInFile()).toEqual({One: soft, Two: card})
+    })
+
+    it('handles names that are also Object keys', async () => {
+      const handle = createDevStateHandler({cwd: root})
+      await handle(putSettings({easePresets: {constructor: soft}}))
+      expect(presetsInFile()).toEqual({constructor: soft})
+      await handle(putSettings({easePresets: {constructor: null}}))
+      expect(presetsInFile()).toBeUndefined()
+    })
+
+    it('writes each preset on one line and the rest as usual', async () => {
+      writeConfig(
+        [
+          '{',
+          '\t"projects": {',
+          '\t\t"home": "src/state/home.json"',
+          '\t}',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const handle = createDevStateHandler({cwd: root})
+      await handle(
+        putSettings({
+          easePresets: {
+            'Soft land': soft,
+            'Card pop': card,
+            Drop: {type: 'bounce', count: 3, height: 0.5},
+          },
+        }),
+      )
+      expect(readConfig()).toBe(
+        [
+          '{',
+          '\t"projects": {',
+          '\t\t"home": "src/state/home.json"',
+          '\t},',
+          '\t"settings": {',
+          '\t\t"easePresets": {',
+          '\t\t\t"Soft land": [0.2, 0.9, 0.3, 1.1],',
+          '\t\t\t"Card pop": {"type": "spring", "bounce": 0.4},',
+          '\t\t\t"Drop": {"type": "bounce", "count": 3, "height": 0.5}',
+          '\t\t}',
+          '\t}',
+          '}',
+          '',
+        ].join('\n'),
+      )
+    })
+
+    it('keeps the file byte for byte when it is already formatted so', async () => {
+      const text = [
+        '{',
+        '  "projects": {',
+        '    "home": "src/state/home.json"',
+        '  },',
+        '  "settings": {',
+        '    "easePresets": {',
+        '      "Soft land": [0.2, 0.9, 0.3, 1.1]',
+        '    }',
+        '  }',
+        '}',
+        '',
+      ].join('\r\n')
+      writeConfig(text)
+      const handle = createDevStateHandler({cwd: root})
+      await handle(putSettings({easePresets: {'Soft land': soft}}))
+      expect(readConfig()).toBe(text)
+
+      await handle(putSettings({easePresets: {Pop: card}}))
+      expect(readConfig()).toBe(
+        text.replace(
+          '1.1]',
+          '1.1],\r\n      "Pop": {"type": "spring", "bounce": 0.4}',
+        ),
+      )
+    })
+
+    it('loads the good presets and reports the bad ones', async () => {
+      writeConfig(
+        JSON.stringify({
+          projects: {home: 'src/state/home.json'},
+          settings: {
+            numberPrecision: 4,
+            easePresets: {
+              Good: soft,
+              'Bad x': [2, 0, 0.5, 1],
+              'Bad spring': {type: 'spring', bounce: 1},
+              Extra: {type: 'spring', bounce: 0.2, mass: 3},
+              [' padded ']: soft,
+            },
+          },
+        }),
+      )
+      const handle = createDevStateHandler({cwd: root})
+      const body = await (await handle(req('/health'))).json()
+      expect(body.settings).toEqual({
+        numberPrecision: 4,
+        easePresets: {Good: soft},
+      })
+      expect(body.settingsError).toMatch(/Bad x/)
+      expect(body.settingsError).toMatch(/Bad spring/)
+      expect(body.settingsError).toMatch(/Extra/)
+      expect(body.settingsError).toMatch(/ padded /)
+    })
+
+    it('ignores easePresets that isn’t an object', async () => {
+      writeConfig(
+        JSON.stringify({
+          projects: {home: 'src/state/home.json'},
+          settings: {easePresets: [soft]},
+        }),
+      )
+      const handle = createDevStateHandler({cwd: root})
+      const body = await (await handle(req('/health'))).json()
+      expect(body.settings).toEqual({})
+      expect(body.settingsError).toMatch(/easePresets must be an object/)
+    })
+
+    it.each([
+      ['a bad bezier', {Bad: [1.5, 0, 0.5, 1]}],
+      ['a bezier of the wrong length', {Bad: [0, 0, 1]}],
+      ['a spring that bounces too much', {Bad: {type: 'spring', bounce: 1}}],
+      [
+        'a bounce with a fractional count',
+        {Bad: {type: 'bounce', count: 1.5, height: 0.5}},
+      ],
+      [
+        'a bounce of height 0.96',
+        {Bad: {type: 'bounce', count: 2, height: 0.96}},
+      ],
+      ['an unknown type', {Bad: {type: 'elastic'}}],
+      ['an empty name', {'': soft}],
+      ['a name with spaces at the ends', {' Bad': soft}],
+      ['a name with a line break', {'a\nb': soft}],
+      ['a name that is too long', {['x'.repeat(41)]: soft}],
+      ['__proto__', '{"easePresets": {"__proto__": [0, 0, 1, 1]}}'],
+      ['an array of presets', [soft]],
+    ])('refuses %s', async (_name, presets) => {
+      const before = readConfig()
+      const handle = createDevStateHandler({cwd: root})
+      const res = await handle(
+        putSettings(
+          typeof presets === 'string'
+            ? presets
+            : {numberPrecision: 2, easePresets: presets},
+        ),
+      )
+      expect(res.status).toBe(400)
+      expect(await res.json()).toMatchObject({message: expect.any(String)})
+      expect(readConfig()).toBe(before)
+    })
+
+    it('names the bad preset in the refusal', async () => {
+      const handle = createDevStateHandler({cwd: root})
+      const res = await handle(
+        putSettings({easePresets: {Fine: soft, Broken: [5, 0, 0, 0]}}),
+      )
+      expect((await res.json()).message).toMatch(/Broken/)
+    })
+  })
+
   it.each([
     ['a value of the wrong type', {numberPrecision: '3'}],
     ['a value out of range', {numberPrecision: 99}],

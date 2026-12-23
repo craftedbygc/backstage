@@ -29,6 +29,8 @@ const cancel = project.sheet('Button', 'Cancel')
 
 `submit.sequence.play()` does not affect `cancel`.
 
+Instances share keyframes, static values, sequence length and variants, so an edit to one in Studio changes them all. Only the playhead, playback and values set from code (`obj.initialValue`) are their own. For the same object in different animations, use [shared objects](./shared-objects.md).
+
 ## Sequence variants
 
 One sheet can host multiple timelines (`default`, `mobile`, …) with independent keyframe data. See [Sheet sequence variants](./sheet-variants.md).

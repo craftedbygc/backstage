@@ -73,6 +73,11 @@ Change them in Studio's [Settings](./studio.md#project-settings), or by hand:
     "previewSizes": {
       "Phone": {"width": 375, "height": 812},
       "Laptop": {"width": 1280, "height": 800}
+    },
+    "easePresets": {
+      "Soft land": [0.2, 0.9, 0.3, 1.1],
+      "Card pop": {"type": "spring", "bounce": 0.4},
+      "Drop": {"type": "bounce", "count": 3, "height": 0.5}
     }
   }
 }
@@ -87,6 +92,22 @@ All are optional. Studio reads them from the dev server, so they only apply
 where one is running; for a deployed site, pass `accentHex` and
 `collapseOutlineFolders` to `studio.initialize()`. A value passed there wins
 over the one in this file.
+
+`easePresets` holds [your own eases](./sequences.md#your-own-presets), each
+under a name of up to 40 characters. Studio saves them here, and coding agents
+can use them by name. A bezier is four numbers, `[x1, y1, x2, y2]`, with `x1`
+and `x2` from 0 to 1. A spring takes a `bounce` from 0 to 0.95. A bounce takes a
+whole `count` from 1 to 8 and a `height` above 0 and up to 0.95. A bad preset is
+skipped and reported; the others still load.
+
+Studio reads this file only through the dev server. On a deployed site, pass the
+presets in code:
+
+```ts
+import config from '../backstage.config.json'
+
+studio.initialize({easePresets: config.settings.easePresets})
+```
 
 When you change one in Studio, the dev server only touches the `settings` block:
 the rest of the file keeps its content and formatting. If you pass the config to
@@ -411,7 +432,7 @@ All routes live under `/__backstage`:
 | `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file). Also `files` (each project's path), `settings`, and `settingsWritable` |
 | `GET /state/:projectId` | the project's state file                                                                                                                                                                                                                     |
 | `PUT /state/:projectId` | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                                                                                 |
-| `PUT /settings`         | changes the config file's `settings`: send `{accentHex?, collapseOutlineFolders?, numberPrecision?}`, with `null` to remove one                                                                                                              |
+| `PUT /settings`         | changes the config file's `settings`: send `{accentHex?, collapseOutlineFolders?, numberPrecision?, easePresets?}`, with `null` to remove one. `easePresets` merges by name: `{"Card pop": null}` deletes that preset                        |
 | `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                                                                                           |
 | `POST /mcp`             | with `mcp: true`: MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                                                                                               |
 | `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                                                                                              |
