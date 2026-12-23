@@ -17,6 +17,12 @@
   gap: var(--studio-row-gap);
 }
 
+/* A prop on its own, from `studio.ui.renderProp()`. Each is in its own element,
+   so half the gap on both sides leaves a whole one between two of them. */
+.separate {
+  padding-block: calc(var(--studio-row-gap) / 2);
+}
+
 .filter {
   /* stays under the pane's title bar while the props scroll */
   position: sticky;

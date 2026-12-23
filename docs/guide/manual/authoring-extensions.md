@@ -174,7 +174,8 @@ return () => removers.forEach((remove) => remove())
 ```
 
 A compound prop shows everything in it, and `box.props` shows the whole object.
-It works anywhere on your page, not only in panes.
+Props you render one after another are spaced as in the details pane. It works
+anywhere on your page, not only in panes.
 
 ### Good to know
 

@@ -6,6 +6,7 @@ import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import getStudio from '@unseenco/backstage/studio/getStudio'
+import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {contextActor} from '@unseenco/backstage/studio/uiComponents/chordial/contextActor'
 import DeterminePropEditorForDetail from '@unseenco/backstage/studio/panels/DetailPanel/DeterminePropEditorForDetail'
 import {IgnoreDetailFilter} from '@unseenco/backstage/studio/panels/DetailPanel/detailFilter'
@@ -47,7 +48,7 @@ const PropRow: React.FC<{pointer: Pointer<$FixMe>}> = ({pointer}) => {
     <IgnoreDetailFilter value={true}>
       <div
         // Keeps the column for keyframe marks. An object's list has its own.
-        className={isWholeObject ? undefined : styles.list}
+        className={isWholeObject ? undefined : cx(styles.list, styles.separate)}
         onContextMenu={openContextMenu}
       >
         {editor}
