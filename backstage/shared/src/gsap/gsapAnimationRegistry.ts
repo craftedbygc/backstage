@@ -15,12 +15,12 @@ import {
   unregisterGsapObjectBinding,
 } from './gsapObjectBinding'
 import {bumpGsapStudioRegistryRevision} from './gsapStudioRegistryRevision'
+import {adapterForEntry} from '@unseenco/backstage-shared/animationLibraries/resolveAdapter'
 import {
-  introspectGsapTimelineChildren,
-  isGsapTimeline,
-  linkGsapTimelineChildAnimations,
-} from './introspectGsapTimelineChildren'
-import {readGsapTweenTimelineDuration} from './syncGsapClipProgress'
+  introspectTimelineChildren,
+  linkTimelineChildren,
+} from '@unseenco/backstage-shared/animationLibraries/timelineChildren'
+import type {AnimationLibraryAdapter} from '@unseenco/backstage-shared/animationLibraries/types'
 import {crossBundleSingleton} from '@unseenco/backstage-shared/utils/crossBundleSingleton'
 
 export type GsapAnimationRegistryEntry = {
@@ -31,6 +31,10 @@ export type GsapAnimationRegistryEntry = {
   sheetObject?: SheetObject
   defaultDuration?: number
   kind?: 'tween' | 'timeline'
+  /** The library that drives `animation`. Absent means GSAP. */
+  adapter?: AnimationLibraryAdapter
+  /** Let the animation's own callbacks run as the playhead moves. Default false. */
+  callbacks?: boolean
   timelineChildById?: Map<string, unknown>
   onRebuildTimeline?: () => unknown
   /** Introspected timing at registration; fallback when clip has no baselineTiming. */
@@ -80,17 +84,18 @@ function getSheetEntryMap(
 export function registerAnimationInRegistry(
   entry: GsapAnimationRegistryEntry,
 ): void {
-  const kind =
-    entry.animation && isGsapTimeline(entry.animation) ? 'timeline' : 'tween'
+  const adapter = adapterForEntry(entry)
+  const kind = entry.animation ? adapter.kindOf(entry.animation) : 'tween'
   const timelineChildById =
     kind === 'timeline' && entry.animation
-      ? linkGsapTimelineChildAnimations(entry.animation)
+      ? linkTimelineChildren(adapter, entry.animation)
       : undefined
   const defaultDuration =
-    entry.defaultDuration ?? readGsapTweenTimelineDuration(entry.animation)
+    entry.defaultDuration ??
+    (entry.animation ? adapter.readDuration(entry.animation) : 1)
   const timelineChildren =
     kind === 'timeline' && entry.animation
-      ? introspectGsapTimelineChildren(entry.animation)
+      ? introspectTimelineChildren(adapter, entry.animation)
       : []
   const originalTiming =
     entry.originalTiming ??
@@ -99,7 +104,7 @@ export function registerAnimationInRegistry(
           duration: defaultDuration,
           ...(timelineChildren.length > 0
             ? {
-                timelineSpan: readGsapTweenTimelineDuration(entry.animation),
+                timelineSpan: adapter.readDuration(entry.animation),
                 timelineChildren,
               }
             : {}),

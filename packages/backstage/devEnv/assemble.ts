@@ -67,6 +67,14 @@ const distCopies: DistCopy[] = [
     },
   },
   {
+    from: 'packages/animejs/dist',
+    to: 'dist/animejs',
+    declarations: {
+      entries: {index: 'index.d.ts'},
+      provides: ['@unseenco/backstage/animejs'],
+    },
+  },
+  {
     from: 'packages/dev-server/dist',
     to: 'dist/dev-server',
     declarations: {
@@ -125,6 +133,7 @@ function copyLicenseFiles() {
     ['backstage/studio/LICENSE', 'LICENSE-AGPL-STUDIO'],
     ['packages/threejs/LICENSE', 'LICENSE-AGPL-THREEJS'],
     ['packages/gsap/LICENSE', 'LICENSE-AGPL-GSAP'],
+    ['packages/animejs/LICENSE', 'LICENSE-AGPL-ANIMEJS'],
     ['packages/dev-server/LICENSE', 'LICENSE-AGPL-DEV-SERVER'],
     ['packages/browser-bundles/LICENSE', 'LICENSE-BROWSER-BUNDLES'],
   ]

@@ -7,7 +7,7 @@ import {
   listAnimationEntries as listSharedAnimationEntries,
   registerAnimationInRegistry as registerSharedAnimationInRegistry,
 } from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
-import {readGsapTweenTimelineDuration} from '@unseenco/backstage-shared/gsap/syncGsapClipProgress'
+import {gsapAdapter} from '@unseenco/backstage-shared/animationLibraries/gsapAdapter'
 
 /** One GSAP animation known to the Backstage registry (created by {@link registerGsapAnimation}). */
 export type GsapAnimationRegistryEntry = {
@@ -23,6 +23,8 @@ export type GsapAnimationRegistryEntry = {
   defaultDuration?: number
   /** Rebuilds the timeline when Studio's native child timing edits fail. */
   onRebuildTimeline?: () => GsapTweenLike
+  /** Whether the animation's own callbacks run as the playhead moves. */
+  callbacks?: boolean
 }
 
 /**
@@ -39,11 +41,12 @@ export function registerAnimationInRegistry(
       entry.defaultDuration ??
       defaultClipDuration(entry.animation as GsapTweenLike),
     onRebuildTimeline: entry.onRebuildTimeline,
+    callbacks: entry.callbacks,
   })
 }
 
 function defaultClipDuration(animation: GsapTweenLike): number {
-  return readGsapTweenTimelineDuration(animation)
+  return gsapAdapter.readDuration(animation)
 }
 
 function toPackageEntry(
@@ -58,6 +61,7 @@ function toPackageEntry(
     defaultDuration: entry.defaultDuration,
     onRebuildTimeline: entry.onRebuildTimeline as
       (() => GsapTweenLike) | undefined,
+    callbacks: entry.callbacks,
   }
 }
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Breaking changes
+  - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page are gone. To follow a sound, set `sequence.position` from its current time.
+  - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of `configureBackstageGsap()`, which did nothing.
 - New features
   - **Dev server:** `npx backstage resolve` resolves the `revisionHistory` conflict git reports when two branches both saved a state file.
   - **Three.js:** `autoAddObject()` also creates a `rendering` object (`castShadow`, `receiveShadow`, `renderOrder`) for meshes, lines, points and sprites, a `light` object (colour, intensity, range, cone, target, shadow settings) for lights, and a `scene` object (background, environment, fog) for scenes. `exclude` and `include` take a `{transform, material, uniforms, light, scene, rendering, morphs}` map.
@@ -24,9 +27,14 @@
   - **Studio, Core:** `types.number(value, {display: 'degrees'})` shows an angle in degrees and stores radians. `types.compound(props, {groups})` puts props under collapsible headings in the details panel.
   - **Studio:** New `studio.ui.fitDockedCanvas(canvas)` fits any canvas to the docked viewport.
   - **Studio:** Toolbar flyout items can set `checked` and `separatorBefore`. Extension panes can set a `defaultSize`, and open above the other panes instead of behind them.
-- Breaking changes
-  - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page are gone. To follow a sound, set `sequence.position` from its current time.
-  - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of `configureBackstageGsap()`, which did nothing.
+  - **Anime.js:** New `@unseenco/backstage/animejs` (AGPL-3.0). `registerAnimeAnimation()` puts Anime.js animations, timelines, timers and `waapi.animate()` animations on a sheet's sequence, and `registerAnimeScrollObserver()` shows `onScroll()` observers as read-only bars in page mode. Works with Anime.js v4.2+ and v5. Sheets take `animejs: true`.
+  - **GSAP:** `registerGsapAnimation()` takes `callbacks` to run an animation's own callbacks during sequence playback.
+  - **Anime.js:** `autoRegisterAnimeAnimations()` registers animations created paused (`autoplay: false`) as they are made, without a `registerAnimeAnimation()` call for each. Opt in; it uses Anime.js' undocumented `globals.editor` hook and steps aside if that is taken.
+  - **GSAP:** `autoRegisterGsapAnimations(gsap, sheet)` registers animations created with `paused: true` as they are made, without a `registerGsapAnimation()` call for each. Opt in.
+  - **GSAP / Anime.js:** Ease a whole clip from its right-click menu or its details, on top of the eases inside the animation. Coding agents can do it with `setEasing`.
+  - **GSAP / Anime.js:** Clips of animations that loop forever repeat when you resize them instead of slowing down. Their speed is the new "cycle length" in the clip's details. Clips already saved play as before until you resize them.
+  - **GSAP / Anime.js:** The labels of a timeline show on its clip and are snapped to. They move with the child they were written beside when you retime it.
+  - **GSAP / Anime.js:** Unfold a tween with a stagger or keyframes to see when each target or property moves.
 - Changes
   - **Studio, dev server:** State files have one keyframe per line, so diffs are shorter. Each file is reformatted the next time you save it.
   - **Studio:** The sequencer's grid now defaults to 60 sub-units per unit (was 30), and the frame rate can be changed from the sequencer's title bar (undoable, saved with the sheet). Sequences that already store a value keep it. Sequences saved without one get the finer grid; keyframe positions are stored in units and don't move.
@@ -46,6 +54,13 @@
   - **Three.js:** A colour that starts above 1 now has a separate intensity. If you saved an override for such a colour, it is multiplied by that intensity, so check it.
   - **Three.js:** In orbit mode, clicking empty space keeps the selection. Escape clears it.
 - Bug fixes
+  - **Studio:** GSAP clips made in Studio were skipped by remote version merges, the unsaved changes dialog and agent previews, so their changes were dropped, unlisted or not carried over. They are now merged (one clip added on both sides stays one clip), listed and reverted, and carried over as one unit each.
+  - **GSAP:** Tweens that animate the same target one after the other play correctly. A clip that hadn't started yet could overwrite the one that was playing.
+  - **GSAP:** Clips of animations with `repeat` play every cycle instead of only the first, and `repeat: -1` no longer makes a clip billions of seconds long.
+  - **GSAP:** A timeline made only of nested timelines shows its children.
+  - **GSAP:** **Reset to original state** on a timeline's child also takes back the length it added to the clip, and children keep their names when they are moved past each other.
+  - **Studio:** Closing the easing popover no longer applies a preset that was only hovered, and Escape works when it was opened from a right-click menu.
+  - **Studio:** Clip lengths show in % in page mode, not in seconds.
   - **Studio:** A state file changed by a git merge or by hand is no longer ignored, then overwritten by the next Publish. Studio compares its content as well as its revision, and asks which to keep if you have unsaved changes.
   - **Core:** An error thrown in an `onChange()` or `onValuesChange()` callback no longer stops the animation loop, or permanently silences the other callbacks due on that frame. The error is still thrown.
   - **Core:** Waking up right after going idle no longer starts a second `requestAnimationFrame` loop.

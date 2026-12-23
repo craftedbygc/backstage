@@ -135,6 +135,11 @@
       "import": "./dist/gsap/index.mjs",
       "require": "./dist/gsap/index.js"
     },
+    "./animejs": {
+      "types": "./dist/animejs/index.d.ts",
+      "import": "./dist/animejs/index.mjs",
+      "require": "./dist/animejs/index.js"
+    },
     "./dev-server": {
       "types": "./dist/dev-server/index.d.ts",
       "import": "./dist/dev-server/index.mjs",
@@ -154,6 +159,7 @@
   },
   "peerDependencies": {
     "@react-three/fiber": ">=8.0.0",
+    "animejs": ">=4.2.0 <6",
     "gsap": ">=3.0.0",
     "lenis": ">=1.0.0",
     "react": ">=16.8.0",
@@ -162,6 +168,9 @@
   },
   "peerDependenciesMeta": {
     "@react-three/fiber": {
+      "optional": true
+    },
+    "animejs": {
       "optional": true
     },
     "gsap": {

@@ -39,6 +39,7 @@ import {
 import {CopyCheckbox} from './CopyCheckbox'
 import {
   gsapKindBadgeForSheetObject,
+  libraryOfSheetObject,
   renderGsapListLabel,
 } from '@unseenco/backstage/studio/gsap/GsapKindBadge'
 
@@ -202,6 +203,7 @@ export const ObjectItem: React.FC<{
           ) : (
             displayName
           ),
+          libraryOfSheetObject(sheetObject),
         )}
         depth={depth}
         selectionStatus={selectionStatus}

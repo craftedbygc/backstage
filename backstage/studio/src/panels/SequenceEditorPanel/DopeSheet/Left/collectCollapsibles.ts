@@ -5,6 +5,7 @@ import type {
   WithoutSheetInstance,
 } from '@unseenco/backstage-shared/utils/addresses'
 import type {SequenceEditorTree_AllRowTypes} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+import {sheetObjectRowFoldsItsClip} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 
 type CollapsibleItem = {
   sheetAddress: WithoutSheetInstance<SheetAddress>
@@ -14,7 +15,8 @@ type CollapsibleItem = {
 /**
  * Every row under `root` (not `root` itself) that has a chevron, with the key its
  * own toggle uses. Collapsed rows still hold their children, so this reaches
- * rows that aren't on screen.
+ * rows that aren't on screen. A clip or child whose parts are folded holds no rows
+ * for them, only `hasParts`.
  */
 export function collectCollapsibles(
   root: SequenceEditorTree_AllRowTypes,
@@ -30,13 +32,13 @@ export function collectCollapsibles(
         })
         break
       case 'sheetObject': {
-        if (node.children.length === 0) break
         const {gsapClip, gsapScrollTrigger, sheetObject} = node
+        if (node.children.length === 0 && !gsapClip?.hasParts) break
         let sheetItemKey = node.sheetItemKey
-        if ((gsapClip?.trackData.timelineChildren?.length ?? 0) > 0) {
+        if (gsapClip && sheetObjectRowFoldsItsClip(node)) {
           sheetItemKey = createStudioSheetItemKey.forSheetObjectGsapClipTrack(
             sheetObject,
-            gsapClip!.trackId,
+            gsapClip.trackId,
           )
         } else if (
           gsapScrollTrigger?.kind === 'timeline' &&
@@ -53,8 +55,9 @@ export function collectCollapsibles(
       }
       case 'propWithChildren':
       case 'gsapClipTrack':
+      case 'gsapChildClip':
       case 'gsapScrollTriggerTrack':
-        if (node.children.length > 0) {
+        if (node.children.length > 0 || ('hasParts' in node && node.hasParts)) {
           items.push({
             sheetAddress: node.sheetObject.address,
             sheetItemKey: node.sheetItemKey,
@@ -63,7 +66,7 @@ export function collectCollapsibles(
         break
       case 'sheet':
       case 'primitiveProp':
-      case 'gsapChildClip':
+      case 'gsapPart':
       case 'gsapScrollTriggerChild':
         break
     }

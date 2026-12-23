@@ -21,4 +21,8 @@ export function applySheetRuntimeOptions(
   if (opts.gsap === true) {
     sheet.enableGsapSequenceBridge()
   }
+
+  if (opts.animejs === true) {
+    sheet.enableAnimeSequenceBridge()
+  }
 }

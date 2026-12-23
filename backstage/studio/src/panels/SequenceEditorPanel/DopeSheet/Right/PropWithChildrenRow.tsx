@@ -1,6 +1,7 @@
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {
   SequenceEditorTree_GsapChildClip,
+  SequenceEditorTree_GsapPart,
   SequenceEditorTree_GsapClipTrack,
   SequenceEditorTree_GsapScrollTriggerChild,
   SequenceEditorTree_GsapScrollTriggerTrack,
@@ -9,6 +10,7 @@ import type {
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import GsapClipTrackRow from './GsapClipTrack/GsapClipTrackRow'
 import GsapChildClipTrackRow from './GsapClipTrack/GsapChildClipTrackRow'
+import GsapPartTrackRow from './GsapClipTrack/GsapPartTrackRow'
 import GsapScrollTriggerTrackRow, {
   GsapScrollTriggerChildTrackRow,
 } from './GsapScrollTriggerTrack/GsapScrollTriggerTrackRow'
@@ -32,6 +34,7 @@ export const decideSheetObjectChildRow = (
     | SequenceEditorTree_PrimitiveProp
     | SequenceEditorTree_GsapClipTrack
     | SequenceEditorTree_GsapChildClip
+    | SequenceEditorTree_GsapPart
     | SequenceEditorTree_GsapScrollTriggerTrack
     | SequenceEditorTree_GsapScrollTriggerChild,
   layoutP: Pointer<SequenceEditorPanelLayout>,
@@ -55,6 +58,11 @@ export const decideSheetObjectChildRow = (
           getStudioActiveSequenceVariant(leaf.sheetObject.sheet.address) ?? ''
         }
       />
+    ))
+  }
+  if (leaf.type === 'gsapPart') {
+    return virtualRow('gsap-part-' + leaf.partId, leaf, () => (
+      <GsapPartTrackRow layoutP={layoutP} leaf={leaf} />
     ))
   }
   if (leaf.type === 'gsapClipTrack') {

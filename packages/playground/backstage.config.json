@@ -1,5 +1,6 @@
 {
   "projects": {
+    "Anime.js timelines": "src/shared/animejs-timelines/state.json",
     "Backstage Lite": "src/shared/backstage-lite/state.json",
     "Feature grid": "src/shared/feature-grid/state.json",
     "GSAP page mode": "src/shared/gsap-page-mode/state.json",

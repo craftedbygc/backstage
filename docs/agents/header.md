@@ -43,14 +43,14 @@ Without `{state}`, edits live only in the browser's localStorage. Object keys an
 
 ## Backstage-only features (not in Theatre.js)
 
-- **Shorthand props:** plain values (`0`, `'text'`, `true`, nested objects) are inferred; use `types.*` for options. [Prop types](guide/manual/prop-types.md)
+- **Shorthand props:** plain values and nested objects are inferred; use `types.*` for options. [Prop types](guide/manual/prop-types.md)
 - **Sheet variants:** per-breakpoint values and sequences, `sheet.declareSequenceVariants([...])`. [Variants](guide/manual/sheet-variants.md)
 - **Page mode:** `project.sheet('Main', {sequenceMode: 'page'})` drives the sequence from scroll (0–100); `attachBackstagePageScroll`, `createElementScrollDriver`, and `createLenisScrollDriver` from `@unseenco/backstage/lenis`. [Sheet modes](guide/manual/sheet-modes.md)
-- **GSAP bridge:** `@unseenco/backstage/gsap` puts GSAP tweens and ScrollTriggers on the Backstage timeline. [GSAP](guide/extensions/gsap.md)
-- **core-lite / studio-lite:** `@unseenco/backstage/core-lite` and `/studio-lite`, static props and variants only, no sequences. Don't mix core and core-lite in one bundle. [Lite](guide/backstage-lite/index.md)
-- **Three.js:** `autoAddObject(object, sheet, {objectKey})` from `@unseenco/backstage/threejs`; Studio devtools are `buildExtension` from `/threejs/extension` (no default export), registered with `studio.extend(devtools.extension)`. [Three.js](guide/extensions/threejs.md)
-- **Dev server:** saves Studio's state straight to your JSON files. Vite: `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`; otherwise `npx backstage dev`. Map project ids to files in `backstage.config.json`: `{"projects": {"Homepage": "src/backstage/homepage.json"}}`. [Dev server](guide/manual/dev-server.md)
-- **Remote versions:** save and restore named versions from deployed sites, `httpVersionsProvider` from `@unseenco/backstage/studio`. Never put access keys in a build. [Remote versions](guide/manual/remote-versions.md)
+- **GSAP / Anime.js:** `@unseenco/backstage/gsap` and `/animejs` put tweens, timelines and scroll triggers on the sequence (sheet options `gsap`, `animejs`). [GSAP](guide/extensions/gsap.md), [Anime.js](guide/extensions/animejs.md)
+- **core-lite / studio-lite:** `@unseenco/backstage/core-lite` and `/studio-lite`, static props and variants only. Don't mix core and core-lite in one bundle. [Lite](guide/backstage-lite/index.md)
+- **Three.js:** `autoAddObject(object, sheet, {objectKey})` from `@unseenco/backstage/threejs`; Studio devtools: `buildExtension` from `@unseenco/backstage/threejs/extension` (no default export), registered with `studio.extend(devtools.extension)`. [Three.js](guide/extensions/threejs.md)
+- **Dev server:** saves Studio's state to your JSON files. Vite: `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`; otherwise `npx backstage dev`. Map project ids to files in `backstage.config.json`: `{"projects": {"Homepage": "src/backstage/homepage.json"}}`. [Dev server](guide/manual/dev-server.md)
+- **Remote versions:** save and restore versions from deployed sites with `httpVersionsProvider` (`@unseenco/backstage/studio`). Never put access keys in a build. [Remote versions](guide/manual/remote-versions.md)
 
 ## Workflow skills
 
@@ -61,6 +61,6 @@ Before setup, Three.js or Studio-extension work, or editing Studio over MCP, rea
 The project state JSON is produced by Studio (Publish via the dev server, or export). Top-level keys: `sheetsById`, `revisionHistory`, `definitionVersion`.
 
 - You may hand-edit **static values**: `sheetsById.<sheet>.staticOverrides.byObject.<objectKey>.<prop>` (and `staticOverridesByVariant`). Props at their default are omitted; a missing prop means the default.
-- **Never** hand-edit sequence data (`sequencesById`, `tracksByObject`, `trackData`, keyframes, handles), `revisionHistory` or `definitionVersion`. Ask the user to change animation in Studio.
-- Keep the file valid JSON and keep sheet ids and object keys in step with the code.
-- After editing a state file, run `npx backstage validate` (the files in `backstage.config.json`, or those you name). Schema: `dist/schema/project-state.schema.json`.
+- **Never** hand-edit sequence data (`sequencesById`, `tracksByObject`, `trackData`, keyframes, handles), `revisionHistory` or `definitionVersion`. Ask the user to do it in Studio.
+- Keep it valid JSON, with sheet ids and object keys matching the code.
+- Then run `npx backstage validate [files]` (default: those in `backstage.config.json`). Schema: `dist/schema/project-state.schema.json`.

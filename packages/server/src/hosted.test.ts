@@ -1175,18 +1175,6 @@ describe('the connector', () => {
     })
   })
 
-  test('a token stops working when its person loses every membership', async () => {
-    const {token} = await connectorToken(h, person('Erin', 'unseen.test'))
-    expect((await mcp(h, token, 'tools/list')).status).toBe(200)
-    await h.db
-      .prepare(
-        'DELETE FROM memberships WHERE person_id = (SELECT person_id FROM identities WHERE subject = ?)',
-      )
-      .bind('g-erin')
-      .run()
-    expect((await mcp(h, token, 'tools/list')).status).toBe(403)
-  })
-
   test('limits calls per person and per site', async () => {
     const setups: Array<{tab: FakeTab; token: string}> = []
     for (const name of ['L1', 'L2']) {

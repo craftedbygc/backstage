@@ -46,6 +46,7 @@ A smaller Backstage.js stack for apps that ship static prop values and sheet-lev
 - [Overview](./extensions/index.md)
 - [Three.js](./extensions/threejs.md) — `@unseenco/backstage/threejs`
 - [GSAP](./extensions/gsap.md) — `@unseenco/backstage/gsap`
+- [Anime.js](./extensions/animejs.md) — `@unseenco/backstage/animejs`
 
 ## Community
 

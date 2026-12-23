@@ -1,5 +1,8 @@
 import {getCoreTicker} from '@unseenco/backstage/coreTicker'
-import {attachGsapSequenceBridge} from '@unseenco/backstage/gsap/attachGsapSequenceBridge'
+import {
+  attachGsapSequenceBridge,
+  rebindGsapSequenceBridge,
+} from '@unseenco/backstage/gsap/attachGsapSequenceBridge'
 import type {ScrollDriver} from '@unseenco/backstage/sheets/attachSheetScrollDriver'
 import {
   attachSheetScrollDriver,
@@ -37,15 +40,20 @@ export function syncPageScrollDriverForSheet(host: Sheet): void {
 }
 
 export function reattachGsapBridgeForSheet(host: Sheet): void {
-  if (host._gsapBridgeDisposer) {
-    host._gsapBridgeDisposer()
-    host._gsapBridgeDisposer = attachGsapSequenceBridge(host.publicApi)
-  }
+  rebindGsapSequenceBridge(host.publicApi)
 }
 
 export function enableGsapSequenceBridgeForSheet(host: Sheet): void {
   if (host._gsapBridgeDisposer) return
   host._gsapBridgeDisposer = attachGsapSequenceBridge(host.publicApi)
+  syncPageScrollDriverForSheet(host)
+  subscribeEffectiveVariantRuntimeSync(host)
+}
+
+/** Same bridge as GSAP's: it drives every library's registered animations. */
+export function enableAnimeSequenceBridgeForSheet(host: Sheet): void {
+  if (host._animeBridgeDisposer) return
+  host._animeBridgeDisposer = attachGsapSequenceBridge(host.publicApi)
   syncPageScrollDriverForSheet(host)
   subscribeEffectiveVariantRuntimeSync(host)
 }
@@ -56,6 +64,8 @@ export function disposeRuntimeIntegrationsForSheet(host: Sheet): void {
   host._pageScrollDisposer = undefined
   host._gsapBridgeDisposer?.()
   host._gsapBridgeDisposer = undefined
+  host._animeBridgeDisposer?.()
+  host._animeBridgeDisposer = undefined
 }
 
 export function setPageScrollDriverForSheet(

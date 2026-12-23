@@ -19,9 +19,10 @@ import {
   resolveSheet,
 } from './addresses'
 import type {ObjectAddressArg} from './addresses'
-import {describeTween} from './easing'
+import {describeBezier, describeTween} from './easing'
 import {
   currentValue,
+  getClipsOfObject,
   getTracksOfObject,
   requireKeyframes,
   sampleValue,
@@ -92,7 +93,10 @@ function describeProps(obj: SheetObject): Json[] {
       const kfs = track.keyframes
       entry.animated =
         kfs === undefined
-          ? {track: 'gsapClip'}
+          ? {
+              track:
+                track.clipLibrary === 'animejs' ? 'animejsClip' : 'gsapClip',
+            }
           : {
               keyframes: kfs.length,
               from: kfs.length > 0 ? round(kfs[0].position) : null,
@@ -104,11 +108,27 @@ function describeProps(obj: SheetObject): Json[] {
   return out
 }
 
+/** `clips`, for an object that stands for a GSAP or Anime.js animation. */
+function describeClips(obj: SheetObject): {clips?: Json} {
+  const clips = getClipsOfObject(obj)
+  if (clips.length === 0) return {}
+  return {
+    clips: clips.map(({clip}) => ({
+      library: clip.library ?? 'gsap',
+      start: round(clip.start),
+      duration: round(clip.duration),
+      ...(clip.cycleDuration ? {cycleDuration: round(clip.cycleDuration)} : {}),
+      ease: clip.ease ? describeBezier(clip.ease) : 'linear',
+    })),
+  }
+}
+
 function describeObjectJson(obj: SheetObject): {[k: string]: Json} {
   return {
     id: objectId(obj),
     objectKey: obj.address.objectKey as string,
     props: describeProps(obj),
+    ...describeClips(obj),
   }
 }
 
@@ -123,6 +143,7 @@ function summariseObject(obj: SheetObject): Json {
     objectKey: obj.address.objectKey as string,
     propCount,
     animatedProps: [...tracks.keys()],
+    ...describeClips(obj),
   }
 }
 
