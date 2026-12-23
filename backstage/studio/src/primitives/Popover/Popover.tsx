@@ -50,9 +50,15 @@ export type PopoverProps = {
   tooltip?: React.ReactNode
   /** Don't show the tooltip for now; the trigger isn't remounted. */
   tooltipDisabled?: boolean
-  /** What a popover without a trigger points at. */
+  /**
+   * The button that opens a popover without a trigger. The popover points at it
+   * and returns focus to it. Its `onClick` should toggle `open`: pressing it
+   * doesn't count as an outside press.
+   */
+  opener?: React.RefObject<HTMLElement | null>
+  /** What a popover without a trigger or opener points at. */
   anchor?: React.RefObject<Element | null>
-  /** Where focus goes when it closes; the trigger by default. */
+  /** Where focus goes when it closes; the trigger or opener by default. */
   finalFocus?: React.RefObject<HTMLElement | null>
   /** A heading at the top; also the popover's accessible name. */
   title?: React.ReactNode
@@ -98,8 +104,9 @@ export function Popover({
   trigger,
   tooltip,
   tooltipDisabled,
-  anchor,
-  finalFocus,
+  opener,
+  anchor = opener,
+  finalFocus = opener,
   title,
   'aria-label': ariaLabel,
   closeButton,
@@ -122,7 +129,19 @@ export function Popover({
     <BasePopover.Root
       open={open}
       defaultOpen={defaultOpen}
-      onOpenChange={onOpenChange ? (o) => onOpenChange(o) : undefined}
+      onOpenChange={(next, details) => {
+        // Otherwise this closes the popover just before the opener's own click
+        // handler runs, which then opens it again.
+        if (
+          details.reason === 'outside-press' &&
+          opener?.current &&
+          details.event.composedPath().includes(opener.current)
+        ) {
+          details.cancel()
+          return
+        }
+        onOpenChange?.(next)
+      }}
     >
       {trigger &&
         (tooltip ? (

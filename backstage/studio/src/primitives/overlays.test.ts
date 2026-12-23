@@ -245,6 +245,34 @@ describe('Popover', () => {
     await settle()
     expect(inLayer('.surface')).toBeNull()
   })
+
+  test('closes when its opener is pressed again, or on a press elsewhere', async () => {
+    const Example = () => {
+      const [open, setOpen] = React.useState(false)
+      const opener = React.useRef<HTMLButtonElement>(null)
+      return h(
+        'div',
+        null,
+        h(Button, {ref: opener, onClick: () => setOpen(!open)}, 'Account'),
+        h(Popover, {open, onOpenChange: setOpen, opener}, 'Signed in'),
+        h('p', null, 'Elsewhere'),
+      )
+    }
+    await render(h(Example))
+    press(trigger())
+    await settle()
+    expect(inLayer('.surface')).not.toBeNull()
+    press(trigger())
+    await settle()
+    expect(inLayer('.surface')).toBeNull()
+
+    press(trigger())
+    await settle()
+    expect(inLayer('.surface')).not.toBeNull()
+    press(appEl.querySelector('p')!)
+    await settle()
+    expect(inLayer('.surface')).toBeNull()
+  })
 })
 
 describe('Dialog', () => {

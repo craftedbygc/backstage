@@ -48,6 +48,12 @@ Tracked here so they're not lost:
       (`jsonLocate.ts`) and starts the editor (`openInEditor.ts`: `--editor`,
       `BACKSTAGE_EDITOR`/`EDITOR`, the terminal's editor, else one on PATH;
       Windows `.cmd` files through quoted `cmd.exe`).
+- [x] **Claude Code setup** (2026-12-23): `claudeCode.ts` reads the local,
+      project and user entries from Claude Code's files (worktrees share the main
+      checkout's local entry) and writes only through `claude mcp add`;
+      `claudeSetup.ts` asks in the terminal, or prints `npx backstage mcp add`.
+      Ash chose asking over a config option: that would be committed, and
+      change the Claude Code settings of everyone on the project.
 - [ ] **Open in editor (code)**: jump to the code that creates an object. Needs
       the `sheet.object()` call site recorded in dev builds (stack trace plus
       source maps).

@@ -8,6 +8,9 @@ export const MCP_TOKEN_ENV = 'BACKSTAGE_MCP_TOKEN'
 
 export const MCP_TOKEN_FILE = 'mcp-token'
 
+/** What the local endpoint is called in Claude Code. */
+export const CLAUDE_MCP_NAME = 'backstage-local'
+
 /**
  * The token Claude must send to `/__backstage/mcp`. Kept in
  * `.backstage/mcp-token` next to the config file so it stays the same across
@@ -26,14 +29,10 @@ export function ensureMcpToken(dir: string): {
   if (fromEnv)
     return {token: fromEnv, file: `$${MCP_TOKEN_ENV}`, created: false}
 
-  try {
-    const existing = fs.readFileSync(file, 'utf8').trim()
-    if (/^[0-9a-f]{32,}$/i.test(existing)) {
-      ensureIgnored(folder)
-      return {token: existing, file, created: false}
-    }
-  } catch {
-    // No token yet.
+  const existing = readMcpToken(dir)
+  if (existing) {
+    ensureIgnored(folder)
+    return {token: existing, file, created: false}
   }
 
   const token = crypto.randomBytes(24).toString('hex')
@@ -41,6 +40,19 @@ export function ensureMcpToken(dir: string): {
   ensureIgnored(folder)
   fs.writeFileSync(file, token + '\n', {mode: 0o600})
   return {token, file, created: true}
+}
+
+/** The token `ensureMcpToken` would return, or undefined when there's none yet. */
+export function readMcpToken(dir: string): string | undefined {
+  if (process.env[MCP_TOKEN_ENV]) return process.env[MCP_TOKEN_ENV]
+  try {
+    const saved = fs
+      .readFileSync(path.join(dir, DEV_SERVER_DATA_DIR, MCP_TOKEN_FILE), 'utf8')
+      .trim()
+    return /^[0-9a-f]{32,}$/i.test(saved) ? saved : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** Makes sure an older `.backstage/.gitignore` also ignores the token. */
@@ -60,5 +72,5 @@ function ensureIgnored(folder: string) {
 
 /** The command that adds this dev server to Claude Code. */
 export function claudeMcpAddCommand(mcpUrl: string, token: string): string {
-  return `claude mcp add --transport http backstage-local ${mcpUrl} --header "Authorization: Bearer ${token}"`
+  return `claude mcp add --transport http ${CLAUDE_MCP_NAME} ${mcpUrl} --header "Authorization: Bearer ${token}"`
 }

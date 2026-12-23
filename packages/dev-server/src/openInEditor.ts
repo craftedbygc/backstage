@@ -165,29 +165,44 @@ export function editorArgs(
 /** Quotes an argument for cmd.exe, which runs .cmd and .bat files. */
 function quoteForCmd(arg: string): string {
   if (/[\r\n"%!^&|<>]/.test(arg)) {
-    throw new Error(`Can't pass ${JSON.stringify(arg)} to the editor safely.`)
+    throw new Error(`Can't pass ${JSON.stringify(arg)} to a command safely.`)
   }
   return `"${arg}"`
 }
 
+/** What to pass to `spawn` to run a command found on PATH. */
+export function launchable(
+  command: string,
+  args: string[],
+): {
+  command: string
+  args: string[]
+  options: {windowsVerbatimArguments?: boolean}
+} {
+  if (process.platform !== 'win32' || !/\.(cmd|bat)$/i.test(command)) {
+    return {command, args, options: {}}
+  }
+  // Node won't spawn batch files directly; go through cmd.exe with every
+  // argument quoted, as cross-spawn does.
+  return {
+    command: process.env.ComSpec ?? 'cmd.exe',
+    args: [
+      ...['/d', '/s', '/c'],
+      `"${[command, ...args].map(quoteForCmd).join(' ')}"`,
+    ],
+    options: {windowsVerbatimArguments: true},
+  }
+}
+
 /** Starts the editor detached, so it outlives (and never blocks) the server. */
 function start(command: string, args: string[]) {
-  const options = {detached: true, stdio: 'ignore' as const, windowsHide: true}
-  const child =
-    process.platform === 'win32' && /\.(cmd|bat)$/i.test(command)
-      ? // Node won't spawn batch files directly; go through cmd.exe with
-        // every argument quoted, as cross-spawn does.
-        spawn(
-          process.env.ComSpec ?? 'cmd.exe',
-          [
-            '/d',
-            '/s',
-            '/c',
-            `"${[command, ...args].map(quoteForCmd).join(' ')}"`,
-          ],
-          {...options, windowsVerbatimArguments: true},
-        )
-      : spawn(command, args, options)
+  const run = launchable(command, args)
+  const child = spawn(run.command, run.args, {
+    ...run.options,
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+  })
   child.on('error', (e) =>
     console.warn(
       `Backstage dev server: couldn't start ${command}: ${e.message}`,

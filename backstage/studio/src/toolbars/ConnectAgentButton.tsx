@@ -70,7 +70,7 @@ const ConnectAgentButton: React.FC = () => {
           data-testid="GlobalToolbar-ConnectAgent"
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() => setOpen(true)}
+          onClick={() => setOpen(!open)}
         >
           <span data-label>{label}</span>
         </Button>
@@ -78,8 +78,7 @@ const ConnectAgentButton: React.FC = () => {
       <Popover
         open={open}
         onOpenChange={setOpen}
-        anchor={buttonRef}
-        finalFocus={buttonRef}
+        opener={buttonRef}
         side="bottom"
         align="end"
         width={312}

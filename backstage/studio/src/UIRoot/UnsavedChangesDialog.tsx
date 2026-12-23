@@ -458,7 +458,7 @@ function RevertShownButton({
         data-testid="UnsavedChanges-RevertShown"
         onClick={() =>
           // One change needs no confirm, as its own Revert doesn't.
-          changes.length === 1 ? revert() : setConfirming(true)
+          changes.length === 1 ? revert() : setConfirming(!confirming)
         }
       >
         {narrowed
@@ -468,8 +468,7 @@ function RevertShownButton({
       <Popover
         open={confirming}
         onOpenChange={setConfirming}
-        anchor={ref}
-        finalFocus={ref}
+        opener={ref}
         side="bottom"
         align="end"
         width={300}
