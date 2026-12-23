@@ -1,4 +1,4 @@
-import {shouldSyncPageScrollWhenApplyingTimelineUpdate} from './RemoteSync'
+import {shouldSyncPageScrollWhenApplyingTimelineUpdate} from './RemoteSequenceSync'
 
 describe('RemoteSync', () => {
   describe('shouldSyncPageScrollWhenApplyingTimelineUpdate', () => {

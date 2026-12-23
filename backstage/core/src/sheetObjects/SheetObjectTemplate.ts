@@ -24,33 +24,33 @@ import type {
 } from '@unseenco/backstage-shared/utils/types'
 import type {Prism, Pointer} from '@unseenco/backstage/dataverse'
 import {Atom, getPointerParts, prism, val} from '@unseenco/backstage/dataverse'
-import set from 'lodash-es/set'
 import getPropDefaultsOfSheetObject from './getPropDefaultsOfSheetObject'
 import SheetObject from './SheetObject'
-import logger from '@unseenco/backstage-shared/logger'
+import isObjectEmpty from './isObjectEmpty'
 import {
   getPropConfigByPath,
-  isPropConfSequencable,
   propTypeConfigPersists,
   stripNonPersistingPropValuesFromMap,
 } from '@unseenco/backstage-shared/propTypes/utils'
-import getOrderingOfPropTypeConfig from './getOrderingOfPropTypeConfig'
+import {
+  createSequenceTracksMapPrism,
+  createValidSequenceTracksPrism,
+  unsetSequencedProps,
+} from './validSequenceTracks'
+import type {ValidSequenceTracks} from './validSequenceTracks'
+import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
 import type {SheetState_Historic} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {SheetAhistoricState} from '@unseenco/backstage/projects/store/storeTypes'
 import {
   DEFAULT_SEQUENCE_VARIANT,
   getEffectiveStaticOverrideForObject,
-  mergeSequenceTrackMaps,
-  valUnsequencedPropPathsForObject,
-  valTrackIdByPropPathForObject,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
-import {cloneDeep, merge, unset} from 'lodash-es'
+import {cloneDeep, merge} from 'lodash-es'
 import type {
   TransientPropPath,
   StaticPropPath,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
-import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import {
   isPathUnderTransientPrefix,
   normalizeTransientPropPaths,
@@ -76,11 +76,13 @@ import {
 } from '@unseenco/backstage/propTypes'
 import {applyNumberPrecisionDefaultsToPropConfig} from '@unseenco/backstage-shared/propTypes/numberPrecision'
 
-function isObjectEmpty(obj: unknown): boolean {
-  return (
-    typeof obj === 'object' && obj !== null && Object.keys(obj).length === 0
-  )
-}
+/** Lite ignores the sequence tracks a project may have. */
+const noSequenceTracks: Prism<ValidSequenceTracks> = prism(
+  () => emptyArray as $IntentionalAny,
+)
+const noSequenceTracksMap: Prism<IPropPathToTrackIdTree> = prism(
+  () => emptyObject,
+)
 
 /**
  * Given an object like: `{transform: {type: 'absolute', position: {x: 0}}}`,
@@ -253,6 +255,8 @@ export default class SheetObjectTemplate {
 
   private _stripSequencedStaticPathsFromHistoricState() {
     if (this._staticPropPaths.size === 0) return
+    // Lite leaves a project's sequence data as it is.
+    if (isBackstageLiteMode()) return
     this.project._stripSequenceTracksFromHistoric(
       this.address.sheetId,
       this.address.objectKey,
@@ -527,129 +531,15 @@ export default class SheetObjectTemplate {
    *
    * Returns an array.
    */
-  getArrayOfValidSequenceTracks(sequenceVariant: SequenceVariantId): Prism<
-    Array<{
-      pathToProp: PathToProp
-      trackId: SequenceTrackId
-      trackVariant: SequenceVariantId
-    }>
-  > {
+  getArrayOfValidSequenceTracks(
+    sequenceVariant: SequenceVariantId,
+  ): Prism<ValidSequenceTracks> {
     return this._cache.get(
       `getArrayOfValidSequenceTracks:${sequenceVariant}`,
       () =>
-        prism(
-          (): Array<{
-            pathToProp: PathToProp
-            trackId: SequenceTrackId
-            trackVariant: SequenceVariantId
-          }> => {
-            const effectiveSequenceVariant = isSheetPropsObjectKey(
-              this.address.objectKey,
-            )
-              ? DEFAULT_SEQUENCE_VARIANT
-              : sequenceVariant
-
-            const pointerToSheetState =
-              this.project.pointers.historic.sheetsById[this.address.sheetId]
-
-            // Re-subscribe when variant overrides change (copies/clears per-variant tracks).
-            val(pointerToSheetState.variantObjectOverrides)
-
-            const defaultTrackIdByPropPath = valTrackIdByPropPathForObject(
-              pointerToSheetState,
-              DEFAULT_SEQUENCE_VARIANT,
-              this.address.objectKey,
-            )
-
-            const variantTrackIdByPropPath =
-              effectiveSequenceVariant === DEFAULT_SEQUENCE_VARIANT
-                ? undefined
-                : valTrackIdByPropPathForObject(
-                    pointerToSheetState,
-                    effectiveSequenceVariant,
-                    this.address.objectKey,
-                  )
-
-            const mergedTrackMap = mergeSequenceTrackMaps(
-              defaultTrackIdByPropPath,
-              variantTrackIdByPropPath,
-              effectiveSequenceVariant,
-            )
-
-            const unsequencedPropPaths =
-              effectiveSequenceVariant === DEFAULT_SEQUENCE_VARIANT
-                ? undefined
-                : valUnsequencedPropPathsForObject(
-                    pointerToSheetState,
-                    effectiveSequenceVariant,
-                    this.address.objectKey,
-                  )
-            const unsequencedPropPathSet = unsequencedPropPaths
-              ? new Set(unsequencedPropPaths)
-              : undefined
-
-            if (Object.keys(mergedTrackMap).length === 0) {
-              return emptyArray as $IntentionalAny
-            }
-
-            const arrayOfIds: Array<{
-              pathToProp: PathToProp
-              trackId: SequenceTrackId
-              trackVariant: SequenceVariantId
-            }> = []
-
-            const objectConfig = val(this.configPointer)
-
-            for (const [pathToPropInString, effectiveTrack] of Object.entries(
-              mergedTrackMap,
-            )) {
-              if (!effectiveTrack) continue
-              if (
-                unsequencedPropPathSet?.has(
-                  pathToPropInString as PathToProp_Encoded,
-                )
-              ) {
-                continue
-              }
-              const {trackId, trackVariant} = effectiveTrack
-              const pathToProp = parsePathToProp(pathToPropInString)
-              if (!pathToProp) continue
-
-              if (this.isNonSequencablePropPath(pathToProp)) continue
-
-              const propConfig = getPropConfigByPath(objectConfig, pathToProp)
-
-              const isSequencable =
-                propConfig && isPropConfSequencable(propConfig)
-
-              if (!isSequencable) continue
-
-              arrayOfIds.push({pathToProp, trackId, trackVariant})
-            }
-
-            const mapping = getOrderingOfPropTypeConfig(objectConfig)
-
-            arrayOfIds.sort((a, b) => {
-              const pathToPropA = a.pathToProp
-              const pathToPropB = b.pathToProp
-
-              const indexA = mapping.get(JSON.stringify(pathToPropA))!
-              const indexB = mapping.get(JSON.stringify(pathToPropB))!
-
-              if (indexA > indexB) {
-                return 1
-              }
-
-              return -1
-            })
-
-            if (arrayOfIds.length === 0) {
-              return emptyArray as $IntentionalAny
-            } else {
-              return arrayOfIds
-            }
-          },
-        ),
+        isBackstageLiteMode()
+          ? noSequenceTracks
+          : createValidSequenceTracksPrism(this, sequenceVariant),
     )
   }
 
@@ -667,16 +557,11 @@ export default class SheetObjectTemplate {
     return this._cache.get(
       `getMapOfValidSequenceTracks_forStudio:${sequenceVariant}`,
       () =>
-        prism(() => {
-          const arr = val(this.getArrayOfValidSequenceTracks(sequenceVariant))
-          let map = {}
-
-          for (const {pathToProp, trackId} of arr) {
-            set(map, pathToProp, trackId)
-          }
-
-          return map
-        }),
+        isBackstageLiteMode()
+          ? noSequenceTracksMap
+          : createSequenceTracksMapPrism(
+              this.getArrayOfValidSequenceTracks(sequenceVariant),
+            ),
     )
   }
 
@@ -700,28 +585,16 @@ export default class SheetObjectTemplate {
       () =>
         prism(() => {
           const staticOverrides = val(this.getStaticValues(sequenceVariant))
-          const arrayOfValidSequenceTracks = val(
-            this.getArrayOfValidSequenceTracks(sequenceVariant),
-          )
-
           const staticButNotSequencedOverrides = merge(
             cloneDeep(val(this.getSharedStaticValues())),
             cloneDeep(staticOverrides),
           )
 
-          for (const {pathToProp} of arrayOfValidSequenceTracks) {
-            unset(staticButNotSequencedOverrides, pathToProp)
-            // also unset the parent if it's empty, and so on
-            let parentPath = pathToProp.slice(0, -1)
-            while (parentPath.length > 0) {
-              const parentValue = getDeep(
-                staticButNotSequencedOverrides,
-                parentPath,
-              )
-              if (!isObjectEmpty(parentValue)) break
-              unset(staticButNotSequencedOverrides, parentPath)
-              parentPath = parentPath.slice(0, -1)
-            }
+          if (!isBackstageLiteMode()) {
+            unsetSequencedProps(
+              staticButNotSequencedOverrides,
+              val(this.getArrayOfValidSequenceTracks(sequenceVariant)),
+            )
           }
 
           if (isObjectEmpty(staticButNotSequencedOverrides)) {
@@ -741,21 +614,5 @@ export default class SheetObjectTemplate {
 
     const defaultsAtPath = getDeep(defaults, path)
     return defaultsAtPath as $FixMe
-  }
-}
-
-function parsePathToProp(
-  pathToPropInString: string,
-): undefined | Array<string | number> {
-  try {
-    const pathToProp = JSON.parse(pathToPropInString)
-    return pathToProp
-  } catch (e) {
-    logger.warn(
-      `property ${JSON.stringify(
-        pathToPropInString,
-      )} cannot be parsed. Skipping.`,
-    )
-    return undefined
   }
 }

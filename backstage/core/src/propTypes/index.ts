@@ -11,7 +11,9 @@ import {
   srgbToLinearSrgb,
   linearSrgbToSrgb,
 } from '@unseenco/backstage-shared/utils/color'
-import {clamp, mapValues} from 'lodash-es'
+import {clamp} from 'lodash-es'
+import mapValues from '@unseenco/backstage-shared/utils/mapValues'
+import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
 import type {
   UnknownShorthandCompoundProps,
   UnknownValidCompoundProps,
@@ -494,7 +496,7 @@ export const number = (
         ? opts.nudgeMultiplier
         : undefined,
     precision: typeof opts.precision === 'number' ? opts.precision : undefined,
-    interpolate: _interpolateNumber,
+    interpolate: isBackstageLiteMode() ? leftInterpolate : _interpolateNumber,
     deserializeAndSanitize: numberDeserializer(opts.range),
   }
 }
@@ -580,7 +582,7 @@ export const rgba = (
     default: decorateRgba(sanitized as Rgba),
     [propTypeSymbol]: 'BackstagePropType',
     label: opts.label,
-    interpolate: _interpolateRgba,
+    interpolate: isBackstageLiteMode() ? leftInterpolate : _interpolateRgba,
     deserializeAndSanitize: _sanitizeRgba,
   }
 }

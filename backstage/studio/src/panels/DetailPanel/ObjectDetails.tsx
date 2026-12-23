@@ -22,6 +22,7 @@ import {getGsapStudioOutlineMenuItems} from '@unseenco/backstage/studio/gsap/gsa
 import GsapReadOnlyDetailsPanel from '@unseenco/backstage/studio/gsap/details/GsapReadOnlyDetailsPanel'
 import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap/gsapStudioRegistryRevision'
 import {val} from '@unseenco/backstage/dataverse'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 /** Props shown from another object (`showPropsOf`), e.g. a shared material. */
 const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
@@ -73,6 +74,35 @@ const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
   )
 }
 
+/** Buttons that put a GSAP or Anime.js animation on the sequence, or take it off. */
+const GsapActions: React.FC<{obj: SheetObject}> = ({obj}) => {
+  const items = usePrism(() => {
+    val(gsapStudioRegistryRevisionPointer)
+    val(obj.template.project.pointers.historic.sheetsById[obj.address.sheetId])
+    return getGsapStudioOutlineMenuItems(obj)
+  }, [obj])
+  if (items.length === 0) return null
+
+  return (
+    <div className={styles.pd}>
+      {items.map((item) => {
+        const label =
+          typeof item.label === 'string'
+            ? item.label
+            : 'Add to sequence at playhead'
+        return (
+          <Button
+            key={label}
+            onClick={() => item.callback?.({} as React.MouseEvent)}
+          >
+            {label}
+          </Button>
+        )
+      })}
+    </div>
+  )
+}
+
 const ObjectDetails: React.FC<{
   obj: SheetObject
   /** One of several selected objects: without the pane's head and filter. */
@@ -82,30 +112,14 @@ const ObjectDetails: React.FC<{
 }> = ({obj, inSection, nameMatched}) => {
   const config = useVal(obj.template.configPointer)
   const showPropsOf = useVal(obj.template.showPropsOfPointer)
-  const gsapActions = usePrism(() => {
-    if (!isGsapSheetObjectKey(obj.address.objectKey)) return []
-    val(gsapStudioRegistryRevisionPointer)
-    val(obj.template.project.pointers.historic.sheetsById[obj.address.sheetId])
-    return getGsapStudioOutlineMenuItems(obj).map((item) => ({
-      type: 'normal' as const,
-      label:
-        typeof item.label === 'string'
-          ? item.label
-          : 'Add to sequence at playhead',
-      callback: () => {
-        item.callback?.({} as React.MouseEvent)
-      },
-    }))
-  }, [obj])
 
   const objectKey = obj.address.objectKey
   const isGsapProxy = isGsapSheetObjectKey(objectKey)
   const isGsapScrollTriggerProxy = isGsapScrollTriggerSheetObjectKey(objectKey)
-  const showGsapReadOnlyDetails = isGsapProxy
 
   return (
     <>
-      {showGsapReadOnlyDetails ? (
+      {!isBackstageLiteStudio() && isGsapProxy ? (
         <>
           {!inSection && (
             <DetailHead
@@ -131,22 +145,18 @@ const ObjectDetails: React.FC<{
           />
         </IsOwnRowsContext.Provider>
       )}
-      {!isGsapProxy && <ClipsSection sheetObject={obj} />}
+      {!isBackstageLiteStudio() && !isGsapProxy && (
+        <ClipsSection sheetObject={obj} />
+      )}
       {showPropsOf.map((source) => (
         <ShowPropsOfObjectSection
           key={uniqueKeyForAnyObject(source)}
           source={source}
         />
       ))}
-      {gsapActions.length > 0 && !isGsapScrollTriggerProxy ? (
-        <div className={styles.pd}>
-          {gsapActions.map((item) => (
-            <Button key={item.label} onClick={item.callback}>
-              {item.label}
-            </Button>
-          ))}
-        </div>
-      ) : null}
+      {!isBackstageLiteStudio() && isGsapProxy && !isGsapScrollTriggerProxy && (
+        <GsapActions obj={obj} />
+      )}
       <DetailsButtons sheet={obj.sheet} object={obj} />
     </>
   )

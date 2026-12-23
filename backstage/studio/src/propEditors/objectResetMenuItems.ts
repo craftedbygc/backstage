@@ -4,6 +4,7 @@ import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequen
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {ContextMenuItem} from '@unseenco/backstage/studio/uiComponents/chordial/chordialInternals'
+import {isBackstageLiteStudioLocked} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {
   isPropConfigComposite,
   iteratePropType,
@@ -28,7 +29,11 @@ export function canResetObject(
   const {template} = obj
   return (
     (hasKeys(val(template.getStaticButNotSequencedOverrides(variant))) ||
-      hasKeys(val(template.getMapOfValidSequenceTracks_forStudio(variant)))) &&
+      // The `studio-lite` package leaves keyframes as they are
+      (!isBackstageLiteStudioLocked() &&
+        hasKeys(
+          val(template.getMapOfValidSequenceTracks_forStudio(variant)),
+        ))) &&
     getEditableLeafPaths(obj, val(template.configPointer), [], variant).length >
       0
   )

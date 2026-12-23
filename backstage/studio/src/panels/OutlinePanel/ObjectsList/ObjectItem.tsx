@@ -50,6 +50,7 @@ import {
   getAddClipTick,
   toggleAddClipTarget,
 } from '@unseenco/backstage/studio/sequenceClips/addClipRequest'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {ObjectTickBox} from './ObjectTickBox'
 import {
   gsapKindBadgeForSheetObject,
@@ -96,8 +97,10 @@ export const ObjectItem: React.FC<{
   )
 
   const tick = usePrism(() => {
-    const addClip = getAddClipTick(sheetObject)
-    if (addClip) return {...addClip, toggle: toggleAddClipTarget}
+    if (!isBackstageLiteStudio()) {
+      const addClip = getAddClipTick(sheetObject)
+      if (addClip) return {...addClip, toggle: toggleAddClipTarget}
+    }
     const s = val(copyStatePointer)
     if (!s || isGsapSheetObjectKey(sheetObject.address.objectKey)) return null
     const isSource = s.source === sheetObject
@@ -114,7 +117,7 @@ export const ObjectItem: React.FC<{
   const contextMenuItems = usePrism((): IContextMenuItem[] => {
     const sheetAddress = sheetObject.sheet.address
     const objectKey = sheetObject.address.objectKey
-    if (isGsapSheetObjectKey(objectKey)) {
+    if (!isBackstageLiteStudio() && isGsapSheetObjectKey(objectKey)) {
       val(gsapStudioRegistryRevisionPointer)
       val(
         sheetObject.template.project.pointers.historic.sheetsById[
@@ -126,8 +129,12 @@ export const ObjectItem: React.FC<{
     if (isInMultiSelection(row)) return selectionMenuItemsD.getValue()
 
     return [
-      ...getGsapStudioOutlineMenuItems(sheetObject),
-      ...getAddClipMenuItems(sheetObject, variant),
+      ...(isBackstageLiteStudio()
+        ? []
+        : [
+            ...getGsapStudioOutlineMenuItems(sheetObject),
+            ...getAddClipMenuItems(sheetObject, variant),
+          ]),
       ...getObjectResetMenuItems(sheetObject, variant),
       ...getCopyPasteMenuItems(sheetObject),
       ...openInEditorMenuItems(sheetAddress.projectId, {
@@ -149,10 +156,19 @@ export const ObjectItem: React.FC<{
 
   const displayName = overrideLabel ?? sheetObject.address.objectKey
   const searchQuery = useOutlineSearchQuery()
+  const label = searchQuery ? (
+    <HighlightedText text={displayName} query={searchQuery} />
+  ) : (
+    displayName
+  )
   const gsapKind = usePrism(() => {
-    if (!isGsapSheetObjectKey(sheetObject.address.objectKey)) return null
-    val(gsapStudioRegistryRevisionPointer)
-    return gsapKindBadgeForSheetObject(sheetObject)
+    if (!isBackstageLiteStudio()) {
+      if (isGsapSheetObjectKey(sheetObject.address.objectKey)) {
+        val(gsapStudioRegistryRevisionPointer)
+        return gsapKindBadgeForSheetObject(sheetObject)
+      }
+    }
+    return null
   }, [sheetObject])
 
   const typeLabel = usePrism(
@@ -165,15 +181,15 @@ export const ObjectItem: React.FC<{
       {contextMenu}
       <BaseItem
         select={(e) => clickObjectRow(row, getClickIntent(e))}
-        label={renderGsapListLabel(
-          gsapKind,
-          searchQuery ? (
-            <HighlightedText text={displayName} query={searchQuery} />
-          ) : (
-            displayName
-          ),
-          libraryOfSheetObject(sheetObject),
-        )}
+        label={
+          isBackstageLiteStudio()
+            ? label
+            : renderGsapListLabel(
+                gsapKind,
+                label,
+                libraryOfSheetObject(sheetObject),
+              )
+        }
         depth={depth}
         selectionStatus={selectionStatus}
         headerRef={headerRef}

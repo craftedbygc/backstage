@@ -34,7 +34,7 @@ Add sequences when ready: select a prop → **Sequence** in the Details Panel ([
 
 ## 4. Variants and timelines
 
-Full Backstage can attach a **separate timeline per variant** (`sequencesById[variantId]`). Lite-only projects have empty or stripped sequence data; you can build per-variant timelines after upgrade without migrating static layers.
+Full Backstage can attach a **separate timeline per variant** (`sequencesById[variantId]`). Lite-only projects have no sequence data, and a project that was animated in full Studio before still has its timelines; you can build per-variant timelines after upgrade without migrating static layers.
 
 Keep calling `declareSequenceVariants([...])` with the same ids.
 

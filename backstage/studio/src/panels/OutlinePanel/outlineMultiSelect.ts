@@ -14,6 +14,7 @@ import {
   getStudioActiveSequenceVariant,
   setStudioActiveSequenceVariant,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 /** An object has a row under each variant that overrides it. */
 export type ObjectRow = {object: SheetObject; variant: SequenceVariantId}
@@ -81,8 +82,10 @@ const canJoin = (objects: SheetObject[], {object, variant}: ObjectRow) =>
 
 function setSelection(objects: SheetObject[], shown: ObjectRow) {
   // Selected here, the source of an unfolded clip shows its own timeline
-  if (objects.some((object) => object === getOpenClip()?.sourceObject)) {
-    closeOpenClip()
+  if (!isBackstageLiteStudio()) {
+    if (objects.some((object) => object === getOpenClip()?.sourceObject)) {
+      closeOpenClip()
+    }
   }
   getStudio().transaction(({stateEditors}) => {
     setStudioActiveSequenceVariant(

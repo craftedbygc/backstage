@@ -61,25 +61,27 @@ const EDIT_TOOLS = new Set<AiToolName>([
  * there instead. The MCP servers list every tool whichever tab is open, so an
  * agent can call these on a Lite page.
  */
-const SEQUENCE_TOOLS = new Map<AiToolName, string>([
-  ['getTrack', 'Use describeObject to read a prop.'],
-  ['sampleValues', 'Values never change over time: use describeObject.'],
-  ['animateProp', 'Use setStatic to set a prop.'],
-  ['setEasing', 'Use setStatic to set a prop.'],
-  ['shiftKeyframes', 'Use setStatic to set a prop.'],
-  ['deleteKeyframes', 'Use setStatic to set a prop.'],
-  ['setSequenceLength', 'Use setStatic to set a prop.'],
-  ['clearAnimation', 'Every prop is static already: use setStatic.'],
-  ['addClip', 'Use setStatic to set a prop.'],
-  ['updateClip', 'Use setStatic to set a prop.'],
-  ['removeClip', 'Use setStatic to set a prop.'],
-  ['play', 'There is nothing to play.'],
-  ['pause', 'There is nothing to pause.'],
-  ['scrub', 'There is no playhead to move.'],
-])
+const SEQUENCE_TOOLS = {
+  getTrack: 'Use describeObject to read a prop.',
+  sampleValues: 'Values never change over time: use describeObject.',
+  animateProp: 'Use setStatic to set a prop.',
+  setEasing: 'Use setStatic to set a prop.',
+  shiftKeyframes: 'Use setStatic to set a prop.',
+  deleteKeyframes: 'Use setStatic to set a prop.',
+  setSequenceLength: 'Use setStatic to set a prop.',
+  clearAnimation: 'Every prop is static already: use setStatic.',
+  addClip: 'Use setStatic to set a prop.',
+  updateClip: 'Use setStatic to set a prop.',
+  removeClip: 'Use setStatic to set a prop.',
+  play: 'There is nothing to play.',
+  pause: 'There is nothing to pause.',
+  scrub: 'There is no playhead to move.',
+} satisfies Partial<Record<AiToolName, string>>
+
+type SequenceToolName = keyof typeof SEQUENCE_TOOLS
 
 function assertNotSequenceToolInLite(name: AiToolName) {
-  const instead = SEQUENCE_TOOLS.get(name)
+  const instead = (SEQUENCE_TOOLS as Partial<Record<AiToolName, string>>)[name]
   if (instead === undefined || !isBackstageLiteStudio()) return
   throw new AiToolError(
     'NOT_AVAILABLE',
@@ -158,12 +160,42 @@ function dispatch(studio: Studio, name: AiToolName, args: Args): Json {
       return describeObject(studio, args)
     case 'findProps':
       return findProps(studio, args)
+    case 'setStatic':
+      return editResult(studio, planSetStatic(studio, args))
+    case 'select':
+      return select(studio, args)
+    case 'showVariant':
+      return showVariant(studio, args)
+    case 'screenshot':
+      throw new AiToolError(
+        'UNSUPPORTED',
+        'screenshot waits for the page to draw: use the async runTool',
+      )
+    case 'getPreview':
+      return getAiPreviewSession(studio).preview() as unknown as Json
+    case 'discardPreview': {
+      const discarded = getAiPreviewSession(studio).discard()
+      return {discarded}
+    }
+    default:
+      // Studio Lite never gets here: see `assertNotSequenceToolInLite`.
+      return isBackstageLiteStudio()
+        ? null
+        : dispatchSequenceTool(studio, name, args)
+  }
+}
+
+/** Runs the {@link SEQUENCE_TOOLS}. Studio Lite is built without it. */
+function dispatchSequenceTool(
+  studio: Studio,
+  name: SequenceToolName,
+  args: Args,
+): Json {
+  switch (name) {
     case 'getTrack':
       return getTrack(studio, args)
     case 'sampleValues':
       return sampleValues(studio, args)
-    case 'setStatic':
-      return editResult(studio, planSetStatic(studio, args))
     case 'animateProp':
       return editResult(
         studio,
@@ -197,27 +229,12 @@ function dispatch(studio: Studio, name: AiToolName, args: Args): Json {
       return editResult(studio, planUpdateClip(studio, args))
     case 'removeClip':
       return editResult(studio, planRemoveClip(studio, args))
-    case 'select':
-      return select(studio, args)
-    case 'showVariant':
-      return showVariant(studio, args)
     case 'play':
       return play(studio, args)
     case 'pause':
       return pause(studio, args)
     case 'scrub':
       return scrub(studio, args)
-    case 'screenshot':
-      throw new AiToolError(
-        'UNSUPPORTED',
-        'screenshot waits for the page to draw: use the async runTool',
-      )
-    case 'getPreview':
-      return getAiPreviewSession(studio).preview() as unknown as Json
-    case 'discardPreview': {
-      const discarded = getAiPreviewSession(studio).discard()
-      return {discarded}
-    }
     default: {
       const exhaustive: never = name
       return exhaustive

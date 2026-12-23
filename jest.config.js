@@ -8,7 +8,7 @@ module.exports = {
   // worktrees are not picked up from the main checkout.
   testRegex: [
     `^${rootRe}[\\\\/](packages|backstage)[\\\\/][^\\\\/]+[\\\\/]src[\\\\/].*\\.test\\.ts$`,
-    `^${rootRe}[\\\\/]devEnv[\\\\/].*\\.test\\.ts$`,
+    `^${rootRe}[\\\\/](backstage[\\\\/])?devEnv[\\\\/].*\\.test\\.ts$`,
   ],
   modulePathIgnorePatterns: ['<rootDir>/\\.claude/worktrees/'],
   moduleNameMapper: {

@@ -52,6 +52,7 @@ import type {
 import {isSharedSheetId} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {isReadOnlyInLite} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 
 export type SheetsById = Partial<Record<string, SheetState_Historic>>
 
@@ -72,8 +73,9 @@ export function getClipsOfObject(
   obj: SheetObject,
   variant: SequenceVariantId,
 ): SequenceClip[] {
-  if (isBackstageLiteStudio()) return []
-  return val(getSequenceClipsOfObject(obj.template, variant))
+  return isBackstageLiteStudio()
+    ? []
+    : val(getSequenceClipsOfObject(obj.template, variant))
 }
 
 /** The keyframed tracks a clip plays. Empty when its source is gone. */
@@ -192,23 +194,26 @@ export function getClipEffectOnProp(
   variant: SequenceVariantId,
   position: number,
 ): PropClipEffect | undefined {
-  const player = getClipPlayer(obj, variant)
-  const prop = player?.props.get(encodePathToProp(path))
-  if (!player || !prop) return undefined
+  if (!isBackstageLiteStudio()) {
+    const player = getClipPlayer(obj, variant)
+    const prop = player?.props.get(encodePathToProp(path))
+    if (!player || !prop) return undefined
 
-  const hasOwnKeyframes = ownKeyframesOf(obj, path, variant) !== undefined
-  player.seek(position)
-  const replacing =
-    prop.replace.length > 0 && getReplacingClip(prop, hasOwnKeyframes)
-  if (replacing) return {mode: 'replace', clips: [replacing.state.clip]}
-  const adding = prop.add.filter(({state}) => state.phase !== 'before')
-  return adding.length > 0
-    ? {
-        mode: 'add',
-        clips: adding.map(({state}) => state.clip),
-        amount: readAddedByClips(prop),
-      }
-    : undefined
+    const hasOwnKeyframes = ownKeyframesOf(obj, path, variant) !== undefined
+    player.seek(position)
+    const replacing =
+      prop.replace.length > 0 && getReplacingClip(prop, hasOwnKeyframes)
+    if (replacing) return {mode: 'replace', clips: [replacing.state.clip]}
+    const adding = prop.add.filter(({state}) => state.phase !== 'before')
+    return adding.length > 0
+      ? {
+          mode: 'add',
+          clips: adding.map(({state}) => state.clip),
+          amount: readAddedByClips(prop),
+        }
+      : undefined
+  }
+  return undefined
 }
 
 /**
@@ -250,21 +255,24 @@ export function getPropClipNote(
   path: PathToProp,
   variant: SequenceVariantId,
 ): PropClipNote | undefined {
-  // Without clips, the editor must not depend on the playhead.
-  if (getClipsOfObject(obj, variant).length === 0) return undefined
-  const effect = getClipEffectOnProp(
-    obj,
-    path,
-    variant,
-    val(obj.sheet.getSequence(variant).positionPrism),
-  )
-  return (
-    effect && {
-      mode: effect.mode,
-      label: describeClipEffect(effect),
-      source: effect.clips[0].clip.source,
-    }
-  )
+  if (!isBackstageLiteStudio()) {
+    // Without clips, the editor must not depend on the playhead.
+    if (getClipsOfObject(obj, variant).length === 0) return undefined
+    const effect = getClipEffectOnProp(
+      obj,
+      path,
+      variant,
+      val(obj.sheet.getSequence(variant).positionPrism),
+    )
+    return (
+      effect && {
+        mode: effect.mode,
+        label: describeClipEffect(effect),
+        source: effect.clips[0].clip.source,
+      }
+    )
+  }
+  return undefined
 }
 
 /**
@@ -281,7 +289,7 @@ export const isDrivenByClip = (
 
 /**
  * The props at and in `path` that can be edited: all but those that a clip
- * drives at the playhead. Reactive.
+ * drives at the playhead, or that Studio Lite can't edit. Reactive.
  */
 export function getEditableLeafPaths(
   obj: SheetObject,
@@ -294,7 +302,8 @@ export function getEditableLeafPaths(
     if (isPropConfigComposite(leaf.conf)) continue
     if (
       obj.template.isNonSequencablePropPath(leaf.path) ||
-      getPropClipNote(obj, leaf.path, variant)?.mode !== 'replace'
+      (!isReadOnlyInLite(obj, leaf.path, variant) &&
+        getPropClipNote(obj, leaf.path, variant)?.mode !== 'replace')
     ) {
       out.push(leaf.path)
     }

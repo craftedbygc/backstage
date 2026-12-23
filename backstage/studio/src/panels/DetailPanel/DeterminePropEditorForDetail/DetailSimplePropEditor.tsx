@@ -2,7 +2,7 @@ import type {
   IBasePropType,
   PropTypeConfig_AllSimples,
 } from '@unseenco/backstage/propTypes'
-import React, {useContext, useMemo} from 'react'
+import React, {useContext} from 'react'
 import {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
 import {CommonPropsContext} from '@unseenco/backstage/studio/propEditors/commonProps/CommonPropsContext'
 import {SingleRowPropEditor} from '@unseenco/backstage/studio/panels/DetailPanel/DeterminePropEditorForDetail/SingleRowPropEditor'
@@ -10,7 +10,7 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {getPointerParts} from '@unseenco/backstage/dataverse'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {ISimplePropEditorReactProps} from '@unseenco/backstage/studio/propEditors/simpleEditors/ISimplePropEditorReactProps'
-import {whatPropIsHighlighted} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/whatPropIsHighlighted'
+import {usePropHighlight} from './usePropHighlight'
 import {sheetObjectPropsTooltipNamespace} from '@unseenco/backstage-shared/utils/sheetProps'
 
 export type IDetailSimplePropEditorProps<
@@ -43,14 +43,7 @@ function DetailSimplePropEditor<
 
   const commonProps = useContext(CommonPropsContext)
 
-  const isPropHighlightedD = useMemo(
-    () =>
-      whatPropIsHighlighted.getIsPropHighlightedD({
-        ...obj.address,
-        pathToProp: getPointerParts(pointerToProp).path,
-      }),
-    [pointerToProp],
-  )
+  const isPropHighlightedD = usePropHighlight(obj, pointerToProp)
 
   const isTransient = obj.template.isTransientPropPath(
     getPointerParts(pointerToProp).path,

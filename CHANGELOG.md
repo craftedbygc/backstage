@@ -6,6 +6,9 @@
   - **Studio, versions server:** Links that carry an access key are now
     `#backstage=bs_site_…` instead of `#gui=…`. Studio takes a key from any
     param, so old links still work on sites that load Studio on `gui`.
+  - **Studio Lite:** Exporting and publishing keep a project's sequences. Studio
+    Lite used to leave them out, which lost the keyframes of a project animated
+    in full Studio.
 - New features
   - **Studio:** Select several objects: `Ctrl`/`Cmd` + click adds one, `Shift` +
     click selects a range, and `Ctrl`/`Cmd` + click on a folder takes all that's
@@ -37,9 +40,26 @@
   - **Three.js:** The scene inspector's tabs count objects and textures, with
     the textures' total GPU memory. Its details area can be resized, and the
     search field has an icon. Italic unnamed objects are no longer clipped.
+- Performance
+  - **Core Lite, Studio Lite:** Lite has no sequencing code left in it: no
+    interpolation, easing, playback, animation clips, GSAP and Anime.js support,
+    scroll drivers or sequence editing. Minified and gzipped, `core-lite` goes
+    from 45 to 32 KB and `studio-lite` from 593 to 571 KB. A page with
+    `core-lite` no longer listens to scroll and resize for sequences.
+  - **Core:** 5 KB smaller too (minified and gzipped).
 - Bug fixes
   - **Studio:** Pressing a toolbar button again closes the popover it opened:
     agent, account, Publish and Reset state.
+  - **Core Lite, Studio Lite:** Setting the value of a prop that was animated in
+    full Studio now sets its static value, which is what Lite shows. It used to
+    add a keyframe that Lite can't show.
+  - **Studio Lite:** On a page with full core, keyframes play as they do without
+    Studio. Loading Studio Lite used to turn them off, and let you save static
+    values that were hidden behind them once Studio was gone. Props with
+    keyframes are now read-only there and say why.
+  - **Studio:** With full core and Studio in Lite mode, an agent's `setStatic` on
+    a prop with keyframes is refused with a reason. It used to save a value that
+    didn't show.
 
 ## 0.8.1-dev.3
 

@@ -8,12 +8,12 @@ import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import {getPointerParts} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import last from 'lodash-es/last'
-import React, {useContext, useMemo} from 'react'
+import React, {useContext} from 'react'
 import DeterminePropEditorForDetail from '@unseenco/backstage/studio/panels/DetailPanel/DeterminePropEditorForDetail'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {useEditingToolsForCompoundProp} from '@unseenco/backstage/studio/propEditors/useEditingToolsForCompoundProp'
+import {usePropHighlight} from './usePropHighlight'
 import {CommonPropsContext} from '@unseenco/backstage/studio/propEditors/commonProps/CommonPropsContext'
-import {whatPropIsHighlighted} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/whatPropIsHighlighted'
 import NumberPropEditor from '@unseenco/backstage/studio/propEditors/simpleEditors/NumberPropEditor'
 import type {IDetailSimplePropEditorProps} from './DetailSimplePropEditor'
 import {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
@@ -185,14 +185,7 @@ function DetailCompoundPropEditor<
     ? obj.sheet.address.sheetId
     : `${obj.sheet.address.sheetId} : ${activeVariant} → ${obj.address.objectKey}`
 
-  const isPropHighlightedD = useMemo(
-    () =>
-      whatPropIsHighlighted.getIsPropHighlightedD({
-        ...obj.address,
-        pathToProp: getPointerParts(pointerToProp).path,
-      }),
-    [pointerToProp],
-  )
+  const isPropHighlightedD = usePropHighlight(obj, pointerToProp)
 
   const isTransient = obj.template.isTransientPropPath(
     getPointerParts(pointerToProp).path,

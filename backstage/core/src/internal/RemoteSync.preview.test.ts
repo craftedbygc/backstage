@@ -258,7 +258,9 @@ describe('RemoteSync variants and previews', () => {
     receive('previewHello')
     expect(studio.preview.tabId).toBe('other-window')
     expect(take('updateHistoric')).toMatchObject([{targetId: 'other-window'}])
-    expect(take('updateTimeline')).toMatchObject([{targetId: 'other-window'}])
+    expect(take('updateTimeline')).toMatchObject(
+      isLite ? [] : [{targetId: 'other-window'}],
+    )
     expect(take('showVariants')).toMatchObject([
       {targetId: 'other-window', data: {variants: {Sheet: 'mobile'}}},
     ])
@@ -329,7 +331,8 @@ describe('RemoteSync variants and previews', () => {
     receive('pageVariants', {variants: {Sheet: 'mobile'}})
     receive('pageScrollMetrics', {maxScroll: 500, axis: 'vertical'})
     expect(shown()).toBe('mobile')
-    expect(getRemotePageScrollMetrics()).toBeDefined()
+    // In Lite, no sequence follows the page's scroll.
+    if (!isLite) expect(getRemotePageScrollMetrics()).toBeDefined()
 
     studio.preview.close()
     expect(shown()).toBe('tablet')

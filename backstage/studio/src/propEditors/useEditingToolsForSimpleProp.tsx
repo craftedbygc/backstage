@@ -53,6 +53,10 @@ import {
   getVariantOwnStaticOverridesByObject,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {
+  LITE_READ_ONLY_REASON,
+  isReadOnlyInLite,
+} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 
 interface EditingToolsCommon<T> {
   value: T
@@ -63,10 +67,11 @@ interface EditingToolsCommon<T> {
   /** Set for props of a shared object (`sheet.object(..., {shared})`). */
   valueSource?: PropValueSource
   /**
-   * Set while an animation clip drives the prop, or adds to it. A driven one
-   * (`replace`) can't be edited, and setting it does nothing.
+   * Set while an animation clip drives the prop, or adds to it, and for a prop
+   * with keyframes in Studio Lite on full core. A driven one (`replace`) can't
+   * be edited, and setting it does nothing.
    */
-  clipNote?: PropClipNote
+  clipNote?: Omit<PropClipNote, 'source'>
   /** It is a prop of several objects, whose values differ. */
   mixed?: boolean
   /** Differs from the saved state. */
@@ -215,21 +220,34 @@ function createPrism<T extends SerializablePrimitive>(
           ),
         [],
       ),
-      clipNote: stableVal(
-        'clipNote',
-        () =>
-          getPropClipNote(
-            obj,
-            pathToProp,
-            getStudioActiveSequenceVariant(obj.sheet.address),
+      clipNote: isBackstageLiteStudio()
+        ? stableVal(
+            'liteNote',
+            () =>
+              isReadOnlyInLite(
+                obj,
+                pathToProp,
+                getStudioActiveSequenceVariant(obj.sheet.address),
+              )
+                ? {mode: 'replace' as const, label: LITE_READ_ONLY_REASON}
+                : undefined,
+            [],
+          )
+        : stableVal(
+            'clipNote',
+            () =>
+              getPropClipNote(
+                obj,
+                pathToProp,
+                getStudioActiveSequenceVariant(obj.sheet.address),
+              ),
+            [],
           ),
-        [],
-      ),
     }
 
     // Nothing in the menu changes a driven prop. It can still be reverted.
     const isLocked = common.clipNote?.mode === 'replace'
-    if (isLocked) {
+    if (!isBackstageLiteStudio() && isLocked) {
       contextMenuItems.push(
         ...getDrivenPropMenuItems(
           obj,
@@ -240,10 +258,9 @@ function createPrism<T extends SerializablePrimitive>(
       )
     }
 
-    const isSequencable =
-      isPropConfSequencable(propConfig) && !isBackstageLiteStudio()
+    const isSequencable = isPropConfSequencable(propConfig)
 
-    if (isSequencable) {
+    if (!isBackstageLiteStudio() && isSequencable) {
       const activeVariant = getStudioActiveSequenceVariant(obj.sheet.address)
       const possibleSequenceTrackId = stableVal(
         'possibleSequenceTrackId',
@@ -474,7 +491,11 @@ function createPrism<T extends SerializablePrimitive>(
       reset: hasOwnStaticOverride && !isLocked,
       revert: canRevert,
       makeStatic: false,
-      sequence: isSequencable && !isNonSequencable && !isLocked,
+      sequence:
+        !isBackstageLiteStudio() &&
+        isSequencable &&
+        !isNonSequencable &&
+        !isLocked,
     }
 
     if (can.reset) {
@@ -507,7 +528,7 @@ function createPrism<T extends SerializablePrimitive>(
       ...getSharedMenuItems(obj, propConfig, pathToProp, activeVariant),
     )
 
-    if (can.sequence) {
+    if (!isBackstageLiteStudio() && can.sequence) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Sequence',

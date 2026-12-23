@@ -36,7 +36,7 @@ import setDeepImmutable from '@unseenco/backstage-shared/utils/setDeepImmutable'
 import {cloneDeep} from 'lodash-es'
 import type {ILogger} from '@unseenco/backstage-shared/logger'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
-import {onChange} from '@unseenco/backstage/coreExports'
+import {onChange} from '@unseenco/backstage/coreExportsShared'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 
 /**

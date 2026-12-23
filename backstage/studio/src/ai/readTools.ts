@@ -44,6 +44,7 @@ import {
   sequenceInfo,
 } from './model'
 import {easePresets} from '@unseenco/backstage/studio/easing/easePresets'
+import {isAnimatedInLite} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import type {Json} from './props'
 import {
@@ -107,6 +108,9 @@ function describeProps(obj: SheetObject): Json[] {
     if (obj.template.isNonSequencablePropPath(path)) entry.animatable = false
     const clipNote = getPropClipNote(obj, path, variant)
     if (clipNote) entry.atPlayhead = clipNote.label
+    if (isAnimatedInLite(obj, path, variant)) {
+      entry.readOnly = 'Animated with keyframes, which need full Studio.'
+    }
     const track = tracks.get(key)
     if (!track) {
       const layer = getSharedPropLayer(obj, path, sheetsById, variant)
@@ -195,14 +199,18 @@ function describeAnimationClips(obj: SheetObject): {
   }
 }
 
+const allClipsFields = (obj: SheetObject): {[k: string]: Json} =>
+  isBackstageLiteStudio()
+    ? {}
+    : {...describeClips(obj), ...describeAnimationClips(obj)}
+
 function describeObjectJson(obj: SheetObject): {[k: string]: Json} {
   return {
     id: objectId(obj),
     objectKey: obj.address.objectKey as string,
     ...sharedField(obj),
     props: describeProps(obj),
-    ...describeClips(obj),
-    ...describeAnimationClips(obj),
+    ...allClipsFields(obj),
   }
 }
 
@@ -218,8 +226,7 @@ function summariseObject(obj: SheetObject): Json {
     ...sharedField(obj),
     propCount,
     animatedProps: [...tracks.keys()],
-    ...describeClips(obj),
-    ...describeAnimationClips(obj),
+    ...allClipsFields(obj),
   }
 }
 
@@ -253,8 +260,8 @@ function describeSheet(sheet: Sheet, summarise: boolean): Json {
 
 /** The project's own eases, for the `easing` arguments. */
 function easePresetsField(): {[k: string]: Json} {
-  const presets = easePresets.getValue()
-  if (isBackstageLiteStudio() || presets.length === 0) return {}
+  const presets = isBackstageLiteStudio() ? [] : easePresets.getValue()
+  if (presets.length === 0) return {}
   return {
     easePresets: Object.fromEntries(
       presets.map(({name, ease}) => [name, ease as Json]),

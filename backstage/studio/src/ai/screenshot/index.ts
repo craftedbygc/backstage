@@ -99,15 +99,15 @@ export async function screenshot(
     args.projectId === undefined
       ? undefined
       : resolveSheet(resolveProject(studio, args.projectId), args.sheetId)
-  const lite = isBackstageLiteStudio()
-  if (lite && time !== undefined) {
+  if (isBackstageLiteStudio() && time !== undefined) {
     throw new AiToolError(
       'NOT_AVAILABLE',
       'This page uses Backstage Lite, which has no animation, so there are no times to show',
       {path: 'time', hint: 'Leave time out to see the page as it is.'},
     )
   }
-  const sequence = sheet && !lite ? getStudioSequence(sheet) : undefined
+  const sequence =
+    !isBackstageLiteStudio() && sheet ? getStudioSequence(sheet) : undefined
   if (sequence && time !== undefined && time > sequence.length + 1e-9) {
     throw new AiToolError(
       'OUT_OF_RANGE',

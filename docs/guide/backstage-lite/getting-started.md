@@ -71,7 +71,9 @@ The runtime ignores any sequence tracks that might still be present in older JSO
 
 ## Export format
 
-Exports use the same **`OnDiskState`** JSON as full Backstage. Studio-lite runs `stripSequenceDataFromOnDiskState` on export so files stay small and sequence-free when you never authored timelines.
+Exports use the same **`OnDiskState`** JSON as full Backstage. If the project was animated in full Studio, its keyframes stay in the file as they were: studio-lite only edits static values.
+
+With full core instead of `core-lite`, the page still plays those keyframes. Studio-lite can't edit them, so props that have keyframes are read-only there, and setting one with `studio.transaction()` does nothing.
 
 Pass that file to `getProject('My App', { state })` in production—no migration step.
 

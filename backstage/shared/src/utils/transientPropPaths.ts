@@ -13,7 +13,8 @@ import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
 import removePathFromObject from '@unseenco/backstage-shared/utils/removePathFromObject'
 import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
-import {cloneDeep, mapValues} from 'lodash-es'
+import {cloneDeep} from 'lodash-es'
+import mapValues from './mapValues'
 
 export type TransientPropPath = string | readonly (string | number)[]
 

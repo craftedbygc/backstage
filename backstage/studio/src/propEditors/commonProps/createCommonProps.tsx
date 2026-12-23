@@ -17,13 +17,13 @@ import pointerDeep from '@unseenco/backstage-shared/utils/pointerDeep'
 import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import type {PropClipNote} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
 import type {ContextMenuItem} from '@unseenco/backstage/studio/uiComponents/chordial/chordialInternals'
 import {
   getStudioActiveSequenceVariant,
   getStudioSequence,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {cloneDeepSerializableAndPrune} from '@unseenco/backstage/studio/utils/cloneDeepSerializableAndPrune'
 import {resetPropToDefault} from '@unseenco/backstage/studio/utils/sharedProps'
 import {stableVal} from '@unseenco/backstage/studio/utils/stableVal'
@@ -59,7 +59,7 @@ const readTools = (targets: Target[]): TargetNow[] =>
 
 const isDriven = ({tools}: TargetNow) => tools.clipNote?.mode === 'replace'
 
-/** Those that an edit changes. If clips drive them all, there is only looking. */
+/** Those that an edit changes. If none can be edited, there is only looking. */
 function whatIsShown(all: TargetNow[]) {
   const editable = all.filter((target) => !isDriven(target))
   const isLocked = editable.length === 0
@@ -90,40 +90,42 @@ type Action = {
   ) => void
 }
 
-const actions: Action[] = [
-  {
-    label: 'Reset to default',
-    labelOfAll: 'Reset all to default',
-    // As in the menu of one object, that of a compound also drops keyframes
-    applies: (can, isCompound) => can.reset || (isCompound && can.makeStatic),
-    edit: (stateEditors, {obj, path}, variant) =>
-      resetPropToDefault(stateEditors, obj, path, variant),
-  },
-  {
-    label: 'Revert to saved value',
-    labelOfAll: 'Revert all to saved value',
-    applies: (can) => can.revert,
-    edit: (stateEditors, {obj, path, conf}, variant) =>
-      revertPropToSavedState(stateEditors, obj, path, conf, {
-        sequenceVariant: variant,
-      }),
-  },
-  {
-    label: 'Make static',
-    labelOfAll: 'Make all static',
-    applies: (can) => can.makeStatic,
-    edit: (stateEditors, {obj, path}, variant) =>
-      makePropStatic(stateEditors, obj, path, variant),
-  },
-  {
-    label: 'Sequence',
-    labelOfAll: 'Sequence all',
-    applies: (can) => can.sequence,
-    edit: (stateEditors, {obj, path, conf}, variant) =>
-      makePropSequenced(stateEditors, obj, path, variant, conf),
-  },
-]
-const sequenceAction = actions[3]
+const resetAction: Action = {
+  label: 'Reset to default',
+  labelOfAll: 'Reset all to default',
+  // As in the menu of one object, that of a compound also drops keyframes
+  applies: (can, isCompound) => can.reset || (isCompound && can.makeStatic),
+  edit: (stateEditors, {obj, path}, variant) =>
+    resetPropToDefault(stateEditors, obj, path, variant),
+}
+const revertAction: Action = {
+  label: 'Revert to saved value',
+  labelOfAll: 'Revert all to saved value',
+  applies: (can) => can.revert,
+  edit: (stateEditors, {obj, path, conf}, variant) =>
+    revertPropToSavedState(stateEditors, obj, path, conf, {
+      sequenceVariant: variant,
+    }),
+}
+const makeStaticAction: Action = {
+  label: 'Make static',
+  labelOfAll: 'Make all static',
+  applies: (can) => can.makeStatic,
+  edit: (stateEditors, {obj, path}, variant) =>
+    makePropStatic(stateEditors, obj, path, variant),
+}
+const sequenceAction: Action = {
+  label: 'Sequence',
+  labelOfAll: 'Sequence all',
+  applies: (can) => can.sequence,
+  edit: (stateEditors, {obj, path, conf}, variant) =>
+    makePropSequenced(stateEditors, obj, path, variant, conf),
+}
+
+const getActions = (): Action[] =>
+  isBackstageLiteStudio()
+    ? [resetAction, revertAction]
+    : [resetAction, revertAction, makeStaticAction, sequenceAction]
 
 /** Does it to every target it applies to, as one undo step. */
 function run({applies, edit}: Action, targets: Target[], isCompound: boolean) {
@@ -144,6 +146,7 @@ function getMenuItems(
   targets: Target[],
   isCompound: boolean,
 ): ContextMenuItem[] {
+  const actions = getActions()
   const applying = stableVal(
     'applying',
     () =>
@@ -237,19 +240,20 @@ const CommonMark: React.FC<{targets: Target[]; isCompound: boolean}> = ({
     const all = readTools(targets)
     const {shown, isLocked} = whatIsShown(all)
     const hasDiverged = all.some(({tools}) => tools.hasDiverged)
-    const sequenced = shown.filter(({tools}) => tools.type === 'Sequenced')
 
-    if (sequenced.length > 0) {
-      return (
-        <NextPrevKeyframeCursors
-          {...getKeyframeControls(sequenced)}
-          hasDivergedFromSavedState={hasDiverged}
-          isLocked={isLocked}
-        />
-      )
+    if (!isBackstageLiteStudio()) {
+      const sequenced = shown.filter(({tools}) => tools.type === 'Sequenced')
+      if (sequenced.length > 0) {
+        return (
+          <NextPrevKeyframeCursors
+            {...getKeyframeControls(sequenced)}
+            hasDivergedFromSavedState={hasDiverged}
+            isLocked={isLocked}
+          />
+        )
+      }
     }
 
-    const canSequence = all.some(({tools}) => tools.can.sequence)
     const label = 'Sequence this prop'
     const saved = hasDiverged ? DIVERGED_FROM_SAVED_STATE_TITLE : undefined
     return (
@@ -258,7 +262,8 @@ const CommonMark: React.FC<{targets: Target[]; isCompound: boolean}> = ({
         transient={all.every(({obj, path}) =>
           obj.template.isTransientPropPath(path),
         )}
-        {...(canSequence
+        {...(!isBackstageLiteStudio() &&
+        all.some(({tools}) => tools.can.sequence)
           ? {
               action: 'sequence',
               label,
@@ -270,8 +275,13 @@ const CommonMark: React.FC<{targets: Target[]; isCompound: boolean}> = ({
     )
   }, [targets, isCompound])
 
-/** What the tooltip says about clips that drive some of them, or add to them. */
-function getCommonClipNote(all: TargetNow[]): PropClipNote | undefined {
+/**
+ * What the tooltip says about clips that drive some of them, or add to them,
+ * and about those that are read-only in Studio Lite.
+ */
+function getCommonClipNote(
+  all: TargetNow[],
+): EditingTools<$IntentionalAny>['clipNote'] {
   const driven = all.filter(isDriven)
   if (driven.length === 0) {
     return all.find(({tools}) => tools.clipNote)?.tools.clipNote
@@ -282,7 +292,10 @@ function getCommonClipNote(all: TargetNow[]): PropClipNote | undefined {
     driven.map(({obj}) => sheetObjectDisplayName(obj.address.objectKey)),
   )
   const who = names.length > 3 ? `${names.length} objects` : names.join(', ')
-  return {...note, mode: 'add', label: `Not edited: ${who}, driven by a clip`}
+  const why = isBackstageLiteStudio()
+    ? 'animated with keyframes. Use full Studio for those.'
+    : 'driven by a clip'
+  return {...note, mode: 'add', label: `Not edited: ${who}, ${why}`}
 }
 
 /** Call in a prism. */

@@ -26,6 +26,7 @@ import {getOutlineNamespaceItemKey} from '@unseenco/backstage-shared/utils/outli
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {setStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
+import {isBackstageLiteStudioLocked} from './backstageLiteMode'
 import type {ITransactionPrivateApi} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 
 type NewObjectAddress = WithoutSheetInstance<SheetObjectAddress>
@@ -364,9 +365,11 @@ export function deleteObjects(addresses: NewObjectAddress[]): void {
         ...address,
         object: undefined,
       })
-      historic.projects.stateByProjectId.stateBySheetId.sequenceEditor.forgetObject(
-        address,
-      )
+      if (!isBackstageLiteStudioLocked()) {
+        historic.projects.stateByProjectId.stateBySheetId.sequenceEditor.forgetObject(
+          address,
+        )
+      }
       historic.panels.outline.selection.removeObject(address)
     }
   })

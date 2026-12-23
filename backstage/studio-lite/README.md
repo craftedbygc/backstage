@@ -24,18 +24,21 @@ BACKSTAGE_LITE_LOG_BUNDLE_SIZES=1 yarn workspace backstage build:js
 
 Published `dist/index.js` is **minified** (same as full studio). Esbuild also prints unminified/minified comparison for `index.js`:
 
-| Package | Unminified | Minified (published `dist`) | vs full studio |
-| --- | ---: | ---: | ---: |
-| `@unseenco/backstage/studio` | ~4477 KiB | ~1910 KiB | — |
-| `@unseenco/backstage/studio-lite` | ~3719 KiB | **~1610 KiB** | **~16% smaller (~300 KiB)** |
+| Package | Unminified | Minified (published `dist`) | Minified + gzipped | vs full studio (gzipped) |
+| --- | ---: | ---: | ---: | ---: |
+| `@unseenco/backstage/studio` | ~4463 KiB | ~1906 KiB | ~678 KiB | — |
+| `@unseenco/backstage/studio-lite` | ~3519 KiB | **~1521 KiB** | ~564 KiB | **~17% smaller** |
 
-### Excluded from the lite import graph (esbuild stubs)
+### What the lite bundle leaves out
 
-The lite bundle replaces full-only modules with stubs (`backstage/devEnv/studioLiteEsbuildStubs.ts`):
+The build replaces each `isBackstageLiteStudio()` call with `true` (`backstage/devEnv/foldLiteChecks.ts`), so esbuild drops the full-only branches and what they import:
 
-- **Sequence editor UI** — entire `panels/SequenceEditorPanel/` tree except `sequenceEditLimits`, `whatPropIsHighlighted`, and `graphEditorColors` (dope sheet, graph editor, playback controls, GSAP sequencer rows, playhead, markers, etc.)
-- **Sequenced prop UI** — `getNearbyKeyframesOfTrack`, `NextPrevKeyframeCursors`, `GsapClipSequenceIndicator`
-- **Playback shortcuts** — `sequencePlayback` (space-to-play)
-- **GSAP authoring UI** — `gsapOutlineMenuItems`, `GsapReadOnlyDetailsPanel`
+- **Sequence editor UI**: `panels/SequenceEditorPanel/`, with playback controls and shortcuts
+- **Sequenced prop UI**: keyframe cursors, "Sequence this prop", animation clips
+- **Sequence state editors**: `store/sequenceEditors/` (`stateEditors…sequence` is `undefined` in Lite)
+- **GSAP and Anime.js UI**, easing and ease presets
+- **Agent tools** that animate (their definitions stay, to say why they don't work here)
 
-Runtime behavior still uses `isBackstageLiteStudio()` to block sequencing state edits and hide timeline toolbar controls.
+esbuild only drops the branch of an `if`, `?:`, `&&` or `||`, not the code after an early `return`. `backstage/devEnv/checkLiteBundles.ts` runs in CI and fails if sequencing code gets back in.
+
+Sequence data already in a project is kept as it is, in Studio and in exports.

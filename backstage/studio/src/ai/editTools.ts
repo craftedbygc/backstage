@@ -12,6 +12,7 @@ import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import type {Studio} from '@unseenco/backstage/studio/Studio'
+import {isAnimatedInLite} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 import type {ITransactionPrivateApi} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import type {
@@ -472,6 +473,12 @@ export function planSetStatic(
       throw new AiToolError('PROP_IS_ANIMATED', `"${dotted(p)}" is animated`, {
         path: argPath,
         hint: 'Use animateProp to change its keyframes, or clearAnimation to make it static.',
+      })
+    }
+    if (isAnimatedInLite(obj, p, a.sequenceVariant)) {
+      throw new AiToolError('PROP_IS_ANIMATED', `"${dotted(p)}" is animated`, {
+        path: argPath,
+        hint: 'A static value would not show, and Backstage Lite cannot edit keyframes. The person can change it in full Studio.',
       })
     }
     leaves.push({path: p, value: validateLeafValue(c, v, argPath)})

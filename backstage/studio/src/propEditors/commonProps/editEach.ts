@@ -19,6 +19,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {IScrub} from '@unseenco/backstage/studio/Scrub'
 import {getPropClipNote} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {isReadOnlyInLite} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 import {getStaticEditAddress} from '@unseenco/backstage/studio/utils/sharedProps'
 import type {IEditingTools} from '@unseenco/backstage/studio/propEditors/utils/IEditingTools'
 
@@ -30,10 +31,15 @@ export type PropTarget = {
   conf: PropTypeConfig_AllSimples
 }
 
-const isDriven = ({obj, path}: PropTarget) =>
-  !obj.template.isNonSequencablePropPath(path) &&
-  getPropClipNote(obj, path, getStudioActiveSequenceVariant(obj.sheet.address))
-    ?.mode === 'replace'
+/** A clip drives it, or it has keyframes that Studio Lite can't edit. */
+function isLocked({obj, path}: PropTarget): boolean {
+  if (obj.template.isNonSequencablePropPath(path)) return false
+  const variant = getStudioActiveSequenceVariant(obj.sheet.address)
+  return (
+    isReadOnlyInLite(obj, path, variant) ||
+    getPropClipNote(obj, path, variant)?.mode === 'replace'
+  )
+}
 
 /**
  * Where an edit is stored. Objects that share a value have the same one, and
@@ -64,13 +70,13 @@ function getEditKey({obj, path, conf}: PropTarget): unknown {
 }
 
 /**
- * The targets that an edit changes: not those a clip drives, and one of those
+ * The targets that an edit changes: not the locked ones, and one of those
  * that are stored in the same place, so that nothing is moved twice.
  */
 function getEditedTargets(targets: PropTarget[]): PropTarget[] {
   const byKey = new Map<unknown, PropTarget>()
   for (const target of targets) {
-    if (isDriven(target)) continue
+    if (isLocked(target)) continue
     const key = getEditKey(target)
     if (!byKey.has(key)) byKey.set(key, target)
   }

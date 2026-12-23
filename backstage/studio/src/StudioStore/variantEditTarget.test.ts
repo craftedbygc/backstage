@@ -21,6 +21,7 @@ import {
   getStudioSequence,
   setStudioActiveSequenceVariant,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {resetPropToDefault} from '@unseenco/backstage/studio/utils/sharedProps'
 import type {ITransactionPrivateApi} from './StudioStore'
 
 // Studio Lite has static values only.
@@ -209,7 +210,9 @@ describe('static values', () => {
     expect(s.statics()).toEqual([5, undefined])
     expect(propCanRevertToSavedState(s.obj, pathToProp)).toBe(false)
 
-    s.edit((editors, a) => editors.resetPrimitivePropOnVariant(a))
+    s.studio.transaction(({stateEditors}) =>
+      resetPropToDefault(stateEditors, s.obj, pathToProp, 'mobile'),
+    )
     expect(s.statics()).toEqual([undefined, undefined])
   })
 })

@@ -29,7 +29,7 @@ Concise agent-facing notes for the Backstage.js monorepo. Read `CONTRIBUTING.md`
 | Dev playground | `yarn playground` (= `yarn workspace playground run serve`, Vite, rebuilds packages on the fly) |
 | Release | `yarn cli release x.y.z[-dev|rc.w]` (maintainers only; needs clean git tree) |
 
-CI order (`.github/workflows/ci.yml`): `Build`, `Docs`, `Lint`, `Test`, `Typecheck`, `Compatibility-Tests` — all run in parallel jobs on Node 22. A passing PR must satisfy all six. `Test` runs the suite twice, the second time with `BACKSTAGE_LITE_TEST=1`. `Build` also runs `devEnv/checkCrossBundleState.ts` and `devEnv/checkPublishedDeclarations.ts`.
+CI order (`.github/workflows/ci.yml`): `Build`, `Docs`, `Lint`, `Test`, `Typecheck`, `Compatibility-Tests` — all run in parallel jobs on Node 22. A passing PR must satisfy all six. `Test` runs the suite twice, the second time with `BACKSTAGE_LITE_TEST=1`. `Build` also runs `backstage/devEnv/checkLiteBundles.ts`, `devEnv/checkCrossBundleState.ts` and `devEnv/checkPublishedDeclarations.ts`.
 
 ## Architecture / package boundaries
 
@@ -38,7 +38,7 @@ Yarn workspaces: `packages/*`, `backstage`, `compat-tests`, `docs`. **All publis
 Everything ships as **one npm package**, `@unseenco/backstage`, assembled in `packages/backstage/` (`devEnv/assemble.ts`; its `exports` lists every subpath). The other workspaces are private. Import path → source location:
 - `@unseenco/backstage` → `backstage/core/` — runtime animation library (Apache-2.0, ships in user bundles)
 - `@unseenco/backstage/studio` → `backstage/studio/` — visual editor (AGPL-3.0, dev-time only)
-- `@unseenco/backstage/core-lite`, `/studio-lite` → `index-lite.ts` in `backstage/core/src` and `backstage/studio/src` (manifests in `backstage/core-lite/`, `backstage/studio-lite/`). Same source as the full versions, built with `__BACKSTAGE_LITE__`: static props and variants only.
+- `@unseenco/backstage/core-lite`, `/studio-lite` → `index-lite.ts` in `backstage/core/src` and `backstage/studio/src` (manifests in `backstage/core-lite/`, `backstage/studio-lite/`). Same source as the full versions, built with `__BACKSTAGE_LITE__`: static props and variants only. Put sequencing code inside `if (!isBackstageLiteStudio())` (Studio) or `if (!isBackstageLiteMode())` (core), not after an early return, so the build drops it with its imports; `node -r esbuild-register backstage/devEnv/checkLiteBundles.ts` checks that.
 - `@unseenco/backstage/lenis` → `backstage/core/src/lenis.ts` — Lenis scroll driver
 - `@unseenco/backstage/studio-requested` → `backstage/core/src/studio-requested.ts` — `isStudioRequested()`, whether the URL asks for Studio. Must import neither core nor Studio.
 - `@unseenco/backstage/threejs` → `packages/threejs/` — Three.js helpers + Studio extension (AGPL-3.0). Package root is runtime-only (`autoAddObject`, etc.); Studio `buildExtension` is `@unseenco/backstage/threejs/extension`; React Three Fiber hooks and devtools component are `@unseenco/backstage/threejs/r3f`. When developing this package, read `packages/threejs/AGENTS.md`.

@@ -51,7 +51,13 @@
   "scripts": {
     "prepublish": "node ../../devEnv/ensurePublishing.js"
   },
-  "sideEffects": true,
+  "sideEffects": [
+    "./src/index.ts",
+    "./src/index-lite.ts",
+    "./src/backstageLiteRuntimeFlag.ts",
+    "./src/backstageLiteSourceFlag.ts",
+    "./dist/*"
+  ],
   "peerDependencies": {
     "lenis": ">=1.0.0"
   },

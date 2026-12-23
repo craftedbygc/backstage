@@ -55,26 +55,9 @@ const DefaultOrStaticValueIndicator: React.FC<{
     isLocked,
   } = props
 
-  const canSequence =
-    !isStatic && !isTransient && !isLocked && !isBackstageLiteStudio()
+  const canSequence = !isStatic && !isTransient && !isLocked
 
-  if (!canSequence) {
-    return (
-      <PropStateMark
-        changed={hasDivergedFromSavedState}
-        transient={isTransient}
-        tooltip={
-          hasDivergedFromSavedState
-            ? DIVERGED_FROM_SAVED_STATE_TITLE
-            : isTransient
-              ? 'Set by code (transient). It is never saved.'
-              : undefined
-        }
-      />
-    )
-  }
-
-  return (
+  return !isBackstageLiteStudio() && canSequence ? (
     <PropStateMark
       changed={hasDivergedFromSavedState}
       action="sequence"
@@ -84,6 +67,18 @@ const DefaultOrStaticValueIndicator: React.FC<{
         hasDivergedFromSavedState
           ? `${DIVERGED_FROM_SAVED_STATE_TITLE}. Click to sequence it.`
           : 'Sequence this prop'
+      }
+    />
+  ) : (
+    <PropStateMark
+      changed={hasDivergedFromSavedState}
+      transient={isTransient}
+      tooltip={
+        hasDivergedFromSavedState
+          ? DIVERGED_FROM_SAVED_STATE_TITLE
+          : isTransient
+            ? 'Set by code (transient). It is never saved.'
+            : undefined
       }
     />
   )

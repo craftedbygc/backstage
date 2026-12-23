@@ -21,6 +21,7 @@ import {
 } from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import ClipUsesTag from '@unseenco/backstage/studio/sequenceClips/ClipUsesTag'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import styles from './DetailPanel.module.css'
 
 function unpinDetails() {
@@ -119,7 +120,7 @@ const DetailHead: React.FC<{
         </div>
       </Tooltip>
       {obj && <ObjectTypeTag obj={obj} />}
-      {obj && <ClipUsesTag sheetObject={obj} />}
+      {!isBackstageLiteStudio() && obj && <ClipUsesTag sheetObject={obj} />}
       {sharedWith.length > 0 && (
         <Tooltip content={`Shared: ${sharedWith.join(', ')}`}>
           <span

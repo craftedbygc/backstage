@@ -474,9 +474,9 @@ describe('Studio Lite', () => {
     expect(getAiPreviewSession(getStudio()).hasPending).toBe(false)
   })
 
-  test('tracks left by full Studio don’t get in the way', async () => {
+  test('a prop that full core still animates is read-only', async () => {
     if (isLite) return // Making the track needs full Studio.
-    const {box} = await setup()
+    const {box, snapshot} = await setup()
     ok(
       run('animateProp', {
         object: box,
@@ -486,7 +486,16 @@ describe('Studio Lite', () => {
     )
     getAiPreviewSession(getStudio()).commit()
     setRuntimeStudioMode('lite')
-    ok(run('setStatic', {object: box, propPath: 'opacity', value: 0.5}))
+    const before = snapshot()
+    const e = err(
+      run('setStatic', {object: box, propPath: 'opacity', value: 0.5}),
+    )
+    expect(e).toMatchObject({code: 'PROP_IS_ANIMATED', path: 'value'})
+    expect(e.hint).toMatch(/full Studio/)
+    expect(snapshot()).toEqual(before)
+    expect(ok(run('describeObject', {object: box})).props[0].readOnly).toMatch(
+      /keyframes/,
+    )
   })
 })
 
