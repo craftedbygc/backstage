@@ -127,12 +127,15 @@ export type {
 } from './panels/DetailPanel/detailsButtons/detailsButtonsRegistry'
 
 export type {IScrub} from './Scrub'
+export {definePane} from './BackstageStudio'
 export type {Ease, EasePresetsOption} from './easing/easePresets'
 export type {
   IStudio,
   IExtension,
-  PaneInstance,
   PaneClassDefinition,
+  PaneContext,
+  IPane,
+  IStudioPanes,
   IStudioUI,
   IDockedViewport,
   _StudioInitializeOpts,
@@ -142,5 +145,6 @@ export type {
   ToolConfigSwitch,
   ToolConfigOption,
   ToolConfigFlyoutMenu,
+  ToolConfigPane,
   ToolconfigFlyoutMenuItem,
 } from './BackstageStudio'

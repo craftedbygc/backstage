@@ -1,4 +1,5 @@
 import type React from 'react'
+import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 
 export const panelZIndexes = {
@@ -68,6 +69,34 @@ export function clampFloatingPanePosition(
       Math.max(pos.top, 0),
       Math.max(0, viewport.height - barHeight),
     ),
+  }
+}
+
+/**
+ * A stored position's edges in pixels from the window's top left, for a
+ * window of `windowDims`. Reads either unit.
+ */
+export const panelPositionToEdges = (
+  {edges, unit}: PanelPosition,
+  windowDims: {height: number; width: number},
+): {left: number; right: number; top: number; bottom: number} => {
+  const toPx = (distance: number, size: number) =>
+    unit === 'px' ? distance : size * distance
+  const fromStart = (
+    edge: {from: string; distance: number},
+    start: string,
+    size: number,
+  ) =>
+    Math.floor(
+      edge.from === start
+        ? toPx(edge.distance, size)
+        : size - toPx(edge.distance, size),
+    )
+  return {
+    left: fromStart(edges.left, 'screenLeft', windowDims.width),
+    right: fromStart(edges.right, 'screenLeft', windowDims.width),
+    top: fromStart(edges.top, 'screenTop', windowDims.height),
+    bottom: fromStart(edges.bottom, 'screenTop', windowDims.height),
   }
 }
 

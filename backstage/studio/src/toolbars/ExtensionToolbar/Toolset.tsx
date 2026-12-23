@@ -9,6 +9,7 @@ import React from 'react'
 import IconButton from './tools/IconButton'
 import Switch from './tools/Switch'
 import ExtensionFlyoutMenu from './tools/ExtensionFlyoutMenu'
+import PaneButton from './tools/PaneButton'
 
 const Toolset: React.FC<{
   config: ToolsetConfig
@@ -30,6 +31,7 @@ const toolByType: {
   Icon: IconButton,
   Switch: Switch,
   Flyout: ExtensionFlyoutMenu,
+  Pane: PaneButton,
 }
 
 function getToolByType<Type extends ToolConfig['type']>(

@@ -1,3 +1,4 @@
+import React from 'react'
 import {createPaneFilter} from '@unseenco/backstage/studio/panels/paneFilter'
 
 const filter = createPaneFilter({
@@ -24,5 +25,13 @@ export function propSubtreeMatches(
   )
 }
 
-export const useDetailFilterQuery = filter.useQuery
+/** For prop rows shown outside the details pane, which its filter isn't for. */
+const DetailFilterIgnored = React.createContext(false)
+export const IgnoreDetailFilter = DetailFilterIgnored.Provider
+
+export function useDetailFilterQuery(): string {
+  const query = filter.useQuery()
+  return React.useContext(DetailFilterIgnored) ? '' : query
+}
+
 export const DetailFilterField = filter.Field

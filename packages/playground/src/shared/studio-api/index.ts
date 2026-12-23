@@ -16,6 +16,8 @@ import {
   css,
   inks,
   layout,
+  mapIcon,
+  paletteIcon,
   resizeIcon,
   shapeNames,
   shuffleIcon,
@@ -26,7 +28,8 @@ import state from './state.json'
 
 /**
  * What a page can do to Studio from code: notifications, transactions, outline
- * folders, selection, and an extension with a toolbar button and a pane.
+ * folders, selection, and an extension with toolbar buttons and two panes: one
+ * built with Studio's look, one with this page's own CSS and Studio's prop rows.
  */
 const PROJECT_ID = 'Studio API'
 studio.initialize(demoStudio(PROJECT_ID, httpVersionsProvider))
@@ -35,7 +38,7 @@ const shell = mountDemoShell({
   studio,
   title: 'Studio API',
   description:
-    'Each button runs the call written on it. Click a tile to select it: Details then has buttons for it, added by this page. The shuffle button in Studio’s own toolbar comes from an extension on this page.',
+    'Each button runs the call written on it. Click a tile to select it: Details then has buttons for it, added by this page. The shuffle, map and colour buttons in Studio’s own toolbar come from an extension on this page. Open both panes, then dock the panels to see them as tabs.',
   css,
   backdrop: '<div class="tiles"></div>',
   markup: '<h1 class="title"></h1>',
@@ -222,14 +225,19 @@ motion.onValuesChange((v) => {
 })
 addGrade(shell, sheet)
 
-/** Everything set in one transaction is one step to undo. */
 function shuffle() {
-  const {palette, custom, shapes: count, turns} = shuffler.value
-  // A few colours and a few shapes, or it reads as noise.
-  const colours =
+  const {palette, custom} = shuffler.value
+  shuffleWith(
     palette === 'custom'
       ? [custom.a, custom.b, custom.c, custom.d].map((c) => ({...c, a: 1}))
-      : pick(inks).map(toRgba)
+      : pick(inks).map(toRgba),
+  )
+}
+
+/** Everything set in one transaction is one step to undo. */
+function shuffleWith(colours: Array<ReturnType<typeof toRgba>>) {
+  const {shapes: count, turns} = shuffler.value
+  // A few colours and a few shapes, or it reads as noise.
   const cut = [...shapeNames]
     .sort(() => Math.random() - 0.5)
     .slice(0, Math.round(count))
@@ -265,6 +273,9 @@ studio.extend({
           svgSource: shuffleIcon,
           onClick: shuffle,
         },
+        // Each opens and closes a pane below, with its icon and title.
+        {type: 'Pane', pane: 'pattern-map'},
+        {type: 'Pane', pane: 'shuffler'},
       ])
       return () => {}
     },
@@ -272,10 +283,13 @@ studio.extend({
   panes: [
     {
       class: 'pattern-map',
+      title: 'Pattern map',
+      icon: mapIcon,
+      defaultSize: {width: 300, height: 'auto'},
       // A pane is an empty node. This one is a live, clickable map of the grid.
       mount({node}) {
         const map = document.createElement('div')
-        map.style.cssText = `display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); padding: 14px; background: #161618; min-height: 100%; box-sizing: border-box; align-content: start;`
+        map.style.cssText = `display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); padding: 14px; align-content: start;`
         node.appendChild(map)
         const unsubscribes = tiles.map(({name, object, area}) => {
           const button = document.createElement('button')
@@ -296,6 +310,47 @@ studio.extend({
           })
         })
         return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+      },
+    },
+    {
+      class: 'shuffler',
+      title: 'Shuffler',
+      icon: paletteIcon,
+      defaultSize: {width: 300, height: 'auto'},
+      defaultPosition: 'right',
+      // In the page's DOM, so the classes in this page's own CSS work.
+      styles: 'page',
+      mount({node}) {
+        const root = document.createElement('div')
+        root.className = 'shuffler'
+        const sets = document.createElement('div')
+        sets.className = 'sets'
+        inks.forEach((set, i) => {
+          const button = document.createElement('button')
+          button.className = 'set'
+          button.setAttribute('aria-label', `Shuffle with colour set ${i + 1}`)
+          button.innerHTML = set
+            .map((ink) => `<span style="background: ${ink}"></span>`)
+            .join('')
+          button.addEventListener('click', () => shuffleWith(set.map(toRgba)))
+          sets.appendChild(button)
+        })
+        const go = document.createElement('button')
+        go.className = 'go'
+        go.textContent = 'Shuffle'
+        go.addEventListener('click', shuffle)
+
+        // Studio's own rows for this object's props, as Details shows them.
+        const rows = document.createElement('div')
+        const {palette, shapes: count, turns} = shuffler.props
+        const removers = [palette, count, turns].map((prop) => {
+          const row = document.createElement('div')
+          rows.appendChild(row)
+          return studio.ui.renderProp(prop, row)
+        })
+        root.append(sets, rows, go)
+        node.appendChild(root)
+        return () => removers.forEach((remove) => remove())
       },
     },
   ],
@@ -348,9 +403,12 @@ const calls: Array<[what: string, code: string, run: () => void]> = [
     () => studio.setSelection([pick(tiles).object]),
   ],
   [
-    'Open the pattern map',
-    'studio.createPane()',
-    () => void studio.createPane('pattern-map'),
+    'Open both panes',
+    'studio.panes.open()',
+    () => {
+      studio.panes.open('pattern-map')
+      studio.panes.open('shuffler')
+    },
   ],
   [
     'Fold the Tiles folder',

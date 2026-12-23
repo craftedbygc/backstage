@@ -32,7 +32,6 @@ function createTestStore(): TestStore {
       coreByProject: {},
       projects: {stateByProjectId: {}},
       autoKey: true,
-      panelInstanceDesceriptors: {},
     },
     ahistoric: {
       visibilityState: 'everythingIsVisible',

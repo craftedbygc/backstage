@@ -98,9 +98,6 @@ export interface StudioLike {
     fn: (selection: Array<ISheetObject | ISheet>) => void,
   ): () => void
   readonly selection: Array<ISheetObject | ISheet>
-  /** Optional so minimal Studio stand-ins keep working; the pane button needs both. */
-  createPane?(paneClass: string): unknown
-  destroyPane?(paneId: string): void
 }
 
 export interface DevtoolsStateObject {

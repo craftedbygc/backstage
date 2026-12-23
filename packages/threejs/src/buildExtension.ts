@@ -1,4 +1,3 @@
-import type {BackstageExtension, ToolsetConfig} from './types'
 import {isRemoteEditorWindow} from '@unseenco/backstage'
 import {
   isRemoteEditorOpen,
@@ -6,6 +5,7 @@ import {
   getStudio,
   studioHasDivergedFromSavedState,
 } from '@unseenco/backstage/studio'
+import type {IExtension, ToolsetConfig} from '@unseenco/backstage/studio'
 import {pointerToPrism} from '@unseenco/backstage/dataverse'
 import {PerspectiveCamera} from 'three'
 import type {Camera, Object3D, Scene} from 'three'
@@ -17,7 +17,6 @@ import {
   cameraIcon,
   linesHelperIcon,
   orbitIcon,
-  sceneInspectorIcon,
   transformControlsIcon,
 } from './icons'
 import {SceneLineHelperManager} from './lineHelpers'
@@ -196,7 +195,7 @@ export interface ThreejsDevtoolsConfig {
 }
 
 export interface ThreejsDevtools {
-  extension: BackstageExtension
+  extension: IExtension
   getCamera(): Camera
   isOrbitMode(): boolean
   update(): void
@@ -303,8 +302,6 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   const shortcutsEnabled = config.shortcuts !== false
   const snapSteps = resolveSnapSteps(config.snap)
   let setToolbar: ((config: ToolsetConfig) => void) | null = null
-  // Ids of the mounted scene inspector panes; the toolbar button follows them.
-  let openInspectorPanes: ReadonlySet<string> = new Set()
   let pendingOrbitEnabled: boolean | undefined
   let hasRemoteEditorUserToggledOrbit = false
   let modeBeforeRemoteEditor: CameraMode | undefined
@@ -767,22 +764,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
       )
     }
 
-    if (studio.createPane && studio.destroyPane) {
-      const isOpen = openInspectorPanes.size > 0
-      toolbarConfig.push({
-        type: 'Icon',
-        svgSource: sceneInspectorIcon,
-        title: isOpen ? 'Close scene inspector' : 'Open scene inspector',
-        selected: isOpen,
-        onClick: () => {
-          if (openInspectorPanes.size > 0) {
-            for (const id of [...openInspectorPanes]) studio.destroyPane?.(id)
-          } else {
-            studio.createPane?.(SCENE_INSPECTOR_PANE_CLASS)
-          }
-        },
-      })
-    }
+    toolbarConfig.push({type: 'Pane', pane: SCENE_INSPECTOR_PANE_CLASS})
 
     setToolbar(toolbarConfig)
   }
@@ -1094,10 +1076,6 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     frame: (object) => frame(object),
     isolate,
     getIsolatedObject: () => isolation.getRoot(),
-    onOpenChange(paneIds) {
-      openInspectorPanes = paneIds
-      if (!disposed) updateToolbarConfig()
-    },
   })
 
   outlineSceneVisibility = setupOutlineSceneVisibility({
@@ -1179,7 +1157,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
           onViewportResize: config.onViewportResize,
         })
 
-  const extension: BackstageExtension = {
+  const extension: IExtension = {
     id: EXTENSION_ID,
     panes: [sceneInspector.definition],
     toolbars: {

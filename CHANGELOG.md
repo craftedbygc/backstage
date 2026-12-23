@@ -7,6 +7,14 @@
     `sheet.props()`. Use `studio.addDetailsButtons()`.
   - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page
     are gone. To follow a sound, set `sequence.position` from its current time.
+  - **Studio:** `studio.createPane()`, `studio.destroyPane()` and the
+    `PaneInstance` type are gone. Use `studio.panes.open()` and
+    `studio.panes.close()`. A pane opens once unless its definition sets
+    `multiple: true`, and panes left open in an earlier version start closed.
+  - **Three.js:** `@unseenco/backstage/threejs/extension` no longer exports its
+    own copies of Studio's types. Import `IExtension` (it was
+    `BackstageExtension`), `ToolConfig` and `ToolsetConfig` from
+    `@unseenco/backstage/studio`.
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of
     `configureBackstageGsap()`, which did nothing.
 - New features
@@ -49,6 +57,26 @@
     every sheet. Editing one in Studio changes them all, unless you override a
     prop on one sheet. See
     [Shared objects](https://backstage.unseen.co/docs/guide/manual/shared-objects).
+  - **Studio:** New `studio.panes` opens, closes, toggles and lists extension
+    panes. Panes can set a `title`, `icon`, `minSize`, `defaultPosition` and
+    `height: 'auto'`, and a `{type: 'Pane', pane: 'my-pane'}` toolbar item opens
+    and closes one. Opening and closing panes is no longer an undo step.
+  - **Studio:** In docked mode extension panes sit in a resizable column between
+    the page and Details, as tabs when there are several, instead of covering
+    the page. Any pane can be floated and docked again.
+  - **Studio:** Panes keep their own state: `pane.state` and `pane.setState()`,
+    typed with the new `definePane()` helper. It survives closing, docking,
+    reloads and hot reload.
+  - **Studio:** A pane's `mount` can be async, gets a `signal` for cleaning up,
+    and no longer has to return a function. `studio.extend()` returns a function
+    that removes the extension.
+  - **Studio:** `styles: 'page'` puts a pane's content in your page's DOM, so
+    Tailwind, CSS modules and CSS-in-JS work in it.
+  - **Studio:** New experimental `studio.ui.renderProp(pointer, node)` shows a
+    prop as the details pane does, in a pane or anywhere on the page.
+  - **Studio:** Extension panes can look like Studio: `bs-*` CSS classes for
+    buttons, inputs, segmented controls and rows, and a documented list of
+    supported `--studio-*` custom properties.
   - **Dev server:** `npx backstage resolve` resolves the `revisionHistory`
     conflict git reports when two branches both saved a state file.
   - **Three.js:** `autoAddObject()` also creates a `rendering` object
@@ -113,8 +141,7 @@
   - **Studio:** New `studio.ui.fitDockedCanvas(canvas)` fits any canvas to the
     docked viewport.
   - **Studio:** Toolbar flyout items can set `checked` and `separatorBefore`.
-    Extension panes can set a `defaultSize`, and open above the other panes
-    instead of behind them.
+    Extension panes open above the other panes instead of behind them.
   - **Anime.js:** New `@unseenco/backstage/animejs` (AGPL-3.0).
     `registerAnimeAnimation()` puts Anime.js animations, timelines, timers and
     `waapi.animate()` animations on a sheet's sequence, and
@@ -238,6 +265,11 @@
     longer applies the first preset.
   - **Studio:** A dialog opened from a popover shows above it.
   - **Studio:** Clip lengths show in % in page mode, not in seconds.
+  - **Studio:** An extension pane that throws while opening or closing no longer
+    takes down the whole Studio UI. It shows the error in the pane, with a
+    button to reload it.
+  - **Studio:** Hot-reloading an extension no longer leaves the pane's old
+    content next to the new.
   - **Studio:** A state file changed by a git merge or by hand is no longer
     ignored, then overwritten by the next Publish. Studio compares its content
     as well as its revision, and asks which to keep if you have unsaved changes.

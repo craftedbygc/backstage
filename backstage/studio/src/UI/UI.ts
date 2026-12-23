@@ -1,5 +1,9 @@
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import {val} from '@unseenco/backstage/dataverse'
+import type {Pointer} from '@unseenco/backstage/dataverse'
+import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import type UINonSSRBits from './UINonSSRBits'
+import {parsePropPointer} from './parsePropPointer'
 import type {FitDockedCanvasOptions} from './dockedCanvas'
 import {fitDockedCanvas} from './dockedCanvas'
 import type {IDockedViewport} from './dockedViewport'
@@ -123,26 +127,33 @@ export default class UI {
   }
 
   renderToolset(toolsetId: string, htmlNode: HTMLElement) {
-    let shouldUnmount = false
+    return this._mountWhenReady((bits) =>
+      bits.renderToolset(toolsetId, htmlNode),
+    )
+  }
 
-    let unmount: null | (() => void) = null
+  renderProp(pointer: Pointer<$IntentionalAny>, htmlNode: HTMLElement) {
+    parsePropPointer(pointer)
+    return this._mountWhenReady((bits) => bits.renderProp(pointer, htmlNode))
+  }
+
+  /** @returns Unmounts it, also if it isn't mounted yet. */
+  private _mountWhenReady(mount: (bits: UINonSSRBits) => () => void) {
+    let isUnmounted = false
+    let unmount: undefined | (() => void)
 
     this._nonSSRBits
-      .then((nonSSRBits) => {
-        if (shouldUnmount) return // unmount requested before the toolset is mounted, so, abort
-        unmount = nonSSRBits.renderToolset(toolsetId, htmlNode)
+      .then((bits) => {
+        if (!isUnmounted) unmount = mount(bits)
       })
       .catch((err) => {
         console.error(err)
       })
 
     return () => {
-      if (unmount) {
-        unmount()
-        return
-      }
-      if (shouldUnmount) return
-      shouldUnmount = true
+      if (isUnmounted) return
+      isUnmounted = true
+      unmount?.()
     }
   }
 }

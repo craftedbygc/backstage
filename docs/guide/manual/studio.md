@@ -67,8 +67,10 @@ By default the panes **float** over the page as cards:
 **Dock panels** in the toolbar switches to **docked** mode: outline on the left,
 details on the right, sequencer at the bottom, and your page shrunk into the
 space between them so nothing covers it. Drag the gaps between panes to resize
-them. **Float panels** switches back. Extensions can listen with
-`studio.ui.onDockedToggle()` and `studio.ui.onDockedResize()`.
+them. Panes from extensions share a column beside the details, as tabs when
+there are several; each can also float over the page. **Float panels** switches
+back. Extensions can listen with `studio.ui.onDockedToggle()` and
+`studio.ui.onDockedResize()`.
 
 ### Fitting your canvas to docked mode
 

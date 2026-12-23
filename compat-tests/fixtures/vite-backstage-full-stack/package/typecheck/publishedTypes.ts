@@ -6,7 +6,7 @@
  */
 import {getProject, types, val} from '@unseenco/backstage'
 import type {IProject, ISheet} from '@unseenco/backstage'
-import studio from '@unseenco/backstage/studio'
+import studio, {definePane} from '@unseenco/backstage/studio'
 import type {IStudio} from '@unseenco/backstage/studio'
 import {configureBackstageGsap} from '@unseenco/backstage/gsap'
 import {registerAnimeAnimation} from '@unseenco/backstage/animejs'
@@ -76,3 +76,31 @@ studio.extend({
 })
 // @ts-expect-error an extension needs an id
 studio.extend({toolbars: {}})
+
+studio.extend({
+  id: 'typecheck-panes',
+  panes: [
+    definePane({
+      class: 'typecheck-pane',
+      defaultState: {query: '', count: 0},
+      mount({node, pane}) {
+        const query: string = pane.state.query
+        // @ts-expect-error count is a number
+        pane.setState({count: 'many'})
+        node.textContent = query
+        const remove: () => void = studio.ui.renderProp(
+          obj.props.position.x,
+          node,
+        )
+        return remove
+      },
+    }),
+  ],
+  toolbars: {
+    global(set) {
+      set([{type: 'Pane', pane: 'typecheck-pane'}])
+      return () => {}
+    },
+  },
+})
+studio.panes.open('typecheck-pane', {title: 'Typecheck'})

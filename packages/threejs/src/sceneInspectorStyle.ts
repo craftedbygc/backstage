@@ -1,31 +1,23 @@
 // Styles of the scene inspector pane. Plain CSS in a string (the pane is plain
-// DOM, no CSS modules): `bs3-` classes on Studio's `--studio-*` tokens. The
-// tree rules mirror `OutlinePanel.module.css` (`.row .tw .ic .label .end .dim`).
+// DOM, no CSS modules). Its tab switches, search field and text buttons are
+// Studio's public `bs-*` classes; the `bs3-` classes are the rest, on Studio's
+// public `--studio-*` tokens. The tree rules mirror `OutlinePanel.module.css`
+// (`.row .tw .ic .label .end .dim`).
 
 export const STYLE = `
 .bs3-root{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;font-family:var(--studio-font);font-size:var(--studio-fs);line-height:var(--studio-lh);color:var(--studio-text);-webkit-font-smoothing:antialiased;user-select:none}
 .bs3-root *{box-sizing:border-box}
 .bs3-root [hidden]{display:none!important}
-.bs3-root button{font:inherit}
+:where(.bs3-root) button{font:inherit}
 .bs3-views{flex:none;display:flex;margin:8px 8px 0}
-.bs3-seg{flex:1;display:flex;padding:2px;gap:2px;border-radius:var(--studio-r-sm);background:var(--studio-seg-bg);box-shadow:inset 0 0 0 1px var(--studio-line-soft)}
-.bs3-seg button{flex:1;height:24px;margin:0;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:calc(var(--studio-r-sm) - 2px);background:none;color:var(--studio-text-3);cursor:pointer;white-space:nowrap;transition:background-color var(--studio-t-fast) var(--studio-ease),color var(--studio-t-fast) var(--studio-ease)}
-.bs3-seg button:hover{color:var(--studio-text)}
-.bs3-seg button:active{background:var(--studio-hover);color:var(--studio-text)}
-.bs3-seg button:focus-visible{outline:1.5px solid var(--studio-accent-ring);outline-offset:1px}
-.bs3-seg button.bs3-seg-on,.bs3-seg button[aria-pressed=true]{background:var(--studio-seg-on);color:var(--studio-text);box-shadow:var(--studio-chip-ring)}
+.bs3-views>.bs-segmented,.bs3-views .bs-segmented-option{flex:1}
 .bs3-errbar{flex:none;margin:8px 8px 0;display:flex;align-items:center;gap:8px;height:var(--studio-ctl,28px);padding:0 10px;border:0;border-radius:var(--studio-r-sm);background:var(--studio-danger-soft);color:var(--studio-danger);text-align:left;cursor:pointer}
-.bs3-errbar:focus-visible{outline:1.5px solid var(--studio-accent-ring);outline-offset:1px}
+.bs3-errbar:focus-visible{outline:1.5px solid var(--studio-accent-line);outline-offset:1px}
 .bs3-errlist{flex:none;max-height:40%;overflow:auto;margin:4px 8px 0;padding:6px 4px;border-radius:var(--studio-r-sm);background:var(--studio-danger-soft);scrollbar-width:thin}
 .bs3-errlist button{display:block;width:100%;padding:3px 6px;border:0;border-radius:var(--studio-r-sm);background:transparent;color:var(--studio-text);text-align:left;cursor:pointer}
 .bs3-errlist button:hover{background:var(--studio-hover)}
 .bs3-errlist small{display:block;color:var(--studio-text-3);font-size:var(--studio-fs-sm)}
-.bs3-search{flex:none;margin:8px 8px 6px;height:var(--studio-ctl,28px);display:flex;align-items:center;padding:0 8px;border-radius:var(--studio-r-sm);background:var(--studio-field);box-shadow:inset 0 0 0 1px var(--studio-field-line);transition:box-shadow var(--studio-t-fast) var(--studio-ease)}
-.bs3-search:hover{box-shadow:inset 0 0 0 1px var(--studio-field-line-hover)}
-.bs3-search:focus-within{box-shadow:inset 0 0 0 1px var(--studio-accent-line),0 0 0 3px var(--studio-accent-soft)}
-.bs3-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--studio-text);font:inherit;user-select:text}
-.bs3-search input::placeholder{color:var(--studio-text-3)}
-.bs3-search input::-webkit-search-cancel-button{display:none}
+.bs3-root .bs3-search{flex:none;width:auto;margin:8px 8px 6px;user-select:text}
 .bs3-pane{min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--studio-line-strong) transparent}
 .bs3-treewrap{flex:55 1 0}
 .bs3-details{flex:45 1 0;border-top:1px solid var(--studio-line-soft);padding-bottom:8px}
@@ -75,17 +67,13 @@ export const STYLE = `
 .bs3-link{padding:0;border:0;background:none;color:var(--studio-accent-text);text-align:left;cursor:pointer}
 .bs3-link:hover{text-decoration:underline}
 .bs3-tools{display:flex;gap:6px;padding:8px 14px 2px}
-.bs3-tool{height:24px;padding:0 8px;border:0;border-radius:var(--studio-r-sm);background:var(--studio-field);box-shadow:inset 0 0 0 1px var(--studio-field-line);color:var(--studio-text-2);font-size:var(--studio-fs-sm);cursor:pointer}
-.bs3-tool:hover{color:var(--studio-text);box-shadow:inset 0 0 0 1px var(--studio-field-line-hover)}
-.bs3-tool:focus-visible{outline:0;box-shadow:inset 0 0 0 1px var(--studio-accent-line)}
-.bs3-tool[aria-pressed=true]{color:var(--studio-accent-text);box-shadow:inset 0 0 0 1px var(--studio-accent-line)}
-.bs3-tool:disabled{opacity:.5;cursor:default}
+.bs3-root .bs3-tool{height:24px;padding:0 8px;font-size:var(--studio-fs-sm)}
 .bs3-footer{flex:none;padding:6px 12px;border-top:1px solid var(--studio-line-soft);color:var(--studio-text-3);font-family:var(--studio-mono);font-size:var(--studio-fs-sm)}
 .bs3-shader{padding:2px 14px 6px 26px}
 .bs3-shader-bar{display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .bs3-shader-bar .bs3-tool[data-last]{margin-left:auto}
 .bs3-note{color:var(--studio-text-3);padding:4px 0}
-.bs3-code{max-height:260px;overflow:auto;border-radius:var(--studio-r-sm);background:var(--studio-field);box-shadow:inset 0 0 0 1px var(--studio-field-line);font-family:var(--studio-mono);font-size:var(--studio-fs-mono,11px);line-height:1.5;scrollbar-width:thin;user-select:text}
+.bs3-code{max-height:260px;overflow:auto;border-radius:var(--studio-r-sm);background:var(--studio-field);box-shadow:inset 0 0 0 1px var(--studio-line);font-family:var(--studio-mono);font-size:var(--studio-fs-mono,11px);line-height:1.5;scrollbar-width:thin;user-select:text}
 .bs3-code-inner{display:table;min-width:100%;padding:4px 0}
 .bs3-ln{display:table-row;white-space:pre}
 .bs3-ln>b{display:table-cell;padding:0 8px;text-align:right;color:var(--studio-text-4);font-weight:400;user-select:none;position:sticky;left:0;background:var(--studio-field)}
@@ -109,10 +97,8 @@ export const STYLE = `
 .bs3-viewer-bar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 8px 4px}
 .bs3-viewer-title{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--studio-text)}
 .bs3-viewer-ctl{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 8px}
-.bs3-viewer-ctl .bs3-seg{flex:none}
-.bs3-viewer-ctl .bs3-seg button{flex:none;min-width:30px}
 .bs3-step{display:flex;align-items:center;gap:4px;color:var(--studio-text-3);font-size:var(--studio-fs-sm)}
-.bs3-step .bs3-tool{width:24px;padding:0}
+.bs3-root .bs3-step .bs3-tool{width:24px;padding:0}
 .bs3-viewer-stage{flex:1 1 0;min-height:80px;display:grid;place-items:center;padding:8px;overflow:auto}
 .bs3-viewer-stage canvas{width:100%;height:auto;max-height:100%;object-fit:contain;image-rendering:pixelated;border-radius:var(--studio-r-sm);box-shadow:0 0 0 1px var(--studio-line)}
 .bs3-viewer-info{flex:none;padding:4px 12px 8px;color:var(--studio-text-3);font-size:var(--studio-fs-sm);overflow-wrap:anywhere}

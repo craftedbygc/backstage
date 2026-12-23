@@ -11,7 +11,12 @@ import useLockSet from '@unseenco/backstage/studio/uiComponents/useLockSet'
 import React, {useContext} from 'react'
 import useWindowSize from '@unseenco/backstage/studio/utils/useWindowSize'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import {clampFloatingPanePosition, floatingPaneGutter} from './common'
+import {
+  clampFloatingPanePosition,
+  floatingPaneBarHeight,
+  floatingPaneGutter,
+  panelPositionToEdges,
+} from './common'
 
 type PanelStuff = {
   panelId: UIPanelId
@@ -34,6 +39,8 @@ type PanelStuff = {
   autoHeight: boolean
   /** The tallest the pane may draw: its bar's top to the window's bottom. */
   maxHeight: number
+  /** The widest it may get from its left edge: docked, to the viewport's right. */
+  maxWidth: number
   /** `dims` before the height is capped to the window, for drags to store. */
   storedDims: {
     width: number
@@ -119,34 +126,6 @@ export const panelDimsToPanelPosition = (
   return position
 }
 
-/**
- * A stored position's edges in pixels from the window's top left, for a
- * window of `windowDims`. Reads either unit.
- */
-export const panelPositionToEdges = (
-  {edges, unit}: PanelPosition,
-  windowDims: {height: number; width: number},
-): {left: number; right: number; top: number; bottom: number} => {
-  const toPx = (distance: number, size: number) =>
-    unit === 'px' ? distance : size * distance
-  const fromStart = (
-    edge: {from: string; distance: number},
-    start: string,
-    size: number,
-  ) =>
-    Math.floor(
-      edge.from === start
-        ? toPx(edge.distance, size)
-        : size - toPx(edge.distance, size),
-    )
-  return {
-    left: fromStart(edges.left, 'screenLeft', windowDims.width),
-    right: fromStart(edges.right, 'screenLeft', windowDims.width),
-    top: fromStart(edges.top, 'screenTop', windowDims.height),
-    bottom: fromStart(edges.bottom, 'screenTop', windowDims.height),
-  }
-}
-
 const PanelContext = React.createContext<PanelStuff>(null as $IntentionalAny)
 
 export const usePanel = () => useContext(PanelContext)
@@ -189,9 +168,14 @@ const BasePanel: React.FC<{
     const maxRight = windowSize.width - viewportInsets.right
     const maxBottom = windowSize.height - viewportInsets.bottom
 
-    const left = Math.max(dims.left, minLeft)
-    const top = Math.max(dims.top, minTop)
-    const width = Math.min(dims.width, maxRight - left)
+    // Moved back in from the right, where the docked columns are. Its height is
+    // cut instead, but its bar stays in view.
+    const width = Math.min(dims.width, maxRight - minLeft)
+    const left = Math.max(Math.min(dims.left, maxRight - width), minLeft)
+    const top = Math.max(
+      Math.min(dims.top, maxBottom - floatingPaneBarHeight),
+      minTop,
+    )
     const height = Math.min(dims.height, maxBottom - top)
 
     return {left, top, width, height}
@@ -207,6 +191,7 @@ const BasePanel: React.FC<{
         positionUnit,
         autoHeight: false,
         maxHeight: Infinity,
+        maxWidth: Infinity,
         boundsHighlighted,
         addBoundsHighlightLock,
       }
@@ -234,8 +219,16 @@ const BasePanel: React.FC<{
       'dims',
       () => {
         const storedDims = clampDimsToViewport({width, left, top, height})
-        if (positionUnit !== 'px' || isDocked) {
+        if (positionUnit !== 'px') {
           return {storedDims, dims: storedDims, maxHeight: Infinity}
+        }
+        if (isDocked) {
+          const bottom = windowSize.height - viewportInsets.bottom
+          return {
+            storedDims,
+            dims: storedDims,
+            maxHeight: bottom - storedDims.top,
+          }
         }
         // Never taller than the window below the pane's top.
         const maxHeight = Math.max(
@@ -274,6 +267,9 @@ const BasePanel: React.FC<{
       positionUnit,
       autoHeight,
       maxHeight,
+      maxWidth: isDocked
+        ? windowSize.width - viewportInsets.right - dims.left
+        : Infinity,
       boundsHighlighted,
       addBoundsHighlightLock,
     }
@@ -287,6 +283,9 @@ const BasePanel: React.FC<{
     isDocked,
     viewportInsets,
     positionUnit,
+    defaultPosition,
+    minDims.width,
+    minDims.height,
   ])
 
   return <PanelContext.Provider value={stuff}>{children}</PanelContext.Provider>

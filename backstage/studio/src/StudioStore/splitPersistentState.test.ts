@@ -24,7 +24,6 @@ describe('splitPersistentState', () => {
             revisionHistory: [],
           },
         },
-        panelInstanceDesceriptors: {},
       },
     },
     ahistoric: {

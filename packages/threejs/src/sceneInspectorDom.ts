@@ -22,13 +22,11 @@ export function createDom(doc: Document) {
     return span
   }
 
-  const button = (
-    label: string,
-    onClick: () => void,
-    className = 'bs3-tool',
-  ): HTMLButtonElement => {
-    const b = el('button', className, label)
+  /** A small text button: Studio's ghost button, sized by `bs3-tool`. */
+  const button = (label: string, onClick: () => void): HTMLButtonElement => {
+    const b = el('button', 'bs-button bs3-tool', label)
     b.type = 'button'
+    b.dataset.variant = 'ghost'
     b.addEventListener('click', onClick)
     return b
   }

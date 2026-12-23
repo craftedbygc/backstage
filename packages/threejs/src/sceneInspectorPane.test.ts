@@ -4,9 +4,37 @@
 import {Group, Mesh, BoxGeometry, MeshBasicMaterial, Scene} from 'three'
 import type {Object3D} from 'three'
 import type {ISheetObject} from '@unseenco/backstage'
+import type {IPane} from '@unseenco/backstage/studio'
 import {registerObjectLink, unregisterObjectLink} from './objectRegistry'
 import {createSceneInspectorPane} from './sceneInspectorPane'
-import type {SceneInspectorDeps} from './sceneInspectorPane'
+import type {
+  SceneInspectorDeps,
+  SceneInspectorPane,
+  SceneInspectorState,
+} from './sceneInspectorPane'
+
+/** Stands in for Studio's pane handle: saved state outlives a mount. */
+function createPaneHandle(definition: SceneInspectorPane['definition']) {
+  let state = definition.defaultState!
+  return {
+    get state() {
+      return state
+    },
+    setState: jest.fn((partial: Partial<SceneInspectorState>) => {
+      state = {...state, ...partial}
+    }),
+  }
+}
+
+function mountWith(
+  {definition}: SceneInspectorPane,
+  paneId: string,
+  node: HTMLElement,
+  handle = createPaneHandle(definition),
+) {
+  const context = {paneId, node, pane: handle as unknown as IPane<never>}
+  return definition.mount(context as never) as () => void
+}
 
 function setup(overrides: Partial<SceneInspectorDeps> = {}) {
   const scene = new Scene()
@@ -82,7 +110,7 @@ afterEach(() => {
 describe('scene inspector pane', () => {
   it('mounts and renders rows with a tree role', () => {
     const {pane, node} = setup()
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     expect(node.querySelector('[role=tree]')).not.toBeNull()
     const rows = Array.from(node.querySelectorAll('[role=treeitem]'))
     expect(rows.map((r) => r.querySelector('.bs3-name')?.textContent)).toEqual([
@@ -96,7 +124,7 @@ describe('scene inspector pane', () => {
 
   it('selects on click and highlights selection made elsewhere', () => {
     const {pane, node, mesh, selection} = setup()
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     rowFor(node, 'Crate').click()
     expect(selection.setInspectedObject).toHaveBeenCalledWith(mesh)
     expect(rowFor(node, 'Crate').getAttribute('aria-selected')).toBe('true')
@@ -115,7 +143,7 @@ describe('scene inspector pane', () => {
     leaf.name = 'Leaf'
     deep.add(leaf)
     mesh.add(deep)
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     expect(node.textContent).not.toContain('Leaf')
     selection.setInspectedObject(leaf)
     expect(rowFor(node, 'Leaf').getAttribute('aria-selected')).toBe('true')
@@ -124,7 +152,7 @@ describe('scene inspector pane', () => {
 
   it('toggles visibility directly for unregistered objects', () => {
     const {pane, node, mesh, deps} = setup()
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     rowFor(node, 'Crate')
       .querySelector<HTMLButtonElement>('button[data-action=visible]')!
       .click()
@@ -144,7 +172,7 @@ describe('scene inspector pane', () => {
       value: {visible: true},
       props: {visible: pointer},
     } as unknown as ISheetObject)
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     expect(
       rowFor(node, 'Crate').querySelector('.bs3-dot')?.getAttribute('title'),
     ).toBe('In Backstage')
@@ -158,7 +186,7 @@ describe('scene inspector pane', () => {
 
   it('frames on double click and via the button', () => {
     const {pane, node, mesh, deps} = setup()
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     rowFor(node, 'Crate').dispatchEvent(
       new MouseEvent('dblclick', {bubbles: true}),
     )
@@ -175,7 +203,7 @@ describe('scene inspector pane', () => {
 
   it('filters with the search box and stops key events reaching Studio', () => {
     const {pane, node} = setup()
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     const input = node.querySelector('input')!
     input.value = 'crate'
     input.dispatchEvent(new Event('input'))
@@ -194,14 +222,14 @@ describe('scene inspector pane', () => {
   it('escapes names containing HTML', () => {
     const {pane, node, mesh} = setup()
     mesh.name = '<img src=x onerror=alert(1)>'
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     expect(node.querySelector('img')).toBeNull()
     expect(rowFor(node, mesh.name)).toBeTruthy()
   })
 
   it('re-renders when the scene changes, on the next tick', () => {
     const {pane, node, group} = setup()
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     const extra = new Group()
     extra.name = 'Added'
     group.add(extra)
@@ -218,7 +246,7 @@ describe('scene inspector pane', () => {
     next.add(second)
     let current: Scene | null = null
     const {pane, node, scene} = setup({getScene: () => current ?? scene})
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     current = next
     jest.advanceTimersByTime(500)
     expect(node.textContent).toContain('Second')
@@ -227,7 +255,7 @@ describe('scene inspector pane', () => {
 
   it('takes over info.autoReset while open and restores it on unmount', () => {
     const {pane, node, info} = setup()
-    const unmount = pane.definition.mount({paneId: 'a', node})
+    const unmount = mountWith(pane, 'a', node)
     expect(info.autoReset).toBe(true)
     pane.update()
     expect(info.autoReset).toBe(false)
@@ -245,7 +273,7 @@ describe('scene inspector pane', () => {
   it('leaves an app-managed autoReset alone', () => {
     const {pane, node, info} = setup()
     info.autoReset = false
-    const unmount = pane.definition.mount({paneId: 'a', node})
+    const unmount = mountWith(pane, 'a', node)
     pane.update()
     expect(info.reset).not.toHaveBeenCalled()
     unmount()
@@ -254,30 +282,27 @@ describe('scene inspector pane', () => {
 
   it('gives autoReset back when the app stops calling update()', () => {
     const {pane, node, info} = setup()
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     pane.update()
     expect(info.autoReset).toBe(false)
     jest.advanceTimersByTime(3000)
     expect(info.autoReset).toBe(true)
   })
 
-  it('survives several mounts in a row, reports open ids and cleans up on dispose', () => {
-    const onOpenChange = jest.fn()
-    const {pane, node, info} = setup({onOpenChange})
+  it('survives several mounts in a row and cleans up on dispose', () => {
+    const {pane, node, info} = setup()
     for (let i = 0; i < 3; i++) {
-      const unmount = pane.definition.mount({paneId: 'p', node})
+      const unmount = mountWith(pane, 'p', node)
       pane.update()
       unmount()
     }
     expect(jest.getTimerCount()).toBe(0)
     expect(info.autoReset).toBe(true)
 
-    pane.definition.mount({paneId: 'one', node})
-    pane.definition.mount({paneId: 'two', node: document.createElement('div')})
-    expect(onOpenChange).toHaveBeenLastCalledWith(new Set(['one', 'two']))
+    mountWith(pane, 'one', node)
+    mountWith(pane, 'two', document.createElement('div'))
     pane.update()
     pane.dispose()
-    expect(onOpenChange).toHaveBeenLastCalledWith(new Set())
     expect(jest.getTimerCount()).toBe(0)
     expect(info.autoReset).toBe(true)
     expect(node.querySelector('.bs3-root')).toBeNull()
@@ -285,7 +310,7 @@ describe('scene inspector pane', () => {
 
   it('does nothing while the document is hidden', () => {
     const {pane, node, group} = setup()
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     const hidden = jest.spyOn(document, 'hidden', 'get').mockReturnValue(true)
     const extra = new Group()
     extra.name = 'Added'
@@ -310,7 +335,7 @@ describe('scene inspector pane', () => {
         configurable: true,
       })
     }
-    const unmount = pane.definition.mount({paneId: 'a', node})
+    const unmount = mountWith(pane, 'a', node)
     pane.update()
     jest.advanceTimersByTime(3000)
     expect(node.querySelector('.bs3-footer')).toBeNull()
@@ -322,7 +347,7 @@ describe('scene inspector pane', () => {
 
   it('draws tree rows like the outline: icon, twist, dimmed type', () => {
     const {pane, node} = setup()
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     const crate = rowFor(node, 'Crate')
     expect(crate.querySelector('.bs3-ic svg')).not.toBeNull()
     expect(crate.querySelector('.bs3-tw svg path')?.getAttribute('d')).toBe(
@@ -334,9 +359,31 @@ describe('scene inspector pane', () => {
     expect(crate.style.getPropertyValue('--depth')).toBe('2')
   })
 
+  it('brings the view and the search query back after a remount', () => {
+    const {pane, node} = setup()
+    const handle = createPaneHandle(pane.definition)
+    const unmount = mountWith(pane, 'a', node, handle)
+    // Nothing changed yet, so nothing is saved.
+    expect(handle.setState).not.toHaveBeenCalled()
+    const input = node.querySelector('input')!
+    input.value = 'crate'
+    input.dispatchEvent(new Event('input'))
+    node.querySelector<HTMLButtonElement>('[data-view=textures]')!.click()
+    expect(handle.state).toEqual({view: 'textures', query: 'crate'})
+    unmount()
+
+    mountWith(pane, 'a', node, handle)
+    expect(node.querySelector('input')!.value).toBe('crate')
+    expect(node.querySelector('.bs3-mark')?.textContent).toBe('Crate')
+    expect(
+      node.querySelector('[data-view=textures]')?.getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(node.querySelector('.bs3-texlist')?.closest('[hidden]')).toBeNull()
+  })
+
   it('switches between the objects and textures views', () => {
     const {pane, node} = setup()
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     const buttons = node.querySelectorAll<HTMLButtonElement>('[data-view]')
     expect(buttons[0].getAttribute('aria-pressed')).toBe('true')
     buttons[1].click()
@@ -367,7 +414,7 @@ describe('scene inspector pane', () => {
       getProgramInfoLog: () => '',
       getError: () => 0,
     }
-    pane.definition.mount({paneId: 'a', node})
+    mountWith(pane, 'a', node)
     const handler = (renderer.debug as {onShaderError?: Function})
       .onShaderError!
     const log = jest.spyOn(console, 'error').mockImplementation(() => {})

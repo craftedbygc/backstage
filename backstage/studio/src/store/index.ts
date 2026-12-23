@@ -40,7 +40,6 @@ const initialState: StudioState = {
     },
     autoKey: true,
     coreByProject: {},
-    panelInstanceDesceriptors: {},
   },
   ephemeral: {
     initialised: false,

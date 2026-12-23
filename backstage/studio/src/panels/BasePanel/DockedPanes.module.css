@@ -1,0 +1,174 @@
+/* The side column of extension panes in docked mode (Tray-Docked-Panes board,
+   `.sp` / `.sp-bar` / `.ptab`). DockedLayout draws its card. */
+
+.root,
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+
+.root {
+  height: 100%;
+}
+
+.panel {
+  flex: 1;
+}
+
+.bar {
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 5px;
+  border-bottom: 1px solid var(--studio-line-soft);
+  color: var(--studio-text-3);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+}
+
+.action.action {
+  width: 24px;
+  height: 24px;
+}
+
+.icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: block;
+}
+
+.icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- One pane ---- */
+
+.title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 7px;
+}
+
+.title > b {
+  color: var(--studio-text);
+  font-weight: 500;
+}
+
+.title > b,
+.tabButton > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---- Tabs ---- */
+
+.tabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tab {
+  position: relative;
+  min-width: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  border-radius: var(--studio-r-sm);
+  transition:
+    background-color var(--studio-t-fast) var(--studio-ease),
+    color var(--studio-t-fast) var(--studio-ease);
+}
+
+.tab:hover {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+
+.tab.tab:has([aria-selected='true']) {
+  background: var(--studio-seg-on);
+  color: var(--studio-text);
+  box-shadow: var(--studio-chip-ring);
+}
+
+.tabButton,
+.closeTab {
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabButton {
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 7px;
+  border-radius: inherit;
+}
+
+.tabButton:focus-visible,
+.closeTab:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 1px;
+}
+
+/* Shows on the open tab, and on hover, where it covers the end of the name so
+   the tabs after it don't move. */
+.closeTab {
+  position: absolute;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  display: none;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--studio-r-xs);
+  color: var(--studio-text-3);
+}
+
+[aria-selected='true'] + .closeTab {
+  position: static;
+  flex: none;
+  margin: 0 3px 0 -4px;
+}
+
+.tab:hover > .closeTab,
+[aria-selected='true'] + .closeTab {
+  display: grid;
+}
+
+.tab:hover > [aria-selected='false'] {
+  mask-image: linear-gradient(to left, transparent 18px, #000 32px);
+}
+
+.closeTab:hover {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+
+.more.more {
+  height: 24px;
+  flex: none;
+  gap: 3px;
+  padding: 0 6px 0 8px;
+}
