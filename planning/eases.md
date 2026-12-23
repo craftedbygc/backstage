@@ -1,8 +1,7 @@
 # Springs, bounces and custom ease presets
 
 Plan for two backlog tickets (2026-12-23). **Status:** Ash approved every
-recommendation below. All steps are built, except for the spring in the Sequencing
-demo (see step 7).
+recommendation below. All steps are built.
 
 Older versions don't matter: Ash is the only user, so nothing here has to work with
 an older core, Studio or dev server. Existing state files still load as they are.
@@ -325,8 +324,6 @@ rewrites them: take its version of `CurveEditorPopover.tsx`, and pass `ease` to 
    dialog, rename, replace and delete.
 7. **Docs (S).** `sequences.md`, `studio.md`, `dev-server.md`, the agent docs,
    changelog, and a spring in the Sequencing demo.
-   - The demo's spring is still to do: keyframes are edited through the
-     `backstage-local` MCP tools, which weren't connected.
 
 Step 6 needs 4 and 5. The presets ticket is done after 6.
 
