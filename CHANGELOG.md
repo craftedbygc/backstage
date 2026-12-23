@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- New features
+  - **Dev server:** With MCP on, the dev server offers to add itself to Claude
+    Code when it starts, and says nothing once it's there. It tells you when
+    Claude Code has an old token or another server's address, and offers to
+    update it. Without a terminal, run the new `npx backstage mcp add`.
+  - **Studio:** The agent button shows as disconnected, with how to fix it, when
+    a dev server that had MCP on stops answering.
 - Bug fixes
   - **Studio:** Pressing a toolbar button again closes the popover it opened:
     agent, account, Publish and Reset state.

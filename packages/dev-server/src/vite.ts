@@ -9,13 +9,14 @@ import type {DevStateHandlerOptions} from './handler'
 import {createDevStateHandler} from './handler'
 import {toNodeMiddleware} from './node'
 import type {NodeMiddleware} from './node'
+import {announceClaudeSetup} from './claudeSetup'
 import {DEV_SERVER_BASE_PATH} from './protocol'
 
 /** The parts of Vite's dev server this plugin uses (keeps `vite` out of our types). */
 export interface ViteDevServerLike {
   middlewares: {use(fn: NodeMiddleware): unknown}
   config: {root: string}
-  /** Used to print the Claude Code setup command once Vite listens. */
+  /** Used to set up Claude Code once Vite listens. */
   httpServer?: {
     once(event: 'listening' | 'close', fn: () => void): unknown
     address(): {port: number} | string | null
@@ -77,6 +78,7 @@ export function backstageDevServer(
       const mcp = handler.mcp
       const httpServer = server.httpServer
       if (mcp && httpServer) {
+        let announcement: {cancel(): void} | undefined
         httpServer.once('listening', () => {
           const address = httpServer.address()
           if (!address || typeof address === 'string') return
@@ -85,13 +87,20 @@ export function backstageDevServer(
             '',
           )
           const url = `http://localhost:${address.port}${base}/mcp`
-          console.log(
-            `\n  Backstage: Claude can edit open Studio tabs over MCP. Add it to Claude Code with:\n  ${mcp.command(
+          // After Vite's own banner.
+          const timer = setTimeout(() => {
+            announcement = announceClaudeSetup({
+              mcp,
               url,
-            )}\n`,
-          )
+              dir: options.cwd ?? server.config.root,
+            })
+          }, 300)
+          announcement = {cancel: () => clearTimeout(timer)}
         })
-        httpServer.once('close', () => mcp.close())
+        httpServer.once('close', () => {
+          announcement?.cancel()
+          mcp.close()
+        })
       }
     },
     handleHotUpdate(ctx) {

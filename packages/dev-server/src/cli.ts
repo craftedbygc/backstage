@@ -9,6 +9,9 @@ import {DEFAULT_BACKUP_COUNT} from './backups'
 import {agentsHint, findInstalledPackage, runAgents} from './agents'
 import {runValidate} from './validateCommand'
 import {runResolve} from './resolveCommand'
+import {whoAnswersAt} from './claudeCode'
+import {DEFAULT_MCP_URL, announceClaudeSetup, runMcpAdd} from './claudeSetup'
+import {readMcpToken} from './mcpToken'
 
 const HELP = `Usage: backstage <command> [options]
 
@@ -24,12 +27,20 @@ Commands:
                     After a git merge: resolve the conflict in a state file's
                     revisionHistory. Changes nothing if animation data
                     conflicts too. With no files, as for validate
+  backstage mcp add
+                    Add the dev server's MCP endpoint to Claude Code (runs
+                    claude mcp add), or update its address and token there
 
 backstage agents options:
   --check           Exit non-zero if the block is missing or names another version
   --print           Print the block instead of writing files
 
 backstage validate and resolve options:
+  --config <file>   Config file (default: nearest backstage.config.json)
+
+backstage mcp add options:
+  --url <url>       The endpoint, as the dev server prints it
+                    (default ${DEFAULT_MCP_URL})
   --config <file>   Config file (default: nearest backstage.config.json)
 
 backstage dev options:
@@ -46,9 +57,9 @@ backstage dev options:
                     .backstage/backups/ (default ${DEFAULT_BACKUP_COUNT}, 0 = off)
   --editor <cmd>    Editor for Studio's "Open in editor" (default: BACKSTAGE_EDITOR,
                     EDITOR, the editor running this terminal, or one on PATH)
-  --mcp             Let Claude Code edit open Studio tabs over MCP. Prints the
-                    claude mcp add command; the token is kept in
-                    .backstage/mcp-token next to the config
+  --mcp             Let Claude Code edit open Studio tabs over MCP. Offers to
+                    add it to Claude Code if it isn't there; the token is kept
+                    in .backstage/mcp-token next to the config
   -h, --help        Show this help
 `
 
@@ -66,6 +77,7 @@ type Args = {
   backups: number
   editor?: string
   mcp: boolean
+  url: string
   help: boolean
   check: boolean
   print: boolean
@@ -85,6 +97,7 @@ function parseArgs(argv: string[]): Args {
     check: false,
     print: false,
     mcp: false,
+    url: DEFAULT_MCP_URL,
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
@@ -98,6 +111,7 @@ function parseArgs(argv: string[]): Args {
     else if (arg === '--print') args.print = true
     else if (arg === '--mcp') args.mcp = true
     else if (arg === '--port') args.port = Number(value())
+    else if (arg === '--url') args.url = value()
     else if (arg === '--config') args.config = value()
     else if (arg === '--origin') args.origins.push(value())
     else if (arg === '--token') {
@@ -139,7 +153,7 @@ function main() {
     process.exit(1)
   }
   const takesFiles = args.command === 'validate' || args.command === 'resolve'
-  const commands = ['dev', 'agents', 'validate', 'resolve']
+  const commands = ['dev', 'agents', 'validate', 'resolve', 'mcp']
   if (args.help || !commands.includes(args.command ?? '')) {
     console.log(HELP)
     process.exit(args.help ? 0 : 1)
@@ -149,6 +163,14 @@ function main() {
       `backstage: --check and --print are for backstage agents\n\n${HELP}`,
     )
     process.exit(1)
+  }
+  if (args.command === 'mcp') {
+    if (args.files.length !== 1 || args.files[0] !== 'add') {
+      console.error(`backstage: use backstage mcp add\n\n${HELP}`)
+      process.exit(1)
+    }
+    void mcpAdd(args)
+    return
   }
   if (args.files.length && !takesFiles) {
     console.error(`backstage: unexpected argument ${args.files[0]}\n\n${HELP}`)
@@ -200,6 +222,20 @@ function agents(args: Args) {
   process.exit(result.exitCode)
 }
 
+async function mcpAdd(args: Args) {
+  const cwd = process.cwd()
+  const loaded = loadConfig({configFile: args.config, cwd})
+  const result = await runMcpAdd({
+    dir: cwd,
+    url: args.url,
+    token: readMcpToken(loaded.file ? path.dirname(loaded.file) : cwd),
+  })
+  for (const line of result.output) {
+    ;(result.exitCode === 0 ? console.log : console.error)(line)
+  }
+  process.exit(result.exitCode)
+}
+
 function dev(args: Args) {
   const cwd = process.cwd()
   const loaded = loadConfig({configFile: args.config, cwd})
@@ -237,6 +273,8 @@ function dev(args: Args) {
   })
   const middleware = toNodeMiddleware(handler)
 
+  const mcpUrl = `http://127.0.0.1:${args.port}${DEV_SERVER_BASE_PATH}/mcp`
+
   const server = http.createServer((req, res) => middleware(req, res))
   // Loopback only: nothing else on the network can reach it.
   server.listen(args.port, '127.0.0.1', () => {
@@ -254,19 +292,20 @@ function dev(args: Args) {
     )
     if (hint) console.log(hint)
     if (handler.mcp) {
-      console.log(
-        `Claude can edit open Studio tabs over MCP. Add it to Claude Code with:\n  ${handler.mcp.command(
-          `http://127.0.0.1:${args.port}${DEV_SERVER_BASE_PATH}/mcp`,
-        )}`,
-      )
+      announceClaudeSetup({mcp: handler.mcp, url: mcpUrl, dir: cwd})
     }
   })
   server.on('error', (err: NodeJS.ErrnoException) => {
     if (err.code === 'EADDRINUSE') {
-      console.error(
-        `backstage dev: port ${args.port} is in use. Is it already running? Use --port to pick another.`,
-      )
-      process.exit(1)
+      void whoAnswersAt(mcpUrl).then((who) => {
+        console.error(
+          who === 'backstage'
+            ? `backstage dev: another Backstage server is already running on port ${args.port}. Use that one or stop it, or pick another port with --port.`
+            : `backstage dev: port ${args.port} is in use by another program. Use --port to pick another.`,
+        )
+        process.exit(1)
+      })
+      return
     }
     throw err
   })
