@@ -8,24 +8,58 @@ import React, {
   useState,
 } from 'react'
 import fuzzy from 'fuzzy'
-import {useVal} from '@unseenco/backstage/react'
+import {usePrism, useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import CurveSegmentEditor from './CurveSegmentEditor'
 import EasingOption from './EasingOption'
-import type {CSSCubicBezierArgsString, CubicBezierHandles} from './shared'
+import EasingSettings from './EasingSettings'
+import EasePresetNameField from './EasePresetNameField'
 import {
-  cssCubicBezierArgsFromHandles,
-  handlesFromCssCubicBezierArgs,
+  EasePresetDeleteDialog,
+  EasePresetMenu,
+  EasePresetPasteDialog,
+} from './EasePresetDialogs'
+import type {
+  CubicBezierHandles,
+  Easing,
+  EasingPreset,
+  EasingType,
+} from './shared'
+import {
   EASING_PRESETS,
   areEasingsSimilar,
+  easingFromText,
+  roundEasing,
+  staysInRange,
+  textOfEasing,
+  typeOfEasing,
 } from './shared'
+import {
+  BUILT_IN_EASES,
+  easePresets,
+} from '@unseenco/backstage/studio/easing/easePresets'
+import type {
+  Ease,
+  EasePreset,
+} from '@unseenco/backstage/studio/easing/easePresets'
+import {
+  canSaveEasePresets,
+  renameEasePreset,
+  saveEasePreset,
+} from '@unseenco/backstage/studio/easing/editEasePresets'
+import {notify} from '@unseenco/backstage/studio/notify'
+import {Plus} from '@unseenco/backstage/studio/uiComponents/icons'
+import {useKeepParentPopoverOpen} from '@unseenco/backstage/studio/uiComponents/Popover/usePopover'
 import styles from './CurveEditorPopover.module.css'
 import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import {
+  IconButton,
   PopoverHead,
   PopoverBody,
   SearchInput,
+  SegmentedControl,
+  Tooltip,
 } from '@unseenco/backstage/studio/primitives'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {useUIOptionGrid, Outcome} from './useUIOptionGrid'
@@ -57,11 +91,32 @@ enum TextInputMode {
   user,
   /**
    * In `auto` mode, the text input field is continually updated to
-   * a CSS cubic bezier args string to reflect the state of the curve.
+   * reflect the state of the curve.
    */
   auto,
   multipleValues,
 }
+
+const EASING_TYPES: Array<{value: EasingType; label: string}> = [
+  {value: 'curve', label: 'Curve'},
+  {value: 'spring', label: 'Spring'},
+  {value: 'bounce', label: 'Bounce'},
+  {value: 'hold', label: 'Hold'},
+]
+
+/** A preset in the grid. The project's own ones have a `source`. */
+type PresetItem = EasingPreset & {id: string; preset?: EasePreset}
+
+const BUILT_IN_ITEMS = EASING_PRESETS.map((p): PresetItem => ({
+  ...p,
+  id: `built-in/${p.label}`,
+}))
+
+/** Whether text looks for a preset, and isn't an easing being typed. */
+const isQuery = (text: string) =>
+  /[a-z]/i.test(text) &&
+  !/^\s*(cubic-bezier|spring|bounce)\s*\(/i.test(text) &&
+  easingFromText(text) === null
 
 type IEasingEditorProps = {
   /** "Easing" when left out. */
@@ -70,18 +125,20 @@ type IEasingEditorProps = {
   range: [from: number, to: number]
   /** Of `range`. Seconds when left out. */
   unit?: string
-  easing: CubicBezierHandles
-  /** Nothing moves until the end, whatever `easing` says. */
-  isHold?: boolean
-  /** Curves of the other things being edited, drawn behind. */
-  otherEasings?: CubicBezierHandles[]
+  easing: Easing
+  /** What "Curve" goes back to while `easing` isn't one. `easing` when left out. */
+  curve?: CubicBezierHandles
+  /** Easings of the other things being edited, drawn behind. */
+  otherEasings?: Easing[]
   /** The things being edited don't share one easing. */
   hasMultipleValues?: boolean
-  presets?: typeof EASING_PRESETS
-  /** Keep the curve's values between 0 and 1. */
-  clampValues?: boolean
-  /** Sets the easing (`null`: hold). The editor commits or discards it. */
-  applyEasing: (easing: CubicBezierHandles | null) => CommitOrDiscard
+  /**
+   * Only offers curves that stay between 0 and 1, for something that can't go past its
+   * start or end, or stand still.
+   */
+  curvesInRangeOnly?: boolean
+  /** Sets the easing. The editor commits or discards it. */
+  applyEasing: (easing: Easing) => CommitOrDiscard
   /**
    * Called when user hits enter/escape
    */
@@ -94,11 +151,10 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
   range,
   unit = 's',
   easing,
-  isHold = false,
+  curve,
   otherEasings = [],
   hasMultipleValues = false,
-  presets = EASING_PRESETS,
-  clampValues = false,
+  curvesInRangeOnly = false,
   applyEasing,
   onRequestClose,
 }) => {
@@ -169,12 +225,10 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
     handle.addEventListener('pointercancel', onEnd)
   }
 
-  const setTempValue = (newCurveCssCubicBezier: CSSCubicBezierArgsString) => {
+  const setTempValue = (newEasing: Easing) => {
     endPreview.current = null
     discardTempValue(tempTransaction)
-    tempTransaction.current = applyEasing(
-      handlesFromCssCubicBezierArgs(newCurveCssCubicBezier),
-    )
+    tempTransaction.current = applyEasing(newEasing)
   }
 
   ////// Text input data and reactivity //////
@@ -195,17 +249,21 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  const [inputValue, setInputValue] = useState<string>(
-    cssCubicBezierArgsFromHandles(easing),
-  )
+  const [inputValue, setInputValue] = useState<string>(textOfEasing(easing))
+  // What the presets are filtered by, once the user types something that isn't an easing.
+  const [query, setQuery] = useState('')
 
   const onInputChange = (e?: React.ChangeEvent<HTMLInputElement>) => {
     if (e === undefined) return
     setTextInputMode(TextInputMode.user)
     setInputValue(e.target.value)
 
-    const maybeHandles = handlesFromCssCubicBezierArgs(e.target.value)
-    if (maybeHandles) setEdit(e.target.value)
+    const typed = easingFromText(e.target.value)
+    const newQuery = isQuery(e.target.value) ? e.target.value.trim() : ''
+    setQuery(newQuery)
+    if (typed && isAllowed(typed)) setEdit(typed)
+    // The first result was applied; it goes with the search.
+    else if (query && !newQuery) setEdit(null)
   }
   const onSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     setTextInputMode(TextInputMode.user)
@@ -214,7 +272,7 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
 
     if (e.key === 'ArrowDown') {
       grid.focusFirstItem()
-      optionsRef.current[displayedPresets[0].label]?.current?.focus()
+      if (displayed[0]) optionRef(displayed[0].id).current?.focus()
     } else if (e.key === 'Escape') {
       cancel()
     } else if (e.key === 'Enter') {
@@ -227,17 +285,17 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
   )
   useEffect(() => {
     if (textInputMode === TextInputMode.auto) {
-      setInputValue(cssCubicBezierArgsFromHandles(easing))
+      setInputValue(textOfEasing(easing))
     } else if (textInputMode === TextInputMode.multipleValues) {
       if (inputValue !== '') setInputValue('')
     }
-  }, [[easing, ...otherEasings].join('|')])
+  }, [[easing, ...otherEasings].map(textOfEasing).join('|')])
 
   // `edit` keeps track of the current edited state of the curve.
   // `null` until it is edited.
-  const [edit, setEdit] = useState<CSSCubicBezierArgsString | null>(null)
+  const [edit, setEdit] = useState<Easing | null>(null)
   // `preview` is used when hovering over a curve to preview it.
-  const [preview, setPreview] = useState<CSSCubicBezierArgsString | null>(null)
+  const [preview, setPreview] = useState<Easing | null>(null)
 
   // When `preview` or `edit` change, use the `tempTransaction` to change the
   // curve in Theate's data.
@@ -262,17 +320,34 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
     }
   }, [preview, edit, textInputMode])
 
+  // The easing without the preset that is only hovered, so that the controls stay put.
+  const original = useRef(easing)
+  if (tempTransaction.current === null) original.current = easing
+  const settled = edit ?? original.current
+
+  // What each type goes back to when it is picked again.
+  const lastOfType = useRef<Record<EasingType, Easing>>({
+    curve: curve ?? easing,
+    spring: BUILT_IN_EASES.Spring,
+    bounce: BUILT_IN_EASES.Bounce,
+    hold: 'hold',
+  })
+  lastOfType.current[typeOfEasing(settled)] = settled
+
   ////// selection stuff //////
   if (hasMultipleValues && textInputMode === TextInputMode.init) {
     setTextInputMode(TextInputMode.multipleValues)
   }
 
   //////  Curve editing reactivity //////
-  const onCurveChange = (newHandles: CubicBezierHandles) => {
+  const editEasing = (newEasing: Easing) => {
     setTextInputMode(TextInputMode.auto)
-    const value = cssCubicBezierArgsFromHandles(newHandles)
-    setInputValue(value)
-    setEdit(value)
+    setQuery('')
+    setInputValue(textOfEasing(newEasing))
+    setEdit(newEasing)
+  }
+  const onCurveChange = (newHandles: CubicBezierHandles) => {
+    editEasing(roundEasing(newHandles))
 
     // ensure that the text input is selected when curve is changing.
     inputRef.current?.select()
@@ -281,25 +356,69 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
   const onCancelCurveChange = () => {}
 
   ////// Preset reactivity //////
-  const displayedPresets = useMemo(() => {
-    const isInputValueAQuery = /^[A-Za-z]/.test(inputValue)
-
-    if (isInputValueAQuery) {
-      return fuzzy
-        .filter(inputValue, presets, {
-          extract: (el) => el.label,
-        })
-        .map((result) => result.original)
-    } else {
-      return presets
+  const isAllowed = curvesInRangeOnly ? staysInRange : () => true
+  const projectPresets = useVal(easePresets)
+  const {displayed, sectionSizes} = useMemo(() => {
+    const project = projectPresets
+      .map((preset): PresetItem => ({
+        id: `project/${preset.name}`,
+        label: preset.name,
+        easing: preset.ease,
+        preset,
+      }))
+      .filter((item) => isAllowed(item.easing))
+    const builtIn = BUILT_IN_ITEMS.filter((item) => isAllowed(item.easing))
+    const all = [...project, ...builtIn]
+    if (query === '') {
+      return {displayed: all, sectionSizes: [project.length, builtIn.length]}
     }
-  }, [inputValue])
+    const found = fuzzy
+      .filter(query, all, {extract: (item) => item.label})
+      .map((result) => result.original)
+    return {displayed: found, sectionSizes: [found.length]}
+  }, [query, projectPresets, curvesInRangeOnly])
 
-  // Use the first preset in the search when the displayed presets change
+  // Use the first preset in the search when the search changes
   useEffect(() => {
-    if (textInputMode === TextInputMode.user && displayedPresets[0])
-      setEdit(displayedPresets[0].value)
-  }, [displayedPresets])
+    if (query !== '' && displayed[0]) setEdit(displayed[0].easing)
+  }, [query])
+
+  ////// The project's presets //////
+  const canSave = usePrism(canSaveEasePresets, [])
+  // The preset being named: a new one, or one that gets another name.
+  const [naming, setNaming] = useState<'new' | EasePreset | null>(null)
+  const [menu, setMenu] = useState<{
+    preset: EasePreset
+    point: {clientX: number; clientY: number}
+  } | null>(null)
+  // A preset that has to be saved by hand, and why.
+  const [toPaste, setToPaste] = useState<{
+    name: string
+    ease: Ease
+    problem?: string
+  } | null>(null)
+  const [toDelete, setToDelete] = useState<EasePreset | null>(null)
+  useKeepParentPopoverOpen(!!(naming || menu || toPaste || toDelete))
+
+  const settledEase = settled === 'hold' ? null : roundEasing(settled)
+  const stopNaming = () => {
+    setNaming(null)
+    inputRef.current?.focus()
+  }
+  const onName = async (name: string) => {
+    if (naming === null || (naming === 'new' && !settledEase)) return
+    stopNaming()
+    if (naming !== 'new') {
+      if (naming.name === name) return
+      const result = await renameEasePreset(naming.name, name, naming.ease)
+      if (!result.ok) notify.error('Couldn’t rename the preset', result.message)
+      return
+    }
+    const ease = settledEase!
+    if (!canSave) return setToPaste({name, ease})
+    const result = await saveEasePreset(name, ease)
+    if (!result.ok) setToPaste({name, ease, problem: result.message})
+  }
 
   ////// Option grid specification and reactivity //////
   const onEasingOptionKeydown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -311,32 +430,30 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
       e.stopPropagation()
     }
   }
-  const onEasingOptionMouseOver = (item: {label: string; value: string}) => {
+  const onEasingOptionMouseOver = (item: PresetItem) => {
     // Set the `textInputMode` to `auto` if it was `init` before
     // to enable the easing previews
     if (textInputMode === TextInputMode.init)
       setTextInputMode(TextInputMode.auto)
-    setPreview(item.value)
+    setPreview(item.easing)
   }
   const onEasingOptionMouseOut = () => setPreview(null)
-  const onSelectEasingOption = (item: {label: string; value: string}) => {
-    setTempValue(item.value)
+  const onSelectEasingOption = (item: PresetItem) => {
+    setTempValue(item.easing)
     onRequestClose('selected easing option')
 
     return Outcome.Handled
   }
 
   // A map to store all html elements corresponding to easing options
-  const optionsRef = useRef(
-    presets.reduce(
-      (acc, curr) => {
-        acc[curr.label] = {current: null}
-
-        return acc
-      },
-      {} as {[key: string]: {current: HTMLDivElement | null}},
-    ),
+  const optionRefs = useRef(
+    new Map<string, React.RefObject<HTMLDivElement | null>>(),
   )
+  const optionRef = (id: string) => {
+    const refs = optionRefs.current
+    if (!refs.has(id)) refs.set(id, {current: null})
+    return refs.get(id)!
+  }
 
   const [optionsContainerRef, optionsContainer] =
     useRefAndState<HTMLDivElement | null>(null)
@@ -351,7 +468,9 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
   }, [optionsContainer])
 
   const grid = useUIOptionGrid({
-    items: displayedPresets,
+    items: displayed,
+    keyOf: (item) => item.id,
+    sectionSizes,
     uiColumns: PRESET_COLUMNS,
     onSelectItem: onSelectEasingOption,
     canVerticleExit(exitSide) {
@@ -362,27 +481,32 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
       }
       return Outcome.Passthrough
     },
-    renderItem: ({item: preset, select}) => (
+    renderItem: ({item, select}) => (
       <EasingOption
-        key={preset.label}
-        easing={preset}
+        key={item.id}
+        preset={item}
         tabIndex={0}
         onKeyDown={onEasingOptionKeydown}
-        ref={optionsRef.current[preset.label]}
-        onMouseOver={() => onEasingOptionMouseOver(preset)}
+        ref={optionRef(item.id)}
+        onMouseOver={() => onEasingOptionMouseOver(item)}
         onMouseOut={onEasingOptionMouseOut}
         onClick={select}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          if (item.preset) {
+            const {clientX, clientY} = e
+            setMenu({preset: item.preset, point: {clientX, clientY}})
+          }
+        }}
         tooltipPlacement={
-          (optionsRef.current[preset.label].current?.offsetTop ?? 0) -
+          (optionRef(item.id).current?.offsetTop ?? 0) -
             (optionsScrollPosition ?? 0) <
           PRESET_SIZE + APPROX_TOOLTIP_HEIGHT
             ? 'bottom'
             : 'top'
         }
-        isSelected={areEasingsSimilar(
-          easing,
-          handlesFromCssCubicBezierArgs(preset.value),
-        )}
+        isSelected={areEasingsSimilar(easing, item.easing)}
       />
     ),
   })
@@ -394,16 +518,12 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
       grid.currentSelection !== null &&
       document.activeElement !== inputRef.current // prevents taking focus away from input
     ) {
-      const maybePresetEl =
-        optionsRef.current?.[grid.currentSelection.label]?.current
-      maybePresetEl?.focus()
-      setEdit(grid.currentSelection.value)
-      const isInputValueAQuery = /^[A-Za-z]/.test(inputValue)
-      if (!isInputValueAQuery) {
-        setInputValue(grid.currentSelection.value)
-      }
+      const {id, easing: selected} = grid.currentSelection
+      optionRef(id).current?.focus()
+      setEdit(selected)
+      if (query === '') setInputValue(textOfEasing(selected))
     }
-  }, [grid.currentSelection])
+  }, [grid.currentSelection?.id])
 
   return (
     <div className={styles.root}>
@@ -425,7 +545,7 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
           placeholder={
             textInputMode === TextInputMode.multipleValues
               ? 'Multiple easings selected'
-              : 'Search presets...'
+              : 'Search or type an ease...'
           }
           onPaste={setTimeoutFunction(onInputChange)}
           onChange={onInputChange}
@@ -433,15 +553,36 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
           onKeyDown={onSearchKeyDown}
         />
         <ScrollArea
+          // Also keeps the arrow keys from moving the playhead
+          role="listbox"
+          aria-label="Presets"
           viewportClassName={styles.grid}
           viewportRef={optionsContainerRef}
           onKeyDown={(evt) => grid.onParentEltKeyDown(evt)}
         >
-          {grid.gridItems}
+          {query === '' && sectionSizes[0] > 0 ? (
+            <>
+              <div className={styles.section}>Project</div>
+              {grid.gridItems.slice(0, sectionSizes[0])}
+              <div className={styles.section}>Built-in</div>
+              {grid.gridItems.slice(sectionSizes[0])}
+            </>
+          ) : (
+            grid.gridItems
+          )}
           {grid.gridItems.length === 0 ? (
             <div className={styles.noResults}>No results found</div>
           ) : undefined}
         </ScrollArea>
+        {!curvesInRangeOnly && (
+          <SegmentedControl
+            aria-label="Easing type"
+            className={styles.types}
+            value={typeOfEasing(settled)}
+            onChange={(type) => editEasing(lastOfType.current[type])}
+            options={EASING_TYPES}
+          />
+        )}
         <div
           className={styles.canvas}
           style={{height: canvasHeight}}
@@ -449,9 +590,8 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
         >
           <CurveSegmentEditor
             easing={easing}
-            isHold={isHold}
             otherEasings={otherEasings}
-            clampValues={clampValues}
+            clampValues={curvesInRangeOnly}
             onCurveChange={onCurveChange}
             onCancelCurveChange={onCancelCurveChange}
           />
@@ -462,7 +602,53 @@ const EasingEditor: React.FC<IEasingEditorProps> = ({
             onClick={(e) => e.stopPropagation()}
           />
         </div>
+        {naming ? (
+          <EasePresetNameField
+            key={naming === 'new' ? '' : naming.name}
+            current={naming === 'new' ? undefined : naming.name}
+            onSubmit={(name) => void onName(name)}
+            onCancel={stopNaming}
+          />
+        ) : (
+          <div className={styles.settings}>
+            <EasingSettings
+              easing={settled}
+              duration={unit === 's' ? range[1] - range[0] : undefined}
+              onChange={editEasing}
+            />
+            <Tooltip content="Save as preset">
+              <IconButton
+                label="Save as preset"
+                size="sm"
+                className={styles.save}
+                disabled={!settledEase}
+                onClick={() => setNaming('new')}
+              >
+                <Plus />
+              </IconButton>
+            </Tooltip>
+          </div>
+        )}
       </PopoverBody>
+      {menu && (
+        <EasePresetMenu
+          {...menu}
+          canSave={canSave}
+          currentEase={settledEase}
+          onRename={() => setNaming(menu.preset)}
+          onDelete={() => setToDelete(menu.preset)}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      {toDelete && (
+        <EasePresetDeleteDialog
+          preset={toDelete}
+          onClose={() => setToDelete(null)}
+        />
+      )}
+      {toPaste && (
+        <EasePresetPasteDialog {...toPaste} onClose={() => setToPaste(null)} />
+      )}
     </div>
   )
 }

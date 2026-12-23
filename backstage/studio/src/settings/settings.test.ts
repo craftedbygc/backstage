@@ -22,6 +22,10 @@ import {
 import type {SettingDef} from './definitions'
 import {getSetting, resolveSettings} from './settings'
 import {
+  easePresets,
+  setCodeEasePresets,
+} from '@unseenco/backstage/studio/easing/easePresets'
+import {
   previewSetting,
   saveSetting,
   settingSource,
@@ -39,9 +43,10 @@ describe('setting definitions', () => {
   })
 
   test('the dev server knows every project setting, and no others', () => {
-    expect(settingIds.filter(isProjectSetting).sort()).toEqual(
-      Object.keys(DEV_SERVER_PROJECT_SETTINGS).sort(),
-    )
+    // Ease presets are edited where eases are picked, not in the Settings pane.
+    expect(
+      [...settingIds.filter(isProjectSetting), 'easePresets'].sort(),
+    ).toEqual(Object.keys(DEV_SERVER_PROJECT_SETTINGS).sort())
   })
 
   test('code beats stored, stored beats the default', () => {
@@ -132,6 +137,25 @@ describe('storing settings', () => {
       settings,
       settingsWritable: true,
     } as any)
+
+  test('ease presets come from code and the config file; code wins', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    setCodeEasePresets({
+      Pop: {type: 'spring', bounce: 0.4},
+      Broken: {type: 'spring', bounce: 4},
+    })
+    expect(warn).toHaveBeenCalledTimes(1)
+    connect({easePresets: {Pop: [0, 0, 1, 1], Land: [0.2, 0.9, 0.3, 1.1]}})
+    expect(easePresets.getValue()).toEqual([
+      {name: 'Pop', ease: {type: 'spring', bounce: 0.4}, source: 'code'},
+      {name: 'Land', ease: [0.2, 0.9, 0.3, 1.1], source: 'project'},
+    ])
+    setCodeEasePresets({})
+    expect(easePresets.getValue().map((p) => p.source)).toEqual([
+      'project',
+      'project',
+    ])
+  })
 
   test('project settings follow the dev server, through every update', () => {
     // More than one: a subscription that fires once would miss the second.

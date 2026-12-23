@@ -37,6 +37,21 @@ describe('createKeyframedTrackReader()', () => {
     expect(readAll([2.5, 0])).toEqual([20, 10])
   })
 
+  test('eases with a spring or a bounce instead of the handles, unless it holds', () => {
+    const read = createKeyframedTrackReader(number(0))
+    const ease = {type: 'spring', bounce: 0.5} as const
+    const spring = [keyframe(0, 0, {ease}), keyframe(2, 100)]
+    const peak = Math.max(
+      ...Array.from({length: 40}, (_, i) => read(spring, i / 20)),
+    )
+    expect(peak).toBeCloseTo(116.3, 0)
+    expect(read(spring, 1.999)).toBeCloseTo(100, 1)
+    expect(read(spring, 2)).toBe(100)
+    expect(
+      read([keyframe(0, 0, {ease, type: 'hold'}), keyframe(2, 100)], 1),
+    ).toBe(0)
+  })
+
   test('uses the default for invalid values, and has no value without keyframes', () => {
     const read = createKeyframedTrackReader(number(7))
     expect(read([keyframe(0, 'invalid')], 0)).toBe(7)

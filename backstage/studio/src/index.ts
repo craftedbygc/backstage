@@ -127,6 +127,7 @@ export type {
 } from './panels/DetailPanel/detailsButtons/detailsButtonsRegistry'
 
 export type {IScrub} from './Scrub'
+export type {Ease, EasePresetsOption} from './easing/easePresets'
 export type {
   IStudio,
   IExtension,

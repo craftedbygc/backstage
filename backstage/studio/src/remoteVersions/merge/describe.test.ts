@@ -69,6 +69,12 @@ test('summaries stay short for structured values', () => {
   expect(summarizeSide(eased, 'mine')).toBe('200 at 2s · easing')
   expect(summarizeSide(eased, 'base')).toBe('200 at 2s')
 
+  const sprung = change('keyframe', {
+    base: kf('a', 2, 200),
+    mine: {...kf('a', 2, 200), ease: {type: 'spring', bounce: 0.5}},
+  })
+  expect(summarizeSide(sprung, 'mine')).toBe('200 at 2s · easing')
+
   const clip = change('gsapClip', {
     theirs: {type: 'GsapClipTrack', start: 0.5, duration: 1.2},
   })

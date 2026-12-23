@@ -1,5 +1,6 @@
 import React from 'react'
-import type {CubicBezierHandles} from './shared'
+import {easePoints} from '@unseenco/backstage-shared/sequence/keyframeEase'
+import type {Easing} from './shared'
 
 const VIEWBOX_PADDING = 0.75
 const SVG_CIRCLE_RADIUS = 0.1
@@ -17,7 +18,7 @@ const CONTROL_HITZONE_OPACITY = 0.12
 const toVerticalSVGSpace = (y: number) => 1 - y
 
 type IProps = {
-  easing: CubicBezierHandles | null
+  easing: Easing
   className?: string
 }
 
@@ -31,7 +32,7 @@ const SVGCurveSegment: React.FC<IProps> = (props) => {
   const SVG_VIEWBOX_ATTR = `${-VIEWBOX_PADDING} ${-VIEWBOX_PADDING} ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`
 
   // Bezier SVG
-  if (easing) {
+  if (Array.isArray(easing)) {
     const leftControlPoint = [easing[0], toVerticalSVGSpace(easing[1])]
     const rightControlPoint = [easing[2], toVerticalSVGSpace(easing[3])]
     return (
@@ -99,6 +100,31 @@ const SVGCurveSegment: React.FC<IProps> = (props) => {
         <path
           d={`M0 1 C${leftControlPoint[0]} ${leftControlPoint[1]} ${rightControlPoint[0]} 
         ${rightControlPoint[1]} 1 0`}
+          stroke={curveColor}
+          strokeWidth="0.08"
+        />
+        <circle cx={0} cy={1} r={SVG_CIRCLE_RADIUS} fill={curveColor} />
+        <circle cx={1} cy={0} r={SVG_CIRCLE_RADIUS} fill={curveColor} />
+      </svg>
+    )
+  }
+
+  // Spring and bounce SVG
+  if (easing !== 'hold') {
+    const points = easePoints(easing).map(
+      ([time, value]) => `${time} ${toVerticalSVGSpace(value)}`,
+    )
+    return (
+      <svg
+        className={className}
+        height="100%"
+        width="100%"
+        viewBox={SVG_VIEWBOX_ATTR}
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d={`M${points.join('L')}`}
           stroke={curveColor}
           strokeWidth="0.08"
         />

@@ -1,3 +1,4 @@
+import {easePoints} from '@unseenco/backstage-shared/sequence/keyframeEase'
 import type {
   BasicKeyframedTrack,
   Keyframe,
@@ -196,6 +197,10 @@ function calculateScalarExtremums(
     const next = keyframes[i + 1]
     if (!next) return
     const diff = (valueInProp(next.value, propConfig) as number) - curVal
+    if (cur.ease) {
+      for (const [, y] of easePoints(cur.ease)) check(curVal + y * diff)
+      return
+    }
     check(curVal + cur.handles[3] * diff)
     check(curVal + next.handles[1] * diff)
   })
@@ -216,6 +221,10 @@ function calculateNonScalarExtremums(keyframes: Keyframe[]): Extremums {
     if (!cur.connectedRight) return
     const next = keyframes[i + 1]
     if (!next) return
+    if (cur.ease) {
+      for (const [, y] of easePoints(cur.ease)) check(y)
+      return
+    }
     check(cur.handles[3])
     check(next.handles[1])
   })

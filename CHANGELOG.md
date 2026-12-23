@@ -10,6 +10,17 @@
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of
     `configureBackstageGsap()`, which did nothing.
 - New features
+  - **Core, Studio:** Springs and bounces. A keyframe's `ease` can be
+    `{type: 'spring', bounce}` or `{type: 'bounce', count, height}`, fitted to
+    the time until the next keyframe. Pick them in the easing popover, next to
+    Curve and Hold, or type `spring(0.5)` or `bounce(3, 0.25)`. The graph editor
+    draws them, and agents can set them (`spring`, `softSpring`, `elastic`,
+    `bounce`, or your own numbers).
+  - **Studio, dev server:** Ease presets. Press **+** in the easing popover to
+    save an ease for everyone on the project; right-click it to rename, replace
+    or delete it. They live in `settings.easePresets` of
+    `backstage.config.json`, and you can add more with
+    `studio.initialize({easePresets})`. Agents can use them by name.
   - **Studio:** Says when a newer version of `@unseenco/backstage` is on npm. It
     asks the registry at most once a day, on local pages or with the dev server,
     sending no project data. Turn it off under **New version notices** in
@@ -136,6 +147,8 @@
     their tools work on the variant Studio shows, and the new `showVariant` tool
     switches it. Your own edits in a variant are kept when you discard an
     agent's preview, as in `default`.
+  - **Studio:** Agents' `bounce` and `elastic` easings no longer add keyframes
+    inside the tween, and aren't limited to number props.
   - **Dev server:** The MCP server tells agents more about how to work in
     Studio, for those without the `backstage-studio` skill.
   - **Three.js:** Existing meshes, lights and scenes get new props (`rendering`,
@@ -196,6 +209,10 @@
     change made only to a sequence's length or frame rate.
   - **Studio:** Closing the easing popover no longer applies a preset that was
     only hovered, and Escape works when it was opened from a right-click menu.
+  - **Studio:** The arrow keys in the easing popover's presets no longer move
+    the playhead too. Clearing a preset search, or typing a bezier after one, no
+    longer applies the first preset.
+  - **Studio:** A dialog opened from a popover shows above it.
   - **Studio:** Clip lengths show in % in page mode, not in seconds.
   - **Studio:** A state file changed by a git merge or by hand is no longer
     ignored, then overwritten by the next Publish. Studio compares its content

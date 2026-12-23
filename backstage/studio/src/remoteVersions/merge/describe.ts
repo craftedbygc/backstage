@@ -57,6 +57,7 @@ export type Keyframe = {
   connectedRight?: boolean
   type?: string
   handles?: unknown
+  ease?: unknown
 }
 
 const isKeyframe = (v: unknown): v is Keyframe =>
@@ -247,6 +248,7 @@ export const keyframeShape = (k: Keyframe | undefined) =>
     handles: k.handles,
     connectedRight: k.connectedRight,
     type: k.type,
+    ease: k.ease,
   }
 
 /**

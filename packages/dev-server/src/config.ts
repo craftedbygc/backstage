@@ -3,6 +3,9 @@ import path from 'path'
 import {
   DEV_SERVER_CONFIG_FILE,
   DEV_SERVER_PROJECT_SETTINGS,
+  EASE_PRESET_NAME_MAX,
+  isValidEase,
+  isValidEasePresetName,
   isValidProjectSetting,
 } from './protocol'
 import type {
@@ -64,13 +67,57 @@ function readSettings(value: unknown): {
   const settings: Record<string, unknown> = {}
   const problems: string[] = []
   for (const [key, v] of Object.entries(value)) {
-    if (isValidProjectSetting(key, v)) settings[key] = v
+    if (key === 'easePresets') {
+      const read = readEasePresets(v)
+      if (Object.keys(read.presets).length > 0) settings[key] = read.presets
+      problems.push(...read.problems)
+    } else if (isValidProjectSetting(key, v)) settings[key] = v
     else problems.push(settingProblem(key))
   }
   return {
     settings: settings as DevServerProjectSettings,
     ...(problems.length > 0 ? {error: problems.join(' ')} : {}),
   }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** What's wrong with one preset, if anything. `null` is a delete in a request. */
+function easePresetProblem(
+  name: string,
+  ease: unknown,
+  allowNull = false,
+): string | undefined {
+  if (!isValidEasePresetName(name)) {
+    return `settings.easePresets["${name}"] has a bad name: use 1 to ${EASE_PRESET_NAME_MAX} characters, with no line breaks or spaces at the ends.`
+  }
+  if (!(allowNull && ease === null) && !isValidEase(ease)) {
+    return `settings.easePresets["${name}"] must be [x1, y1, x2, y2] with x1 and x2 from 0 to 1, {"type": "spring", "bounce": 0 to 0.95} or {"type": "bounce", "count": 1 to 8, "height": above 0 and up to 0.95}.`
+  }
+  return undefined
+}
+
+/** The valid presets of an `easePresets` block; each bad one is reported. */
+function readEasePresets(value: unknown): {
+  presets: Record<string, unknown>
+  problems: string[]
+} {
+  if (!isPlainObject(value)) {
+    return {
+      presets: {},
+      problems: ['settings.easePresets must be an object of named eases.'],
+    }
+  }
+  const presets: Record<string, unknown> = {}
+  const problems: string[] = []
+  for (const [name, ease] of Object.entries(value)) {
+    const problem = easePresetProblem(name, ease)
+    if (problem) problems.push(problem)
+    else presets[name] = ease
+  }
+  return {presets, problems}
 }
 
 function settingProblem(key: string): string {
@@ -97,7 +144,17 @@ export function settingsRequestProblem(body: unknown): string | undefined {
       DEV_SERVER_PROJECT_SETTINGS,
       key,
     )
-    if (!known || (value !== null && !isValidProjectSetting(key, value))) {
+    if (!known) return settingProblem(key)
+    if (key === 'easePresets') {
+      if (value === null) continue
+      if (!isPlainObject(value)) {
+        return 'settings.easePresets must be an object of named eases, or null.'
+      }
+      for (const [name, ease] of Object.entries(value)) {
+        const problem = easePresetProblem(name, ease, true)
+        if (problem) return problem
+      }
+    } else if (value !== null && !isValidProjectSetting(key, value)) {
       return settingProblem(key)
     }
   }
@@ -120,7 +177,19 @@ export function patchConfigSettings(
       ? {...current}
       : {}
   for (const [key, value] of Object.entries(patch as Record<string, unknown>)) {
-    if (value === null) delete settings[key]
+    if (key === 'easePresets' && value !== null) {
+      const presets = isPlainObject(settings.easePresets)
+        ? {...settings.easePresets}
+        : {}
+      for (const [name, ease] of Object.entries(
+        value as Record<string, unknown>,
+      )) {
+        if (ease === null) delete presets[name]
+        else presets[name] = ease
+      }
+      if (Object.keys(presets).length > 0) settings.easePresets = presets
+      else delete settings.easePresets
+    } else if (value === null) delete settings[key]
     else settings[key] = value
   }
   if (Object.keys(settings).length > 0) config.settings = settings
@@ -129,7 +198,48 @@ export function patchConfigSettings(
   const indent = /^\s*\{\r?\n([ \t]+)/.exec(text)?.[1] ?? '  '
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const trailing = /\n\s*$/.test(text) ? '\n' : ''
-  return (JSON.stringify(config, null, indent) + trailing).replace(/\n/g, eol)
+  return (printConfig(config, indent) + trailing).replace(/\n/g, eol)
+}
+
+/** `JSON.stringify` on one line, with a space after commas and colons. */
+function printInline(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(printInline).join(', ')}]`
+  if (isPlainObject(value)) {
+    return `{${Object.entries(value)
+      .map(([k, v]) => `${JSON.stringify(k)}: ${printInline(v)}`)
+      .join(', ')}}`
+  }
+  return JSON.stringify(value)
+}
+
+/**
+ * Prints like `JSON.stringify(value, null, indent)`, except each ease preset
+ * takes one line (a bezier would otherwise take six).
+ */
+function printConfig(value: unknown, indent: string): string {
+  const unit = indent.slice(0, 10) // JSON.stringify caps indents at 10
+  const print = (v: unknown, path: string[]): string => {
+    if (
+      path.length === 3 &&
+      path[0] === 'settings' &&
+      path[1] === 'easePresets'
+    ) {
+      return printInline(v)
+    }
+    const isArray = Array.isArray(v)
+    if (!isArray && !isPlainObject(v)) return JSON.stringify(v)
+    const items = isArray
+      ? v.map((item, i) => print(item, [...path, String(i)]))
+      : Object.entries(v).map(
+          ([k, item]) => `${JSON.stringify(k)}: ${print(item, [...path, k])}`,
+        )
+    const [open, close] = isArray ? ['[', ']'] : ['{', '}']
+    if (items.length === 0) return open + close
+    const pad = unit.repeat(path.length)
+    const inner = items.map((item) => `${pad}${unit}${item}`).join(',\n')
+    return `${open}\n${inner}\n${pad}${close}`
+  }
+  return print(value, [])
 }
 
 export function validateConfig(

@@ -28,6 +28,15 @@ describe('keyframesEqualForDopeSheetChrome', () => {
       false,
     )
   })
+
+  it('detects ease changes, which an open easing popover shows', () => {
+    expect(
+      keyframesEqualForDopeSheetChrome(base, {
+        ...base,
+        ease: {type: 'spring', bounce: 0.5},
+      }),
+    ).toBe(false)
+  })
 })
 
 describe('basicKeyframedTracksEqualForDopeSheetChrome', () => {
