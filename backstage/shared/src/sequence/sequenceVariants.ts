@@ -84,6 +84,22 @@ export function getVariantOwnStaticOverridesByObject(
   return sheetState?.staticOverridesByVariant?.[variantId]?.byObject
 }
 
+/**
+ * The static overrides a variant's own overrides sit on top of, for one object:
+ * the default variant's. `undefined` for the default variant, and for sheet
+ * props, which ignore variants. Where this has no value for a prop, the prop's
+ * default is what's underneath.
+ */
+export function getStaticOverridesUnderVariant(
+  sheetState: SheetState_Historic | undefined,
+  variantId: SequenceVariantId,
+  objectKey: ObjectAddressKey,
+): SerializableMap | undefined {
+  if (variantId === DEFAULT_SEQUENCE_VARIANT) return undefined
+  if (isSheetPropsObjectKey(objectKey)) return undefined
+  return getDefaultStaticOverridesByObject(sheetState)?.[objectKey]
+}
+
 export function getEffectiveStaticOverrideForObject(
   sheetState: SheetState_Historic | undefined,
   variantId: SequenceVariantId,

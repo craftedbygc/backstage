@@ -24,6 +24,10 @@ import {
 import {isPlainObject} from 'lodash-es'
 import userReadableTypeOfValue from '@unseenco/backstage-shared/utils/userReadableTypeOfValue'
 import {
+  DEFAULT_SEQUENCE_VARIANT,
+  getStaticOverridesUnderVariant,
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import {
   getStudioActiveSequenceVariant,
   getStudioSequence,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
@@ -141,8 +145,6 @@ export default function createTransactionPrivateApi(
             root.template.getDefaultValues().getValue(),
             path,
           )
-          const equalsDefault =
-            defaultValue !== undefined && deepEqual(deserialized, defaultValue)
 
           const propAddress = {...root.address, pathToProp: path}
           const isTransient = root.template.isTransientPropPath(path)
@@ -160,7 +162,26 @@ export default function createTransactionPrivateApi(
               typeof stateEditors.coreByProject.historic.sheetsById.staticOverrides.byObject.unsetValueOfPrimitiveProp
             >[0],
           ) => {
-            if (equalsDefault) {
+            // Unsetting a value only makes it fall back to what's underneath:
+            // the default variant's value on a non-default variant, else the
+            // prop default.
+            const underneath = getStaticOverridesUnderVariant(
+              drafts.historic.coreByProject[root.address.projectId]?.sheetsById[
+                root.address.sheetId
+              ],
+              args.sequenceVariant ?? DEFAULT_SEQUENCE_VARIANT,
+              root.address.objectKey,
+            )
+            const underneathValue = getDeep(underneath ?? {}, path)
+            const valueBelow =
+              underneathValue === undefined
+                ? defaultValue
+                : (propConfig.deserializeAndSanitize(underneathValue) ??
+                  defaultValue)
+            const equalsValueBelow =
+              valueBelow !== undefined && deepEqual(deserialized, valueBelow)
+
+            if (equalsValueBelow) {
               unsetFn(args)
             } else {
               setFn({...args, value: value as $FixMe})
