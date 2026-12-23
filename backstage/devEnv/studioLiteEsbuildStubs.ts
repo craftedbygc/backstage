@@ -55,6 +55,10 @@ export function createStudioLiteEsbuildStubsPlugin(
         path: path.join(stubDir, 'addClipRequest.liteStub.ts'),
       }))
 
+      build.onResolve({filter: /sequenceClips\/drivenPropMenuItems$/}, () => ({
+        path: path.join(stubDir, 'drivenPropMenuItems.liteStub.ts'),
+      }))
+
       build.onResolve({filter: /sequenceClips\/openClip$/}, () => ({
         path: path.join(stubDir, 'openClip.liteStub.ts'),
       }))

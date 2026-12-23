@@ -13,6 +13,7 @@ import get from 'lodash-es/get'
 import React from 'react'
 import DefaultOrStaticValueIndicator from './DefaultValueIndicator'
 import {resetPropToDefault} from '@unseenco/backstage/studio/utils/sharedProps'
+import {getDrivenPropMenuItems} from '@unseenco/backstage/studio/sequenceClips/drivenPropMenuItems'
 import {getSharedMenuItems} from './sharedMenuItems'
 import type {PropTypeConfig_Compound} from '@unseenco/backstage/propTypes'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
@@ -47,7 +48,10 @@ import GsapClipSequenceIndicator from '@unseenco/backstage/studio/gsap/GsapClipS
 import {getGsapStudioOutlineMenuItems} from '@unseenco/backstage/studio/gsap/gsapOutlineMenuItems'
 import {getCopyPasteMenuItems} from './copyPasteValues'
 import {getAddClipMenuItems} from '@unseenco/backstage/studio/sequenceClips/addClipRequest'
-import {withoutAddedByClips} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {
+  getEditableLeafPaths,
+  withoutAddedByClips,
+} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 interface CommonStuff {
@@ -201,23 +205,42 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
       }
     }
 
-    if (hasStatics || hasOneOrMoreSequencedTracks) {
+    const getEditableLeaves = () =>
+      getEditableLeafPaths(obj, propConfig, pathToProp, activeVariant)
+    const isSequenced = (path: PathToProp) =>
+      hasOneOrMoreSequencedTracks &&
+      typeof getDeep(
+        possibleSequenceTrackIds,
+        path.slice(pathToProp.length),
+      ) === 'string'
+    const {isLocked, canMakeStatic, canSequence} = stableVal(
+      'editable',
+      () => {
+        const leaves = getEditableLeaves()
+        return {
+          isLocked: leaves.length === 0,
+          canMakeStatic: leaves.some(isSequenced),
+          canSequence: leaves.some((path) => !isSequenced(path)),
+        }
+      },
+      [activeVariant, propConfig, possibleSequenceTrackIds],
+    )
+
+    // The whole object has its clips listed in the pane
+    if (pathToProp.length > 0) {
+      contextMenuItems.push(
+        ...getDrivenPropMenuItems(obj, propConfig, pathToProp, activeVariant),
+      )
+    }
+
+    if ((hasStatics || hasOneOrMoreSequencedTracks) && !isLocked) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Reset all to default',
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
-            for (const {path: subPath, conf} of iteratePropType(
-              propConfig,
-              [],
-            )) {
-              if (isPropConfigComposite(conf)) continue
-              resetPropToDefault(
-                stateEditors,
-                obj,
-                [...pathToProp, ...subPath],
-                activeVariant,
-              )
+            for (const path of getEditableLeaves()) {
+              resetPropToDefault(stateEditors, obj, path, activeVariant)
             }
           })
         },
@@ -248,29 +271,25 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
       ...getSharedMenuItems(obj, propConfig, pathToProp, activeVariant),
     )
 
-    if (hasOneOrMoreSequencedTracks) {
+    if (canMakeStatic) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Make all static',
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
-            for (const {path: subPath, conf} of iteratePropType(
-              propConfig,
-              [],
-            )) {
-              if (isPropConfigComposite(conf)) continue
-              const propAddress = {
-                ...obj.address,
-                pathToProp: [...pathToProp, ...subPath],
-              }
-              const pointerToSub = pointerDeep(pointerToProp, subPath)
+            for (const path of getEditableLeaves()) {
+              const propAddress = {...obj.address, pathToProp: path}
+              const pointerToSub = pointerDeep(
+                pointerToProp,
+                path.slice(pathToProp.length),
+              )
 
               stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
                 {
                   ...propAddress,
                   value: withoutAddedByClips(
                     obj,
-                    [...pathToProp, ...subPath],
+                    path,
                     activeVariant,
                     getStudioSequence(obj.sheet).position,
                     obj.getValueByPointer(pointerToSub as $IntentionalAny),
@@ -284,22 +303,13 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
       })
     }
 
-    if (
-      !isBackstageLiteStudio() &&
-      !isNonSequencable &&
-      (!hasOneOrMoreSequencedTracks ||
-        (hasOneOrMoreSequencedTracks && hasStatics))
-    ) {
+    if (!isBackstageLiteStudio() && !isNonSequencable && canSequence) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Sequence all',
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
-            for (const {path, conf} of iteratePropType(
-              propConfig,
-              pathToProp,
-            )) {
-              if (isPropConfigComposite(conf)) continue
+            for (const path of getEditableLeaves()) {
               const propAddress = {...obj.address, pathToProp: path}
 
               stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsSequenced(
@@ -349,6 +359,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
           <DefaultOrStaticValueIndicator
             hasStaticOverride={hasStatics}
             hasDivergedFromSavedState={hasDiverged}
+            isLocked={isLocked}
             isStatic={isStatic}
             isTransient={isTransient}
             obj={obj}
@@ -527,6 +538,10 @@ function ControlIndicators({
     return (
       <NextPrevKeyframeCursors
         {...pr}
+        isLocked={
+          getEditableLeafPaths(obj, propConfig, pathToProp, activeVariant)
+            .length === 0
+        }
         hasDivergedFromSavedState={compoundHasDivergedFromSavedState(
           obj,
           pathToProp,

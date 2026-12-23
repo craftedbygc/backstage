@@ -18,12 +18,16 @@ import type {SequenceClipSource} from '@unseenco/backstage/projects/store/types/
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import * as t from '@unseenco/backstage/propTypes'
 import {privateAPI} from '@unseenco/backstage/privateAPIs'
-import {Ticker, prism} from '@unseenco/backstage/dataverse'
+import {Ticker, prism, val} from '@unseenco/backstage/dataverse'
+import {getObjectResetMenuItems} from '@unseenco/backstage/studio/propEditors/objectResetMenuItems'
 import {calculateSequenceEditorTree} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import type {SequenceEditorTree_SequenceClip} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import DopeSnap from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnap'
 import type {Studio} from '@unseenco/backstage/studio/Studio'
-import {resolveSequenceEditorSheet} from '@unseenco/backstage/studio/selectors'
+import {
+  getOutlineSelection,
+  resolveSequenceEditorSheet,
+} from '@unseenco/backstage/studio/selectors'
 import {
   closeOpenClip,
   findObjectOfClipUse,
@@ -38,9 +42,11 @@ import {
   pickAddClipSource,
   toggleAddClipTarget,
 } from './addClipRequest'
+import {getDrivenPropMenuItems} from './drivenPropMenuItems'
 import {linkPlayheads} from './OpenClipPlayheadSync'
 import {
   describeClipUses,
+  getEditableLeafPaths,
   getClipEffectOnProp,
   getClipProblem,
   getClipsOfObject,
@@ -424,6 +430,36 @@ describeFull('a prop that a clip drives', () => {
     expect(cameraPublic.value).toMatchObject({x: 10, y: 7})
   })
 
+  test('is left out of what the menus and marks change', async () => {
+    const page = await setup({
+      Camera: tracks({x: [[3, 1]], y: [[3, 1]]}, {a: clip()}),
+    })
+    const {camera, sheet, sceneSequence} = page
+    const editable = () =>
+      getEditableLeafPaths(
+        camera,
+        val(camera.template.configPointer),
+        [],
+        DEFAULT_SEQUENCE_VARIANT,
+      ).map(([key]) => key)
+    sheet.sequence.position = 8
+    expect(editable()).toContain('x')
+    sheet.sequence.position = 3
+    expect(editable()).toContain('y')
+    expect(editable()).not.toContain('x')
+
+    prism(() => getObjectResetMenuItems(camera, DEFAULT_SEQUENCE_VARIANT))
+      .getValue()
+      .find((item) => item.label === 'Reset all to default')!.callback!(
+      {} as $IntentionalAny,
+    )
+    expect(
+      Object.keys(
+        (sceneSequence().tracksByObject as Json).Camera.trackIdByPropPath,
+      ),
+    ).toEqual(['["x"]'])
+  })
+
   test('has its own keyframes locked during the clip only', async () => {
     const page = await setup({Camera: tracks({x: [[3, 1]]}, {a: clip()})})
     const {sheet, studio, sceneSequence} = page
@@ -490,6 +526,28 @@ describeFull('a clip with its source unfolded', () => {
     expect(clipRow(page).row.canUnfold).toBe(false)
     toggleOpenClip(page.camera, page.theClip())
     expect(getOpenClip()).toBeUndefined()
+  })
+
+  test('a prop it drives leads to the source', async () => {
+    const {camera, sheet, shownSheet} = await unfold()
+    const items = (key: string) =>
+      prism(() =>
+        getDrivenPropMenuItems(
+          camera,
+          val(camera.template.configPointer).props[key],
+          [key],
+          DEFAULT_SEQUENCE_VARIANT,
+        ),
+      ).getValue()
+    sheet.sequence.position = 3
+    expect(items('y')).toEqual([])
+    expect(items('x').map((item) => item.label)).toEqual([
+      'Driven by clip: Moves / Orbit',
+      'Open source',
+    ])
+    items('x')[1].callback!({} as $IntentionalAny)
+    expect(shownSheet()).toBe('Moves')
+    expect(prism(getOutlineSelection).getValue()).toHaveLength(1)
   })
 
   test('its source is edited without leaving the sheet of the clip', async () => {

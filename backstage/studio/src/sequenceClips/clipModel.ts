@@ -9,6 +9,11 @@ import type {
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type Project from '@unseenco/backstage/projects/Project'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
+import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
+import {
+  isPropConfigComposite,
+  iteratePropType,
+} from '@unseenco/backstage-shared/propTypes/utils'
 import type {Prism} from '@unseenco/backstage/dataverse'
 import {prism, val} from '@unseenco/backstage/dataverse'
 import createSequenceClipPlayer, {
@@ -233,7 +238,12 @@ export function readValueWithClips(
 }
 
 /** What a clip does to a prop at the playhead, for the prop's editor. */
-export type PropClipNote = {mode: 'replace' | 'add'; label: string}
+export type PropClipNote = {
+  mode: 'replace' | 'add'
+  label: string
+  /** What the clip plays, or the first of them. */
+  source: SequenceClipSource
+}
 
 export function getPropClipNote(
   obj: SheetObject,
@@ -248,7 +258,13 @@ export function getPropClipNote(
     variant,
     val(obj.sheet.getSequence(variant).positionPrism),
   )
-  return effect && {mode: effect.mode, label: describeClipEffect(effect)}
+  return (
+    effect && {
+      mode: effect.mode,
+      label: describeClipEffect(effect),
+      source: effect.clips[0].clip.source,
+    }
+  )
 }
 
 /**
@@ -262,6 +278,29 @@ export const isDrivenByClip = (
   position: number,
 ): boolean =>
   getClipEffectOnProp(obj, path, variant, position)?.mode === 'replace'
+
+/**
+ * The props at and in `path` that can be edited: all but those that a clip
+ * drives at the playhead. Reactive.
+ */
+export function getEditableLeafPaths(
+  obj: SheetObject,
+  propConfig: PropTypeConfig,
+  path: PathToProp,
+  variant: SequenceVariantId,
+): PathToProp[] {
+  const out: PathToProp[] = []
+  for (const leaf of iteratePropType(propConfig, path)) {
+    if (isPropConfigComposite(leaf.conf)) continue
+    if (
+      obj.template.isNonSequencablePropPath(leaf.path) ||
+      getPropClipNote(obj, leaf.path, variant)?.mode !== 'replace'
+    ) {
+      out.push(leaf.path)
+    }
+  }
+  return out
+}
 
 /**
  * What `value` is without what `add` clips put on top of it: the value to save

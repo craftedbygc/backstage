@@ -28,6 +28,7 @@ import {
   withoutAddedByClips,
 } from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import type {PropClipNote} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {getDrivenPropMenuItems} from '@unseenco/backstage/studio/sequenceClips/drivenPropMenuItems'
 import {getSharedMenuItems} from './sharedMenuItems'
 import type {NearbyKeyframes} from './getNearbyKeyframesOfTrack'
 import {getNearbyKeyframesOfTrack} from './getNearbyKeyframesOfTrack'
@@ -210,7 +211,18 @@ function createPrism<T extends SerializablePrimitive>(
       ),
     }
 
+    // Nothing in the menu changes a driven prop. It can still be reverted.
     const isLocked = common.clipNote?.mode === 'replace'
+    if (isLocked) {
+      contextMenuItems.push(
+        ...getDrivenPropMenuItems(
+          obj,
+          propConfig,
+          pathToProp,
+          getStudioActiveSequenceVariant(obj.sheet.address),
+        ),
+      )
+    }
 
     const isSequencable =
       isPropConfSequencable(propConfig) && !isBackstageLiteStudio()
@@ -239,31 +251,33 @@ function createPrism<T extends SerializablePrimitive>(
             activeVariant,
           ) ?? activeVariant
 
-        contextMenuItems.push({
-          type: 'normal',
-          label: 'Make static',
-          callback: () => {
-            getStudio()!.transaction(({stateEditors}) => {
-              const propAddress = {
-                ...obj.address,
-                pathToProp,
-                sequenceVariant: activeVariant,
-              }
-              stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
-                {
-                  ...propAddress,
-                  value: withoutAddedByClips(
-                    obj,
-                    pathToProp,
-                    activeVariant,
-                    getStudioSequence(obj.sheet).position,
-                    obj.getValueByPointer(pointerToProp),
-                  ) as T,
-                },
-              )
-            })
-          },
-        })
+        if (!isLocked) {
+          contextMenuItems.push({
+            type: 'normal',
+            label: 'Make static',
+            callback: () => {
+              getStudio()!.transaction(({stateEditors}) => {
+                const propAddress = {
+                  ...obj.address,
+                  pathToProp,
+                  sequenceVariant: activeVariant,
+                }
+                stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
+                  {
+                    ...propAddress,
+                    value: withoutAddedByClips(
+                      obj,
+                      pathToProp,
+                      activeVariant,
+                      getStudioSequence(obj.sheet).position,
+                      obj.getValueByPointer(pointerToProp),
+                    ) as T,
+                  },
+                )
+              })
+            },
+          })
+        }
 
         if (
           propCanRevertToSavedState(obj, pathToProp, {
@@ -450,7 +464,7 @@ function createPrism<T extends SerializablePrimitive>(
         [activeVariant],
       )
 
-    if (hasOwnStaticOverride) {
+    if (hasOwnStaticOverride && !isLocked) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Reset to default',
@@ -480,7 +494,7 @@ function createPrism<T extends SerializablePrimitive>(
       ...getSharedMenuItems(obj, propConfig, pathToProp, activeVariant),
     )
 
-    if (isSequencable && !isNonSequencable) {
+    if (isSequencable && !isNonSequencable && !isLocked) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Sequence',

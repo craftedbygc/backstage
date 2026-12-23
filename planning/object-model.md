@@ -370,8 +370,9 @@ Where the table left room, or building it showed something:
 - **"Add to"** picks several objects with ticks, in the add dialog or in the
   outline while it is open.
 - **A prop that a `replace` clip drives is locked** in Studio: details pane,
-  keyframe buttons, viewport gizmo and asset drops. Writes to it are dropped in
-  the transaction, so nothing is left to undo.
+  keyframe buttons, menus ("Sequence all" and the like skip it), viewport gizmo
+  and asset drops. Writes to it are dropped in the transaction, so nothing is
+  left to undo. So own keyframes have to be there before the clip is added.
 - **Editing a source while previewing it** happens on the clip: it unfolds, and
   the source's rows show under it, scaled to the clip (`openClip.ts`). This was
   chosen over a second small sequencer for the source: one playhead, no second

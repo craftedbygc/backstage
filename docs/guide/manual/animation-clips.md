@@ -112,8 +112,13 @@ Props the object doesn't have, or has with another type, are skipped.
 ## See what drives a prop
 
 In the Details Panel, a prop that a clip sets has a dashed outline and can't be
-changed there. Hover it to see which clip: "Driven by clip: Moves / Orbit". Edit
-the clip's keyframes instead. A prop that a clip adds to can still be changed.
+changed or sequenced there. Hover it to see which clip: "Driven by clip: Moves /
+Orbit". To change it, right-click it and choose **Open source**. A prop that a
+clip adds to can still be changed.
+
+To give a prop its own keyframes outside a **Replace** clip, sequence it before
+you add the clip. After that, you can edit them while the playhead is outside
+the clip.
 
 A source shows how many clips play it, such as **2 clips**, in the Details Panel
 and in the sequencer. Studio warns you when you delete or shorten a source that
