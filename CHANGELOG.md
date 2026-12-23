@@ -1,5 +1,11 @@
 # Backstage.js changelog
 
+## Unreleased
+
+- Changes
+  - **Three.js:** The orbit camera no longer shows the scene's fog. Turn it on
+    with **Fog** in the View menu.
+
 ## 0.8.1-dev.3
 
 Everything since 0.8.1-dev.0. It includes 0.8.1-dev.1 and 0.8.1-dev.2, which had

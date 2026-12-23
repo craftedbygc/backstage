@@ -105,11 +105,13 @@ export type ViewToolsState = {
   viewMode: ViewMode
   selectionBoxEnabled: boolean
   lightHelpersEnabled: boolean
+  fogEnabled: boolean
   onFrame: () => void
   onToggleIsolate: () => void
   onViewMode: (mode: ViewMode) => void
   onToggleSelectionBox: () => void
   onToggleLightHelpers: () => void
+  onToggleFog: () => void
 }
 
 /** Orbit-mode tools: frame, isolate and the View menu. */
@@ -154,6 +156,11 @@ export function buildViewTools(state: ViewToolsState): ToolConfig[] {
         label: 'Light helpers',
         checked: state.lightHelpersEnabled,
         onClick: state.onToggleLightHelpers,
+      },
+      {
+        label: 'Fog',
+        checked: state.fogEnabled,
+        onClick: state.onToggleFog,
       },
     ],
   })
