@@ -112,9 +112,10 @@ Studio has no breakpoints to map them to.
 3. **Should the variant follow the size?** Yes, as above.
 4. **Docked only?** Yes. Floating panes would cover the frame, and docked mode
    already has a hole of the right shape. The button docks Studio if needed.
-5. **Where's the control?** A Full / Tablet / Phone segmented control in the
-   toolbar capsule with the dock and remote buttons, icons only, joining the
-   steps in `toolbarCollapse.ts`.
+5. **Where's the control?** One button in the toolbar capsule with the dock and
+   remote buttons, showing the current size's icon and opening a menu of the
+   three. It's the last of the steps in `toolbarCollapse.ts`. (A segmented
+   control at first; changed after trying it.)
 
 ## Build steps
 
@@ -137,7 +138,7 @@ Studio has no breakpoints to map them to.
   first. It never sends project state.
 - The frame reports a variant only for sheets whose page has called
   `setActiveSequenceVariant()`: on connecting, when the pick changes, and 100ms
-  after a resize. The switch is an undo step in the editor, like a click.
+  after a resize. The switch isn't an undo step.
 - The page window takes over the Studio state a remote editor saved once that
   editor closes, so layout and settings changed there are kept.
 - Not covered: the DOM highlight overlay lives in Studio's UI, so the frame
@@ -167,9 +168,26 @@ Studio has no breakpoints to map them to.
 - Two messages: the page can't be framed (or went to another site), and "Not
   connected" when it loads but no Studio starts in it within 6 seconds.
 - `/shared/threejs-scenes/` and `/shared/gsap-page-mode/` show correctly. Not
-  covered yet: clicks and the gizmo in the frame (step 6), the DOM highlight,
-  agent screenshots (they show the full-size page), and pausing the page behind
-  (step 5).
+  covered: the DOM highlight and agent screenshots (they show the full-size
+  page).
+
+**As built (steps 5–6):**
+
+- The page behind isn't hidden, as the browser already skips painting what the
+  frame covers. The cost is the page's own drawing, which only the page can
+  stop: `studio.ui.isPageCovered` and `onPageCoveredToggle()`. Studio pauses
+  `<video>` and `<audio>` itself. The page counts as uncovered during an agent
+  screenshot, so it draws for it.
+- `isPreviewWindow()` is exported next to `isRemoteEditorWindow()`.
+- The frame still never sends state. It sends what extensions *do* in it through
+  the public API (`transaction`, `scrub`, `setSelection`), and the window makes
+  the same edits. A gizmo drag is one undo step there. Edits that Studio's own
+  code makes in the frame aren't sent.
+- During a drag in the frame, and just after, it ignores values coming back.
+- Docked mode moved out of the undo history, and a project's first load no
+  longer adds an undo step: undoing that removed the project's state.
+- Not covered: the Three.js view modes (wireframe and so on) and isolate, which
+  aren't saved, only change the page behind.
 
 Steps 1 and 2 also fix the existing remote editor, so they're worth doing even
 if the rest is dropped. **Stop after step 4 and try it on two client sites**

@@ -228,6 +228,7 @@ async function main() {
     timer.update(time)
     active.onFrame?.(timer.getElapsed(), renderer)
     devtools.update()
+    if (studio.ui.isPageCovered) return // the device preview draws it
     frameFreeArea(shell, active.camera, canvas, 1.7)
     pass.scene = active.scene
     bloom.enabled = !active.isDaylight

@@ -6,6 +6,7 @@ import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
+import type {TransactionOptions} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import type {
   WithoutSheetInstance,
   SheetAddress,
@@ -137,6 +138,7 @@ export function setStudioActiveSequenceVariant(
   p: WithoutSheetInstance<SheetAddress>,
   variant: SequenceVariantId,
   stateEditors?: IStateEditors,
+  opts?: Pick<TransactionOptions, 'withoutUndoStep'>,
 ): void {
   const apply = (editors: IStateEditors) => {
     editors.studio.historic.projects.stateByProjectId.stateBySheetId.setActiveSequenceVariant(
@@ -147,7 +149,7 @@ export function setStudioActiveSequenceVariant(
   if (stateEditors) {
     apply(stateEditors)
   } else {
-    getStudio()!.transaction(({stateEditors: editors}) => apply(editors))
+    getStudio()!.transaction(({stateEditors: editors}) => apply(editors), opts)
   }
 
   const studio = getStudio()

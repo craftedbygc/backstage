@@ -153,9 +153,6 @@ namespace stateEditors {
           h.panelPositions[p.panelId] = p.position
         }
       }
-      export function setDockedMode(dockedMode: boolean) {
-        drafts().historic.dockedMode = dockedMode
-      }
       export namespace dockedLayout {
         export function setSize(p: {
           key: 'outlineWidth' | 'detailsWidth' | 'sequencerHeight'
@@ -552,6 +549,9 @@ namespace stateEditors {
       }
     }
     export namespace ahistoric {
+      export function setDockedMode(dockedMode: boolean) {
+        drafts().ahistoric.dockedMode = dockedMode
+      }
       export function setPinOutline(
         pinOutline: StudioAhistoricState['pinOutline'],
       ) {

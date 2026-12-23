@@ -8,6 +8,7 @@ import {
   onDockedResize,
   onDockedToggle,
 } from './dockedViewport'
+import {isPageCovered, onPageCoveredToggle} from './coveredPage'
 import {isPreviewWindow} from '@unseenco/backstage-shared/remoteEditorWindow'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 
@@ -69,7 +70,7 @@ export default class UI {
    */
   get isDocked(): boolean {
     if (isPreviewWindow()) return false
-    return val(getStudio().atomP.historic.dockedMode) ?? false
+    return val(getStudio().atomP.ahistoric.dockedMode) ?? false
   }
 
   /**
@@ -94,6 +95,21 @@ export default class UI {
    */
   onDockedResize(listener: (viewport: IDockedViewport | null) => void) {
     return onDockedResize(listener)
+  }
+
+  /**
+   * Whether the device preview covers this page.
+   */
+  get isPageCovered(): boolean {
+    return isPageCovered()
+  }
+
+  /**
+   * Listen for the device preview covering this page. Called immediately with
+   * the current value.
+   */
+  onPageCoveredToggle(listener: (covered: boolean) => void) {
+    return onPageCoveredToggle(listener)
   }
 
   /**

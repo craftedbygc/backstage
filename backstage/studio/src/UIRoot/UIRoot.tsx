@@ -101,7 +101,7 @@ export default function UIRoot(props: {
       !isRemoteEditorWindow() && visiblityState === 'everythingIsHidden'
 
     const initialised = val(studio.atomP.ephemeral.initialised)
-    const dockedMode = val(studio.atomP.historic.dockedMode) ?? false
+    const dockedMode = val(studio.atomP.ahistoric.dockedMode) ?? false
 
     return !initialised ? null : (
       <ProvideLogger logger={logger}>

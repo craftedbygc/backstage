@@ -8,6 +8,7 @@ import type {Object3D, PerspectiveCamera} from 'three'
 import type {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {DEVTOOLS_SHEET_ID} from './constants'
 import {computeOrbitStartPose} from './orbitPose'
+import type {TransformMode, TransformSpace} from './transformControlsSetup'
 
 export type DevtoolsState = {
   orbitEnabled: boolean
@@ -19,6 +20,8 @@ export type DevtoolsState = {
   lightHelpersEnabled: boolean
   /** Snap the transform gizmo to the configured steps. */
   snapEnabled: boolean
+  transformMode: TransformMode
+  transformSpace: TransformSpace
   /** Name of the active camera in this scene; '' is the scene's default camera. */
   activeCameraName: string
   position: {x: number; y: number; z: number}
@@ -104,6 +107,8 @@ export interface DevtoolsStateObject {
     selectionBoxEnabled: unknown
     lightHelpersEnabled: unknown
     snapEnabled: unknown
+    transformMode: unknown
+    transformSpace: unknown
     activeCameraName: unknown
     position: {
       x: unknown
@@ -152,6 +157,15 @@ export function createDevtoolsStateObject(
       selectionBoxEnabled: types.boolean(initialState.selectionBoxEnabled),
       lightHelpersEnabled: types.boolean(initialState.lightHelpersEnabled),
       snapEnabled: types.boolean(initialState.snapEnabled),
+      transformMode: types.stringLiteral(initialState.transformMode, {
+        translate: 'Translate',
+        rotate: 'Rotate',
+        scale: 'Scale',
+      }),
+      transformSpace: types.stringLiteral(initialState.transformSpace, {
+        world: 'World',
+        local: 'Local',
+      }),
       activeCameraName: types.string(initialState.activeCameraName),
       position: types.compound({
         x: initialState.position.x,
@@ -182,6 +196,8 @@ export function createInitialDevtoolsStateFromCamera(
     selectionBoxEnabled: options.selectionBoxEnabled ?? true,
     lightHelpersEnabled: false,
     snapEnabled: false,
+    transformMode: 'translate',
+    transformSpace: 'world',
     activeCameraName: '',
     position: {x: position.x, y: position.y, z: position.z},
     target: {x: target.x, y: target.y, z: target.z},
@@ -337,6 +353,32 @@ export function persistSnapEnabled(
   studio.transaction(
     ({set}) => {
       set(stateObj.props.snapEnabled, enabled)
+    },
+    {undoable: false},
+  )
+}
+
+export function persistTransformMode(
+  studio: StudioLike,
+  stateObj: DevtoolsStateObject,
+  mode: TransformMode,
+): void {
+  studio.transaction(
+    ({set}) => {
+      set(stateObj.props.transformMode, mode)
+    },
+    {undoable: false},
+  )
+}
+
+export function persistTransformSpace(
+  studio: StudioLike,
+  stateObj: DevtoolsStateObject,
+  space: TransformSpace,
+): void {
+  studio.transaction(
+    ({set}) => {
+      set(stateObj.props.transformSpace, space)
     },
     {undoable: false},
   )

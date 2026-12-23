@@ -39,6 +39,8 @@ import {
   persistSelectionBoxEnabled,
   persistSnapEnabled,
   persistTransformControlsEnabled,
+  persistTransformMode,
+  persistTransformSpace,
 } from './persistence'
 import type {
   DevtoolsState,
@@ -51,7 +53,11 @@ import {setupOutlineSceneVisibility} from './outlineSceneVisibility'
 import {sceneHasDivergedFromSavedState} from './sceneSavedStateDivergence'
 import {onObjectRegistryChange} from './objectRegistry'
 import {setupTransformControls} from './transformControlsSetup'
-import type {TransformControlsSetup} from './transformControlsSetup'
+import type {
+  TransformControlsSetup,
+  TransformMode,
+  TransformSpace,
+} from './transformControlsSetup'
 import {buildSceneCameraList, findCameraIndex} from './sceneCameras'
 import type {
   CameraSwitcherLike,
@@ -287,6 +293,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   let selectionBoxEnabled = config.selectionBox ?? true
   let lightHelpersEnabled = false
   let snapEnabled = false
+  let transformMode: TransformMode = 'translate'
+  let transformSpace: TransformSpace = 'world'
   const shortcutsEnabled = config.shortcuts !== false
   const snapSteps = resolveSnapSteps(config.snap)
   let setToolbar: ((config: ToolsetConfig) => void) | null = null
@@ -695,8 +703,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
             space: transformControls.getSpace(),
             snapEnabled,
             shortcuts: shortcutsEnabled,
-            onMode: (value) => transformControls?.setMode(value),
-            onSpace: (value) => transformControls?.setSpace(value),
+            onMode: setTransformMode,
+            onSpace: setTransformSpace,
             onToggleSnap: () => setSnapEnabled(!snapEnabled),
           }),
         )
@@ -802,6 +810,22 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     }
   }
 
+  const setTransformMode = (next: TransformMode) => {
+    transformMode = next
+    transformControls?.setMode(next)
+    if (shouldPersistDevtoolsState()) {
+      persistTransformMode(studio, getActiveStateObj(), next)
+    }
+  }
+
+  const setTransformSpace = (next: TransformSpace) => {
+    transformSpace = next
+    transformControls?.setSpace(next)
+    if (shouldPersistDevtoolsState()) {
+      persistTransformSpace(studio, getActiveStateObj(), next)
+    }
+  }
+
   const setViewMode = (next: ViewMode) => {
     viewModes.setMode(next)
     syncViewMode()
@@ -894,6 +918,16 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     if (values.snapEnabled !== snapEnabled) {
       snapEnabled = values.snapEnabled
       transformControls?.setSnapEnabled(snapEnabled)
+    }
+
+    if (values.transformMode !== transformMode) {
+      transformMode = values.transformMode
+      transformControls?.setMode(transformMode)
+    }
+
+    if (values.transformSpace !== transformSpace) {
+      transformSpace = values.transformSpace
+      transformControls?.setSpace(transformSpace)
     }
 
     applyCameraProps(values)
@@ -1041,6 +1075,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     snapSteps,
   })
   if (snapEnabled) transformControls.setSnapEnabled(true)
+  transformControls.setMode(transformMode)
+  transformControls.setSpace(transformSpace)
 
   // Following the timeline: a cut changes the scene camera without anyone
   // choosing it, so refresh what depends on it. Nothing is persisted.
@@ -1074,9 +1110,9 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
           frame()
           return true
         },
-        onTransformMode: (transformMode) => {
+        onTransformMode: (next) => {
           if (!transformControlsEnabled) setTransformControlsEnabled(true)
-          transformControls?.setMode(transformMode)
+          setTransformMode(next)
         },
         onEscape: escapeViewport,
       })

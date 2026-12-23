@@ -35,8 +35,8 @@ export function setPreviewDevice(device: Device | undefined): void {
       delete drafts.ahistoric.devicePreview
       return
     }
-    if (!drafts.historic.dockedMode) {
-      stateEditors.studio.historic.setDockedMode(true)
+    if (!drafts.ahistoric.dockedMode) {
+      stateEditors.studio.ahistoric.setDockedMode(true)
     }
     drafts.ahistoric.devicePreview = {
       ...drafts.ahistoric.devicePreview,

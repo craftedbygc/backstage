@@ -250,6 +250,7 @@ Devtools state is stored on a **Studio project sheet** (`studio.getStudioProject
 - `position` / `target` — orbit camera pose (default: the scene camera's world position, target straight ahead of it)
 - `cameraHelperEnabled`, `linesHelperEnabled`, `transformControlsEnabled`
 - `selectionBoxEnabled` (default from config `selectionBox`, else true), `lightHelpersEnabled` (default false), `snapEnabled` (default false)
+- `transformMode` (default `translate`), `transformSpace` (default `world`)
 - `activeCameraName` — active camera of that scene; `''` is the default camera, unknown names fall back to it
 
 View mode and isolation are session-only. New fields always have defaults so older saved state loads.
@@ -281,6 +282,12 @@ Intended behaviour (do not regress):
 | **Remote** | Always opens in **orbit** mode. Applies position/target from sheet until user toggles locally. Does **not** persist toggles or camera drags — keeps main window state independent. |
 
 Studio UI visibility: the main window calls `studio.ui.hide()` when opening remote; persisted visibility must not hide Studio in the remote window (see `backstage/studio/src/Studio.ts` and `UIRoot.tsx`).
+
+## Device preview
+
+In Studio's phone and tablet preview the page also runs in a frame (`isPreviewWindow()`), with its own extension instance and no toolbar. What it writes through `studio.transaction()`, `studio.scrub()` and `studio.setSelection()` is sent to the window that owns the state (`backstage/studio/src/devicePreview/sendEdits.ts`), and that window's toolbar works on the frame through the persisted state. So anything the toolbar sets must be persisted to work there: view modes and isolation aren't, and don't.
+
+The page underneath is covered: `studio.ui.isPageCovered` is true, and its loop should skip rendering but keep calling `devtools.update()`.
 
 ## Toolbar
 

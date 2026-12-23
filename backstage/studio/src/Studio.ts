@@ -360,8 +360,9 @@ export class Studio {
   showVariant(
     address: WithoutSheetInstance<SheetAddress>,
     variant: SequenceVariantId,
+    opts?: Pick<TransactionOptions, 'withoutUndoStep'>,
   ) {
-    setStudioActiveSequenceVariant(address, variant)
+    setStudioActiveSequenceVariant(address, variant, undefined, opts)
   }
 
   /** Calls `fn` with the sheet the sequencer shows, now and when it changes. */

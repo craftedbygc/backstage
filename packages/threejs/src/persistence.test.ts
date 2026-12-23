@@ -7,6 +7,8 @@ describe('createInitialDevtoolsStateFromCamera', () => {
     expect(state.snapEnabled).toBe(false)
     expect(state.lightHelpersEnabled).toBe(false)
     expect(state.activeCameraName).toBe('')
+    expect(state.transformMode).toBe('translate')
+    expect(state.transformSpace).toBe('world')
     expect(state.selectionBoxEnabled).toBe(true)
   })
 })

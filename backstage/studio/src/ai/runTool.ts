@@ -26,6 +26,7 @@ import {
   sampleValues,
 } from './readTools'
 import {screenshot} from './screenshot'
+import {withPageDrawing} from '@unseenco/backstage/studio/UI/coveredPage'
 import {AI_TOOL_NAMES, getAiToolDefinition} from './toolDefinitions'
 import type {AiToolName} from './toolDefinitions'
 import {pause, play, scrub, select, showVariant} from './uiTools'
@@ -259,7 +260,10 @@ export async function runTool(
   if (name !== 'screenshot') return runToolSync(name, args, opts)
   try {
     const {studio, input} = prepareCall(name, args, opts)
-    return {ok: true, result: await screenshot(studio, input)}
+    return {
+      ok: true,
+      result: await withPageDrawing(() => screenshot(studio, input)),
+    }
   } catch (err) {
     return toErrorResult(err)
   }

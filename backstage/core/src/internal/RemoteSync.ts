@@ -20,9 +20,17 @@ import type {RemoteDomHighlightTarget} from '@unseenco/backstage-shared/gsap/dom
 import {setRemoteDomElementHighlight} from '@unseenco/backstage-shared/sheets/remoteDomElementHighlight'
 import {setRemotePageScrollMetrics} from '@unseenco/backstage-shared/sheets/remotePageScrollMetrics'
 import type {Studio} from '@unseenco/backstage/studio/Studio'
+import type {IScrub} from '@unseenco/backstage/studio/Scrub'
+import type {ITransactionPrivateApi} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import {getCoreTicker} from '@unseenco/backstage/coreTicker'
 import {pointerToPrism, val} from '@unseenco/backstage/dataverse'
-import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
+import type {Pointer} from '@unseenco/backstage/dataverse'
+import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
+import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
+import type {
+  $IntentionalAny,
+  SerializableMap,
+} from '@unseenco/backstage-shared/utils/types'
 import {isPlainObject} from 'lodash-es'
 import {createDebouncedCallback} from './createDebouncedCallback'
 import type {DebouncedCallback} from './createDebouncedCallback'
@@ -75,6 +83,9 @@ type BroadcastDataEvent =
   | 'updateHistoric'
   | 'showVariants'
   | 'pageVariants'
+  | 'previewEdit'
+  | 'previewSelection'
+  | 'clearSelection'
   | 'disconnect'
 
 interface BroadcastData {
@@ -90,6 +101,23 @@ type HistoricSnapshotPayload = {
   ahistoric?: ProjectAhistoricState
 }
 
+/** A prop an extension set in a preview, or unset if there's no value. */
+export type PreviewOp = {
+  sheet: string
+  key: string
+  path: PathToProp
+  value?: unknown
+}
+
+/** An edit made in a preview, for the window that owns the state. */
+export type PreviewEdit =
+  | {type: 'transaction'; ops: PreviewOp[]; undoable?: boolean}
+  /** All that a scrub changes so far. */
+  | {type: 'scrub'; id: string; ops: PreviewOp[]}
+  | {type: 'endScrub'; id: string; commit: boolean}
+
+type SelectionPayload = {items: Array<{sheet: string; key?: string}>}
+
 /** Variant by sheet id. */
 type VariantsPayload = {variants: Record<string, SequenceVariantId>}
 
@@ -101,7 +129,8 @@ type VariantsPayload = {variants: Record<string, SequenceVariantId>}
  *
  * A preview window (see `isPreviewWindow()`) is a listener that only talks to
  * the window it's a frame of. It takes all its state from there and never sends
- * its own, except the variants its page picked, which the editor then shows.
+ * its own, except the variants its page picked, which the editor then shows,
+ * and what extensions do in it (edits, selection), which the editor then does.
  * An ordinary window drives its preview the way a remote editor drives the
  * page, but only while the preview is there (see `Studio.preview`).
  *
@@ -140,6 +169,12 @@ export default class RemoteSync {
   private pageVariantsReport: DebouncedCallback | undefined
   /** Sheets whose variant followed what the preview's page picked. */
   private readonly followedSheets = new Set<string>()
+  /** In the window that has the preview: scrubs under way in it, by id. */
+  private readonly previewScrubs = new Map<string, IScrub>()
+  /** In a preview: ids of its scrubs under way. */
+  private readonly ownScrubs = new Set<string>()
+  /** Until then, values from the other window may predate this one's scrub. */
+  private ignoreEditsUntil = 0
   private disposed = false
 
   constructor(private readonly project: Project) {}
@@ -227,6 +262,11 @@ export default class RemoteSync {
   /** Stops what `_startDriving` started. */
   private _stopDriving(): void {
     this.driving = false
+
+    for (const scrub of this.previewScrubs.values()) {
+      scrub.discard()
+    }
+    this.previewScrubs.clear()
 
     for (const unsub of this.historicSyncUnsubs) {
       unsub()
@@ -430,6 +470,10 @@ export default class RemoteSync {
       if (previewId && this.selectionUnsub) this._postTimeline(sheet, previewId)
     })
     const unwatchSelection = studio.publicApi.onSelectionChange((selection) => {
+      const previewId = studio.preview.tabId
+      if (selection.length === 0 && previewId) {
+        this._post('clearSelection', {}, previewId)
+      }
       for (const item of selection) {
         if (item.address.projectId !== projectId) continue
 
@@ -604,8 +648,86 @@ export default class RemoteSync {
       if (!sheet?.template.getSequenceVariants().includes(variant)) continue
       this.followedSheets.add(sheetId)
       if (this.studio.getShownVariant(sheet.address) === variant) continue
-      this.studio.showVariant(sheet.address, variant)
+      this.studio.showVariant(sheet.address, variant, {withoutUndoStep: true})
     }
+  }
+
+  /** Makes an edit of this preview in the window that owns the state too. */
+  sendPreviewEdit(edit: PreviewEdit): void {
+    if (!this.previewOf || !this.remoteEditorActive) return
+    if (edit.type === 'scrub') {
+      this.ownScrubs.add(edit.id)
+    } else if (edit.type === 'endScrub') {
+      this.ownScrubs.delete(edit.id)
+      this.ignoreEditsUntil =
+        performance.now() + 2 * REMOTE_HISTORIC_SYNC_DEBOUNCE_MS
+    }
+    this._post('previewEdit', edit)
+  }
+
+  /** Selects the same in the window that owns the state. */
+  sendPreviewSelection(selection: Array<Sheet | SheetObject>): void {
+    if (!this.previewOf || !this.remoteEditorActive) return
+    const payload: SelectionPayload = {
+      items: selection.map(({address}) => ({
+        sheet: address.sheetId,
+        ...('objectKey' in address && {key: address.objectKey}),
+      })),
+    }
+    this._post('previewSelection', payload)
+  }
+
+  private _applyPreviewEdit(studio: Studio, edit: PreviewEdit) {
+    if (edit.type === 'transaction') {
+      studio.transaction((api) => this._applyPreviewOps(edit.ops, api), {
+        undoable: edit.undoable,
+      })
+      return
+    }
+    const scrub = this.previewScrubs.get(edit.id) ?? studio.scrub()
+    if (edit.type === 'scrub') {
+      this.previewScrubs.set(edit.id, scrub)
+      scrub.capture((api) => this._applyPreviewOps(edit.ops, api))
+      return
+    }
+    if (!this.previewScrubs.delete(edit.id)) return
+    if (edit.commit) scrub.commit()
+    else scrub.discard()
+  }
+
+  private _applyPreviewOps(
+    ops: PreviewOp[],
+    api: Pick<ITransactionPrivateApi, 'set'> &
+      Partial<Pick<ITransactionPrivateApi, 'unset'>>,
+  ) {
+    for (const {sheet, key, path, value} of ops) {
+      const obj = this.objects.get(`${sheet}_${key}`)
+      // The page can have other objects and props at the preview's size.
+      if (!obj || !getPropConfigByPath(obj.template.staticConfig, path)) {
+        continue
+      }
+      const pointer = path.reduce(
+        (p, k) => p[k],
+        obj.propsP as $IntentionalAny,
+      ) as Pointer<unknown>
+      if (value === undefined) api.unset?.(pointer)
+      else api.set(pointer, value)
+    }
+  }
+
+  private _select(items: SelectionPayload['items']) {
+    const selection = items.flatMap(({sheet, key}) => {
+      const item =
+        key === undefined
+          ? this.sheets.get(sheet)
+          : this.objects.get(`${sheet}_${key}`)
+      return item ? [item] : []
+    })
+    if (items.length > 0 && selection.length === 0) return
+    // Not through the public API: a preview would send it back.
+    this.studio?.transaction(({stateEditors}) => {
+      stateEditors.studio.historic.panels.outline.selection.set(selection)
+    })
   }
 
   private _readHistoricSnapshotFromStudio():
@@ -796,19 +918,28 @@ export default class RemoteSync {
         this._followPageVariants((msg.data as VariantsPayload).variants)
         break
       }
+      case 'previewEdit': {
+        if (!this.studio || msg.senderId !== this.studio.preview.tabId) break
+        this._applyPreviewEdit(this.studio, msg.data as PreviewEdit)
+        break
+      }
+      case 'previewSelection': {
+        if (msg.senderId !== this.studio?.preview.tabId) break
+        this._select((msg.data as SelectionPayload).items)
+        break
+      }
+      case 'clearSelection': {
+        this._select([])
+        break
+      }
       case 'setSheet': {
         const sheet = this.sheets.get(msg.data.sheet)
-        if (sheet && this.studio) {
-          this.activeSheet = sheet
-          this.studio.publicApi.setSelection([sheet.publicApi])
-        }
+        if (sheet) this.activeSheet = sheet
+        this._select([msg.data])
         break
       }
       case 'setSheetObject': {
-        const obj = this.objects.get(`${msg.data.sheet}_${msg.data.key}`)
-        if (obj && this.studio) {
-          this.studio.publicApi.setSelection([obj.publicApi])
-        }
+        this._select([msg.data])
         break
       }
       case 'updateSheetObject': {
@@ -818,6 +949,9 @@ export default class RemoteSync {
         break
       }
       case 'editPreviewObject': {
+        // While something is dragged here, this window is the one ahead.
+        if (this.ownScrubs.size > 0) break
+        if (performance.now() < this.ignoreEditsUntil) break
         const obj = this.objects.get(msg.data.sheetObject)
         if (obj) obj.setRemoteOverride(msg.data.values as SerializableMap)
         break

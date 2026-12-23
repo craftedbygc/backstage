@@ -106,7 +106,7 @@ The [Three.js extension](../extensions/threejs.md) does this for you.
 | Left   | **Outline**, **Sequencer**         | toggle those panes                                                                                                                           |
 | Left   | **Dock panels** / **Float panels** | switch layout                                                                                                                                |
 | Left   | **Open in remote mode**            | open the [remote editor window](#remote-editor-window)                                                                                       |
-| Left   | **Full size / Tablet / Phone**     | show the page at that [size](#phone-and-tablet-preview)                                                                                      |
+| Left   | **Page size**                      | show the page at a [phone's or tablet's size](#phone-and-tablet-preview)                                                                     |
 | Left   | extension controls                 | from [extensions](./authoring-extensions.md)                                                                                                 |
 | Centre | breadcrumb                         | the project, sheet and active variant the sequencer shows                                                                                    |
 | Right  | **N unsaved changes**              | open the [unsaved changes dialog](#unsaved-changes)                                                                                          |
@@ -268,14 +268,16 @@ Studio asks before it **Replaces** it. See
 
 ## Phone and tablet preview
 
-The **Full size**, **Tablet** and **Phone** buttons in the toolbar show your
-page at that size (820 × 1180 or 390 × 844) in the middle of docked Studio, and
-dock it first if it floats. The page is scaled down when there isn't room, never
-up. **Rotate** above it turns it on its side.
+The **Page size** button in the toolbar opens a menu: **Full size**, **Tablet**
+(820 × 1180) or **Phone** (390 × 844). Your page shows at that size in the
+middle of docked Studio, which docks first if it floats. The page is scaled down
+when there isn't room, never up. **Rotate** above it turns it on its side.
 
 The preview is your page loaded a second time, in a frame, so media queries,
 `vw` and `vh`, `innerWidth` and fixed elements are all right for the size.
-Edits, the playhead and page scroll stay in step with Studio.
+Edits, the playhead and page scroll stay in step with Studio. So does what you
+do in the preview with the [Three.js tools](../extensions/threejs.md): picking
+objects, moving them with the gizmo, and orbiting.
 
 - **Variants follow the size.** If your code calls
   [`setActiveSequenceVariant()`](./sheet-variants.md), Studio switches to the
@@ -283,11 +285,33 @@ Edits, the playhead and page scroll stay in step with Studio.
   holds until the size changes.
 - **It's a size, not a device.** Touch, pixel ratio and speed are still your
   computer's.
-- **It starts fresh.** Open menus and form input don't carry over, and both
-  copies of the page run while the preview is open.
+- **It starts fresh.** Open menus and form input don't carry over.
 - **Some sites refuse to be framed**, with an `X-Frame-Options` or
   `frame-ancestors` header. Studio tells you, and offers
   [remote mode](#remote-editor-window) instead.
+
+### Pausing the page behind the preview
+
+Both copies of your page run while the preview is open. Studio pauses `<video>`
+and `<audio>` elements in the one behind, but only your code can stop its
+rendering. Skip drawing while `studio.ui.isPageCovered` is true, and keep
+updating the rest, so values stay in step:
+
+```ts
+function loop() {
+  requestAnimationFrame(loop)
+  devtools.update()
+  if (studio.ui.isPageCovered) return
+  renderer.render(scene, camera)
+}
+```
+
+`studio.ui.onPageCoveredToggle(listener)` tells you when it changes, for sound
+you play with Web Audio, say. `<BackstageDevtools />` does this for you in React
+Three Fiber.
+
+In the preview's own copy, `isPreviewWindow()` from `@unseenco/backstage`
+returns true, for example to leave out analytics.
 
 ## Remote editor window
 
@@ -298,7 +322,14 @@ links still work). Selection, values, playhead, scroll and Studio state stay in
 sync between the two over `BroadcastChannel`, with no changes to your code.
 Closing the window brings Studio back in the first one.
 
-If your page can't use the [phone and tablet preview](#phone-and-tablet-preview), or you need touch and pixel ratio too, open remote mode and turn on your browser's device emulation in the first window (in Chrome, `F12`, then the **Toggle device toolbar** button). Studio keeps its full size in the second window. If your code calls [`setActiveSequenceVariant()`](./sheet-variants.md), pick the matching variant in Studio too: once a variant has been picked there, the page shows that one, not the one your code picks for that size.
+If your page can't use the
+[phone and tablet preview](#phone-and-tablet-preview), or you need touch and
+pixel ratio too, open remote mode and turn on your browser's device emulation in
+the first window (in Chrome, `F12`, then the **Toggle device toolbar** button).
+Studio keeps its full size in the second window. If your code calls
+[`setActiveSequenceVariant()`](./sheet-variants.md), pick the matching variant
+in Studio too: once a variant has been picked there, the page shows that one,
+not the one your code picks for that size.
 
 ## Settings
 

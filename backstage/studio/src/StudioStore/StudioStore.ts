@@ -78,6 +78,11 @@ export type TransactionOptions = {
    * Without it, an edit applies to what the preview shows as well.
    */
   beneathPreview?: boolean
+  /**
+   * For what Studio does by itself: changes the state without adding an undo
+   * step, so undo doesn't take the person back to a state they never chose.
+   */
+  withoutUndoStep?: boolean
 }
 
 /** Makes `target` equal `source`, except for its projects. */

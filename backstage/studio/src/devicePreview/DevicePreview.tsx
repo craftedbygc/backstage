@@ -11,6 +11,7 @@ import {
 } from '@unseenco/backstage/studio/remoteEditor'
 import {useStudioScale} from '@unseenco/backstage/studio/styles/studioScale'
 import {Close, Rotate} from '@unseenco/backstage/studio/uiComponents/icons'
+import {setPageCovered} from '@unseenco/backstage/studio/UI/coveredPage'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import type {DevicePreviewState} from './previewDevices'
@@ -55,7 +56,11 @@ function usePreviewFrame(ref: React.RefObject<HTMLIFrameElement | null>) {
   useLayoutEffect(() => {
     const {preview} = getStudio()
     preview.open()
-    return () => preview.close()
+    setPageCovered(true)
+    return () => {
+      preview.close()
+      setPageCovered(false)
+    }
   }, [])
 
   useEffect(() => {

@@ -33,17 +33,20 @@ test('a window takes over what another one saved about Studio, not its projects'
   const page = await openWindow(() => !editorIsOpen)
   page.project('page')
   page.edit(({drafts}) => {
-    drafts.historic.dockedMode = true
+    drafts.historic.autoKey = false
+    drafts.ahistoric.dockedMode = true
     drafts.ahistoric.outlineSearchQuery = 'box'
   })
   page.store.save()
   editorIsOpen = true
 
   const editor = await openWindow()
-  expect(editor.state().historic.dockedMode).toBe(true)
+  expect(editor.state().ahistoric.dockedMode).toBe(true)
+  expect(editor.state().historic.autoKey).toBe(false)
   editor.project('editor')
   editor.edit(({drafts}) => {
-    drafts.historic.dockedMode = false
+    drafts.historic.autoKey = true
+    drafts.ahistoric.dockedMode = false
     drafts.ahistoric.userSettings = {theme: 'light'}
     delete drafts.ahistoric.outlineSearchQuery
   })
@@ -53,7 +56,8 @@ test('a window takes over what another one saved about Studio, not its projects'
 
   page.store.loadSavedStudioState()
   const {historic, ahistoric} = page.state()
-  expect(historic.dockedMode).toBe(false)
+  expect(historic.autoKey).toBe(true)
+  expect(ahistoric.dockedMode).toBe(false)
   expect(ahistoric.userSettings).toEqual({theme: 'light'})
   expect(ahistoric).not.toHaveProperty('outlineSearchQuery')
   expect(historic.coreByProject[projectId].revisionHistory).toEqual(['page'])
@@ -62,8 +66,8 @@ test('a window takes over what another one saved about Studio, not its projects'
 test('a window with nothing saved keeps its state', async () => {
   const page = await openWindow()
   page.edit(({drafts}) => {
-    drafts.historic.dockedMode = true
+    drafts.ahistoric.dockedMode = true
   })
   page.store.loadSavedStudioState()
-  expect(page.state().historic.dockedMode).toBe(true)
+  expect(page.state().ahistoric.dockedMode).toBe(true)
 })

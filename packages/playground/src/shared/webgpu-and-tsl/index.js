@@ -198,6 +198,7 @@ async function main() {
     updateRings()
     updateSatellites(performance.now() / 1000)
     devtools.update()
+    if (studio.ui.isPageCovered) return // the device preview draws it
     frameFreeArea(shell, camera, canvas, 1.5)
     devtools.render((view) => renderer.render(scene, view))
   }

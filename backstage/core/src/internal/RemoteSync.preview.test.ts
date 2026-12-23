@@ -343,4 +343,127 @@ describe('RemoteSync variants and previews', () => {
     await settle()
     expect(objPublicAPI.value.position).toEqual(before)
   })
+
+  test('following the page picks a variant without an undo step', async () => {
+    const {receive, shown, studio, objPublicAPI, settle} = await setup('page')
+    studio.transaction(({set}) => set(objPublicAPI.props.position.x, 4))
+    studio.preview.open()
+    receive('previewHello')
+    receive('pageVariants', {variants: {Sheet: 'mobile'}})
+    expect(shown()).toBe('mobile')
+
+    studio.undo()
+    await settle()
+    expect(shown()).toBe('mobile')
+    expect(objPublicAPI.value.position.x).toBe(0)
+  })
+
+  test('a preview sends the edits and selection made in it', async () => {
+    const {receive, take, studio, objPublicAPI, historic} =
+      await setup('preview')
+    const {publicApi} = studio
+    const {position} = objPublicAPI.props
+    const target = {sheet: 'Sheet', key: 'obj'}
+    publicApi.transaction(({set}) => set(position.x, 1))
+    // Not connected yet: the other window's state is about to replace this.
+    expect(take('previewEdit')).toEqual([])
+    receive('updateHistoric', {historic: historic()})
+
+    publicApi.transaction(({set}) => set(position.x, 2), {undoable: false})
+    publicApi.transaction(({unset}) => unset(position.x))
+    const op = {...target, path: ['position', 'x']}
+    expect(take('previewEdit').map((m) => m.data)).toEqual([
+      {type: 'transaction', ops: [{...op, value: 2}], undoable: false},
+      {type: 'transaction', ops: [op]},
+    ])
+
+    const scrub = publicApi.scrub()
+    scrub.capture(({set}) => set(position.x, 3))
+    scrub.commit()
+    const id = expect.any(String)
+    expect(take('previewEdit').map((m) => m.data)).toEqual([
+      {type: 'scrub', id, ops: [{...op, value: 3}]},
+      {type: 'endScrub', id, commit: true},
+    ])
+
+    publicApi.setSelection([])
+    publicApi.setSelection([objPublicAPI])
+    expect(take('previewSelection').map((m) => m.data)).toEqual([
+      {items: []},
+      {items: [target]},
+    ])
+    // What the other window selected isn't sent back to it.
+    receive('clearSelection')
+    receive('setSheetObject', target)
+    expect(publicApi.selection).toEqual([objPublicAPI])
+    expect(take('previewSelection')).toEqual([])
+  })
+
+  test('a drag in a preview is ahead of what the other window sends', async () => {
+    const {receive, studio, objPublicAPI, settle, historic} =
+      await setup('preview')
+    receive('updateHistoric', {historic: historic()})
+    const scrub = studio.publicApi.scrub()
+    scrub.capture(({set}) => set(objPublicAPI.props.position.x, 3))
+    const late = {sheetObject: 'Sheet_obj', values: {position: {x: 2}}}
+    receive('editPreviewObject', late)
+    await settle()
+    expect(objPublicAPI.value.position.x).toBe(3)
+    scrub.commit()
+    receive('editPreviewObject', late)
+    await settle()
+    expect(objPublicAPI.value.position.x).toBe(3)
+  })
+
+  test('a window makes the edits and selection of its own preview', async () => {
+    const {receive, take, studio, objPublicAPI} = await setup('page')
+    const x = () => objPublicAPI.value.position.x
+    const op = {sheet: 'Sheet', key: 'obj', path: ['position', 'x']}
+    const edit = (value: number) => ({
+      type: 'transaction',
+      ops: [{...op, value}],
+    })
+    receive('previewEdit', edit(1))
+    expect(x()).toBe(0)
+
+    studio.preview.open()
+    receive('previewHello')
+    receive('previewEdit', edit(1), 'another-tab')
+    expect(x()).toBe(0)
+    receive('previewEdit', edit(1))
+    expect(x()).toBe(1)
+
+    const scrub = (id: string, value: number) =>
+      receive('previewEdit', {type: 'scrub', id, ops: [{...op, value}]})
+    scrub('a', 2)
+    scrub('a', 3)
+    expect(x()).toBe(3)
+    receive('previewEdit', {type: 'endScrub', id: 'a', commit: true})
+    studio.undo()
+    expect(x()).toBe(1)
+
+    scrub('b', 5)
+    receive('previewEdit', {type: 'endScrub', id: 'b', commit: false})
+    expect(x()).toBe(1)
+
+    // Only on the page at the preview's size.
+    receive('previewEdit', {
+      type: 'transaction',
+      ops: [
+        {...op, key: 'gone', value: 7},
+        {...op, path: ['gone'], value: 7},
+      ],
+    })
+
+    receive('previewSelection', {items: []})
+    expect(studio.publicApi.selection).toEqual([])
+    getCoreTicker().tick()
+    expect(take('clearSelection')).toMatchObject([{targetId: 'other-window'}])
+    receive('previewSelection', {items: [{sheet: 'Sheet', key: 'obj'}]})
+    expect(studio.publicApi.selection).toEqual([objPublicAPI])
+
+    scrub('c', 9)
+    studio.preview.close()
+    expect(x()).toBe(1)
+  })
 })
