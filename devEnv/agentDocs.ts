@@ -194,11 +194,19 @@ export function readApiPackages(apiDir: string): ApiPackagePage[] {
 const genericSections =
   /^(api|api reference|related|next steps|playground.*|community|install|set up|prerequisites|peer dependencies)$/i
 
+/** Keeps the index small: it has a size limit, and every new page adds a line. */
+const maxSectionsLength = 56
+
 function pageLine(page: DocPage, link: string | undefined) {
   const sections = page.sections
     .filter((s) => !genericSections.test(s))
     .map((s) => s.replace(/^\d+\.\s*/, ''))
     .slice(0, 3)
+    // The first always stays; the rest while the line is short.
+    .filter(
+      (_, i, all) =>
+        i === 0 || all.slice(0, i + 1).join(', ').length <= maxSectionsLength,
+    )
     .join(', ')
   if (link)
     return `- [${page.title}](${link})${sections ? `: ${sections}` : ''}`
