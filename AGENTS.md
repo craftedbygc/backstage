@@ -21,7 +21,8 @@ Concise agent-facing notes for the Backstage.js monorepo. Read `CONTRIBUTING.md`
 | Lint autofix | `yarn lint:all --fix` (one pass; overlapping fixes can need a second run) |
 | Unit/integration tests | `yarn test` (`--watch` supported) |
 | Single test file | `yarn test path/to/file.test.ts` |
-| Unit tests in Lite mode | `BACKSTAGE_LITE_TEST=1 yarn test` (PowerShell: `$env:BACKSTAGE_LITE_TEST=1; yarn test`, then remove the variable) |
+| Tests affected by your changes | `yarn test:changed` (tests that import a file changed since `main`, uncommitted changes included) |
+| Unit tests in Lite mode | `yarn test:lite` (only the tests that reach `__BACKSTAGE_LITE__`; one file: set `BACKSTAGE_LITE_TEST=1` and run `yarn test <file>`, then remove the variable) |
 | Agent evals | `yarn evals` (needs a signed-in `claude`, uses quota; not in CI; see `devEnv/evals/README.md`) |
 | Compat tests | `yarn test:compat:install` then `yarn test:compat:run` (two-step; install runs a local verdaccio) |
 | Docs (VitePress) | `yarn docs:dev` / `yarn docs:build` |
@@ -29,7 +30,7 @@ Concise agent-facing notes for the Backstage.js monorepo. Read `CONTRIBUTING.md`
 | Dev playground | `yarn playground` (= `yarn workspace playground run serve`, Vite, rebuilds packages on the fly) |
 | Release | `yarn cli release x.y.z[-dev|rc.w]` (maintainers only; needs clean git tree) |
 
-CI order (`.github/workflows/ci.yml`): `Build`, `Docs`, `Lint`, `Test`, `Typecheck`, `Compatibility-Tests` — all run in parallel jobs on Node 22. A passing PR must satisfy all six. `Test` runs the suite twice, the second time with `BACKSTAGE_LITE_TEST=1`. `Build` also runs `backstage/devEnv/checkLiteBundles.ts`, `devEnv/checkCrossBundleState.ts` and `devEnv/checkPublishedDeclarations.ts`.
+CI order (`.github/workflows/ci.yml`): `Build`, `Docs`, `Lint`, `Test`, `Typecheck`, `Compatibility-Tests` — all run in parallel jobs on Node 22. A passing PR must satisfy all six. `Test` runs `yarn test`, then `yarn test:lite`. `Build` also runs `backstage/devEnv/checkLiteBundles.ts`, `devEnv/checkCrossBundleState.ts` and `devEnv/checkPublishedDeclarations.ts`.
 
 ## Architecture / package boundaries
 
@@ -68,6 +69,14 @@ TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@u
 - Oxlint's type-aware rules run in `tsgolint`, which uses TypeScript 7. It reads each file's nearest `tsconfig.json`, so those can't use options TypeScript 7 removed (`moduleResolution: node`, `baseUrl`). Typecheck and builds still use TypeScript 5.3.3.
 - ESLint isn't run, but `eslint` and `@typescript-eslint/eslint-plugin` stay installed because the ESLint plugins that Oxlint loads (`jsPlugins`) need them. Rules specific to this repo are in `devEnv/oxlint/`.
 - Measure memory when turning on another `typescript/*` rule: `typescript/no-deprecated` used over 14 GB here and never finished.
+
+## What to run when
+
+- **While working:** the test files next to your change, or `yarn test:changed`.
+- **`yarn test:changed` follows imports only.** After changing something tests read as a file (docs, skills, CSS, the playground's file layout), config, `setupTestEnv.ts` or dependencies, run `yarn test`. On `main` itself it sees uncommitted changes only.
+- **Once, when the task is finished:** `yarn test`, `yarn typecheck` and `yarn lint:all --max-warnings 0`. Don't repeat them after each step.
+- **Only when the change touches it:** `yarn test:lite` (core, Studio), `yarn cli build` and its checks (exports, bundling, public types), `yarn docs:build` (docs, public API comments), compat tests (packaging, dependencies, the dev server's entry points). CI runs all of them.
+- A change to docs or planning files alone needs no typecheck, and no tests beyond `yarn test devEnv`.
 
 ## Testing quirks
 

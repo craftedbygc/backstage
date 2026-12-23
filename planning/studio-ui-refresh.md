@@ -1,16 +1,7 @@
-# Studio UI refresh
+# Studio UI
 
-Handoff note for the Studio (`backstage/studio/src`) design system and UI
-refresh. Read this before touching Studio's UI.
-
-## Status (2026-12-20)
-
-All five phases are built and merged into `main` through
-`worktree-studio-ui-phase5` (the phase branches were stacked: 1 foundation,
-2 primitives and gallery, 3 React 19, 4a app shell, 4b dialogs and versions,
-5 sequencer chrome, performance and review fixes). Studio has no
-styled-components, no legacy tokens and no `forwardRef` left. Every surface is
-on CSS modules and the `--studio-*` tokens.
+Read this before touching Studio's UI (`backstage/studio/src`). The refresh is
+finished and on `main`; this holds its rules, structure and known issues.
 
 ## Outstanding
 
@@ -20,7 +11,6 @@ on CSS modules and the `--studio-*` tokens.
   clip bars do; the boards only define `.clip.sel`).
 - Shared props: the "Used by" chips on a shared material need a
   who-uses-this lookup that Studio doesn't have.
-- Multi-object details: Studio has only a TODO; the boards leave it out too.
 - The floating Versions header is still 44px (no board for it).
 - Icons: Package and the old chevrons (`ChevronLeftOutline` etc.) are
   deliberately still in the old style.
@@ -40,9 +30,6 @@ on CSS modules and the `--studio-*` tokens.
   root, so those toolbars can flash unstyled.
 - `withStyledShadow`'s `hadShadowRoot` branch reads `parent.shadowRoot`, which
   is `window.parent`, not `parentNode`; probably a bug.
-
-### Possible cleanups
-
 - `@types/react` 19.2.17 and `@types/react-dom` 19.2.3 are pinned because
   later ones need TypeScript 5.6. Bump all three together, later.
 
@@ -59,11 +46,9 @@ on CSS modules and the `--studio-*` tokens.
   Main, Floating, Timeline, Graph-Editor, Prop-Editing, GSAP, Selection,
   Components, Tokens, Motion, Versions, Save-Version, Notifications, Merge,
   Shared-Props, Threejs-Tools, No-Project, Empty.
-- **CSS snapshot:** `planning/studio-ui-refresh/tokens.css` and `tray.css`
-  are copies of the canvas's files at the signed-off version. `tray.css`
-  holds every component style; port from it with `var(--x)` →
-  `var(--studio-x)`. Its class names (`ge-*`, `mg-*`, `sv-*`…) are the
-  canvas's; Studio's modules choose their own.
+- **Styles:** the canvas's `tokens.css` and `tray.css` hold every component style. Its
+  `var(--x)` is `var(--studio-x)` here; Studio's modules choose their own class
+  names.
 - **Source of truth for values:** `backstage/studio/src/styles/tokens.ts`,
   not the canvas. It ports the Tray-Tokens derivation (`deriveStudioTokens`),
   with C's values as defaults.
@@ -167,8 +152,8 @@ on CSS modules and the `--studio-*` tokens.
   `<Activity>` on purpose: they read live state on open, and a hidden easing
   editor would keep its temporary transaction alive.
 - **No React Compiler (decided 2026-12-20).** Studio's slowness came from
-  per-frame renders, unvirtualised rows and per-dot hooks, fixed directly in
-  phase 5, and most re-renders already go through prisms that skip unchanged
+  per-frame renders, unvirtualised rows and per-dot hooks, fixed directly,
+  and most re-renders already go through prisms that skip unchanged
   values. The compiler would add `babel-plugin-react-compiler` and a Babel
   pass to esbuild, Vite and Jest, which run none. Revisit only if profiling
   shows broad parent-driven re-renders costing real time.
@@ -246,11 +231,9 @@ Deliberate differences from the boards:
 - Nested prop rows keep a mark gutter, because nested props can be sequenced.
 - Clicking the selected Off/On segment of a boolean does nothing.
 
-## Phase 5 result: sequencer chrome and performance
+## Sequencer performance
 
-Phase 5 was the sequencer chrome (26px rows, 28px ruler, playhead time in its
-head, `.pbar` parent bars, graph editor and GSAP clips in the boards' look)
-plus a performance pass. Where things live and what to keep:
+What keeps it fast:
 
 - Props rows read a small prism that changes only when the playhead crosses a
   keyframe, not the Details pane's live editing tools; reading those again
@@ -266,13 +249,11 @@ plus a performance pass. Where things live and what to keep:
 - Sizes shared by `TopStrip` and `FocusRangeStrip` live in
   `RightOverlay/rulerConstants.ts` (avoids an import cycle that broke HMR).
 
-Result on the production playground build (`/shared/sequencer-stress/`, 240
-tracks, 1,920 keyframes, panels docked): playback went from 46.5 / 22 FPS
-(desktop / mid-range) to 118 / 61 (the display's rate), React renders from
-133,000 to ~200 a second, scrub from 197 slow frames to 3 on mid-range, opening
-the sequencer from 460 / 1,030 ms to 37 / 71 ms, Studio's shadow-root elements
-from 15,751 to ~2,230. What's left in playback is core's interpolation and the
-rows' keyframe navigation as the playhead crosses keys.
+Reference numbers on the production playground build
+(`/shared/sequencer-stress/`, 240 tracks, 1,920 keyframes, panels docked):
+playback at 118 FPS on desktop and 61 on mid-range (the display's rate), about
+200 React renders a second, the sequencer opening in 37 / 71 ms, about 2,230
+elements in Studio's shadow root.
 
 **How to measure again:** build the playground (`yarn workspace playground
 build`) and serve it with `vite preview`; the dev build is dominated by React
@@ -290,30 +271,13 @@ and multiplies the render count, so measure with nothing selected.
   (`backstage/studio/src/index.ts`, the package entry points, `IStudio` / `IExtension`, peer ranges) without
   asking. Ask before adding a dependency. TypeScript stays 5.3.3. Keep test
   ids, keyboard shortcuts, snapping, drag behaviour and the GSAP rows working.
-- **CI checks**, on Node 22 as CI does (put
-  `C:/Users/Ash/AppData/Local/nvm/v22.18.0` first on PATH for these commands
-  only):
-  - `yarn typecheck`
-  - `NODE_OPTIONS=--max_old_space_size=4096 yarn lint:all --max-warnings 0`
-  - `yarn test`
-  - `yarn cli build`
-  - `yarn workspace playground build` (no `.css` files in
-    `packages/playground/build/assets`)
-  - `yarn test:compat:install`, then `yarn test:compat:run`; restore the
-    fixtures with `git checkout -- compat-tests` afterwards.
-
-  On Node 22.18, `yarn test` fails the two `packages/server` Worker
-  suites (undici 8 needs Node ≥ 22.19); run `yarn test` on Node 26 instead.
-  On Node 26, verdaccio crashes in the compat install, so that one needs 22.
+- **Playground build:** `yarn workspace playground build` must leave no `.css`
+  files in `packages/playground/build/assets`.
 - **Git:** `yarn` rewrites `.husky/.gitignore`'s line endings; leave it out of
-  commits (`git add -A backstage planning packages`). Don't use bare
-  `git stash` (the stack is shared with other worktrees).
-- **Lint and format:** run eslint as
-  `yarn eslint --rulesdir ./devEnv/eslint/rules --max-warnings 0 <files>`.
-  Autofix writes backslashes on Windows; fix those by hand. The old Prettier
-  rejects inline `import {a, type B}` and instantiation expressions as values.
-  Lint prefers the `@unseenco/backstage/studio/...` alias over `../` for
-  non-CSS imports. Don't run Prettier on this note; wrap its lines by hand.
+  commits. Don't use bare `git stash` (the stack is shared with other
+  worktrees).
+- **Lint** prefers the `@unseenco/backstage/studio/...` alias over `../` for
+  non-CSS imports.
 - **Playground checks (veamos, CDP input only):** pages to cover are
   `/shared/studio-gallery/`, `/shared/prop-types/` floating and docked,
   `/shared/sequencer-stress/`, `/shared/gsap-tweens/`,
@@ -327,5 +291,4 @@ and multiplies the render count, so measure with nothing selected.
   file and its importer, then navigating.
 - **Canvas edits** (only if asked): publish one artboard per `publish_files`
   call in patch mode, re-read the live file first (the user edits on the
-  page), and change `canvas.json` only when the layout changes. Recopy
-  `tokens.css` and `tray.css` into `planning/studio-ui-refresh/` afterwards.
+  page), and change `canvas.json` only when the layout changes.

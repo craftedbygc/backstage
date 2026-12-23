@@ -487,9 +487,15 @@ describe('AccountRelay', () => {
     relay = new AccountRelay(state, {RELAY_CALL_TIMEOUT_MS: '1'})
     const alice = openTab(state)
     await relay.webSocketMessage(alice, hello())
-    const answers: any[] = []
-    for (let i = 0; i < 121; i++)
-      answers.push(await postJson(relay, '/call', callBody('alice', 'tab1')))
+    // All at once: each call waits for its timeout, which adds up to seconds
+    // one after another.
+    const callTimes = (count: number, personId: string): Promise<any[]> =>
+      Promise.all(
+        Array.from({length: count}, () =>
+          postJson(relay, '/call', callBody(personId, 'tab1')),
+        ),
+      )
+    const answers = await callTimes(121, 'alice')
     const limited = answers.filter(
       (a) => a.result.error?.code === 'RATE_LIMITED',
     )
@@ -503,10 +509,8 @@ describe('AccountRelay', () => {
     for (const s of sockets) await relay.webSocketMessage(s, hello())
     let site = 0
     for (const id of ['b', 'c', 'd'])
-      for (let i = 0; i < 120; i++) {
-        const a = await postJson(relay, '/call', callBody(id, 'tab1'))
+      for (const a of await callTimes(120, id))
         if (a.result.error?.code === 'RATE_LIMITED') site++
-      }
     // 120 (alice) + 360 attempted = 480; only 180 more fit under 300.
     expect(site).toBe(180)
   })

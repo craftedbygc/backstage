@@ -1,18 +1,14 @@
 # Backstage server (versions, Studio sign-in, the Claude connector) on
 # Cloudflare Workers + D1 + R2 + a Durable Object + KV: Unseen's hosted
-# instance. The deploy runbook is in planning/remote-versions.md
-# ("Deployment"); the steps for the connector are in
-# planning/ai-support-side2-plan.md ("Deploying the server").
+# instance. Deploy and rollback steps are in planning/ai-support.md
+# ("Hosted server").
 #
 # Local runs need none of that:
 #   yarn workspace @unseenco/backstage-server run cf:migrate:local
 #   yarn workspace @unseenco/backstage-server run cf:dev
 # with the root key in .dev.vars (copy .dev.vars.example).
 
-# Renamed from backstage-versions. Deployed beside the old Worker, on the same
-# D1 and R2, until a release with this one as Studio's default endpoint is out:
-# follow
-# "Moving to the renamed Worker" in planning/ai-support-side2-plan.md.
+# Renamed from backstage-versions; D1 and R2 keep that name.
 name = "backstage-server"
 main = "src/worker.ts"
 compatibility_date = "2026-12-01"

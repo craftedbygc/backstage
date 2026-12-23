@@ -1,6 +1,6 @@
 // The Studio AI action layer: tools Claude calls to read and edit the open
 // Studio, with edits landing in a preview the person applies or discards.
-// No transport here; see planning/ai-support-side2-poc-plan.md.
+// No transport here; see planning/ai-support.md.
 
 export {
   AI_TOOL_DEFINITIONS,

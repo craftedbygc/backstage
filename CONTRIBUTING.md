@@ -56,8 +56,12 @@ $ yarn test
 $ yarn test --watch
 ```
 
-CI also runs them in Lite mode (`BACKSTAGE_LITE_TEST=1 yarn test`), and runs the
-[compatibility tests](./compat-tests/README.md).
+While you work, `yarn test:changed` runs only the tests that import something you
+changed since `main`. It follows imports, so run `yarn test` after changing
+anything else that tests read: docs, skills, CSS, config or dependencies.
+
+CI runs every test, then the ones Lite mode can change again in Lite mode
+(`yarn test:lite`), and the [compatibility tests](./compat-tests/README.md).
 
 ### Type checking
 

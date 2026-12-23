@@ -2,7 +2,7 @@
  * Studio design tokens (direction C · Tray).
  *
  * Source of truth for Studio's design system. Ported from the signed-off
- * canvas (`planning/studio-ui-refresh/tokens.css` and the `studioDerive()` rule
+ * canvas (see `planning/studio-ui-refresh.md`; the `studioDerive()` rule is
  * in the Tray-Tokens board). Every token is emitted as a `--studio-*` custom
  * property on the shadow root's `:host`, so a canvas name `--panel` is
  * `--studio-panel` here.
