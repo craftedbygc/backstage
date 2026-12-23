@@ -240,6 +240,11 @@ own DOM instead, shown inside the pane. Tailwind, CSS modules and CSS-in-JS then
 work as in the rest of your app. Your page's global rules apply too, and the
 `bs-*` classes don't. Studio's custom properties, font and text colour still do.
 
+## Playground
+
+`/shared/studio-api/` has two panes: a pattern map, and a shuffler that uses the
+page's own CSS and `studio.ui.renderProp()`.
+
 ## Concepts
 
 - **Global toolbar** — top-left; extension controls sit after Studio's own
