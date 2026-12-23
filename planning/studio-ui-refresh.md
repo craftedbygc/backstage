@@ -29,7 +29,7 @@ on CSS modules and the `--studio-*` tokens.
 
 - Escape in the marker popover's field only blurs it; the popover closes on
   an outside press.
-- The easing editor's one input is both search and `cubic-bezier(…)` entry.
+- The easing editor's one input is both search and entry of a `cubic-bezier(…)`, `spring(…)` or `bounce(…)`. Below the presets, a segmented control picks Curve, Spring, Bounce or Hold. The boards don't have this part.
 - One `prism.effect() does not run in cold prisms` warning could appear while
   docking (`mousePositionD`, read by `FrameStampPositionProvider`). Not
   re-checked since `mousePositionD` moved to `pointermove`.

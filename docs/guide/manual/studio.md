@@ -214,9 +214,10 @@ sheet**, **Use shared value** and **Use this value on every sheet**.
   it; `Shift` + click applies to everything under it. Clicking an object or prop
   row selects the object.
 - **Keyframes:** click one to edit its value; drag to move it (it snaps to other
-  keyframes). Click the line between two keyframes to edit the **easing**:
-  search presets or drag the curve, and drag the bottom edge of the curve to
-  give it more room.
+  keyframes). Click the line between two keyframes to edit the
+  [**easing**](./sequences.md#easing): search presets, drag the curve, or switch
+  to a spring or a bounce. Drag the bottom edge of the curve to give it more
+  room.
 - **Select several:** `Shift` + drag a box, across objects too; the view scrolls
   when you reach an edge. `Delete` removes the selection.
 - **Graph editor:** click a prop row's coloured dot to plot its curve, then drag

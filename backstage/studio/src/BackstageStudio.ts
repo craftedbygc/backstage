@@ -12,6 +12,7 @@ import type {
   $IntentionalAny,
   VoidFn,
 } from '@unseenco/backstage-shared/utils/types'
+import type {EasePresetsOption} from '@unseenco/backstage/studio/easing/easePresets'
 import type {IScrub} from '@unseenco/backstage/studio/Scrub'
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import {
@@ -530,6 +531,26 @@ export interface _StudioInitializeOpts {
    * ```
    */
   collapseOutlineFolders?: boolean
+
+  /**
+   * Your own eases, by name: a cubic bezier `[x1, y1, x2, y2]`, a spring or a
+   * bounce. The project's config file can hold more, under
+   * `settings.easePresets`; Studio reads that file only through the dev server.
+   *
+   * Default: none
+   *
+   * @example
+   * ```ts
+   * studio.initialize({
+   *   easePresets: {
+   *     'Soft land': [0.2, 0.9, 0.3, 1.1],
+   *     'Card pop': {type: 'spring', bounce: 0.4},
+   *     'Ball drop': {type: 'bounce', count: 3, height: 0.25},
+   *   },
+   * })
+   * ```
+   */
+  easePresets?: EasePresetsOption
 
   /**
    * The local Backstage dev server (`npx backstage dev`, or the Vite plugin),

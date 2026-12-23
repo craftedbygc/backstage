@@ -1,3 +1,4 @@
+import {easePoints} from '@unseenco/backstage-shared/sequence/keyframeEase'
 import {valueInProp} from '@unseenco/backstage-shared/propTypes/utils'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
@@ -48,7 +49,14 @@ const Curve: React.FC<IProps> = (props) => {
 
   const pathD = `M 0 0 C ${x1} ${y1} ${x2} ${y2} 1 1`
 
-  const d = !cur.type || cur.type === 'bezier' ? pathD : pathForHoldType
+  const d =
+    cur.type === 'hold'
+      ? pathForHoldType
+      : cur.ease
+        ? `M ${easePoints(cur.ease)
+            .map(([t, y]) => `${t} ${y}`)
+            .join(' L ')}`
+        : pathD
 
   return (
     <>

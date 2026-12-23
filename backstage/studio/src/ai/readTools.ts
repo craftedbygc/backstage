@@ -35,6 +35,7 @@ import {
   shownVariant,
   sequenceInfo,
 } from './model'
+import {easePresets} from '@unseenco/backstage/studio/easing/easePresets'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import type {Json} from './props'
 import {
@@ -199,6 +200,17 @@ function describeSheet(sheet: Sheet, summarise: boolean): Json {
   }
 }
 
+/** The project's own eases, for the `easing` arguments. */
+function easePresetsField(): {[k: string]: Json} {
+  const presets = easePresets.getValue()
+  if (isBackstageLiteStudio() || presets.length === 0) return {}
+  return {
+    easePresets: Object.fromEntries(
+      presets.map(({name, ease}) => [name, ease as Json]),
+    ),
+  }
+}
+
 export function describeProject(
   studio: Studio,
   args: {projectId: string; sheetId?: string},
@@ -215,6 +227,7 @@ export function describeProject(
     ...liteField(),
     sheets: sheets.map((s) => describeSheet(s, summarise)),
     selection: selectionIds(project.address.projectId),
+    ...easePresetsField(),
   })
 
   const full = build(false)

@@ -30,10 +30,42 @@ Right-click the line between two keyframes in the sequencer → **Name tween**. 
 
 - Move the playhead, change the value in the Details pane, and a keyframe is added there. Or click a sequenced prop's mark to add or remove a keyframe at the playhead.
 - Click a keyframe to edit its value; drag it to move it (it snaps to other keyframes).
-- Click the line between two keyframes to pick an easing preset or shape the curve.
+- Click the line between two keyframes to pick its [easing](#easing).
 - `Shift` + drag selects several keyframes, across objects; `Delete` removes them. Right-click for **Copy** / **Delete**, and right-click empty track space for **Paste Keyframes**.
 - `Shift` + `←` / `→` jumps between keyframes.
 - For value-over-time editing, click a prop row's coloured dot to open it in the **graph editor**.
+
+## Easing
+
+Click the line between two keyframes to open the easing popover. Pick a preset, or pick a type and adjust it:
+
+- **Curve:** drag the two handles, or type `0.2, 0.9, 0.3, 1.1` or `cubic-bezier(…)`. Drag a handle past the top or bottom to overshoot, as the **Back** presets do.
+- **Spring:** swings past the next keyframe and settles on it. **Bounciness** sets how much. Type `spring(0.5)` to set it by hand.
+- **Bounce:** falls onto the next keyframe and rebounds. **Bounces** is how often, **Height** how far. Type `bounce(3, 0.25)` to set both.
+- **Hold:** stays put, then jumps at the next keyframe.
+
+A spring or bounce always takes the whole time between its two keyframes, so to slow one down, move the right-hand keyframe. The copy button gives you a curve as CSS, or a spring as the matching [Anime.js](https://animejs.com) `spring({bounce, duration})`.
+
+A curve, spring or bounce that overshoots also goes past a prop's `range`: an `opacity` that springs from 0 to 1 is above 1 for a moment.
+
+With several tweens selected, the change applies to all of them.
+
+### Your own presets
+
+Press **+** next to the easing's settings to save it as a preset. It appears under **Project** at the top of the popover, for everyone on the project. Right-click it there to rename it, replace it with the current ease or delete it.
+
+Studio saves presets in `backstage.config.json` through the [dev server](./dev-server.md#_1-map-projects-to-files). Without one, it shows a line to paste into that file or into your code:
+
+```ts
+studio.initialize({
+  easePresets: {
+    'Soft land': [0.2, 0.9, 0.3, 1.1],
+    'Card pop': {type: 'spring', bounce: 0.4},
+  },
+})
+```
+
+A tween gets a copy of the preset's easing. Changing or deleting a preset later doesn't change your animations.
 
 ## Aggregate keyframes
 

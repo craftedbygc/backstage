@@ -105,6 +105,19 @@ export type TrackData = BasicKeyframedTrack | GsapClipTrack
 
 export type KeyframeType = 'bezier' | 'hold'
 
+/** How a tween moves when a single bezier can't describe it. */
+export type KeyframeEase =
+  /**
+   * Swings past the target and settles by the next keyframe. `bounce` goes from
+   * 0 (no overshoot) to 0.95, and means the same as in an Anime.js spring.
+   */
+  | {type: 'spring'; bounce: number}
+  /**
+   * Hits the target and rebounds `count` times (1 to 8). `height` is how far the
+   * first rebound goes back (0 to 1), and each later one relative to the one before.
+   */
+  | {type: 'bounce'; count: number; height: number}
+
 export type Keyframe = {
   id: KeyframeId
   /** The `value` is the raw value type such as `Rgba` or `number`. See {@link SerializableValue} */
@@ -116,6 +129,11 @@ export type Keyframe = {
   connectedRight: boolean
   // defaults to 'bezier' to support project states made with backstage0.5.1 or earlier
   type?: KeyframeType
+  /**
+   * Eases the tween to the right of this keyframe instead of the handles, which keep
+   * their values. Ignored when `type` is 'hold'.
+   */
+  ease?: KeyframeEase
   /**
    * Optional label for the tween to the right of this keyframe.
    * Only meaningful when {@link connectedRight} is true.

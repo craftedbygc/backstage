@@ -22,11 +22,14 @@ type Clip = NonNullable<ReturnType<typeof readGsapClipOnSequence>>
 const GsapClipSection: React.FC<{sheetObject: SheetObject}> = ({
   sheetObject,
 }) => {
-  const {clip, cycleDuration, isPageMode} = usePrism(() => {
+  const {clip, easingLabel, cycleDuration, isPageMode} = usePrism(() => {
     val(gsapStudioRegistryRevisionPointer)
     const clip = readGsapClipOnSequence(sheetObject)
     return {
       clip,
+      easingLabel: clip?.trackData.ease
+        ? labelOfEasing(clip.trackData.ease)
+        : 'Linear',
       cycleDuration:
         clip &&
         gsapClipCycleWhenResized(
@@ -50,9 +53,7 @@ const GsapClipSection: React.FC<{sheetObject: SheetObject}> = ({
             className={styles.tp}
             onClick={(e) => popover.toggle(e, e.currentTarget)}
           >
-            {clip.trackData.ease
-              ? labelOfEasing(clip.trackData.ease)
-              : 'Linear'}
+            {easingLabel}
           </button>
         </dd>
         {cycleDuration !== undefined && (

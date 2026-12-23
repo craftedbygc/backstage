@@ -4,6 +4,7 @@ import type {
   GsapTimelineChildClip,
   HistoricPositionalSequence,
   Keyframe,
+  KeyframeEase,
   KeyframeType,
   SheetState_Historic,
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
@@ -1140,6 +1141,7 @@ namespace stateEditors {
               value: T
               snappingFunction: SnappingFunction
               type?: KeyframeType
+              ease?: KeyframeEase
               sequenceVariant?: SequenceVariantId
             },
           ) {
@@ -1169,6 +1171,7 @@ namespace stateEditors {
                 connectedRight: true,
                 handles: p.handles || [0.5, 1, 0.5, 0],
                 type: p.type || 'bezier',
+                ...(p.ease && {ease: p.ease}),
                 value: p.value,
               })
               return
@@ -1180,6 +1183,7 @@ namespace stateEditors {
               connectedRight: leftKeyframe.connectedRight,
               handles: p.handles || [0.5, 1, 0.5, 0],
               type: p.type || 'bezier',
+              ...(p.ease && {ease: p.ease}),
               value: p.value,
             })
           }
@@ -1321,6 +1325,7 @@ namespace stateEditors {
             p: WithoutSheetInstance<SheetObjectAddress> & {
               trackId: SequenceTrackId
               keyframeId: KeyframeId
+              sequenceVariant?: SequenceVariantId
               start?: [number, number]
               end?: [number, number]
             },
@@ -1355,12 +1360,30 @@ namespace stateEditors {
             p: WithoutSheetInstance<SheetObjectAddress> & {
               trackId: SequenceTrackId
               keyframeId: KeyframeId
+              sequenceVariant?: SequenceVariantId
               keyframeType: KeyframeType
             },
           ) {
             const kf = _getKeyframeById(p)
             if (kf) {
               kf.type = p.keyframeType
+              delete kf.ease
+            }
+          }
+
+          /** Eases the tween after a keyframe with a spring or a bounce. */
+          export function setKeyframeEase(
+            p: WithoutSheetInstance<SheetObjectAddress> & {
+              trackId: SequenceTrackId
+              keyframeId: KeyframeId
+              sequenceVariant?: SequenceVariantId
+              ease: KeyframeEase
+            },
+          ) {
+            const kf = _getKeyframeById(p)
+            if (kf) {
+              kf.type = 'bezier'
+              kf.ease = p.ease
             }
           }
 

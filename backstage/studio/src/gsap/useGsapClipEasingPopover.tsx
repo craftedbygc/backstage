@@ -5,10 +5,9 @@ import {normalizeGsapClipEase} from '@unseenco/backstage-shared/gsap/gsapClipTim
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import EasingEditor from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/BasicKeyframedTrack/KeyframeEditor/CurveEditorPopover/EasingEditor'
-import type {CubicBezierHandles} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/BasicKeyframedTrack/KeyframeEditor/CurveEditorPopover/shared'
-import {
-  EASING_PRESETS,
-  handlesFromCssCubicBezierArgs,
+import type {
+  CubicBezierHandles,
+  Easing,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/BasicKeyframedTrack/KeyframeEditor/CurveEditorPopover/shared'
 import BasicPopover from '@unseenco/backstage/studio/uiComponents/Popover/BasicPopover'
 import type {AbsolutePlacementBoxConstraints} from '@unseenco/backstage/studio/uiComponents/Popover/PopoverPositioner'
@@ -26,11 +25,6 @@ type EasedClip = {
 
 /** As the "linear" preset. */
 const LINEAR: CubicBezierHandles = [0.5, 0.5, 0.5, 0.5]
-
-/** The presets that stay between 0 and 1: no hold, and none that overshoot. */
-const CLIP_EASING_PRESETS = EASING_PRESETS.filter(({value}) =>
-  handlesFromCssCubicBezierArgs(value)?.every((v) => v >= 0 && v <= 1),
-)
 
 /** The popover that eases a whole GSAP or Anime.js clip. */
 export function useGsapClipEasingPopover(
@@ -73,8 +67,8 @@ const GsapClipEasingPopover: React.FC<
   // don't jump when a drag crosses the diagonal.
   const [linearHandles, setLinearHandles] = useState(LINEAR)
 
-  const applyEasing = (handles: CubicBezierHandles | null): CommitOrDiscard => {
-    const ease = handles ?? LINEAR
+  const applyEasing = (easing: Easing): CommitOrDiscard => {
+    const ease = Array.isArray(easing) ? easing : LINEAR
     if (!normalizeGsapClipEase(ease)) setLinearHandles(ease)
     const transaction = getStudio().tempTransaction(({stateEditors}) => {
       stateEditors.coreByProject.historic.sheetsById.sequence.setGsapClipTrackEase(
@@ -92,8 +86,7 @@ const GsapClipEasingPopover: React.FC<
         range={[trackData.start, trackData.start + trackData.duration]}
         unit={isSheetInPageMode(sheetObject.sheet) ? '%' : 's'}
         easing={trackData.ease ?? linearHandles}
-        presets={CLIP_EASING_PRESETS}
-        clampValues
+        curvesInRangeOnly
         applyEasing={applyEasing}
         onRequestClose={onRequestClose}
       />

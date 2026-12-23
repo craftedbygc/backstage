@@ -190,7 +190,11 @@
                         1.45
                       ],
                       "type": "bezier",
-                      "value": 120
+                      "value": 120,
+                      "ease": {
+                        "type": "spring",
+                        "bounce": 0.6
+                      }
                     },
                     {
                       "id": "k015",
@@ -1041,6 +1045,7 @@
   },
   "definitionVersion": "0.4.0",
   "revisionHistory": [
+    "playground-sequencing-934270",
     "playground-sequencing-934269"
   ]
 }

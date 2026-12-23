@@ -3,17 +3,18 @@ import React, {useLayoutEffect, useState} from 'react'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import clamp from 'lodash-es/clamp'
-import type {CubicBezierHandles} from './shared'
+import type {CubicBezierHandles, Easing} from './shared'
+import {easePoints} from '@unseenco/backstage-shared/sequence/keyframeEase'
+import type {KeyframeEase} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {useFreezableMemo} from './useFreezableMemo'
 import styles from './CurveEditorPopover.module.css'
 
 type ICurveSegmentEditorProps = {
   onCurveChange: (newHandles: CubicBezierHandles) => void
   onCancelCurveChange: () => void
-  easing: CubicBezierHandles
-  isHold: boolean
+  easing: Easing
   /** Drawn behind the curve. */
-  otherEasings: CubicBezierHandles[]
+  otherEasings: Easing[]
   /** Keep the handles' values between 0 and 1. */
   clampValues: boolean
 }
@@ -23,17 +24,18 @@ type ICurveSegmentEditorProps = {
  * not a stretched 0..1 viewBox, so the handles stay round.
  */
 const CurveSegmentEditor: React.FC<ICurveSegmentEditorProps> = (props) => {
-  const {
-    easing: [x1, y1, x2, y2],
-    otherEasings,
-  } = props
+  const {easing, otherEasings} = props
+  const isCurve = Array.isArray(easing)
+  // Without handles, nothing is drawn or dragged at these.
+  const [x1, y1, x2, y2] = isCurve ? easing : [0, 0, 1, 1]
   // Calculations towards keeping the handles in the box. The extremum space
   // of this editor vertically scales to keep the handles in view. This
   // produces a nice "stretching space" effect while you are dragging the
   // handles.
   // Demo: https://user-images.githubusercontent.com/11082236/164542544-f1f66de2-f62e-44dd-b4cb-05b5f6e73a52.mp4
-  const minY = Math.min(0, 1 - y2, 1 - y1)
-  const maxY = Math.max(1, 1 - y2, 1 - y1)
+  const values = easing !== 'hold' && !isCurve ? valuesOf(easing) : [y1, y2]
+  const minY = Math.min(0, ...values.map((v) => 1 - v))
+  const maxY = Math.max(1, ...values.map((v) => 1 - v))
   const h = Math.max(1, maxY - minY)
 
   const toExtremumSpace = (y: number) => (y - minY) / h
@@ -59,12 +61,18 @@ const CurveSegmentEditor: React.FC<ICurveSegmentEditorProps> = (props) => {
     return [x1, y1, handleX, handleY]
   })
 
-  const curvePath = (easing: CubicBezierHandles) =>
-    `M0 ${y(1)}C${x(easing[0])} ${y(1 - easing[1])} ${x(easing[2])} ${y(
+  const pathOf = (easing: Easing) => {
+    if (easing === 'hold') return `M0 ${y(1)}H${x(1)}V${y(0)}`
+    if (!Array.isArray(easing)) {
+      const points = easePoints(easing).map(
+        ([time, value]) => `${x(time)} ${y(1 - value)}`,
+      )
+      return `M${points.join('L')}`
+    }
+    return `M0 ${y(1)}C${x(easing[0])} ${y(1 - easing[1])} ${x(easing[2])} ${y(
       1 - easing[3],
     )} ${x(1)} ${y(0)}`
-
-  const isBezier = !props.isHold
+  }
 
   const leftHandle = {x: x(x1), y: y(1 - y1)}
   const rightHandle = {x: x(x2), y: y(1 - y2)}
@@ -80,27 +88,19 @@ const CurveSegmentEditor: React.FC<ICurveSegmentEditorProps> = (props) => {
               d={`M0 ${y(0)}H${x(1)}M0 ${y(1)}H${x(1)}`}
             />
           )}
-          {isBezier ? (
-            <>
-              <path
-                className={styles.handleLine}
-                d={`M0 ${y(1)}L${leftHandle.x} ${leftHandle.y}M${x(1)} ${y(
-                  0,
-                )}L${rightHandle.x} ${rightHandle.y}`}
-              />
-              {/* Other selected segments with different curves */}
-              {otherEasings.map((easing, i) => (
-                <path
-                  key={i}
-                  className={styles.otherCurve}
-                  d={curvePath(easing)}
-                />
-              ))}
-              <path className={styles.line} d={curvePath(props.easing)} />
-            </>
-          ) : (
-            <path className={styles.line} d={`M0 ${y(1)}H${x(1)}V${y(0)}`} />
+          {isCurve && (
+            <path
+              className={styles.handleLine}
+              d={`M0 ${y(1)}L${leftHandle.x} ${leftHandle.y}M${x(1)} ${y(
+                0,
+              )}L${rightHandle.x} ${rightHandle.y}`}
+            />
           )}
+          {/* Other selected segments with different curves */}
+          {otherEasings.map((other, i) => (
+            <path key={i} className={styles.otherCurve} d={pathOf(other)} />
+          ))}
+          <path className={styles.line} d={pathOf(easing)} />
           <rect
             className={styles.end}
             width={8}
@@ -117,7 +117,7 @@ const CurveSegmentEditor: React.FC<ICurveSegmentEditorProps> = (props) => {
             x={x(1) - 4}
             y={y(0) - 4}
           />
-          {isBezier && (
+          {isCurve && (
             <>
               <circle
                 className={styles.hit}
@@ -151,6 +151,8 @@ const CurveSegmentEditor: React.FC<ICurveSegmentEditorProps> = (props) => {
   )
 }
 export default CurveSegmentEditor
+
+const valuesOf = (ease: KeyframeEase) => easePoints(ease).map(([, v]) => v)
 
 function useElementSize(node: Element | null): {
   width: number

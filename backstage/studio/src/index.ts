@@ -128,6 +128,7 @@ export type {
 
 export type {IScrub} from './Scrub'
 export {definePane} from './BackstageStudio'
+export type {Ease, EasePresetsOption} from './easing/easePresets'
 export type {
   IStudio,
   IExtension,

@@ -35,12 +35,8 @@ import {
   resolveSheet,
 } from './addresses'
 import type {ObjectAddressArg} from './addresses'
-import {
-  DEFAULT_BEZIER,
-  expandMultiKeyframeEasing,
-  resolveEasing,
-} from './easing'
-import type {Bezier, ResolvedEasing} from './easing'
+import {resolveEasing} from './easing'
+import type {ResolvedEasing} from './easing'
 import {val} from '@unseenco/backstage/dataverse'
 import {AiToolError} from './errors'
 import {
@@ -254,67 +250,36 @@ function newKeyframe(position: number, value: SerializableValue): Keyframe {
   }
 }
 
-/**
- * Sets the easing of the tween from list[i] to list[i + 1]. Returns a new
- * list: bounce and elastic insert keyframes.
- */
+/** Sets the easing of the tween from list[i] to list[i + 1]. Returns a new list. */
 function easeSegment(
   list: Keyframe[],
   i: number,
   easing: ResolvedEasing,
-  conf: PropTypeConfig,
-  argPath: string,
 ): Keyframe[] {
-  const left = list[i]
   const right = list[i + 1]
   if (!right) return list
   const out = list.slice()
-  const setBezier = (l: number, r: number, b: Bezier) => {
-    out[l] = {
-      ...out[l],
-      type: 'bezier',
-      connectedRight: true,
-      handles: [out[l].handles[0], out[l].handles[1], b[0], b[1]],
-    }
-    out[r] = {
-      ...out[r],
-      handles: [b[2], b[3], out[r].handles[2], out[r].handles[3]],
-    }
-  }
+  const {ease: _, ...rest} = list[i]
+  const left: Keyframe = {...rest, type: 'bezier', connectedRight: true}
   switch (easing.kind) {
-    case 'bezier':
-      setBezier(i, i + 1, easing.bezier)
-      return out
-    case 'hold':
-      out[i] = {...left, type: 'hold', connectedRight: true}
-      return out
-    case 'bounce':
-    case 'elastic': {
-      if (
-        conf.type !== 'number' ||
-        typeof left.value !== 'number' ||
-        typeof right.value !== 'number'
-      ) {
-        throw new AiToolError(
-          'UNSUPPORTED',
-          `${easing.kind} works on number props only`,
-          {path: argPath, hint: 'Use a bezier preset such as backOut instead.'},
-        )
+    case 'bezier': {
+      const [x1, y1, x2, y2] = easing.bezier
+      out[i] = {
+        ...left,
+        handles: [left.handles[0], left.handles[1], x1, y1],
       }
-      const v0 = left.value
-      const v1 = right.value
-      const t0 = left.position
-      const t1 = right.position
-      const points = expandMultiKeyframeEasing(easing.kind)
-      const inner = points
-        .slice(1, -1)
-        .map((p) => newKeyframe(t0 + (t1 - t0) * p.u, v0 + (v1 - v0) * p.f))
-      out.splice(i + 1, 0, ...inner)
-      for (let j = 0; j < points.length - 1; j++) {
-        setBezier(i + j, i + j + 1, points[j].bezier ?? DEFAULT_BEZIER)
+      out[i + 1] = {
+        ...right,
+        handles: [x2, y2, right.handles[2], right.handles[3]],
       }
       return out
     }
+    case 'hold':
+      out[i] = {...left, type: 'hold'}
+      return out
+    case 'ease':
+      out[i] = {...left, ease: easing.ease}
+      return out
     default: {
       const exhaustive: never = easing
       return exhaustive
@@ -618,11 +583,10 @@ export function planAnimateProp(
     )
   }
 
-  // Easing, from the last keyframe back so insertions keep indices valid.
-  for (const k of [...input].reverse()) {
+  for (const k of input) {
     if (!k.easing) continue
     const i = list.findIndex((kf) => Math.abs(kf.position - k.time) < 1e-6)
-    list = easeSegment(list, i, k.easing, conf, `keyframes.${k.index}.easing`)
+    list = easeSegment(list, i, k.easing)
   }
 
   const maxTime = list.length > 0 ? list[list.length - 1].position : 0
@@ -688,9 +652,7 @@ export function planSetEasing(
   }
 
   let list = kfs.slice()
-  for (const i of [...starts].sort((x, y) => y - x)) {
-    list = easeSegment(list, i, easing, conf, 'easing')
-  }
+  for (const i of starts) list = easeSegment(list, i, easing)
 
   const trackId = plannedTrackId(obj, path)
   const name =

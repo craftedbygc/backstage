@@ -33,6 +33,11 @@ import type {
   ButtonVariant,
   PinnedState,
 } from '@unseenco/backstage/studio/primitives'
+import CurveSegmentEditor from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/BasicKeyframedTrack/KeyframeEditor/CurveEditorPopover/CurveSegmentEditor'
+import EasePresetNameField from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/BasicKeyframedTrack/KeyframeEditor/CurveEditorPopover/EasePresetNameField'
+import EasingSettings from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/BasicKeyframedTrack/KeyframeEditor/CurveEditorPopover/EasingSettings'
+import easingStyles from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/BasicKeyframedTrack/KeyframeEditor/CurveEditorPopover/CurveEditorPopover.module.css'
+import type {Easing} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/BasicKeyframedTrack/KeyframeEditor/CurveEditorPopover/shared'
 import BasicNumberInput from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
 import BasicSelect from '@unseenco/backstage/studio/uiComponents/form/BasicSelect'
 import BasicStringInput from '@unseenco/backstage/studio/uiComponents/form/BasicStringInput'
@@ -675,6 +680,70 @@ export const PopoverSection: React.FC = () => {
         </Popover>
       </div>
     </Section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+
+const easingDemos: Array<[caption: string, easing: Easing]> = [
+  ['curve', [0.2, 0.9, 0.3, 1.1]],
+  ['spring', {type: 'spring', bounce: 0.5}],
+  ['bounce', {type: 'bounce', count: 3, height: 0.25}],
+  ['hold', 'hold'],
+]
+
+export const EasingSection: React.FC = () => (
+  <Section
+    title="Easing"
+    note="The lower half of the popover for the line between two keyframes: the curve, its numbers or code, and the row that names a new preset. The popover itself needs a running Studio."
+  >
+    <PointerEventsHandler>
+      <div className="g-stage">
+        {easingDemos.map(([caption, easing]) => (
+          <EasingDemo key={caption} caption={caption} initial={easing} />
+        ))}
+        <div className="g-popstatic">
+          <span className="g-caption">naming a preset</span>
+          <PopoverSurface>
+            <PopoverBody style={{paddingTop: 14}}>
+              <EasePresetNameField onSubmit={noop} onCancel={noop} />
+            </PopoverBody>
+          </PopoverSurface>
+        </div>
+      </div>
+    </PointerEventsHandler>
+  </Section>
+)
+
+const EasingDemo: React.FC<{caption: string; initial: Easing}> = ({
+  caption,
+  initial,
+}) => {
+  const [easing, setEasing] = useState(initial)
+  return (
+    <div className="g-popstatic">
+      <span className="g-caption">{caption}</span>
+      <PopoverSurface>
+        <PopoverBody style={{paddingTop: 14}}>
+          <div className={easingStyles.canvas} style={{height: 138}}>
+            <CurveSegmentEditor
+              easing={easing}
+              otherEasings={[]}
+              clampValues={false}
+              onCurveChange={setEasing}
+              onCancelCurveChange={() => setEasing(initial)}
+            />
+          </div>
+          <div className={easingStyles.settings}>
+            <EasingSettings
+              easing={easing}
+              duration={1.4}
+              onChange={setEasing}
+            />
+          </div>
+        </PopoverBody>
+      </PopoverSurface>
+    </div>
   )
 }
 
