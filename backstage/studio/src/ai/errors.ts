@@ -12,6 +12,7 @@ export type AiToolErrorCode =
   | 'PROP_IS_ANIMATED'
   | 'NOT_SEQUENCABLE'
   | 'KEYFRAME_NOT_FOUND'
+  | 'CLIP_NOT_FOUND'
   | 'UNSUPPORTED'
   | 'PAGE_NOT_VISIBLE'
   | 'NO_CANVAS'

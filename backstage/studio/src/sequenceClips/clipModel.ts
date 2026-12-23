@@ -18,7 +18,6 @@ import createSequenceClipPlayer, {
 } from '@unseenco/backstage-shared/sequence/createSequenceClipPlayer'
 import type {SequenceClipPlayer} from '@unseenco/backstage-shared/sequence/createSequenceClipPlayer'
 import {getSequenceClipsOfObject} from '@unseenco/backstage-shared/sequence/getSequenceClipsOfObject'
-import createKeyframedTrackReader from '@unseenco/backstage-shared/sequence/readKeyframedTrack'
 import {
   listSequenceClipSourceTracks,
   sequenceClipSourceExtent,
@@ -48,7 +47,6 @@ import type {
 import {isSharedSheetId} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
-import type {PropTypeConfig_AllSimples} from '@unseenco/backstage/propTypes'
 
 export type SheetsById = Partial<Record<string, SheetState_Historic>>
 
@@ -208,6 +206,32 @@ export function getClipEffectOnProp(
     : undefined
 }
 
+/**
+ * The value of a prop at a position with its clips, as core works it out.
+ * `readOwn` gives what is underneath them.
+ */
+export function readValueWithClips(
+  obj: SheetObject,
+  path: PathToProp,
+  variant: SequenceVariantId,
+  position: number,
+  readOwn: () => unknown,
+): unknown {
+  const player = getClipPlayer(obj, variant)
+  const prop = player?.props.get(encodePathToProp(path))
+  if (!player || !prop) return readOwn()
+
+  const hasOwnKeyframes = ownKeyframesOf(obj, path, variant) !== undefined
+  player.seek(position)
+  const replacing =
+    prop.replace.length > 0 && getReplacingClip(prop, hasOwnKeyframes)
+  const value = replacing ? replacing.read() : readOwn()
+  if (prop.add.length === 0 || typeof value !== 'number') return value
+  // `readOwn` may have moved the clips
+  player.seek(position)
+  return value + readAddedByClips(prop)
+}
+
 /** What a clip does to a prop at the playhead, for the prop's editor. */
 export type PropClipNote = {mode: 'replace' | 'add'; label: string}
 
@@ -244,21 +268,6 @@ export function withoutAddedByClips(
     ? // Without the noise of the subtraction, such as 0.30000000000000004
       parseFloat((value - effect.amount).toPrecision(12))
     : value
-}
-
-/**
- * What a prop's own keyframes give at a position, under any clips. `undefined`
- * when it has none.
- */
-export function readOwnSequencedValue(
-  obj: SheetObject,
-  path: PathToProp,
-  conf: PropTypeConfig_AllSimples,
-  variant: SequenceVariantId,
-  position: number,
-): unknown {
-  const keyframes = ownKeyframesOf(obj, path, variant)
-  return keyframes && createKeyframedTrackReader(conf)(keyframes, position)
 }
 
 /** `Driven by clip: Camera moves / Orbit`, for a prop's tooltip. */

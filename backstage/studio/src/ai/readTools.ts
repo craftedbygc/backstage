@@ -23,6 +23,14 @@ import {
   getSharedPropLayer,
   getTemplatesSharing,
 } from '@unseenco/backstage/studio/utils/sharedProps'
+import {sequenceClipRange} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {
+  getClipProblem,
+  getClipsOfObject as getAnimationClips,
+  getClipsPlayingObject,
+  getPropClipNote,
+  readClipSourceTracks,
+} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import type {ObjectAddressArg} from './addresses'
 import {describeBezier, describeTween} from './easing'
 import {
@@ -96,6 +104,8 @@ function describeProps(obj: SheetObject): Json[] {
       value: toJsonSafe(currentValue(obj, path)) ?? null,
     }
     if (obj.template.isNonSequencablePropPath(path)) entry.animatable = false
+    const clipNote = getPropClipNote(obj, path, variant)
+    if (clipNote) entry.atPlayhead = clipNote.label
     const track = tracks.get(key)
     if (!track) {
       const layer = getSharedPropLayer(obj, path, sheetsById, variant)
@@ -145,6 +155,45 @@ function describeClips(obj: SheetObject): {clips?: Json} {
   }
 }
 
+/**
+ * `animationClips`: other animations this object plays. `playedByClips`: where
+ * its own animation is played, which edits to it change too.
+ */
+function describeAnimationClips(obj: SheetObject): {
+  animationClips?: Json
+  playedByClips?: Json
+} {
+  const variant = shownVariant(obj.sheet)
+  const clips = getAnimationClips(obj, variant)
+  const uses = getClipsPlayingObject(obj.template.project, obj.address)
+  return {
+    ...(clips.length > 0 && {
+      animationClips: clips.map((clip): Json => {
+        const {source, start, duration, mode, cycleDuration} = clip.clip
+        const range = sequenceClipRange(
+          clip.clip,
+          readClipSourceTracks(obj.template.project, source),
+        )
+        const problem = getClipProblem(obj, clip)
+        return {
+          clipId: clip.trackId as string,
+          source: {...source} as Json,
+          start: round(start),
+          duration: round(duration),
+          mode: mode ?? 'replace',
+          sourceStart: round(range.from),
+          sourceEnd: round(range.to),
+          ...(cycleDuration ? {cycleDuration: round(cycleDuration)} : {}),
+          ...(problem ? {problem} : {}),
+        }
+      }),
+    }),
+    ...(uses.length > 0 && {
+      playedByClips: uses.map((u) => `${u.sheetId} / ${u.objectKey}`),
+    }),
+  }
+}
+
 function describeObjectJson(obj: SheetObject): {[k: string]: Json} {
   return {
     id: objectId(obj),
@@ -152,6 +201,7 @@ function describeObjectJson(obj: SheetObject): {[k: string]: Json} {
     ...sharedField(obj),
     props: describeProps(obj),
     ...describeClips(obj),
+    ...describeAnimationClips(obj),
   }
 }
 
@@ -168,6 +218,7 @@ function summariseObject(obj: SheetObject): Json {
     propCount,
     animatedProps: [...tracks.keys()],
     ...describeClips(obj),
+    ...describeAnimationClips(obj),
   }
 }
 

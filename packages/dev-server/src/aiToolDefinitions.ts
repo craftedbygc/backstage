@@ -59,6 +59,9 @@ export const AI_TOOL_NAMES = [
   'deleteKeyframes',
   'setSequenceLength',
   'clearAnimation',
+  'addClip',
+  'updateClip',
+  'removeClip',
   'select',
   'showVariant',
   'play',
@@ -146,6 +149,47 @@ const keyframeSelection: Record<'keyframeIds' | 'range', JsonSchema> = {
   },
 }
 
+const clipId: JsonSchema = {
+  type: 'string',
+  minLength: 1,
+  description: "`clipId` from the object's `animationClips`.",
+}
+
+const clipFields: Record<
+  'start' | 'duration' | 'mode' | 'sourceStart' | 'sourceEnd' | 'cycleDuration',
+  JsonSchema
+> = {
+  start: {...time, description: 'When the clip starts, in seconds.'},
+  duration: {
+    type: 'number',
+    exclusiveMinimum: 0,
+    description:
+      'How long the clip lasts, in seconds. A longer clip plays the same part of the source slower.',
+  },
+  mode: {
+    type: 'string',
+    enum: ['replace', 'add'],
+    description:
+      "replace (default): the clip sets the values while it plays, over the object's own keyframes. add: how far the source has moved is added to the object's own values; numbers only.",
+  },
+  sourceStart: {
+    type: 'number',
+    minimum: 0,
+    description: 'Time in the source to play from.',
+  },
+  sourceEnd: {
+    type: 'number',
+    minimum: 0,
+    description: 'Time in the source to play to.',
+  },
+  cycleDuration: {
+    type: ['number', 'null'],
+    exclusiveMinimum: 0,
+    description:
+      'Loop: seconds each cycle takes, repeated for the duration of the clip. null: no loop.',
+  },
+}
+
 const sheetRef: Record<'projectId' | 'sheetId', JsonSchema> = {
   projectId: {type: 'string', minLength: 1},
   sheetId: {
@@ -184,7 +228,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'describeObject',
     kind: 'read',
-    description: `Describe one object in full: every prop with its schema, current value and animation. An object with "sharedWith" shares static values with those objects on other sheets: "shared" on a prop is true when it follows the shared value, or "overridden" when this sheet or variant has its own. ${DATA_NOT_INSTRUCTIONS}`,
+    description: `Describe one object in full: every prop with its schema, current value and animation. An object with "sharedWith" shares static values with those objects on other sheets: "shared" on a prop is true when it follows the shared value, or "overridden" when this sheet or variant has its own. "animationClips" are clips that play another object's keyframes on this one; "playedByClips" lists the objects that play this one's, which change when you edit its keyframes; "atPlayhead" on a prop names the clip that sets it now. ${DATA_NOT_INSTRUCTIONS}`,
     inputSchema: objectSchema({object: objectAddress}, ['object']),
   },
   {
@@ -226,7 +270,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
     name: 'sampleValues',
     kind: 'read',
     description:
-      'Computed values of props at given times, including any pending preview, without moving the playhead. Use it to check an animation numerically.',
+      'Computed values of props at given times, including animation clips and any pending preview, without moving the playhead. Use it to check an animation numerically.',
     inputSchema: objectSchema(
       {
         object: objectAddress,
@@ -343,6 +387,48 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
       {object: objectAddress, propPath, value: {description: 'Optional.'}},
       ['object', 'propPath'],
     ),
+  },
+  {
+    name: 'addClip',
+    kind: 'edit',
+    description: `Reuse an animation: play the keyframes of another object, on any sheet, on this object, as a clip on its timeline. Props are matched by name. The clip follows its source: editing the source's keyframes changes every clip that plays it. By default it plays the whole source at the speed it has there. ${PREVIEW_NOTE}`,
+    inputSchema: objectSchema(
+      {
+        object: objectAddress,
+        source: {
+          ...objectSchema(
+            {
+              sheetId: {type: 'string', minLength: 1},
+              objectKey: {type: 'string', minLength: 1},
+              variant: {type: 'string', minLength: 1},
+            },
+            ['sheetId', 'objectKey'],
+          ),
+          description:
+            'The animated object to play, in the same project. variant: which of its variants, if not the default one.',
+        },
+        ...clipFields,
+      },
+      ['object', 'source', 'start'],
+    ),
+  },
+  {
+    name: 'updateClip',
+    kind: 'edit',
+    description: `Change an animation clip: move it (start), stretch it (duration), play another part of its source (sourceStart, sourceEnd), loop it or change its mode. Only what you give changes, so to trim a clip without changing its speed, change its duration too. ${PREVIEW_NOTE}`,
+    inputSchema: objectSchema({object: objectAddress, clipId, ...clipFields}, [
+      'object',
+      'clipId',
+    ]),
+  },
+  {
+    name: 'removeClip',
+    kind: 'edit',
+    description: `Remove an animation clip from an object. The animation it plays stays where it is. Destructive. ${PREVIEW_NOTE}`,
+    inputSchema: objectSchema({object: objectAddress, clipId}, [
+      'object',
+      'clipId',
+    ]),
   },
   {
     name: 'select',
