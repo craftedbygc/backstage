@@ -25,6 +25,7 @@
   - **Three.js:** Objects show their type (`Mesh`, `PointLight`, …) in the outline and the details panel.
   - **Studio, Core:** `sheet.object()` takes a `typeLabel` option, a short type name shown beside the object in the outline and at the head of the details panel.
   - **Studio, Core:** `types.number(value, {display: 'degrees'})` shows an angle in degrees and stores radians. `types.compound(props, {groups})` puts props under collapsible headings in the details panel.
+  - **Studio:** Phone and tablet preview: buttons in the toolbar show the page at 390 × 844 or 820 × 1180 in docked Studio, with rotate. Media queries and viewport units are right for the size, and Studio follows the sequence variant the page picks there.
   - **Studio:** New `studio.ui.fitDockedCanvas(canvas)` fits any canvas to the docked viewport.
   - **Studio:** Toolbar flyout items can set `checked` and `separatorBefore`. Extension panes can set a `defaultSize`, and open above the other panes instead of behind them.
   - **Anime.js:** New `@unseenco/backstage/animejs` (AGPL-3.0). `registerAnimeAnimation()` puts Anime.js animations, timelines, timers and `waapi.animate()` animations on a sheet's sequence, and `registerAnimeScrollObserver()` shows `onScroll()` observers as read-only bars in page mode. Works with Anime.js v4.2+ and v5. Sheets take `animejs: true`.

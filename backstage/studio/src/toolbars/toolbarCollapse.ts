@@ -12,6 +12,7 @@ import {createContext, useContext, useLayoutEffect, useState} from 'react'
  *   cut short
  * - `crumbs`: the breadcrumb goes
  * - `publish`: Publish becomes an icon
+ * - `devices`: the preview sizes go
  *
  * The steps taken are listed in the toolbar's `data-collapse` attribute, and
  * toolbar.module.css does the hiding.
@@ -24,6 +25,7 @@ export const collapseSteps = [
   'names',
   'crumbs',
   'publish',
+  'devices',
 ] as const
 
 type CollapseStep = (typeof collapseSteps)[number]

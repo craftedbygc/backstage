@@ -2,6 +2,7 @@ import {privateAPI} from '@unseenco/backstage/privateAPIs'
 import type {ISheet} from '@unseenco/backstage/sheets/BackstageSheet'
 import type {ISequence} from '@unseenco/backstage/sequences/BackstageSequence'
 import {val} from '@unseenco/backstage/dataverse'
+import {getRemotePageScrollMetrics} from '@unseenco/backstage-shared/sheets/remotePageScrollMetrics'
 
 function getEffectiveSequence(sheet: ISheet): ISequence {
   const host = privateAPI(sheet)
@@ -255,6 +256,9 @@ export function attachSheetScrollDriver(
   }
 
   const untapScroll = driver.subscribe((progress) => {
+    // Another window shows the page for us, and its scroll is what counts:
+    // ours can be a page with nowhere to scroll, and resizing reports that too.
+    if (getRemotePageScrollMetrics()) return
     syncPositionFromScroll(progress)
     notifyPageScrollDrivenSequencePosition(sheet, sequence.position)
   })
@@ -290,8 +294,11 @@ export function syncPageScrollToSequencePosition(
   driver: ScrollDriver = getSheetScrollDriver(sheet) ??
     createNativeDocumentScrollDriver(),
 ): void {
-  const progress = pageScrollProgressFromSequence(sheet)
-  driver.setProgress(progress)
+  // The variant being shown, whose playhead is the one that moved. It can
+  // differ from the page's own while Studio is open.
+  const sequence = getEffectiveSequence(sheet)
+  const length = val(sequence.pointer.length)
+  driver.setProgress(length > 0 ? sequence.position / length : 0)
 }
 
 /** Scroll the native document to match the current sequence playhead (page mode UI). */

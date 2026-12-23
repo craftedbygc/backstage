@@ -106,6 +106,7 @@ The [Three.js extension](../extensions/threejs.md) does this for you.
 | Left   | **Outline**, **Sequencer**         | toggle those panes                                                                                                                           |
 | Left   | **Dock panels** / **Float panels** | switch layout                                                                                                                                |
 | Left   | **Open in remote mode**            | open the [remote editor window](#remote-editor-window)                                                                                       |
+| Left   | **Full size / Tablet / Phone**     | show the page at that [size](#phone-and-tablet-preview)                                                                                      |
 | Left   | extension controls                 | from [extensions](./authoring-extensions.md)                                                                                                 |
 | Centre | breadcrumb                         | the project, sheet and active variant the sequencer shows                                                                                    |
 | Right  | **N unsaved changes**              | open the [unsaved changes dialog](#unsaved-changes)                                                                                          |
@@ -265,6 +266,29 @@ changes**. If you Publish over a file that changed since the page loaded it,
 Studio asks before it **Replaces** it. See
 [Dev server — Files that change on disk](./dev-server.md#files-that-change-on-disk).
 
+## Phone and tablet preview
+
+The **Full size**, **Tablet** and **Phone** buttons in the toolbar show your
+page at that size (820 × 1180 or 390 × 844) in the middle of docked Studio, and
+dock it first if it floats. The page is scaled down when there isn't room, never
+up. **Rotate** above it turns it on its side.
+
+The preview is your page loaded a second time, in a frame, so media queries,
+`vw` and `vh`, `innerWidth` and fixed elements are all right for the size.
+Edits, the playhead and page scroll stay in step with Studio.
+
+- **Variants follow the size.** If your code calls
+  [`setActiveSequenceVariant()`](./sheet-variants.md), Studio switches to the
+  variant it picks in the preview. You can still pick another in the outline: it
+  holds until the size changes.
+- **It's a size, not a device.** Touch, pixel ratio and speed are still your
+  computer's.
+- **It starts fresh.** Open menus and form input don't carry over, and both
+  copies of the page run while the preview is open.
+- **Some sites refuse to be framed**, with an `X-Frame-Options` or
+  `frame-ancestors` header. Studio tells you, and offers
+  [remote mode](#remote-editor-window) instead.
+
 ## Remote editor window
 
 **Open in remote mode** opens your page in a second window with Studio in it,
@@ -274,7 +298,7 @@ links still work). Selection, values, playhead, scroll and Studio state stay in
 sync between the two over `BroadcastChannel`, with no changes to your code.
 Closing the window brings Studio back in the first one.
 
-To see the page at a phone or tablet size while you edit, open remote mode, then turn on your browser's device emulation in the first window (in Chrome, `F12`, then the **Toggle device toolbar** button). Studio keeps its full size in the second window. If your code calls [`setActiveSequenceVariant()`](./sheet-variants.md), pick the matching variant in Studio too: once a variant has been picked there, the page shows that one, not the one your code picks for that size.
+If your page can't use the [phone and tablet preview](#phone-and-tablet-preview), or you need touch and pixel ratio too, open remote mode and turn on your browser's device emulation in the first window (in Chrome, `F12`, then the **Toggle device toolbar** button). Studio keeps its full size in the second window. If your code calls [`setActiveSequenceVariant()`](./sheet-variants.md), pick the matching variant in Studio too: once a variant has been picked there, the page shows that one, not the one your code picks for that size.
 
 ## Settings
 

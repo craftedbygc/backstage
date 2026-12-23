@@ -8,7 +8,12 @@ import Scrub from '@unseenco/backstage/studio/Scrub'
 import type {StudioHistoricState} from '@unseenco/backstage/studio/store/types/historic'
 import UI from '@unseenco/backstage/studio/UI/UI'
 import type {Pointer, Ticker} from '@unseenco/backstage/dataverse'
-import {Atom, PointerProxy, pointerToPrism} from '@unseenco/backstage/dataverse'
+import {
+  Atom,
+  PointerProxy,
+  pointerToPrism,
+  prism,
+} from '@unseenco/backstage/dataverse'
 import type {
   CommitOrDiscard,
   ITransactionPrivateApi,
@@ -22,6 +27,7 @@ import {nanoid} from 'nanoid/non-secure'
 import type Project from '@unseenco/backstage/projects/Project'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type {CoreBits} from '@unseenco/backstage/CoreBundle'
+import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
 import SimpleCache from '@unseenco/backstage-shared/utils/SimpleCache'
 import type {IProject, ISheet} from '@unseenco/backstage'
 import {
@@ -30,6 +36,8 @@ import {
   isRemoteEditorWindow,
 } from './remoteEditor'
 import PaneManager from './PaneManager'
+import PreviewConnection from './devicePreview/PreviewConnection'
+import {hidePageScrollbar} from './devicePreview/hidePageScrollbar'
 import type * as _coreExports from '@unseenco/backstage/coreExports'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {Deferred} from '@unseenco/backstage-shared/utils/defer'
@@ -59,6 +67,7 @@ import {
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {val} from '@unseenco/backstage/dataverse'
+import {resolveSequenceEditorSheet} from '@unseenco/backstage/studio/selectors'
 import {setStudioAccentHex} from '@unseenco/backstage/studio/styles/tokens'
 import {
   isBackstageLiteStudioLocked,
@@ -110,6 +119,9 @@ export class Studio {
     this._projectsProxy.pointer
 
   private readonly _store = new StudioStore()
+
+  /** The device preview: a frame of this page that Studio here drives. */
+  readonly preview = new PreviewConnection(this)
   private _corePrivateApi: CoreBits['privateAPI'] | undefined
 
   private readonly _cache = new SimpleCache()
@@ -283,6 +295,7 @@ export class Studio {
     // It loads the editor's saved state, but never shows Studio.
     if (isPreviewWindow()) {
       this.ui.hide()
+      hidePageScrollbar()
     }
 
     syncAllStudioPreviewVariants(this)
@@ -349,6 +362,13 @@ export class Studio {
     variant: SequenceVariantId,
   ) {
     setStudioActiveSequenceVariant(address, variant)
+  }
+
+  /** Calls `fn` with the sheet the sequencer shows, now and when it changes. */
+  onSequencerSheetChange(fn: (sheet: Sheet | undefined) => void): VoidFn {
+    return prism(() =>
+      resolveSequenceEditorSheet({fallbackToProjectSheet: true}),
+    ).onChange(this.ticker, fn, true)
   }
 
   setCoreBits(coreBits: CoreBits) {

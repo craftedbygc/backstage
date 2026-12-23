@@ -31,6 +31,12 @@ export function setRemotePageScrollMetrics(
   }
 }
 
+/** Set while another window shows the page and this one only edits it. */
+export function getRemotePageScrollMetrics():
+  RemotePageScrollMetrics | undefined {
+  return getStore().remoteMetrics
+}
+
 export function onRemotePageScrollMetricsChange(
   listener: () => void,
 ): () => void {

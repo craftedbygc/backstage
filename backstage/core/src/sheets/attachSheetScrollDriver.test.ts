@@ -9,6 +9,7 @@ import {
 import {getProject} from '@unseenco/backstage'
 import {getCoreTicker} from '@unseenco/backstage/coreTicker'
 import globals from '@unseenco/backstage-shared/globals'
+import {setRemotePageScrollMetrics} from '@unseenco/backstage-shared/sheets/remotePageScrollMetrics'
 
 describe('createElementHorizontalScrollDriver', () => {
   test('maps scrollLeft to progress', () => {
@@ -52,6 +53,42 @@ describe('createElementHorizontalScrollDriver', () => {
       expect(getSheetScrollDriver(sheet)).toBe(driver)
       dispose()
       expect(getSheetScrollDriver(sheet)).toBeUndefined()
+    },
+  )
+
+  testUnlessLite(
+    "scroll doesn't move the playhead while another window shows the page",
+    async () => {
+      const project = getProject('scroll-driver-remote', {
+        state: {
+          sheetsById: {},
+          definitionVersion: globals.currentProjectStateDefinitionVersion,
+          revisionHistory: [],
+        },
+      })
+      getCoreTicker().tick()
+      await project.ready
+      const sheet = project.sheet('Scene')
+      sheet.setSequenceMode('page')
+      let scrollTo: (progress: number) => void = () => {}
+      const dispose = attachSheetScrollDriver(sheet, {
+        getProgress: () => 0,
+        setProgress: () => {},
+        subscribe: (onChange) => {
+          scrollTo = onChange
+          return () => {}
+        },
+      })
+
+      scrollTo(0.5)
+      expect(sheet.sequence.position).toBe(50)
+      setRemotePageScrollMetrics({maxScroll: 900, axis: 'vertical'})
+      scrollTo(0)
+      expect(sheet.sequence.position).toBe(50)
+      setRemotePageScrollMetrics(undefined)
+      scrollTo(0)
+      expect(sheet.sequence.position).toBe(0)
+      dispose()
     },
   )
 })

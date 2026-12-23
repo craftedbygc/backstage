@@ -2,7 +2,8 @@
 
 Ticket: "Resize page with sensible default sizes for mobile + tablet to preview
 without resizing browser". Explored 2026-12-23 on `main` at 111d48f0. Ash
-agreed the recommendation and decisions the same day. Steps 0–2 are built.
+agreed the recommendation and decisions the same day. Steps 0–4 are built; try
+it on two client sites before 5–7.
 
 ## Recommendation: ship a smaller version
 
@@ -131,9 +132,7 @@ Studio has no breakpoints to map them to.
 **As built (steps 0–2):**
 
 - The role is the frame's `window.name`, `backstage-preview`, instead of a hash:
-  hash routers never see it, and it survives navigation inside the frame. Step 4
-  only has to render `<iframe name="backstage-preview" src={location.href}>`.
-  See `isPreviewWindow()` in `backstage/shared/src/remoteEditorWindow.ts`.
+  hash routers never see it, and it survives navigation inside the frame. See `isPreviewWindow()` in `backstage/shared/src/remoteEditorWindow.ts`.
 - The frame asks the editor for its state (`previewHello`), so either can load
   first. It never sends project state.
 - The frame reports a variant only for sheets whose page has called
@@ -144,6 +143,33 @@ Studio has no breakpoints to map them to.
 - Not covered: the DOM highlight overlay lives in Studio's UI, so the frame
   doesn't draw it. Step 6 covers the three.js extension, which doesn't know the
   role yet.
+
+**As built (steps 3–4):**
+
+- No window changes role. An ordinary window *also* sends its state while its
+  preview is connected (`RemoteSync._startDriving` / `endPreview`), and stops
+  when the frame goes. `Studio.preview` (`studio/src/devicePreview/`) holds
+  which window that is.
+- The frame's name carries the tab id of its window
+  (`backstage-preview=<tab id>`), and the two only talk to each other, so other
+  tabs with the project open aren't touched.
+- The frame works out its own values from the project's state. During an edit it
+  gets only the props that changed: whole values would include defaults the page
+  computed from the full-size window.
+- While another window shows the page, this one's scroll doesn't move the
+  playhead. In docked mode the page behind can have nowhere to scroll, and a
+  resize then sent the playhead to 0.
+- The playhead that's synced is the sequencer's, also when nothing is selected.
+  That was missing from the remote editor too.
+- The frame hides its page's scrollbar, so the layout gets all 390px.
+- Studio's shortcuts work with focus in the frame, unless a control has it.
+- Size and rotation are saved with Studio's layout. They aren't undo steps.
+- Two messages: the page can't be framed (or went to another site), and "Not
+  connected" when it loads but no Studio starts in it within 6 seconds.
+- `/shared/threejs-scenes/` and `/shared/gsap-page-mode/` show correctly. Not
+  covered yet: clicks and the gizmo in the frame (step 6), the DOM highlight,
+  agent screenshots (they show the full-size page), and pausing the page behind
+  (step 5).
 
 Steps 1 and 2 also fix the existing remote editor, so they're worth doing even
 if the rest is dropped. **Stop after step 4 and try it on two client sites**

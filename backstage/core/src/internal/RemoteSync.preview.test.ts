@@ -5,8 +5,9 @@ import {privateAPI} from '@unseenco/backstage/privateAPIs'
 import {getCoreTicker} from '@unseenco/backstage/coreTicker'
 import {val} from '@unseenco/backstage/dataverse'
 import {setupTestSheet} from '@unseenco/backstage-shared/testUtils'
-import {PREVIEW_WINDOW_NAME} from '@unseenco/backstage-shared/remoteEditorWindow'
+import {formatPreviewWindowName} from '@unseenco/backstage-shared/remoteEditorWindow'
 import {setStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {getRemotePageScrollMetrics} from '@unseenco/backstage-shared/sheets/remotePageScrollMetrics'
 import {REMOTE_SYNC_PROTOCOL_VERSION} from './RemoteSync'
 
 type Message = {event: string; data: any; targetId?: string}
@@ -28,11 +29,16 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Sets up a sheet in a window of the given role, with the other side mocked. */
 async function setup(role: 'preview' | 'editor' | 'page') {
-  window.name = role === 'preview' ? PREVIEW_WINDOW_NAME : ''
+  window.name =
+    role === 'preview' ? formatPreviewWindowName('other-window') : ''
   window.location.hash = role === 'editor' ? '#backstage-editor' : ''
 
   const s = await setupTestSheet({staticOverrides: {byObject: {}}})
   s.sheet.publicApi.declareSequenceVariants(['default', 'mobile', 'tablet'])
+  // The tests share one Studio.
+  s.studio.preview.close()
+  s.studio.publicApi.setSelection([s.objPublicAPI])
+  await wait(0)
   const channel = MockBroadcastChannel.last
   const take = (event: string) => {
     const found = channel.sent.filter((m) => m.event === event)
@@ -42,11 +48,11 @@ async function setup(role: 'preview' | 'editor' | 'page') {
   return {
     ...s,
     take,
-    receive: (event: string, data: unknown = {}) => {
+    receive: (event: string, data: unknown = {}, senderId = 'other-window') => {
       channel.onmessage?.({
         data: {
           protocolVersion: REMOTE_SYNC_PROTOCOL_VERSION,
-          senderId: 'other-window',
+          senderId,
           event,
           data,
         },
@@ -133,8 +139,9 @@ describe('RemoteSync variants and previews', () => {
   })
 
   test('the editor gives a preview its state', async () => {
-    const {receive, take, show} = await setup('editor')
+    const {receive, take, show, studio} = await setup('editor')
     show('mobile')
+    studio.preview.open()
     receive('previewHello')
     expect(take('updateHistoric')).toMatchObject([{targetId: 'other-window'}])
     expect(take('showVariants')).toMatchObject([
@@ -199,5 +206,141 @@ describe('RemoteSync variants and previews', () => {
     const {receive, shown} = await setup('page')
     receive('pageVariants', {variants: {Sheet: 'mobile'}})
     expect(shown()).toBe('default')
+  })
+
+  test('a preview only listens to the window it belongs to', async () => {
+    const {receive, shown} = await setup('preview')
+    receive('showVariants', {variants: {Sheet: 'mobile'}}, 'another-tab')
+    expect(shown()).toBe('default')
+    receive('showVariants', {variants: {Sheet: 'mobile'}})
+    expect(shown()).toBe('mobile')
+  })
+
+  test('an ordinary window sends nothing until its preview connects', async () => {
+    const {receive, take, show, settle, studio} = await setup('page')
+    // Another tab's preview, as this window has none.
+    receive('previewHello')
+    show('mobile')
+    await settle()
+    expect(take('updateHistoric')).toEqual([])
+    expect(take('showVariants')).toEqual([])
+
+    studio.preview.open()
+    receive('previewHello')
+    expect(studio.preview.tabId).toBe('other-window')
+    expect(take('updateHistoric')).toMatchObject([{targetId: 'other-window'}])
+    expect(take('updateTimeline')).toMatchObject([{targetId: 'other-window'}])
+    expect(take('showVariants')).toMatchObject([
+      {targetId: 'other-window', data: {variants: {Sheet: 'mobile'}}},
+    ])
+  })
+
+  test('an ordinary window sends its preview, and no other tab, what changes', async () => {
+    const {receive, take, show, settle, studio, sheet, obj} =
+      await setup('page')
+    studio.preview.open()
+    receive('previewHello')
+    await settle()
+    take('updateHistoric')
+    take('showVariants')
+    take('updateTimeline')
+
+    sheet.getSequence('default').position = 2
+    await settle()
+    expect(take('updateTimeline')).toMatchObject([
+      {targetId: 'other-window', data: {sheet: 'Sheet', position: 2}},
+    ])
+
+    studio.transaction(({stateEditors}) => {
+      stateEditors.coreByProject.historic.sheetsById.staticOverrides.byObject.setValueOfPrimitiveProp(
+        {...obj.address, pathToProp: ['position', 'x'], value: 7},
+      )
+    })
+    await settle()
+    expect(take('editPreviewObject')[0]).toMatchObject({
+      targetId: 'other-window',
+      // Only what changed: the preview has its own idea of the rest.
+      data: {values: {position: {x: 7}}},
+    })
+    expect(take('updateHistoric')).toMatchObject([{targetId: 'other-window'}])
+    expect(take('updateSheetObject')).toEqual([])
+
+    show('tablet')
+    await settle()
+    expect(take('showVariants')).toMatchObject([{targetId: 'other-window'}])
+  })
+
+  test('a cancelled edit is taken back in the preview', async () => {
+    const {receive, take, settle, studio, objPublicAPI} = await setup('page')
+    studio.preview.open()
+    receive('previewHello')
+    await settle()
+    take('editPreviewObject')
+
+    const edit = studio.tempTransaction(({set}) =>
+      set(objPublicAPI.props.position.x, 9),
+    )
+    getCoreTicker().tick()
+    expect(take('editPreviewObject')).toMatchObject([
+      {data: {values: {position: {x: 9}}}},
+    ])
+    edit.discard()
+    getCoreTicker().tick()
+    expect(take('editPreviewObject').map((m) => m.data.values)).toEqual([{}])
+  })
+
+  test("once its preview closes, a window sends nothing and shows its page's own pick", async () => {
+    const {receive, take, show, settle, studio, sheet, shown} =
+      await setup('page')
+    sheet.publicApi.setActiveSequenceVariant('tablet')
+    studio.preview.open()
+    receive('previewHello')
+    receive('pageVariants', {variants: {Sheet: 'mobile'}})
+    receive('pageScrollMetrics', {maxScroll: 500, axis: 'vertical'})
+    expect(shown()).toBe('mobile')
+    expect(getRemotePageScrollMetrics()).toBeDefined()
+
+    studio.preview.close()
+    expect(shown()).toBe('tablet')
+    expect(getRemotePageScrollMetrics()).toBeUndefined()
+
+    await settle()
+    for (const event of ['updateHistoric', 'showVariants', 'updateTimeline']) {
+      take(event)
+    }
+    show('default')
+    sheet.getSequence('default').position = 1
+    await settle()
+    expect(take('updateHistoric')).toEqual([])
+    expect(take('showVariants')).toEqual([])
+    expect(take('updateTimeline')).toEqual([])
+  })
+
+  test('a reloaded preview connects again', async () => {
+    const {receive, take, studio} = await setup('page')
+    studio.preview.open()
+    receive('previewHello')
+    take('updateHistoric')
+    receive('previewHello', {}, 'reloaded')
+    expect(studio.preview.tabId).toBe('reloaded')
+    expect(take('updateHistoric')).toMatchObject([{targetId: 'reloaded'}])
+  })
+
+  test('an edit shows in a preview until the state with it arrives', async () => {
+    const {receive, obj, objPublicAPI, settle, historic} =
+      await setup('preview')
+    const sheetObject = `${obj.address.sheetId}_${obj.address.objectKey}`
+    const before = objPublicAPI.value.position
+    // Whole values are for page windows: a preview's own can differ.
+    receive('updateSheetObject', {sheetObject, values: {position: {x: 5}}})
+    expect(objPublicAPI.value.position).toEqual(before)
+
+    receive('editPreviewObject', {sheetObject, values: {position: {x: 5}}})
+    await settle()
+    expect(objPublicAPI.value.position).toEqual({...before, x: 5})
+
+    receive('updateHistoric', {historic: historic()})
+    await settle()
+    expect(objPublicAPI.value.position).toEqual(before)
   })
 })

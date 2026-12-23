@@ -59,6 +59,7 @@ import AccountButton from './AccountButton'
 import AgentButton from './AgentButton'
 import ConnectAgentButton from './ConnectAgentButton'
 import SaveVersionPopover from './SaveVersionPopover'
+import DevicePreviewControl from '@unseenco/backstage/studio/devicePreview/DevicePreviewControl'
 import {
   ToolbarCollapseContext,
   useIsCollapsed,
@@ -503,6 +504,10 @@ const GlobalToolbar: React.FC = () => {
                 <RemoteEditorIcon />
               </ToolButton>
             )}
+            <span className={styles.devices}>
+              <span className={styles.sep} />
+              <DevicePreviewControl />
+            </span>
           </Cap>
           <ExtensionToolbar toolbarId="global" inToolbar />
         </div>

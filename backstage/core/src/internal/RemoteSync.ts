@@ -23,14 +23,15 @@ import type {Studio} from '@unseenco/backstage/studio/Studio'
 import {getCoreTicker} from '@unseenco/backstage/coreTicker'
 import {pointerToPrism, val} from '@unseenco/backstage/dataverse'
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
+import {isPlainObject} from 'lodash-es'
 import {createDebouncedCallback} from './createDebouncedCallback'
 import type {DebouncedCallback} from './createDebouncedCallback'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SheetId} from '@unseenco/backstage-shared/utils/ids'
 import {
-  isPreviewWindow,
   isRemoteEditorWindow,
+  parsePreviewEditorTabId,
   parseRemoteEditorOpenerTabId,
 } from '@unseenco/backstage-shared/remoteEditorWindow'
 import {getBackstageWindowTabId} from '@unseenco/backstage-shared/utils/backstageWindowTabId'
@@ -48,8 +49,10 @@ export const PAGE_VARIANTS_REPORT_DEBOUNCE_MS = 100
 export const REMOTE_SYNC_PROTOCOL_VERSION = 1
 
 /**
- * When applying an incoming `updateTimeline` message, only the main (listener)
- * window should move page scroll; the remote editor only updates playhead position.
+ * When applying an incoming `updateTimeline` message, a remote editor only
+ * updates its playhead. Every other window also moves its page's scroll: the
+ * page behind a remote editor, a preview, and the page behind a preview (so
+ * it's in the same place once the preview closes).
  */
 export function shouldSyncPageScrollWhenApplyingTimelineUpdate(
   isEditor: boolean,
@@ -64,6 +67,7 @@ type BroadcastDataEvent =
   | 'setSheet'
   | 'setSheetObject'
   | 'updateSheetObject'
+  | 'editPreviewObject'
   | 'updateTimeline'
   | 'pageScrollMetrics'
   | 'highlightDomTarget'
@@ -95,16 +99,21 @@ type VariantsPayload = {variants: Record<string, SequenceVariantId>}
  * a "remote editor" window (see `isRemoteEditorWindow()`) can drive every
  * other window's `sheet.object(...)` values with no app code changes.
  *
- * A preview window (see `isPreviewWindow()`) is a listener that takes all its
- * state from the editor and never sends its own, except the variants its page
- * picked, which the editor then shows.
+ * A preview window (see `isPreviewWindow()`) is a listener that only talks to
+ * the window it's a frame of. It takes all its state from there and never sends
+ * its own, except the variants its page picked, which the editor then shows.
+ * An ordinary window drives its preview the way a remote editor drives the
+ * page, but only while the preview is there (see `Studio.preview`).
  *
  * Every `Project` owns exactly one of these. The `BroadcastChannel` is created
  * lazily when the project attaches to Studio (not in Node or before Studio loads).
  */
 export default class RemoteSync {
   private readonly isEditor = isRemoteEditorWindow()
-  private readonly isPreview = isPreviewWindow()
+  /** Tab id of the window this preview belongs to, if it is one. */
+  private readonly previewOf = parsePreviewEditorTabId()
+  /** This window sends its state to others: a remote editor, or to a preview. */
+  private driving = false
   private channel: BroadcastChannel | undefined
   private channelReady = false
   private readonly sheets = new Map<string, Sheet>()
@@ -114,6 +123,8 @@ export default class RemoteSync {
   private activeSheet: Sheet | undefined
   private historicSyncDebounce: DebouncedCallback | undefined
   private lastBroadcastHistoricFingerprint: string | undefined
+  /** The project's state as last sent, to tell whether it has changed since. */
+  private lastSentHistoric: ProjectState_Historic | undefined
   private historicSyncUnsubs: Array<() => void> = []
   private selectionUnsub: (() => void) | undefined
   private remoteEditorActive = false
@@ -127,6 +138,8 @@ export default class RemoteSync {
   private lastSentVariants: Record<string, SequenceVariantId> = {}
   private readonly pageVariantUnsubs = new Map<string, () => void>()
   private pageVariantsReport: DebouncedCallback | undefined
+  /** Sheets whose variant followed what the preview's page picked. */
+  private readonly followedSheets = new Set<string>()
   private disposed = false
 
   constructor(private readonly project: Project) {}
@@ -194,13 +207,7 @@ export default class RemoteSync {
     }
     this.listenerMetricsUnsubs = []
 
-    for (const unsub of this.historicSyncUnsubs) {
-      unsub()
-    }
-    this.historicSyncUnsubs = []
-
-    this.selectionUnsub?.()
-    this.selectionUnsub = undefined
+    this._stopDriving()
 
     for (const unsub of this.variantUnsubs) {
       unsub()
@@ -213,7 +220,23 @@ export default class RemoteSync {
     this.pageVariantUnsubs.clear()
     this.pageVariantsReport?.cancel()
 
-    this.historicSyncDebounce?.cancel?.()
+    this.channel?.close()
+    this.channel = undefined
+  }
+
+  /** Stops what `_startDriving` started. */
+  private _stopDriving(): void {
+    this.driving = false
+
+    for (const unsub of this.historicSyncUnsubs) {
+      unsub()
+    }
+    this.historicSyncUnsubs = []
+
+    this.selectionUnsub?.()
+    this.selectionUnsub = undefined
+
+    this.historicSyncDebounce?.cancel()
     this.historicSyncDebounce = undefined
 
     this.editorTimelinePositionUnsub?.()
@@ -223,9 +246,23 @@ export default class RemoteSync {
       unsub()
     }
     this.objectUnsubs.clear()
+  }
 
-    this.channel?.close()
-    this.channel = undefined
+  /** Called when this window's preview has gone. */
+  endPreview(): void {
+    // The page here is what's shown again, so its own pick counts again.
+    if (!this.isEditor && this.driving) {
+      const variants: VariantsPayload['variants'] = {}
+      for (const sheetId of this.followedSheets) {
+        const sheet = this.sheets.get(sheetId)
+        const variant = sheet && val(sheet.pageSequenceVariantP)
+        if (variant !== undefined) variants[sheetId] = variant
+      }
+      this._stopDriving()
+      this._followPageVariants(variants)
+      setRemotePageScrollMetrics(undefined)
+    }
+    this.followedSheets.clear()
   }
 
   private _shouldHandleMessage(msg: BroadcastData): boolean {
@@ -236,13 +273,13 @@ export default class RemoteSync {
     if (msg.targetId && msg.targetId !== tabId) {
       return false
     }
-    return true
+    return !this.previewOf || msg.senderId === this.previewOf
   }
 
   private _post(
     event: BroadcastDataEvent,
     data: unknown,
-    targetId?: string,
+    targetId: string | undefined = this._defaultTargetId(),
   ): void {
     if (!this.channel) return
     const message: BroadcastData = {
@@ -253,6 +290,14 @@ export default class RemoteSync {
       data,
     }
     this.channel.postMessage(message)
+  }
+
+  /** Other tabs may have the project open: a preview is only this one's. */
+  private _defaultTargetId(): string | undefined {
+    if (this.previewOf) return this.previewOf
+    return this.driving && !this.isEditor
+      ? this.studio?.preview.tabId
+      : undefined
   }
 
   registerSheet(sheet: Sheet) {
@@ -281,9 +326,7 @@ export default class RemoteSync {
     const id = `${obj.address.sheetId}_${obj.address.objectKey}`
     this.objects.set(id, obj)
 
-    if (this.isEditor && this.channel) {
-      this._attachEditorObjectBroadcast(obj)
-    }
+    if (this.driving) this._attachEditorObjectBroadcast(obj)
   }
 
   private _attachEditorObjectBroadcast(obj: SheetObject) {
@@ -292,11 +335,32 @@ export default class RemoteSync {
     const id = `${obj.address.sheetId}_${obj.address.objectKey}`
     if (this.objectUnsubs.has(id)) return
 
-    const unsubscribe = obj.onFinalValueChange((values) => {
-      this._post('updateSheetObject', {
-        sheetObject: id,
-        values: JSON.parse(JSON.stringify(values)),
-      })
+    let valuesAtLastSync: SerializableMap | undefined
+    let previewHasEdit = false
+    const unsubscribe = obj.onFinalValueChange((finalValues) => {
+      const values = JSON.parse(JSON.stringify(finalValues)) as SerializableMap
+      if (this.isEditor) {
+        this._post('updateSheetObject', {sheetObject: id, values})
+      }
+
+      // A preview works out its own values: its page can have other defaults at
+      // its size. It only needs what an edit changed, until the state with
+      // that edit arrives.
+      const previewId = this.studio?.preview.tabId
+      const edited =
+        previewId && valuesAtLastSync && this._hasUnsentEdit()
+          ? changedValues(valuesAtLastSync, values)
+          : undefined
+      // An edit can also go back to where it started, which sends no state.
+      if (previewId && (edited || previewHasEdit)) {
+        this._post(
+          'editPreviewObject',
+          {sheetObject: id, values: edited ?? {}},
+          previewId,
+        )
+      }
+      previewHasEdit = edited !== undefined
+      if (!valuesAtLastSync || !this._hasUnsentEdit()) valuesAtLastSync = values
     })
     this.objectUnsubs.set(id, unsubscribe)
   }
@@ -311,40 +375,67 @@ export default class RemoteSync {
     }
   }
 
+  private _readHistoric(): ProjectState_Historic | undefined {
+    return (
+      this.studio &&
+      val(
+        this.studio.atomP.historic.coreByProject[
+          this.project.address.projectId
+        ],
+      )
+    )
+  }
+
+  private _hasUnsentEdit(): boolean {
+    return this._readHistoric() !== this.lastSentHistoric
+  }
+
   attachStudio(studio: Studio) {
     this.studio = studio
     const channel = this._ensureChannel()
     if (!channel) return
 
-    if (this.isEditor) {
-      for (const obj of this.objects.values()) {
-        this._attachEditorObjectBroadcast(obj)
-      }
-    }
-
     if (!this.isEditor) {
       this._attachListenerPageScrollMetricsBroadcast()
-      if (this.isPreview) this._attachPreview()
-      return
+      if (this.previewOf) this._attachPreview()
+    } else {
+      this._post('editorHello', {}, parseRemoteEditorOpenerTabId())
+      this._startDriving(studio)
     }
 
-    const openerTabId = parseRemoteEditorOpenerTabId()
-    this._post('editorHello', {}, openerTabId)
+    // The preview's copy of this project may have said hello already.
+    if (studio.preview.tabId) {
+      this._post('editorHello', {}, studio.preview.tabId)
+    }
+  }
+
+  /** Starts sending this window's state to the windows that follow it. */
+  private _startDriving(studio: Studio) {
+    if (this.driving) return
+    this.driving = true
     const projectId = this.project.address.projectId
 
-    this.selectionUnsub = studio.publicApi.onSelectionChange((selection) => {
+    for (const obj of this.objects.values()) {
+      this._attachEditorObjectBroadcast(obj)
+    }
+
+    const unwatchSheet = studio.onSequencerSheetChange((shown) => {
+      if (shown?.project !== this.project) return
+      const sheet = this.sheets.get(shown.address.sheetId)
+      if (!sheet || sheet === this.activeSheet) return
+      this.activeSheet = sheet
+      this._attachEditorTimelinePositionSync()
+      // On connecting, the preview gets this after its state.
+      const previewId = studio.preview.tabId
+      if (previewId && this.selectionUnsub) this._postTimeline(sheet, previewId)
+    })
+    const unwatchSelection = studio.publicApi.onSelectionChange((selection) => {
       for (const item of selection) {
         if (item.address.projectId !== projectId) continue
 
         if (item.type === 'Backstage_Sheet_PublicAPI') {
-          const sheet = this.sheets.get(item.address.sheetId)
-          this.activeSheet = sheet
-          this._attachEditorTimelinePositionSync()
           this._post('setSheet', {sheet: item.address.sheetId})
         } else if (item.type === 'Backstage_SheetObject_PublicAPI') {
-          const sheet = this.sheets.get(item.address.sheetId)
-          this.activeSheet = sheet
-          this._attachEditorTimelinePositionSync()
           this._post('setSheetObject', {
             sheet: item.address.sheetId,
             key: item.address.objectKey,
@@ -352,19 +443,24 @@ export default class RemoteSync {
         }
       }
     })
+    this.selectionUnsub = () => {
+      unwatchSheet()
+      unwatchSelection()
+    }
 
     this._attachEditorTimelinePositionSync()
     this._attachEditorVariantSync(studio)
 
-    this.historicSyncDebounce = createDebouncedCallback(() => {
+    const historicSync = createDebouncedCallback(() => {
       this._broadcastHistoricSnapshot()
     }, REMOTE_HISTORIC_SYNC_DEBOUNCE_MS)
+    this.historicSyncDebounce = historicSync
 
-    const scheduleHistoricSync = () => {
-      this.historicSyncDebounce?.schedule()
-    }
+    const scheduleHistoricSync = () => historicSync.schedule()
 
     void studio.initialized.then(() => {
+      // Stopped since, and maybe started again.
+      if (this.historicSyncDebounce !== historicSync) return
       this.historicSyncUnsubs.push(
         pointerToPrism(studio.atomP.historic.coreByProject[projectId]).onChange(
           studio.ticker,
@@ -397,7 +493,7 @@ export default class RemoteSync {
 
   private _attachEditorVariantSync(studio: Studio) {
     this.lastSentVariants = this._readVariants()
-    this.variantUnsubs.push(
+    this.historicSyncUnsubs.push(
       pointerToPrism(
         studio.atomP.historic.projects.stateByProjectId[
           this.project.address.projectId
@@ -506,6 +602,7 @@ export default class RemoteSync {
     for (const [sheetId, variant] of Object.entries(variants)) {
       const sheet = this.sheets.get(sheetId)
       if (!sheet?.template.getSequenceVariants().includes(variant)) continue
+      this.followedSheets.add(sheetId)
       if (this.studio.getShownVariant(sheet.address) === variant) continue
       this.studio.showVariant(sheet.address, variant)
     }
@@ -516,7 +613,7 @@ export default class RemoteSync {
     if (!this.studio) return undefined
 
     const projectId = this.project.address.projectId
-    const historic = val(this.studio.atomP.historic.coreByProject[projectId])
+    const historic = this._readHistoric()
     if (!historic) return undefined
 
     const data: HistoricSnapshotPayload = {
@@ -537,6 +634,7 @@ export default class RemoteSync {
 
     const data = this._readHistoricSnapshotFromStudio()
     if (!data) return
+    this.lastSentHistoric = this._readHistoric()
 
     const fingerprint = fingerprintHistoricSnapshot(data)
     if (
@@ -556,7 +654,7 @@ export default class RemoteSync {
     this.editorTimelinePositionUnsub = undefined
 
     const sheet = this.activeSheet
-    if (!sheet || !this.isEditor) return
+    if (!sheet || !this.driving) return
 
     const sequence = getEffectiveSequence(sheet)
     let lastPosition: number | undefined
@@ -659,8 +757,8 @@ export default class RemoteSync {
     switch (msg.event) {
       case 'editorHello': {
         if (this.isEditor) break
-        if (this.isPreview) {
-          this._post('previewHello', {}, msg.senderId)
+        if (this.previewOf) {
+          this._post('previewHello', {})
           break
         }
         this.remoteEditorActive = true
@@ -678,8 +776,9 @@ export default class RemoteSync {
         break
       }
       case 'previewHello': {
-        if (!this.isEditor) break
+        if (!this.studio?.preview.connect(msg.senderId)) break
         this._broadcastHistoricSnapshot({force: true, targetId: msg.senderId})
+        this._startDriving(this.studio)
         this._post(
           'showVariants',
           {variants: this._readVariants()},
@@ -693,7 +792,7 @@ export default class RemoteSync {
         break
       }
       case 'pageVariants': {
-        if (!this.isEditor) break
+        if (!this.driving) break
         this._followPageVariants((msg.data as VariantsPayload).variants)
         break
       }
@@ -713,6 +812,12 @@ export default class RemoteSync {
         break
       }
       case 'updateSheetObject': {
+        if (this.previewOf) break
+        const obj = this.objects.get(msg.data.sheetObject)
+        if (obj) obj.setRemoteOverride(msg.data.values as SerializableMap)
+        break
+      }
+      case 'editPreviewObject': {
         const obj = this.objects.get(msg.data.sheetObject)
         if (obj) obj.setRemoteOverride(msg.data.values as SerializableMap)
         break
@@ -740,7 +845,9 @@ export default class RemoteSync {
         break
       }
       case 'pageScrollMetrics': {
-        if (!this.isEditor) break
+        if (!this.driving) break
+        const previewId = this.studio?.preview.tabId
+        if (previewId && msg.senderId !== previewId) break
         const {maxScroll, axis} = msg.data as {
           maxScroll: number
           axis: 'vertical' | 'horizontal'
@@ -765,10 +872,15 @@ export default class RemoteSync {
         if (historic) {
           this._applyHistoricSnapshot(historic, ahistoric)
         }
-        if (this.isPreview && !this.remoteEditorActive) {
-          this.remoteEditorActive = true
-          this.broadcastPageScrollMetrics?.()
-          this.pageVariantsReport?.schedule()
+        if (this.previewOf) {
+          for (const obj of this.objects.values()) {
+            obj.setRemoteOverride({})
+          }
+          if (!this.remoteEditorActive) {
+            this.remoteEditorActive = true
+            this.broadcastPageScrollMetrics?.()
+            this.pageVariantsReport?.schedule()
+          }
         }
         break
       }
@@ -794,6 +906,25 @@ export default class RemoteSync {
 
 function fingerprintHistoricSnapshot(data: HistoricSnapshotPayload): string {
   return JSON.stringify(data)
+}
+
+/** The parts of `next` that differ from `prev`, or undefined if none do. */
+function changedValues(
+  prev: SerializableMap,
+  next: SerializableMap,
+): SerializableMap | undefined {
+  let changed: SerializableMap | undefined
+  for (const [key, value] of Object.entries(next)) {
+    const before = prev[key]
+    const change =
+      isPlainObject(before) && isPlainObject(value)
+        ? changedValues(before as SerializableMap, value as SerializableMap)
+        : before === value
+          ? undefined
+          : value
+    if (change !== undefined) (changed ??= {})[key] = change
+  }
+  return changed
 }
 
 function getEffectiveSequence(sheet: Sheet) {

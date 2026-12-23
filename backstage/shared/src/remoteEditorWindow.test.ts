@@ -1,8 +1,9 @@
 import {
+  formatPreviewWindowName,
   isPreviewWindow,
   isRemoteEditorWindow,
   LEGACY_REMOTE_EDITOR_HASH,
-  PREVIEW_WINDOW_NAME,
+  parsePreviewEditorTabId,
   REMOTE_EDITOR_HASH,
 } from './remoteEditorWindow'
 
@@ -68,7 +69,8 @@ describe('isPreviewWindow', () => {
   test('goes by the name of the window', () => {
     withName('')
     expect(isPreviewWindow()).toBe(false)
-    withName(PREVIEW_WINDOW_NAME)
+    withName(formatPreviewWindowName('editor-tab'))
     expect(isPreviewWindow()).toBe(true)
+    expect(parsePreviewEditorTabId()).toBe('editor-tab')
   })
 })

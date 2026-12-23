@@ -36,6 +36,12 @@ export type StudioAhistoricState = {
    */
   userSettings?: Record<string, string | number | boolean>
   visibilityState: 'everythingIsHidden' | 'everythingIsVisible'
+  /** The size docked Studio shows the page at. undefined: the page itself. */
+  devicePreview?: {
+    device: 'phone' | 'tablet'
+    /** On its side. */
+    rotated?: boolean
+  }
   clipboard?: {
     keyframesWithRelativePaths?: KeyframeWithPathToPropFromCommonRoot[]
     // future clipboard data goes here
