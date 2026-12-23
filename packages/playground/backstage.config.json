@@ -1,5 +1,6 @@
 {
   "projects": {
+    "Animation clips": "src/shared/animation-clips/state.json",
     "Anime.js timelines": "src/shared/animejs-timelines/state.json",
     "Backstage Lite": "src/shared/backstage-lite/state.json",
     "Feature grid": "src/shared/feature-grid/state.json",

@@ -1,0 +1,490 @@
+{
+  "sheetsById": {
+    "Moves": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 8,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Orbit": {
+              "trackData": {
+                "FZu38bQ6ds": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Orbit:[\"angle\"]",
+                  "keyframes": [
+                    {"id":"q-G3AXam8D","position":0,"value":-62,"handles":[0.5,1,0.645,0.045],"connectedRight":true,"type":"bezier"},
+                    {"id":"LILlWHq8xk","position":8,"value":34,"handles":[0.355,1,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                },
+                "r4fbCu3z2b": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Orbit:[\"height\"]",
+                  "keyframes": [
+                    {"id":"pcdTO89t4V","position":0,"value":34,"handles":[0.5,1,0.445,0.05],"connectedRight":true,"type":"bezier"},
+                    {"id":"Ln_OIquKIM","position":4.5,"value":7,"handles":[0.55,0.95,0.445,0.05],"connectedRight":true,"type":"bezier"},
+                    {"id":"KKuGunX8DV","position":8,"value":18,"handles":[0.55,0.95,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                },
+                "g1kBjYKBlM": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Orbit:[\"distance\"]",
+                  "keyframes": [
+                    {"id":"fVlZ55YygL","position":0,"value":17,"handles":[0.5,1,0.645,0.045],"connectedRight":true,"type":"bezier"},
+                    {"id":"YDnWm0FImb","position":8,"value":11,"handles":[0.355,1,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"angle\"]": "FZu38bQ6ds",
+                "[\"height\"]": "r4fbCu3z2b",
+                "[\"distance\"]": "g1kBjYKBlM"
+              }
+            },
+            "Drift": {
+              "trackData": {
+                "E7Qd3jFB9_": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Drift:[\"angle\"]",
+                  "keyframes": [
+                    {"id":"fZXXBF-MVE","position":0,"value":0,"handles":[0.5,1,0.445,0.05],"connectedRight":true,"type":"bezier"},
+                    {"id":"b13rxmEvH-","position":1,"value":5,"handles":[0.55,0.95,0.445,0.05],"connectedRight":true,"type":"bezier"},
+                    {"id":"l9UTsHoiqa","position":3,"value":-5,"handles":[0.55,0.95,0.445,0.05],"connectedRight":true,"type":"bezier"},
+                    {"id":"_bXrRh8HEE","position":4,"value":0,"handles":[0.55,0.95,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                },
+                "u8it1qBHs_": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Drift:[\"height\"]",
+                  "keyframes": [
+                    {"id":"1O5caKc7vm","position":0,"value":0,"handles":[0.5,1,0.445,0.05],"connectedRight":true,"type":"bezier"},
+                    {"id":"rNPEQB46Vp","position":2,"value":2.5,"handles":[0.55,0.95,0.445,0.05],"connectedRight":true,"type":"bezier"},
+                    {"id":"CV_p41Uzj5","position":4,"value":0,"handles":[0.55,0.95,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"angle\"]": "E7Qd3jFB9_",
+                "[\"height\"]": "u8it1qBHs_"
+              }
+            },
+            "Arrive": {
+              "trackData": {
+                "IyGoKDBKVQ": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Arrive:[\"lift\"]",
+                  "keyframes": [
+                    {"id":"eT2GdDcZxO","position":0,"value":3.2,"handles":[0.5,1,0.165,0.84],"connectedRight":true,"type":"bezier"},
+                    {"id":"GBZkml5HOF","position":1.6,"value":0,"handles":[0.44,1,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                },
+                "I1kbLT0UCb": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Arrive:[\"turn\"]",
+                  "keyframes": [
+                    {"id":"pFxtLz2aN9","position":0,"value":-150,"handles":[0.5,1,0.165,0.84],"connectedRight":true,"type":"bezier"},
+                    {"id":"xDHgx9bBvh","position":1.6,"value":0,"handles":[0.44,1,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                },
+                "bRszrmu-Og": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Arrive:[\"scale\"]",
+                  "keyframes": [
+                    {"id":"2qZ_gYrxae","position":0,"value":0,"handles":[0.5,1,0.215,0.61],"connectedRight":true,"type":"bezier"},
+                    {"id":"J8_ynaOnfN","position":1.1,"value":1,"handles":[0.355,1,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"lift\"]": "IyGoKDBKVQ",
+                "[\"turn\"]": "I1kbLT0UCb",
+                "[\"scale\"]": "bRszrmu-Og"
+              }
+            },
+            "Leave": {
+              "trackData": {
+                "W5xeD7fynC": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Leave:[\"lift\"]",
+                  "keyframes": [
+                    {"id":"kt4dHaAp1p","position":0,"value":0,"handles":[0.5,1,0.55,0.055],"connectedRight":true,"type":"bezier"},
+                    {"id":"oBaqn0n82x","position":1,"value":2.4,"handles":[0.675,0.19,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                },
+                "W_L1skLUQc": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Leave:[\"turn\"]",
+                  "keyframes": [
+                    {"id":"Rb4LIqg2m3","position":0,"value":0,"handles":[0.5,1,0.55,0.055],"connectedRight":true,"type":"bezier"},
+                    {"id":"81pC6cR-q4","position":1,"value":120,"handles":[0.675,0.19,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                },
+                "FAIdYB2HBu": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Leave:[\"scale\"]",
+                  "keyframes": [
+                    {"id":"lYyYmQy78e","position":0.2,"value":1,"handles":[0.5,1,0.55,0.055],"connectedRight":true,"type":"bezier"},
+                    {"id":"4SiHE6l6hW","position":1,"value":0,"handles":[0.675,0.19,0.5,0],"connectedRight":true,"type":"bezier"}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"lift\"]": "W5xeD7fynC",
+                "[\"turn\"]": "W_L1skLUQc",
+                "[\"scale\"]": "FAIdYB2HBu"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Page": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 12,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Stones / Camera": {
+              "trackData": {
+                "57a1QZKEwG": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Orbit"
+                  },
+                  "start": 0,
+                  "duration": 8,
+                  "sourceStart": 0,
+                  "sourceEnd": 8
+                },
+                "bzVYO0FuaF": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Drift"
+                  },
+                  "start": 8,
+                  "duration": 4,
+                  "sourceStart": 0,
+                  "sourceEnd": 4,
+                  "mode": "add"
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Arches / Camera": {
+              "trackData": {
+                "QUdTgFQBKe": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Orbit"
+                  },
+                  "start": 0,
+                  "duration": 12,
+                  "sourceStart": 0,
+                  "sourceEnd": 8
+                },
+                "-ZlaJWkz-n": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Drift"
+                  },
+                  "start": 0,
+                  "duration": 12,
+                  "sourceStart": 0,
+                  "sourceEnd": 4,
+                  "cycleDuration": 4,
+                  "mode": "add"
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Stones / Base": {
+              "trackData": {
+                "WWyUmI3NjU": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Arrive"
+                  },
+                  "start": 0.1,
+                  "duration": 1.6,
+                  "sourceStart": 0,
+                  "sourceEnd": 1.6
+                },
+                "IjyBYdrNfJ": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Leave"
+                  },
+                  "start": 10.8,
+                  "duration": 1,
+                  "sourceStart": 0,
+                  "sourceEnd": 1
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Stones / Second": {
+              "trackData": {
+                "2fGUtQsc_M": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Arrive"
+                  },
+                  "start": 0.28,
+                  "duration": 1.6,
+                  "sourceStart": 0,
+                  "sourceEnd": 1.6
+                },
+                "uKEldiI0aZ": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Leave"
+                  },
+                  "start": 10.7,
+                  "duration": 1,
+                  "sourceStart": 0,
+                  "sourceEnd": 1
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Stones / Third": {
+              "trackData": {
+                "lXPeiB9mCj": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Arrive"
+                  },
+                  "start": 0.46,
+                  "duration": 1.6,
+                  "sourceStart": 0,
+                  "sourceEnd": 1.6
+                },
+                "6o11fGBasq": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Leave"
+                  },
+                  "start": 10.6,
+                  "duration": 1,
+                  "sourceStart": 0,
+                  "sourceEnd": 1
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Stones / Fourth": {
+              "trackData": {
+                "Ec46r5T498": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Arrive"
+                  },
+                  "start": 0.64,
+                  "duration": 1.6,
+                  "sourceStart": 0,
+                  "sourceEnd": 1.6
+                },
+                "i4Mpa3d_77": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Leave"
+                  },
+                  "start": 10.5,
+                  "duration": 1,
+                  "sourceStart": 0,
+                  "sourceEnd": 1
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Stones / Top": {
+              "trackData": {
+                "nzbtjvAooh": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Arrive"
+                  },
+                  "start": 0.82,
+                  "duration": 1.6,
+                  "sourceStart": 0,
+                  "sourceEnd": 1.6
+                },
+                "px4jsOqatr": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Leave"
+                  },
+                  "start": 10.4,
+                  "duration": 1,
+                  "sourceStart": 0,
+                  "sourceEnd": 1
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Arches / Outer": {
+              "trackData": {
+                "42qkXDXF5Z": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Arrive"
+                  },
+                  "start": 0.5,
+                  "duration": 1.6,
+                  "sourceStart": 0,
+                  "sourceEnd": 1.6
+                },
+                "-6CSif35eY": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Leave"
+                  },
+                  "start": 10.95,
+                  "duration": 1,
+                  "sourceStart": 0,
+                  "sourceEnd": 1
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Arches / Second": {
+              "trackData": {
+                "sadrnSYXf8": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Arrive"
+                  },
+                  "start": 0.68,
+                  "duration": 1.6,
+                  "sourceStart": 0,
+                  "sourceEnd": 1.6
+                },
+                "4FzMto1Ljc": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Leave"
+                  },
+                  "start": 10.85,
+                  "duration": 1,
+                  "sourceStart": 0,
+                  "sourceEnd": 1
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Arches / Third": {
+              "trackData": {
+                "yUOZNJCQti": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Arrive"
+                  },
+                  "start": 0.86,
+                  "duration": 1.6,
+                  "sourceStart": 0,
+                  "sourceEnd": 1.6
+                },
+                "UJOyhyt4EF": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Leave"
+                  },
+                  "start": 10.75,
+                  "duration": 1,
+                  "sourceStart": 0,
+                  "sourceEnd": 1
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Arches / Fourth": {
+              "trackData": {
+                "Pu-6HQuldU": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Arrive"
+                  },
+                  "start": 1.04,
+                  "duration": 1.6,
+                  "sourceStart": 0,
+                  "sourceEnd": 1.6
+                },
+                "S6BK2MtDPB": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Leave"
+                  },
+                  "start": 10.65,
+                  "duration": 1,
+                  "sourceStart": 0,
+                  "sourceEnd": 1
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Arches / Inner": {
+              "trackData": {
+                "Tyu1lEWt4c": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Arrive"
+                  },
+                  "start": 1.22,
+                  "duration": 1.6,
+                  "sourceStart": 0,
+                  "sourceEnd": 1.6
+                },
+                "LQcO_vZXKC": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Moves",
+                    "objectKey": "Leave"
+                  },
+                  "start": 10.55,
+                  "duration": 1,
+                  "sourceStart": 0,
+                  "sourceEnd": 1
+                }
+              },
+              "trackIdByPropPath": {}
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "4MwlHtGptZOs7LkX"
+  ]
+}
