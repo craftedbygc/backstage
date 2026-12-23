@@ -1,8 +1,10 @@
 # Shared objects, objects made in Studio, and sub sequences
 
 Plan for three Claude Backlog tickets, explored 2026-12-23 against `main` at
-111d48f0. **Built so far:** steps 0a, 0b (with the Anime.js work) and 1 (shared
-objects), see [`shared-objects.md`](../docs/guide/manual/shared-objects.md). I
+111d48f0. **Built so far:** steps 0a, 0b (with the Anime.js work), 1 (shared
+objects, see [`shared-objects.md`](../docs/guide/manual/shared-objects.md)), 5
+and 6 (objects made in Studio, see
+[`created-objects.md`](../docs/guide/manual/created-objects.md)). I
 tested the risky parts with a throwaway prototype; those results are marked
 **Tested**.
 
@@ -188,6 +190,8 @@ In Studio: right-click in the outline > **New** > Sticker, or the plus icon
 beside the sheet. You type a name (the next free one is filled in), and the
 object appears selected. Created objects also get **Duplicate** and **Delete**.
 Objects made in code don't, because Studio can't remove them from your code.
+The factory's `shared` option decides what a duplicate is linked to: a fixed key
+links it to the same values, `shared: true` gives it shared values of its own.
 
 `packages/threejs` would ship factories for an empty point, a light and a
 primitive mesh. Without those, the feature only helps people who write their
@@ -404,8 +408,8 @@ Sizes are rough lines of product code, without tests: S under 150, M 150–500, 
 | 2     | Three.js: `shared` option, automatic shared materials across sheets, one object in several scenes        | M    | 1, Three.js branch merged |
 | 3     | Clips in core, schema, merge, sampling. Usable by hand-written state in tests only.                      | M    | 0b                        |
 | 4     | Clips in Studio: add, move, stretch, trim, loop, mode, broken and driven states, agent tools, docs       | L    | 3                         |
-| 5     | Factories in core with per-object merging                                                                | M    | –                         |
-| 6     | Factories in Studio: New, Duplicate, Delete, missing state. Three.js built-in factories, docs            | M    | 5                         |
+| 5 ✓   | Factories in core with per-object merging                                                                | M    | –                         |
+| 6 ✓   | Factories in Studio: New, Duplicate, Delete, missing state. Three.js built-in factories, docs            | M    | 5                         |
 | Later | Link objects in Studio, template sheets, whole-sheet clips, renaming created objects                     |      |                           |
 
 Ship after step 2, after step 4 and after step 6. Each is useful alone.

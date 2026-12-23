@@ -1,0 +1,339 @@
+{
+  "sheetsById": {
+    "Set": {
+      "staticOverrides": {
+        "byObject": {
+          "Point / Start": {
+            "transform": {
+              "position": {
+                "x": -3.9,
+                "y": -0.1,
+                "z": 0.6
+              }
+            }
+          },
+          "Point / First bend": {
+            "transform": {
+              "position": {
+                "x": -1.7,
+                "y": 2.5,
+                "z": -1.2
+              }
+            }
+          },
+          "Point / Dip": {
+            "transform": {
+              "position": {
+                "x": 0.1,
+                "y": 0.55,
+                "z": -2.6
+              }
+            }
+          },
+          "Point / Second bend": {
+            "transform": {
+              "position": {
+                "x": 2,
+                "y": 3,
+                "z": -1.4
+              }
+            }
+          },
+          "Point / End": {
+            "transform": {
+              "position": {
+                "x": 3.9,
+                "y": 0.2,
+                "z": 0.4
+              }
+            }
+          },
+          "Mesh / Column": {
+            "shape": "Cylinder",
+            "transform": {
+              "position": {
+                "x": -2.2,
+                "y": 0.5,
+                "z": -2.4
+              },
+              "scale": {
+                "x": 1.1,
+                "y": 2,
+                "z": 1.1
+              }
+            },
+            "material": {
+              "color": {
+                "r": 0.9372549019607843,
+                "g": 0.8901960784313725,
+                "b": 0.8117647058823529,
+                "a": 1
+              },
+              "roughness": 0.6
+            }
+          },
+          "Mesh / Plinth": {
+            "transform": {
+              "position": {
+                "x": 0.1,
+                "y": -0.05,
+                "z": -1.5
+              },
+              "scale": {
+                "x": 1.9,
+                "y": 0.9,
+                "z": 1.3
+              }
+            },
+            "material": {
+              "color": {
+                "r": 0.9372549019607843,
+                "g": 0.8901960784313725,
+                "b": 0.8117647058823529,
+                "a": 1
+              },
+              "roughness": 0.6
+            }
+          },
+          "Mesh / Ring": {
+            "shape": "Torus",
+            "transform": {
+              "position": {
+                "x": 2.3,
+                "y": 0.82,
+                "z": -2.6
+              },
+              "scale": {
+                "x": 2.4,
+                "y": 2.4,
+                "z": 2.4
+              }
+            },
+            "material": {
+              "color": {
+                "r": 0.8941176470588236,
+                "g": 0.3333333333333333,
+                "b": 0.22745098039215686,
+                "a": 1
+              },
+              "roughness": 0.35
+            }
+          },
+          "Mesh / Cone": {
+            "shape": "Cone",
+            "transform": {
+              "position": {
+                "x": 3.4,
+                "y": 0.05,
+                "z": -0.9
+              },
+              "scale": {
+                "x": 0.9,
+                "y": 1.1,
+                "z": 0.9
+              }
+            },
+            "material": {
+              "color": {
+                "r": 0.9411764705882353,
+                "g": 0.7137254901960784,
+                "b": 0.2901960784313726,
+                "a": 1
+              },
+              "roughness": 0.45
+            }
+          },
+          "Mesh / Marble": {
+            "shape": "Sphere",
+            "transform": {
+              "position": {
+                "x": -3.1,
+                "y": -0.15,
+                "z": -0.6
+              },
+              "scale": {
+                "x": 0.7,
+                "y": 0.7,
+                "z": 0.7
+              }
+            },
+            "material": {
+              "color": {
+                "r": 0.8941176470588236,
+                "g": 0.3333333333333333,
+                "b": 0.22745098039215686,
+                "a": 1
+              },
+              "roughness": 0.25
+            }
+          },
+          "Glass ball / Lens": {
+            "transform": {
+              "position": {
+                "x": 0.1,
+                "y": 0.9,
+                "z": -1.5
+              }
+            }
+          },
+          "Light / Fill": {
+            "transform": {
+              "position": {
+                "x": -3.5,
+                "y": 2.4,
+                "z": -4
+              }
+            },
+            "light": {
+              "color": {
+                "r": 0.30980392156862746,
+                "g": 0.8784313725490196,
+                "b": 0.7529411764705882,
+                "a": 1
+              },
+              "intensity": 40
+            }
+          }
+        }
+      },
+      "createdObjects": {
+        "Point / Start": {
+          "factory": "Point"
+        },
+        "Point / First bend": {
+          "factory": "Point"
+        },
+        "Point / Dip": {
+          "factory": "Point"
+        },
+        "Point / Second bend": {
+          "factory": "Point"
+        },
+        "Point / End": {
+          "factory": "Point"
+        },
+        "Mesh / Column": {
+          "factory": "Mesh"
+        },
+        "Mesh / Plinth": {
+          "factory": "Mesh"
+        },
+        "Mesh / Ring": {
+          "factory": "Mesh"
+        },
+        "Mesh / Cone": {
+          "factory": "Mesh"
+        },
+        "Mesh / Marble": {
+          "factory": "Mesh"
+        },
+        "Glass ball / Lens": {
+          "factory": "Glass ball"
+        },
+        "Light / Fill": {
+          "factory": "Light"
+        }
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 10,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Point / First bend": {
+              "trackData": {
+                "DnHxOI1-4V": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Point / First bend:[\"transform\",\"position\",\"y\"]",
+                  "keyframes": [
+                    {"id":"GtDFwKdlMA","position":0,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":2.5},
+                    {"id":"nYlcNsnIKQ","position":4,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":1.5},
+                    {"id":"Bva1EyyA0Q","position":8,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":2.9},
+                    {"id":"FOdFzN9OHX","position":10,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":2.5}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"transform\",\"position\",\"y\"]": "DnHxOI1-4V"
+              }
+            },
+            "Point / Second bend": {
+              "trackData": {
+                "lUU6GtRfzg": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Point / Second bend:[\"transform\",\"position\",\"y\"]",
+                  "keyframes": [
+                    {"id":"P0DSIPaOti","position":0,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":3},
+                    {"id":"OAs5ccrFn3","position":3,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":3.4},
+                    {"id":"wQhzAsPoLv","position":7,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":1.8},
+                    {"id":"2LIKxR8PXv","position":10,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":3}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"transform\",\"position\",\"y\"]": "lUU6GtRfzg"
+              }
+            },
+            "Point / Dip": {
+              "trackData": {
+                "NkuPU-HPkt": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Point / Dip:[\"transform\",\"position\",\"x\"]",
+                  "keyframes": [
+                    {"id":"hdD3hu61eI","position":0,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":0.1},
+                    {"id":"kKKyVXehp0","position":2.5,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":-0.9},
+                    {"id":"IJ5dY0Ytf8","position":7.5,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":1.1},
+                    {"id":"YSAuk-tPYP","position":10,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":0.1}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"transform\",\"position\",\"x\"]": "NkuPU-HPkt"
+              }
+            },
+            "Glass ball / Lens": {
+              "trackData": {
+                "6DPnbkWt3b": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Glass ball / Lens:[\"transform\",\"position\",\"y\"]",
+                  "keyframes": [
+                    {"id":"Cn6wU1IhNJ","position":0,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":0.9},
+                    {"id":"l1Hol7pJCZ","position":5,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":1.5},
+                    {"id":"VPylalS__-","position":10,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":0.9}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"transform\",\"position\",\"y\"]": "6DPnbkWt3b"
+              }
+            },
+            "Mesh / Ring": {
+              "trackData": {
+                "Z5nygqQuxF": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Mesh / Ring:[\"transform\",\"rotation\",\"y\"]",
+                  "keyframes": [
+                    {"id":"kOhfSysQVs","position":0,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":0},
+                    {"id":"WBfd6GctY1","position":3,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":-0.6},
+                    {"id":"bBVARqLY0B","position":7,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":0.5},
+                    {"id":"4PpQBTrLmX","position":10,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":0}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"transform\",\"rotation\",\"y\"]": "Z5nygqQuxF"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "ZD4hkKAJlLI_hk6B",
+    "z9SAE8hjZCGLVTEl",
+    "1aCyZnwbjKMrJUMF",
+    "9kMLXxsWzOIJy8sJ"
+  ]
+}

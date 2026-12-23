@@ -7,6 +7,7 @@
     "GSAP tweens": "src/shared/gsap-tweens/state.json",
     "Lite with Three.js": "src/shared/lite-with-threejs/state.json",
     "Materials and cameras": "src/shared/materials-and-cameras/state.json",
+    "Objects made in Studio": "src/shared/objects-made-in-studio/state.json",
     "Particle morph": "src/shared/particle-morph/state.json",
     "Product hero": "src/shared/product-hero/state.json",
     "Prop types": "src/shared/prop-types/state.json",
