@@ -1,8 +1,7 @@
 import type {GsapTimelineChildClip} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import {
-  introspectGsapTimelineChildren,
-  isGsapTimeline,
-} from './introspectGsapTimelineChildren'
+import {gsapAdapter} from '@unseenco/backstage-shared/animationLibraries/gsapAdapter'
+import {introspectTimelineChildren} from '@unseenco/backstage-shared/animationLibraries/timelineChildren'
+import type {AnimationLibraryAdapter} from '@unseenco/backstage-shared/animationLibraries/types'
 import type {GsapScrollTriggerSurface} from './scrollTriggerGuards'
 import {
   defaultScrollTriggerLabel,
@@ -33,6 +32,8 @@ export {
   resolvePageScrollScroller,
 } from '@unseenco/backstage-shared/sheets/pageScrollContext'
 
+const MIN_SPAN_WITHOUT_ANIMATION = 0.01
+
 type ExtractedScrollTriggerLayout = {
   id: string
   label: string
@@ -49,11 +50,21 @@ type ExtractScrollTriggerLayoutOptions = {
   label?: string
   fallbackIndex?: number
   pageScrollContext?: PageScrollContext
+  /** Library of the linked animation. Defaults to GSAP. */
+  adapter?: AnimationLibraryAdapter
+  /**
+   * For scroll observers: a missing animation is fine (a plain bar), and a
+   * start/end that is not measured yet gives `not_ready` instead of a layout.
+   */
+  scrollObserver?: boolean
 }
 
 type ExtractScrollTriggerLayoutResult =
   | {ok: true; value: ExtractedScrollTriggerLayout}
-  | {ok: false; reason: 'unsupported_scroller' | 'missing_animation'}
+  | {
+      ok: false
+      reason: 'unsupported_scroller' | 'missing_animation' | 'not_ready'
+    }
 
 /**
  * Reads resolved ST start/end and maps to sequence units for page-mode visualization.
@@ -64,13 +75,19 @@ export function extractScrollTriggerLayout(
 ): ExtractScrollTriggerLayoutResult {
   const pageScrollContext =
     options.pageScrollContext ?? defaultPageScrollContext
+  const surface = st as GsapScrollTriggerSurface
+  if (
+    options.scrollObserver &&
+    !(Number.isFinite(surface.start) && Number.isFinite(surface.end))
+  ) {
+    return {ok: false, reason: 'not_ready'}
+  }
   if (!isPageScrollTrigger(st, pageScrollContext)) {
     return {ok: false, reason: 'unsupported_scroller'}
   }
 
-  const surface = st as GsapScrollTriggerSurface
   const animation = resolveScrollTriggerAnimation(st)
-  if (!animation) {
+  if (!animation && !options.scrollObserver) {
     return {ok: false, reason: 'missing_animation'}
   }
 
@@ -95,10 +112,15 @@ export function extractScrollTriggerLayout(
       ? surface.vars.id
       : `st_${label.replace(/\s+/g, '_')}_${fallbackIndex}`)
 
-  const kind = isGsapTimeline(animation) ? 'timeline' : 'tween'
-  const animationSpanSeconds = readAnimationSpanSeconds(animation)
+  const adapter = options.adapter ?? gsapAdapter
+  const kind = animation ? adapter.kindOf(animation) : 'tween'
+  const animationSpanSeconds = animation
+    ? readAnimationSpanSeconds(adapter, animation)
+    : MIN_SPAN_WITHOUT_ANIMATION
   const timelineChildren =
-    kind === 'timeline' ? introspectGsapTimelineChildren(animation) : []
+    animation && kind === 'timeline'
+      ? introspectTimelineChildren(adapter, animation)
+      : []
 
   return {
     ok: true,

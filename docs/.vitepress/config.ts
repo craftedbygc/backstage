@@ -90,6 +90,7 @@ const guideSidebar = [
       {text: 'Overview', link: '/guide/extensions/'},
       {text: 'Three.js', link: '/guide/extensions/threejs'},
       {text: 'GSAP', link: '/guide/extensions/gsap'},
+      {text: 'Anime.js', link: '/guide/extensions/animejs'},
     ],
   },
 ]
@@ -143,6 +144,10 @@ export default defineConfig({
             {
               text: '@unseenco/backstage/gsap',
               link: '/api/backstage-gsap',
+            },
+            {
+              text: '@unseenco/backstage/animejs',
+              link: '/api/backstage-animejs',
             },
             {
               text: '@unseenco/backstage/react',

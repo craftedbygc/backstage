@@ -1,9 +1,11 @@
 import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type {GsapTweenLike} from './gsapTypes'
+import {gsapAdapter} from '@unseenco/backstage-shared/animationLibraries/gsapAdapter'
 import {privateAPI} from '@unseenco/backstage/privateAPIs'
 import {buildGsapSheetObjectKey} from '@unseenco/backstage-shared/gsap/buildGsapSheetObjectKey'
 import {resolveGsapAnimationRegistrationLabel} from '@unseenco/backstage-shared/gsap/gsapAnimationLabel'
 import {getAnimationEntry} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
+import {releaseAutomaticRegistration} from '@unseenco/backstage-shared/autoRegister/autoRegistrations'
 import {getBackstageGsapConfig} from './config'
 import {registerAnimationInRegistry} from './animationRegistry'
 import {formatOutlineNamespacePathKey} from '@unseenco/backstage-shared/utils/outlineNamespaces'
@@ -28,6 +30,15 @@ export type RegisterGsapAnimationOptions = {
   defaultDuration?: number
   /** Rebuild the timeline when native child timing edits fail. */
   onRebuildTimeline?: () => GsapTweenLike
+  /**
+   * Whether the animation's own callbacks (`onUpdate`, `onComplete`, `onStart`,
+   * `.call()` and the like) run as the sequence playhead moves it. Defaults to
+   * `false`: Backstage seeks the animation silently, so scrubbing never fires
+   * side effects. When `true`, callbacks fire as GSAP would fire them for the
+   * same seek, so scrubbing backwards or jumping can fire them repeatedly or out
+   * of order.
+   */
+  callbacks?: boolean
 }
 
 /** Return value of {@link registerGsapAnimation}. */
@@ -69,13 +80,16 @@ export function registerGsapAnimation(
   sheet: ISheet,
   options: RegisterGsapAnimationOptions,
 ): RegisterGsapAnimationResult {
+  // A hand registration replaces an automatic one for the same animation.
+  releaseAutomaticRegistration(animation)
+
   const config = getBackstageGsapConfig()
   const namespace = options.namespace ?? config.namespace ?? 'GSAP'
   const label = resolveGsapAnimationRegistrationLabel(animation, options.label)
   const objectKey = buildGsapSheetObjectKey(namespace, label)
   const id = options.id ?? objectKey
 
-  animation.pause()
+  gsapAdapter.pause(animation)
 
   const sheetObjectPublic = sheet.object(objectKey, {}, {reconfigure: false})
   const sheetObjectInternal = privateAPI(sheetObjectPublic)
@@ -98,6 +112,7 @@ export function registerGsapAnimation(
       options.defaultDuration ??
       (sheet.getSequenceMode() === 'page' ? 10 : undefined),
     onRebuildTimeline: options.onRebuildTimeline,
+    callbacks: options.callbacks,
   })
 
   scheduleGsapTickerRafWarningCheck()

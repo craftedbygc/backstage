@@ -39,6 +39,7 @@ type Schema = {
   oneOf?: Schema[]
   discriminator?: string
   minimum?: number
+  maximum?: number
   exclusiveMinimum?: number
 }
 
@@ -99,6 +100,9 @@ function checkSchema(
   if (typeof value === 'number') {
     if (schema.minimum !== undefined && value < schema.minimum) {
       error(`must be ≥ ${schema.minimum}`)
+    }
+    if (schema.maximum !== undefined && value > schema.maximum) {
+      error(`must be ≤ ${schema.maximum}`)
     }
     if (
       schema.exclusiveMinimum !== undefined &&

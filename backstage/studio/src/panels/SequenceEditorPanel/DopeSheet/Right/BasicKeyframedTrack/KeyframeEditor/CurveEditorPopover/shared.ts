@@ -104,6 +104,15 @@ export const EASING_PRESETS = [
   // {label: 'Ease Out In', value: '.42, 0, .58, 1'},
 ]
 
+/** An easing's name if it is (close to) a preset, else its bezier arguments. */
+export function labelOfEasing(easing: CubicBezierHandles): string {
+  return (
+    EASING_PRESETS.find(({value}) =>
+      areEasingsSimilar(easing, handlesFromCssCubicBezierArgs(value)),
+    )?.label ?? easing.join(', ')
+  )
+}
+
 /**
  * Compares two easings and returns true iff they are similar up to a threshold
  *

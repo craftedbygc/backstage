@@ -4,7 +4,7 @@
   "description": "Motion design for the web: declare animatable props in code and edit values and keyframes in a visual editor (Studio). A fork of Theatre.js published as @unseenco/backstage.",
   "folders": ["docs/guide"],
   "rules": [
-    "Import from @unseenco/backstage and its subpaths (@unseenco/backstage/studio, /threejs, /gsap, /dataverse, /react, /dev-server). Never import from @theatre/*.",
+    "Import from @unseenco/backstage and its subpaths (@unseenco/backstage/studio, /threejs, /gsap, /animejs, /dataverse, /react, /dev-server). Never import from @theatre/*.",
     "Everything ships in one npm package: npm i @unseenco/backstage. The other names are subpaths, not separate installs.",
     "Load @unseenco/backstage/studio in development only, with a dynamic import behind a dev check, and call studio.initialize() before creating projects.",
     "The Three.js Studio extension is the named export buildExtension from @unseenco/backstage/threejs/extension; register it with studio.extend(devtools.extension).",

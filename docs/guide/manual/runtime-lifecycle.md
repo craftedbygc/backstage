@@ -37,7 +37,7 @@ project.unloadSheets() // every loaded sheet
 
 Useful when swapping scenes, tearing down React routes, or disposing a Three.js extension without clearing `localStorage` project data.
 
-Detaching and unloading also clean up what extensions registered on those objects: [GSAP](../extensions/gsap.md#unregistering) animations and ScrollTriggers are unregistered, and [Three.js](../extensions/threejs.md) auto-added objects stop syncing. `onDetach` callbacks run for every object an unload removes.
+Detaching and unloading also clean up what extensions registered on those objects: [GSAP](../extensions/gsap.md#unregistering) and [Anime.js](../extensions/animejs.md#unregistering) animations, ScrollTriggers and scroll observers are unregistered, and [Three.js](../extensions/threejs.md) auto-added objects stop syncing. `onDetach` callbacks run for every object an unload removes.
 
 ## Forgetting state
 

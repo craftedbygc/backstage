@@ -80,6 +80,11 @@
   );
   --sequencer-clip-gsap-child-border: var(--studio-line);
   --sequencer-clip-gsap-child-ink: var(--studio-text-2);
+  --sequencer-clip-gsap-part: color-mix(
+    in srgb,
+    var(--studio-kf) 30%,
+    var(--studio-panel)
+  );
   --sequencer-st-parent-bg: color-mix(
     in srgb,
     var(--studio-accent) 14%,
@@ -155,6 +160,11 @@
   );
   --sequencer-clip-gsap-child-border: var(--studio-line-soft);
   --sequencer-clip-gsap-child-ink: var(--studio-text-3);
+  --sequencer-clip-gsap-part: color-mix(
+    in srgb,
+    var(--studio-kf) 15%,
+    var(--studio-panel)
+  );
   --sequencer-st-parent-bg: color-mix(
     in srgb,
     var(--studio-accent) 7%,

@@ -4397,6 +4397,25 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@unseenco/backstage-animejs@workspace:packages/animejs":
+  version: 0.0.0-use.local
+  resolution: "@unseenco/backstage-animejs@workspace:packages/animejs"
+  dependencies:
+    "@microsoft/api-extractor": "npm:^7.18.11"
+    "@types/node": "npm:^22.19.0"
+    "@unseenco/backstage": "workspace:*"
+    animejs: "npm:^5.1.0"
+    animejs-v4: "npm:animejs@^4.5.0"
+    esbuild: "npm:^0.25.0"
+    esbuild-register: "npm:^3.6.0"
+    npm-run-all: "npm:^4.1.5"
+    typescript: "npm:5.3.3"
+  peerDependencies:
+    "@unseenco/backstage": "*"
+    animejs: ">=4.2.0 <6"
+  languageName: unknown
+  linkType: soft
+
 "@unseenco/backstage-browser-bundles@workspace:packages/browser-bundles":
   version: 0.0.0-use.local
   resolution: "@unseenco/backstage-browser-bundles@workspace:packages/browser-bundles"
@@ -4592,12 +4611,15 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     typescript: "npm:5.3.3"
   peerDependencies:
+    animejs: ">=4.2.0 <6"
     gsap: ">=3.0.0"
     lenis: ">=1.0.0"
     react: ">=16.8.0"
     react-dom: ">=16.8.0"
     three: ">=0.185.0"
   peerDependenciesMeta:
+    animejs:
+      optional: true
     gsap:
       optional: true
     lenis:
@@ -5255,6 +5277,36 @@ __metadata:
     "@algolia/requester-fetch": "npm:5.59.0"
     "@algolia/requester-node-http": "npm:5.59.0"
   checksum: 10c0/d56558be095e3e8a7c3b0ecb5375167ea0e39eb345f877da6ad22baa242902ac5889baf2ba493975d88a885c3354c0ec8785653067fe6a2664cf23b735ffa24c
+  languageName: node
+  linkType: hard
+
+"animejs-v4@npm:animejs@^4.5.0":
+  version: 4.5.0
+  resolution: "animejs@npm:4.5.0"
+  peerDependencies:
+    "@types/three": ">=0.150.0"
+    three: ">=0.150.0"
+  peerDependenciesMeta:
+    "@types/three":
+      optional: true
+    three:
+      optional: true
+  checksum: 10c0/2e8c282bb5a7f6c7303ff113822e742d38c426e93046527598b3372630600a295dca47537db513eb32daba4d81a6b77996935826cea10d1e6b441da78598431e
+  languageName: node
+  linkType: hard
+
+"animejs@npm:^5.1.0":
+  version: 5.1.0
+  resolution: "animejs@npm:5.1.0"
+  peerDependencies:
+    "@types/three": ">=0.150.0"
+    three: ">=0.150.0"
+  peerDependenciesMeta:
+    "@types/three":
+      optional: true
+    three:
+      optional: true
+  checksum: 10c0/9b9157e3d21ce299604992bce6f133b22e65d1063b7755b8b2ef0ee388efa07653721cb3df26779801be6fb80e6c273464da7feb351c774b559685ed0554dfa7
   languageName: node
   linkType: hard
 
@@ -12163,6 +12215,7 @@ __metadata:
     "@types/three": "npm:^0.185.1"
     "@unseenco/backstage": "workspace:*"
     "@vitejs/plugin-react": "npm:^6.4.0"
+    animejs: "npm:^5.1.0"
     fast-glob: "npm:^3.3.0"
     gsap: "npm:^3.12.5"
     lenis: "npm:^1.1.18"

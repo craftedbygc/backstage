@@ -65,6 +65,9 @@
       "@unseenco/backstage/gsap": [
         "./packages/gsap/src/index.ts"
       ],
+      "@unseenco/backstage/animejs": [
+        "./packages/animejs/src/index.ts"
+      ],
       "@unseenco/backstage/dev-server": [
         "./packages/dev-server/src/index.ts"
       ],

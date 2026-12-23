@@ -37,9 +37,11 @@ registerGsapAnimation(tween, sheet, {label: 'Box move'})
 attachGsapSequenceBridge(sheet)
 ```
 
-Clips are stored as `GsapClipTrack` rows on the outline proxy object (`GSAP/<label>`). Runtime reads them via `sheet.sequence.getGsapClips()` and sets `animation.progress(localProgress, true)`.
+Clips are stored as `GsapClipTrack` rows on the outline proxy object (`GSAP/<label>`). Runtime reads them via `sheet.sequence.getGsapClips()` and sets `animation.progress(localProgress, true)`. A clip's `ease` and `cycleDuration` change what `localProgress` is: convert between a clip's own time and the sequence only with `backstage/shared/src/gsap/gsapClipTime.ts`.
 
 User-facing docs: `docs/guide/extensions/gsap.md`.
+
+The pipeline is shared with `packages/animejs` (`backstage/shared/src/animationLibraries/`): registry entries may carry an `adapter`; no adapter means GSAP. Keep GSAP behaviour unchanged when editing shared code. `registerGsapAnimation({callbacks})` runs the animation's own callbacks during sequence playback (off by default).
 
 ## Commands
 

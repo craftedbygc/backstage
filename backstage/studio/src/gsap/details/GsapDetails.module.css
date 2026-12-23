@@ -94,6 +94,13 @@
   overflow: visible;
 }
 
+.kv > dd.field {
+  max-width: 96px;
+  padding: 2px 0;
+  line-height: normal;
+  overflow: visible;
+}
+
 .empty {
   color: var(--studio-text-3);
   font-size: 10px;

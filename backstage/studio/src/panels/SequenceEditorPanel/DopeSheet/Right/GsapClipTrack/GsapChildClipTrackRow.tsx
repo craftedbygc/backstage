@@ -3,7 +3,7 @@ import type {SequenceEditorTree_GsapChildClip} from '@unseenco/backstage/studio/
 import {usePrism} from '@unseenco/backstage/react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
-import React, {useCallback, useMemo} from 'react'
+import React, {useCallback} from 'react'
 import {
   SequencerClipBar,
   SequencerClipBarEdgeHandle,
@@ -11,7 +11,10 @@ import {
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/sequencerClipBar'
 import RightRow from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Row'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import type {DragOpts} from '@unseenco/backstage/studio/uiComponents/useDrag'
+import type {
+  DragHandlers,
+  DragOpts,
+} from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
@@ -21,23 +24,37 @@ import type {IContextMenuItem} from '@unseenco/backstage/studio/uiComponents/sim
 import DopeSnap from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnap'
 import {
   collectSequenceEditorSnapPositions,
+  mergeKeyframeSnapPositions,
   snapToNone,
   snapToSome,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/KeyframeSnapTarget'
 import {valTracksByObjectForSheetVariant} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
 import {getSequenceStateFromSheet} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
 import {previewGsapClipsAtCurrentPlayhead} from '@unseenco/backstage/studio/gsap/previewGsapClipsAtPlayhead'
+import {readGsapLabelSnapPositionsForChild} from '@unseenco/backstage/studio/gsap/gsapClipLabels'
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
+import {virtualRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
+import GsapPartTrackRow from './GsapPartTrackRow'
 import {gsapClipBarLayoutInScaledSpace} from './gsapClipBarLayout'
-import {gsapTimelineChildClipInSequenceSpace} from './gsapTimelineChildBarLayout'
+import type {ChildTiming} from './gsapTimelineChildBarLayout'
+import {
+  gsapTimelineChildClipInSequenceSpace,
+  moveGsapTimelineChild,
+  resizeGsapTimelineChildEnd,
+  resizeGsapTimelineChildStart,
+} from './gsapTimelineChildBarLayout'
 import {
   applyTimelineChildTimingToGsap,
   readTimelineSpanSeconds,
 } from '@unseenco/backstage-shared/gsap/applyTimelineChildTiming'
+import {ANIMATION_LIBRARY_DISPLAY_NAMES} from '@unseenco/backstage-shared/animationLibraries/libraryNames'
+import {adapterForEntry} from '@unseenco/backstage-shared/animationLibraries/resolveAdapter'
 import {getAnimationEntry} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
 import {
   gsapTimelineChildTimingDeviatesFromBaseline,
   resolveGsapClipBaselineTiming,
 } from '@unseenco/backstage-shared/gsap/gsapClipBaseline'
+import {gsapClipDurationsForSpan} from '@unseenco/backstage-shared/gsap/gsapClipTime'
 import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {shouldDeferToDopeSheetMarqueeSelection} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/shouldDeferToDopeSheetMarqueeSelection'
 
@@ -55,7 +72,18 @@ const GsapChildClipTrackRow: React.FC<{
       />
     )
     return (
-      <RightRow layoutP={layoutP} leaf={leaf} isCollapsed={false} node={node} />
+      <RightRow
+        layoutP={layoutP}
+        leaf={leaf}
+        isCollapsed={leaf.isCollapsed}
+        node={node}
+      >
+        {leaf.children.map((part) =>
+          virtualRow(part.partId, part, () => (
+            <GsapPartTrackRow leaf={part} layoutP={layoutP} />
+          )),
+        )}
+      </RightRow>
     )
   }, [leaf, layoutP, sequenceVariant])
 }
@@ -104,20 +132,33 @@ const GsapChildClipBar: React.FC<{
       valTracksByObjectForSheetVariant(sheetStatePointer, sequenceVariant) ?? {}
 
     snapToSome(
-      collectSequenceEditorSnapPositions(tracksByObject, {
-        shouldIncludeKeyframe() {
-          return true
+      mergeKeyframeSnapPositions(
+        collectSequenceEditorSnapPositions(tracksByObject, {
+          sheetAddress: leaf.sheetObject.address,
+          shouldIncludeKeyframe() {
+            return true
+          },
+          shouldIncludeGsapClip(_clip, {trackId}) {
+            return trackId !== leaf.parentTrackId
+          },
+        }),
+        {
+          [leaf.sheetObject.address.objectKey]: {
+            [leaf.parentTrackId]: readGsapLabelSnapPositionsForChild(
+              leaf.parentTrackData,
+              leaf.childId,
+              getAnimationEntry(leaf.sheetObject),
+            ),
+          },
         },
-        shouldIncludeGsapClip(_clip, {trackId}) {
-          return trackId !== leaf.parentTrackId
-        },
-      }),
+      ),
     )
   }, [leaf, sequenceVariant])
 
-  const commitChildTimingToGsap = useCallback(() => {
+  /** What follows from the child timing now in the state: the timeline's new length, and the clip's. */
+  const applyChildTimingToAnimation = useCallback(() => {
     const entry = getAnimationEntry(leaf.sheetObject)
-    if (!entry?.animation) return
+    if (!entry?.animation) return {}
     const sheetState = val(
       getStudio()!.atomP.historic.coreByProject[
         leaf.sheetObject.address.projectId
@@ -127,213 +168,132 @@ const GsapChildClipBar: React.FC<{
       ?.tracksByObject[leaf.sheetObject.address.objectKey]?.trackData[
       leaf.parentTrackId
     ]
-    if (!track || track.type !== 'GsapClipTrack') return
+    if (!track || track.type !== 'GsapClipTrack') return {}
+    const adapter = adapterForEntry(entry)
     applyTimelineChildTimingToGsap(
+      adapter,
       entry.animation,
       track.timelineChildren ?? [],
       entry.timelineChildById,
     )
     const newSpan = readTimelineSpanSeconds(
+      adapter,
       entry.animation,
       track.timelineSpan ?? parent.duration,
     )
-    getStudio().transaction(({stateEditors}) => {
-      stateEditors.coreByProject.historic.sheetsById.sequence.setGsapTimelineChildTiming(
-        {
-          ...leaf.sheetObject.address,
-          trackId: leaf.parentTrackId,
-          childId: leaf.childId,
-          timelineSpan: newSpan,
-          parentDuration: Math.max(newSpan, track.duration),
-          sequenceVariant,
-        },
-      )
-    })
+    const {duration, cycleDuration} = gsapClipDurationsForSpan(track, newSpan)
+    return {
+      timelineSpan: newSpan,
+      parentDuration: duration,
+      parentCycleDuration: cycleDuration,
+    }
   }, [leaf, parent.duration, sequenceVariant])
 
-  const moveOpts: DragOpts = useMemo(() => {
+  /** Handlers for one drag of the bar or an edge; `retime` gets the pointer's sequence position as a new child timing. */
+  const startRetimeDrag = (
+    retime: (dx: number, event: MouseEvent) => ChildTiming,
+  ): DragHandlers => {
+    selectSheetObjectInOutline(leaf.sheetObject)
+    beginSnapTargets()
+    const {childData} = leaf
     let temp: CommitOrDiscard | undefined
-    const localStartAtDrag = leaf.childData.localStart
-    const toUnitSpace = val(layoutP.scaledSpace.toUnitSpace)
+    let timing: ChildTiming = childData
     return {
-      debugName: 'gsapChildClipMove',
-      onDragStart(event) {
-        if (shouldDeferToDopeSheetMarqueeSelection(event)) {
-          return false
-        }
-        selectSheetObjectInOutline(leaf.sheetObject)
-        beginSnapTargets()
-        return {
-          onDrag(dx: number, _dy: number, event: MouseEvent) {
-            const deltaSeq = toUnitSpace(dx)
-            temp?.discard()
-            const snappedSeqStart =
-              DopeSnap.checkIfMouseEventSnapToPos(event, {
-                ignore: barNode,
-              }) ?? seqClip.start + deltaSeq
-            const newLocalStart = Math.max(
-              0,
-              localStartAtDrag +
-                ((snappedSeqStart - seqClip.start) / parent.duration) *
-                  timelineSpan,
+      onDrag(dx, _dy, event) {
+        timing = retime(dx, event)
+        temp?.discard()
+        temp = getStudio()!.tempTransaction(({stateEditors}) => {
+          stateEditors.coreByProject.historic.sheetsById.sequence.setGsapTimelineChildTiming(
+            {
+              ...leaf.sheetObject.address,
+              trackId: leaf.parentTrackId,
+              childId: leaf.childId,
+              ...timing,
+              sequenceVariant,
+            },
+          )
+        })
+        previewGsapClipsAtCurrentPlayhead(leaf.sheetObject)
+      },
+      onDragEnd(dragHappened) {
+        // Dragged and brought back: leave the saved timing alone.
+        const changed =
+          timing.localStart !== childData.localStart ||
+          timing.localDuration !== childData.localDuration
+        const clipTiming =
+          dragHappened && changed ? applyChildTimingToAnimation() : undefined
+        temp?.discard()
+        temp = undefined
+        if (clipTiming) {
+          getStudio().transaction(({stateEditors}) => {
+            stateEditors.coreByProject.historic.sheetsById.sequence.setGsapTimelineChildTiming(
+              {
+                ...leaf.sheetObject.address,
+                trackId: leaf.parentTrackId,
+                childId: leaf.childId,
+                ...timing,
+                ...clipTiming,
+                sequenceVariant,
+              },
             )
-            temp = getStudio()!.tempTransaction(({stateEditors}) => {
-              stateEditors.coreByProject.historic.sheetsById.sequence.setGsapTimelineChildTiming(
-                {
-                  ...leaf.sheetObject.address,
-                  trackId: leaf.parentTrackId,
-                  childId: leaf.childId,
-                  localStart: newLocalStart,
-                  sequenceVariant,
-                },
-              )
-            })
-            previewGsapClipsAtCurrentPlayhead(leaf.sheetObject)
-          },
-          onDragEnd(dragHappened) {
-            if (dragHappened) {
-              temp?.commit()
-              commitChildTimingToGsap()
-            } else temp?.discard()
-            temp = undefined
-            snapToNone()
-          },
+          })
         }
+        previewGsapClipsAtCurrentPlayhead(leaf.sheetObject)
+        snapToNone()
       },
     }
-  }, [
-    barNode,
-    beginSnapTargets,
-    commitChildTimingToGsap,
-    leaf,
-    layoutP,
-    parent.duration,
-    seqClip.start,
-    sequenceVariant,
-    timelineSpan,
-  ])
+  }
 
-  const resizeStartOpts: DragOpts = useMemo(() => {
-    let temp: CommitOrDiscard | undefined
-    const localStartAtDrag = leaf.childData.localStart
-    const localDurationAtDrag = leaf.childData.localDuration
-    const toUnitSpace = val(layoutP.scaledSpace.toUnitSpace)
-    return {
-      debugName: 'gsapChildClipResizeStart',
-      onDragStart(event) {
-        if (shouldDeferToDopeSheetMarqueeSelection(event)) {
-          return false
-        }
-        selectSheetObjectInOutline(leaf.sheetObject)
-        beginSnapTargets()
-        return {
-          onDrag(dx: number) {
-            const deltaLocal =
-              parent.duration <= 0
-                ? 0
-                : (toUnitSpace(dx) / parent.duration) * timelineSpan
-            const newLocalStart = Math.max(0, localStartAtDrag + deltaLocal)
-            const newLocalDuration = Math.max(
-              0.01,
-              localDurationAtDrag - deltaLocal,
-            )
-            temp?.discard()
-            temp = getStudio()!.tempTransaction(({stateEditors}) => {
-              stateEditors.coreByProject.historic.sheetsById.sequence.setGsapTimelineChildTiming(
-                {
-                  ...leaf.sheetObject.address,
-                  trackId: leaf.parentTrackId,
-                  childId: leaf.childId,
-                  localStart: newLocalStart,
-                  localDuration: newLocalDuration,
-                  sequenceVariant,
-                },
-              )
-            })
-            previewGsapClipsAtCurrentPlayhead(leaf.sheetObject)
-          },
-          onDragEnd(dragHappened) {
-            if (dragHappened) {
-              temp?.commit()
-              commitChildTimingToGsap()
-            } else temp?.discard()
-            temp = undefined
-            snapToNone()
-          },
-        }
-      },
-    }
-  }, [
-    beginSnapTargets,
-    commitChildTimingToGsap,
-    leaf,
-    layoutP,
-    parent.duration,
-    sequenceVariant,
-    timelineSpan,
-  ])
+  const moveOpts: DragOpts = {
+    debugName: 'gsapChildClipMove',
+    onDragStart(event) {
+      if (shouldDeferToDopeSheetMarqueeSelection(event)) return false
+      const toUnitSpace = val(layoutP.scaledSpace.toUnitSpace)
+      return startRetimeDrag((dx, event) =>
+        moveGsapTimelineChild(
+          parent,
+          leaf.childData,
+          timelineSpan,
+          DopeSnap.checkIfMouseEventSnapToPos(event, {ignore: barNode}) ??
+            seqClip.start + toUnitSpace(dx),
+        ),
+      )
+    },
+  }
 
-  const resizeEndOpts: DragOpts = useMemo(() => {
-    let temp: CommitOrDiscard | undefined
-    const toUnitSpace = val(layoutP.scaledSpace.toUnitSpace)
-    return {
-      debugName: 'gsapChildClipResizeEnd',
-      onDragStart(event) {
-        if (shouldDeferToDopeSheetMarqueeSelection(event)) {
-          return false
-        }
-        selectSheetObjectInOutline(leaf.sheetObject)
-        beginSnapTargets()
-        return {
-          onDrag(dx: number, _dy: number, event: MouseEvent) {
-            const snappedEnd = DopeSnap.checkIfMouseEventSnapToPos(event, {
-              ignore: endHandleNode,
-            })
-            const newSeqDuration =
-              snappedEnd != null
-                ? snappedEnd - seqClip.start
-                : seqClip.duration + toUnitSpace(dx)
-            const newLocalDuration = Math.max(
-              0.01,
-              (newSeqDuration / parent.duration) * timelineSpan,
-            )
-            temp?.discard()
-            temp = getStudio()!.tempTransaction(({stateEditors}) => {
-              stateEditors.coreByProject.historic.sheetsById.sequence.setGsapTimelineChildTiming(
-                {
-                  ...leaf.sheetObject.address,
-                  trackId: leaf.parentTrackId,
-                  childId: leaf.childId,
-                  localDuration: newLocalDuration,
-                  sequenceVariant,
-                },
-              )
-            })
-            previewGsapClipsAtCurrentPlayhead(leaf.sheetObject)
-          },
-          onDragEnd(dragHappened) {
-            if (dragHappened) {
-              temp?.commit()
-              commitChildTimingToGsap()
-            } else temp?.discard()
-            temp = undefined
-            snapToNone()
-          },
-        }
-      },
-    }
-  }, [
-    beginSnapTargets,
-    commitChildTimingToGsap,
-    endHandleNode,
-    leaf,
-    layoutP,
-    parent.duration,
-    seqClip.duration,
-    seqClip.start,
-    sequenceVariant,
-    timelineSpan,
-  ])
+  const resizeStartOpts: DragOpts = {
+    debugName: 'gsapChildClipResizeStart',
+    onDragStart(event) {
+      if (shouldDeferToDopeSheetMarqueeSelection(event)) return false
+      const toUnitSpace = val(layoutP.scaledSpace.toUnitSpace)
+      return startRetimeDrag((dx) =>
+        resizeGsapTimelineChildStart(
+          parent,
+          leaf.childData,
+          timelineSpan,
+          seqClip.start + toUnitSpace(dx),
+        ),
+      )
+    },
+  }
+
+  const resizeEndOpts: DragOpts = {
+    debugName: 'gsapChildClipResizeEnd',
+    onDragStart(event) {
+      if (shouldDeferToDopeSheetMarqueeSelection(event)) return false
+      const toUnitSpace = val(layoutP.scaledSpace.toUnitSpace)
+      return startRetimeDrag((dx, event) =>
+        resizeGsapTimelineChildEnd(
+          parent,
+          leaf.childData,
+          timelineSpan,
+          DopeSnap.checkIfMouseEventSnapToPos(event, {
+            ignore: endHandleNode,
+          }) ?? seqClip.start + seqClip.duration + toUnitSpace(dx),
+        ),
+      )
+    },
+  }
 
   const [isDraggingMove] = useDrag(barNode, moveOpts)
   const [isDraggingStart] = useDrag(startHandleNode, resizeStartOpts)
@@ -348,14 +308,16 @@ const GsapChildClipBar: React.FC<{
   return (
     <SequencerClipBarTrackContainer>
       {contextMenu}
-      <SequencerClipBar
-        ref={barRef}
-        $colorScheme="gsapChild"
-        style={{left: leftPx, width: widthPx}}
-      >
-        <SequencerClipBarEdgeHandle ref={startHandleRef} $side="left" />
-        <SequencerClipBarEdgeHandle ref={endHandleRef} $side="right" />
-      </SequencerClipBar>
+      <Tooltip content={leaf.displayLabel}>
+        <SequencerClipBar
+          ref={barRef}
+          $colorScheme="gsapChild"
+          style={{left: leftPx, width: widthPx}}
+        >
+          <SequencerClipBarEdgeHandle ref={startHandleRef} $side="left" />
+          <SequencerClipBarEdgeHandle ref={endHandleRef} $side="right" />
+        </SequencerClipBar>
+      </Tooltip>
     </SequencerClipBarTrackContainer>
   )
 }
@@ -368,7 +330,7 @@ function useGsapChildClipContextMenu(
   },
 ) {
   return useContextMenu(node, {
-    displayName: 'GSAP child clip',
+    displayName: `${ANIMATION_LIBRARY_DISPLAY_NAMES[opts.leaf.parentTrackData.library ?? 'gsap']} child clip`,
     menuItems: (): IContextMenuItem[] => {
       const sheetState = val(
         getStudio()!.atomP.historic.coreByProject[
@@ -408,38 +370,33 @@ function useGsapChildClipContextMenu(
               childId: opts.leaf.childId,
               sequenceVariant: opts.sequenceVariant,
             }
-            let didReset = false
-            getStudio().transaction(({stateEditors}) => {
-              didReset =
-                stateEditors.coreByProject.historic.sheetsById.sequence.resetGsapTimelineChildToOriginal(
-                  address,
-                )
-            })
-            if (!didReset) return
-            const sheetStateAfter = val(
-              getStudio()!.atomP.historic.coreByProject[
-                opts.leaf.sheetObject.address.projectId
-              ].sheetsById[opts.leaf.sheetObject.address.sheetId],
+            // Only the live timeline knows how long it is with the child reset.
+            const original = baseline.timelineChildren?.find(
+              ({childId}) => childId === opts.leaf.childId,
             )
-            const trackAfter = getSequenceStateFromSheet(
-              sheetStateAfter,
-              opts.sequenceVariant,
-            )?.tracksByObject[opts.leaf.sheetObject.address.objectKey]
-              ?.trackData[opts.leaf.parentTrackId]
-            if (trackAfter?.type === 'GsapClipTrack') {
-              const entryAfter = getAnimationEntry(
-                opts.leaf.sheetObject,
-                trackAfter.gsapAnimationId,
+            let timelineSpan: number | undefined
+            if (entry?.animation && original) {
+              const adapter = adapterForEntry(entry)
+              applyTimelineChildTimingToGsap(
+                adapter,
+                entry.animation,
+                (track.timelineChildren ?? []).map((child) =>
+                  child.childId === original.childId ? original : child,
+                ),
+                entry.timelineChildById,
+                entry.onRebuildTimeline,
               )
-              if (entryAfter?.animation) {
-                applyTimelineChildTimingToGsap(
-                  entryAfter.animation,
-                  trackAfter.timelineChildren ?? [],
-                  entryAfter.timelineChildById,
-                  entryAfter.onRebuildTimeline,
-                )
-              }
+              timelineSpan = readTimelineSpanSeconds(
+                adapter,
+                entry.animation,
+                track.timelineSpan ?? track.duration,
+              )
             }
+            getStudio().transaction(({stateEditors}) => {
+              stateEditors.coreByProject.historic.sheetsById.sequence.resetGsapTimelineChildToOriginal(
+                {...address, timelineSpan},
+              )
+            })
             previewGsapClipsAtCurrentPlayhead(opts.leaf.sheetObject)
           },
         },

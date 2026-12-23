@@ -151,6 +151,28 @@ describe('gsapClipBaseline', () => {
       ],
     }
     expect(gsapClipTimingDeviatesFromBaseline(editedChild, baseline)).toBe(true)
+
+    const repeated: GsapClipTrack = {
+      ...atBaseline,
+      cycleDuration: atBaseline.duration / 2,
+    }
+    expect(gsapClipTimingDeviatesFromBaseline(repeated, baseline)).toBe(true)
+    applyGsapClipBaselineToTrack(repeated, baseline)
+    expect(repeated).not.toHaveProperty('cycleDuration')
+
+    const loopBaseline = {...baseline, cycleDuration: baseline.duration}
+    applyGsapClipBaselineToTrack(repeated, loopBaseline)
+    expect(repeated.cycleDuration).toBe(baseline.duration)
+    // Saved without a cycle, at the same length: it plays the same.
+    expect(gsapClipTimingDeviatesFromBaseline(atBaseline, loopBaseline)).toBe(
+      false,
+    )
+
+    const eased: GsapClipTrack = {...atBaseline, ease: [0.42, 0, 1, 1]}
+    expect(gsapClipTimingDeviatesFromBaseline(eased, baseline)).toBe(true)
+    applyGsapClipBaselineToTrack(eased, baseline)
+    expect(eased).not.toHaveProperty('ease')
+    expect(gsapClipTimingDeviatesFromBaseline(eased, baseline)).toBe(false)
   })
 
   it('detects child clip deviation from baseline', () => {

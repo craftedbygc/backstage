@@ -282,10 +282,10 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'setEasing',
     kind: 'edit',
-    description: `Set the easing of the tweens of an animated prop: the tweens starting at the given keyframes, or every tween inside a time range, or all tweens when neither is given. ${PREVIEW_NOTE}`,
+    description: `Set the easing of the tweens of an animated prop: the tweens starting at the given keyframes, or every tween inside a time range, or all tweens when neither is given. For an object with "clips" (a GSAP or Anime.js animation), leave propPath out to ease the whole clip; bounce, elastic, hold and the back presets don't work there. ${PREVIEW_NOTE}`,
     inputSchema: objectSchema(
       {object: objectAddress, propPath, ...keyframeSelection, easing},
-      ['object', 'propPath', 'easing'],
+      ['object', 'easing'],
     ),
   },
   {

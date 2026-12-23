@@ -48,4 +48,15 @@ describe('resolveGsapSequencerRowHighlightElement', () => {
     expect(isGsapSequencerHighlightRow(leaf)).toBe(true)
     expect(resolveGsapSequencerRowHighlightElement(leaf)).toBe(el)
   })
+
+  test('the inner timing of a tween resolves the element of its row', () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const row = (over: object) =>
+      ({type: 'gsapPart', partId: '0', bars: [], ...over}) as $IntentionalAny
+
+    expect(isGsapSequencerHighlightRow(row({target}))).toBe(true)
+    expect(resolveGsapSequencerRowHighlightElement(row({target}))).toBe(target)
+    expect(resolveGsapSequencerRowHighlightElement(row({}))).toBeFalsy()
+  })
 })

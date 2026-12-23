@@ -349,6 +349,8 @@ test('GSAP clip timing and sequence length are single units', () => {
     sheet(theirs).sequencesById.default.tracksByObject.GSAP.trackData.clip1
   clip.start = 0.75
   clip.duration = 1.5
+  clip.ease = [0.42, 0, 1, 1]
+  clip.cycleDuration = 0.5
   sheet(theirs).sequencesById.default.length = 4
   const mine = clone(b)
   sheet(mine).sequencesById.default.subUnitsPerUnit = 60
@@ -366,6 +368,8 @@ test('GSAP clip timing and sequence length are single units', () => {
   expect(seq.tracksByObject.GSAP.trackData.clip1).toMatchObject({
     start: 0.75,
     duration: 1.5,
+    ease: [0.42, 0, 1, 1],
+    cycleDuration: 0.5,
   })
 })
 

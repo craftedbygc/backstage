@@ -1,7 +1,9 @@
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import React from 'react'
 import {PropStateMark} from '@unseenco/backstage/studio/propEditors/PropStateMark'
+import {ANIMATION_LIBRARY_DISPLAY_NAMES} from '@unseenco/backstage-shared/animationLibraries/libraryNames'
 import {addGsapClipAtPlayhead} from './addGsapClipAtPlayhead'
+import {libraryOfSheetObject} from './GsapKindBadge'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
 import {isGsapScrollTriggerSheetObjectKey} from '@unseenco/backstage-shared/gsap/gsapSheetObjectKey'
 import {usePrism} from '@unseenco/backstage/react'
@@ -32,9 +34,11 @@ const GsapClipSequenceIndicator: React.FC<{sheetObject: SheetObject}> = ({
     return null
   }
 
+  const name =
+    ANIMATION_LIBRARY_DISPLAY_NAMES[libraryOfSheetObject(sheetObject)]
   const title = onSequence
-    ? 'Remove this GSAP animation from the sequence'
-    : 'Add this GSAP animation to the sequence at the playhead'
+    ? `Remove this ${name} animation from the sequence`
+    : `Add this ${name} animation to the sequence at the playhead`
 
   return (
     <PropStateMark
