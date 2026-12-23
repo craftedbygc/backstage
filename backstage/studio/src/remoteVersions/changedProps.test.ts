@@ -294,3 +294,37 @@ describe('GSAP clips that no prop path links to', () => {
     expect(changed.map((c) => c.path)).toEqual(['clip panel (c2)'])
   })
 })
+
+test('animation clips are named after their source', () => {
+  const clip = (start: number, extra: object = {}) => ({
+    type: 'SequenceClipTrack',
+    source: {sheetId: 'Moves', objectKey: 'Orbit'},
+    start,
+    duration: 2,
+    ...extra,
+  })
+  const state = (clips: Record<string, unknown>) => ({
+    sheetsById: {
+      Home: {
+        sequencesById: {
+          default: {
+            tracksByObject: {
+              Camera: {trackIdByPropPath: {}, trackData: clips},
+            },
+          },
+        },
+      },
+    },
+  })
+  const [change] = listChangedProps(
+    state({c1: clip(0)}),
+    state({c1: clip(1, {mode: 'add', sourceStart: 1, cycleDuration: 0.5})}),
+  )
+  expect(change).toMatchObject({
+    objectKey: 'Camera',
+    path: 'clip Moves / Orbit',
+    kind: 'clip',
+    from: 'clip at 0s, 2s long',
+    to: 'clip at 1s, 2s long · repeats every 0.5s · plays 1 to end · added to current values',
+  })
+})

@@ -1,3 +1,5 @@
+import {toTimeOf} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/clipTime'
+
 // Pretty much same code as for keyframe and similar for playhead.
 // Consider if we should unify the implementations.
 // - See "useLockFrameStampPosition"
@@ -19,7 +21,8 @@ function findSnapTargetFromElement(
 }
 
 /**
- * Uses `[data-pos]` attribute to understand potential snap targets.
+ * Uses `[data-pos]` attribute to understand potential snap targets. The result
+ * is in the time of `ignore`, the element that is being dragged.
  */
 const DopeSnap = {
   checkIfMouseEventSnapToPos(
@@ -46,7 +49,7 @@ const DopeSnap = {
     if (snapTarget) {
       const snapPos = parseFloat(snapTarget.getAttribute(POSITION_SNAP_ATTR)!)
       if (isFinite(snapPos)) {
-        return snapPos
+        return toTimeOf(options?.ignore, snapTarget, snapPos)
       }
     }
 

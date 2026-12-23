@@ -1,6 +1,7 @@
 import type {
   BasicKeyframedTrack,
   GsapClipTrack,
+  SequenceClipTrack,
   GsapTimelineChildClip,
   HistoricPositionalSequence,
   Keyframe,
@@ -1517,7 +1518,7 @@ namespace stateEditors {
             track.keyframes = sorted
           }
 
-          function _extendSequenceLengthForGsapClipEnd(
+          function _extendSequenceLengthForClipEnd(
             p: WithoutSheetInstance<SheetObjectAddress> & {
               sequenceVariant?: SequenceVariantId
             },
@@ -1590,7 +1591,7 @@ namespace stateEditors {
               track.start = limited.start
               track.duration = limited.duration
             }
-            _extendSequenceLengthForGsapClipEnd(p, gsapClipEndTime(track))
+            _extendSequenceLengthForClipEnd(p, gsapClipEndTime(track))
             return trackId
           }
 
@@ -1628,7 +1629,7 @@ namespace stateEditors {
             if (typeof p.parentCycleDuration === 'number') {
               track.cycleDuration = Math.max(p.parentCycleDuration, 0.01)
             }
-            _extendSequenceLengthForGsapClipEnd(p, gsapClipEndTime(track))
+            _extendSequenceLengthForClipEnd(p, gsapClipEndTime(track))
           }
 
           export function setGsapClipTrackTiming(
@@ -1679,7 +1680,7 @@ namespace stateEditors {
                 track.duration = limited.duration
               }
             }
-            _extendSequenceLengthForGsapClipEnd(p, gsapClipEndTime(track))
+            _extendSequenceLengthForClipEnd(p, gsapClipEndTime(track))
           }
 
           /** Eases the whole clip. A linear or missing `ease` removes it. */
@@ -1710,6 +1711,83 @@ namespace stateEditors {
             delete tracks.trackData[p.trackId]
           }
 
+          /** Adds an animation clip: it plays another object's keyframes on this one. */
+          export function addSequenceClipTrack(
+            p: WithoutSheetInstance<SheetObjectAddress> & {
+              clip: Omit<SequenceClipTrack, 'type'>
+              /** For a caller that needs the id before the transaction runs. */
+              trackId?: SequenceTrackId
+              sequenceVariant?: SequenceVariantId
+            },
+          ): SequenceTrackId {
+            const trackId = p.trackId ?? generateSequenceTrackId()
+            const {source, start, duration} = p.clip
+            const track: SequenceClipTrack = {
+              type: 'SequenceClipTrack',
+              source: {...source},
+              start,
+              duration,
+            }
+            _patchSequenceClip(track, p.clip)
+            _ensureTracksOfObject(p).trackData[trackId] = track
+            _extendSequenceLengthForClipEnd(p, track.start + track.duration)
+            return trackId
+          }
+
+          /** Changes the given fields; an optional one that is `undefined` is removed. */
+          export function updateSequenceClipTrack(
+            p: WithoutSheetInstance<SheetObjectAddress> & {
+              trackId: SequenceTrackId
+              patch: Partial<Omit<SequenceClipTrack, 'type'>>
+              sequenceVariant?: SequenceVariantId
+            },
+          ) {
+            const track = _getTrack(p)
+            if (!track || track.type !== 'SequenceClipTrack') return
+            _patchSequenceClip(track, p.patch)
+            _extendSequenceLengthForClipEnd(p, track.start + track.duration)
+          }
+
+          export function deleteSequenceClipTrack(
+            p: WithoutSheetInstance<SheetObjectAddress> & {
+              trackId: SequenceTrackId
+              sequenceVariant?: SequenceVariantId
+            },
+          ) {
+            const track = _getTrack(p)
+            if (!track || track.type !== 'SequenceClipTrack') return
+            delete _ensureTracksOfObject(p).trackData[p.trackId]
+          }
+
+          function _patchSequenceClip(
+            track: SequenceClipTrack,
+            patch: Partial<Omit<SequenceClipTrack, 'type'>>,
+          ) {
+            if (patch.source) track.source = {...patch.source}
+            if (patch.start !== undefined)
+              track.start = Math.max(patch.start, 0)
+            if (patch.duration !== undefined) {
+              track.duration = Math.max(patch.duration, 0.01)
+            }
+            for (const key of ['sourceStart', 'sourceEnd'] as const) {
+              if (!(key in patch)) continue
+              const position = patch[key]
+              if (position === undefined) delete track[key]
+              else track[key] = Math.max(position, 0)
+            }
+            if ('cycleDuration' in patch) {
+              if (patch.cycleDuration) {
+                track.cycleDuration = Math.max(patch.cycleDuration, 0.01)
+              } else {
+                delete track.cycleDuration
+              }
+            }
+            if ('mode' in patch) {
+              if (patch.mode === 'add') track.mode = 'add'
+              else delete track.mode
+            }
+          }
+
           export function resetGsapClipTrackToOriginal(
             p: WithoutSheetInstance<SheetObjectAddress> & {
               trackId: SequenceTrackId
@@ -1724,7 +1802,7 @@ namespace stateEditors {
             )
             if (!baseline) return false
             applyGsapClipBaselineToTrack(track, baseline)
-            _extendSequenceLengthForGsapClipEnd(p, gsapClipEndTime(track))
+            _extendSequenceLengthForClipEnd(p, gsapClipEndTime(track))
             return true
           }
 
@@ -1764,7 +1842,7 @@ namespace stateEditors {
                 track.duration = duration
                 if (cycleDuration) track.cycleDuration = cycleDuration
               }
-              _extendSequenceLengthForGsapClipEnd(p, gsapClipEndTime(track))
+              _extendSequenceLengthForClipEnd(p, gsapClipEndTime(track))
             }
             return ok
           }

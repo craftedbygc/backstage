@@ -905,3 +905,133 @@ describe('shared objects', () => {
     expect(described.props[0]).not.toHaveProperty('shared')
   })
 })
+
+describeFull('animation clips', () => {
+  const keys = (...ks: Array<[number, number]>) =>
+    ks.map(([time, value]) => ({time, value, easing: 'linear'}))
+
+  /** `Orbit.light.intensity` goes from 10 to 50 in 4 seconds. */
+  async function setupClips() {
+    const s = await setup()
+    s.sheet.publicApi.object('Orbit', {
+      opacity: 1,
+      light: {intensity: 1},
+    })
+    const orbit = `${s.projectId}::Sheet::Orbit`
+    ok(
+      run('animateProp', {
+        object: orbit,
+        propPath: 'light.intensity',
+        keyframes: keys([0, 10], [4, 50]),
+      }),
+    )
+    const source = {sheetId: 'Sheet', objectKey: 'Orbit'}
+    const add = (extra: R = {}) =>
+      run('addClip', {object: s.box, source, start: 2, ...extra})
+    const clips = () =>
+      ok(run('describeObject', {object: s.box})).animationClips as R[]
+    const sample = (...times: number[]) =>
+      ok(
+        run('sampleValues', {
+          object: s.box,
+          propPaths: ['light.intensity'],
+          times,
+        }),
+      ).values['light.intensity']
+    return {...s, orbit, source, add, clips, sample}
+  }
+
+  test('adds a clip, describes it and samples it', async () => {
+    const {add, clips, sample, orbit, box} = await setupClips()
+    const res = ok(add())
+    expect(res.edit).toBe('Box: play Sheet / Orbit, 2s to 6s')
+    expect(clips()).toEqual([
+      {
+        clipId: expect.any(String),
+        source: {sheetId: 'Sheet', objectKey: 'Orbit'},
+        start: 2,
+        duration: 4,
+        mode: 'replace',
+        sourceStart: 0,
+        sourceEnd: 4,
+      },
+    ])
+    expect(sample(0, 2, 4, 9)).toEqual([10, 10, 30, 50])
+    expect(ok(run('describeObject', {object: orbit})).playedByClips).toEqual([
+      'Sheet / Box',
+    ])
+    const intensity = ok(run('describeObject', {object: box})).props.find(
+      (p: R) => p.path === 'light.intensity',
+    )
+    expect(intensity.atPlayhead).toBe('Driven by clip: Sheet / Orbit')
+  })
+
+  test('an add clip is sampled on top of the static value', async () => {
+    const {add, sample, sheet} = await setupClips()
+    ok(add({mode: 'add'}))
+    expect(sample(0, 4, 9)).toEqual([1, 21, 41])
+    // Wherever the playhead is
+    sheet.publicApi.sequence.position = 4
+    expect(sample(0, 4, 9)).toEqual([1, 21, 41])
+  })
+
+  test('changes a clip, stops its loop, and removes it', async () => {
+    const {add, clips, box, sample} = await setupClips()
+    ok(add({cycleDuration: 1}))
+    const {clipId} = clips()[0]
+    const change = (extra: R) =>
+      ok(run('updateClip', {object: box, clipId, ...extra}))
+    change({start: 1, duration: 2, sourceEnd: 2})
+    change({cycleDuration: null})
+    expect(clips()[0]).toMatchObject({start: 1, duration: 2, sourceEnd: 2})
+    expect(clips()[0]).not.toHaveProperty('cycleDuration')
+    expect(sample(3)).toEqual([30])
+
+    const res = ok(run('removeClip', {object: box, clipId}))
+    expect(res.destructive).toBe(true)
+    expect(clips()).toBeUndefined()
+  })
+
+  test('says which clips an edit to their source changes', async () => {
+    const {add, orbit} = await setupClips()
+    ok(add())
+    const res = ok(
+      run('shiftKeyframes', {
+        object: orbit,
+        propPath: 'light.intensity',
+        by: 1,
+      }),
+    )
+    expect(res.edit).toMatch('(also changes 1 clip: Sheet / Box)')
+  })
+
+  test('explains what is wrong', async () => {
+    const {add, box} = await setupClips()
+    const nothing = err(add({source: {sheetId: 'Sheet', objectKey: 'Nope'}}))
+    expect(nothing).toMatchObject({code: 'NOT_ANIMATED', path: 'source'})
+    expect(nothing.hint).toMatch('Sheet / Orbit')
+    expect(err(add({sourceStart: 3, sourceEnd: 1})).code).toBe('INVALID_ARGS')
+    expect(err(run('removeClip', {object: box, clipId: 'nope'})).code).toBe(
+      'CLIP_NOT_FOUND',
+    )
+    ok(add())
+    const {clipId} = (
+      ok(run('describeObject', {object: box})).animationClips as R[]
+    )[0]
+    expect(err(run('updateClip', {object: box, clipId})).code).toBe(
+      'INVALID_ARGS',
+    )
+  })
+
+  test('a clip edited in a variant leaves the default one alone', async () => {
+    const {add, clips, box, sheet, projectId} = await setupClips()
+    sheet.publicApi.declareSequenceVariants(['default', 'mobile'])
+    ok(add())
+    const {clipId} = clips()[0]
+    ok(run('showVariant', {projectId, variant: 'mobile'}))
+    ok(run('updateClip', {object: box, clipId, start: 5}))
+    expect(clips()[0].start).toBe(5)
+    ok(run('showVariant', {projectId, variant: 'default'}))
+    expect(clips()[0].start).toBe(2)
+  })
+})

@@ -1,7 +1,6 @@
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {Atom} from '@unseenco/backstage/dataverse'
-import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
 import {DopeSnapHitZone} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnapHitZoneUI'
 import type {
@@ -13,8 +12,12 @@ import type {
   GsapClipTrack,
   HistoricPositionalSequence,
   Keyframe,
+  SequenceClipTrack,
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import {isGsapClipTrack} from '@unseenco/backstage-shared/sequence/trackData'
+import {
+  isGsapClipTrack,
+  isSequenceClipTrack,
+} from '@unseenco/backstage-shared/sequence/trackData'
 import {gsapTimelineChildClipInSequenceSpace} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/GsapClipTrack/gsapTimelineChildBarLayout'
 import {readGsapClipLabels} from '@unseenco/backstage/studio/gsap/gsapClipLabels'
 import {getAnimationEntryForAddress} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
@@ -33,11 +36,7 @@ const KeyframeSnapTarget: React.FC<ISnapTargetPRops> = (props) => {
       style={{
         position: 'absolute',
         top: `${props.leaf.nodeHeight / 2}px`,
-        left: `calc(${val(
-          props.layoutP.scaledSpace.leftPadding,
-        )}px + calc(var(--unitSpaceToScaledSpaceMultiplier) * ${
-          props.position
-        }px))`,
+        left: `calc(var(--scaledSpaceLeftPadding) + var(--unitSpaceToScaledSpaceMultiplier) * ${props.position}px)`,
       }}
     >
       <DopeSnapHitZone isDragging={false} position={props.position} />
@@ -124,21 +123,24 @@ function collectKeyframeSnapPositions(
   )
 }
 
-export function gsapClipEdgeTimes(
-  clip: Pick<GsapClipTrack, 'start' | 'duration'>,
+export function clipEdgeTimes(
+  clip: Pick<GsapClipTrack | SequenceClipTrack, 'start' | 'duration'>,
 ): [number, number] {
   return [clip.start, clip.start + clip.duration]
 }
 
-export function collectGsapClipEdgeSnapPositions(
+type ShouldIncludeClip = (
+  clip: GsapClipTrack | SequenceClipTrack,
+  track: {
+    trackId: SequenceTrackId
+    objectKey: ObjectAddressKey
+  },
+) => boolean
+
+/** The ends of every clip, and of the tweens in a timeline's. */
+export function collectClipEdgeSnapPositions(
   tracksByObject: HistoricPositionalSequence['tracksByObject'],
-  shouldIncludeClip?: (
-    clip: GsapClipTrack,
-    track: {
-      trackId: SequenceTrackId
-      objectKey: ObjectAddressKey
-    },
-  ) => boolean,
+  shouldIncludeClip?: ShouldIncludeClip,
   /** To find the live timelines, whose labels are snapped to as well. */
   sheetAddress?: SheetAddress,
 ): KeyframeSnapPositions {
@@ -149,14 +151,17 @@ export function collectGsapClipEdgeSnapPositions(
         Object.fromEntries(
           Object.entries(trackDataAndTrackIdByPropPath!.trackData).flatMap(
             ([trackId, track]) => {
-              if (!track || !isGsapClipTrack(track)) return []
+              if (!track) return []
+              const isGsap = isGsapClipTrack(track)
+              if (!isGsap && !isSequenceClipTrack(track)) return []
               if (
                 shouldIncludeClip &&
                 !shouldIncludeClip(track, {trackId, objectKey})
               ) {
                 return []
               }
-              const positions: number[] = [...gsapClipEdgeTimes(track)]
+              const positions: number[] = [...clipEdgeTimes(track)]
+              if (!isGsap) return [[trackId, positions]]
               if (track.timelineChildren?.length) {
                 const span = track.timelineSpan ?? track.duration
                 for (const child of track.timelineChildren) {
@@ -218,20 +223,14 @@ export function collectSequenceEditorSnapPositions(
         objectKey: ObjectAddressKey
       },
     ) => boolean
-    shouldIncludeGsapClip?: (
-      clip: GsapClipTrack,
-      track: {
-        trackId: SequenceTrackId
-        objectKey: ObjectAddressKey
-      },
-    ) => boolean
+    shouldIncludeClip?: ShouldIncludeClip
   },
 ): KeyframeSnapPositions {
   return mergeKeyframeSnapPositions(
     collectKeyframeSnapPositions(tracksByObject, options.shouldIncludeKeyframe),
-    collectGsapClipEdgeSnapPositions(
+    collectClipEdgeSnapPositions(
       tracksByObject,
-      options.shouldIncludeGsapClip,
+      options.shouldIncludeClip,
       options.sheetAddress,
     ),
   )

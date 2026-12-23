@@ -2,13 +2,17 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {
+  planAddClip,
   planAnimateProp,
   planClearAnimation,
   planDeleteKeyframes,
+  planRemoveClip,
   planSetEasing,
   planSetSequenceLength,
   planSetStatic,
   planShiftKeyframes,
+  planUpdateClip,
+  withClipUses,
 } from './editTools'
 import type {PlannedEdit} from './editTools'
 import {AiToolError, didYouMean} from './errors'
@@ -46,6 +50,9 @@ const EDIT_TOOLS = new Set<AiToolName>([
   'deleteKeyframes',
   'setSequenceLength',
   'clearAnimation',
+  'addClip',
+  'updateClip',
+  'removeClip',
 ])
 
 /**
@@ -62,6 +69,9 @@ const SEQUENCE_TOOLS = new Map<AiToolName, string>([
   ['deleteKeyframes', 'Use setStatic to set a prop.'],
   ['setSequenceLength', 'Use setStatic to set a prop.'],
   ['clearAnimation', 'Every prop is static already: use setStatic.'],
+  ['addClip', 'Use setStatic to set a prop.'],
+  ['updateClip', 'Use setStatic to set a prop.'],
+  ['removeClip', 'Use setStatic to set a prop.'],
   ['play', 'There is nothing to play.'],
   ['pause', 'There is nothing to pause.'],
   ['scrub', 'There is no playhead to move.'],
@@ -154,17 +164,38 @@ function dispatch(studio: Studio, name: AiToolName, args: Args): Json {
     case 'setStatic':
       return editResult(studio, planSetStatic(studio, args))
     case 'animateProp':
-      return editResult(studio, planAnimateProp(studio, args))
+      return editResult(
+        studio,
+        withClipUses(studio, args, planAnimateProp(studio, args)),
+      )
     case 'setEasing':
-      return editResult(studio, planSetEasing(studio, args))
+      return editResult(
+        studio,
+        withClipUses(studio, args, planSetEasing(studio, args)),
+      )
     case 'shiftKeyframes':
-      return editResult(studio, planShiftKeyframes(studio, args))
+      return editResult(
+        studio,
+        withClipUses(studio, args, planShiftKeyframes(studio, args)),
+      )
     case 'deleteKeyframes':
-      return editResult(studio, planDeleteKeyframes(studio, args))
+      return editResult(
+        studio,
+        withClipUses(studio, args, planDeleteKeyframes(studio, args)),
+      )
     case 'setSequenceLength':
       return editResult(studio, planSetSequenceLength(studio, args))
     case 'clearAnimation':
-      return editResult(studio, planClearAnimation(studio, args))
+      return editResult(
+        studio,
+        withClipUses(studio, args, planClearAnimation(studio, args)),
+      )
+    case 'addClip':
+      return editResult(studio, planAddClip(studio, args))
+    case 'updateClip':
+      return editResult(studio, planUpdateClip(studio, args))
+    case 'removeClip':
+      return editResult(studio, planRemoveClip(studio, args))
     case 'select':
       return select(studio, args)
     case 'showVariant':

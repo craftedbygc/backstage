@@ -23,6 +23,12 @@ import {
   storedStaticValue,
 } from '@unseenco/backstage/studio/utils/sharedProps'
 import type {PropValueSource} from '@unseenco/backstage/studio/utils/sharedProps'
+import {
+  getPropClipNote,
+  withoutAddedByClips,
+} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import type {PropClipNote} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {getDrivenPropMenuItems} from '@unseenco/backstage/studio/sequenceClips/drivenPropMenuItems'
 import {getSharedMenuItems} from './sharedMenuItems'
 import type {NearbyKeyframes} from './getNearbyKeyframesOfTrack'
 import {getNearbyKeyframesOfTrack} from './getNearbyKeyframesOfTrack'
@@ -56,6 +62,11 @@ interface EditingToolsCommon<T> {
   controlIndicators: React.ReactElement
   /** Set for props of a shared object (`sheet.object(..., {shared})`). */
   valueSource?: PropValueSource
+  /**
+   * Set while an animation clip drives the prop, or adds to it. A driven one
+   * (`replace`) can't be edited, and setting it does nothing.
+   */
+  clipNote?: PropClipNote
 
   temporarilySetValue(v: T): void
   discardTemporaryValue(): void
@@ -188,6 +199,29 @@ function createPrism<T extends SerializablePrimitive>(
           ),
         [],
       ),
+      clipNote: stableVal(
+        'clipNote',
+        () =>
+          getPropClipNote(
+            obj,
+            pathToProp,
+            getStudioActiveSequenceVariant(obj.sheet.address),
+          ),
+        [],
+      ),
+    }
+
+    // Nothing in the menu changes a driven prop. It can still be reverted.
+    const isLocked = common.clipNote?.mode === 'replace'
+    if (isLocked) {
+      contextMenuItems.push(
+        ...getDrivenPropMenuItems(
+          obj,
+          propConfig,
+          pathToProp,
+          getStudioActiveSequenceVariant(obj.sheet.address),
+        ),
+      )
     }
 
     const isSequencable =
@@ -217,25 +251,33 @@ function createPrism<T extends SerializablePrimitive>(
             activeVariant,
           ) ?? activeVariant
 
-        contextMenuItems.push({
-          type: 'normal',
-          label: 'Make static',
-          callback: () => {
-            getStudio()!.transaction(({stateEditors}) => {
-              const propAddress = {
-                ...obj.address,
-                pathToProp,
-                sequenceVariant: activeVariant,
-              }
-              stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
-                {
-                  ...propAddress,
-                  value: obj.getValueByPointer(pointerToProp) as T,
-                },
-              )
-            })
-          },
-        })
+        if (!isLocked) {
+          contextMenuItems.push({
+            type: 'normal',
+            label: 'Make static',
+            callback: () => {
+              getStudio()!.transaction(({stateEditors}) => {
+                const propAddress = {
+                  ...obj.address,
+                  pathToProp,
+                  sequenceVariant: activeVariant,
+                }
+                stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
+                  {
+                    ...propAddress,
+                    value: withoutAddedByClips(
+                      obj,
+                      pathToProp,
+                      activeVariant,
+                      getStudioSequence(obj.sheet).position,
+                      obj.getValueByPointer(pointerToProp),
+                    ) as T,
+                  },
+                )
+              })
+            },
+          })
+        }
 
         if (
           propCanRevertToSavedState(obj, pathToProp, {
@@ -365,6 +407,7 @@ function createPrism<T extends SerializablePrimitive>(
           <NextPrevKeyframeCursors
             {...controls}
             hasDivergedFromSavedState={hasDivergedFromSavedState}
+            isLocked={isLocked}
           />
         )
 
@@ -421,7 +464,7 @@ function createPrism<T extends SerializablePrimitive>(
         [activeVariant],
       )
 
-    if (hasOwnStaticOverride) {
+    if (hasOwnStaticOverride && !isLocked) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Reset to default',
@@ -451,7 +494,7 @@ function createPrism<T extends SerializablePrimitive>(
       ...getSharedMenuItems(obj, propConfig, pathToProp, activeVariant),
     )
 
-    if (isSequencable && !isNonSequencable) {
+    if (isSequencable && !isNonSequencable && !isLocked) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Sequence',
@@ -486,6 +529,7 @@ function createPrism<T extends SerializablePrimitive>(
             obj={obj}
             pathToProp={pathToProp}
             propConfig={propConfig}
+            isLocked={isLocked}
           />
         ),
       }
@@ -505,6 +549,7 @@ function createPrism<T extends SerializablePrimitive>(
           obj={obj}
           pathToProp={pathToProp}
           propConfig={propConfig}
+          isLocked={isLocked}
         />
       ),
     }

@@ -1,4 +1,3 @@
-import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
 import {ConnectorLine} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/keyframeRowUI/ConnectorLine'
 import styles from './Keyframe.module.css'
@@ -23,11 +22,7 @@ const SingleKeyframeEditor: React.FC<ISingleKeyframeEditorProps> = React.memo(
       <div
         className={styles.editor}
         style={{
-          left: `calc(${val(
-            props.layoutP.scaledSpace.leftPadding,
-          )}px + calc(var(--unitSpaceToScaledSpaceMultiplier) * ${
-            cur.position
-          }px))`,
+          left: `calc(var(--scaledSpaceLeftPadding) + var(--unitSpaceToScaledSpaceMultiplier) * ${cur.position}px)`,
         }}
       >
         <div

@@ -329,3 +329,33 @@
     var(--studio-chip-ring),
     inset 0 -2px 0 var(--studio-key-line);
 }
+
+/* The editor of a mini, `inert` while a clip drives the prop. */
+.lock {
+  height: 100%;
+}
+
+/* An animation clip adds to the value, or sets it: then it can't be edited. */
+.chip[data-clip]::after,
+.mini[data-clip]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 1px dashed var(--studio-key-line);
+  border-radius: var(--studio-radius);
+  pointer-events: none;
+}
+
+.chip[data-clip='replace'],
+.chip[data-clip='replace']:hover,
+.mini[data-clip='replace'],
+.mini[data-clip='replace']:hover {
+  background: transparent;
+  box-shadow: none;
+}
+
+.chip[data-clip='replace'] .slot,
+.mini[data-clip='replace'] {
+  color: var(--studio-text-3);
+}

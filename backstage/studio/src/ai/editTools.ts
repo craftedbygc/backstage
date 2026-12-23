@@ -35,6 +35,32 @@ import {
   resolveSheet,
 } from './addresses'
 import type {ObjectAddressArg} from './addresses'
+import type {
+  SequenceClipSource,
+  SequenceClipTrack,
+} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import {
+  sequenceClipRange,
+  sequenceClipSourceExtent,
+} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import type {SequenceClip} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {
+  canPlayClipSource,
+  describeClipUses,
+  getClipProblem,
+  getClipsOfObject as getAnimationClips,
+  getClipsPlayingObject,
+  labelOfClipSource,
+  listClipSourceOptions,
+  pluralClips,
+  readClipSourceTracks,
+} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {
+  addClipInTransaction,
+  defaultClipTiming,
+  editClip,
+  isPageModeSheet,
+} from '@unseenco/backstage/studio/sequenceClips/editClips'
 import {resolveEasing} from './easing'
 import type {ResolvedEasing} from './easing'
 import {val} from '@unseenco/backstage/dataverse'
@@ -1031,4 +1057,230 @@ export function planClearAnimation(
       }
     },
   }
+}
+
+// --- Animation clips -------------------------------------------------------
+
+type ClipFields = {
+  start?: number
+  duration?: number
+  mode?: 'replace' | 'add'
+  sourceStart?: number
+  sourceEnd?: number
+  cycleDuration?: number | null
+}
+
+const clipSummary = (clip: Omit<SequenceClipTrack, 'type'>) =>
+  `${fmtTime(clip.start)} to ${fmtTime(clip.start + clip.duration)}` +
+  (clip.mode === 'add' ? ', added to its values' : '') +
+  (clip.cycleDuration ? `, looping every ${fmtTime(clip.cycleDuration)}` : '')
+
+function assertSourceRange(from: number, to: number, args: ClipFields) {
+  if (args.sourceStart === undefined && args.sourceEnd === undefined) return
+  if (to > from) return
+  throw new AiToolError(
+    'INVALID_ARGS',
+    `The source range is empty: ${fmtTime(from)} to ${fmtTime(to)}`,
+    {path: args.sourceEnd === undefined ? 'sourceStart' : 'sourceEnd'},
+  )
+}
+
+function assertClipWorks(
+  obj: SheetObject,
+  clip: Omit<SequenceClipTrack, 'type'>,
+  path: string,
+) {
+  const problem = getClipProblem(obj, {clip} as SequenceClip)
+  if (problem) throw new AiToolError('UNSUPPORTED', problem, {path})
+}
+
+export function planAddClip(
+  studio: Studio,
+  args: ClipFields & {
+    object: ObjectAddressArg
+    source: {sheetId: string; objectKey: string; variant?: string}
+    start: number
+  },
+): PlannedEdit {
+  const {obj, sheet} = resolveObject(studio, args.object)
+  const a = addrOf(obj)
+  const {sheetId, objectKey, variant} = args.source
+  const source = {
+    sheetId,
+    objectKey,
+    ...(variant && variant !== DEFAULT_SEQUENCE_VARIANT ? {variant} : {}),
+  } as SequenceClipSource
+
+  if (!canPlayClipSource(obj, source)) {
+    const options = listClipSourceOptions(obj).map((o) => o.label)
+    const hasTracks =
+      readClipSourceTracks(obj.template.project, source).length > 0
+    throw new AiToolError(
+      hasTracks ? 'UNSUPPORTED' : 'NOT_ANIMATED',
+      hasTracks
+        ? `"${labelOfClipSource(source)}" animates no prop that this object has`
+        : `"${labelOfClipSource(source)}" has no keyframes`,
+      {
+        path: 'source',
+        hint:
+          options.length > 0
+            ? `Animations it can play (sheet / object): ${options.slice(0, 20).join(', ')}`
+            : 'Nothing in this project animates a prop this object has.',
+      },
+    )
+  }
+
+  const extent = sequenceClipSourceExtent(
+    readClipSourceTracks(obj.template.project, source),
+  )
+  const from = args.sourceStart ?? extent.from
+  const to = args.sourceEnd ?? extent.to
+  assertSourceRange(from, to, args)
+  const natural = defaultClipTiming(
+    sheet,
+    {from, to},
+    args.start,
+    isPageModeSheet(obj, sheetId) === isSheetInPageMode(sheet),
+  )
+  const clip: Omit<SequenceClipTrack, 'type'> = {
+    source,
+    start: roundTime(args.start),
+    duration: roundTime(args.duration ?? natural.duration),
+    sourceStart: from,
+    sourceEnd: to,
+    mode: args.mode,
+    cycleDuration: args.cycleDuration ?? undefined,
+  }
+  assertClipWorks(obj, clip, 'mode')
+  // Fails when a page can't get longer. Adding the clip makes the sequence longer.
+  lengthNeeded(sheet, clip.start + clip.duration, 'duration')
+
+  const trackId = generateSequenceTrackId()
+  return {
+    tool: 'addClip',
+    args: toJsonSafe(args) ?? null,
+    ...variantField(sheet),
+    summary: `${label(obj)}: play ${labelOfClipSource(source)}, ${clipSummary(clip)}`,
+    destructive: false,
+    apply: (api) => {
+      addClipInTransaction(api, obj, clip, a.sequenceVariant, trackId)
+    },
+  }
+}
+
+function requireClip(obj: SheetObject, clipId: string): SequenceClip {
+  const clips = getAnimationClips(obj, shownVariant(obj.sheet))
+  const clip = clips.find((c) => c.trackId === clipId)
+  if (clip) return clip
+  throw new AiToolError(
+    'CLIP_NOT_FOUND',
+    `${label(obj)} has no animation clip "${clipId}"`,
+    {
+      path: 'clipId',
+      hint:
+        clips.length > 0
+          ? `Its clips: ${clips
+              .map((c) => `${c.trackId} (${labelOfClipSource(c.clip.source)})`)
+              .join(', ')}`
+          : 'It has none. Use addClip to add one.',
+    },
+  )
+}
+
+export function planUpdateClip(
+  studio: Studio,
+  {
+    object,
+    clipId,
+    ...fields
+  }: ClipFields & {object: ObjectAddressArg; clipId: string},
+): PlannedEdit {
+  const {obj, sheet} = resolveObject(studio, object)
+  const a = addrOf(obj)
+  const {clip} = requireClip(obj, clipId)
+  if (Object.keys(fields).length === 0) {
+    throw new AiToolError('INVALID_ARGS', 'Nothing to change was given', {
+      hint: 'Give at least one of start, duration, mode, sourceStart, sourceEnd and cycleDuration.',
+    })
+  }
+
+  const patch: Partial<Omit<SequenceClipTrack, 'type'>> = {}
+  if (fields.start !== undefined) patch.start = roundTime(fields.start)
+  if (fields.duration !== undefined) patch.duration = roundTime(fields.duration)
+  if (fields.mode !== undefined) patch.mode = fields.mode
+  if (fields.sourceStart !== undefined) patch.sourceStart = fields.sourceStart
+  if (fields.sourceEnd !== undefined) patch.sourceEnd = fields.sourceEnd
+  if (fields.cycleDuration !== undefined) {
+    patch.cycleDuration = fields.cycleDuration ?? undefined
+  }
+  const next = {...clip, ...patch}
+  const {from, to} = sequenceClipRange(
+    next,
+    readClipSourceTracks(obj.template.project, clip.source),
+  )
+  assertSourceRange(from, to, fields)
+  if (fields.mode !== undefined) assertClipWorks(obj, next, 'mode')
+  lengthNeeded(
+    sheet,
+    next.start + next.duration,
+    fields.duration === undefined ? 'start' : 'duration',
+  )
+
+  return {
+    tool: 'updateClip',
+    args: toJsonSafe({object, clipId, ...fields}) ?? null,
+    ...variantField(sheet),
+    summary: `${label(obj)}: clip of ${labelOfClipSource(clip.source)}, ${clipSummary(next)}`,
+    destructive: false,
+    apply: (api) => {
+      // Copies the clip, with its id, when the variant only inherits it.
+      ensureInVariant(api, obj, a)
+      editClip(
+        api,
+        {...obj.address, ...a, trackId: clipId as SequenceTrackId},
+        patch,
+      )
+    },
+  }
+}
+
+export function planRemoveClip(
+  studio: Studio,
+  args: {object: ObjectAddressArg; clipId: string},
+): PlannedEdit {
+  const {obj, sheet} = resolveObject(studio, args.object)
+  const a = addrOf(obj)
+  const {clip} = requireClip(obj, args.clipId)
+  return {
+    tool: 'removeClip',
+    args: toJsonSafe(args) ?? null,
+    ...variantField(sheet),
+    summary: `${label(obj)}: remove the clip of ${labelOfClipSource(clip.source)}`,
+    destructive: true,
+    apply: (api) => {
+      ensureInVariant(api, obj, a)
+      api.stateEditors.coreByProject.historic.sheetsById.sequence.deleteSequenceClipTrack(
+        {...a, trackId: args.clipId as SequenceTrackId},
+      )
+    },
+  }
+}
+
+/** Says which clips play the object that an edit changes. */
+export function withClipUses(
+  studio: Studio,
+  args: {object: ObjectAddressArg},
+  edit: PlannedEdit,
+): PlannedEdit {
+  const {obj, project} = resolveObject(studio, args.object)
+  const uses = getClipsPlayingObject(project, obj.address).filter(
+    ({clip: {source}}) =>
+      (source.variant ?? DEFAULT_SEQUENCE_VARIANT) === shownVariant(obj.sheet),
+  )
+  return uses.length === 0
+    ? edit
+    : {
+        ...edit,
+        summary: `${edit.summary} (also changes ${pluralClips(uses.length)}: ${describeClipUses(uses)})`,
+      }
 }

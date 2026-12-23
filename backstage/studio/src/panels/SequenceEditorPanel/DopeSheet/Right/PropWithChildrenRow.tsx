@@ -7,8 +7,10 @@ import type {
   SequenceEditorTree_GsapScrollTriggerTrack,
   SequenceEditorTree_PrimitiveProp,
   SequenceEditorTree_PropWithChildren,
+  SequenceEditorTree_SequenceClip,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import GsapClipTrackRow from './GsapClipTrack/GsapClipTrackRow'
+import SequenceClipRow from './SequenceClipRow'
 import GsapChildClipTrackRow from './GsapClipTrack/GsapChildClipTrackRow'
 import GsapPartTrackRow from './GsapClipTrack/GsapPartTrackRow'
 import GsapScrollTriggerTrackRow, {
@@ -32,6 +34,7 @@ export const decideSheetObjectChildRow = (
   leaf:
     | SequenceEditorTree_PropWithChildren
     | SequenceEditorTree_PrimitiveProp
+    | SequenceEditorTree_SequenceClip
     | SequenceEditorTree_GsapClipTrack
     | SequenceEditorTree_GsapChildClip
     | SequenceEditorTree_GsapPart
@@ -68,6 +71,11 @@ export const decideSheetObjectChildRow = (
   if (leaf.type === 'gsapClipTrack') {
     return virtualRow('gsap-' + leaf.trackId, leaf, () => (
       <GsapClipTrackRow layoutP={layoutP} leaf={leaf} />
+    ))
+  }
+  if (leaf.type === 'sequenceClip') {
+    return virtualRow('clip-' + leaf.clip.trackId, leaf, () => (
+      <SequenceClipRow layoutP={layoutP} leaf={leaf} />
     ))
   }
   return decideRowByPropType(leaf, layoutP)

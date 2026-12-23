@@ -182,8 +182,10 @@ function checkSequence(sequence: unknown, at: string, out: StateProblem[]) {
     }
     for (const [trackId, track] of Object.entries(trackData)) {
       const trackAt = `${objectAt}/trackData/${escapePointer(trackId)}`
-      // Studio's GSAP clips are in `trackData` only, by design.
-      const isClip = isRec(track) && track.type === 'GsapClipTrack'
+      // Clips are in `trackData` only, by design.
+      const isClip =
+        isRec(track) &&
+        (track.type === 'GsapClipTrack' || track.type === 'SequenceClipTrack')
       if (!referenced.has(trackId) && !isClip) {
         out.push({
           path: trackAt,

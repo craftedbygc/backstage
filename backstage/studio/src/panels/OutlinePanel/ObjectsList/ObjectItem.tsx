@@ -43,7 +43,16 @@ import {
   duplicateObject,
   isCreatedObject,
 } from '@unseenco/backstage/studio/utils/createdObjects'
-import {CopyCheckbox} from './CopyCheckbox'
+import {
+  getAddClipMenuItems,
+  getAddClipTick,
+  toggleAddClipTarget,
+} from '@unseenco/backstage/studio/sequenceClips/addClipRequest'
+import {
+  closeOpenClip,
+  getOpenClip,
+} from '@unseenco/backstage/studio/sequenceClips/openClip'
+import {ObjectTickBox} from './ObjectTickBox'
 import {
   gsapKindBadgeForSheetObject,
   libraryOfSheetObject,
@@ -59,6 +68,8 @@ export const ObjectItem: React.FC<{
   const [headerRef, headerNode] = useRefAndState<HTMLDivElement | null>(null)
 
   const select = () => {
+    // Selected here, the source of an unfolded clip shows its own timeline
+    if (getOpenClip()?.sourceObject === sheetObject) closeOpenClip()
     getStudio()!.transaction(({stateEditors}) => {
       setStudioActiveSequenceVariant(
         sheetObject.sheet.address,
@@ -90,12 +101,19 @@ export const ObjectItem: React.FC<{
     [sheetObject],
   )
 
-  const copyBox = usePrism(() => {
+  const tick = usePrism(() => {
+    const addClip = getAddClipTick(sheetObject)
+    if (addClip) return {...addClip, toggle: toggleAddClipTarget}
     const s = val(copyStatePointer)
     if (!s || isGsapSheetObjectKey(sheetObject.address.objectKey)) return null
+    const isSource = s.source === sheetObject
     return {
-      isSource: s.source === sheetObject,
-      checked: s.targets.includes(sheetObject),
+      checked: isSource || s.targets.includes(sheetObject),
+      disabled: isSource,
+      title: isSource
+        ? 'Values copied from here'
+        : 'Paste values to this object',
+      toggle: toggleCopyTarget,
     }
   }, [sheetObject])
 
@@ -114,6 +132,7 @@ export const ObjectItem: React.FC<{
 
     const gsapItems = [
       ...getGsapStudioOutlineMenuItems(sheetObject),
+      ...getAddClipMenuItems(sheetObject, variant),
       ...getObjectResetMenuItems(sheetObject, variant),
       ...getCopyPasteMenuItems(sheetObject),
       ...openInEditorMenuItems(sheetAddress.projectId, {
@@ -242,11 +261,12 @@ export const ObjectItem: React.FC<{
           typeLabel ? ` · ${typeLabel}` : ''
         }`}
         icon={
-          copyBox ? (
-            <CopyCheckbox
-              checked={copyBox.checked}
-              isSource={copyBox.isSource}
-              onToggle={() => toggleCopyTarget(sheetObject)}
+          tick ? (
+            <ObjectTickBox
+              checked={tick.checked}
+              disabled={tick.disabled}
+              title={tick.title}
+              onToggle={() => tick.toggle(sheetObject)}
             />
           ) : (
             <ObjectIcon />

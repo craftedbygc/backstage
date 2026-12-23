@@ -28,6 +28,7 @@ import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext
 import LeftColumnResizeHandle from './LeftColumnResizeHandle'
 import {SequencerFilterField} from './sequencerFilter'
 import PlaybackControls from './PlaybackControls/PlaybackControls'
+import OpenClipPlayheadSync from '@unseenco/backstage/studio/sequenceClips/OpenClipPlayheadSync'
 import GsapClipPlayheadSync from '@unseenco/backstage/studio/gsap/GsapClipPlayheadSync'
 import GsapScrollTriggerLayoutSync from '@unseenco/backstage/studio/gsap/GsapScrollTriggerLayoutSync'
 
@@ -237,6 +238,7 @@ const SequenceEditorPanelContainer: React.FC<{
       <FrameStampPositionProvider layoutP={layoutP}>
         <GsapClipPlayheadSync />
         <GsapScrollTriggerLayoutSync />
+        <OpenClipPlayheadSync layoutP={layoutP} />
         <PlaybackControls layoutP={layoutP} docked={isDocked} />
         <DopeSheet
           key={sheetKey + '-dopeSheet'}

@@ -12,10 +12,12 @@
  *   track for that prop
  * - `track`: a whole track, when the sides disagree on which track (or
  *   whether there is one) animates a prop
- * - `gsapClip`: a GSAP clip track, as one value. Linked to a prop path, it's
- *   matched by that path; Studio's own clips aren't (they're in `trackData`
- *   only), so those are matched by object and track id. The same animation
- *   added on both sides under different track ids is one clip.
+ * - `gsapClip`: a GSAP, Anime.js or animation clip track, as one value. Linked
+ *   to a prop path, it's matched by that path; Studio's own clips aren't
+ *   (they're in `trackData` only), so those are matched by object and track id.
+ *   The same GSAP or Anime.js animation added on both sides under different
+ *   track ids is one clip. An animation clip can be on a timeline many times,
+ *   so there only two identical ones are.
  * - `sequenceLength`: a sequence's `length` + `subUnitsPerUnit`
  * - `object`: an object's membership of a sequence variant
  * - `created`: an object made in Studio that isn't on every side, whole: its
@@ -55,7 +57,7 @@ export type MergePath = {
   /** Prop path, e.g. `['position', 'x']`. */
   prop?: Array<string | number>
   keyframeId?: string
-  /** Track id of a GSAP clip that isn't linked to a prop path. */
+  /** Track id of a clip that isn't linked to a prop path. */
   clipId?: string
   /** Name of the sheet field, for `other` units. */
   field?: string
@@ -181,7 +183,7 @@ type UnitAddress =
       keyframeId: string
     }
   | {
-      /** A GSAP clip in `trackData` that no prop path links to. */
+      /** A clip in `trackData` that no prop path links to. */
       kind: 'clip'
       sheetId: string
       seqId: string
@@ -326,9 +328,11 @@ function trackBindings(
 
 export type Clip = {trackId: string; data: Json}
 
+const CLIP_TYPES: unknown[] = ['GsapClipTrack', 'SequenceClipTrack']
+
 /**
- * The GSAP clips of one object's tracks that no prop path links to: the ones
- * Studio makes, which are in `trackData` only.
+ * The clips of one object's tracks that no prop path links to: the ones Studio
+ * makes, which are in `trackData` only.
  */
 export function unlinkedClipsOf(tracks: unknown): Clip[] {
   if (!isObject(tracks) || !isObject(tracks.trackData)) return []
@@ -339,13 +343,17 @@ export function unlinkedClipsOf(tracks: unknown): Clip[] {
   )
   const clips: Clip[] = []
   for (const [trackId, data] of Object.entries(tracks.trackData)) {
-    if (isObject(data) && data.type === 'GsapClipTrack' && !linked.has(trackId))
+    if (
+      isObject(data) &&
+      CLIP_TYPES.includes(data.type) &&
+      !linked.has(trackId)
+    )
       clips.push({trackId, data})
   }
   return clips
 }
 
-/** The unlinked GSAP clips of a sequence, by object. */
+/** The unlinked clips of a sequence, by object. */
 function unlinkedClips(seq: Json): Map<string, Clip[]> {
   const out = new Map<string, Clip[]>()
   const byObject = isObject(seq.tracksByObject) ? seq.tracksByObject : {}
@@ -355,6 +363,13 @@ function unlinkedClips(seq: Json): Map<string, Clip[]> {
   }
   return out
 }
+
+/** Whether two clips, one added on each side, are the same one. */
+const isSameNewClip = (a: Json, b: Json) =>
+  a.type === 'GsapClipTrack'
+    ? typeof a.gsapAnimationId === 'string' &&
+      a.gsapAnimationId === b.gsapAnimationId
+    : jsonEqual(a, b)
 
 type Sides<T> = {base?: T; theirs?: T; mine?: T}
 
@@ -579,19 +594,16 @@ function collectUnits(states: Sides<OnDiskState>): Map<string, Sides<Unit>> {
         const inBase = ids('base')
         const inTheirs = ids('theirs')
         const inMine = ids('mine')
-        // Clips both sides added get different track ids: pair them by
-        // animation, or applying both would leave two clips.
+        // Clips both sides added get different track ids: pair them, or
+        // applying both would leave two clips.
         const canonicalOfMine = new Map<string, string>()
         const isNew = (c: Clip, other: Set<string>) =>
           !inBase.has(c.trackId) && !other.has(c.trackId)
         const newMine = of('mine').filter((c) => isNew(c, inTheirs))
         for (const t of of('theirs').filter((c) => isNew(c, inMine))) {
-          const animation = t.data.gsapAnimationId
-          if (typeof animation !== 'string') continue
           const m = newMine.find(
             (c) =>
-              !canonicalOfMine.has(c.trackId) &&
-              c.data.gsapAnimationId === animation,
+              !canonicalOfMine.has(c.trackId) && isSameNewClip(t.data, c.data),
           )
           if (m) canonicalOfMine.set(m.trackId, t.trackId)
         }

@@ -65,7 +65,9 @@ export function SingleRowPropEditor<T>({
   })
 
   const ownsLabel = editorOwnsLabel(propConfig)
-  const interactive = chipHostClickable(propConfig)
+  // A clip sets the value, so there is nothing to edit.
+  const isDriven = editingTools.clipNote?.mode === 'replace'
+  const interactive = chipHostClickable(propConfig) && !isDriven
   const hostClickRef = useRef<((e: React.MouseEvent) => void) | null>(null)
 
   const editor = React.Children.map(children, (child) => {
@@ -97,15 +99,18 @@ export function SingleRowPropEditor<T>({
       <span className={styles.gut}>{editingTools.controlIndicators}</span>
       <Tooltip
         content={
-          editingTools.valueSource ? (
-            <>
-              {chordialTitle}
-              <br />
-              {editingTools.valueSource.label}
-            </>
-          ) : (
-            chordialTitle
-          )
+          <>
+            {chordialTitle}
+            {[editingTools.valueSource, editingTools.clipNote].map(
+              (note, i) =>
+                note && (
+                  <React.Fragment key={i}>
+                    <br />
+                    {note.label}
+                  </React.Fragment>
+                ),
+            )}
+          </>
         }
       >
         <div
@@ -117,6 +122,7 @@ export function SingleRowPropEditor<T>({
           data-overridden={
             editingTools.valueSource?.overridden ? '' : undefined
           }
+          data-clip={editingTools.clipNote?.mode}
           ref={targetRef as $FixMe}
           onClick={
             interactive
@@ -127,7 +133,9 @@ export function SingleRowPropEditor<T>({
           }
         >
           {!ownsLabel && <span className={styles.lbl}>{label}</span>}
-          <div className={styles.slot}>{editor}</div>
+          <div className={styles.slot} inert={isDriven}>
+            {editor}
+          </div>
         </div>
       </Tooltip>
     </div>

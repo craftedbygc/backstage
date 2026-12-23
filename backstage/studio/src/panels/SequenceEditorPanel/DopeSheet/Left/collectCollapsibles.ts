@@ -66,6 +66,7 @@ export function collectCollapsibles(
         break
       case 'sheet':
       case 'primitiveProp':
+      case 'sequenceClip':
       case 'gsapPart':
       case 'gsapScrollTriggerChild':
         break

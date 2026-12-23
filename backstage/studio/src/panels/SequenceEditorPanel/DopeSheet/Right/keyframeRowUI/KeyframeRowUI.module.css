@@ -171,7 +171,9 @@
   );
 }
 
-/* GSAP clips (Tray-GSAP `.clip`): a tween or timeline. */
+/* GSAP clips (Tray-GSAP `.clip`): a tween or timeline. Animation clips look the
+   same. */
+.bar[data-scheme='sequenceClip'],
 .bar[data-scheme='gsap'],
 .bar[data-scheme='gsapTimeline'] {
   justify-content: flex-start;
@@ -180,15 +182,54 @@
   color: var(--sequencer-clip-gsap-ink);
 }
 
+.bar[data-scheme='sequenceClip']:hover,
 .bar[data-scheme='gsap']:hover,
 .bar[data-scheme='gsapTimeline']:hover {
   background: var(--sequencer-clip-gsap-hover);
 }
 
 /* `.clip.sel`: the selection ring, over the clip's own 1px border. */
+.bar[data-scheme='sequenceClip'][data-sel],
 .bar[data-scheme='gsap'][data-sel],
 .bar[data-scheme='gsapTimeline'][data-sel] {
   box-shadow: inset 0 0 0 1.5px var(--sequencer-kf-sel-ring);
+}
+
+/* What is trimmed off an end of a clip, as long as it would play for. */
+.barGhost {
+  position: absolute;
+  top: 50%;
+  height: 18px;
+  margin-top: -9px;
+  box-sizing: border-box;
+  border: 1px dashed var(--sequencer-clip-gsap-border);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--sequencer-clip-gsap-bg) 0 3px,
+    transparent 3px 7px
+  );
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.barGhost[data-side='left'] {
+  border-right: 0;
+  border-radius: 5px 0 0 5px;
+}
+
+.barGhost[data-side='right'] {
+  border-left: 0;
+  border-radius: 0 5px 5px 0;
+}
+
+/* What it plays is gone. */
+.bar[data-broken],
+.bar[data-broken]:hover {
+  background: transparent;
+  box-shadow: none;
+  outline: 1px dashed var(--studio-danger);
+  outline-offset: -1px;
+  color: var(--studio-text-3);
 }
 
 /* `.clip.child`: a tween inside a timeline. */

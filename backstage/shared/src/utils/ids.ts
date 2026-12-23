@@ -117,6 +117,17 @@ export const createStudioSheetItemKey = {
       pos: position,
     }) as StudioSheetItemKey
   },
+  /** An animation clip: another object's keyframes, played on this one. */
+  forSheetObjectSequenceClip(
+    obj: SheetObject,
+    trackId: SequenceTrackId,
+  ): StudioSheetItemKey {
+    return stableValueHash({
+      o: obj.address.objectKey,
+      t: trackId,
+      c: 'sequenceClip',
+    }) as StudioSheetItemKey
+  },
   forSheetObjectGsapClipTrack(
     obj: SheetObject,
     trackId: SequenceTrackId,

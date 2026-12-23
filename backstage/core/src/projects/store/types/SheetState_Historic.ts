@@ -3,6 +3,7 @@ import type {
   KeyframeId,
   ObjectAddressKey,
   SequenceTrackId,
+  SheetId,
 } from '@unseenco/backstage-shared/utils/ids'
 import type {
   SerializableMap,
@@ -113,7 +114,7 @@ export type HistoricPositionalSequence = {
  * Future: Other types of tracks can be added in, such as `MixedTrack` which would
  * look like `[keyframes, expression, moreKeyframes, anotherExpression, …]`.
  */
-export type TrackData = BasicKeyframedTrack | GsapClipTrack
+export type TrackData = BasicKeyframedTrack | GsapClipTrack | SequenceClipTrack
 
 export type KeyframeType = 'bezier' | 'hold'
 
@@ -235,4 +236,42 @@ export type GsapClipTrack = TrackDataCommon<'GsapClipTrack'> & {
    * Default clip timing before Studio edits; used by "Reset to original state".
    */
   baselineTiming?: GsapClipBaselineTiming
+}
+
+/** The object whose animation a {@link SequenceClipTrack} plays. */
+export type SequenceClipSource = {
+  sheetId: SheetId
+  objectKey: ObjectAddressKey
+  /** Sequence variant of the source sheet. Absent means the default one. */
+  variant?: string
+}
+
+/**
+ * Plays the keyframes of one object (the source) on another object, for a part
+ * of the timeline. It's in `trackData` only: it drives every prop the two
+ * objects have in common, not one prop.
+ *
+ * Read by `createSequenceClipsReader`, straight from the state, so the source
+ * doesn't have to be on the page.
+ */
+export type SequenceClipTrack = TrackDataCommon<'SequenceClipTrack'> & {
+  source: SequenceClipSource
+  /** Sequence position where the clip starts (same units as the sequence). */
+  start: number
+  /** Clip length on the sequence. Must be &gt; 0. */
+  duration: number
+  /** Where the clip starts in the source's sequence. Absent means 0. */
+  sourceStart?: number
+  /** Where it ends in the source's sequence. Absent means the source's last keyframe. */
+  sourceEnd?: number
+  /**
+   * Length of one cycle on the sequence: the clip repeats the source for as long
+   * as it is. Absent means the source is stretched over the clip once.
+   */
+  cycleDuration?: number
+  /**
+   * `replace` (the default) sets the source's values. `add` adds how far they
+   * have moved since the start of the clip, for number props only.
+   */
+  mode?: 'replace' | 'add'
 }

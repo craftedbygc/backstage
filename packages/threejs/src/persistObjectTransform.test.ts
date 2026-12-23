@@ -1,5 +1,9 @@
 import {Object3D} from 'three'
-import {getChangedComponents, snapshotTransform} from './persistObjectTransform'
+import {
+  getChangedComponents,
+  snapshotTransform,
+  syncChangedComponents,
+} from './persistObjectTransform'
 
 describe('getChangedComponents', () => {
   it('returns only components that changed since the snapshot', () => {
@@ -21,5 +25,17 @@ describe('getChangedComponents', () => {
   it('is empty when nothing moved', () => {
     const object = new Object3D()
     expect(getChangedComponents(snapshotTransform(object), object)).toEqual({})
+  })
+})
+
+describe('syncChangedComponents', () => {
+  it('puts back what the sheet object did not take', () => {
+    const object = new Object3D()
+    object.position.set(5, 6, 7)
+    const position = {x: 1, y: 6, z: 3}
+    const value = {transform: {position}}
+    syncChangedComponents({value}, object, {position: {x: 5, y: 6}})
+    // z didn't change in the drag, so it is left alone
+    expect(object.position.toArray()).toEqual([1, 6, 7])
   })
 })

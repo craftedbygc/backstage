@@ -13,6 +13,8 @@ import React, {
   useMemo,
   useRef,
 } from 'react'
+import {sourceToClipTime} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {ClipTimeContext, toTimelineTime} from './clipTime'
 import type {SequenceEditorPanelLayout} from './layout/layout'
 
 type FrameStampPositionLock = {
@@ -124,10 +126,25 @@ const FrameStampPositionProvider: React.FC<{
 
 export const useFrameStampPositionD = () => useContext(context).currentD
 
+/** To the sequencer's own time, for what is in an unfolded clip. */
+const useToSequencerTime = () => {
+  const clipTime = useContext(ClipTimeContext)
+  return useCallback(
+    (position: number) =>
+      clipTime && position !== -1
+        ? sourceToClipTime(clipTime, position)
+        : position,
+    [clipTime],
+  )
+}
+
 /** Version of {@link useLockFrameStampPosition} which allows you to directly set status of a lock. */
 export const useLockFrameStampPositionRef = () => {
   const {getLock} = useContext(context)
   const lockRef = useRef<undefined | ReturnType<typeof getLock>>(undefined)
+  const toSequencer = useToSequencerTime()
+  const toSequencerRef = useRef(toSequencer)
+  toSequencerRef.current = toSequencer
 
   useLayoutEffect(() => {
     return () => {
@@ -150,7 +167,7 @@ export const useLockFrameStampPositionRef = () => {
       // Do if position changed
       if (prevLock?.pos !== posValue) {
         if (shouldLock) {
-          lockRef.current?.set(posValue)
+          lockRef.current?.set(toSequencerRef.current(posValue))
         }
       }
 
@@ -160,8 +177,12 @@ export const useLockFrameStampPositionRef = () => {
   }, [getLock])
 }
 
-export const useLockFrameStampPosition = (shouldLock: boolean, val: number) => {
+export const useLockFrameStampPosition = (
+  shouldLock: boolean,
+  position: number,
+) => {
   const {getLock} = useContext(context)
+  const val = useToSequencerTime()(position)
   const lockRef = useRef<undefined | ReturnType<typeof getLock>>(undefined)
 
   useLayoutEffect(() => {
@@ -234,7 +255,7 @@ const pointerPositionInUnitSpace = (
         const double = parseFloat(val)
 
         if (isFinite(double) && double >= 0)
-          return [double, FrameStampPositionType.snapped]
+          return [toTimelineTime(el, double), FrameStampPositionType.snapped]
       }
     }
 

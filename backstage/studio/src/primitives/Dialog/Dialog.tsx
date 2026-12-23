@@ -36,6 +36,11 @@ export type DialogProps = {
   bare?: boolean
   /** Where focus goes when it opens, e.g. the safe choice. */
   initialFocus?: React.RefObject<HTMLElement | null>
+  /**
+   * `false` leaves the rest of the page usable: no backdrop, and only Escape
+   * and its own buttons close it.
+   */
+  modal?: boolean
   /** Keep it open when the backdrop is pressed (Escape still closes it). */
   disablePointerDismissal?: boolean
   className?: string
@@ -72,7 +77,8 @@ function DialogShell({
   height,
   bare,
   initialFocus,
-  disablePointerDismissal,
+  modal = true,
+  disablePointerDismissal = modal ? undefined : true,
   className,
   ...rest
 }: DialogProps & {Parts: Parts}) {
@@ -82,13 +88,16 @@ function DialogShell({
     <Root
       open={open}
       onOpenChange={(o) => onOpenChange(o)}
+      modal={modal}
       // AlertDialog never dismisses on the backdrop; don't pass undefined over that.
       {...(disablePointerDismissal === undefined
         ? {}
         : {disablePointerDismissal})}
     >
       <Parts.Portal container={container}>
-        <Parts.Backdrop className={styles.backdrop} {...keepEventsInside} />
+        {modal && (
+          <Parts.Backdrop className={styles.backdrop} {...keepEventsInside} />
+        )}
         <Parts.Popup
           className={cx(styles.surface, styles.dialog, className)}
           style={
@@ -161,7 +170,7 @@ export function Dialog(props: DialogProps) {
  * doesn't close it. Use for confirmations and conflicts.
  */
 export function AlertDialog(
-  props: Omit<DialogProps, 'disablePointerDismissal'>,
+  props: Omit<DialogProps, 'disablePointerDismissal' | 'modal'>,
 ) {
   return <DialogShell Parts={BaseAlertDialog} {...props} />
 }

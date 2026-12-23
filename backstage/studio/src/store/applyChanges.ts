@@ -452,7 +452,7 @@ function mergeObjectTracks(
     data[id] = merged
     changed = true
   }
-  // GSAP clips that no prop path links to: matched by track id.
+  // Clips that no prop path links to: matched by track id.
   const clips = (t: ObjectTracks) =>
     new Map(unlinkedClipsOf(t).map((c) => [c.trackId, c.data as TrackData]))
   const [clipsBefore, clipsAfter, clipsOnto] = [base, next, onto].map(clips)

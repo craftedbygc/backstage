@@ -6,6 +6,10 @@
  * Query parameters:
  * - `objects` (default 24): how many sheet objects.
  * - `keys` (default 8): keyframes per track.
+ * - `clips` (default 0): how many of the objects play the keyframes of the
+ *   first one with animation clips, instead of having their own.
+ * - `overlap` (default 1): how many clips each of those has at any time. All
+ *   but the first add to it.
  * - `play`: start playing in a loop on load.
  * - `profile`: count React renders by component (see `reactProfile.ts`).
  *
@@ -20,6 +24,8 @@ import {getProject, types} from '@unseenco/backstage'
 const params = new URLSearchParams(location.search)
 const objectCount = clampInt(params.get('objects'), 24, 1, 500)
 const keysPerTrack = clampInt(params.get('keys'), 8, 2, 200)
+const clipCount = clampInt(params.get('clips'), 0, 0, 499)
+const clipOverlap = clampInt(params.get('overlap'), 1, 1, 20)
 const length = 10
 
 studio.initialize({usePersistentStorage: false})
@@ -74,6 +80,25 @@ function objectKey(o: number) {
 function buildState() {
   const tracksByObject: Record<string, unknown> = {}
   for (let o = 0; o < objectCount; o++) {
+    if (o > 0 && o >= objectCount - clipCount) {
+      tracksByObject[objectKey(o)] = {
+        trackIdByPropPath: {},
+        trackData: Object.fromEntries(
+          Array.from({length: clipOverlap}, (_, c) => [
+            `c${o}_${c}`,
+            {
+              type: 'SequenceClipTrack',
+              source: {sheetId: 'Stress', objectKey: objectKey(0)},
+              start: 0,
+              duration: length,
+              cycleDuration: 5 + (o % 4),
+              ...(c > 0 && {mode: 'add'}),
+            },
+          ]),
+        ),
+      }
+      continue
+    }
     const trackIdByPropPath: Record<string, string> = {}
     const trackData: Record<string, unknown> = {}
     tracks.forEach(([path, value], t) => {

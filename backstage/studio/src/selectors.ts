@@ -17,6 +17,7 @@ import {
   STUDIO_PROJECT_ID,
   isSheetVisibleInOutline,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
+import {getOpenClip} from '@unseenco/backstage/studio/sequenceClips/openClip'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 
 export function getSheetPropsObject(sheet: Sheet): SheetObject | undefined {
@@ -106,11 +107,19 @@ export function resolveSequenceEditorSheet(options?: {
   fallbackToProjectSheet?: boolean
 }): Sheet | undefined {
   const selection = getOutlineSelection()
+  const openClip = getOpenClip()
 
   const selectedSheets = uniq(
     selection
       .filter((s): s is SheetObject | Sheet => isSheet(s) || isSheetObject(s))
-      .map((s) => (isSheetObject(s) ? s.sheet : s)),
+      .map((s) =>
+        // What an unfolded clip plays is edited where the clip is
+        s === openClip?.sourceObject
+          ? openClip.host.sheet
+          : isSheetObject(s)
+            ? s.sheet
+            : s,
+      ),
   )
   const selectedTemplates = uniq(selectedSheets.map((s) => s.template))
 

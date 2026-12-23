@@ -18,7 +18,13 @@ import type {
   SerializableMap,
   SerializableValue,
 } from '@unseenco/backstage-shared/utils/types'
+import {listSequenceClipSourceTracks} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {getSequenceClipsOfObject} from '@unseenco/backstage-shared/sequence/getSequenceClipsOfObject'
 import type SheetObject from './SheetObject'
+import createTreeReader from './createTreeReader'
+import type {Reader} from './createTreeReader'
+import createSequenceClipsReader from './createSequenceClipsReader'
+import type {IClipsReader} from './createSequenceClipsReader'
 
 type SheetObjectPropsValue = SerializableMap
 
@@ -29,34 +35,16 @@ type ITracks =
     ? V
     : never
 
-type Reader<V> = (
+type TrackReaderArgs = [
   sheetState: SheetState_Historic | undefined,
   position: number,
-) => V
-
-/** Reads several values into an object. Returns the same object as the last time if none of them changed. */
-function createMapReader(
-  readers: Map<string, Reader<SerializableValue | undefined>>,
-): Reader<SheetObjectPropsValue> {
-  const entries = [...readers]
-  let last: SheetObjectPropsValue | undefined
-  return (sheetState, position) => {
-    const next: SheetObjectPropsValue = {}
-    let changed = !last
-    for (const [key, read] of entries) {
-      const value = (next[key] = read(sheetState, position))
-      if (!changed && value !== last![key]) changed = true
-    }
-    if (changed) last = next
-    return last!
-  }
-}
+]
 
 function createTrackReader(
   obj: SheetObject,
   config: PropTypeConfig,
   {pathToProp, trackId, trackVariant}: ITracks[number],
-): Reader<SerializableValue | undefined> {
+): Reader<TrackReaderArgs, SerializableValue | undefined> {
   const readKeyframes = createKeyframedTrackReader(
     getPropConfigByPath(config, pathToProp)!,
   )
@@ -76,40 +64,19 @@ function createTrackReader(
 }
 
 /** Creates a function that reads the values of all the given tracks at once. */
-function createTracksReader(
+const createTracksReader = (
   obj: SheetObject,
   config: PropTypeConfig,
   tracks: ITracks,
-): Reader<SheetObjectPropsValue> {
-  type Tree = Map<string, Tree | Reader<SerializableValue | undefined>>
-  const root: Tree = new Map()
-
-  for (const track of tracks) {
-    const {pathToProp} = track
-    if (obj.template.isNonSequencablePropPath(pathToProp)) continue
-
-    const parentPath = pathToProp.map(String)
-    const lastKey = parentPath.pop()!
-    let parent = root
-    for (const key of parentPath) {
-      let child = parent.get(key) as Tree | undefined
-      if (!child) parent.set(key, (child = new Map()))
-      parent = child
-    }
-    parent.set(lastKey, createTrackReader(obj, config, track))
-  }
-
-  const toReader = (tree: Tree): Reader<SheetObjectPropsValue> =>
-    createMapReader(
-      new Map(
-        [...tree].map(([key, node]) => [
-          key,
-          node instanceof Map ? toReader(node) : node,
-        ]),
-      ),
-    )
-  return toReader(root)
-}
+) =>
+  createTreeReader(
+    tracks
+      .filter((t) => !obj.template.isNonSequencablePropPath(t.pathToProp))
+      .map((track) => ({
+        path: track.pathToProp,
+        read: createTrackReader(obj, config, track),
+      })),
+  )
 
 const noValues: SheetObjectPropsValue = {}
 
@@ -143,11 +110,57 @@ function getSequencedValues(obj: SheetObject): Prism<SheetObjectPropsValue> {
   })
 }
 
+/** Reads the values the object's clips give it. `undefined` when it has no clip with a source. */
+function getClipsReader(obj: SheetObject): Prism<IClipsReader | undefined> {
+  return prism(() => {
+    const clips = val(
+      getSequenceClipsOfObject(
+        obj.template,
+        val(obj.sheet.effectiveActiveSequenceVariantD),
+      ),
+    )
+    if (clips.length === 0) return undefined
+
+    const config = val(obj.template.configPointer)
+    const {sheetsById} = obj.template.project.pointers.historic
+    const sources = clips.map(({clip}) =>
+      listSequenceClipSourceTracks(
+        val(sheetsById[clip.source.sheetId]),
+        clip.source,
+      ),
+    )
+    return prism.memo(
+      'reader',
+      () => createSequenceClipsReader(obj, config, clips, sources),
+      // Any edit of a source's sheet ends up here, but only its keyframes matter
+      [
+        config,
+        clips,
+        ...sources.flat().flatMap((s) => [s.encodedPath, s.track]),
+      ],
+    )
+  })
+}
+
 export function mergeSequencedValuesIntoFinal(
   obj: SheetObject,
   base: SheetObjectPropsValue,
   withSeqsCache: WeakMap<object, WeakMap<object, object>>,
 ): SheetObjectPropsValue {
   const sequencedValuesD = prism.memo('seq', () => getSequencedValues(obj), [])
-  return deepMergeWithCache(base, val(sequencedValuesD), withSeqsCache)
+  const sequencedValues = val(sequencedValuesD)
+  const withSeqs = deepMergeWithCache(base, sequencedValues, withSeqsCache)
+
+  const readClips = val(prism.memo('clips', () => getClipsReader(obj), []))
+  if (!readClips) return withSeqs
+
+  const position = val(
+    obj.sheet.getSequence(val(obj.sheet.effectiveActiveSequenceVariantD))
+      .positionPrism,
+  )
+  return deepMergeWithCache(
+    withSeqs,
+    readClips(position, sequencedValues, withSeqs),
+    prism.memo('withClipsCache', () => new WeakMap(), []),
+  )
 }

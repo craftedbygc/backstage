@@ -22,6 +22,12 @@ import {
   sheetHasDivergedFromSavedState,
 } from '@unseenco/backstage/studio/propEditors/objectHasDivergedFromSavedState'
 import {
+  getClipProblem,
+  getClipsOfObject,
+} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {addClipsAtPlayhead} from '@unseenco/backstage/studio/sequenceClips/editClips'
+import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import {
   createObject,
   deleteObject,
   duplicateObject,
@@ -303,6 +309,66 @@ describe('Delete', () => {
     t.delete('Star')
     expect(t.create('Star').value.x).toBe(0)
   })
+})
+
+describe('animation clips', () => {
+  const setupWithClip = async (sourceName: string) => {
+    const t = await setup()
+    t.create('Star')
+    t.setX('Star', 5)
+    t.animateX('Star')
+    t.setX('Star', 5) // adds a keyframe
+    if (sourceName !== 'Star') t.create(sourceName)
+    const clipsOf = (name: string) =>
+      getClipsOfObject(privateAPI(t.find(name)), DEFAULT_SEQUENCE_VARIANT)
+    const addClip = (name: string) =>
+      addClipsAtPlayhead([privateAPI(t.find(name))], {
+        sheetId: 'Sheet',
+        objectKey: 'Sticker / Star',
+      } as $IntentionalAny)
+    return {...t, clipsOf, addClip}
+  }
+
+  testFull(
+    'a duplicate plays the same source, from a clip of its own',
+    async () => {
+      const t = await setupWithClip('Moon')
+      t.addClip('Moon')
+      t.duplicate('Moon')
+      const [[original], [copy]] = [t.clipsOf('Moon'), t.clipsOf('Moon 2')]
+      expect(copy.clip).toEqual(original.clip)
+      expect(copy.trackId).not.toBe(original.trackId)
+    },
+  )
+
+  testFull(
+    'a duplicate that repeats its own keyframes follows its own',
+    async () => {
+      const t = await setupWithClip('Star')
+      t.addClip('Star')
+      t.duplicate('Star')
+      expect(t.clipsOf('Star')[0].clip.source.objectKey).toBe('Sticker / Star')
+      expect(t.clipsOf('Star 2')[0].clip.source.objectKey).toBe(
+        'Sticker / Star 2',
+      )
+    },
+  )
+
+  testFull(
+    'deleting the object a clip plays breaks the clip until undo',
+    async () => {
+      const t = await setupWithClip('Moon')
+      t.addClip('Moon')
+      const problem = () =>
+        getClipProblem(privateAPI(t.find('Moon')), t.clipsOf('Moon')[0])
+      expect(problem()).toBeUndefined()
+      t.delete('Star')
+      expect(t.clipsOf('Moon')).toHaveLength(1)
+      expect(problem()).toBeDefined()
+      t.undo()
+      expect(problem()).toBeUndefined()
+    },
+  )
 })
 
 describe('objects that a factory could not make', () => {

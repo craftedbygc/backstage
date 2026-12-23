@@ -37,6 +37,7 @@ To keep `Space` for your own page, call `studio.disablePlayPauseKeyboardShortcut
 | --- | --- |
 | Select keyframes (across objects) | `Shift` + drag; the view scrolls when you reach an edge |
 | Clear the selection | `Shift` + click empty space |
+| Trim an [animation clip](./animation-clips.md) | `Alt`/`Option` + drag its end |
 | Cancel copying values | `Escape` |
 | Context menu | Right click |
 | Place marker at playhead | Right click the playhead |

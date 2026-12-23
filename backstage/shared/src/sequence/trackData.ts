@@ -1,6 +1,7 @@
 import type {
   BasicKeyframedTrack,
   GsapClipTrack,
+  SequenceClipTrack,
   TrackData,
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 
@@ -19,6 +20,12 @@ export function isBasicKeyframedTrack(
 
 export function isGsapClipTrack(track: TrackData): track is GsapClipTrack {
   return track.type === 'GsapClipTrack'
+}
+
+export function isSequenceClipTrack(
+  track: TrackData,
+): track is SequenceClipTrack {
+  return track.type === 'SequenceClipTrack'
 }
 
 /** Sequence time where the clip bar ends (inclusive). */

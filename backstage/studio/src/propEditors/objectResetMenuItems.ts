@@ -9,6 +9,7 @@ import {
 } from '@unseenco/backstage-shared/propTypes/utils'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
 import {resetPropToDefault} from '@unseenco/backstage/studio/utils/sharedProps'
+import {getEditableLeafPaths} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {getSharedMenuItems} from './sharedMenuItems'
 import {
   compoundCanRevertToSavedState,
@@ -42,6 +43,9 @@ export function getObjectResetMenuItems(
   const hasOverrides =
     hasKeys(val(obj.template.getStaticButNotSequencedOverrides(variant))) ||
     hasKeys(val(obj.template.getMapOfValidSequenceTracks_forStudio(variant)))
+  const canReset =
+    hasOverrides &&
+    getEditableLeafPaths(obj, propConfig, [], variant).length > 0
 
   if (compoundCanRevertToSavedState(obj, [], propConfig)) {
     items.push({
@@ -60,14 +64,18 @@ export function getObjectResetMenuItems(
     })
   }
 
-  if (hasOverrides) {
+  if (canReset) {
     items.push({
       type: 'normal',
       label: 'Reset all to default',
       callback: () => {
         getStudio()!.transaction(({stateEditors}) => {
-          for (const {path, conf} of iteratePropType(propConfig, [])) {
-            if (isPropConfigComposite(conf)) continue
+          for (const path of getEditableLeafPaths(
+            obj,
+            propConfig,
+            [],
+            variant,
+          )) {
             resetPropToDefault(stateEditors, obj, path, variant)
           }
         })

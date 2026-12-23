@@ -114,6 +114,26 @@ describe('GSAP clips that no prop path links to', () => {
     })
   })
 
+  test('an animation clip merges field by field', () => {
+    const anim = (extra: object) => ({
+      type: 'SequenceClipTrack',
+      source: {sheetId: 'Moves', objectKey: 'Orbit'},
+      start: 0,
+      duration: 1,
+      ...extra,
+    })
+    expect(
+      clipsAfter(
+        withClips({c1: anim({start: 3})}),
+        withClips({c1: anim({})}),
+        withClips({c1: anim({mode: 'add'}), c2: anim({start: 1})}),
+      ),
+    ).toEqual({
+      c1: anim({start: 3, mode: 'add'}),
+      c2: anim({start: 1}),
+    })
+  })
+
   test('a clip the person did not touch is left alone', () => {
     const shown = withClips({c1: clip(0)})
     const edited = withClips({c1: clip(0), c2: clip(1)})

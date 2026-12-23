@@ -63,6 +63,15 @@ import type {
 } from '@unseenco/backstage/studio/gsap/gsapClipParts'
 import type {GsapTimelineChildClip} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {NamespacedObjects} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
+import type {SequenceClip} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {
+  getClipsOfObject,
+  labelOfClipSource,
+} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {
+  canUnfoldClip,
+  getOpenClip,
+} from '@unseenco/backstage/studio/sequenceClips/openClip'
 import {buildSequenceEditorNamespaceMap} from './sequenceEditorObjectNamespaces'
 
 /**
@@ -156,6 +165,7 @@ export type SequenceEditorTree_SheetObject =
     children: Array<
       | SequenceEditorTree_PropWithChildren
       | SequenceEditorTree_PrimitiveProp
+      | SequenceEditorTree_SequenceClip
       | SequenceEditorTree_GsapClipTrack
       | SequenceEditorTree_GsapChildClip
       | SequenceEditorTree_GsapPart
@@ -181,6 +191,21 @@ export type SequenceEditorTree_PrimitiveProp =
     pathToProp: PathToProp
     trackId: SequenceTrackId
     propConf: PropTypeConfig_AllSimples
+  }
+
+/** An animation clip: another object's keyframes, played on this one. */
+export type SequenceEditorTree_SequenceClip =
+  SequenceEditorTree_Row<'sequenceClip'> & {
+    sheetObject: SheetObject
+    clip: SequenceClip
+    displayLabel: string
+    /** Whether its source's rows can show under it. See `openClip.ts`. */
+    canUnfold: boolean
+    isCollapsed: boolean
+    /** The source's, on its own sheet. Only made when unfolded. */
+    children: Array<
+      SequenceEditorTree_PropWithChildren | SequenceEditorTree_PrimitiveProp
+    >
   }
 
 export type SequenceEditorTree_GsapClipTrack =
@@ -253,6 +278,7 @@ export type SequenceEditorTree_AllRowTypes =
   | SequenceEditorTree_SheetObject
   | SequenceEditorTree_PropWithChildren
   | SequenceEditorTree_PrimitiveProp
+  | SequenceEditorTree_SequenceClip
   | SequenceEditorTree_GsapClipTrack
   | SequenceEditorTree_GsapChildClip
   | SequenceEditorTree_GsapPart
@@ -417,6 +443,10 @@ export const calculateSequenceEditorTree = (
     return []
   }
 
+  function sequenceClipsForTreeRow(sheetObject: SheetObject) {
+    return getClipsOfObject(sheetObject, sequenceVariantForObject(sheetObject))
+  }
+
   function sheetObjectHasSequenceEditorContent(
     sheetObject: SheetObject,
   ): boolean {
@@ -429,6 +459,9 @@ export const calculateSequenceEditorTree = (
       return true
     }
     if (isRegisteredScrollTriggerSheetObject(sheetObject)) {
+      return true
+    }
+    if (sequenceClipsForTreeRow(sheetObject).length > 0) {
       return true
     }
     const gsapClipEntries = gsapClipEntriesForTreeRow(sheetObject, trackSetups)
@@ -616,6 +649,13 @@ export const calculateSequenceEditorTree = (
       trackSetups,
       [],
       objectConfig,
+      row.children,
+      level + 1,
+      shouldRender && !isCollapsed,
+    )
+
+    addSequenceClipRows(
+      sheetObject,
       row.children,
       level + 1,
       shouldRender && !isCollapsed,
@@ -936,6 +976,61 @@ export const calculateSequenceEditorTree = (
     }
   }
 
+  function addSequenceClipRows(
+    sheetObject: SheetObject,
+    arrayOfChildren: RowsOf<SequenceEditorTree_SequenceClip>,
+    level: number,
+    shouldRender: boolean,
+  ) {
+    for (const clip of sequenceClipsForTreeRow(sheetObject)) {
+      const open = getOpenClip()
+      const sourceObject =
+        open?.host === sheetObject && open.clip.trackId === clip.trackId
+          ? open.sourceObject
+          : undefined
+      const row: SequenceEditorTree_SequenceClip = {
+        type: 'sequenceClip',
+        depth: level,
+        sheetItemKey: createStudioSheetItemKey.forSheetObjectSequenceClip(
+          sheetObject,
+          clip.trackId,
+        ),
+        sheetObject,
+        clip,
+        displayLabel: labelOfClipSource(clip.clip.source),
+        canUnfold: canUnfoldClip(sheetObject, clip.clip.source),
+        isCollapsed: !sourceObject,
+        children: [],
+        shouldRender,
+        top: topSoFar,
+        nodeHeight: shouldRender ? HEIGHT_OF_ANY_TITLE : 0,
+        heightIncludingChildren: -1,
+        n: nSoFar,
+      }
+      arrayOfChildren.push(row)
+      if (shouldRender) {
+        nSoFar += 1
+        topSoFar += row.nodeHeight
+      }
+      if (sourceObject) {
+        addProps(
+          sourceObject,
+          val(
+            sourceObject.template.getMapOfValidSequenceTracks_forStudio(
+              getStudioActiveSequenceVariant(sourceObject.sheet.address),
+            ),
+          ),
+          [],
+          val(sourceObject.template.configPointer),
+          row.children,
+          level + 1,
+          shouldRender,
+        )
+      }
+      row.heightIncludingChildren = topSoFar - row.top
+    }
+  }
+
   function addGsapClipTrackRows(
     sheetObject: SheetObject,
     clips: Array<{trackId: SequenceTrackId; trackData: GsapClipTrack}>,
@@ -1071,8 +1166,11 @@ export const calculateSequenceEditorTree = (
     level: number,
     shouldRender: boolean,
   ) {
+    // Not always this sheet's: an unfolded clip shows another object's props
+    const {projectId, sheetId} = sheetObject.address
     const isCollapsedP =
-      collapsableItemSetP.byId[
+      studio.atomP.ahistoric.projects.stateByProjectId[projectId]
+        .stateBySheetId[sheetId].sequence.collapsableItems.byId[
         createStudioSheetItemKey.forSheetObjectProp(sheetObject, pathToProp)
       ].isCollapsed
     const isCollapsed = pointerToPrism(isCollapsedP).getValue() ?? false

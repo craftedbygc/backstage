@@ -45,6 +45,24 @@ export function createStudioLiteEsbuildStubsPlugin(
         path: path.join(stubDir, 'gsapOutlineMenuItems.liteStub.ts'),
       }))
 
+      // Animation clips need a sequence.
+      build.onResolve(
+        {filter: /sequenceClips\/(AddClipDialog|ClipsSection|ClipUsesTag)$/},
+        () => ({path: emptyPanelStub}),
+      )
+
+      build.onResolve({filter: /sequenceClips\/addClipRequest$/}, () => ({
+        path: path.join(stubDir, 'addClipRequest.liteStub.ts'),
+      }))
+
+      build.onResolve({filter: /sequenceClips\/drivenPropMenuItems$/}, () => ({
+        path: path.join(stubDir, 'drivenPropMenuItems.liteStub.ts'),
+      }))
+
+      build.onResolve({filter: /sequenceClips\/openClip$/}, () => ({
+        path: path.join(stubDir, 'openClip.liteStub.ts'),
+      }))
+
       build.onResolve({filter: /GsapReadOnlyDetailsPanel$/}, () => ({
         path: path.join(stubDir, 'GsapReadOnlyDetailsPanel.liteStub.tsx'),
       }))

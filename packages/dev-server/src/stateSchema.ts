@@ -152,6 +152,49 @@ const gsapClipTrack: Schema = {
   additionalProperties: false,
 }
 
+const sequenceClipTrack: Schema = {
+  type: 'object',
+  required: ['type', 'source', 'start', 'duration'],
+  properties: {
+    type: {const: 'SequenceClipTrack'},
+    __debugName: {type: 'string'},
+    source: {
+      type: 'object',
+      description:
+        'The object whose keyframes the clip plays. It may be missing from the state: the clip then does nothing.',
+      required: ['sheetId', 'objectKey'],
+      properties: {
+        sheetId: nonEmptyString,
+        objectKey: nonEmptyString,
+        variant: {...nonEmptyString, description: 'Absent means default.'},
+      },
+      additionalProperties: false,
+    },
+    start: {type: 'number'},
+    duration: {type: 'number', exclusiveMinimum: 0},
+    sourceStart: {
+      type: 'number',
+      description: "Start of the trim, in the source sequence's units.",
+    },
+    sourceEnd: {
+      type: 'number',
+      description:
+        "End of the trim, in the source sequence's units. Absent means the source's last keyframe.",
+    },
+    cycleDuration: {
+      type: 'number',
+      exclusiveMinimum: 0,
+      description:
+        'The length of one cycle, repeated over the clip. Absent stretches the source over the clip.',
+    },
+    mode: {
+      enum: ['replace', 'add'],
+      description: 'Absent means replace.',
+    },
+  },
+  additionalProperties: false,
+}
+
 const objectTracks: Schema = {
   type: 'object',
   required: ['trackIdByPropPath', 'trackData'],
@@ -167,7 +210,7 @@ const objectTracks: Schema = {
       description: 'Track id → track. Never hand-edit.',
       additionalProperties: {
         discriminator: 'type',
-        oneOf: [basicKeyframedTrack, gsapClipTrack],
+        oneOf: [basicKeyframedTrack, gsapClipTrack, sequenceClipTrack],
       },
     },
   },

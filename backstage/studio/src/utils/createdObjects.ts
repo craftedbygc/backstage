@@ -1,4 +1,7 @@
-import type {SheetState_Historic} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import type {
+  SequenceClipSource,
+  SheetState_Historic,
+} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import {val} from '@unseenco/backstage/dataverse'
@@ -176,9 +179,14 @@ function idMap<Id extends string>(generate: () => Id): (old: string) => Id {
   }
 }
 
-/** The same object with ids of its own for its tracks and keyframes. */
+/**
+ * The same object with ids of its own for its tracks and keyframes. Clips that
+ * play the object's own keyframes play those of the copy.
+ */
 function withNewIds(
   object: ObjectInSheetState,
+  original: Pick<SequenceClipSource, 'sheetId' | 'objectKey'>,
+  copyKey: ObjectAddressKey,
   newTrackId: (old: string) => SequenceTrackId,
   newKeyframeId: (old: string) => KeyframeId,
 ): ObjectInSheetState {
@@ -205,7 +213,11 @@ function withNewIds(
                         id: newKeyframeId(`${variant}/${id}/${keyframe.id}`),
                       })),
                     }
-                  : track,
+                  : track?.type === 'SequenceClipTrack' &&
+                      track.source.sheetId === original.sheetId &&
+                      track.source.objectKey === original.objectKey
+                    ? {...track, source: {...track.source, objectKey: copyKey}}
+                    : track,
               ]),
             ),
             trackIdByPropPath: Object.fromEntries(
@@ -270,7 +282,13 @@ export function duplicateObject(object: SheetObject): ObjectAddressKey {
       projectId,
       sheetId,
       objectKey: newKey,
-      object: withNewIds(own, newTrackId, newKeyframeId),
+      object: withNewIds(
+        own,
+        {sheetId, objectKey},
+        newKey,
+        newTrackId,
+        newKeyframeId,
+      ),
     })
     if (sharedState) {
       const shared = readObjectInSheetState(

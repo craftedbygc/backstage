@@ -14,6 +14,8 @@ import {
   overrideOnThisSheet,
   shareValuesOnEverySheet,
 } from '@unseenco/backstage/studio/utils/sharedProps'
+import {getEditableLeafPaths} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import isEqual from 'lodash-es/isEqual'
 import {stableVal} from '@unseenco/backstage/studio/utils/stableVal'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
 
@@ -23,7 +25,10 @@ function getState(
   path: PathToProp,
   variant: SequenceVariantId,
 ) {
-  const leaves = getSharedLeafPaths(obj, propConfig, path, variant)
+  const editable = getEditableLeafPaths(obj, propConfig, path, variant)
+  const leaves = getSharedLeafPaths(obj, propConfig, path, variant).filter(
+    (leaf) => editable.some((other) => isEqual(leaf, other)),
+  )
   const following: PathToProp[] = []
   const overridden: PathToProp[] = []
   if (leaves.length === 0) {
@@ -48,7 +53,7 @@ function getState(
 /**
  * The menu items that move a shared object's values between this sheet and
  * every sheet, for the prop at `path` and all the props in it. Animated and
- * local props are left out. Empty when nothing there is shared.
+ * local props are left out, and props that a clip drives. Empty when nothing there is shared.
  *
  * Call inside a prism so it re-evaluates when the object's state changes.
  */

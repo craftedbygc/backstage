@@ -25,6 +25,18 @@
   width: 100%;
 }
 
+/* Behind the keyframes of an unfolded clip: the part that the clip plays. */
+.playedRange {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--studio-kf) 8%, transparent);
+  box-shadow:
+    inset 1px 0 var(--studio-key-line),
+    inset -1px 0 var(--studio-key-line);
+  pointer-events: none;
+}
+
 /* Keyframe colours for everything drawn in a track. A track that belongs to
    an object other than the selected one is drawn quieter. */
 .visuals {

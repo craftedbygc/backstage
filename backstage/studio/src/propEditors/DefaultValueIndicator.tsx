@@ -3,10 +3,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
-import {
-  isPropConfigComposite,
-  iteratePropType,
-} from '@unseenco/backstage-shared/propTypes/utils'
+import {getEditableLeafPaths} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {DIVERGED_FROM_SAVED_STATE_TITLE, PropStateMark} from './PropStateMark'
@@ -19,8 +16,12 @@ function sequenceProp(
   const activeVariant = getStudioActiveSequenceVariant(obj.sheet.address)
 
   getStudio()!.transaction(({stateEditors}) => {
-    for (const {path, conf} of iteratePropType(propConfig, pathToProp)) {
-      if (isPropConfigComposite(conf)) continue
+    for (const path of getEditableLeafPaths(
+      obj,
+      propConfig,
+      pathToProp,
+      activeVariant,
+    )) {
       const propAddress = {
         ...obj.address,
         pathToProp: path,
@@ -49,6 +50,8 @@ const DefaultOrStaticValueIndicator: React.FC<{
   propConfig: PropTypeConfig
   isStatic?: boolean
   isTransient?: boolean
+  /** A clip drives the prop, so it can't be sequenced. */
+  isLocked?: boolean
 }> = (props) => {
   const {
     hasDivergedFromSavedState,
@@ -57,9 +60,11 @@ const DefaultOrStaticValueIndicator: React.FC<{
     pathToProp,
     isStatic,
     isTransient,
+    isLocked,
   } = props
 
-  const canSequence = !isStatic && !isTransient && !isBackstageLiteStudio()
+  const canSequence =
+    !isStatic && !isTransient && !isLocked && !isBackstageLiteStudio()
 
   if (!canSequence) {
     return (

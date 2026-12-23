@@ -24,6 +24,10 @@ import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import pointerDeep from '@unseenco/backstage-shared/utils/pointerDeep'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import {
+  readValueWithClips,
+  withoutAddedByClips,
+} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {AiToolError} from './errors'
 import {dotted} from './props'
@@ -183,14 +187,23 @@ export function sampleValue(
   conf: PropTypeConfig,
   time: number,
 ): unknown {
-  const track = getTrackOfProp(obj, path)
-  if (!track || !track.keyframes || track.keyframes.length === 0) {
-    return currentValue(obj, path)
-  }
   if (conf.type === 'compound' || conf.type === 'enum') {
     return currentValue(obj, path)
   }
-  return createKeyframedTrackReader(conf)(track.keyframes, time)
+  const variant = shownVariant(obj.sheet)
+  const pathToProp = [...path]
+  return readValueWithClips(obj, pathToProp, variant, time, () => {
+    const track = getTrackOfProp(obj, path)
+    return track?.keyframes?.length
+      ? createKeyframedTrackReader(conf)(track.keyframes, time)
+      : withoutAddedByClips(
+          obj,
+          pathToProp,
+          variant,
+          getStudioSequence(obj.sheet).position,
+          currentValue(obj, path),
+        )
+  })
 }
 
 /**

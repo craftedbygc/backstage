@@ -3,13 +3,9 @@ import type {GsapClipTrack} from '@unseenco/backstage/projects/store/types/Sheet
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {SequenceEditorTree_GsapClipTrack} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import {usePrism, useVal} from '@unseenco/backstage/react'
-import DopeSnap from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnap'
 import KeyframeSnapTarget, {
-  collectSequenceEditorSnapPositions,
-  gsapClipEdgeTimes,
+  clipEdgeTimes,
   snapPositionsStateD,
-  snapToNone,
-  snapToSome,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/KeyframeSnapTarget'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
@@ -25,33 +21,20 @@ import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import {virtualRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
 import {uniq} from 'lodash-es'
-import React, {useCallback, useMemo, useRef, useState} from 'react'
+import React, {useRef, useState} from 'react'
 import RightRow from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Row'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import type {DragOpts} from '@unseenco/backstage/studio/uiComponents/useDrag'
-import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
-import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import {ANIMATION_LIBRARY_DISPLAY_NAMES} from '@unseenco/backstage-shared/animationLibraries/libraryNames'
-import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-import {
-  getSequenceStateFromSheet,
-  valTracksByObjectForSheetVariant,
-} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
+import {getSequenceStateFromSheet} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import type {IContextMenuItem} from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import {applyGsapClipTrackToAnimation} from '@unseenco/backstage/studio/gsap/applyGsapClipTrackToAnimation'
 import {useGsapClipEasingPopover} from '@unseenco/backstage/studio/gsap/useGsapClipEasingPopover'
 import {previewGsapClipsAtCurrentPlayhead} from '@unseenco/backstage/studio/gsap/previewGsapClipsAtPlayhead'
-import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
-import {shouldDeferToDopeSheetMarqueeSelection} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/shouldDeferToDopeSheetMarqueeSelection'
 import {gsapClipBarLayoutInScaledSpace} from './gsapClipBarLayout'
-import {
-  gsapClipCycleWhenResized,
-  gsapClipRepeatMarks,
-  snapGsapClipDurationToCycles,
-} from './gsapClipCycles'
+import {gsapClipCycleWhenResized, gsapClipRepeatMarks} from './gsapClipCycles'
 import GsapChildClipTrackRow from './GsapChildClipTrackRow'
 import GsapPartTrackRow from './GsapPartTrackRow'
 import {getAnimationEntry} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
@@ -59,11 +42,7 @@ import {
   gsapClipTimingDeviatesFromBaseline,
   resolveGsapClipBaselineTiming,
 } from '@unseenco/backstage-shared/gsap/gsapClipBaseline'
-import {
-  limitGsapClipMoveStart,
-  limitGsapClipResizeEndDuration,
-  limitGsapClipResizeStart,
-} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/sequenceEditLimits'
+import {useClipBarDrag} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/useClipBarDrag'
 import {
   SequencerClipBar,
   SequencerClipBarEaseMark,
@@ -203,7 +182,7 @@ const GsapClipTrackBar: React.FC<{
     }
   }, [leaf.sheetObject, trackData, displayLabel])
   const ownSnapPositions = uniq([
-    ...gsapClipEdgeTimes(trackData),
+    ...clipEdgeTimes(trackData),
     ...labels.map(({position}) => position),
   ])
   const [isOverLabel, setIsOverLabel] = useState(false)
@@ -245,251 +224,29 @@ const GsapClipTrackBar: React.FC<{
     },
   })
 
-  const beginGsapClipSnapTargets = useCallback(() => {
-    const sheetStatePointer =
-      getStudio()!.atomP.historic.coreByProject[
-        leaf.sheetObject.address.projectId
-      ].sheetsById[leaf.sheetObject.address.sheetId]
-    const tracksByObject =
-      valTracksByObjectForSheetVariant(sheetStatePointer, sequenceVariant) ?? {}
-
-    snapToSome(
-      collectSequenceEditorSnapPositions(tracksByObject, {
-        sheetAddress: leaf.sheetObject.address,
-        shouldIncludeKeyframe() {
-          return true
-        },
-        shouldIncludeGsapClip(_clip, {trackId}) {
-          return trackId !== leaf.trackId
-        },
-      }),
-    )
-  }, [leaf, sequenceVariant])
-
-  const moveOpts: DragOpts = useMemo(() => {
-    let temp: CommitOrDiscard | undefined
-    const startAtDrag = trackData.start
-    const durationAtDrag = trackData.duration
-    const sheet = leaf.sheetObject.sheet
-    const toUnitSpace = val(layoutP.scaledSpace.toUnitSpace)
-    return {
-      debugName: 'gsapClipMove',
-      onDragStart(event) {
-        if (shouldDeferToDopeSheetMarqueeSelection(event)) {
-          return false
-        }
-        selectSheetObjectInOutline(leaf.sheetObject)
-        beginGsapClipSnapTargets()
-        return {
-          onDrag(dx: number, _dy: number, event: MouseEvent) {
-            const delta = toUnitSpace(dx)
-            temp?.discard()
-            const snapped =
-              DopeSnap.checkIfMouseEventSnapToPos(event, {
-                ignore: barNode,
-              }) ?? startAtDrag + delta
-            const nextStart = limitGsapClipMoveStart(
-              Math.max(0, snapped),
-              durationAtDrag,
-              sheet,
-            )
-            temp = getStudio()!.tempTransaction(({stateEditors}) => {
-              stateEditors.coreByProject.historic.sheetsById.sequence.setGsapClipTrackTiming(
-                {
-                  ...leaf.sheetObject.address,
-                  trackId: leaf.trackId,
-                  start: nextStart,
-                  sequenceVariant,
-                },
-              )
-            })
-            previewGsapClipsAtCurrentPlayhead(leaf.sheetObject, {
-              trackId: leaf.trackId,
-              start: nextStart,
-              duration: trackData.duration,
-            })
-          },
-          onDragEnd(dragHappened) {
-            if (dragHappened) temp?.commit()
-            else temp?.discard()
-            temp = undefined
-            snapToNone()
-          },
-        }
+  const {sheetObject, trackId} = leaf
+  useClipBarDrag(
+    {
+      debugName: 'gsapClip',
+      sheetObject,
+      trackId,
+      sequenceVariant,
+      layoutP,
+      clip: trackData,
+      readCycleDuration: () =>
+        gsapClipCycleWhenResized(
+          trackData,
+          getAnimationEntry(sheetObject, trackData.gsapAnimationId),
+        ),
+      setTiming({stateEditors}, change) {
+        stateEditors.coreByProject.historic.sheetsById.sequence.setGsapClipTrackTiming(
+          {...sheetObject.address, trackId, sequenceVariant, ...change},
+        )
       },
-    }
-  }, [
-    barNode,
-    beginGsapClipSnapTargets,
-    leaf,
-    layoutP,
-    sequenceVariant,
-    trackData.duration,
-    trackData.start,
-  ])
-
-  const {duration: savedDuration, cycleDuration: savedCycle} = trackData
-  const readCycleWhenResized = useCallback(
-    () =>
-      gsapClipCycleWhenResized(
-        {duration: savedDuration, cycleDuration: savedCycle},
-        getAnimationEntry(leaf.sheetObject, trackData.gsapAnimationId),
-      ),
-    [leaf.sheetObject, savedCycle, savedDuration, trackData.gsapAnimationId],
-  )
-
-  const resizeStartOpts: DragOpts = useMemo(() => {
-    let temp: CommitOrDiscard | undefined
-    const startAtDrag = trackData.start
-    const durationAtDrag = trackData.duration
-    const toUnitSpace = val(layoutP.scaledSpace.toUnitSpace)
-    return {
-      debugName: 'gsapClipResizeStart',
-      onDragStart(event) {
-        if (shouldDeferToDopeSheetMarqueeSelection(event)) {
-          return false
-        }
-        selectSheetObjectInOutline(leaf.sheetObject)
-        beginGsapClipSnapTargets()
-        const cycleDuration = readCycleWhenResized()
-        return {
-          onDrag(dx: number, _dy: number, event: MouseEvent) {
-            const fixedEnd = startAtDrag + durationAtDrag
-            const newStartRaw = Math.max(
-              0,
-              DopeSnap.checkIfMouseEventSnapToPos(event, {
-                ignore: startHandleNode,
-              }) ??
-                fixedEnd -
-                  snapGsapClipDurationToCycles(
-                    durationAtDrag - toUnitSpace(dx),
-                    cycleDuration,
-                    toUnitSpace,
-                  ),
-            )
-            const {start: newStart, duration: newDuration} =
-              limitGsapClipResizeStart(
-                newStartRaw,
-                fixedEnd,
-                leaf.sheetObject.sheet,
-              )
-            temp?.discard()
-            temp = getStudio()!.tempTransaction(({stateEditors}) => {
-              stateEditors.coreByProject.historic.sheetsById.sequence.setGsapClipTrackTiming(
-                {
-                  ...leaf.sheetObject.address,
-                  trackId: leaf.trackId,
-                  start: newStart,
-                  duration: newDuration,
-                  cycleDuration,
-                  sequenceVariant,
-                },
-              )
-            })
-            previewGsapClipsAtCurrentPlayhead(leaf.sheetObject, {
-              trackId: leaf.trackId,
-              start: newStart,
-              duration: newDuration,
-              cycleDuration,
-            })
-          },
-          onDragEnd(dragHappened) {
-            if (dragHappened) temp?.commit()
-            else temp?.discard()
-            temp = undefined
-            snapToNone()
-          },
-        }
-      },
-    }
-  }, [
-    beginGsapClipSnapTargets,
-    leaf,
-    layoutP,
-    sequenceVariant,
-    readCycleWhenResized,
-    startHandleNode,
-    trackData.duration,
-    trackData.start,
-  ])
-
-  const resizeEndOpts: DragOpts = useMemo(() => {
-    let temp: CommitOrDiscard | undefined
-    const startDuration = trackData.duration
-    const clipStart = trackData.start
-    const toUnitSpace = val(layoutP.scaledSpace.toUnitSpace)
-    return {
-      debugName: 'gsapClipResize',
-      onDragStart(event) {
-        if (shouldDeferToDopeSheetMarqueeSelection(event)) {
-          return false
-        }
-        selectSheetObjectInOutline(leaf.sheetObject)
-        beginGsapClipSnapTargets()
-        const cycleDuration = readCycleWhenResized()
-        return {
-          onDrag(dx: number, _dy: number, event: MouseEvent) {
-            const snappedEnd = DopeSnap.checkIfMouseEventSnapToPos(event, {
-              ignore: endHandleNode,
-            })
-            const newDuration = limitGsapClipResizeEndDuration(
-              clipStart,
-              snappedEnd != null
-                ? snappedEnd - clipStart
-                : snapGsapClipDurationToCycles(
-                    startDuration + toUnitSpace(dx),
-                    cycleDuration,
-                    toUnitSpace,
-                  ),
-              leaf.sheetObject.sheet,
-            )
-            temp?.discard()
-            temp = getStudio()!.tempTransaction(({stateEditors}) => {
-              stateEditors.coreByProject.historic.sheetsById.sequence.setGsapClipTrackTiming(
-                {
-                  ...leaf.sheetObject.address,
-                  trackId: leaf.trackId,
-                  duration: newDuration,
-                  cycleDuration,
-                  sequenceVariant,
-                },
-              )
-            })
-            previewGsapClipsAtCurrentPlayhead(leaf.sheetObject, {
-              trackId: leaf.trackId,
-              start: clipStart,
-              duration: newDuration,
-              cycleDuration,
-            })
-          },
-          onDragEnd(dragHappened) {
-            if (dragHappened) temp?.commit()
-            else temp?.discard()
-            temp = undefined
-            snapToNone()
-          },
-        }
-      },
-    }
-  }, [
-    beginGsapClipSnapTargets,
-    endHandleNode,
-    leaf,
-    layoutP,
-    sequenceVariant,
-    readCycleWhenResized,
-    trackData.duration,
-    trackData.start,
-  ])
-
-  const [isDraggingMove] = useDrag(barNode, moveOpts)
-  const [isDraggingStart] = useDrag(startHandleNode, resizeStartOpts)
-  const [isDraggingEnd] = useDrag(endHandleNode, resizeEndOpts)
-  const isDraggingClip = isDraggingMove || isDraggingStart || isDraggingEnd
-  useCssCursorLock(
-    isDraggingClip,
-    'draggingGsapClip draggingPositionInSequenceEditor',
-    'ew-resize',
+      onPreview: (timing) =>
+        previewGsapClipsAtCurrentPlayhead(sheetObject, {trackId, ...timing}),
+    },
+    {bar: barNode, startHandle: startHandleNode, endHandle: endHandleNode},
   )
 
   const snapTargets = snapPositions.map((position) => (

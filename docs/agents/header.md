@@ -3,17 +3,17 @@
 Read this before writing Backstage code. These docs match the installed version;
 trust them over memory.
 
-Backstage is a motion-design library for the web: you declare animatable props
-in code (`getProject` → `sheet` → `sheet.object`) and tune values and keyframes
-in a visual editor (Studio). It is a **fork of Theatre.js**, with mostly the
-same API but **different imports**. It is one npm package, and the names below
-are its subpaths: `npm i @unseenco/backstage`, plus `three`, `gsap`, `lenis` or
-`react` if you use those subpaths.
+Backstage is a web motion-design library: you declare animatable props in code
+(`getProject` → `sheet` → `sheet.object`) and tune values and keyframes in a
+visual editor (Studio). It is a **fork of Theatre.js**, with mostly the same API
+but **different imports**. It is one npm package with the subpaths below:
+`npm i @unseenco/backstage`, plus `three`, `gsap`, `lenis` or `react` if you use
+those.
 
 | Theatre.js                 | Backstage                                                                                                                             |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `@theatre/core`            | `@unseenco/backstage`                                                                                                                 |
-| `@theatre/studio`          | `@unseenco/backstage/studio` (default export is the `studio` singleton)                                                               |
+| `@theatre/studio`          | `@unseenco/backstage/studio` (default export: `studio`)                                                                               |
 | `@theatre/dataverse`       | `@unseenco/backstage/dataverse`                                                                                                       |
 | `@theatre/react`           | `@unseenco/backstage/react` (`useVal`, `usePrism`)                                                                                    |
 | `@theatre/r3f`             | `@unseenco/backstage/threejs/r3f` (`useAutoAdd()`, `<BackstageDevtools />`, [guide](guide/getting-started/with-react-three-fiber.md)) |
@@ -57,8 +57,10 @@ sheet id and object key, so don't rename them. See
   `types.*` for options. [Prop types](guide/manual/prop-types.md)
 - **Shared objects:** `{shared: true}` on `sheet.object()` shares static values
   across sheets. [Shared objects](guide/manual/shared-objects.md)
-- **Factories:** `sheet.factory(name, create)` lets people add objects in Studio.
-  [Objects made in Studio](guide/manual/created-objects.md)
+- **Factories:** `sheet.factory(name, create)` lets people add objects in
+  Studio. [Objects made in Studio](guide/manual/created-objects.md)
+- **Animation clips:** play one object's keyframes on another.
+  [Animation clips](guide/manual/animation-clips.md)
 - **Sheet variants:** per-breakpoint values and sequences,
   `sheet.declareSequenceVariants([...])`.
   [Variants](guide/manual/sheet-variants.md)
@@ -94,14 +96,13 @@ read `skills/<name>/SKILL.md` (next to `dist/`): `backstage-setup`,
 
 ## State file rules
 
-Studio writes the project state JSON (Publish or export). Top-level keys:
-`sheetsById`, `revisionHistory`, `definitionVersion`.
+Studio writes the project state JSON: `sheetsById`, `revisionHistory` and
+`definitionVersion`.
 
 - You may hand-edit **static values**:
   `sheetsById.<sheet>.staticOverrides.byObject.<objectKey>.<prop>` (and
   `staticOverridesByVariant`). A missing prop has its default.
 - **Never** hand-edit sequence data (`sequencesById`, `tracksByObject`,
   `trackData`, keyframes, handles), `revisionHistory` or `definitionVersion`.
-- Ids and object keys must match the code.
 - Then run `npx backstage validate [files]`. Schema:
   `dist/schema/project-state.schema.json`.

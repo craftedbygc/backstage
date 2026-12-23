@@ -71,6 +71,10 @@ A tween gets a copy of the preset's easing. Changing or deleting a preset later 
 
 Compound props get aggregate keyframes when child keyframes share the same time—drag them to move the group.
 
+## Reusing an animation
+
+An [animation clip](./animation-clips.md) plays one object's keyframes on another object, on any sheet. Right-click the object that should play it → **Add animation from…**.
+
 ## Focus range
 
 `Shift` + drag in the sequencer's ruler to create a focus range. While it's enabled, playback and jump to start/end stay inside it. Right-click it to disable or delete it. See [Keyboard shortcuts](./keyboard-shortcuts.md).
