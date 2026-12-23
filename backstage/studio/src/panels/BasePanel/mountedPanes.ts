@@ -4,9 +4,13 @@
  */
 const contentByPaneId = new Map<string, HTMLElement>()
 
+/** The pane to focus once it's on screen, say one in another docked tab. */
+let focusWhenMounted: string | undefined
+
 /** @returns A function that forgets it. */
 export function registerPaneContent(id: string, content: HTMLElement) {
   contentByPaneId.set(id, content)
+  if (focusWhenMounted === id) focusPaneContent(id)
   return () => {
     if (contentByPaneId.get(id) === content) contentByPaneId.delete(id)
   }
@@ -20,9 +24,15 @@ function hasFocus(content: HTMLElement): boolean {
   return slotted.some((el) => el.contains(document.activeElement))
 }
 
-/** Moves keyboard focus into a pane, unless it's already in there. */
+/** Moves keyboard focus into a pane that's about to mount, or mount again. */
+export function focusPaneOnMount(id: string) {
+  focusWhenMounted = id
+}
+
+/** Moves keyboard focus into an open pane, unless it's already in there. */
 export function focusPaneContent(id: string) {
   const content = contentByPaneId.get(id)
+  focusWhenMounted = content ? undefined : id
   if (!content || hasFocus(content)) return
   content.focus({preventScroll: true})
 }

@@ -126,6 +126,8 @@ type StudioHistoricStateProject = {
 export type DockedLayoutSizes = {
   outlineWidth?: number
   detailsWidth?: number
+  /** The side column of extension panes. */
+  panesWidth?: number
   sequencerHeight?: number
 }
 

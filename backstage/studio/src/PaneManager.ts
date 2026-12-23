@@ -15,7 +15,10 @@ import {
   freePaneCascade,
   paneDefaultPosition,
 } from './panels/BasePanel/extensionPanePosition'
-import {focusPaneContent} from './panels/BasePanel/mountedPanes'
+import {
+  focusPaneContent,
+  focusPaneOnMount,
+} from './panels/BasePanel/mountedPanes'
 import {bringPaneToFront} from './panels/BasePanel/paneStackAtom'
 import type {Studio} from './Studio'
 import type {IPane, IStudioPanes, PaneClassDefinition} from './BackstageStudio'
@@ -91,13 +94,89 @@ export default class PaneManager {
     )
   }
 
+  /** The panes that are in the side column in docked mode, in tab order. */
+  get dockedPanesD(): Prism<PaneInstance[]> {
+    return this._cache.get('dockedPanesD', () =>
+      prism(() => {
+        const floating = val(this._studio.atomP.ahistoric.floatingPanes) ?? {}
+        return Object.values(val(this.allPanesD))
+          .map((pane) => pane!)
+          .filter((pane) => !floating[pane.instanceId])
+      }),
+    )
+  }
+
+  /** The one of them that shows. */
+  get activeDockedPaneD(): Prism<PaneInstance | undefined> {
+    return this._cache.get('activeDockedPaneD', () =>
+      prism(() => {
+        const docked = val(this.dockedPanesD)
+        const id = val(this._studio.atomP.ahistoric.activeDockedPane)
+        return (
+          docked.find((pane) => pane.instanceId === id) ??
+          docked[docked.length - 1]
+        )
+      }),
+    )
+  }
+
+  /** The docked pane to show once `leaving` aren't docked any more. */
+  private _nextActiveDockedPane(leaving: PaneInstanceId[]) {
+    const active = this.activeDockedPaneD.getValue()?.instanceId
+    const ids = this.dockedPanesD.getValue().map((pane) => pane.instanceId)
+    const index = active ? ids.indexOf(active) : -1
+    const stays = (id: PaneInstanceId) => !leaving.includes(id)
+    return (
+      ids.slice(Math.max(index, 0)).find(stays) ??
+      ids.slice(0, Math.max(index, 0)).reverse().find(stays)
+    )
+  }
+
+  /**
+   * In docked mode, moves a pane into the side column, or out of it to float over
+   * the page. Focus goes with it.
+   */
+  setDocked(id: PaneInstanceId, docked: boolean) {
+    const nextActive = docked ? id : this._nextActiveDockedPane([id])
+    this._studio.transaction(({drafts}) => {
+      const {ahistoric} = drafts
+      ahistoric.floatingPanes ??= {}
+      if (docked) {
+        delete ahistoric.floatingPanes[id]
+        // The last tab.
+        const openPane = ahistoric.panes![id]!
+        delete ahistoric.panes![id]
+        ahistoric.panes![id] = openPane
+      } else {
+        ahistoric.floatingPanes[id] = true
+      }
+      ahistoric.activeDockedPane = nextActive
+    })
+    bringPaneToFront(panelIdOfPane(id))
+    focusPaneOnMount(id)
+  }
+
+  /** On top of the other floating panes, or the column's open tab. */
+  bringToFront(id: PaneInstanceId) {
+    bringPaneToFront(panelIdOfPane(id))
+    const {floatingPanes, activeDockedPane} = val(this._studio.atomP.ahistoric)
+    if (floatingPanes?.[id] || activeDockedPane === id) return
+    this._studio.transaction(({drafts}) => {
+      drafts.ahistoric.activeDockedPane = id
+    })
+  }
+
   /** Changes only when a pane opens or closes. */
   private get _openPanesD(): Prism<IPane[]> {
     return this._cache.get('openPanesD', () =>
       prism(() => {
         const panes = Object.values(val(this.allPanesD)).map((p) => p!.pane)
         return prism.memo('panes', () => panes, [
-          panes.map((pane) => pane.id).join('\n'),
+          // Sorted, since docking a pane moves it.
+          panes
+            .map((pane) => pane.id)
+            .sort()
+            .join('\n'),
         ])
       }),
     )
@@ -184,7 +263,7 @@ export default class PaneManager {
     const pane = this._handleOf(id, paneClass)
     if (opts.state) pane.setState(opts.state)
 
-    bringPaneToFront(panelIdOfPane(id))
+    this.bringToFront(id)
     return pane
   }
 
@@ -195,13 +274,16 @@ export default class PaneManager {
         id === paneClassOrId || openPanes[id]!.paneClass === paneClassOrId,
     )
     if (ids.length === 0) return
+    const nextActive = this._nextActiveDockedPane(ids)
     this._studio.transaction(({drafts}) => {
-      const {panes, paneStates} = drafts.ahistoric
+      const {panes, paneStates, floatingPanes} = drafts.ahistoric
+      drafts.ahistoric.activeDockedPane = nextActive
       for (const id of ids) {
         const {paneClass} = openPanes[id]!
         delete panes![id]
-        if (paneStates && val(this._definitionOf(paneClass))?.multiple) {
-          delete paneStates[id]
+        if (val(this._definitionOf(paneClass))?.multiple) {
+          delete paneStates?.[id]
+          delete floatingPanes?.[id]
         }
       }
     })
@@ -244,7 +326,8 @@ export default class PaneManager {
       setState: (partial) => this._setState(id, partial),
       onStateChange: (fn) => stateD.onChange(this._studio.ticker, fn),
       focus: () => {
-        bringPaneToFront(panelIdOfPane(id))
+        if (!val(atomP.ahistoric.panes[id])) return
+        this.bringToFront(id)
         focusPaneContent(id)
       },
       close: () => this._close(id),

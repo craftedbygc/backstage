@@ -9,6 +9,7 @@
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of `configureBackstageGsap()`, which did nothing.
 - New features
   - **Studio:** New `studio.panes` opens, closes, toggles and lists extension panes. Panes can set a `title`, `icon`, `minSize`, `defaultPosition` and `height: 'auto'`, and a `{type: 'Pane', pane: 'my-pane'}` toolbar item opens and closes one. Opening and closing panes is no longer an undo step.
+  - **Studio:** In docked mode extension panes sit in a resizable column between the page and Details, as tabs when there are several, instead of covering the page. Any pane can be floated and docked again.
   - **Studio:** Panes keep their own state: `pane.state` and `pane.setState()`, typed with the new `definePane()` helper. It survives closing, docking, reloads and hot reload.
   - **Studio:** A pane's `mount` can be async, gets a `signal` for cleaning up, and no longer has to return a function. `studio.extend()` returns a function that removes the extension.
   - **Studio:** `styles: 'page'` puts a pane's content in your page's DOM, so Tailwind, CSS modules and CSS-in-JS work in it.

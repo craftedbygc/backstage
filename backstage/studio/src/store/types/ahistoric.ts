@@ -47,8 +47,18 @@ export type StudioAhistoricState = {
    * undefined means the sequence editor panel is pinned
    */
   pinSequenceEditor?: boolean
-  /** The open extension panes, by id, in the order they were opened. */
+  /**
+   * The open extension panes, by id, in the order they were opened. Docking one
+   * moves it to the end.
+   */
   panes?: StrictRecord<PaneInstanceId, OpenPane>
+  /**
+   * The panes that float in docked mode too, instead of sitting in the side
+   * column. Kept after closing, as `paneStates` is.
+   */
+  floatingPanes?: StrictRecord<PaneInstanceId, true>
+  /** The pane showing in the side column. Can be one that isn't in it any more. */
+  activeDockedPane?: PaneInstanceId
   /**
    * What extension panes saved with `pane.setState()`. Kept after closing,
    * except for panes that are `multiple`.

@@ -98,6 +98,7 @@ import type {
   StudioEphemeralState,
   StudioHistoricStateSequenceEditorMarker,
 } from './types'
+import type {DockedLayoutSizes} from './types/historic'
 import {clamp, uniq} from 'lodash-es'
 import {
   isProject,
@@ -158,7 +159,7 @@ namespace stateEditors {
       }
       export namespace dockedLayout {
         export function setSize(p: {
-          key: 'outlineWidth' | 'detailsWidth' | 'sequencerHeight'
+          key: keyof DockedLayoutSizes
           value: number
         }) {
           const h = drafts().historic

@@ -12,6 +12,7 @@ import studio from '@unseenco/backstage/studio'
 import type {PaneClassDefinition} from '@unseenco/backstage/studio'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {useVal} from '@unseenco/backstage/react'
+import DockedPanes from './DockedPanes'
 import ExtensionPaneWrapper from './ExtensionPaneWrapper'
 
 const h = React.createElement
@@ -223,6 +224,82 @@ it('focuses the pane when it is opened again', async () => {
   input.focus()
   await settle(() => studio.panes.open('test-pane'))
   expect(document.activeElement).toBe(input)
+})
+
+describe('docked', () => {
+  const Column: React.FC = () => {
+    const panes = useVal(getStudio().paneManager.dockedPanesD)
+    return panes.length > 0 ? h(DockedPanes, {panes}) : null
+  }
+  const tabs = () =>
+    Array.from(container.querySelectorAll('[role=tab]'), (el) => [
+      el.textContent,
+      el.getAttribute('aria-selected'),
+    ])
+  const openThree = async () => {
+    studio.extend(
+      {
+        id: 'test-extension',
+        panes: ['one', 'two', 'three'].map((name) => ({
+          class: `pane-${name}`,
+          title: name,
+          mount: ({node}) => void node.append(marker(name)),
+        })),
+      },
+      {reconfigure: true},
+    )
+    for (const name of ['one', 'two', 'three']) {
+      await settle(() => studio.panes.open(`pane-${name}`))
+    }
+  }
+  beforeEach(() => act(async () => root.render(h(Column))))
+
+  it('has a title bar for one pane, and tabs for several', async () => {
+    define(({node}) => void node.append(marker('content')))
+    await settle(() => studio.panes.open('test-pane'))
+    expect(tabs()).toEqual([])
+    expect(container.textContent).toBe('test-panecontent')
+    await settle(() => button('Close pane').click())
+    expect(container.textContent).toBe('')
+
+    // In the default 340px column the third tab still fits.
+    await openThree()
+    expect(tabs().map(([title]) => title)).toContain('three')
+  })
+
+  it('mounts only the open tab', async () => {
+    await openThree()
+    expect(markers()).toEqual(['three'])
+    await settle(() => studio.panes.open('pane-one'))
+    expect(markers()).toEqual(['one'])
+    // It wasn't mounted yet when it was asked to focus.
+    expect(document.activeElement!.textContent).toBe('one')
+  })
+
+  it('closes a tab with Delete, and moves focus to the next', async () => {
+    await openThree()
+    const tab = container.querySelector<HTMLElement>('[aria-selected=true]')!
+    tab.focus()
+    await settle(() =>
+      tab.dispatchEvent(
+        new KeyboardEvent('keydown', {key: 'Delete', bubbles: true}),
+      ),
+    )
+    expect(markers()).toEqual(['two'])
+    expect(document.activeElement!.getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('floats the open tab', async () => {
+    await openThree()
+    await settle(() => button('Float this pane').click())
+    expect(markers()).toEqual(['two'])
+    expect(studio.panes.list()).toHaveLength(3)
+    await settle(() =>
+      getStudio().paneManager.setDocked('pane-three #1' as any, true),
+    )
+    expect(markers()).toEqual(['three'])
+    expect(document.activeElement!.textContent).toBe('three')
+  })
 })
 
 it("puts a page-styled pane in the page's DOM, shown through a slot", async () => {

@@ -112,7 +112,10 @@ export interface PaneClassDefinition<State extends {} = {}> {
    * content until someone resizes it. Default: 320 × 400.
    */
   defaultSize?: {width: number; height: number | 'auto'}
-  /** The smallest a floating pane can be. Default: 220 × 120. */
+  /**
+   * The smallest a floating pane can be. Default: 220 × 120. In docked mode's side
+   * column it can be narrower, down to 220.
+   */
   minSize?: {width: number; height: number}
   /**
    * Where a new pane opens: beside the outline (`'left'`, the default), beside
@@ -131,9 +134,9 @@ export interface PaneClassDefinition<State extends {} = {}> {
   /**
    * Render the pane into `node`, which is new and empty each time. May be async.
    *
-   * A pane is mounted only while it's on screen: closing it, hiding Studio,
-   * switching between docked and floating, and hot reload all unmount it. Keep
-   * what must survive that in `pane.state`.
+   * A pane is mounted only while it's on screen: closing it, showing another
+   * docked tab, hiding Studio, switching between docked and floating, and hot
+   * reload all unmount it. Keep what must survive that in `pane.state`.
    *
    * @returns Optionally, a function that cleans up on unmount.
    */
@@ -182,7 +185,10 @@ export interface IPane<State extends {} = {}> {
   setState(partial: Partial<State>): void
   /** Calls `fn` when the state changes. Returns a function that stops it. */
   onStateChange(fn: (state: Readonly<State>) => void): VoidFn
-  /** Brings the pane to the front and moves keyboard focus to it. */
+  /**
+   * Brings the pane to the front, or shows its tab in docked mode, and moves
+   * keyboard focus to it.
+   */
   focus(): void
   close(): void
 }

@@ -59,6 +59,10 @@
   grid-area: outline;
 }
 
+.panes {
+  grid-area: panes;
+}
+
 .details {
   grid-area: details;
 }

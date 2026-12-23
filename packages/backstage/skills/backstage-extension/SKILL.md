@@ -32,7 +32,8 @@ Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The guide is 
    ```
 
    - Open one with a `Pane` toolbar item or `studio.panes.open('my-pane')`.
-   - A pane is unmounted whenever it's off screen, and by hot reload and docking. Keep UI state that must survive in `pane.state` with `pane.setState({...})`, not in localStorage. Use a sheet object for values that belong to the project.
+   - In docked mode panes sit in a side column, as tabs, which can be as narrow as 220px. Let the content wrap or scroll.
+   - A pane is unmounted whenever it's off screen (closed, or behind another docked tab), and by hot reload and docking. Keep UI state that must survive in `pane.state` with `pane.setState({...})`, not in localStorage. Use a sheet object for values that belong to the project.
    - Look like Studio with the `bs-*` classes and `--studio-*` properties in the guide. To use the page's own CSS (Tailwind, CSS modules), set `styles: 'page'`.
    - Show an object's props with `studio.ui.renderProp(obj.props.x, element)`, one element per prop. It returns a function that removes it.
 

@@ -115,6 +115,12 @@ studio.panes.onChange((panes) => {}) // now, and when one opens or closes
 | `multiple`        | Allow several at once.                                                          |
 | `styles`          | `'page'` to use your page's CSS. See [below](#using-your-page-s-css).           |
 
+In docked mode, panes sit in a column between your page and Details, as tabs
+when there are several. The first button in the column's bar floats a pane over
+the page, and **Dock beside Details** in the pane's bar puts it back. Studio
+remembers which. A docked pane can be narrower than its `minSize`, down to 220
+pixels, so let the content wrap or scroll.
+
 ### Rendering
 
 `mount` gets a plain, empty DOM `node`. Render into it with anything, including
@@ -137,9 +143,10 @@ the other panes carry on.
 
 ### State
 
-**A pane is mounted only while it's on screen.** Closing it, hiding Studio,
-switching between docked and floating, and hot reload all unmount it. Keep what
-must survive that, such as a search query or an open tab, in `pane.state`:
+**A pane is mounted only while it's on screen.** Closing it, showing another
+docked tab, hiding Studio, switching between docked and floating, and hot reload
+all unmount it. Keep what must survive that, such as a search query or an open
+tab, in `pane.state`:
 
 ```ts
 pane.setState({text: 'hello'}) // changes only the keys you pass

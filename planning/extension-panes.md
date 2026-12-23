@@ -1,8 +1,8 @@
 # Extension panes: plan
 
 Status (2026-12-23): Ash accepted every recommendation below, with no support
-for the old pane API, because nothing uses it yet. **Everything is built except
-step 8, the docked side column.** Its board is drawn and waits for Ash:
+for the old pane API, because nothing uses it yet. **Everything is built**,
+including the docked side column, from this board:
 [Docked extension panes](https://claude.ai/artifact/7x48KYSrGihAJsWUe2rS81#artboard-Tray-Docked-Panes)
 on the "Studio UI refresh" canvas. Ticket: "Rethink extension panes".
 
@@ -298,6 +298,12 @@ Details, and that area already swaps between Details, Versions and Settings.
 This is the largest visual change, so it needs a board on the "Studio UI
 refresh" canvas before it's built, and it ships after the API.
 
+As built: panes dock by default. `ahistoric.floatingPanes` holds the ones that
+float, and `ahistoric.activeDockedPane` the open tab. Only the open tab is
+mounted. The column is `panels/BasePanel/DockedPanes.tsx`; its width is
+`dockedLayout.panesWidth`, 340 to start and 220 to 600, and it narrows before the
+page goes under 320. Dragging a floating pane into the column isn't supported.
+
 ### Looking like Studio
 
 Three layers, each useful without the next:
@@ -386,7 +392,7 @@ also needs design or touches layout.
 | 5 | **Built.** Move the inspector and `pattern-map` to the new API, rewrite the guide page and the skill | Medium | **Yes.** The inspector lives there. This is the test of steps 2 to 4: if it still needs a workaround, fix the API before release |
 | 6 | **Built.** Tokens and classes, documented, with a gallery section (`studio/src/styles/paneClasses.ts`). The control classes are generated from the primitives' own CSS | Medium | No, but step 5's inspector is the check |
 | 7 | **Built.** `styles: 'page'` | Medium | After step 3 |
-| 8 | Docked side column. **Board drawn, waiting for review** | Large | After step 3, and after a board |
+| 8 | **Built.** Docked side column | Large | After step 3, and after a board |
 | 9 | **Built.** `ui.renderProp` | Large | No. Coordinate with details-buttons, since both touch Details' rows |
 
 Each step needs unit tests in `backstage/studio/src`, a line in `CHANGELOG.md`,

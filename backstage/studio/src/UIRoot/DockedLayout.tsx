@@ -24,6 +24,7 @@ const DockedGridArea = {
   toolbar: 'toolbar',
   outline: 'outline',
   viewport: 'viewport',
+  panes: 'panes',
   details: 'details',
   sequencer: 'sequencer',
 } as const
@@ -78,6 +79,14 @@ export const DockedViewportSlot: React.FC = () => (
   <div className={styles.viewport} />
 )
 
+/** The column of extension panes, there only while one is docked in it. */
+export const DockedPanesSlot: React.FC<SlotProps> = ({children}) => (
+  <div className={cx(styles.slot, styles.panes)}>
+    <div className={styles.pane}>{children}</div>
+    <DockResizeHandle edge="panesLeft" />
+  </div>
+)
+
 export const DockedDetailsSlot: React.FC<SlotProps> = ({children}) => {
   const {detailsWidth} = useLayoutMode()
   return (
@@ -104,12 +113,14 @@ export const DockedSequencerSlot: React.FC<SlotProps> = ({children}) => (
 /** Grid tracks for the panes that are showing; hidden panes take no gutter. */
 function gridTemplate(
   outlineWidth: number,
+  panesWidth: number,
   detailsWidth: number,
   sequencerHeight: number,
 ): React.CSSProperties {
   const middle = [
     outlineWidth > 0 ? DockedGridArea.outline : null,
     DockedGridArea.viewport,
+    panesWidth > 0 ? DockedGridArea.panes : null,
     detailsWidth > 0 ? DockedGridArea.details : null,
   ].filter((area): area is NonNullable<typeof area> => area !== null)
   const rows = [
@@ -124,6 +135,7 @@ function gridTemplate(
     gridTemplateColumns: [
       outlineWidth > 0 ? `${outlineWidth}px` : null,
       'minmax(0, 1fr)',
+      panesWidth > 0 ? `${panesWidth}px` : null,
       detailsWidth > 0 ? `${detailsWidth}px` : null,
     ]
       .filter(Boolean)
@@ -144,6 +156,7 @@ const DockedLayout: React.FC<{children: React.ReactNode}> = ({children}) => {
     viewportWidth,
     viewportHeight,
     outlineWidth,
+    panesWidth,
     detailsWidth,
     sequencerHeight,
     isDocked,
@@ -188,7 +201,12 @@ const DockedLayout: React.FC<{children: React.ReactNode}> = ({children}) => {
   return (
     <div
       className={styles.grid}
-      style={gridTemplate(outlineWidth, detailsWidth, sequencerHeight)}
+      style={gridTemplate(
+        outlineWidth,
+        panesWidth,
+        detailsWidth,
+        sequencerHeight,
+      )}
     >
       {children}
     </div>

@@ -130,6 +130,83 @@ describe('once initialized', () => {
     stop()
   })
 
+  describe('the side column', () => {
+    const docked = () =>
+      getStudio()
+        .paneManager.dockedPanesD.getValue()
+        .map((pane) => pane.pane.title)
+    const active = () =>
+      getStudio().paneManager.activeDockedPaneD.getValue()?.pane.title
+    const setDocked = (pane: {id: string}, isDocked: boolean) =>
+      getStudio().paneManager.setDocked(pane.id as any, isDocked)
+    const openThree = () => {
+      extend({multiple: true, title: 'P'})
+      return [1, 2, 3].map(() => studio.panes.open('test-pane'))
+    }
+
+    it('shows the pane opened or focused last', () => {
+      const [a] = openThree()
+      expect(docked()).toEqual(['P', 'P 2', 'P 3'])
+      expect(active()).toBe('P 3')
+      a.focus()
+      expect(active()).toBe('P')
+    })
+
+    it('shows the next pane when the open one closes, or the one before', () => {
+      const [, b, c] = openThree()
+      b.focus()
+      b.close()
+      expect(active()).toBe('P 3')
+      c.close()
+      expect(active()).toBe('P')
+    })
+
+    it('keeps the open one when another closes', () => {
+      const [a, b] = openThree()
+      b.focus()
+      a.close()
+      expect(active()).toBe('P 2')
+    })
+
+    it('floats and docks a pane without an undo step', async () => {
+      const [a, b] = openThree()
+      const before = historic()
+      const fn = jest.fn()
+      const stop = studio.panes.onChange(fn)
+      a.focus()
+      setDocked(a, false)
+      expect(docked()).toEqual(['P 2', 'P 3'])
+      expect(active()).toBe('P 2')
+      a.focus()
+      expect(active()).toBe('P 2')
+      setDocked(a, true)
+      expect(docked()).toEqual(['P 2', 'P 3', 'P'])
+      expect(active()).toBe('P')
+      expect(b.title).toBe('P 2')
+      expect(historic()).toBe(before)
+      await nextTick()
+      expect(fn).toHaveBeenCalledTimes(1)
+      stop()
+    })
+
+    it('remembers that a pane floats, unless it is `multiple`', () => {
+      extend({})
+      const single = studio.panes.open('test-pane')
+      setDocked(single, false)
+      single.close()
+      studio.panes.open('test-pane')
+      expect(docked()).toEqual([])
+      setDocked(single, true)
+      single.close()
+
+      const [a] = openThree()
+      setDocked(a, false)
+      studio.panes.close('test-pane')
+      studio.panes.open('test-pane')
+      expect(docked()).toHaveLength(1)
+    })
+  })
+
   it('warns once about a large state', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
     extend({multiple: true})
