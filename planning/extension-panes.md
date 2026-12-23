@@ -1,10 +1,13 @@
 # Extension panes: plan
 
 Status (2026-12-23): Ash accepted every recommendation below, with no support
-for the old pane API, because nothing uses it yet. Step 1 (the bug fixes) and
-step 6 (tokens and classes) are built. Ticket: "Rethink extension panes".
-Based on `main` at 111d48f0 and the uncommitted work in
-`.claude/worktrees/threejs-improvements` (called "the Three.js branch" below).
+for the old pane API, because nothing uses it yet. **Everything is built except
+step 8, the docked side column.** Its board is drawn and waits for Ash:
+[Docked extension panes](https://claude.ai/artifact/7x48KYSrGihAJsWUe2rS81#artboard-Tray-Docked-Panes)
+on the "Studio UI refresh" canvas. Ticket: "Rethink extension panes".
+
+"Where we are" describes the code before this work. "The Three.js branch" there
+has since merged into `main`.
 
 ## Recommendation
 
@@ -258,7 +261,9 @@ soon as it arrives.
   history to `ahistoric`, where Studio already keeps whether Outline and Details
   show. Positions stay where they are, so dragging a pane is still undoable
   like Studio's own panes. A single pane keeps its position and state after
-  closing. A `multiple` pane drops both when closed.
+  closing. A `multiple` pane drops its state when closed. Its position stays in
+  the saved layout, because removing it would be an undo step, so a new pane gets
+  an id that has no position yet.
 - **State.** JSON, in this browser only, never in the project file. To share or
   animate a value, use a sheet object, as now.
 - **Errors.** `mount` and cleanup run in a try/catch. A failure shows an error
@@ -372,20 +377,17 @@ No migration code and no aliases. In the same change that adds `studio.panes`:
 Small is one or two files. Medium is several files plus tests and docs. Large
 also needs design or touches layout.
 
-| # | Step | Size | Wait for the Three.js branch? |
+| # | Step | Size | Order, as planned |
 | --- | --- | --- | --- |
 | 1 | **Built.** Bug fixes: catch `mount` and cleanup errors, new node per mount, regression tests | Small | No. It changes `Content` in `ExtensionPaneWrapper.tsx`; that branch's lines there are the title and the size |
-| 2 | Definition fields: `title`, `icon`, `multiple`, `minSize`, `defaultPosition`, auto height, cascade | Medium | **Yes.** Same lines as its `defaultSize` and title change |
-| 3 | `studio.panes`, `ctx.pane`, `signal`, async mount, saved state, move out of undo, `extend()` cleanup, remove the old calls | Medium | **Yes.** Same `PaneManager.createPane` and `BackstageStudio.ts` |
-| 4 | `Pane` toolbar item | Small | **Yes.** Same toolbar types |
-| 5 | Move the inspector and `pattern-map` to the new API, rewrite the guide page and the skill | Medium | **Yes.** The inspector lives there. This is the test of steps 2 to 4: if it still needs a workaround, fix the API before release |
+| 2 | **Built.** Definition fields: `title`, `icon`, `multiple`, `minSize`, `defaultPosition`, auto height, cascade | Medium | **Yes.** Same lines as its `defaultSize` and title change |
+| 3 | **Built.** `studio.panes`, `ctx.pane`, `signal`, async mount, saved state, move out of undo, `extend()` cleanup, remove the old calls | Medium | **Yes.** Same `PaneManager.createPane` and `BackstageStudio.ts` |
+| 4 | **Built.** `Pane` toolbar item | Small | **Yes.** Same toolbar types |
+| 5 | **Built.** Move the inspector and `pattern-map` to the new API, rewrite the guide page and the skill | Medium | **Yes.** The inspector lives there. This is the test of steps 2 to 4: if it still needs a workaround, fix the API before release |
 | 6 | **Built.** Tokens and classes, documented, with a gallery section (`studio/src/styles/paneClasses.ts`). The control classes are generated from the primitives' own CSS | Medium | No, but step 5's inspector is the check |
-| 7 | `styles: 'page'` | Medium | After step 3 |
-| 8 | Docked side column | Large | After step 3, and after a board |
-| 9 | `ui.renderProp` | Large | No. Coordinate with details-buttons, since both touch Details' rows |
-
-Steps 2 to 5 make one release. 6 to 9 can each ship alone, in any order after
-that. If the Three.js branch is slow to land, do 1, 6 and the board for 8 first.
+| 7 | **Built.** `styles: 'page'` | Medium | After step 3 |
+| 8 | Docked side column. **Board drawn, waiting for review** | Large | After step 3, and after a board |
+| 9 | **Built.** `ui.renderProp` | Large | No. Coordinate with details-buttons, since both touch Details' rows |
 
 Each step needs unit tests in `backstage/studio/src`, a line in `CHANGELOG.md`,
 and a check in the playground floating, docked, hidden and shown, and at a UI
@@ -394,18 +396,14 @@ fixture (`compat-tests/fixtures/vite-backstage-full-stack`).
 
 ## Risks
 
-- **Merging with the Three.js branch.** It has about 75 changed files, all
-  uncommitted, so its pane code may still move. Re-read its diff before step 2.
 - **Public CSS is easy to break by accident.** Keep the token list short and
   tested, and put the classes in the gallery so a restyle shows up.
-- **`styles: 'page'` has unknowns:** focus order through a slot, drag blocking
-  while Studio is dragging, and the `contain: strict` on Studio's host element.
-  Try it on a React and Tailwind page before promising it in docs.
-- **`renderProp` could tie us to how Details works today.** Detail rows read
-  hover, filter and context-menu state from the Details panel. Limit the first
-  version to one prop per call.
-- **Removing the old saved panes** changes the shape of saved state. Check that
-  Studio still loads real saved state from 0.8.
+- **`renderProp` ties us to how Details works today.** Its rows run outside
+  Studio's root, so they open their own context menu, ignore the Details filter,
+  and don't lock the cursor while dragging. It stays experimental.
+- **A shadow root inside Studio is zoomed twice** unless its host has
+  `data-inside-studio` (`css.tsx` sets it). Anything new that renders into a pane
+  must go through `withStyledShadow`.
 - **State size.** It shares `localStorage` with project data, and a full store
   stops Studio saving. Warn in the console above 100 KB per pane.
 
