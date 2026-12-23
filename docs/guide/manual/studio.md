@@ -189,6 +189,7 @@ The **You** tab is only for you. These are saved in your browser, for the addres
 | Number drag speed | How fast a number changes when you drag it. Doesn't affect props with a range at both ends, which follow the pointer. |
 | Sequencer scroll wheel | Whether the wheel scrolls the rows or zooms time. `Ctrl` + wheel does the other. |
 | Confirm before publishing | Off: **Publish** writes the state file without asking first. It still asks if the file changed on disk. |
+| New version notices | Says when a newer `@unseenco/backstage` is on npm. Studio asks the registry at most once a day, only on local pages or with the dev server, and sends no project data. |
 
 ### Project settings
 

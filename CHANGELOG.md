@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New features
+  - **Studio:** Says when a newer version of `@unseenco/backstage` is on npm. It asks the registry at most once a day, on local pages or with the dev server, sending no project data. Turn it off under **New version notices** in Settings.
   - **Dev server:** `npx backstage resolve` resolves the `revisionHistory` conflict git reports when two branches both saved a state file.
 - Breaking changes
   - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page are gone. To follow a sound, set `sequence.position` from its current time.

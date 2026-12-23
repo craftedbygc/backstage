@@ -168,8 +168,16 @@ const InteractiveBase = ({onMove, onKey, ...rest}: Props) => {
       const toggleEvent = state
         ? target?.addEventListener
         : target?.removeEventListener
-      toggleEvent?.call(target, touch ? 'touchmove' : 'mousemove', handleMove)
-      toggleEvent?.call(target, touch ? 'touchend' : 'mouseup', handleMoveEnd)
+      toggleEvent?.call(
+        target,
+        touch ? 'touchmove' : 'mousemove',
+        handleMove as EventListener,
+      )
+      toggleEvent?.call(
+        target,
+        touch ? 'touchend' : 'mouseup',
+        handleMoveEnd as EventListener,
+      )
     }
 
     return [handleMoveStart, handleKeyDown, toggleDocumentEvents]
