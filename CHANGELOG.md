@@ -17,6 +17,7 @@
   - **Studio:** Agents can edit every variant of a sheet, not only `default`: their tools work on the variant Studio shows, and the new `showVariant` tool switches it. Your own edits in a variant are kept when you discard an agent's preview, as in `default`.
   - **Dev server:** The MCP server tells agents more about how to work in Studio, for those without the `backstage-studio` skill.
 - Bug fixes
+  - **Studio:** Wheel and touch events over Studio no longer reach the page's own listeners, so smooth-scroll libraries don't scroll the page while you scroll a pane.
   - **Studio:** A state file changed by a git merge or by hand is no longer ignored, then overwritten by the next Publish. Studio compares its content as well as its revision, and asks which to keep if you have unsaved changes.
   - **Core:** An error thrown in an `onChange()` or `onValuesChange()` callback no longer stops the animation loop, or permanently silences the other callbacks due on that frame. The error is still thrown.
   - **Core:** Waking up right after going idle no longer starts a second `requestAnimationFrame` loop.
