@@ -273,6 +273,12 @@ The **Page size** button in the toolbar opens a menu: **Full size**, **Tablet**
 middle of docked Studio, which docks first if it floats. The page is scaled down
 when there isn't room, never up. **Rotate** above it turns it on its side.
 
+Drag the preview's right or bottom edge, or the corner between them, to change
+its size, or type one above it. The size is kept for you, in
+[Settings](#your-settings), until you reset it. There you can also add sizes of
+your own. To change or add sizes for everyone on the project, use the
+[project settings](#project-settings).
+
 The preview is your page loaded a second time, in a frame, so media queries,
 `vw` and `vh`, `innerWidth` and fixed elements are all right for the size.
 Edits, the playhead and page scroll stay in step with Studio. So does what you
@@ -351,6 +357,7 @@ and **Reset state** leaves them alone.
 | Number drag speed         | How fast a number changes when you drag it. Doesn't affect props with a range at both ends, which follow the pointer.                                      |
 | Sequencer scroll wheel    | Whether the wheel scrolls the rows or zooms time. `Ctrl` + wheel does the other.                                                                           |
 | Confirm before publishing | Off: **Publish** writes the state file without asking first. It still asks if the file changed on disk.                                                    |
+| Preview sizes             | What **Page size** offers you for the [phone and tablet preview](#phone-and-tablet-preview): change a size or add your own.                                |
 
 ### Project settings
 
@@ -359,11 +366,12 @@ The **Project** tab is for everyone on the project. With the
 [`backstage.config.json`](./dev-server.md#project-settings), so you can commit
 them:
 
-| Setting                  | Does                                                                                               |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| Accent colour            | The same as `accentHex`                                                                            |
-| Collapse outline folders | The same as `collapseOutlineFolders`                                                               |
-| Number precision         | Decimal places for numbers, unless the [project or prop](./prop-types.md) sets its own `precision` |
+| Setting                  | Does                                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Accent colour            | The same as `accentHex`                                                                                                 |
+| Collapse outline folders | The same as `collapseOutlineFolders`                                                                                    |
+| Number precision         | Decimal places for numbers, unless the [project or prop](./prop-types.md) sets its own `precision`                      |
+| Preview sizes            | What **Page size** offers for the [phone and tablet preview](#phone-and-tablet-preview). Your own sizes win over these. |
 
 A value passed to `studio.initialize()` wins, and its row then says it's set in
 your code. Without a dev server, and on deployed sites, these are read-only and

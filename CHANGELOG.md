@@ -26,6 +26,7 @@
   - **Studio, Core:** `sheet.object()` takes a `typeLabel` option, a short type name shown beside the object in the outline and at the head of the details panel.
   - **Studio, Core:** `types.number(value, {display: 'degrees'})` shows an angle in degrees and stores radians. `types.compound(props, {groups})` puts props under collapsible headings in the details panel.
   - **Studio:** Phone and tablet preview: **Page size** in the toolbar shows the page at 390 × 844 or 820 × 1180 in docked Studio, with rotate. Media queries and viewport units are right for the size, and Studio follows the sequence variant the page picks there. Picking, gizmo and orbit camera work in the preview.
+  - **Studio, Dev server:** Preview sizes can be changed: drag the preview's edges or type a size, which is kept in your settings. The `previewSizes` setting in `backstage.config.json` changes or adds sizes for everyone on the project.
   - **Studio, Core:** `studio.ui.isPageCovered` and `studio.ui.onPageCoveredToggle()` tell your page that the preview covers it, so it can stop drawing. `isPreviewWindow()` is true in the preview itself.
   - **Studio:** Docking or floating Studio is no longer an undo step, and undo can no longer remove a project's state by going back past the page load.
   - **Three.js:** The gizmo's mode, world/local space, the view mode and what's isolated are remembered per scene, and work in the phone and tablet preview.

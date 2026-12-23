@@ -200,6 +200,54 @@
   min-width: 76px;
 }
 
+/* The preview sizes: a list under their row's text. */
+.row[data-stacked] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--studio-ctl);
+}
+
+.sizeName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--studio-text-2);
+}
+
+/* Its text lines up with the names that aren't fields. */
+.sizeNameField.sizeNameField {
+  flex: 1;
+  min-width: 0;
+  margin-left: -8px;
+}
+
+/* Kept free, so the fields line up. */
+.sizeUndo {
+  flex: none;
+  width: 24px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.addSize {
+  align-self: flex-start;
+}
+
 .swatch {
   flex: none;
   width: 16px;

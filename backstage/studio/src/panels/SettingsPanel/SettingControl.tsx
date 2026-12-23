@@ -12,8 +12,11 @@ import {
 import {RgbaColorPicker} from '@unseenco/backstage/studio/uiComponents/colorPicker'
 import BasicSelect from '@unseenco/backstage/studio/uiComponents/form/BasicSelect'
 import BasicStringInput from '@unseenco/backstage/studio/uiComponents/form/BasicStringInput'
-import type {SettingDef} from '@unseenco/backstage/studio/settings/definitions'
+import type {SettingDef as AnySettingDef} from '@unseenco/backstage/studio/settings/definitions'
 import styles from './SettingsPanel.module.css'
+
+/** All but the ones with a control of their own in the pane. */
+export type SettingDef = Exclude<AnySettingDef, {type: 'previewSizes'}>
 
 type Value = string | number | boolean
 

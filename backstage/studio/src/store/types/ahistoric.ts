@@ -2,6 +2,7 @@ import type {ProjectState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {ProjectId, SheetId} from '@unseenco/backstage-shared/utils/ids'
 import type {IRange, StrictRecord} from '@unseenco/backstage-shared/utils/types'
+import type {PreviewSizes} from '@unseenco/backstage-shared/devServerProtocol'
 import type {PointableSet} from '@unseenco/backstage-shared/utils/PointableSet'
 import type {StudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 
@@ -9,6 +10,8 @@ export type KeyframeWithPathToPropFromCommonRoot = {
   pathToProp: (string | number)[]
   keyframe: Keyframe
 }
+
+export type UserSettingValue = string | number | boolean | PreviewSizes
 
 export type StudioAhistoricState = {
   /**
@@ -34,7 +37,7 @@ export type StudioAhistoricState = {
    * `settings/definitions.ts`). Values are checked when read. Resetting
    * Studio's state keeps them.
    */
-  userSettings?: Record<string, string | number | boolean>
+  userSettings?: Record<string, UserSettingValue>
   visibilityState: 'everythingIsHidden' | 'everythingIsVisible'
   /**
    * When true, studio panels are arranged in a fixed dock layout around a
@@ -43,7 +46,8 @@ export type StudioAhistoricState = {
   dockedMode?: boolean
   /** The size docked Studio shows the page at. undefined: the page itself. */
   devicePreview?: {
-    device: 'phone' | 'tablet'
+    /** The id of one of the preview sizes (see `previewDevices.ts`). */
+    device: string
     /** On its side. */
     rotated?: boolean
   }

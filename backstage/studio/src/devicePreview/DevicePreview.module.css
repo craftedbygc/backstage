@@ -48,13 +48,16 @@
   overflow: hidden;
   display: flex;
   gap: 8px;
+  align-items: center;
   margin-right: 6px;
-  color: var(--studio-text);
-}
-
-.label span {
   color: var(--studio-text-3);
   font-variant-numeric: tabular-nums;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--studio-text);
 }
 
 .warning {
@@ -62,9 +65,14 @@
   color: var(--studio-danger);
 }
 
-.screen {
+.stage {
   position: relative;
   flex: none;
+}
+
+.screen {
+  position: relative;
+  height: 100%;
   overflow: hidden;
   border-radius: var(--studio-pane-r);
   box-shadow: var(--studio-edge);
@@ -77,6 +85,10 @@
   background: #fff;
   color-scheme: normal;
   transform-origin: 0 0;
+}
+
+:global(#pointer-root) .frame.frame[data-inert] {
+  pointer-events: none;
 }
 
 .frame[data-hidden] {

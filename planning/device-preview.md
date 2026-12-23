@@ -107,8 +107,8 @@ Studio has no breakpoints to map them to.
 1. **Build it, given that some projects can't use it?** Yes, off by default.
    It suits normal sites on a dev server; see the risks for what it won't suit.
 2. **Which sizes?** Phone 390×844, Tablet 820×1180, and Full (off), plus a
-   rotate button. Scale down to fit, never up. No device list or custom size
-   yet.
+   rotate button. Scale down to fit, never up. No device list.
+   Custom sizes were left out at first and added later (see below).
 3. **Should the variant follow the size?** Yes, as above.
 4. **Docked only?** Yes. Floating panes would cover the frame, and docked mode
    already has a hole of the right shape. The button docks Studio if needed.
@@ -192,6 +192,20 @@ Studio has no breakpoints to map them to.
 - Not covered: selecting or hiding an object that isn't registered, in the
   scene inspector, only changes the page behind.
 
+**Sizes (added after step 6, replacing "no custom sizes"):**
+
+- A size comes from three places, by name: Studio's Tablet and Phone, the
+  project's `previewSizes` in `backstage.config.json`, then your own
+  `ownPreviewSizes` in this browser. Both are settings, edited in the Settings
+  pane (`PreviewSizesControl`).
+- Dragging the preview's right or bottom edge or the corner, or typing in the
+  bar, changes your own size of that preset. Back at the size it has anyway,
+  nothing is stored.
+- The scale doesn't grow during a drag, so the edge stays under the pointer.
+  The frame lets go of the pointer while a button is down in Studio, or it would
+  take over drags towards it.
+- Deployed sites don't get the project's sizes, as they have no dev server.
+
 Steps 1 and 2 also fix the existing remote editor, so they're worth doing even
 if the rest is dropped. **Stop after step 4 and try it on two client sites**
 before 5–7.
@@ -214,6 +228,6 @@ before 5–7.
 
 ## Leave out
 
-Device frames, a device list, custom sizes, several sizes side by side, network
+Device frames, a device list, several sizes side by side, network
 or CPU throttling, touch emulation, floating mode, and the sized popup (add it
 only if framing refusals turn out to be common).

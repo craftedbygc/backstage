@@ -491,6 +491,14 @@ describe('project settings', () => {
     expect(readConfig()).toBe(before)
   })
 
+  it('writes preview sizes', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const previewSizes = {Laptop: {width: 1280, height: 800}}
+    const res = await handle(putSettings({previewSizes}))
+    expect((await res.json()).settings).toEqual({previewSizes})
+    expect(JSON.parse(readConfig()).settings).toEqual({previewSizes})
+  })
+
   it('keeps the settings it wasn’t asked to change', async () => {
     const handle = createDevStateHandler({cwd: root})
     await handle(putSettings({numberPrecision: 2}))
@@ -505,6 +513,11 @@ describe('project settings', () => {
     ['a value of the wrong type', {numberPrecision: '3'}],
     ['a value out of range', {numberPrecision: 99}],
     ['a colour that isn’t hex', {accentHex: 'red'}],
+    ['a preview size without a height', {previewSizes: {Phone: {width: 390}}}],
+    [
+      'a preview size out of range',
+      {previewSizes: {Phone: {width: 390, height: 9}}},
+    ],
     ['an unknown setting', {projects: {home: '../../evil.json'}}],
     ['a valid setting next to a bad one', {numberPrecision: 2, nope: 1}],
     ['an inherited key', '{"__proto__": {"accentHex": "#ffffff"}}'],

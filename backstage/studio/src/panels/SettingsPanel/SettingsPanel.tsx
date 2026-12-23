@@ -1,4 +1,5 @@
 import React, {useState} from 'react'
+import type {PreviewSizes} from '@unseenco/backstage-shared/devServerProtocol'
 import {val} from '@unseenco/backstage/dataverse'
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
@@ -57,9 +58,11 @@ import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageL
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {FixedSettingValue, SettingControl} from './SettingControl'
+import {PreviewSizesControl} from './PreviewSizesControl'
 import styles from './SettingsPanel.module.css'
 
 type Tab = 'user' | 'project'
+type SimpleValue = string | number | boolean
 
 const tabs: SegmentedOption<Tab>[] = [
   {value: 'user', label: 'You', className: styles.tab},
@@ -106,13 +109,19 @@ const SettingRow: React.FC<{id: SettingId; editable: boolean}> = ({
         ? setting
         : undefined
   const canEdit = editable && fromCode === undefined
+  const projectSizes = useSetting('previewSizes')
+  const isList = def.type === 'previewSizes'
 
   return (
-    <div className={styles.row} data-setting={id}>
+    <div
+      className={styles.row}
+      data-setting={id}
+      data-stacked={isList ? '' : undefined}
+    >
       <div className={styles.text}>
         <span className={styles.label}>
           {def.label}
-          {canEdit && source === 'stored' && (
+          {canEdit && source === 'stored' && !isList && (
             <Tooltip content="Back to the default">
               <IconButton
                 label={`Reset ${def.label}`}
@@ -129,18 +138,33 @@ const SettingRow: React.FC<{id: SettingId; editable: boolean}> = ({
           {fromCode === undefined ? def.hint : 'Set in your code.'}
         </span>
       </div>
-      <div className={styles.control}>
-        {canEdit ? (
-          <SettingControl
-            def={def}
-            value={setting}
-            onChange={(value) => void saveSetting(id, value as typeof setting)}
-            onPreview={(value) => previewSetting(id, value as typeof setting)}
-          />
-        ) : (
-          <FixedSettingValue def={def} value={fromCode ?? setting} />
-        )}
-      </div>
+      {isList ? (
+        <PreviewSizesControl
+          value={setting as PreviewSizes}
+          inherited={id === 'ownPreviewSizes' ? projectSizes : undefined}
+          onChange={
+            canEdit ? (value) => void saveSetting(id, value) : undefined
+          }
+        />
+      ) : (
+        <div className={styles.control}>
+          {canEdit ? (
+            <SettingControl
+              def={def}
+              value={setting as SimpleValue}
+              onChange={(value) =>
+                void saveSetting(id, value as typeof setting)
+              }
+              onPreview={(value) => previewSetting(id, value as typeof setting)}
+            />
+          ) : (
+            <FixedSettingValue
+              def={def}
+              value={(fromCode ?? setting) as SimpleValue}
+            />
+          )}
+        </div>
+      )}
     </div>
   )
 }

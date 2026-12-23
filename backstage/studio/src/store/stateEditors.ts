@@ -97,6 +97,7 @@ import type {
   StudioAhistoricState,
   StudioEphemeralState,
   StudioHistoricStateSequenceEditorMarker,
+  UserSettingValue,
 } from './types'
 import {clamp, uniq} from 'lodash-es'
 import {
@@ -573,7 +574,7 @@ namespace stateEditors {
       /** `undefined` goes back to the default. */
       export function setUserSetting(p: {
         id: string
-        value: string | number | boolean | undefined
+        value: UserSettingValue | undefined
       }) {
         const settings = (drafts().ahistoric.userSettings ??= {})
         if (p.value === undefined) delete settings[p.id]

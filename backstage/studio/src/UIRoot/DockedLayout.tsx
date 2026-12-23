@@ -11,6 +11,7 @@ import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {useLayoutMode} from './LayoutModeContext'
 import DockResizeHandle from './DockResizeHandle'
 import DevicePreview from '@unseenco/backstage/studio/devicePreview/DevicePreview'
+import {useDevicePreview} from '@unseenco/backstage/studio/devicePreview/usePreviewSizes'
 import {notifyDockedResize} from '@unseenco/backstage/studio/UI/dockedViewport'
 import {
   applyDockedPageViewport,
@@ -76,7 +77,7 @@ export const DockedOutlineSlot: React.FC<SlotProps> = ({children}) => {
 }
 
 export const DockedViewportSlot: React.FC = () => {
-  const preview = useVal(getStudio().atomP.ahistoric.devicePreview)
+  const preview = useDevicePreview()
   return (
     <div className={styles.viewport}>
       {preview && <DevicePreview {...preview} />}
