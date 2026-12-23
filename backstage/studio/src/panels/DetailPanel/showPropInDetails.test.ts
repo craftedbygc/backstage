@@ -17,6 +17,7 @@ import ObjectDetails from './ObjectDetails'
 import SelectionDetails from './SelectionDetails'
 import styles from './DetailPanel.module.css'
 import {showPropInDetails} from './showPropInDetails'
+import PrimitivePropRow from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Left/PrimitivePropRow'
 
 const config = () => ({
   visible: true,
@@ -30,6 +31,9 @@ const config = () => ({
     {groups: [{label: 'Debugging', props: ['wireframe'], collapsed: true}]},
   ),
 })
+
+const isLite = process.env.BACKSTAGE_LITE_TEST === '1'
+const testFull = isLite ? test.skip : test
 
 const settle = (change?: () => void) =>
   act(async () => {
@@ -106,7 +110,18 @@ async function setup(count: number) {
     await settle(() => root.unmount())
     pane.remove()
   }
-  return {objects, render, pane, text, filter, type, toggle, openSections, stop}
+  return {
+    studio,
+    objects,
+    render,
+    pane,
+    text,
+    filter,
+    type,
+    toggle,
+    openSections,
+    stop,
+  }
 }
 
 beforeEach(() => {
@@ -196,3 +211,54 @@ test("opens the object's section and keeps the selection", async () => {
   expect(outlineSelectedSheetObjects()).toEqual([objects[4]])
   await stop()
 })
+
+testFull(
+  'the keyframe buttons of a prop leave a selection with its object',
+  async () => {
+    const {objects, render, studio, stop} = await setup(3)
+    const [a, b, c] = objects
+    await render([a, b])
+    const el = document.createElement('div')
+    document.body.append(el)
+    const root = createRoot(el)
+    const pressMark = async (sheetObject: SheetObject) => {
+      studio.transaction(({stateEditors}) => {
+        stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsSequenced(
+          {
+            ...sheetObject.address,
+            pathToProp: ['visible'],
+            sequenceVariant: 'default' as $IntentionalAny,
+          },
+          t.boolean(true),
+        )
+      })
+      await settle(() =>
+        root.render(
+          React.createElement(PrimitivePropRow, {
+            key: sheetObject.address.objectKey,
+            leaf: {
+              type: 'primitiveProp',
+              sheetObject,
+              pathToProp: ['visible'],
+              propConf: t.boolean(true),
+              depth: 1,
+              nodeHeight: 20,
+              shouldRender: true,
+            } as $IntentionalAny,
+          }),
+        ),
+      )
+      await settle(() =>
+        el.querySelector<HTMLElement>('button[data-prop-mark]')!.click(),
+      )
+    }
+
+    await pressMark(b)
+    expect(outlineSelectedSheetObjects()).toEqual([a, b])
+    await pressMark(c)
+    expect(outlineSelectedSheetObjects()).toEqual([c])
+    await settle(() => root.unmount())
+    el.remove()
+    await stop()
+  },
+)

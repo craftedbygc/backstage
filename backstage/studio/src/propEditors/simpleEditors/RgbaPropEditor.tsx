@@ -1,5 +1,6 @@
 import type {PropTypeConfig_Rgba} from '@unseenco/backstage/propTypes'
 import {validHexRegExp} from '@unseenco/backstage-shared/utils/color'
+import type {Rgba} from '@unseenco/backstage-shared/utils/color'
 import {
   decorateRgba,
   rgba2hex,
@@ -31,12 +32,36 @@ function RgbaPropEditor({
 
   const onChange = useCallback(
     (color: string) => {
-      const parsed = parseHexKeepingAlpha(color, value.a)
-      if (!parsed) return
-      editingTools.permanentlySetValue(decorateRgba(parsed))
+      const withAlphaOf = ({a}: Rgba) =>
+        decorateRgba(parseHexKeepingAlpha(color, a)!)
+      if (!validHexRegExp.test(color.trim())) return
+      if (editingTools.permanentlyChangeEach) {
+        editingTools.permanentlyChangeEach(withAlphaOf)
+      } else {
+        editingTools.permanentlySetValue(withAlphaOf(value))
+      }
     },
-    [editingTools, value.a],
+    [editingTools, value],
   )
+
+  /** The alpha that the picker showed when the edit under way in it started. */
+  const alphaAtStartRef = useRef<number>(undefined)
+  const onPick = (color: Rgba, commit: boolean) => {
+    const alphaAtStart = (alphaAtStartRef.current ??= value.a)
+    if (commit) alphaAtStartRef.current = undefined
+
+    const {temporarilyChangeEach, permanentlyChangeEach} = editingTools
+    // The picker's bars round alpha to two decimals
+    const keepsAlpha = Math.abs(color.a - alphaAtStart) <= 0.005
+    if (keepsAlpha && temporarilyChangeEach && permanentlyChangeEach) {
+      const changeEach = commit ? permanentlyChangeEach : temporarilyChangeEach
+      changeEach(({a}) => decorateRgba({...color, a}))
+    } else if (commit) {
+      editingTools.permanentlySetValue(decorateRgba(color))
+    } else {
+      editingTools.temporarilySetValue(decorateRgba(color))
+    }
+  }
 
   const onOpenChange = useCallback((next: boolean) => {
     if (!next) closedAtRef.current = performance.now()
@@ -102,13 +127,12 @@ function RgbaPropEditor({
         >
           <RgbaColorPicker
             color={{r: value.r, g: value.g, b: value.b, a: value.a}}
-            temporarilySetValue={(color) => {
-              editingTools.temporarilySetValue(decorateRgba(color))
+            temporarilySetValue={(color) => onPick(color, false)}
+            permanentlySetValue={(color) => onPick(color, true)}
+            discardTemporaryValue={() => {
+              alphaAtStartRef.current = undefined
+              editingTools.discardTemporaryValue()
             }}
-            permanentlySetValue={(color) => {
-              editingTools.permanentlySetValue(decorateRgba(color))
-            }}
-            discardTemporaryValue={editingTools.discardTemporaryValue}
           />
         </div>
       </Popover>

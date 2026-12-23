@@ -59,23 +59,17 @@ function NumberPropEditor({
 
   const mixedNumbers = useMemo(() => {
     if (!mixed || !temporarilyChangeEach || !permanentlyChangeEach) return
+    // Not rounded here: each object has its own precision
+    const inShownUnit = asDegrees ? radiansToDegrees(1) : 1
     const offsetBy = (delta: number) => (start: number) =>
-      asDegrees
-        ? degreesToRadians(radiansToDegrees(start) + delta, precision)
-        : roundNumberToPrecision(start + delta, precision)
+      start + delta / inShownUnit
     return {
       temporarilyOffset: (delta: number) =>
         temporarilyChangeEach(offsetBy(delta)),
       permanentlyOffset: (delta: number) =>
         permanentlyChangeEach(offsetBy(delta)),
     }
-  }, [
-    mixed,
-    temporarilyChangeEach,
-    permanentlyChangeEach,
-    asDegrees,
-    precision,
-  ])
+  }, [mixed, temporarilyChangeEach, permanentlyChangeEach, asDegrees])
 
   return (
     <BasicNumberInput

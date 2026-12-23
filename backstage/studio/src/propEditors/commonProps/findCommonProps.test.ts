@@ -34,6 +34,27 @@ describe('findCommonProps()', () => {
     expect(props.b.range).toEqual([0, 1])
   })
 
+  test('a number has the decimals of the most precise', () => {
+    const {props} = common(
+      {a: t.number(0, {precision: 0}), b: t.number(0, {precision: 1})},
+      {a: t.number(0, {precision: 2}), b: t.number(0, {precision: 1})},
+    ) as any
+    expect([props.a.precision, props.b.precision]).toEqual([2, 1])
+    // 3 unless the project says otherwise
+    const withDefault = common({a: t.number(0, {precision: 0})}, {a: 0}) as any
+    expect(withDefault.props.a.precision).toBe(3)
+  })
+
+  test('dragging a number takes the smallest step', () => {
+    const {props} = common(
+      {a: t.number(0, {nudgeMultiplier: 10}), b: 0},
+      {a: t.number(0, {nudgeMultiplier: 0.1}), b: 0},
+      {a: 0, b: 0},
+    ) as any
+    expect(props.a.nudgeMultiplier).toBe(0.1)
+    expect(props.b.nudgeMultiplier).toBe(undefined)
+  })
+
   test('string literals need the same options, in any order', () => {
     const left = t.stringLiteral('l', {l: 'Left', r: 'Right'})
     const right = t.stringLiteral('r', {r: 'R', l: 'L'})

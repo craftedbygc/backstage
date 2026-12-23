@@ -482,12 +482,18 @@ export default class RemoteSync {
       const previewId = studio.preview.tabId
       if (previewId && this.selectionUnsub) this._postTimeline(sheet, previewId)
     })
+    let hasSelected = false
     const unwatchSelection = studio.publicApi.onSelectionChange((selection) => {
       const inProject = selection.filter(
         (item) => item.address.projectId === projectId,
       )
       if (selection.length > 0 && inProject.length === 0) return
-      this._post('setSelection', selectionPayload(inProject))
+      if (inProject.length > 0) hasSelected = true
+      // Nothing was selected here yet, so nothing was cleared: a remote editor
+      // starts out empty, and must not clear the page. A preview shows ours.
+      const targetId = hasSelected ? undefined : studio.preview.tabId
+      if (!hasSelected && !targetId) return
+      this._post('setSelection', selectionPayload(inProject), targetId)
     })
     this.selectionUnsub = () => {
       unwatchSheet()

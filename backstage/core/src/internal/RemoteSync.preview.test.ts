@@ -8,7 +8,7 @@ import {setupTestSheet} from '@unseenco/backstage-shared/testUtils'
 import {formatPreviewWindowName} from '@unseenco/backstage-shared/remoteEditorWindow'
 import {setStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {getRemotePageScrollMetrics} from '@unseenco/backstage-shared/sheets/remotePageScrollMetrics'
-import {REMOTE_SYNC_PROTOCOL_VERSION} from './RemoteSync'
+import RemoteSync, {REMOTE_SYNC_PROTOCOL_VERSION} from './RemoteSync'
 
 type Message = {event: string; data: any; targetId?: string}
 
@@ -114,6 +114,31 @@ describe('RemoteSync variants and previews', () => {
 
     await settle()
     expect(take('showVariants')).toEqual([])
+  })
+
+  test('an editor that opens with nothing selected leaves the page alone', async () => {
+    const opened = await setup('editor')
+    opened.studio.publicApi.setSelection([])
+    await opened.settle()
+    opened.take('setSelection')
+
+    // Studio is shared by the tests, so this editor finds nothing selected
+    const sync = new RemoteSync(privateAPI(opened.project))
+    sync.attachStudio(opened.studio)
+    const sent = MockBroadcastChannel.last
+    const selections = () =>
+      sent.sent.flatMap(({event, data}) =>
+        event === 'setSelection' ? [data.items] : [],
+      )
+    await opened.settle()
+    expect(selections()).toEqual([])
+
+    opened.studio.publicApi.setSelection([opened.objPublicAPI])
+    await opened.settle()
+    opened.studio.publicApi.setSelection([])
+    await opened.settle()
+    expect(selections()).toEqual([[{sheet: 'Sheet', key: 'obj'}], []])
+    sync.dispose()
   })
 
   test('the page window shows the variant the editor sends', async () => {

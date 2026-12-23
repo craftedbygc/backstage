@@ -9,7 +9,7 @@ import {val} from '@unseenco/backstage/dataverse'
 import React, {useCallback, useContext, useRef, useState} from 'react'
 import {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
 import {showPropInDetails} from '@unseenco/backstage/studio/panels/DetailPanel/showPropInDetails'
-import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
+import {selectSheetObjectUnlessSelected} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {LeftRow} from './AnyCompositeRow'
 import {InUnfoldedClipContext} from './LeftListContext'
 import {usePropHighlightMouseEnter} from './usePropHighlightMouseEnter'
@@ -72,7 +72,7 @@ const PrimitivePropRow: React.FC<{
   const onClick = (e: React.MouseEvent) => {
     // Setting a keyframe or stepping to one leaves Details where it is
     if ((e.target as Element).closest('button')) {
-      selectSheetObjectInOutline(leaf.sheetObject)
+      selectSheetObjectUnlessSelected(leaf.sheetObject)
     } else {
       showPropInDetails(leaf.sheetObject, leaf.pathToProp)
     }

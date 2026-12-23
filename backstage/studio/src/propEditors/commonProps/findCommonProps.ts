@@ -5,6 +5,7 @@ import type {
   PropTypeConfig_Number,
 } from '@unseenco/backstage/propTypes'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import {getSetting} from '@unseenco/backstage/studio/settings/settings'
 import deepEqual from 'fast-deep-equal'
 
 type Compound = PropTypeConfig_Compound<$IntentionalAny>
@@ -62,16 +63,37 @@ function inCommon(
   return first
 }
 
-/** A plain field where the ranges differ. Each object still keeps to its own. */
+/**
+ * A plain field where the ranges differ, with the decimals of the most precise
+ * and the smallest step for dragging. Each object still keeps to its own range and precision.
+ */
 function withCommonDisplay(
   first: PropTypeConfig_Number,
   others: PropTypeConfig_Number[],
 ): PropTypeConfig_Number {
   const sameRange = others.every(({range}) => deepEqual(range, first.range))
   const sameUnit = others.every(({display}) => display === first.display)
-  if (sameRange && sameUnit) return first
+  const samePrecision = others.every((o) => o.precision === first.precision)
+  const sameStep = others.every(
+    (o) => o.nudgeMultiplier === first.nudgeMultiplier,
+  )
+  if (sameRange && sameUnit && samePrecision && sameStep) return first
   return {
     ...first,
+    precision: samePrecision
+      ? first.precision
+      : Math.max(
+          ...[first, ...others].map(
+            ({precision}) => precision ?? getSetting('numberPrecision'),
+          ),
+        ),
+    nudgeMultiplier: sameStep
+      ? first.nudgeMultiplier
+      : Math.min(
+          ...[first, ...others].map(
+            ({nudgeMultiplier}) => nudgeMultiplier ?? 1,
+          ),
+        ),
     range: sameRange ? first.range : undefined,
     display: sameUnit ? first.display : undefined,
   }

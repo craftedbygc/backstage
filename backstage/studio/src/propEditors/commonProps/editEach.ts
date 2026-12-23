@@ -1,4 +1,7 @@
-import type {PropTypeConfig_AllSimples} from '@unseenco/backstage/propTypes'
+import type {
+  PropTypeConfig_AllSimples,
+  PropTypeConfig_Number,
+} from '@unseenco/backstage/propTypes'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
@@ -6,6 +9,12 @@ import {propTypeConfigPersists} from '@unseenco/backstage-shared/propTypes/utils
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import {
+  degreesToRadians,
+  radiansToDegrees,
+} from '@unseenco/backstage-shared/propTypes/degrees'
+import {roundNumberToPrecision} from '@unseenco/backstage-shared/propTypes/numberPrecision'
+import {getSetting} from '@unseenco/backstage/studio/settings/settings'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import type {IScrub} from '@unseenco/backstage/studio/Scrub'
 import {getPropClipNote} from '@unseenco/backstage/studio/sequenceClips/clipModel'
@@ -68,6 +77,14 @@ function getEditedTargets(targets: PropTarget[]): PropTarget[] {
   return [...byKey.values()]
 }
 
+function roundToOwnPrecision(value: number, conf: PropTypeConfig_Number) {
+  const precision = conf.precision ?? getSetting('numberPrecision')
+  if (conf.display !== 'degrees')
+    return roundNumberToPrecision(value, precision)
+  const degrees = roundNumberToPrecision(radiansToDegrees(value), precision)
+  return degreesToRadians(degrees, precision)
+}
+
 type Edits<T> = Required<Omit<IEditingTools<T>, 'getAssetUrl' | 'createAsset'>>
 
 /**
@@ -85,16 +102,25 @@ export function createEditOfEach<T>(targets: PropTarget[]): Edits<T> {
     starts = undefined
   }
 
+  /** What an editor of this object alone would set. */
+  const toOwn = ({conf}: PropTarget, value: unknown) => {
+    const rounded =
+      conf.type === 'number' && typeof value === 'number'
+        ? roundToOwnPrecision(value, conf)
+        : value
+    // Into its own range, which can differ from that of the others
+    return conf.deserializeAndSanitize(rounded as $IntentionalAny) ?? rounded
+  }
+
   const temporarilyChangeEach = (change: (v: T) => T) => {
     starts ??= getEditedTargets(targets).map((target) => ({
       ...target,
       start: target.obj.getValueByPointer(target.pointer) as T,
     }))
-    const values = starts.map(({pointer, conf, start}) => {
-      const value = change(start)
-      // Into its own range, which can differ from that of the others
-      return {pointer, value: conf.deserializeAndSanitize(value) ?? value}
-    })
+    const values = starts.map((target) => ({
+      pointer: target.pointer,
+      value: toOwn(target, change(target.start)),
+    }))
     scrub ??= getStudio().scrub()
     scrub.capture((api) => {
       for (const {pointer, value} of values) api.set(pointer, value)

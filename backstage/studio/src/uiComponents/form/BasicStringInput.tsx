@@ -15,7 +15,9 @@ type IState_NoFocus = {
 type IState_EditingViaKeyboard = {
   mode: 'editingViaKeyboard'
   currentEditedValueInString: string
-  valueBeforeEditing: string
+  /** `undefined` for several values: any text that's typed is a change. */
+  valueBeforeEditing: string | undefined
+  hasTyped: boolean
 }
 
 type IState = IState_NoFocus | IState_EditingViaKeyboard
@@ -78,7 +80,11 @@ const BasicStringInput: React.FC<{
       const {value} = target
       const curState = stateRef.current as IState_EditingViaKeyboard
 
-      stateRef.current = {...curState, currentEditedValueInString: value}
+      stateRef.current = {
+        ...curState,
+        currentEditedValueInString: value,
+        hasTyped: true,
+      }
 
       if (!isValid(value)) return
 
@@ -100,7 +106,7 @@ const BasicStringInput: React.FC<{
       if (!isValid(value)) {
         propsRef.current.discardTemporaryValue()
       } else {
-        if (curState.valueBeforeEditing === value) {
+        if (!curState.hasTyped || curState.valueBeforeEditing === value) {
           propsRef.current.discardTemporaryValue()
         } else {
           propsRef.current.permanentlySetValue(value)
@@ -138,11 +144,12 @@ const BasicStringInput: React.FC<{
     }
 
     const transitionToEditingViaKeyboardMode = () => {
-      const curValue = propsRef.current.mixed ? '' : propsRef.current.value
+      const {mixed, value} = propsRef.current
       stateRef.current = {
         mode: 'editingViaKeyboard',
-        currentEditedValueInString: String(curValue),
-        valueBeforeEditing: curValue,
+        currentEditedValueInString: mixed ? '' : String(value),
+        valueBeforeEditing: mixed ? undefined : value,
+        hasTyped: false,
       }
 
       setTimeout(() => {
