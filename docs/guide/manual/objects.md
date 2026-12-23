@@ -48,6 +48,10 @@ sceneA.object('Car', carProps, {shared: true})
 sceneB.object('Car', carProps, {shared: true})
 ```
 
+## Letting people add objects in Studio
+
+**`sheet.factory()`** registers a function that makes objects of one kind, and Studio gets **New**, **Duplicate** and **Delete** for them. See [Objects made in Studio](./created-objects.md).
+
 ## Linking another object’s props in Studio
 
 **`showPropsOf`** embeds other objects’ props in this object’s Details Panel (UI-only). See [Linking props with showPropsOf](./show-props-of.md).

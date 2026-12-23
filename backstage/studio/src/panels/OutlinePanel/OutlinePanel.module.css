@@ -265,6 +265,41 @@
   background: var(--studio-unsaved);
 }
 
+/* A created object that isn't on the page, e.g. its factory is gone. */
+.row[data-missing] {
+  color: var(--studio-text-3);
+}
+
+.row[data-missing] .ic {
+  opacity: 0.6;
+}
+
+/* The plus beside a sheet that has factories, small enough for a row. */
+.add {
+  width: 20px;
+  height: 20px;
+  margin: 0 -4px;
+  color: var(--studio-text-3);
+}
+
+.add:hover,
+.add[data-popup-open],
+.add[data-selected] {
+  color: var(--studio-text);
+}
+
+.newObject {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 2px 14px 14px;
+}
+
+.newObjectError {
+  color: var(--studio-danger);
+  font-size: var(--studio-fs-sm);
+}
+
 /* An object the variant overrides. */
 .ovr {
   background: var(--studio-accent);

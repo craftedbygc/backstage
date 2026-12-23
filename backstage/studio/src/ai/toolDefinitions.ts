@@ -181,7 +181,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'describeProject',
     kind: 'read',
-    description: `Describe a project (or one of its sheets): every object with its props (type, range, default, current value), which props are animated and how many keyframes they have, the sequence length and playhead position, and the current selection. Big projects are summarised; then use findProps or describeObject for detail. ${DATA_NOT_INSTRUCTIONS}`,
+    description: `Describe a project (or one of its sheets): every object with its props (type, range, default, current value), which props are animated and how many keyframes they have, the sequence length and playhead position, and the current selection. Big projects are summarised; then use findProps or describeObject for detail. No tool adds or deletes objects: the person does that in Studio's outline. ${DATA_NOT_INSTRUCTIONS}`,
     inputSchema: objectSchema(
       {
         projectId: {type: 'string', minLength: 1},

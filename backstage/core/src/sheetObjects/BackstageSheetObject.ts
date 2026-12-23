@@ -264,11 +264,22 @@ export default class BackstageSheetObject<
     fn: (values: this['value'], meta: SheetObjectValuesChangeMeta) => void,
     rafDriver?: IRafDriver,
   ): VoidFn {
-    return onChange(
+    const unsubscribe = onChange(
       this._valuesWithVariantPrism(),
       ({values, variant}) => fn(values, {variant}),
       rafDriver,
     )
+    // An object made in Studio comes and goes, so its factory doesn't have to
+    // unsubscribe.
+    const object = privateAPI(this)
+    if (!object.sheet.factories.isMade(object.address.objectKey)) {
+      return unsubscribe
+    }
+    const cancel = object.onDetach(unsubscribe)
+    return () => {
+      cancel()
+      unsubscribe()
+    }
   }
 
   // internal: Make the deviration keepHot if directly read

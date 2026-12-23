@@ -61,6 +61,15 @@
   - **Studio:** Extension panes can look like Studio: `bs-*` CSS classes for
     buttons, inputs, segmented controls and rows, and a documented list of
     supported `--studio-*` custom properties.
+  - **Core, Studio:** Add objects in Studio. Register a factory with the new
+    `sheet.factory(name, create)`, and the outline gets a plus and a **New** menu
+    beside the sheet, with **Duplicate** and **Delete** for the objects made
+    there. They are saved with the sheet and made on the live site too, and
+    merges keep what two people added. See
+    [Objects made in Studio](https://backstage.unseen.co/docs/guide/manual/created-objects).
+  - **Three.js:** New `addObjectFactories(scene, sheet)` lets people add an empty
+    point, a light or a primitive mesh in Studio. `addObjectFactory()` does it
+    for objects of your own.
   - **Dev server:** `npx backstage resolve` resolves the `revisionHistory`
     conflict git reports when two branches both saved a state file.
   - **Three.js:** `autoAddObject()` also creates a `rendering` object

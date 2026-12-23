@@ -211,6 +211,17 @@ const sheetStateSchema: Schema = {
       type: 'object',
       additionalProperties: {type: 'array', items: {type: 'string'}},
     },
+    createdObjects: {
+      type: 'object',
+      description:
+        'Objects made in Studio, by object key. The code makes each one with the sheet.factory() it names.',
+      additionalProperties: {
+        type: 'object',
+        required: ['factory'],
+        properties: {factory: nonEmptyString},
+        additionalProperties: false,
+      },
+    },
   },
   additionalProperties: false,
 }

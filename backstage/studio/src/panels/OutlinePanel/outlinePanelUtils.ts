@@ -6,6 +6,7 @@ import {val} from '@unseenco/backstage/dataverse'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
+import type {MissingObject} from '@unseenco/backstage/studio/utils/createdObjects'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {
@@ -20,6 +21,8 @@ export type NamespacedObjects = Map<
   string,
   {
     object?: SheetObject
+    /** A saved object with this key whose factory couldn't make it. */
+    missing?: MissingObject
     nested?: NamespacedObjects
     path: string[]
   }

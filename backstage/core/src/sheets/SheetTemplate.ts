@@ -119,6 +119,16 @@ export default class SheetTemplate {
     return template
   }
 
+  /** Drops an object's template once no instance of the sheet has the object. */
+  dropUnusedObjectTemplate(objectKey: ObjectAddressKey): void {
+    if (this.getInstances().some((sheet) => sheet.getObject(objectKey))) return
+    this._objectTemplates.reduce((state) => {
+      const next = {...state}
+      delete next[objectKey]
+      return next
+    })
+  }
+
   setOutlineNamespaceConfig(
     namespacePathKey: string,
     config: OutlineNamespaceConfig,

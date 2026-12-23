@@ -62,6 +62,8 @@ import {
   generateKeyframeId,
   generateSequenceTrackId,
 } from '@unseenco/backstage-shared/utils/ids'
+import {writeObjectInSheetState} from '@unseenco/backstage-shared/utils/objectInSheetState'
+import type {ObjectInSheetState} from '@unseenco/backstage-shared/utils/objectInSheetState'
 import removePathFromObject from '@unseenco/backstage-shared/utils/removePathFromObject'
 import {transformNumber} from '@unseenco/backstage-shared/utils/transformNumber'
 import type {
@@ -71,6 +73,7 @@ import type {
   SerializableValue,
 } from '@unseenco/backstage-shared/utils/types'
 import {current, isDraft} from 'immer'
+import cloneDeep from 'lodash-es/cloneDeep'
 import findLastIndex from 'lodash-es/findLastIndex'
 import keyBy from 'lodash-es/keyBy'
 import pullFromArray from 'lodash-es/pull'
@@ -208,6 +211,28 @@ namespace stateEditors {
                 }
               }
               outline._ensure().selection = newSelectionState
+            }
+
+            /** For an object that isn't on the page yet. */
+            export function setObjectByAddress(
+              address: WithoutSheetInstance<SheetObjectAddress>,
+            ) {
+              outline._ensure().selection = [{type: 'SheetObject', ...address}]
+            }
+
+            export function removeObject(
+              p: WithoutSheetInstance<SheetObjectAddress>,
+            ) {
+              const {selection} = outline._ensure()
+              outline._ensure().selection = selection?.filter(
+                (s) =>
+                  !(
+                    s.type === 'SheetObject' &&
+                    s.projectId === p.projectId &&
+                    s.sheetId === p.sheetId &&
+                    s.objectKey === p.objectKey
+                  ),
+              )
             }
 
             export function unset() {
@@ -392,6 +417,13 @@ namespace stateEditors {
                     path,
                   ])
                 }
+              }
+
+              export function forgetObject(
+                p: WithoutSheetInstance<SheetObjectAddress>,
+              ) {
+                delete stateBySheetId._ensure(p).sequenceEditor
+                  .selectedPropsByObject[p.objectKey]
               }
 
               function _ensureMarkers(sheetAddress: SheetAddress) {
@@ -825,6 +857,18 @@ namespace stateEditors {
               )
             }
           }
+        }
+
+        /**
+         * Makes the sheet hold exactly `object` under this key; `undefined`
+         * deletes the object, and takes it off the list of created objects.
+         */
+        export function replaceObject(
+          p: WithoutSheetInstance<SheetObjectAddress> & {
+            object: ObjectInSheetState | undefined
+          },
+        ) {
+          writeObjectInSheetState(sheetsById._ensure(p), p.objectKey, p.object)
         }
 
         export function clearObjectVariantState(
@@ -1815,6 +1859,17 @@ namespace stateEditors {
             sheetsById[p.sheetId] = {staticOverrides: {byObject: {}}}
           }
           return sheetsById[p.sheetId]!
+        }
+
+        /** Replaces the values of an object's transient props. */
+        export function replaceObjectValues(
+          p: WithoutSheetInstance<SheetObjectAddress> & {
+            values: SerializableMap | undefined
+          },
+        ) {
+          const {byObject} = sheetsById._ensure(p).staticOverrides
+          if (p.values) byObject[p.objectKey] = cloneDeep(p.values)
+          else delete byObject[p.objectKey]
         }
 
         export namespace staticOverrides {

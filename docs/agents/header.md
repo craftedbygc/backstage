@@ -57,6 +57,8 @@ sheet id and object key, so don't rename them. See
   `types.*` for options. [Prop types](guide/manual/prop-types.md)
 - **Shared objects:** `{shared: true}` on `sheet.object()` shares static values
   across sheets. [Shared objects](guide/manual/shared-objects.md)
+- **Factories:** `sheet.factory(name, create)` lets people add objects in Studio.
+  [Objects made in Studio](guide/manual/created-objects.md)
 - **Sheet variants:** per-breakpoint values and sequences,
   `sheet.declareSequenceVariants([...])`.
   [Variants](guide/manual/sheet-variants.md)

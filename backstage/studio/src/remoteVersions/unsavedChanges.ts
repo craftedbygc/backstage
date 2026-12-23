@@ -7,6 +7,10 @@
 import {listChangedProps, tracksByProp} from './changedProps'
 import type {ChangedProp, ChangedPropRaw, ChangeLocation} from './changedProps'
 import {jsonEqual} from './merge/diff3'
+import {
+  readObjectInSheetState,
+  writeObjectInSheetState,
+} from '@unseenco/backstage-shared/utils/objectInSheetState'
 import {sheetDisplayName} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {
   SHEET_SETTINGS_LABEL,
@@ -363,6 +367,12 @@ export function revertChangesInState(
     for (const loc of c.raw.locations) {
       if (loc.type === 'value') revertValue(sheet, baseSheet, loc.path)
       else if (loc.type === 'clip') revertClip(sheet, baseSheet, loc)
+      else if (loc.type === 'created')
+        writeObjectInSheetState(
+          sheet,
+          loc.objectKey,
+          readObjectInSheetState(baseSheet as Obj | undefined, loc.objectKey),
+        )
       else revertTrack(sheet, baseSheet, loc)
     }
   }

@@ -414,3 +414,57 @@ describe('GSAP clips that no prop path links to', () => {
     })
   })
 })
+
+describe('objects made in Studio', () => {
+  const key = 'Sticker / Star'
+  const without = {
+    sheetsById: {S: {staticOverrides: {byObject: {Box: {x: 1}}}}},
+  }
+  const withStar = {
+    sheetsById: {
+      S: {
+        createdObjects: {[key]: {factory: 'Sticker'}},
+        staticOverrides: {byObject: {Box: {x: 1}, [key]: {x: 40}}},
+        sequencesById: {
+          default: sequenced({[key]: {y: track([kf('a', 0)])}}),
+        },
+      },
+    },
+  }
+  const list = (baseState: object, state: object) =>
+    listUnsavedChanges([{projectId: 'P', baseState, state}])
+
+  test('a new one is listed with its values, and reverted whole', () => {
+    const changes = list(without, withStar)
+    expect(
+      changes
+        .filter((c) => c.objectKey === key)
+        .map((c) => [c.kind, c.path, c.from, c.to]),
+    ).toEqual([
+      ['created', '(object)', '—', 'Sticker'],
+      ['value', 'x', '—', '40'],
+      ['keyframes', 'y', '—', '1 key'],
+    ])
+    const draft = clone(withStar) as any
+    revertChangesInState(
+      draft,
+      without,
+      changes.filter((c) => c.kind === 'created'),
+    )
+    expect(JSON.stringify(draft)).not.toContain('Star')
+    expect(draft.sheetsById.S.createdObjects).toBeUndefined()
+  })
+
+  test('a deleted one is one change, and reverting restores everything', () => {
+    const deleted = clone(withStar) as any
+    delete deleted.sheetsById.S.createdObjects
+    delete deleted.sheetsById.S.staticOverrides.byObject[key]
+    delete deleted.sheetsById.S.sequencesById.default.tracksByObject[key]
+    const changes = list(withStar, deleted)
+    expect(changes.map((c) => [c.kind, c.from, c.to])).toEqual([
+      ['created', 'Sticker', '—'],
+    ])
+    revertChangesInState(deleted, withStar, changes)
+    expect(deleted).toEqual(withStar)
+  })
+})

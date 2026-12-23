@@ -83,13 +83,15 @@ function valuesAt(sheet: Json, locations: ChangeLocation[]): unknown[] {
             'trackData',
             loc.trackId,
           ])
-        : tracksByProp(
-            getIn(sheet, [
-              ...loc.sequencePath,
-              'tracksByObject',
-              loc.objectKey,
-            ]),
-          ).get(loc.propPath.join('.'))?.track,
+        : loc.type === 'created'
+          ? getIn(sheet, ['createdObjects', loc.objectKey])
+          : tracksByProp(
+              getIn(sheet, [
+                ...loc.sequencePath,
+                'tracksByObject',
+                loc.objectKey,
+              ]),
+            ).get(loc.propPath.join('.'))?.track,
   )
 }
 

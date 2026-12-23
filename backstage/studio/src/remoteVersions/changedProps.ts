@@ -3,6 +3,9 @@ import {isUntouchedDefaultSequence} from '@unseenco/backstage/studio/propEditors
 import {isColourValue, unlinkedClipsOf} from './merge/diff3'
 import {colourToHex, formatNumber, summarizeGsap} from './merge/describe'
 
+/** The `path` of a `created` change, which is about the whole object. */
+export const WHOLE_OBJECT_PATH = '(object)'
+
 type StateLike = {sheetsById: Record<string, unknown>}
 type Obj = Record<string, unknown>
 
@@ -20,8 +23,10 @@ export type ChangedProp = {
   /**
    * `value`: a static value. `keyframes`: the prop's sequence track. `clip`: a
    * GSAP clip that no prop path links to (Studio's own), as one value.
+   * `created`: an object made in Studio, or deleted there. A deleted one has no
+   * other changes; the values and keyframes of a new one are listed too.
    */
-  kind: 'value' | 'keyframes' | 'clip'
+  kind: 'value' | 'keyframes' | 'clip' | 'created'
   /** The value before and after, formatted for display. */
   from: string
   to: string
@@ -50,6 +55,11 @@ export type ChangeLocation =
       sequencePath: string[]
       objectKey: string
       trackId: string
+    }
+  | {
+      /** An object made in Studio, with everything the sheet has for it. */
+      type: 'created'
+      objectKey: string
     }
 
 export type ChangedPropRaw = {
@@ -285,11 +295,27 @@ function diffSequence(
   }
 }
 
+const factoryOf = (entry: unknown) =>
+  isObject(entry) ? fmt(entry.factory) : '—'
+
 /** The changes in one sheet, `sheetId` left for the caller to add. */
-function diffSheet(a: unknown, b: unknown, push: Push) {
+function diffSheet(a: unknown, b: unknown, pushAny: Push) {
   if (a === b) return
   const sa = isObject(a) ? a : {}
   const sb = isObject(b) ? b : {}
+
+  const createdBefore = isObject(sa.createdObjects) ? sa.createdObjects : {}
+  const createdAfter = isObject(sb.createdObjects) ? sb.createdObjects : {}
+  const isDeleted = (key: string) =>
+    key in createdBefore && !(key in createdAfter)
+  const push: Push = (p) => {
+    const goneWithObject =
+      p.kind !== 'created' &&
+      p.objectKey !== undefined &&
+      isDeleted(p.objectKey) &&
+      p.raw.after === undefined
+    if (!goneWithObject) pushAny(p)
+  }
 
   const staticByObject =
     (variant: string | undefined) =>
@@ -351,6 +377,20 @@ function diffSheet(a: unknown, b: unknown, push: Push) {
       const qy = isObject(y) ? y : {}
       for (const id of keysOf(qx, qy))
         diffSequence(qx[id], qy[id], ['sequencesById', id], id, push)
+    } else if (key === 'createdObjects') {
+      for (const objectKey of keysOf(createdBefore, createdAfter)) {
+        const before = createdBefore[objectKey]
+        const after = createdAfter[objectKey]
+        if (same(before, after)) continue
+        push({
+          objectKey,
+          path: WHOLE_OBJECT_PATH,
+          kind: 'created',
+          from: factoryOf(before),
+          to: factoryOf(after),
+          raw: {before, after, locations: [{type: 'created', objectKey}]},
+        })
+      }
     } else {
       walkLeaves(x, y, [key], (path, from, to) =>
         push({

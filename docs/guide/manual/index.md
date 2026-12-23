@@ -8,6 +8,7 @@ Reference-style guides for authoring with Backstage Studio and `@unseenco/backst
 - [Sheet sequence modes](./sheet-modes.md)
 - [Sheet objects](./objects.md)
 - [Shared objects](./shared-objects.md)
+- [Objects made in Studio](./created-objects.md)
 - [Linking props (`showPropsOf`)](./show-props-of.md)
 - [Prop types](./prop-types.md)
 - [Sequences](./sequences.md)

@@ -126,6 +126,49 @@ By default it registers meshes, lines, points, sprites, lights, cameras and grou
 
 Generated keys follow the node names, so if you rename a node in the model, its saved values stop matching. Give important objects an `objectKey` through `getOptions`.
 
+## Adding objects in Studio
+
+Give people a **New** menu in Studio's outline, with an empty point, a light and a primitive mesh:
+
+```ts
+import {addObjectFactories, addObjectFactory} from '@unseenco/backstage/threejs'
+
+const {Point} = addObjectFactories(scene, sheet)
+```
+
+- **Point** has a position and rotation and draws nothing. Use it to mark a place.
+- **Light** is a `PointLight`.
+- **Mesh** has a `shape` prop (box, sphere, plane, cylinder, cone, torus) and a material of its own.
+
+Pass `{include: ['Point', 'Light']}` to leave some out. Add your own kinds with `addObjectFactory()`, which takes a function that returns a new object each time:
+
+```ts
+addObjectFactory(scene, sheet, 'Tree', () => treeModel.clone())
+
+addObjectFactory(scene, sheet, 'Spot light', () => new SpotLight('#fff', 40), {
+  exclude: {light: ['shadow']}, // any autoAddObject option
+  onRemove: (light) => light.dispose(),
+})
+```
+
+Each object is added to `scene` and registered with [`autoAddObject`](#autoaddobject). Deleting it, or undoing, takes it out. `onRemove` is for freeing geometry, materials and textures it doesn't share with others; `onAdd(object, sheetObject)` runs once it is in the scene.
+
+The factories have to be in your production build, because the saved objects are made with them there too. They return handles with `objects` and `onChange()`, so your code can use what was added:
+
+```ts
+let target
+Point.onChange((points) => {
+  target = points[0]
+})
+
+function loop() {
+  const {x, y, z} = target?.value.transform.position ?? origin
+  camera.lookAt(x, y, z)
+}
+```
+
+If you call [`detachAutoAdded(scene)`](#teardown) and set the scene up again, register the factories again as well. See [Objects made in Studio](../manual/created-objects.md).
+
 ## autoAddRenderer
 
 Registers the renderer's tone mapping and exposure. It works with `WebGLRenderer` and `WebGPURenderer`:

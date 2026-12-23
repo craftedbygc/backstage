@@ -5,6 +5,10 @@ import type {PropTypeConfig_Compound} from '@unseenco/backstage/propTypes'
 import {compound} from '@unseenco/backstage/propTypes'
 import type {ISheetObject} from '@unseenco/backstage/sheetObjects/BackstageSheetObject'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
+import type {
+  ISheetFactory,
+  SheetFactoryContext,
+} from '@unseenco/backstage/sheets/SheetFactories'
 import type {ScrollDriver} from '@unseenco/backstage/sheets/attachSheetScrollDriver'
 import type {SheetAddress} from '@unseenco/backstage-shared/utils/addresses'
 import {InvalidArgumentError} from '@unseenco/backstage-shared/utils/errors'
@@ -194,6 +198,41 @@ export interface ISheet {
   ): ISheetObject<Props>
 
   /**
+   * Registers something people can add to this sheet in Studio, from the New
+   * menu in the outline. Studio saves which objects were made, and `create`
+   * runs for each of them: when the factory is registered, when one is added,
+   * and on the live site, where Studio isn't loaded.
+   *
+   * **Docs: https://backstage.unseen.co/docs/guide/manual/created-objects**
+   *
+   * `create` must be synchronous, make its object with the `key` it's given,
+   * and return a function that removes what it added to the page. The object
+   * itself is detached for you. Registering the same name again replaces the
+   * factory and makes its objects again.
+   *
+   * @param name - Shown in Studio, and the folder its objects go in. Saved with them, so renaming it loses them
+   *
+   * @example
+   * ```ts
+   * const stickers = sheet.factory('Sticker', ({key}) => {
+   *   const el = document.createElement('img')
+   *   document.body.append(el)
+   *   sheet
+   *     .object(key, {src: types.image(''), x: 0, y: 0})
+   *     .onValuesChange((values) => applySticker(el, values))
+   *   return () => el.remove()
+   * })
+   *
+   * stickers.objects // the ones made so far
+   * stickers.onChange((objects) => console.log(objects.length))
+   * ```
+   */
+  factory<Props extends UnknownShorthandCompoundProps = $IntentionalAny>(
+    name: string,
+    create: (context: SheetFactoryContext) => void | (() => void),
+  ): ISheetFactory<Props>
+
+  /**
    * Declares props scoped to the sheet (not a scene object). The returned handle
    * behaves like a sheet object for `props`, `value`, `onValuesChange`, and
    * Studio editing, but is hidden from {@link ISheet.getObjects} and the outline.
@@ -364,6 +403,8 @@ export default class BackstageSheet implements ISheet {
       )
     }
 
+    internal.factories.onObjectCall(sanitizedPath, opts?.reconfigure === true)
+
     const existingObject = internal.getObject(sanitizedPath as ObjectAddressKey)
 
     /**
@@ -501,6 +542,24 @@ export default class BackstageSheet implements ISheet {
       }
       return object.publicApi as $IntentionalAny
     }
+  }
+
+  factory<Props extends UnknownShorthandCompoundProps = $IntentionalAny>(
+    name: string,
+    create: (context: SheetFactoryContext) => void | (() => void),
+  ): ISheetFactory<Props> {
+    const factoryName = validateAndSanitiseSlashedPathOrThrow(
+      name,
+      `sheet.factory`,
+    )
+    if (typeof create !== 'function') {
+      throw new InvalidArgumentError(
+        `Argument 'create' in sheet.factory("${name}", create) must be a function. ${userReadableTypeOfValue(
+          create,
+        )} given.`,
+      )
+    }
+    return privateAPI(this).factories.register(factoryName, create)
   }
 
   props<Props extends UnknownShorthandCompoundProps>(

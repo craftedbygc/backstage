@@ -703,3 +703,139 @@ test('applying with every pick on theirs reproduces theirs', () => {
   const m = merged(pickAll(plan(b, theirs, mine), 'theirs'), b, theirs, mine)
   expect(jsonEqual(m.sheetsById, theirs.sheetsById)).toBe(true)
 })
+
+describe('objects made in Studio', () => {
+  const STAR = 'Sticker / Star'
+  const add = (j: Json, key: string, values?: Json, factory = 'Sticker') => {
+    ;(sheet(j).createdObjects ??= {})[key] = {factory}
+    if (values) sheet(j).staticOverrides.byObject[key] = values
+    return j
+  }
+  const animate = (j: Json, key: string, prop: string, value: number) => {
+    sheet(j).sequencesById.default.tracksByObject[key] = {
+      trackIdByPropPath: {[JSON.stringify([prop])]: `t_${prop}`},
+      trackData: {
+        [`t_${prop}`]: {
+          type: 'BasicKeyframedTrack',
+          keyframes: [kf('k', 0, value)],
+        },
+      },
+    }
+    return j
+  }
+  const remove = (j: Json, key: string) => {
+    delete sheet(j).createdObjects[key]
+    delete sheet(j).staticOverrides.byObject[key]
+    delete sheet(j).sequencesById.default.tracksByObject[key]
+    return j
+  }
+  const valuesOf = (j: Json, key: string) =>
+    sheet(j).staticOverrides.byObject[key]
+
+  test('two people adding different objects merge without a conflict', () => {
+    const b = baseState()
+    const theirs = animate(add(clone(b), STAR, {x: 40}), STAR, 'y', 3)
+    const mine = add(clone(b), 'Sticker / Moon', {x: 90})
+    const p = plan(b, theirs, mine)
+    expect(p.conflicts).toBe(0)
+    expect(p.changes.map((c) => [c.kind, c.op, c.path, c.side])).toEqual([
+      [
+        'created',
+        'add',
+        {sheetId: 'Home', objectKey: 'Sticker / Moon'},
+        'mine',
+      ],
+      ['created', 'add', {sheetId: 'Home', objectKey: STAR}, 'theirs'],
+    ])
+    const m = merged(p, b, theirs, mine)
+    expect(sheet(m).createdObjects).toEqual({
+      'Sticker / Moon': {factory: 'Sticker'},
+      [STAR]: {factory: 'Sticker'},
+    })
+    expect(valuesOf(m, STAR)).toEqual({x: 40})
+    expect(valuesOf(m, 'Sticker / Moon')).toEqual({x: 90})
+    expect(sheet(m).sequencesById.default.tracksByObject[STAR]).toEqual(
+      sheet(theirs).sequencesById.default.tracksByObject[STAR],
+    )
+  })
+
+  test('the first objects on a sheet only one side has', () => {
+    const b = baseState()
+    const theirs = clone(b)
+    theirs.sheetsById.About = {
+      createdObjects: {[STAR]: {factory: 'Sticker'}},
+      staticOverrides: {byObject: {}},
+    }
+    const m = merged(plan(b, theirs, clone(b)), b, theirs, clone(b))
+    expect(m.sheetsById.About.createdObjects).toEqual({
+      [STAR]: {factory: 'Sticker'},
+    })
+  })
+
+  test('the same key added on both sides is one choice between two objects', () => {
+    const b = baseState()
+    const theirs = add(clone(b), STAR, {x: 40, y: 1})
+    const mine = add(clone(b), STAR, {x: 90})
+    const p = plan(b, theirs, mine)
+    expect(p.changes.map((c) => [c.kind, c.side])).toEqual([
+      ['created', 'conflict'],
+    ])
+    const m = merged(pickAll(p, 'theirs'), b, theirs, mine)
+    expect(valuesOf(m, STAR)).toEqual({x: 40, y: 1})
+    expect(valuesOf(merged(pickAll(p, 'mine'), b, theirs, mine), STAR)).toEqual(
+      {x: 90},
+    )
+  })
+
+  test('an object on every side merges by value', () => {
+    const b = add(baseState(), STAR, {x: 0, y: 0})
+    const theirs = clone(b)
+    valuesOf(theirs, STAR).x = 1
+    const mine = clone(b)
+    valuesOf(mine, STAR).y = 2
+    const p = plan(b, theirs, mine)
+    expect(p.conflicts).toBe(0)
+    expect(valuesOf(merged(p, b, theirs, mine), STAR)).toEqual({x: 1, y: 2})
+  })
+
+  test('deleted on one side, untouched on the other', () => {
+    const b = animate(add(baseState(), STAR, {x: 1}), STAR, 'y', 3)
+    const theirs = remove(clone(b), STAR)
+    const p = plan(b, theirs, clone(b))
+    expect(p.changes.map((c) => [c.kind, c.op, c.side])).toEqual([
+      ['created', 'remove', 'theirs'],
+    ])
+    const m = merged(p, b, theirs, clone(b))
+    expect(sheet(m).createdObjects).toBeUndefined()
+    expect(JSON.stringify(m.sheetsById)).not.toContain('Star')
+  })
+
+  test('deleted on one side and edited on the other conflicts', () => {
+    const b = animate(add(baseState(), STAR, {x: 1}), STAR, 'y', 3)
+    const deleted = remove(clone(b), STAR)
+    const edited = clone(b)
+    valuesOf(edited, STAR).x = 2
+    animate(edited, STAR, 'z', 5)
+
+    for (const [theirs, mine] of [
+      [deleted, edited],
+      [edited, deleted],
+    ]) {
+      const p = plan(b, theirs, mine)
+      expect(p.changes.map((c) => [c.kind, c.side])).toEqual([
+        ['created', 'conflict'],
+      ])
+      for (const pick of ['theirs', 'mine', 'base'] as const) {
+        const picked = {theirs, mine, base: b}[pick]
+        const m = merged(pickAll(p, pick), b, theirs, mine)
+        expect(valuesOf(m, STAR)).toEqual(valuesOf(picked, STAR))
+        expect(sheet(m).createdObjects ?? {}).toEqual(
+          sheet(picked).createdObjects,
+        )
+        expect(sheet(m).sequencesById.default.tracksByObject[STAR]).toEqual(
+          sheet(picked).sequencesById.default.tracksByObject[STAR],
+        )
+      }
+    }
+  })
+})

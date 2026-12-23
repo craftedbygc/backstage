@@ -62,7 +62,12 @@ describe('projectStateSchema', () => {
           sequence: true,
           sequencesById: true,
           variantObjectOverrides: true,
+          createdObjects: true,
         }),
+      ],
+      [
+        values(child(sheet, 'createdObjects')),
+        keysOf<ValueOf<NonNullable<Sheet['createdObjects']>>>({factory: true}),
       ],
       [
         child(sheet, 'staticOverrides'),
@@ -201,6 +206,21 @@ describe('validateProjectState', () => {
       errors: [],
       warnings: [],
     })
+  })
+
+  test('checks the list of objects made in Studio', () => {
+    const state: any = validState()
+    const sheet = state.sheetsById.Main
+    sheet.createdObjects = {'Sticker / Star': {factory: 'Sticker'}}
+    expect(validateProjectState(state)).toEqual({
+      ok: true,
+      errors: [],
+      warnings: [],
+    })
+    sheet.createdObjects = {'Sticker / Star': {}}
+    expect(formatStateProblems(validateProjectState(state).errors)).toBe(
+      '/sheetsById/Main/createdObjects/Sticker ~1 Star: is missing required property "factory"',
+    )
   })
 
   test('accepts the legacy single sequence and gsap clip tracks', () => {

@@ -96,6 +96,14 @@ objects listed there, on other sheets.
   so an edit stays here.
 - Animating a prop never affects the other sheets.
 
+## Adding and deleting objects
+
+These tools can't. If a request needs another object, ask the person to add it in
+Studio's outline, then edit it: the plus beside the sheet makes one, and
+right-clicking an object made there has **Duplicate** and **Delete**. A sheet has
+the plus only if the code registers a factory
+(`node_modules/@unseenco/backstage/dist/docs/guide/manual/created-objects.md`).
+
 ## Backstage Lite pages
 
 `listProjects` and `describeProject` return a `lite` field when the page uses

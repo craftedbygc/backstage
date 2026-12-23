@@ -4,6 +4,7 @@
  * pane. Pure functions, unit-tested.
  */
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
+import type {ObjectInSheetState} from '@unseenco/backstage-shared/utils/objectInSheetState'
 import type {MergeChange, MergePath} from './diff3'
 import {isColourValue, jsonEqual, normalizeState} from './diff3'
 
@@ -88,7 +89,12 @@ function summarizeKeyframes(kfs: Keyframe[]): string {
 /** One line for a table cell: what this side has for the change. */
 export function summarizeSide(change: MergeChange, side: MergeSideName) {
   const v = change[side]
-  if (v === undefined) return change.kind === 'object' ? 'not in sequence' : '—'
+  if (v === undefined) {
+    if (change.kind === 'object') return 'not in sequence'
+    return change.kind === 'created' && change.base !== undefined
+      ? 'deleted'
+      : '—'
+  }
   switch (change.kind) {
     case 'keyframe': {
       const kfs = keyframesOf(v)
@@ -125,6 +131,15 @@ export function summarizeSide(change: MergeChange, side: MergeSideName) {
     }
     case 'object':
       return 'in sequence'
+    case 'created': {
+      const {created} = v as ObjectInSheetState
+      if (!created) return 'values only'
+      const edited =
+        side !== 'base' &&
+        change.base !== undefined &&
+        !jsonEqual(v, change.base)
+      return edited ? `${created.factory} · edited` : created.factory
+    }
     default:
       return formatValue(v)
   }
