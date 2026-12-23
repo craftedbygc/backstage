@@ -2,10 +2,7 @@ import type Project from '@unseenco/backstage/projects/Project'
 import type Sequence from '@unseenco/backstage/sequences/Sequence'
 import LiteSequence from '@unseenco/backstage/sequences/LiteSequence'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
-import type {
-  SheetObjectActionsConfig,
-  SheetObjectPropTypeConfig,
-} from '@unseenco/backstage/sheets/BackstageSheet'
+import type {SheetObjectPropTypeConfig} from '@unseenco/backstage/sheets/BackstageSheet'
 import BackstageSheet from '@unseenco/backstage/sheets/BackstageSheet'
 import type {SheetAddress} from '@unseenco/backstage-shared/utils/addresses'
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
@@ -132,7 +129,6 @@ export default class Sheet {
     objectKey: ObjectAddressKey,
     nativeObject: ObjectNativeObject,
     config: SheetObjectPropTypeConfig,
-    actions: SheetObjectActionsConfig = {},
     visibleInOutline?: boolean,
     transient?: readonly TransientPropPath[],
     staticPropPaths?: readonly StaticPropPath[],
@@ -144,7 +140,6 @@ export default class Sheet {
       objectKey,
       nativeObject,
       config,
-      actions,
       transient,
       staticPropPaths,
     )
