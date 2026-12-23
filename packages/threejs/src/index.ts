@@ -6,6 +6,7 @@
  * `@unseenco/backstage/threejs/extension`.
  */
 
+export {addObjectFactories, addObjectFactory} from './addObjectFactories'
 export {autoAddObject} from './autoAddObject'
 export {autoAddCamera} from './autoAddCamera'
 export {autoAddMaterial} from './autoAddMaterial'
@@ -24,6 +25,11 @@ export {
 export {parseUniformGui} from './parseUniformGui'
 export {EXTENSION_ID} from './constants'
 
+export type {
+  AddObjectFactoriesOptions,
+  AddObjectFactoryOptions,
+  BasicObjectKind,
+} from './addObjectFactories'
 export type {AutoAddObjectOptions} from './autoAddObject'
 export type {
   AutoAddObjectsOptions,

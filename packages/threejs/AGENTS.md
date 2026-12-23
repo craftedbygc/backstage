@@ -54,6 +54,7 @@ The main entry points are:
 | `src/moveMaterialState.ts` | State migration for `materials: 'separate'` |
 | `src/pointerEventsGuard.ts` | Turns `pointer-events: none` canvases on in orbit mode and restores them |
 | `src/autoAddObject.ts` | Register Three.js objects on Backstage sheets |
+| `src/addObjectFactories.ts` | Factories for Studio's New menu (`sheet.factory()` + `autoAddObject()`): point, light, mesh, and `addObjectFactory()` for any object |
 | `src/autoAddMaterial.ts` | Register Three.js materials on Backstage sheets (material props only) |
 | `src/autoAddUniforms.ts` | Register a map of TSL / classic uniforms on a sheet |
 | `src/uniformProps.ts` | Shared uniform prop config + applier (classic and TSL, duck-typed) |
