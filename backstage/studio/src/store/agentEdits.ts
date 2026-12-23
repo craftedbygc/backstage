@@ -75,9 +75,21 @@ function valuesAt(sheet: Json, locations: ChangeLocation[]): unknown[] {
   return locations.map((loc) =>
     loc.type === 'value'
       ? getIn(sheet, loc.path)
-      : tracksByProp(
-          getIn(sheet, [...loc.sequencePath, 'tracksByObject', loc.objectKey]),
-        ).get(loc.propPath.join('.'))?.track,
+      : loc.type === 'clip'
+        ? getIn(sheet, [
+            ...loc.sequencePath,
+            'tracksByObject',
+            loc.objectKey,
+            'trackData',
+            loc.trackId,
+          ])
+        : tracksByProp(
+            getIn(sheet, [
+              ...loc.sequencePath,
+              'tracksByObject',
+              loc.objectKey,
+            ]),
+          ).get(loc.propPath.join('.'))?.track,
   )
 }
 

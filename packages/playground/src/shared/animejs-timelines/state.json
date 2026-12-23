@@ -1,0 +1,609 @@
+{
+  "sheetsById": {
+    "Charging mat": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 10,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Anime.js / Cable": {
+              "trackData": {
+                "b09D1jBzbm": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "Anime.js / Cable",
+                  "start": 0.2,
+                  "duration": 1.1,
+                  "__debugName": "animejs:Anime.js / Cable",
+                  "library": "animejs",
+                  "baselineTiming": {
+                    "duration": 1.1
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Anime.js / Power on": {
+              "trackData": {
+                "PWacU8B8pR": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "Anime.js / Power on",
+                  "start": 1.1,
+                  "duration": 1.0029,
+                  "__debugName": "animejs:Anime.js / Power on",
+                  "library": "animejs",
+                  "baselineTiming": {
+                    "duration": 1.0029
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Anime.js / Headline": {
+              "trackData": {
+                "pmVZv5G3uu": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "Anime.js / Headline",
+                  "start": 0.3,
+                  "duration": 1.6,
+                  "__debugName": "animejs:Anime.js / Headline",
+                  "library": "animejs",
+                  "timelineChildren": [
+                    {
+                      "childId": "child_0",
+                      "label": "Drop it",
+                      "localStart": 0,
+                      "localDuration": 1.075
+                    },
+                    {
+                      "childId": "child_1",
+                      "label": "anywhere",
+                      "localStart": 0.22,
+                      "localDuration": 1.18
+                    },
+                    {
+                      "childId": "child_2",
+                      "label": "Small print",
+                      "localStart": 0.7000000000000001,
+                      "localDuration": 0.9
+                    }
+                  ],
+                  "timelineSpan": 1.6,
+                  "baselineTiming": {
+                    "duration": 1.6,
+                    "timelineSpan": 1.6,
+                    "timelineChildren": [
+                      {
+                        "childId": "child_0",
+                        "label": "Drop it",
+                        "localStart": 0,
+                        "localDuration": 1.075
+                      },
+                      {
+                        "childId": "child_1",
+                        "label": "anywhere",
+                        "localStart": 0.22,
+                        "localDuration": 1.18
+                      },
+                      {
+                        "childId": "child_2",
+                        "label": "Small print",
+                        "localStart": 0.7000000000000001,
+                        "localDuration": 0.9
+                      }
+                    ]
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Anime.js / Watch lands": {
+              "trackData": {
+                "n_aa_IlAcT": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "Anime.js / Watch lands",
+                  "start": 2.1,
+                  "duration": 1.7126,
+                  "__debugName": "animejs:Anime.js / Watch lands",
+                  "library": "animejs",
+                  "timelineChildren": [
+                    {
+                      "childId": "child_0",
+                      "label": "Drop",
+                      "localStart": 0,
+                      "localDuration": 1.3
+                    },
+                    {
+                      "childId": "child_1",
+                      "label": "Appear",
+                      "localStart": 0,
+                      "localDuration": 0.16
+                    },
+                    {
+                      "childId": "child_2",
+                      "label": "Shadow",
+                      "localStart": 0,
+                      "localDuration": 0.38
+                    },
+                    {
+                      "childId": "nested_3",
+                      "label": "Ripple",
+                      "localStart": 0.23,
+                      "localDuration": 1.4826
+                    }
+                  ],
+                  "timelineSpan": 1.7126,
+                  "baselineTiming": {
+                    "duration": 1.7126,
+                    "timelineSpan": 1.7126,
+                    "timelineChildren": [
+                      {
+                        "childId": "child_0",
+                        "label": "Drop",
+                        "localStart": 0,
+                        "localDuration": 1.3
+                      },
+                      {
+                        "childId": "child_1",
+                        "label": "Appear",
+                        "localStart": 0,
+                        "localDuration": 0.16
+                      },
+                      {
+                        "childId": "child_2",
+                        "label": "Shadow",
+                        "localStart": 0,
+                        "localDuration": 0.38
+                      },
+                      {
+                        "childId": "nested_3",
+                        "label": "Ripple",
+                        "localStart": 0.23,
+                        "localDuration": 1.4826
+                      }
+                    ]
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Anime.js / Charge": {
+              "trackData": {
+                "WuscV5Ejn9": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "Anime.js / Charge",
+                  "start": 2.8,
+                  "duration": 3.6,
+                  "__debugName": "animejs:Anime.js / Charge",
+                  "library": "animejs",
+                  "baselineTiming": {
+                    "duration": 3.6
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Anime.js / Earbuds land": {
+              "trackData": {
+                "ZWaDIHBX2l": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "Anime.js / Earbuds land",
+                  "start": 4.1,
+                  "duration": 1.7126,
+                  "__debugName": "animejs:Anime.js / Earbuds land",
+                  "library": "animejs",
+                  "timelineChildren": [
+                    {
+                      "childId": "child_0",
+                      "label": "Drop",
+                      "localStart": 0,
+                      "localDuration": 1.3
+                    },
+                    {
+                      "childId": "child_1",
+                      "label": "Appear",
+                      "localStart": 0,
+                      "localDuration": 0.16
+                    },
+                    {
+                      "childId": "child_2",
+                      "label": "Shadow",
+                      "localStart": 0,
+                      "localDuration": 0.38
+                    },
+                    {
+                      "childId": "nested_3",
+                      "label": "Ripple",
+                      "localStart": 0.23,
+                      "localDuration": 1.4826
+                    }
+                  ],
+                  "timelineSpan": 1.7126,
+                  "baselineTiming": {
+                    "duration": 1.7126,
+                    "timelineSpan": 1.7126,
+                    "timelineChildren": [
+                      {
+                        "childId": "child_0",
+                        "label": "Drop",
+                        "localStart": 0,
+                        "localDuration": 1.3
+                      },
+                      {
+                        "childId": "child_1",
+                        "label": "Appear",
+                        "localStart": 0,
+                        "localDuration": 0.16
+                      },
+                      {
+                        "childId": "child_2",
+                        "label": "Shadow",
+                        "localStart": 0,
+                        "localDuration": 0.38
+                      },
+                      {
+                        "childId": "nested_3",
+                        "label": "Ripple",
+                        "localStart": 0.23,
+                        "localDuration": 1.4826
+                      }
+                    ]
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Anime.js / Bolt to tick": {
+              "trackData": {
+                "Jbs6ZJRtta": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "Anime.js / Bolt to tick",
+                  "start": 6.4,
+                  "duration": 0.5,
+                  "__debugName": "animejs:Anime.js / Bolt to tick",
+                  "library": "animejs",
+                  "baselineTiming": {
+                    "duration": 0.5
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Anime.js / Pulse": {
+              "trackData": {
+                "DM5z8MLkxX": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "Anime.js / Pulse",
+                  "start": 5.2,
+                  "duration": 1.8,
+                  "__debugName": "animejs:Anime.js / Pulse",
+                  "library": "animejs",
+                  "baselineTiming": {
+                    "duration": 1.8
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Anime.js / Take off": {
+              "trackData": {
+                "nycTEV0OnA": {
+                  "type": "GsapClipTrack",
+                  "gsapAnimationId": "Anime.js / Take off",
+                  "start": 8.6,
+                  "duration": 1.12,
+                  "__debugName": "animejs:Anime.js / Take off",
+                  "library": "animejs",
+                  "timelineChildren": [
+                    {
+                      "childId": "child_0",
+                      "label": "Watch",
+                      "localStart": 0,
+                      "localDuration": 0.42
+                    },
+                    {
+                      "childId": "child_1",
+                      "label": "Earbuds",
+                      "localStart": 0.09,
+                      "localDuration": 0.42
+                    },
+                    {
+                      "childId": "child_2",
+                      "label": "Shadows",
+                      "localStart": 0,
+                      "localDuration": 0.42
+                    },
+                    {
+                      "childId": "child_3",
+                      "label": "Headline",
+                      "localStart": 0.12,
+                      "localDuration": 0.42
+                    },
+                    {
+                      "childId": "child_4",
+                      "label": "Small print",
+                      "localStart": 0.12,
+                      "localDuration": 0.42
+                    },
+                    {
+                      "childId": "child_5",
+                      "label": "Power off",
+                      "localStart": 0.42,
+                      "localDuration": 0.59715
+                    },
+                    {
+                      "childId": "child_6",
+                      "label": "Unplug",
+                      "localStart": 0.42,
+                      "localDuration": 0.7000000000000001
+                    }
+                  ],
+                  "timelineSpan": 1.12,
+                  "baselineTiming": {
+                    "duration": 1.12,
+                    "timelineSpan": 1.12,
+                    "timelineChildren": [
+                      {
+                        "childId": "child_0",
+                        "label": "Watch",
+                        "localStart": 0,
+                        "localDuration": 0.42
+                      },
+                      {
+                        "childId": "child_1",
+                        "label": "Earbuds",
+                        "localStart": 0.09,
+                        "localDuration": 0.42
+                      },
+                      {
+                        "childId": "child_2",
+                        "label": "Shadows",
+                        "localStart": 0,
+                        "localDuration": 0.42
+                      },
+                      {
+                        "childId": "child_3",
+                        "label": "Headline",
+                        "localStart": 0.12,
+                        "localDuration": 0.42
+                      },
+                      {
+                        "childId": "child_4",
+                        "label": "Small print",
+                        "localStart": 0.12,
+                        "localDuration": 0.42
+                      },
+                      {
+                        "childId": "child_5",
+                        "label": "Power off",
+                        "localStart": 0.42,
+                        "localDuration": 0.59715
+                      },
+                      {
+                        "childId": "child_6",
+                        "label": "Unplug",
+                        "localStart": 0.42,
+                        "localDuration": 0.7000000000000001
+                      }
+                    ]
+                  }
+                }
+              },
+              "trackIdByPropPath": {}
+            },
+            "Mat": {
+              "trackData": {
+                "OIOBFdSNe6": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Mat:[\"zoom\"]",
+                  "keyframes": [
+                    {
+                      "id": "RKXa19hB-i",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.84
+                    },
+                    {
+                      "id": "qWP_QJaGaK",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    },
+                    {
+                      "id": "wJCjekeBvb",
+                      "position": 8.6,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1.04
+                    },
+                    {
+                      "id": "ZI_VDzTw9l",
+                      "position": 10,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.84
+                    }
+                  ]
+                },
+                "sorlU1cgMq": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Mat:[\"turn\"]",
+                  "keyframes": [
+                    {
+                      "id": "nyUXnOHroy",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -24
+                    },
+                    {
+                      "id": "-S3l-FnC2T",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -7
+                    },
+                    {
+                      "id": "fEWpnZIMRN",
+                      "position": 8.6,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 5
+                    },
+                    {
+                      "id": "HWIk48VvxG",
+                      "position": 10,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": -24
+                    }
+                  ]
+                },
+                "hKalqLbhlU": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Mat:[\"tilt\"]",
+                  "keyframes": [
+                    {
+                      "id": "g-cakHpYg3",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 42
+                    },
+                    {
+                      "id": "LQH596WQ6w",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "FGGWrOtMHJ",
+                      "position": 8.6,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "v3k4aXYJXQ",
+                      "position": 10,
+                      "connectedRight": true,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.5,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 42
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"zoom\"]": "OIOBFdSNe6",
+                "[\"turn\"]": "sorlU1cgMq",
+                "[\"tilt\"]": "hKalqLbhlU"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "vkg5kf2IbFAJl1zf",
+    "fsi03rN48pLRZrK7",
+    "xe3NtcNEPiS8bNrE",
+    "KjEWGfqxsCSRKBQK",
+    "F2DbEDgUdD8aMjef",
+    "K87kvhrXg6kGYCVT",
+    "ZeN0x2bUqLChOlV7",
+    "DYR7pZMgek4MmzZX",
+    "l2y0pLAV_o0EHRSO",
+    "mm012Vbv2VbJ1HV8",
+    "PtpaFZd-VSnXhJpl",
+    "0Cg6PgCZPSEmwmVc",
+    "GE1dqErmdmQy32Aq",
+    "hJwRkWvmtUKFH86J",
+    "abkDgf7w2eKtvagb",
+    "2cVawrBORY7kRqIP",
+    "yS_5STplX-KnO_zA",
+    "eZpEWUNqKgoERMUS",
+    "2XswNE57QcoV76m3",
+    "Dbv2oSKo8S3J37h_",
+    "ixkbGouqnSk2jxwQ"
+  ]
+}

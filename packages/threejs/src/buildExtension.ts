@@ -7,8 +7,8 @@ import {
   studioHasDivergedFromSavedState,
 } from '@unseenco/backstage/studio'
 import {pointerToPrism} from '@unseenco/backstage/dataverse'
-import {OrthographicCamera, PerspectiveCamera, CameraHelper} from 'three'
-import type {Camera, Scene} from 'three'
+import {PerspectiveCamera} from 'three'
+import type {Camera, Object3D, Scene} from 'three'
 import type {ThreejsRenderer} from './types'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {EXTENSION_ID} from './constants'
@@ -16,26 +16,28 @@ import {
   cameraHelperIcon,
   cameraIcon,
   linesHelperIcon,
-  localSpaceIcon,
   orbitIcon,
-  rotateIcon,
-  scaleIcon,
+  sceneInspectorIcon,
   transformControlsIcon,
-  translateIcon,
-  worldSpaceIcon,
 } from './icons'
 import {SceneLineHelperManager} from './lineHelpers'
+import {LightHelperManager} from './lightHelpers'
+import {CameraHelperManager} from './cameraHelpers'
 import {
   createActiveSceneStateObject,
   createDevtoolsStateObject,
   createInitialDevtoolsStateFromCamera,
   detachDevtoolsSheetObjects,
   getDevtoolsObjectKey,
+  persistActiveCameraName,
   persistActiveSceneName,
   persistCameraHelperEnabled,
   persistCameraProps,
+  persistLightHelpersEnabled,
   persistLinesHelperEnabled,
   persistOrbitEnabled,
+  persistSelectionBoxEnabled,
+  persistSnapEnabled,
   persistTransformControlsEnabled,
 } from './persistence'
 import type {
@@ -49,28 +51,85 @@ import {setupOutlineSceneVisibility} from './outlineSceneVisibility'
 import {sceneHasDivergedFromSavedState} from './sceneSavedStateDivergence'
 import {onObjectRegistryChange} from './objectRegistry'
 import {setupTransformControls} from './transformControlsSetup'
+import type {TransformControlsSetup} from './transformControlsSetup'
+import {buildSceneCameraList, findCameraIndex} from './sceneCameras'
 import type {
-  TransformControlsSetup,
-  TransformMode,
-  TransformSpace,
-} from './transformControlsSetup'
+  CameraSwitcherLike,
+  NamedCamera,
+  SceneCameraEntry,
+} from './sceneCameras'
+import {computeOrbitStartPose} from './orbitPose'
+import {
+  createIsolation,
+  createViewModeManager,
+  frameObject,
+  resolveSnapSteps,
+} from './viewportTools'
+import type {SnapSteps} from './viewportTools'
+import {setupViewportShortcuts} from './viewportShortcuts'
+import {renderWithCamera} from './renderWithCamera'
+import type {ViewMode} from './viewportTools'
+import {
+  buildCameraFlyout,
+  buildGizmoTools,
+  buildViewTools,
+} from './toolbarTools'
+import {setupDockedCanvas} from './dockedCanvas'
+import {createPointerEventsGuard} from './pointerEventsGuard'
+import {
+  SCENE_INSPECTOR_PANE_CLASS,
+  createSceneInspectorPane,
+} from './sceneInspectorPane'
+import type {SceneInspectorPane} from './sceneInspectorPane'
 
 export {EXTENSION_ID} from './constants'
 
-export interface SceneConfig {
+interface SceneConfigBase {
   name?: string
   scene: Scene
-  camera: Camera
+  /**
+   * Further cameras to switch between (the toolbar shows a camera menu when
+   * there is more than one). `camera` is always included.
+   */
+  cameras?: SceneCameraEntry[]
 }
+
+/**
+ * A scene and its camera. Give it a `camera`, a `cameraSwitcher` (from
+ * `autoAddCameraSwitcher()`) or both.
+ *
+ * With a `cameraSwitcher` the camera menu gets a first entry, `Timeline`, that
+ * follows the switcher's cuts, then the switcher's cameras (to preview one),
+ * then `camera` and `cameras`.
+ */
+export type SceneConfig = SceneConfigBase &
+  (
+    | {
+        /** The default camera. */
+        camera: Camera
+        cameraSwitcher?: CameraSwitcherLike
+      }
+    | {
+        camera?: Camera
+        cameraSwitcher: CameraSwitcherLike
+      }
+  )
 
 export type SceneSwitchCallback = (name: string, scene: Scene) => void
 
 export type OrbitModeSwitchCallback = (enabled: boolean) => void
 
+export type CameraSwitchCallback = (
+  name: string,
+  camera: Camera,
+  sceneName: string,
+) => void
+
 type NormalizedScene = {
   name: string
   scene: Scene
-  camera: Camera
+  cameras: NamedCamera[]
+  cameraSwitcher?: CameraSwitcherLike
 }
 
 export interface ThreejsDevtoolsConfig {
@@ -89,6 +148,42 @@ export interface ThreejsDevtoolsConfig {
    * Prefer this over `onOrbitModeSwitch()` when you need the load-time value.
    */
   onOrbitModeSwitch?: OrbitModeSwitchCallback
+  /**
+   * Called when a scene's active camera changes (toolbar, `switchCamera()` or
+   * persisted restore). Registered before init restore like `onSceneSwitch`.
+   */
+  onCameraSwitch?: CameraSwitchCallback
+  /** Initial default for the selection box (persisted per scene afterwards). Default true. */
+  selectionBox?: boolean
+  /**
+   * Element that receives orbit, gizmo and picking pointer events instead of
+   * the canvas, for pages where HTML sits above the canvas.
+   */
+  controlsElement?: HTMLElement
+  /**
+   * Fit the canvas to Studio's docked viewport when the app lays it out
+   * against the whole window. Default true.
+   */
+  fitDockedCanvas?: boolean
+  /** Called after the devtools resized the renderer to the docked viewport. */
+  onViewportResize?: (size: {width: number; height: number}) => void
+  /**
+   * Viewport keys while the pointer is over the canvas in orbit mode: F frames
+   * the selection, W/E/R pick the gizmo mode, Escape leaves isolation and then
+   * clears the selection. Default true.
+   */
+  shortcuts?: boolean
+  /**
+   * Gizmo snap steps used by the toolbar's Snap toggle (hold Shift while
+   * dragging to invert it). `rotate` is in degrees. Defaults: translate 0.5,
+   * rotate 15, scale 0.1.
+   */
+  snap?: Partial<SnapSteps>
+  /**
+   * Show renderer stats (draw calls, triangles, memory) in the scene
+   * inspector. Off by default: most apps have their own.
+   */
+  stats?: boolean
 }
 
 export interface ThreejsDevtools {
@@ -99,6 +194,7 @@ export interface ThreejsDevtools {
   dispose(): void
   onSceneSwitch(callback: SceneSwitchCallback): () => void
   onOrbitModeSwitch(callback: OrbitModeSwitchCallback): () => void
+  onCameraSwitch(callback: CameraSwitchCallback): () => void
   /**
    * Switch the active scene by configured name or index.
    * No-op if already active, out of range, or the name is unknown.
@@ -106,6 +202,31 @@ export interface ThreejsDevtools {
    */
   switchScene(nameOrIndex: string | number): void
   getActiveSceneName(): string
+  /**
+   * Switch the active scene's camera by name, index or camera. No-op when
+   * unknown or already active. Persists and notifies like the toolbar menu.
+   */
+  switchCamera(nameOrIndexOrCamera: string | number | Camera): void
+  getActiveCameraName(): string
+  /** Move the orbit camera to fit `object` (default: the selection). Switches to orbit mode. */
+  frame(object?: Object3D): void
+  /** Show only `object` (and the lights) in orbit mode; null shows everything. */
+  isolate(object: Object3D | null): void
+  /**
+   * Run `callback` with the camera to render with. In scene mode that is the
+   * active scene camera. In orbit mode the scene camera is made to look
+   * exactly like the orbit camera for the duration of the call and restored
+   * afterwards (also when `callback` throws), so post-processing passes that
+   * hold the scene camera (`RenderPass`, TSL `pass()`) need no changes:
+   *
+   * ```ts
+   * devtools.render(() => composer.render())
+   * ```
+   *
+   * Render synchronously: the camera is restored as soon as `callback`
+   * returns, so a returned promise is not awaited. Nested calls just run.
+   */
+  render<T>(callback: (camera: Camera) => T): T
 }
 
 type CameraMode = 'scene' | 'orbit'
@@ -138,107 +259,156 @@ function normalizeScenes(scenes: SceneConfig[]): NormalizedScene[] {
     return {
       name,
       scene: entry.scene,
-      camera: entry.camera,
+      cameras: buildSceneCameraList(entry),
+      cameraSwitcher: entry.cameraSwitcher,
     }
   })
 }
 
 export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
-  const {renderer, studio, scenes, onSceneSwitch, onOrbitModeSwitch} = config
+  const {
+    renderer,
+    studio,
+    scenes,
+    onSceneSwitch,
+    onOrbitModeSwitch,
+    onCameraSwitch,
+  } = config
   const normalizedScenes = normalizeScenes(scenes)
+  const canvas = renderer.domElement
+  const controlsElement = config.controlsElement ?? canvas
 
   let activeSceneIndex = 0
+  const activeCameraIndexes = normalizedScenes.map(() => 0)
   let mode: CameraMode = 'scene'
   let cameraHelperEnabled = false
   let linesHelperEnabled = false
   let transformControlsEnabled = false
+  let selectionBoxEnabled = config.selectionBox ?? true
+  let lightHelpersEnabled = false
+  let snapEnabled = false
+  const shortcutsEnabled = config.shortcuts !== false
+  const snapSteps = resolveSnapSteps(config.snap)
   let setToolbar: ((config: ToolsetConfig) => void) | null = null
+  // Ids of the mounted scene inspector panes; the toolbar button follows them.
+  let openInspectorPanes: ReadonlySet<string> = new Set()
   let pendingOrbitEnabled: boolean | undefined
   let hasRemoteEditorUserToggledOrbit = false
   let modeBeforeRemoteEditor: CameraMode | undefined
   const sceneSwitchListeners = new Set<SceneSwitchCallback>()
   const orbitModeSwitchListeners = new Set<OrbitModeSwitchCallback>()
+  const cameraSwitchListeners = new Set<CameraSwitchCallback>()
   // Register config callbacks before any init restore so they receive the
   // first persisted orbit/scene apply (onValuesChange is immediate).
   if (onSceneSwitch) sceneSwitchListeners.add(onSceneSwitch)
   if (onOrbitModeSwitch) orbitModeSwitchListeners.add(onOrbitModeSwitch)
+  if (onCameraSwitch) cameraSwitchListeners.add(onCameraSwitch)
   let selectionSync: SelectionSync | undefined
   let transformControls: TransformControlsSetup | undefined
   let outlineSceneVisibility:
     ReturnType<typeof setupOutlineSceneVisibility> | undefined
+  let disposed = false
 
   const getActiveScene = () => normalizedScenes[activeSceneIndex]
-  const getActiveSceneCamera = () => getActiveScene().camera
+  const getActiveCameraEntry = () =>
+    getActiveScene().cameras[activeCameraIndexes[activeSceneIndex]]
+  const getActiveSceneCamera = () => getActiveCameraEntry().camera
   const getActiveStateObj = () => sceneStateObjects[activeSceneIndex]
+  /** The camera the app renders with: the orbit camera in orbit mode. */
+  const getRenderCamera = (): Camera =>
+    mode === 'orbit' ? orbitCamera : getActiveSceneCamera()
 
-  const width = renderer.domElement.clientWidth || window.innerWidth
-  const height = renderer.domElement.clientHeight || window.innerHeight
-  const initialCamera = normalizedScenes[0].camera
-  const initialFov =
-    initialCamera instanceof PerspectiveCamera ? initialCamera.fov : 60
-
-  const initialNear =
-    initialCamera instanceof PerspectiveCamera ||
-    initialCamera instanceof OrthographicCamera
-      ? initialCamera.near
-      : 0.1
-  const initialFar =
-    initialCamera instanceof PerspectiveCamera ||
-    initialCamera instanceof OrthographicCamera
-      ? initialCamera.far
-      : 1000
+  const initialCamera = normalizedScenes[0].cameras[0].camera as Camera & {
+    isPerspectiveCamera?: boolean
+    isOrthographicCamera?: boolean
+    fov?: number
+    near?: number
+    far?: number
+    aspect?: number
+  }
+  const hasClipping =
+    initialCamera.isPerspectiveCamera || initialCamera.isOrthographicCamera
+  const canvasAspect = () =>
+    canvas.clientWidth > 0 && canvas.clientHeight > 0
+      ? canvas.clientWidth / canvas.clientHeight
+      : (initialCamera.aspect ?? window.innerWidth / window.innerHeight)
 
   const orbitCamera = new PerspectiveCamera(
-    initialFov,
-    width / height,
-    initialNear,
-    initialFar,
+    initialCamera.isPerspectiveCamera ? initialCamera.fov : 60,
+    canvasAspect(),
+    hasClipping ? initialCamera.near : 0.1,
+    hasClipping ? initialCamera.far : 1000,
   )
-  orbitCamera.position.copy(initialCamera.position)
-  orbitCamera.quaternion.copy(initialCamera.quaternion)
+  const initialPose = computeOrbitStartPose(initialCamera)
+  orbitCamera.position.copy(initialPose.position)
+  orbitCamera.quaternion.copy(initialPose.quaternion)
 
-  const controls = new OrbitControls(orbitCamera, renderer.domElement)
+  const controls = new OrbitControls(orbitCamera, controlsElement)
   controls.enabled = false
-  controls.target.set(0, 0, 0)
+  controls.target.copy(initialPose.target)
 
-  const cameraHelpers = normalizedScenes.map((entry) => {
-    const helper = new CameraHelper(entry.camera)
-    helper.visible = false
-    entry.scene.add(helper)
-    return helper
-  })
+  const pointerEventsGuard =
+    controlsElement === canvas ? createPointerEventsGuard(canvas) : undefined
 
-  const updateCameraHelperVisibility = () => {
-    cameraHelpers.forEach((helper, index) => {
-      helper.visible =
-        mode === 'orbit' && cameraHelperEnabled && index === activeSceneIndex
-    })
-  }
-
-  const updateActiveCameraHelper = () => {
-    const helper = cameraHelpers[activeSceneIndex]
-    if (!helper?.visible) return
-
-    const sceneCamera = getActiveSceneCamera()
-    sceneCamera.updateMatrixWorld(true)
-    helper.update()
-  }
-
+  const cameraHelpers = new CameraHelperManager()
   const lineHelperManagers = normalizedScenes.map(
     (entry) => new SceneLineHelperManager(entry.scene),
   )
+  const lightHelpers = new LightHelperManager()
+  const viewModes = createViewModeManager()
+  const isolation = createIsolation({
+    getOrbitCamera: () => orbitCamera,
+    getSceneCamera: getActiveSceneCamera,
+    getExtras: () => {
+      const extras: Object3D[] = [
+        ...cameraHelpers.getHelpers(),
+        ...lightHelpers.getHelpers(),
+      ]
+      const box = selectionSync?.getBoxHelper()
+      if (box) extras.push(box)
+      if (transformControls) extras.push(transformControls.getHelperObject())
+      return extras
+    },
+  })
 
-  const updateLinesHelperVisibility = () => {
-    lineHelperManagers.forEach((manager, index) => {
-      manager.setVisible(
-        mode === 'orbit' && linesHelperEnabled && index === activeSceneIndex,
+  const syncCameraHelpers = () => {
+    if (mode === 'orbit' && cameraHelperEnabled) {
+      cameraHelpers.show(
+        getActiveScene().scene,
+        getActiveScene().cameras.map((entry) => entry.camera),
       )
+    } else {
+      cameraHelpers.hide()
+    }
+  }
+
+  /** Helpers exist only while wanted, so nothing is built when the helper is off. */
+  const syncLineHelpers = (forceRebuild = false) => {
+    lineHelperManagers.forEach((manager, index) => {
+      const wanted =
+        mode === 'orbit' && linesHelperEnabled && index === activeSceneIndex
+      if (!wanted) {
+        manager.clear()
+        return
+      }
+      if (forceRebuild || !manager.hasHelpers()) manager.rebuild()
+      manager.setVisible(true)
     })
   }
 
-  const rebuildActiveSceneLineHelpers = () => {
-    lineHelperManagers[activeSceneIndex].rebuild()
-    updateLinesHelperVisibility()
+  const syncLightHelpers = () => {
+    if (mode === 'orbit' && lightHelpersEnabled) {
+      lightHelpers.rebuild(
+        getActiveScene().scene,
+        orbitCamera.position.distanceTo(controls.target),
+      )
+    } else {
+      lightHelpers.clear()
+    }
+  }
+
+  const syncViewMode = () => {
+    viewModes.sync(mode === 'orbit' ? getActiveScene().scene : null)
   }
 
   const sceneStateObjects: DevtoolsStateObject[] = normalizedScenes.map(
@@ -246,7 +416,9 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
       createDevtoolsStateObject(
         studio,
         getDevtoolsObjectKey(entry.name),
-        createInitialDevtoolsStateFromCamera(entry.camera),
+        createInitialDevtoolsStateFromCamera(entry.cameras[0].camera, {
+          selectionBoxEnabled,
+        }),
       ),
   )
   const sceneStates: Array<DevtoolsState | undefined> = normalizedScenes.map(
@@ -259,22 +431,43 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
 
   const shouldPersistDevtoolsState = () => !isRemoteEditorWindow()
 
-  const syncOrbitCameraFromSceneCamera = (camera: Camera) => {
-    orbitCamera.position.copy(camera.position)
-    orbitCamera.quaternion.copy(camera.quaternion)
-    if (
-      camera instanceof PerspectiveCamera ||
-      camera instanceof OrthographicCamera
-    ) {
-      orbitCamera.near = camera.near
-      orbitCamera.far = camera.far
+  // --- Orbit camera size -------------------------------------------------
+
+  let lastOrbitWidth = 0
+  let lastOrbitHeight = 0
+
+  const syncOrbitCameraAspect = (force = false) => {
+    const width = canvas.clientWidth
+    const height = canvas.clientHeight
+    if (width <= 0 || height <= 0) return
+    if (!force && width === lastOrbitWidth && height === lastOrbitHeight) {
+      return
     }
-    if (camera instanceof PerspectiveCamera) {
-      orbitCamera.fov = camera.fov
-      orbitCamera.aspect = camera.aspect
-    }
+    lastOrbitWidth = width
+    lastOrbitHeight = height
+    orbitCamera.aspect = width / height
     orbitCamera.updateProjectionMatrix()
-    controls.target.set(0, 0, 0)
+  }
+
+  const syncOrbitCameraFromSceneCamera = (camera: Camera) => {
+    const pose = computeOrbitStartPose(camera)
+    orbitCamera.position.copy(pose.position)
+    orbitCamera.quaternion.copy(pose.quaternion)
+    const clip = camera as Camera & {
+      isPerspectiveCamera?: boolean
+      isOrthographicCamera?: boolean
+      near: number
+      far: number
+      fov: number
+    }
+    if (clip.isPerspectiveCamera || clip.isOrthographicCamera) {
+      orbitCamera.near = clip.near
+      orbitCamera.far = clip.far
+    }
+    if (clip.isPerspectiveCamera) orbitCamera.fov = clip.fov
+    syncOrbitCameraAspect(true)
+    orbitCamera.updateProjectionMatrix()
+    controls.target.copy(pose.target)
   }
 
   const applyActiveSceneDevtoolsState = () => {
@@ -289,6 +482,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     setOrbitModeLocal(false)
   }
 
+  // --- Scenes ------------------------------------------------------------
+
   const notifySceneSwitch = () => {
     const activeScene = getActiveScene()
     for (const listener of sceneSwitchListeners) {
@@ -298,6 +493,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   }
 
   const applySceneSwitchSideEffects = () => {
+    isolation.clear()
+
     if (isRemoteEditorWindow()) {
       applyActiveSceneDevtoolsState()
     } else if (isRemoteEditorOpen() || modeBeforeRemoteEditor !== undefined) {
@@ -308,11 +505,13 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
       applyActiveSceneDevtoolsState()
     }
 
-    // Visibility depends on activeSceneIndex as well as the enabled flags, so
-    // always refresh after a scene switch even when those flags are unchanged.
-    updateCameraHelperVisibility()
-    updateLinesHelperVisibility()
-    rebuildActiveSceneLineHelpers()
+    // Everything below depends on activeSceneIndex as well as the enabled
+    // flags, so always refresh after a scene switch even when flags are unchanged.
+    syncCameraHelpers()
+    syncLineHelpers(true)
+    syncLightHelpers()
+    syncViewMode()
+    selectionSync?.refresh()
     outlineSceneVisibility?.refresh()
     notifySceneSwitch()
   }
@@ -321,7 +520,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     normalizedScenes.findIndex((entry) => entry.name === sceneName)
 
   const switchToScene = (index: number, source: 'user' | 'sync' = 'user') => {
-    if (index < 0 || index === activeSceneIndex) return
+    if (index < 0 || index >= normalizedScenes.length) return
+    if (index === activeSceneIndex) return
 
     activeSceneIndex = index
 
@@ -335,6 +535,76 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
 
     applySceneSwitchSideEffects()
   }
+
+  // --- Cameras -----------------------------------------------------------
+
+  const setActiveCamera = (
+    sceneIndex: number,
+    cameraIndex: number,
+    source: 'user' | 'sync',
+  ) => {
+    const entry = normalizedScenes[sceneIndex]
+    if (cameraIndex < 0 || cameraIndex >= entry.cameras.length) return
+    if (cameraIndex === activeCameraIndexes[sceneIndex]) return
+
+    activeCameraIndexes[sceneIndex] = cameraIndex
+
+    if (source === 'user') {
+      persistActiveCameraName(
+        studio,
+        sceneStateObjects[sceneIndex],
+        cameraIndex === 0 ? '' : entry.cameras[cameraIndex].name,
+      )
+    }
+
+    if (sceneIndex !== activeSceneIndex) return
+    transformControls?.refresh()
+    const {name, camera} = entry.cameras[cameraIndex]
+    for (const listener of cameraSwitchListeners) {
+      listener(name, camera, entry.name)
+    }
+    updateToolbarConfig()
+  }
+
+  /** Persisted names that no longer exist fall back to the default camera. */
+  const applyCameraNameFromState = (
+    sceneIndex: number,
+    values: DevtoolsState,
+  ) => {
+    const found = values.activeCameraName
+      ? findCameraIndex(
+          normalizedScenes[sceneIndex].cameras,
+          values.activeCameraName,
+        )
+      : 0
+    setActiveCamera(sceneIndex, found < 0 ? 0 : found, 'sync')
+  }
+
+  // --- Frame / isolate ---------------------------------------------------
+
+  const ensureOrbitMode = () => {
+    if (mode !== 'orbit') setOrbitMode(true)
+  }
+
+  const frame = (object?: Object3D) => {
+    const target = object ?? selectionSync?.getInspectedObject()
+    if (!target) return
+    ensureOrbitMode()
+    frameObject(orbitCamera, controls, target)
+    updateBackstageCameraProps()
+  }
+
+  const isolate = (object: Object3D | null) => {
+    if (object === null) {
+      isolation.clear()
+    } else {
+      ensureOrbitMode()
+      isolation.isolate(object, getActiveScene().scene)
+    }
+    updateToolbarConfig()
+  }
+
+  // --- Toolbar -----------------------------------------------------------
 
   const updateToolbarConfig = () => {
     if (!setToolbar) return
@@ -355,6 +625,13 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
         })),
       })
     }
+
+    const cameraFlyout = buildCameraFlyout({
+      cameras: getActiveScene().cameras,
+      activeIndex: activeCameraIndexes[activeSceneIndex],
+      onSelect: (index) => setActiveCamera(activeSceneIndex, index, 'user'),
+    })
+    if (cameraFlyout) toolbarConfig.push(cameraFlyout)
 
     toolbarConfig.push({
       type: 'Switch',
@@ -412,51 +689,60 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
       })
 
       if (transformControlsEnabled && transformControls?.hasSelectedObject()) {
-        toolbarConfig.push({
-          type: 'Switch',
-          value: transformControls.getMode(),
-          onChange: (value) => {
-            transformControls?.setMode(value as TransformMode)
-          },
-          options: [
-            {
-              value: 'translate',
-              label: 'Translate',
-              svgSource: translateIcon,
-            },
-            {
-              value: 'rotate',
-              label: 'Rotate',
-              svgSource: rotateIcon,
-            },
-            {
-              value: 'scale',
-              label: 'Scale',
-              svgSource: scaleIcon,
-            },
-          ],
-        })
-
-        toolbarConfig.push({
-          type: 'Switch',
-          value: transformControls.getSpace(),
-          onChange: (value) => {
-            transformControls?.setSpace(value as TransformSpace)
-          },
-          options: [
-            {
-              value: 'world',
-              label: 'World space',
-              svgSource: worldSpaceIcon,
-            },
-            {
-              value: 'local',
-              label: 'Local space',
-              svgSource: localSpaceIcon,
-            },
-          ],
-        })
+        toolbarConfig.push(
+          ...buildGizmoTools({
+            mode: transformControls.getMode(),
+            space: transformControls.getSpace(),
+            snapEnabled,
+            shortcuts: shortcutsEnabled,
+            onMode: (value) => transformControls?.setMode(value),
+            onSpace: (value) => transformControls?.setSpace(value),
+            onToggleSnap: () => setSnapEnabled(!snapEnabled),
+          }),
+        )
       }
+
+      toolbarConfig.push(
+        ...buildViewTools({
+          shortcuts: shortcutsEnabled,
+          hasInspectedObject: !!selectionSync?.getInspectedObject(),
+          isolated: isolation.isActive(),
+          viewMode: viewModes.getMode(),
+          selectionBoxEnabled,
+          lightHelpersEnabled,
+          onFrame: () => frame(),
+          onToggleIsolate: () => {
+            if (isolation.isActive()) {
+              isolate(null)
+              return
+            }
+            const target = selectionSync?.getInspectedObject()
+            if (target) isolate(target)
+          },
+          onViewMode: setViewMode,
+          onToggleSelectionBox: () =>
+            setSelectionBoxEnabled(!selectionBoxEnabled),
+          onToggleLightHelpers: () =>
+            setLightHelpersEnabled(!lightHelpersEnabled),
+        }),
+      )
+    }
+
+    if (studio.createPane && studio.destroyPane) {
+      const isOpen = openInspectorPanes.size > 0
+      toolbarConfig.push({
+        type: 'Icon',
+        svgSource: sceneInspectorIcon,
+        title: isOpen ? 'Close scene inspector' : 'Open scene inspector',
+        selected: isOpen,
+        onClick: () => {
+          if (openInspectorPanes.size > 0) {
+            for (const id of [...openInspectorPanes]) studio.destroyPane?.(id)
+          } else {
+            studio.createPane?.(SCENE_INSPECTOR_PANE_CLASS)
+          }
+        },
+      })
     }
 
     setToolbar(toolbarConfig)
@@ -464,11 +750,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
 
   const setLinesHelperEnabled = (enabled: boolean) => {
     linesHelperEnabled = enabled
-    if (enabled) {
-      rebuildActiveSceneLineHelpers()
-    } else {
-      updateLinesHelperVisibility()
-    }
+    syncLineHelpers(true)
     updateToolbarConfig()
     if (shouldPersistDevtoolsState()) {
       persistLinesHelperEnabled(studio, getActiveStateObj(), enabled)
@@ -486,12 +768,47 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
 
   const setCameraHelperEnabled = (enabled: boolean) => {
     cameraHelperEnabled = enabled
-    updateCameraHelperVisibility()
+    syncCameraHelpers()
     updateToolbarConfig()
     if (shouldPersistDevtoolsState()) {
       persistCameraHelperEnabled(studio, getActiveStateObj(), enabled)
     }
   }
+
+  const setSelectionBoxEnabled = (enabled: boolean) => {
+    selectionBoxEnabled = enabled
+    selectionSync?.refresh()
+    updateToolbarConfig()
+    if (shouldPersistDevtoolsState()) {
+      persistSelectionBoxEnabled(studio, getActiveStateObj(), enabled)
+    }
+  }
+
+  const setLightHelpersEnabled = (enabled: boolean) => {
+    lightHelpersEnabled = enabled
+    syncLightHelpers()
+    updateToolbarConfig()
+    if (shouldPersistDevtoolsState()) {
+      persistLightHelpersEnabled(studio, getActiveStateObj(), enabled)
+    }
+  }
+
+  const setSnapEnabled = (enabled: boolean) => {
+    snapEnabled = enabled
+    transformControls?.setSnapEnabled(enabled)
+    updateToolbarConfig()
+    if (shouldPersistDevtoolsState()) {
+      persistSnapEnabled(studio, getActiveStateObj(), enabled)
+    }
+  }
+
+  const setViewMode = (next: ViewMode) => {
+    viewModes.setMode(next)
+    syncViewMode()
+    updateToolbarConfig()
+  }
+
+  // --- Orbit mode --------------------------------------------------------
 
   const notifyOrbitModeSwitch = (enabled: boolean) => {
     for (const listener of orbitModeSwitchListeners) {
@@ -504,18 +821,19 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     const changed = mode !== nextMode
     mode = nextMode
     controls.enabled = enabled
-    updateCameraHelperVisibility()
-    updateLinesHelperVisibility()
+    pointerEventsGuard?.sync(enabled)
+    if (!enabled) isolation.clear()
+    if (enabled) {
+      syncOrbitCameraAspect(true)
+      orbitCamera.layers.mask = getActiveSceneCamera().layers.mask
+    }
+    syncCameraHelpers()
+    syncLineHelpers()
+    syncLightHelpers()
+    syncViewMode()
     updateToolbarConfig()
     selectionSync?.refresh()
     transformControls?.refresh()
-    if (enabled) {
-      const sceneCamera = getActiveSceneCamera()
-      if (sceneCamera instanceof PerspectiveCamera) {
-        orbitCamera.aspect = sceneCamera.aspect
-        orbitCamera.updateProjectionMatrix()
-      }
-    }
     if (changed) {
       notifyOrbitModeSwitch(enabled)
     }
@@ -550,21 +868,32 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
 
     if (values.cameraHelperEnabled !== cameraHelperEnabled) {
       cameraHelperEnabled = values.cameraHelperEnabled
-      updateCameraHelperVisibility()
+      syncCameraHelpers()
     }
 
     if (values.linesHelperEnabled !== linesHelperEnabled) {
       linesHelperEnabled = values.linesHelperEnabled
-      if (linesHelperEnabled) {
-        rebuildActiveSceneLineHelpers()
-      } else {
-        updateLinesHelperVisibility()
-      }
+      syncLineHelpers(true)
     }
 
     if (values.transformControlsEnabled !== transformControlsEnabled) {
       transformControlsEnabled = values.transformControlsEnabled
       transformControls?.setEnabled(transformControlsEnabled)
+    }
+
+    if (values.selectionBoxEnabled !== selectionBoxEnabled) {
+      selectionBoxEnabled = values.selectionBoxEnabled
+      selectionSync?.refresh()
+    }
+
+    if (values.lightHelpersEnabled !== lightHelpersEnabled) {
+      lightHelpersEnabled = values.lightHelpersEnabled
+      syncLightHelpers()
+    }
+
+    if (values.snapEnabled !== snapEnabled) {
+      snapEnabled = values.snapEnabled
+      transformControls?.setSnapEnabled(snapEnabled)
     }
 
     applyCameraProps(values)
@@ -575,18 +904,20 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     applyCameraProps(values)
     setOrbitModeLocal(true)
     cameraHelperEnabled = true
-    updateCameraHelperVisibility()
+    syncCameraHelpers()
   }
 
   if (isRemoteEditorWindow()) {
     setOrbitModeLocal(true)
     cameraHelperEnabled = true
-    updateCameraHelperVisibility()
+    syncCameraHelpers()
   }
 
   const unsubscribeFromState = sceneStateObjects.map((stateObj, index) =>
     stateObj.onValuesChange((values) => {
       sceneStates[index] = values
+
+      applyCameraNameFromState(index, values)
 
       if (index !== activeSceneIndex) return
 
@@ -647,40 +978,47 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     persistCameraProps(studio, getActiveStateObj(), orbitCamera, controls)
   }
 
-  const onResize = () => {
-    if (studio.ui.isDocked && studio.ui.dockedViewport !== null) return
-    syncOrbitCameraAspect(window.innerWidth, window.innerHeight)
+  // The orbit aspect follows the canvas's own size (it needn't be full-window).
+  const onWindowResize = () => syncOrbitCameraAspect()
+  let resizeObserver: ResizeObserver | undefined
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(onWindowResize)
+    resizeObserver.observe(canvas)
+  } else {
+    window.addEventListener('resize', onWindowResize)
   }
-
-  let lastOrbitWidth = 0
-  let lastOrbitHeight = 0
-
-  const syncOrbitCameraAspect = (width: number, height: number) => {
-    if (width <= 0 || height <= 0) return
-    if (width === lastOrbitWidth && height === lastOrbitHeight) return
-    lastOrbitWidth = width
-    lastOrbitHeight = height
-    orbitCamera.aspect = width / height
-    orbitCamera.updateProjectionMatrix()
-  }
-
-  const unsubDockedResize = studio.ui.onDockedResize((viewport) => {
-    if (viewport === null) {
-      syncOrbitCameraAspect(window.innerWidth, window.innerHeight)
-      return
-    }
-    syncOrbitCameraAspect(viewport.width, viewport.height)
-  })
-
-  window.addEventListener('resize', onResize)
+  syncOrbitCameraAspect()
   controls.addEventListener('end', updateBackstageCameraProps)
 
   selectionSync = setupSelectionSync({
     studio,
     renderer,
+    controlsElement,
     getActiveScene: () => getActiveScene().scene,
-    getCamera: () => (mode === 'orbit' ? orbitCamera : getActiveSceneCamera()),
+    getCamera: getRenderCamera,
     isOrbitMode: () => mode === 'orbit',
+    getFocusPoint: () => controls.target,
+    isGizmoActive: () => transformControls?.isGizmoActive() ?? false,
+    isSelectionBoxEnabled: () => selectionBoxEnabled,
+  })
+  const unsubscribeFromInspected = selectionSync.onInspectedObjectChange(() =>
+    updateToolbarConfig(),
+  )
+  const inspectorSelection = selectionSync
+  const sceneInspector: SceneInspectorPane = createSceneInspectorPane({
+    studio,
+    renderer,
+    getScene: () => getActiveScene().scene,
+    getCamera: getRenderCamera,
+    stats: config.stats ?? false,
+    selection: inspectorSelection,
+    frame: (object) => frame(object),
+    isolate,
+    getIsolatedObject: () => isolation.getRoot(),
+    onOpenChange(paneIds) {
+      openInspectorPanes = paneIds
+      if (!disposed) updateToolbarConfig()
+    },
   })
 
   outlineSceneVisibility = setupOutlineSceneVisibility({
@@ -692,41 +1030,103 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   transformControls = setupTransformControls({
     studio,
     renderer,
+    controlsElement,
     getActiveScene: () => getActiveScene().scene,
-    getCamera: () => (mode === 'orbit' ? orbitCamera : getActiveSceneCamera()),
+    getCamera: getRenderCamera,
     isOrbitMode: () => mode === 'orbit',
     setOrbitControlsEnabled: (enabled) => {
       controls.enabled = mode === 'orbit' && enabled
     },
     onToolbarUpdateNeeded: updateToolbarConfig,
+    snapSteps,
   })
+  if (snapEnabled) transformControls.setSnapEnabled(true)
+
+  // Following the timeline: a cut changes the scene camera without anyone
+  // choosing it, so refresh what depends on it. Nothing is persisted.
+  const unsubscribeFromCameraSwitchers = normalizedScenes.map((entry, index) =>
+    entry.cameraSwitcher?.onChange((camera) => {
+      if (index !== activeSceneIndex || activeCameraIndexes[index] !== 0) return
+      transformControls?.refresh()
+      for (const listener of cameraSwitchListeners) {
+        listener(entry.cameras[0].name, camera, entry.name)
+      }
+      updateToolbarConfig()
+    }),
+  )
+
+  const escapeViewport = () => {
+    if (isolation.isActive()) {
+      isolate(null)
+      return true
+    }
+    if (!selectionSync?.getInspectedObject()) return false
+    selectionSync.setInspectedObject(null)
+    return true
+  }
+  const viewportShortcuts = shortcutsEnabled
+    ? setupViewportShortcuts({
+        target: controlsElement,
+        isOrbitMode: () => mode === 'orbit',
+        isGizmoActive: () => transformControls?.isGizmoActive() ?? false,
+        onFrame: () => {
+          if (!selectionSync?.getInspectedObject()) return false
+          frame()
+          return true
+        },
+        onTransformMode: (transformMode) => {
+          if (!transformControlsEnabled) setTransformControlsEnabled(true)
+          transformControls?.setMode(transformMode)
+        },
+        onEscape: escapeViewport,
+      })
+    : undefined
+
+  const unsubscribeFromRegistry = onObjectRegistryChange(syncLightHelpers)
+
+  const disposeDockedCanvas =
+    config.fitDockedCanvas === false
+      ? undefined
+      : setupDockedCanvas({
+          studio,
+          renderer,
+          controlsElement: config.controlsElement,
+          getCameras: () =>
+            normalizedScenes.flatMap((entry) =>
+              entry.cameras.map((c) => c.camera),
+            ),
+          onViewportResize: config.onViewportResize,
+        })
 
   const extension: BackstageExtension = {
     id: EXTENSION_ID,
+    panes: [sceneInspector.definition],
     toolbars: {
       global(set) {
         setToolbar = set
         updateToolbarConfig()
 
-        const studioInstance = getStudio()
-        const unsubHistoric = studioInstance
-          ? pointerToPrism(studioInstance.atomP.historic).onChange(
-              studioInstance.ticker,
-              updateToolbarConfig,
+        // Only the scene flyout's unsaved dots need these.
+        const unsubscribers: Array<(() => void) | undefined> = []
+        if (normalizedScenes.length > 1) {
+          const studioInstance = getStudio()
+          if (studioInstance) {
+            unsubscribers.push(
+              pointerToPrism(studioInstance.atomP.historic).onChange(
+                studioInstance.ticker,
+                updateToolbarConfig,
+              ),
+              pointerToPrism(studioInstance.atomP.ahistoric).onChange(
+                studioInstance.ticker,
+                updateToolbarConfig,
+              ),
             )
-          : undefined
-        const unsubAhistoric = studioInstance
-          ? pointerToPrism(studioInstance.atomP.ahistoric).onChange(
-              studioInstance.ticker,
-              updateToolbarConfig,
-            )
-          : undefined
-        const unsubRegistry = onObjectRegistryChange(updateToolbarConfig)
+          }
+          unsubscribers.push(onObjectRegistryChange(updateToolbarConfig))
+        }
 
         return () => {
-          unsubHistoric?.()
-          unsubAhistoric?.()
-          unsubRegistry()
+          for (const unsubscribe of unsubscribers) unsubscribe?.()
           setToolbar = null
         }
       },
@@ -735,20 +1135,23 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
 
   return {
     extension,
-    getCamera() {
-      return mode === 'orbit' ? orbitCamera : getActiveSceneCamera()
-    },
+    getCamera: getRenderCamera,
     isOrbitMode() {
       return mode === 'orbit'
     },
     update() {
       if (mode === 'orbit') {
         controls.update()
-        if (cameraHelperEnabled) {
-          updateActiveCameraHelper()
+        if (!isolation.isActive()) {
+          orbitCamera.layers.mask = getActiveSceneCamera().layers.mask
         }
+        cameraHelpers.update()
+        lightHelpers.update()
+        lineHelperManagers[activeSceneIndex].update()
       }
       selectionSync?.update()
+      if (mode === 'orbit') isolation.refresh()
+      sceneInspector.update()
     },
     onSceneSwitch(callback) {
       sceneSwitchListeners.add(callback)
@@ -762,31 +1165,72 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
         orbitModeSwitchListeners.delete(callback)
       }
     },
+    onCameraSwitch(callback) {
+      cameraSwitchListeners.add(callback)
+      return () => {
+        cameraSwitchListeners.delete(callback)
+      }
+    },
     switchScene(nameOrIndex) {
       const index =
         typeof nameOrIndex === 'number'
-          ? nameOrIndex
+          ? Number.isInteger(nameOrIndex)
+            ? nameOrIndex
+            : -1
           : findSceneIndexByName(nameOrIndex)
       switchToScene(index, 'user')
     },
     getActiveSceneName() {
       return getActiveScene().name
     },
+    switchCamera(target) {
+      const index = findCameraIndex(getActiveScene().cameras, target)
+      setActiveCamera(activeSceneIndex, index, 'user')
+    },
+    getActiveCameraName() {
+      return getActiveCameraEntry().name
+    },
+    frame,
+    isolate,
+    render(callback) {
+      return renderWithCamera(
+        getActiveSceneCamera(),
+        mode === 'orbit' ? orbitCamera : null,
+        callback,
+      )
+    },
     dispose() {
+      if (disposed) return
+      disposed = true
+
+      // Leave orbit mode first so getCamera() returns the scene camera.
+      const wasOrbit = mode === 'orbit'
+      mode = 'scene'
+      controls.enabled = false
+      isolation.clear()
+      viewModes.dispose()
+      sceneInspector.dispose()
+      if (wasOrbit) notifyOrbitModeSwitch(false)
+
       for (const unsubscribe of unsubscribeFromState) {
         unsubscribe()
       }
       unsubscribeFromActiveScene()
       unsubscribeFromRemoteEditor()
-      unsubDockedResize()
-      window.removeEventListener('resize', onResize)
+      unsubscribeFromInspected()
+      unsubscribeFromRegistry()
+      for (const unsubscribe of unsubscribeFromCameraSwitchers) unsubscribe?.()
+      viewportShortcuts?.dispose()
+      disposeDockedCanvas?.()
+      resizeObserver?.disconnect()
+      window.removeEventListener('resize', onWindowResize)
       controls.removeEventListener('end', updateBackstageCameraProps)
       controls.dispose()
-      for (let index = 0; index < cameraHelpers.length; index++) {
-        const helper = cameraHelpers[index]
-        normalizedScenes[index].scene.remove(helper)
-        helper.dispose()
-      }
+      pointerEventsGuard?.restore()
+      setToolbar?.([])
+      setToolbar = null
+      cameraHelpers.dispose()
+      lightHelpers.clear()
       for (const manager of lineHelperManagers) {
         manager.dispose()
       }
@@ -799,6 +1243,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
       )
       sceneSwitchListeners.clear()
       orbitModeSwitchListeners.clear()
+      cameraSwitchListeners.clear()
     },
   }
 }

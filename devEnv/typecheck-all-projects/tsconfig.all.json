@@ -12,6 +12,7 @@
     {"path": "../../packages/react"},
     {"path": "../../packages/threejs"},
     {"path": "../../packages/gsap"},
+    {"path": "../../packages/animejs"},
     {"path": "../../packages/dev-server"},
     {"path": "../../packages/server"},
     {"path": "../../compat-tests"},

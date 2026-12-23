@@ -1,7 +1,12 @@
 import {types} from '@unseenco/backstage'
 import type {TransientPropPath} from '@unseenco/backstage-shared/utils/transientPropPaths'
 import type {Color, Vector2, Vector3, Vector4} from 'three'
-import {applyBackstageRgbaToColor, colorToBackstageRgba} from './colorUtils'
+import {
+  applyBackstageRgbaToColor,
+  applyHdrIntensity,
+  buildColorProps,
+  colorKeyOfHdrIntensity,
+} from './colorUtils'
 import {numberTypeOptionsFromUniformGui} from './parseUniformGui'
 import type {UniformGuiOptions, UniformWithGui} from './parseUniformGui'
 import {
@@ -62,6 +67,32 @@ const isVector4 = (v: unknown): v is Vector4 => hasFlag(v, 'isVector4')
 
 function isIntegerUniform(uniform: UniformLike): boolean {
   return uniform.nodeType === 'int' || uniform.nodeType === 'uint'
+}
+
+const RENDERER_OWNED_UNIFORMS = new Set([
+  'fogColor',
+  'fogNear',
+  'fogFar',
+  'fogDensity',
+  'ambientLightColor',
+  'lightProbe',
+  'ltc_1',
+  'ltc_2',
+  'toneMappingExposure',
+])
+
+const RENDERER_OWNED_UNIFORM_PREFIX =
+  /^(directional|point|spot|rectArea|hemisphere)(Light|Shadow)/
+
+/**
+ * Uniforms three's renderer fills in itself (fog, lights, tone mapping) on a
+ * `ShaderMaterial`. Editing them would be overwritten on the next frame.
+ */
+export function isRendererOwnedUniform(name: string): boolean {
+  return (
+    RENDERER_OWNED_UNIFORMS.has(name) ||
+    RENDERER_OWNED_UNIFORM_PREFIX.test(name)
+  )
 }
 
 /** True for objects shaped like a uniform (`{value}`). */
@@ -138,7 +169,7 @@ export function buildUniformsConfig(
     if (isUnsupportedUniformValue(value) || hasFlag(value, 'isNode')) continue
 
     if (isColor(value)) {
-      config[key] = types.rgba(colorToBackstageRgba(value), {label: key})
+      Object.assign(config, buildColorProps(key, value))
     } else if (isVector2(value)) {
       config[key] = vectorConfig(
         value as unknown as Record<string, number>,
@@ -188,9 +219,16 @@ export function applyUniforms(
 ): void {
   for (const key in values) {
     const uniform = uniforms[key]
-    if (!isUniformLike(uniform)) continue
-
     const value = values[key]
+    if (!isUniformLike(uniform)) {
+      const colorKey = colorKeyOfHdrIntensity(key)
+      const color = colorKey && uniforms[colorKey]?.value
+      if (isColor(color) && typeof value === 'number') {
+        applyHdrIntensity(color, value)
+      }
+      continue
+    }
+
     const current = uniform.value
 
     if (
@@ -206,6 +244,8 @@ export function applyUniforms(
         (texture) => {
           uniform.value = texture
         },
+        undefined,
+        {isTextureNode: hasFlag(uniform, 'isTextureNode')},
       )
       continue
     }

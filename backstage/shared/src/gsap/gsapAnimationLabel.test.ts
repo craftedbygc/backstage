@@ -1,3 +1,10 @@
+import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import {gsap} from 'gsap'
+import {
+  clearAnimationRegistryForTests,
+  getAnimationEntry,
+  registerAnimationInRegistry,
+} from './gsapAnimationRegistry'
 import {
   readGsapAnimationVarsId,
   resolveGsapAnimationRegistrationLabel,
@@ -28,24 +35,28 @@ describe('gsapAnimationLabel', () => {
     ).toBe('from-vars')
   })
 
-  test('resolveGsapTimelineChildSequencerLabel uses child tween vars.id', () => {
-    const timeline = {
-      getChildren: () => [
-        {vars: {id: 'move-x'}, startTime: () => 0, duration: () => 1},
-        {vars: {id: 'spin'}, startTime: () => 1, duration: () => 0.5},
-      ],
-    }
-    expect(
-      resolveGsapTimelineChildSequencerLabel(timeline, {
-        childId: 'child_0',
-        label: 'Tween 1',
-      }),
-    ).toBe('move-x')
-    expect(
-      resolveGsapTimelineChildSequencerLabel(timeline, {
-        childId: 'child_1',
-        label: 'Tween 2',
-      }),
-    ).toBe('spin')
+  test('resolveGsapTimelineChildSequencerLabel keeps the names of children that swap places', () => {
+    const o = {a: 0, b: 0}
+    const timeline = gsap
+      .timeline({paused: true})
+      .to(o, {a: 1, id: 'move-x'}, 0)
+      .to(o, {b: 1, id: 'spin'}, 1)
+    const sheetObject = {
+      address: {projectId: 'P', sheetId: 'S', objectKey: 'GSAP / T'},
+    } as $IntentionalAny
+    registerAnimationInRegistry({
+      id: 'GSAP / T',
+      label: 'T',
+      animation: timeline,
+      sheetObject,
+    })
+    const entry = getAnimationEntry(sheetObject)
+    const label = (childId: string) =>
+      resolveGsapTimelineChildSequencerLabel(entry, {childId, label: 'saved'})
+    timeline.getChildren()[0].startTime(4)
+    expect(label('child_0')).toBe('move-x')
+    expect(label('child_1')).toBe('spin')
+    expect(label('child_2')).toBe('saved')
+    clearAnimationRegistryForTests()
   })
 })

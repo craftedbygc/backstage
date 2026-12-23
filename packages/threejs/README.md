@@ -41,11 +41,13 @@ studio.extend(devtools.extension)
 function loop() {
   requestAnimationFrame(loop)
   devtools.update()
-  renderer.render(activeScene, devtools.getCamera())
+  devtools.render((camera) => renderer.render(activeScene, camera))
 }
 ```
 
 The extension adds a toolbar flyout to switch between scenes (when more than one is configured), a toggle between your scene camera and an OrbitControls dev camera, and orbit-mode tools for camera frustum visualization, line overlays, and interactive transform editing. Use `devtools.isOrbitMode()` to read the current mode. Pass `onOrbitModeSwitch` / `onSceneSwitch` in the `buildExtension` config to react to persisted restore during init; the returned `devtools.onOrbitModeSwitch()` / `devtools.onSceneSwitch()` methods also accept late subscribers but only receive subsequent changes. Call `devtools.switchScene(nameOrIndex)` when your app changes scenes outside the toolbar so the extension stays in sync; `devtools.getActiveSceneName()` returns the current scene name.
+
+This README covers the basics. The [guide](https://backstage.unseen.co/docs/guide/extensions/threejs) also covers `autoAddObjects`, `autoAddRenderer`, `autoAddCameraSwitcher`, lights and scenes, separate materials, several cameras per scene, the orbit view tools, the scene inspector, docked mode and React Three Fiber (`@unseenco/backstage/threejs/r3f`).
 
 ## configureBackstageThreejs
 
@@ -95,6 +97,7 @@ Shader uniform textures are detected by name (`uDiffuseMap`, `tDiffuse`, etc.) o
 When used together with `buildExtension`, selection is synced bidirectionally in orbit mode:
 
 - Click a registered mesh in the viewport to select it in the Backstage outline
+- Click empty space to keep the selection, or press Escape to clear it
 - Select an object in the outline to show a `BoxHelper` around the matching mesh
 
 ### Shader uniform `gui` options
@@ -175,7 +178,7 @@ autoAddCamera(camera, sheet, {
 })
 ```
 
-For `PerspectiveCamera` instances, camera props include focal length (converted from FOV), `near`, `far`, and `zoom`. All camera props are static. An invisible selection hitbox is attached so the camera can be picked in orbit mode when used with `buildExtension`.
+For `PerspectiveCamera` instances, camera props include focal length (converted from FOV), `near`, `far`, and `zoom`. All camera props are static. Nothing is added to your scene: in orbit mode, cameras are picked by their position.
 
 ## Orbit-mode devtools
 
@@ -192,7 +195,7 @@ Reveals scene geometry that would otherwise be invisible:
 - `Line`, `LineSegments`, and `LineLoop` objects in the scene graph
 - `CatmullRomCurve3` instances stored on `object.userData` (for example `userData.path`)
 
-The extension clones matching geometry into cyan overlay helpers; the original lines stay as-is. Helpers are rebuilt when you switch scenes or toggle the tool on.
+The extension clones matching geometry into cyan overlay helpers; the original lines stay as-is. Grids, axes and three.js's other helpers are skipped, as is anything under an object with `userData.backstageIgnore = true`. Helpers are rebuilt when you switch scenes or toggle the tool on.
 
 ### Transform controls
 

@@ -37,7 +37,10 @@ import {
   openRemoteEditorWindow,
 } from '@unseenco/backstage/studio/remoteEditor'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import {studioHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
+import {
+  studioHasDivergedFromSavedState,
+  studioHasUnpublishedChanges,
+} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
 import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/savedStateTitles'
 import {
   canPublish,
@@ -219,9 +222,11 @@ const UnsavedStatus: React.FC = () => {
  * server. Only on a local page or with a dev server connected (never on staging or
  * production); without a connected dev server it downloads the file.
  */
-const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
-  hasUnsavedChanges,
-}) => {
+const PublishButton: React.FC = () => {
+  const hasUnpublishedChanges = usePrism(
+    () => studioHasUnpublishedChanges(),
+    [],
+  )
   const status = useVal(devServerStatus.pointer)
   const phase = useVal(publishPhase.pointer)
   const connected = status.state === 'connected'
@@ -237,7 +242,7 @@ const PublishButton: React.FC<{hasUnsavedChanges: boolean}> = ({
         ? `Saved to ${phase.paths.join(', ')}`
         : !connected
           ? 'No dev server found, so this downloads the state file'
-          : hasUnsavedChanges
+          : hasUnpublishedChanges
             ? 'Write the changes to the project’s state file'
             : 'The project already matches its state file'
 
@@ -515,7 +520,7 @@ const GlobalToolbar: React.FC = () => {
             )}
             <ClearStateButton />
           </Cap>
-          <PublishButton hasUnsavedChanges={hasUnsavedChanges} />
+          <PublishButton />
           <Cap>
             {/* First, so nothing moves when an agent connects. */}
             <ConnectAgentButton />

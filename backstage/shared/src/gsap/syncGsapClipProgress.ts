@@ -1,6 +1,8 @@
-import type {GsapTimelineChildClip} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import type {
+  GsapClipTrack,
+  GsapTimelineChildClip,
+} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {
-  createGsapClipSyncFrameCache,
   prepareGsapClipSyncGroups,
   syncPreparedGsapClipGroupsAtPosition,
 } from './prepareGsapClipSync'
@@ -13,6 +15,8 @@ export type GsapClipTiming = {
   duration: number
   timelineChildren?: ReadonlyArray<GsapTimelineChildClip>
   timelineSpan?: number
+  ease?: GsapClipTrack['ease']
+  cycleDuration?: number
 }
 
 /** Updates registered GSAP tween progress for each clip at `sequencePosition`. */
@@ -21,11 +25,5 @@ export function syncRegisteredGsapAnimationsForClips(
   clips: ReadonlyArray<GsapClipTiming>,
 ): void {
   const groups = prepareGsapClipSyncGroups(clips)
-  syncPreparedGsapClipGroupsAtPosition(
-    sequencePosition,
-    groups,
-    createGsapClipSyncFrameCache(),
-  )
+  syncPreparedGsapClipGroupsAtPosition(sequencePosition, groups, true)
 }
-
-export {readGsapTweenTimelineDuration} from './prepareGsapClipSync'

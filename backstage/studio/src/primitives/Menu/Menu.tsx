@@ -253,6 +253,12 @@ export type MenuItemProps = {
   shortcut?: string
   /** The current choice among several: accent text, with a check when there's no `icon`. */
   selected?: boolean
+  /**
+   * Makes this a checkbox item (`role="menuitemcheckbox"`). When defined, the
+   * item always reserves the leading check column, ticked when `true`, so
+   * every item in a menu that uses it lines up.
+   */
+  checked?: boolean
   variant?: 'default' | 'danger'
   disabled?: boolean
   /** Keep the menu open after this item is picked. */
@@ -269,12 +275,36 @@ export function MenuItem({
   icon,
   shortcut,
   selected,
+  checked,
   variant = 'default',
   disabled,
   keepOpen,
   className,
   ...rest
 }: MenuItemProps) {
+  if (checked !== undefined) {
+    return (
+      <BaseMenu.CheckboxItem
+        className={cx(styles.item, className)}
+        checked={checked}
+        onClick={onClick}
+        disabled={disabled}
+        label={typeof children === 'string' ? children : undefined}
+        closeOnClick={!keepOpen}
+        data-selected={checked ? '' : undefined}
+        data-variant={variant}
+        data-pin={rest['data-pin']}
+      >
+        <span className={styles.icon}>{checked ? <CheckIcon /> : icon}</span>
+        <span className={styles.label}>{children}</span>
+        {shortcut && (
+          <span className={styles.shortcut}>
+            <Kbd>{shortcut}</Kbd>
+          </span>
+        )}
+      </BaseMenu.CheckboxItem>
+    )
+  }
   return (
     <BaseMenu.Item
       className={cx(styles.item, className)}

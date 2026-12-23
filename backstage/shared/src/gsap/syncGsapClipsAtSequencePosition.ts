@@ -1,4 +1,7 @@
-import type {GsapTimelineChildClip} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import type {
+  GsapClipTrack,
+  GsapTimelineChildClip,
+} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {GsapClipTiming} from './syncGsapClipProgress'
 import {syncRegisteredGsapAnimationsForClips} from './syncGsapClipProgress'
 
@@ -9,6 +12,8 @@ export type GsapClipTimingSource = {
   duration: number
   timelineChildren?: ReadonlyArray<GsapTimelineChildClip>
   timelineSpan?: number
+  ease?: GsapClipTrack['ease']
+  cycleDuration?: number
 }
 
 /** Drives registered GSAP tweens from sequence playhead + clip list. */

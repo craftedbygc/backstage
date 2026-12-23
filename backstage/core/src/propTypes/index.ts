@@ -70,6 +70,38 @@ const validateCommonOpts = (fnCallSignature: string, opts?: CommonOpts) => {
   }
 }
 
+const validateCompoundGroups = (props: object, groups?: PropGroup[]) => {
+  if (process.env.NODE_ENV === 'production' || groups === undefined) return
+  if (!Array.isArray(groups)) {
+    throw new Error(
+      `opts.groups in t.compound(props, opts) must be an array of {label, props}. ${userReadableTypeOfValue(
+        groups,
+      )} given.`,
+    )
+  }
+  const grouped = new Set<string>()
+  for (const group of groups) {
+    if (typeof group?.label !== 'string' || !Array.isArray(group.props)) {
+      throw new Error(
+        `Every group in opts.groups in t.compound(props, opts) must have a label (string) and props (an array of prop names).`,
+      )
+    }
+    for (const key of group.props) {
+      if (!Object.prototype.hasOwnProperty.call(props, key)) {
+        throw new Error(
+          `opts.groups in t.compound(props, opts): group "${group.label}" lists "${key}", which is not a prop of this compound.`,
+        )
+      }
+      if (grouped.has(key)) {
+        throw new Error(
+          `opts.groups in t.compound(props, opts): "${key}" is in more than one group.`,
+        )
+      }
+      grouped.add(key)
+    }
+  }
+}
+
 /**
  * Low-level compound constructor that takes already-sanitized (longhand) props.
  * Prefer {@link compound} (`types.compound`), which accepts shorthand values like `{x: 0}`.
@@ -78,9 +110,10 @@ export function compoundFromSanitizedProps<
   Props extends UnknownValidCompoundProps,
 >(
   sanitizedProps: Props,
-  opts: CommonOpts = {},
+  opts: CompoundOpts = {},
 ): PropTypeConfig_Compound<Props> {
   validateCommonOpts('t.compound(props, opts)', opts)
+  validateCompoundGroups(sanitizedProps, opts.groups)
   const deserializationCache = new WeakMap<{}, unknown>()
   const config: PropTypeConfig_Compound<Props> = {
     type: 'compound',
@@ -88,6 +121,7 @@ export function compoundFromSanitizedProps<
     valueType: null as $IntentionalAny,
     [propTypeSymbol]: 'BackstagePropType',
     label: opts.label,
+    ...(opts.groups && {groups: opts.groups}),
     default: mapValues(sanitizedProps, (p) => p.default) as $IntentionalAny,
     deserializeAndSanitize: (json: unknown) => {
       if (typeof json !== 'object' || !json) return undefined
@@ -136,16 +170,22 @@ export function compoundFromSanitizedProps<
  * sheet.object('obj', {
  *   position: types.compound({x: 0, y: 0}, {label: 'Position'}),
  * })
+ *
+ * // headings in the Details panel; values and prop paths don't change:
+ * types.compound(
+ *   {color: types.rgba(), roughness: 0.5, coat: 0, coatRoughness: 0},
+ *   {groups: [{label: 'Coat', props: ['coat', 'coatRoughness'], collapsed: true}]},
+ * )
  * ```
  *
  * @param props - Child props: plain values (shorthand) or prop type configs; may be nested.
- * @param opts - Options: `label` for Studio.
+ * @param opts - Options: `label` for Studio, `groups` to show props under collapsible headings.
  *
  * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
  */
 export const compound = <Props extends UnknownShorthandCompoundProps>(
   props: Props,
-  opts: CommonOpts = {},
+  opts: CompoundOpts = {},
 ): PropTypeConfig_Compound<
   ShorthandCompoundPropsToLonghandCompoundProps<Props>
 > => {
@@ -325,6 +365,9 @@ const _ensureImage = (val: unknown): Asset | undefined => {
  * // With custom precision (decimal places shown/stored in Studio)
  * const x = types.number(0, {precision: 2})
  *
+ * // An angle in radians that Studio shows and edits in degrees
+ * const angle = types.number(Math.PI / 2, {display: 'degrees'}) // shown as 90°
+ *
  * // With custom nudging function
  * const x = types.number(0, {
  *   nudgeFn: (
@@ -355,6 +398,7 @@ export const number = (
     range?: PropTypeConfig_Number['range']
     nudgeMultiplier?: number
     precision?: number
+    display?: PropTypeConfig_Number['display']
     label?: string
   } = {},
 ): PropTypeConfig_Number => {
@@ -428,6 +472,11 @@ export const number = (
             )} given.`,
           )
         }
+      }
+      if (opts.display !== undefined && opts.display !== 'degrees') {
+        throw new Error(
+          `opts.display in t.number(defaultValue, opts) must be 'degrees' if given.`,
+        )
       }
     }
   }
@@ -866,6 +915,12 @@ export interface PropTypeConfig_Number extends ISimplePropType<
    * Falls back to the project's `numberPrecision` config, then to 3.
    */
   precision?: number
+  /**
+   * `'degrees'`: the value is an angle in radians that the Studio shows and
+   * edits in degrees. The value itself, `range`, `nudgeMultiplier` and saved
+   * state stay in radians; `precision` counts decimals of the degrees shown.
+   */
+  display?: 'degrees'
 }
 
 /** Function that computes a new number when the user nudges a number prop in the Studio. */
@@ -928,6 +983,24 @@ type CommonOpts = {
   label?: string
 }
 
+/** Props of a compound shown together under a heading in the Details panel. */
+export type PropGroup = {
+  /** The heading. */
+  label: string
+  /** Names of the compound's own props, in the order to show them. */
+  props: string[]
+  /** Start collapsed. Default `false`. */
+  collapsed?: boolean
+}
+
+type CompoundOpts = CommonOpts & {
+  /**
+   * Collapsible headings for the Details panel. Only how the list looks: values
+   * and prop paths don't change. Props in no group come first.
+   */
+  groups?: PropGroup[]
+}
+
 /** String prop type configuration. */
 export interface PropTypeConfig_String extends ISimplePropType<
   'string',
@@ -979,6 +1052,8 @@ export interface PropTypeConfig_Compound<
 > {
   /** Child prop configurations keyed by sub-prop name. */
   props: Record<keyof Props, PropTypeConfig>
+  /** Headings the Details panel shows the props under. Display only. */
+  groups?: PropGroup[]
 }
 
 /** Enum (discriminated) prop type configuration with named cases. */

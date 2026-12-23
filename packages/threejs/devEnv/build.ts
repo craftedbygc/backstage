@@ -31,6 +31,7 @@ async function createBundles() {
   const entries = [
     {entry: 'index.ts', outfileBase: 'index'},
     {entry: 'extension.ts', outfileBase: 'extension'},
+    {entry: 'r3f.ts', outfileBase: 'r3f'},
   ] as const
 
   const esbuildConfig: BuildOptions = {

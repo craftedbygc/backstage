@@ -9,8 +9,13 @@
 export {autoAddObject} from './autoAddObject'
 export {autoAddCamera} from './autoAddCamera'
 export {autoAddMaterial} from './autoAddMaterial'
+export {autoAddObjects} from './autoAddObjects'
+export {autoAddRenderer} from './autoAddRenderer'
+export {getMaterialTypeLabel, getObjectTypeLabel} from './objectTypes'
 export {detachAutoAdded} from './detachAutoAdded'
 export {autoAddUniforms} from './autoAddUniforms'
+export {autoAddCameraSwitcher} from './autoAddCameraSwitcher'
+export {moveMaterialState} from './moveMaterialState'
 export {
   configureBackstageThreejs,
   mergeExcludeInput,
@@ -20,7 +25,13 @@ export {parseUniformGui} from './parseUniformGui'
 export {EXTENSION_ID} from './constants'
 
 export type {AutoAddObjectOptions} from './autoAddObject'
+export type {
+  AutoAddObjectsOptions,
+  AutoAddObjectsResult,
+} from './autoAddObjects'
+export type {AutoAddRendererOptions, RendererLike} from './autoAddRenderer'
 export type {AutoAddUniformsOptions} from './autoAddUniforms'
+export type * from './autoAddCameraSwitcher'
 export type {UniformGuiMap, UniformLike, UniformMap} from './uniformProps'
 export type {
   AutoAddCameraExcludeConfig,

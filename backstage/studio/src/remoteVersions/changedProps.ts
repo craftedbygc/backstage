@@ -1,7 +1,7 @@
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isUntouchedDefaultSequence} from '@unseenco/backstage/studio/propEditors/untouchedSequence'
-import {isColourValue} from './merge/diff3'
-import {colourToHex, formatNumber} from './merge/describe'
+import {isColourValue, unlinkedClipsOf} from './merge/diff3'
+import {colourToHex, formatNumber, summarizeGsap} from './merge/describe'
 
 type StateLike = {sheetsById: Record<string, unknown>}
 type Obj = Record<string, unknown>
@@ -17,8 +17,11 @@ export type ChangedProp = {
    * `[mobile].position.x`.
    */
   path: string
-  /** `value`: a static value. `keyframes`: the prop's sequence track. */
-  kind: 'value' | 'keyframes'
+  /**
+   * `value`: a static value. `keyframes`: the prop's sequence track. `clip`: a
+   * GSAP clip that no prop path links to (Studio's own), as one value.
+   */
+  kind: 'value' | 'keyframes' | 'clip'
   /** The value before and after, formatted for display. */
   from: string
   to: string
@@ -40,6 +43,13 @@ export type ChangeLocation =
       objectKey: string
       /** The prop's path, decoded. */
       propPath: string[]
+    }
+  | {
+      /** A GSAP clip in `trackData`, linked to no prop: found by its track id. */
+      type: 'clip'
+      sequencePath: string[]
+      objectKey: string
+      trackId: string
     }
 
 export type ChangedPropRaw = {
@@ -170,6 +180,53 @@ export function tracksByProp(tracks: unknown): Map<string, TrackEntry> {
   return out
 }
 
+/** One line for a clip change: "clip at 0.5s, 1s long", `—` for none. */
+const formatClip = (clip: Obj | undefined) =>
+  clip === undefined ? '—' : summarizeGsap(clip)
+
+/**
+ * Changes to the GSAP clips of one object that no prop path links to, matched
+ * by track id. Each is one change, the clip as a whole.
+ */
+function diffClips(
+  a: unknown,
+  b: unknown,
+  objectKey: string,
+  sequencePath: string[],
+  variant: string | undefined,
+  push: Push,
+) {
+  const ca = new Map(unlinkedClipsOf(a).map((c) => [c.trackId, c.data]))
+  const cb = new Map(unlinkedClipsOf(b).map((c) => [c.trackId, c.data]))
+  // Clips have no prop to name them: the animation does, with the track id
+  // added when an object has the same animation more than once.
+  const named = new Map<string, Set<string>>()
+  for (const [id, data] of [...ca, ...cb]) {
+    const name = String(data.gsapAnimationId)
+    named.set(name, (named.get(name) ?? new Set()).add(id))
+  }
+  for (const trackId of new Set([...ca.keys(), ...cb.keys()])) {
+    const before = ca.get(trackId)
+    const after = cb.get(trackId)
+    if (same(before, after)) continue
+    const name = String((after ?? before)!.gsapAnimationId)
+    const label =
+      named.get(name)!.size > 1 ? `clip ${name} (${trackId})` : `clip ${name}`
+    push({
+      objectKey,
+      path: variantPath(variant, [label]),
+      kind: 'clip',
+      from: formatClip(before),
+      to: formatClip(after),
+      raw: {
+        before,
+        after,
+        locations: [{type: 'clip', sequencePath, objectKey, trackId}],
+      },
+    })
+  }
+}
+
 function diffSequence(
   a: unknown,
   b: unknown,
@@ -202,6 +259,7 @@ function diffSequence(
       if (ta[objectKey] === tb[objectKey]) continue
       const pa = tracksByProp(ta[objectKey])
       const pb = tracksByProp(tb[objectKey])
+      diffClips(ta[objectKey], tb[objectKey], objectKey, prefix, variant, push)
       for (const path of new Set([...pa.keys(), ...pb.keys()])) {
         const before = pa.get(path)?.track
         const after = pb.get(path)?.track

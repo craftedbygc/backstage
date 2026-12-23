@@ -27,38 +27,80 @@ function getTransformPropsPointer(
   return (sheetObject.props as {transform?: TransformPropsPointer}).transform
 }
 
-function writeObjectTransform(
+const CHANGE_TOLERANCE = 1e-10
+
+type Axes = 'x' | 'y' | 'z'
+export type TransformSnapshot = {
+  position: Record<Axes, number>
+  rotation: Record<Axes, number>
+  scale: Record<Axes, number>
+}
+export type ChangedComponents = {
+  [K in keyof TransformSnapshot]?: Partial<Record<Axes, number>>
+}
+
+const GROUPS = ['position', 'rotation', 'scale'] as const
+const AXES = ['x', 'y', 'z'] as const
+
+export function snapshotTransform(object3d: Object3D): TransformSnapshot {
+  const read = (v: {x: number; y: number; z: number}) => ({
+    x: v.x,
+    y: v.y,
+    z: v.z,
+  })
+  return {
+    position: read(object3d.position),
+    rotation: read(object3d.rotation),
+    scale: read(object3d.scale),
+  }
+}
+
+/** Components of the object's transform that differ from `snapshot`. */
+export function getChangedComponents(
+  snapshot: TransformSnapshot,
+  object3d: Object3D,
+  tolerance = CHANGE_TOLERANCE,
+): ChangedComponents {
+  const changed: ChangedComponents = {}
+  for (const group of GROUPS) {
+    for (const axis of AXES) {
+      const value = object3d[group][axis]
+      if (Math.abs(value - snapshot[group][axis]) > tolerance) {
+        ;(changed[group] ??= {})[axis] = value
+      }
+    }
+  }
+  return changed
+}
+
+function writeChangedComponents(
   api: StudioTransactionAPI,
   sheetObject: ISheetObject,
-  object3d: Object3D,
-): void {
+  changed: ChangedComponents,
+): boolean {
   const transformProps = getTransformPropsPointer(sheetObject)
   const transformValue = (
     sheetObject.value as {transform?: TransformPropsPointer}
   ).transform
-  if (!transformProps || !transformValue) return
+  if (!transformProps || !transformValue) return false
 
-  const {set} = api
-
-  if (transformValue.position && transformProps.position) {
-    set(transformProps.position.x, object3d.position.x)
-    set(transformProps.position.y, object3d.position.y)
-    set(transformProps.position.z, object3d.position.z)
+  let wrote = false
+  for (const group of GROUPS) {
+    const pointer = transformProps[group]
+    if (!transformValue[group] || !pointer) continue
+    for (const axis of AXES) {
+      const value = changed[group]?.[axis]
+      if (value === undefined) continue
+      api.set(pointer[axis], value)
+      wrote = true
+    }
   }
-  if (transformValue.rotation && transformProps.rotation) {
-    set(transformProps.rotation.x, object3d.rotation.x)
-    set(transformProps.rotation.y, object3d.rotation.y)
-    set(transformProps.rotation.z, object3d.rotation.z)
-  }
-  if (transformValue.scale && transformProps.scale) {
-    set(transformProps.scale.x, object3d.scale.x)
-    set(transformProps.scale.y, object3d.scale.y)
-    set(transformProps.scale.z, object3d.scale.z)
-  }
+  return wrote
 }
 
 export type ObjectTransformScrub = {
-  begin(): void
+  /** Start a drag; only components that change from `object3d`'s current transform are written. */
+  begin(object3d?: Object3D): void
   capture(sheetObject: ISheetObject, object3d: Object3D): void
   end(commit: boolean): void
 }
@@ -68,6 +110,7 @@ export function createObjectTransformScrub(
 ): ObjectTransformScrub {
   let scrub: StudioScrubLike | null = null
   let hasCaptured = false
+  let snapshot: TransformSnapshot | null = null
 
   const end = (commit: boolean) => {
     if (!scrub) return
@@ -80,13 +123,15 @@ export function createObjectTransformScrub(
 
     scrub = null
     hasCaptured = false
+    snapshot = null
   }
 
   return {
-    begin() {
+    begin(object3d) {
       end(false)
       scrub = studio.scrub()
       hasCaptured = false
+      snapshot = object3d ? snapshotTransform(object3d) : null
     },
     capture(sheetObject, object3d) {
       if (!scrub) return
@@ -94,10 +139,13 @@ export function createObjectTransformScrub(
       const transformProps = getTransformPropsPointer(sheetObject)
       if (!transformProps) return
 
+      snapshot ??= snapshotTransform(object3d)
+      const changed = getChangedComponents(snapshot, object3d)
+      let wrote = false
       scrub.capture((api) => {
-        writeObjectTransform(api, sheetObject, object3d)
+        wrote = writeChangedComponents(api, sheetObject, changed)
       })
-      hasCaptured = true
+      hasCaptured ||= wrote
     },
     end,
   }

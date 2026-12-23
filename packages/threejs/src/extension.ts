@@ -10,6 +10,7 @@ export {buildExtension} from './buildExtension'
 export {EXTENSION_ID} from './constants'
 
 export type {
+  CameraSwitchCallback,
   OrbitModeSwitchCallback,
   SceneConfig,
   SceneSwitchCallback,
@@ -19,10 +20,18 @@ export type {
 
 export type {DevtoolsState, StudioLike} from './persistence'
 export type {ThreejsRenderer, WebGPURendererLike} from './types'
+export type {
+  CameraSwitcherLike,
+  NamedCamera,
+  SceneCameraEntry,
+} from './sceneCameras'
+export type {SnapSteps, ViewMode} from './viewportTools'
+export type {DockRect} from './dockedCanvas'
 
 export type {
   BackstageExtension,
   ToolConfig,
   ToolConfigSwitch,
+  ToolconfigFlyoutMenuItem,
   ToolsetConfig,
 } from './types'

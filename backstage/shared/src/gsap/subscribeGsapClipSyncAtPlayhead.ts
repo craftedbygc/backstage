@@ -2,7 +2,6 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {pointerToPrism, prism, val} from '@unseenco/backstage/dataverse'
 import {gsapStudioRegistryRevisionPointer} from './gsapStudioRegistryRevision'
 import {
-  createGsapClipSyncFrameCache,
   prepareGsapClipSyncGroups,
   syncPreparedGsapClipGroupsAtPosition,
 } from './prepareGsapClipSync'
@@ -33,27 +32,17 @@ export function subscribeGsapClipSyncAtPlayhead(
     return prepareGsapClipSyncGroups(clips)
   })
 
-  const frameCache = createGsapClipSyncFrameCache()
-
-  const syncNow = () => {
+  const syncNow = (force: boolean) => {
     const groups = preparedPrism.getValue()
     if (groups.length === 0) return
-    syncPreparedGsapClipGroupsAtPosition(
-      val(positionPointer),
-      groups,
-      frameCache,
-    )
+    syncPreparedGsapClipGroupsAtPosition(val(positionPointer), groups, force)
   }
 
-  const untapPosition = positionPrism.onStale(syncNow)
-  const untapClips = clipsPrism.onStale(() => {
-    frameCache.lastProgressByClipKey.clear()
-    frameCache.lastTimelineTimingSignatureByClipKey.clear()
-    frameCache.lastTimelineAnimationByClipKey.clear()
-    syncNow()
-  })
+  const untapPosition = positionPrism.onStale(() => syncNow(false))
+  const untapClips = clipsPrism.onStale(() => syncNow(true))
 
-  syncNow()
+  // Forced: the app may have moved the animations since an earlier subscription.
+  syncNow(true)
 
   return () => {
     untapPosition()

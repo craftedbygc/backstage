@@ -11,6 +11,13 @@ import type {WebGLRenderer} from 'three'
  */
 export type WebGPURendererLike = {
   readonly domElement: HTMLCanvasElement
+  getSize?(target: {
+    x: number
+    y: number
+    set(x: number, y: number): unknown
+  }): unknown
+  setSize?(width: number, height: number, updateStyle?: boolean): void
+  getPixelRatio?(): number
 }
 
 /** Renderer accepted by `buildExtension()` and related devtools setup. */
@@ -40,6 +47,8 @@ export type ToolconfigFlyoutMenuItem = {
   label: string
   onClick?: () => void
   showUnsavedIndicator?: boolean
+  checked?: boolean
+  separatorBefore?: boolean
 }
 
 export type ToolConfigFlyoutMenu = {
@@ -54,8 +63,16 @@ export type ToolConfig =
 
 export type ToolsetConfig = Array<ToolConfig>
 
+/** A pane type the extension adds (matches Studio's `PaneClassDefinition`). */
+export type ExtensionPaneDefinition = {
+  class: string
+  defaultSize?: {width: number; height: number}
+  mount: (opts: {paneId: string; node: HTMLElement}) => () => void
+}
+
 export interface BackstageExtension {
   id: string
+  panes?: Array<ExtensionPaneDefinition>
   toolbars?: {
     [key in 'global' | string]: (
       set: (config: ToolsetConfig) => void,

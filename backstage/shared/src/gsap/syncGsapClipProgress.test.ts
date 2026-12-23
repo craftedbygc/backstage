@@ -166,9 +166,10 @@ describe('syncRegisteredGsapAnimationsForClips', () => {
     )
   })
 
-  test('during first clip on shared target, hide held at 0 then show', () => {
-    const show = {progress: jest.fn()}
-    const hide = {progress: jest.fn()}
+  test('during first clip on shared target, hide is put at its start before show', () => {
+    const calls: string[] = []
+    const show = {progress: jest.fn(() => calls.push('show'))}
+    const hide = {progress: jest.fn(() => calls.push('hide'))}
     const panel = {}
 
     setRegistry({
@@ -183,9 +184,13 @@ describe('syncRegisteredGsapAnimationsForClips', () => {
 
     expect(show.progress).toHaveBeenCalledWith(0.5, true)
     expect(hide.progress).toHaveBeenCalledWith(0, true)
-    expect(show.progress.mock.invocationCallOrder[0]).toBeLessThan(
-      hide.progress.mock.invocationCallOrder[0]!,
-    )
+    expect(calls[calls.length - 1]).toBe('show')
+
+    syncRegisteredGsapAnimationsForClips(1.5, [
+      clip({gsapAnimationId: 'show', start: 0, duration: 2}),
+      clip({gsapAnimationId: 'hide', start: 8, duration: 2}),
+    ])
+    expect(calls[calls.length - 1]).toBe('show')
   })
 
   test('click mid-show then jump past hide: stale show progress cleared', () => {

@@ -31,6 +31,8 @@ import {
   unresolvedCount,
 } from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
 import {
+  clipData,
+  clipName,
   colourToHex,
   compareFields,
   compareKeyframes,
@@ -38,6 +40,7 @@ import {
   keyframesOf,
   summarizeSide,
   trackKeyframes,
+  gsapClipKindLabel,
 } from '@unseenco/backstage/studio/remoteVersions/merge/describe'
 import {
   applyMergeSession,
@@ -91,6 +94,11 @@ function changeLabel(c: MergeChange): string {
   if (c.path.objectKey) parts.push(c.path.objectKey)
   const prop = propLabel(c)
   if (prop) parts.push(prop)
+  else if (c.kind === 'gsapClip') {
+    // A clip Studio made isn't linked to a prop.
+    const name = clipName(c)
+    if (name) parts.push(name)
+  }
   if (parts.length === 0)
     return c.path.field
       ? c.path.field
@@ -115,7 +123,7 @@ function kindTag(c: MergeChange): string {
     case 'track':
       return 'track'
     case 'gsapClip':
-      return 'GSAP clip'
+      return gsapClipKindLabel(c)
     case 'sequenceLength':
       return 'sequence length'
     case 'object':
@@ -201,7 +209,12 @@ function Value({
 }
 
 function DetailPane({change, session}: {change: MergeChange; session: Ready}) {
-  const values = {base: change.base, theirs: change.theirs, mine: change.mine}
+  const clip = change.kind === 'gsapClip'
+  const values = {
+    base: clip ? clipData(change.base) : change.base,
+    theirs: clip ? clipData(change.theirs) : change.theirs,
+    mine: clip ? clipData(change.mine) : change.mine,
+  }
   // A keyframe is shown on its whole track, on every side.
   const focus =
     change.kind === 'keyframe'

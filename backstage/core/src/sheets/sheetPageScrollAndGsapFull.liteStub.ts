@@ -9,6 +9,8 @@ export function reattachGsapBridgeForSheet(_host: Sheet): void {}
 
 export function enableGsapSequenceBridgeForSheet(_host: Sheet): void {}
 
+export function enableAnimeSequenceBridgeForSheet(_host: Sheet): void {}
+
 export function disposeRuntimeIntegrationsForSheet(_host: Sheet): void {}
 
 export function setPageScrollDriverForSheet(

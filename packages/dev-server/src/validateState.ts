@@ -39,6 +39,7 @@ type Schema = {
   oneOf?: Schema[]
   discriminator?: string
   minimum?: number
+  maximum?: number
   exclusiveMinimum?: number
 }
 
@@ -99,6 +100,9 @@ function checkSchema(
   if (typeof value === 'number') {
     if (schema.minimum !== undefined && value < schema.minimum) {
       error(`must be ≥ ${schema.minimum}`)
+    }
+    if (schema.maximum !== undefined && value > schema.maximum) {
+      error(`must be ≤ ${schema.maximum}`)
     }
     if (
       schema.exclusiveMinimum !== undefined &&
@@ -176,7 +180,9 @@ function checkSequence(sequence: unknown, at: string, out: StateProblem[]) {
     }
     for (const [trackId, track] of Object.entries(trackData)) {
       const trackAt = `${objectAt}/trackData/${escapePointer(trackId)}`
-      if (!referenced.has(trackId)) {
+      // Studio's GSAP clips are in `trackData` only, by design.
+      const isClip = isRec(track) && track.type === 'GsapClipTrack'
+      if (!referenced.has(trackId) && !isClip) {
         out.push({
           path: trackAt,
           message: 'is not referenced from trackIdByPropPath',

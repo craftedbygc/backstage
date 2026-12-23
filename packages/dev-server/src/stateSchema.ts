@@ -87,16 +87,35 @@ const gsapClipTrack: Schema = {
     type: {const: 'GsapClipTrack'},
     __debugName: {type: 'string'},
     gsapAnimationId: {type: 'string'},
+    library: {
+      enum: ['animejs'],
+      description: 'Absent means GSAP.',
+    },
     start: {type: 'number'},
     duration: {type: 'number', exclusiveMinimum: 0},
     timelineChildren: {type: 'array', items: gsapTimelineChildClip},
     timelineSpan: {type: 'number'},
+    cycleDuration: {
+      type: 'number',
+      exclusiveMinimum: 0,
+      description:
+        'For an animation that loops forever: the length of one cycle, repeated over the clip. Absent stretches the animation over the clip.',
+    },
+    ease: {
+      type: 'array',
+      description:
+        'Eases the whole clip: a CSS cubic bezier [x1, y1, x2, y2] with every value within 0–1. Absent means linear.',
+      items: {type: 'number', minimum: 0, maximum: 1},
+      minItems: 4,
+      maxItems: 4,
+    },
     baselineTiming: {
       type: 'object',
       required: ['duration'],
       properties: {
         duration: {type: 'number'},
         timelineSpan: {type: 'number'},
+        cycleDuration: {type: 'number', exclusiveMinimum: 0},
         timelineChildren: {type: 'array', items: gsapTimelineChildClip},
       },
       additionalProperties: false,

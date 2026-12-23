@@ -2,87 +2,133 @@ import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import {Box3, BoxHelper, Raycaster, Vector2, Vector3} from 'three'
 import type {Camera, Object3D, Scene} from 'three'
 import type {ThreejsRenderer} from './types'
-import {EXTENSION_ID} from './constants'
+import {
+  excludeFromMaterialOverride,
+  isUnderHelperObject,
+  markDevtoolsObject,
+} from './debugObjects'
 import {
   getObject3DForSheetObject,
+  getSheetObjectForObject3D,
+  isRegisteredObject,
   resolveRegisteredAncestor,
 } from './objectRegistry'
+import {collectPickHits} from './picking'
 import type {StudioLike} from './persistence'
 
 const POINTER_DRAG_THRESHOLD_PX = 3
-const SELECTION_HELPER_FLAG = `${EXTENSION_ID}:selectionHelper`
-/** World-space size used when the selected object has no geometry (empty Object3D). */
-const MIN_SELECTION_BOX_SIZE = 1
+/** Side of the box shown for objects without bounds, as a fraction of camera distance. */
+const EMPTY_BOX_SIZE_FRACTION = 0.03
 
-const _selectionBox = new Box3()
-const _selectionCenter = new Vector3()
+const _box = new Box3()
+const _center = new Vector3()
+const _cameraPosition = new Vector3()
 
 /**
  * BoxHelper.update() no-ops when Box3.setFromObject() is empty, leaving a
- * degenerate (invisible) wireframe. Expand to a minimum cube at the object's
- * world position so empty Object3Ds still show a yellow selection box in orbit mode.
+ * degenerate (invisible) wireframe. Use a cube at the object's world position,
+ * sized relative to its distance from the camera so it reads at any scale.
  */
-function applyMinimumSelectionBoxIfEmpty(
+function applyEmptyObjectBox(
   boxHelper: BoxHelper,
   object3d: Object3D,
+  camera: Camera,
 ): void {
-  _selectionBox.setFromObject(object3d)
-  if (!_selectionBox.isEmpty()) return
+  _box.setFromObject(object3d)
+  if (!_box.isEmpty()) return
 
-  object3d.getWorldPosition(_selectionCenter)
-  const half = MIN_SELECTION_BOX_SIZE / 2
-  const minX = _selectionCenter.x - half
-  const minY = _selectionCenter.y - half
-  const minZ = _selectionCenter.z - half
-  const maxX = _selectionCenter.x + half
-  const maxY = _selectionCenter.y + half
-  const maxZ = _selectionCenter.z + half
+  object3d.getWorldPosition(_center)
+  camera.getWorldPosition(_cameraPosition)
+  const half = Math.max(
+    (_cameraPosition.distanceTo(_center) * EMPTY_BOX_SIZE_FRACTION) / 2,
+    1e-6,
+  )
 
   // Corner order matches three.js BoxHelper.update()
+  const {x, y, z} = _center
+  const corners = [
+    [x + half, y + half, z + half],
+    [x - half, y + half, z + half],
+    [x - half, y - half, z + half],
+    [x + half, y - half, z + half],
+    [x + half, y + half, z - half],
+    [x - half, y + half, z - half],
+    [x - half, y - half, z - half],
+    [x + half, y - half, z - half],
+  ]
   const position = boxHelper.geometry.attributes.position
   const array = position.array as Float32Array
-
-  array[0] = maxX
-  array[1] = maxY
-  array[2] = maxZ
-  array[3] = minX
-  array[4] = maxY
-  array[5] = maxZ
-  array[6] = minX
-  array[7] = minY
-  array[8] = maxZ
-  array[9] = maxX
-  array[10] = minY
-  array[11] = maxZ
-  array[12] = maxX
-  array[13] = maxY
-  array[14] = minZ
-  array[15] = minX
-  array[16] = maxY
-  array[17] = minZ
-  array[18] = minX
-  array[19] = minY
-  array[20] = minZ
-  array[21] = maxX
-  array[22] = minY
-  array[23] = minZ
-
+  corners.forEach((corner, index) => array.set(corner, index * 3))
   position.needsUpdate = true
   boxHelper.geometry.computeBoundingSphere()
+}
+
+/**
+ * A click is a primary-button pointerdown/pointerup pair on the same element
+ * with the same pointerId that moved less than the drag threshold.
+ */
+export type PointerLike = {
+  clientX: number
+  clientY: number
+  button: number
+  pointerId: number
+  target: EventTarget | null
+}
+
+export function createClickTracker(threshold = POINTER_DRAG_THRESHOLD_PX) {
+  let down: PointerLike | null = null
+  return {
+    down(event: PointerLike) {
+      // Read the fields out: they are prototype getters on real events, so
+      // spreading the event copies nothing.
+      const {clientX, clientY, button, pointerId, target} = event
+      down = button === 0 ? {clientX, clientY, button, pointerId, target} : null
+    },
+    /** True when `event` completes a click; clears the tracked press. */
+    up(event: PointerLike): boolean {
+      const start = down
+      down = null
+      if (!start || event.button !== 0) return false
+      if (event.pointerId !== start.pointerId) return false
+      if (event.target !== start.target) return false
+      const dx = event.clientX - start.clientX
+      const dy = event.clientY - start.clientY
+      return dx * dx + dy * dy <= threshold * threshold
+    },
+  }
 }
 
 export type SelectionSyncConfig = {
   studio: StudioLike
   renderer: ThreejsRenderer
+  /** Receives picking pointer events instead of the canvas. */
+  controlsElement?: HTMLElement
   getActiveScene: () => Scene
   getCamera: () => Camera
   isOrbitMode: () => boolean
+  /** Point the user is looking at (orbit target); sizes line/point pick thresholds. */
+  getFocusPoint?: () => Vector3
+  /** True while the transform gizmo is being pressed, so its clicks don't select. */
+  isGizmoActive?: () => boolean
+  isSelectionBoxEnabled?: () => boolean
 }
 
 export type SelectionSync = {
   refresh: () => void
   update: () => void
   dispose: () => void
+  /**
+   * Show the selection box on any object in the active scene. Registered
+   * objects go through `studio.setSelection`; others clear the Studio
+   * selection and are shown locally. Null clears both.
+   */
+  setInspectedObject: (object: Object3D | null) => void
+  getInspectedObject: () => Object3D | null
+  onInspectedObjectChange: (
+    callback: (object: Object3D | null) => void,
+  ) => () => void
+  /** The selection box, so isolation can keep it on the isolate layer. */
+  getBoxHelper: () => Object3D | null
 }
 
 function isSheetObject(item: ISheetObject | ISheet): item is ISheetObject {
@@ -94,145 +140,214 @@ function isSheetObject(item: ISheetObject | ISheet): item is ISheetObject {
   )
 }
 
-function isDevtoolsHelper(object: Object3D): boolean {
-  return (
-    object.userData[SELECTION_HELPER_FLAG] === true ||
-    object.type === 'CameraHelper' ||
-    object.type === 'BoxHelper'
-  )
+function isInScene(object: Object3D, scene: Object3D): boolean {
+  let current: Object3D | null = object
+  while (current) {
+    if (current === scene) return true
+    current = current.parent
+  }
+  return false
 }
 
 export function setupSelectionSync(config: SelectionSyncConfig): SelectionSync {
-  const {studio, renderer, getActiveScene, getCamera, isOrbitMode} = config
+  const {
+    studio,
+    renderer,
+    getActiveScene,
+    getCamera,
+    isOrbitMode,
+    getFocusPoint,
+    isGizmoActive,
+    isSelectionBoxEnabled = () => true,
+  } = config
   const domElement = renderer.domElement
+  const eventTarget = config.controlsElement ?? domElement
 
   let boxHelper: BoxHelper | null = null
   let helperScene: Scene | null = null
-  const pointerDown = new Vector2()
-  const pointerUp = new Vector2()
+  let inspected: Object3D | null = null
+  let settingSelection = false
+  const inspectedListeners = new Set<(object: Object3D | null) => void>()
   const raycaster = new Raycaster()
+  const clicks = createClickTracker()
 
   const clearBoxHelper = () => {
     if (boxHelper && helperScene) {
       helperScene.remove(boxHelper)
       boxHelper.dispose()
-      boxHelper = null
-      helperScene = null
     }
+    boxHelper = null
+    helperScene = null
   }
 
   const showBoxHelperForObject = (object3d: Object3D) => {
     const scene = getActiveScene()
+    if (boxHelper && boxHelper.object === object3d && helperScene === scene) {
+      return
+    }
     clearBoxHelper()
 
     boxHelper = new BoxHelper(object3d)
-    boxHelper.userData[SELECTION_HELPER_FLAG] = true
+    markDevtoolsObject(boxHelper)
+    excludeFromMaterialOverride(boxHelper)
     scene.add(boxHelper)
     helperScene = scene
     boxHelper.update()
-    applyMinimumSelectionBoxIfEmpty(boxHelper, object3d)
+    applyEmptyObjectBox(boxHelper, object3d, getCamera())
   }
 
-  const updateSelectionHighlight = (
-    selection: Array<ISheetObject | ISheet>,
-  ) => {
-    if (!isOrbitMode()) {
+  const syncBox = () => {
+    if (
+      inspected &&
+      isOrbitMode() &&
+      isSelectionBoxEnabled() &&
+      isInScene(inspected, getActiveScene())
+    ) {
+      showBoxHelperForObject(inspected)
+    } else {
       clearBoxHelper()
-      return
     }
+  }
 
-    const sheetObjects = selection.filter(isSheetObject)
+  const setInspected = (next: Object3D | null) => {
+    if (inspected === next) return
+    inspected = next
+    for (const listener of [...inspectedListeners]) listener(next)
+  }
+
+  const findSelectedObject = (
+    selection: Array<ISheetObject | ISheet>,
+  ): Object3D | null => {
     const activeScene = getActiveScene()
-
-    for (const sheetObject of sheetObjects) {
+    for (const sheetObject of selection.filter(isSheetObject)) {
       const object3d = getObject3DForSheetObject(sheetObject)
-      if (!object3d) continue
-
-      let current: Object3D | null = object3d
-      while (current) {
-        if (current === activeScene) {
-          showBoxHelperForObject(object3d)
-          return
-        }
-        current = current.parent
-      }
+      if (object3d && isInScene(object3d, activeScene)) return object3d
     }
+    return null
+  }
 
-    clearBoxHelper()
+  const onSelectionChange = (selection: Array<ISheetObject | ISheet>) => {
+    // Studio reports a change after the fact, so the empty selection made for an
+    // unregistered object arrives once that object is already shown: keep it.
+    const isLocal = inspected && !getSheetObjectForObject3D(inspected)
+    if (!settingSelection && !(isLocal && selection.length === 0)) {
+      setInspected(findSelectedObject(selection))
+    }
+    syncBox()
+  }
+
+  const setSelection = (selection: Array<ISheetObject | ISheet>) => {
+    settingSelection = true
+    try {
+      studio.setSelection(selection)
+    } finally {
+      settingSelection = false
+    }
   }
 
   const onPointerDown = (event: PointerEvent) => {
-    pointerDown.set(event.clientX, event.clientY)
+    clicks.down(event)
   }
 
   const onPointerUp = (event: PointerEvent) => {
-    if (!isOrbitMode()) return
-
-    pointerUp.set(event.clientX, event.clientY)
-    const dx = pointerUp.x - pointerDown.x
-    const dy = pointerUp.y - pointerDown.y
-    if (
-      dx * dx + dy * dy >
-      POINTER_DRAG_THRESHOLD_PX * POINTER_DRAG_THRESHOLD_PX
-    ) {
-      return
-    }
+    // TransformControls' own pointerup runs after this one, so its flag is still set.
+    const onGizmo = isGizmoActive?.() === true
+    if (!clicks.up(event) || !isOrbitMode() || onGizmo) return
 
     const rect = domElement.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
     const x = ((event.clientX - rect.left) / rect.width) * 2 - 1
     const y = -((event.clientY - rect.top) / rect.height) * 2 + 1
 
     const camera = getCamera()
     raycaster.setFromCamera(new Vector2(x, y), camera)
+    camera.getWorldPosition(_cameraPosition)
+    const focusDistance = getFocusPoint
+      ? _cameraPosition.distanceTo(getFocusPoint())
+      : _cameraPosition.length()
 
-    const intersects = raycaster.intersectObjects(
-      getActiveScene().children,
-      true,
-    )
-    for (const hit of intersects) {
-      if (isDevtoolsHelper(hit.object)) continue
+    const hits = collectPickHits({
+      raycaster,
+      scene: getActiveScene(),
+      camera,
+      viewportHeight: rect.height,
+      focusDistance: focusDistance || 1,
+      isRegistered: isRegisteredObject,
+    })
+    for (const hit of hits) {
+      if (isUnderHelperObject(hit.object)) continue
 
       const resolved = resolveRegisteredAncestor(hit.object)
       if (resolved) {
         studio.setSelection([resolved.sheetObject])
+        setInspected(resolved.object3d)
+        syncBox()
         return
       }
     }
-
-    studio.setSelection([])
+    // A click on empty space keeps the selection (Escape clears it).
   }
 
-  const unsubscribeFromSelection = studio.onSelectionChange(
-    updateSelectionHighlight,
-  )
+  const unsubscribeFromSelection = studio.onSelectionChange(onSelectionChange)
 
-  domElement.addEventListener('pointerdown', onPointerDown)
-  domElement.addEventListener('pointerup', onPointerUp)
+  eventTarget.addEventListener('pointerdown', onPointerDown)
+  eventTarget.addEventListener('pointerup', onPointerUp)
 
-  updateSelectionHighlight(studio.selection)
+  onSelectionChange(studio.selection)
 
   return {
     refresh() {
-      updateSelectionHighlight(studio.selection)
+      // Re-derive from Studio's selection unless a local-only object is shown
+      // and still belongs to the active scene.
+      const local =
+        inspected &&
+        !getSheetObjectForObject3D(inspected) &&
+        isInScene(inspected, getActiveScene())
+      if (!local) setInspected(findSelectedObject(studio.selection))
+      syncBox()
     },
     update() {
       if (!isOrbitMode()) {
-        if (boxHelper) {
-          clearBoxHelper()
-        }
+        clearBoxHelper()
         return
       }
-
+      syncBox()
       if (boxHelper) {
         boxHelper.update()
-        applyMinimumSelectionBoxIfEmpty(boxHelper, boxHelper.object)
+        applyEmptyObjectBox(boxHelper, boxHelper.object, getCamera())
       }
     },
+    setInspectedObject(object) {
+      if (object === null) {
+        setSelection([])
+        setInspected(null)
+      } else if (!isInScene(object, getActiveScene())) {
+        return
+      } else {
+        const sheetObject = getSheetObjectForObject3D(object)
+        if (sheetObject) {
+          studio.setSelection([sheetObject])
+        } else {
+          setSelection([])
+        }
+        setInspected(object)
+      }
+      syncBox()
+    },
+    getInspectedObject: () => inspected,
+    onInspectedObjectChange(callback) {
+      inspectedListeners.add(callback)
+      return () => {
+        inspectedListeners.delete(callback)
+      }
+    },
+    getBoxHelper: () => boxHelper,
     dispose() {
       unsubscribeFromSelection()
-      domElement.removeEventListener('pointerdown', onPointerDown)
-      domElement.removeEventListener('pointerup', onPointerUp)
+      eventTarget.removeEventListener('pointerdown', onPointerDown)
+      eventTarget.removeEventListener('pointerup', onPointerUp)
       clearBoxHelper()
+      inspectedListeners.clear()
     },
   }
 }

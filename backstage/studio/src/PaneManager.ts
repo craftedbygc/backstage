@@ -5,6 +5,7 @@ import type {
   $IntentionalAny,
   StrictRecord,
 } from '@unseenco/backstage-shared/utils/types'
+import {bringPaneToFront} from './panels/BasePanel/paneStackAtom'
 import type {Studio} from './Studio'
 import type {PaneInstance} from './BackstageStudio'
 
@@ -100,6 +101,9 @@ export default class PaneManager {
         paneClass,
       }
     })
+
+    // A new pane opens above the ones already there.
+    bringPaneToFront(`pane-${instanceId}`)
 
     return this._getAllPanes().getValue()[instanceId]!
   }

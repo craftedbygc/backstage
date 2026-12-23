@@ -3,7 +3,11 @@
 
 import {val} from '@unseenco/backstage/dataverse'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
-import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import type {
+  GsapClipTrack,
+  Keyframe,
+} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import {listGsapClipTrackIdsOnSequence} from '@unseenco/backstage-shared/gsap/gsapClipOnSequence'
 import createKeyframedTrackReader from '@unseenco/backstage-shared/sequence/readKeyframedTrack'
 import {
   isObjectAssignedToSequenceVariant,
@@ -27,8 +31,14 @@ import {dotted} from './props'
 type TrackInfo = {
   trackId: SequenceTrackId
   trackVariant: SequenceVariantId
-  /** Undefined for track types other than keyframes (GSAP clips). */
+  /** Undefined for track types other than keyframes (GSAP and Anime.js clips). */
   keyframes: Keyframe[] | undefined
+  /** Which library drives the track, when it is a clip rather than keyframes. */
+  clipLibrary?: 'gsap' | 'animejs'
+}
+
+function clipLibraryOf(data: {type: string; library?: 'animejs'} | undefined) {
+  return data?.type === 'GsapClipTrack' ? (data.library ?? 'gsap') : undefined
 }
 
 function trackPointer(
@@ -83,6 +93,7 @@ export function getTracksOfObject(obj: SheetObject): Map<string, TrackInfo> {
       trackVariant,
       keyframes:
         data?.type === 'BasicKeyframedTrack' ? [...data.keyframes] : undefined,
+      clipLibrary: clipLibraryOf(data),
     })
   }
   return out
@@ -104,7 +115,29 @@ export function getTrackOfProp(
     trackVariant: t.trackVariant,
     keyframes:
       data?.type === 'BasicKeyframedTrack' ? [...data.keyframes] : undefined,
+    clipLibrary: clipLibraryOf(data),
   }
+}
+
+/**
+ * The clips playing an object's animation, when the object stands for a GSAP or
+ * Anime.js animation, in the variant Studio shows. They are not tied to a prop.
+ */
+export function getClipsOfObject(
+  obj: SheetObject,
+): Array<{trackId: SequenceTrackId; clip: GsapClipTrack}> {
+  if (isBackstageLiteStudio()) return []
+  const sheetP =
+    obj.template.project.pointers.historic.sheetsById[obj.address.sheetId]
+  const variant = shownVariant(obj.sheet)
+  return listGsapClipTrackIdsOnSequence(
+    val(sheetP),
+    obj.address.objectKey,
+    variant,
+  ).flatMap((trackId) => {
+    const clip = val(trackPointer(obj, trackId, variant))
+    return clip?.type === 'GsapClipTrack' ? [{trackId, clip}] : []
+  })
 }
 
 /** The keyframes of a prop, or a NOT_ANIMATED error. */
@@ -123,9 +156,9 @@ export function requireKeyframes(
   if (!track.keyframes) {
     throw new AiToolError(
       'UNSUPPORTED',
-      `"${dotted(
-        path,
-      )}" is driven by a GSAP clip, which these tools don't edit`,
+      `"${dotted(path)}" is driven by ${
+        track.clipLibrary === 'animejs' ? 'an Anime.js' : 'a GSAP'
+      } clip, which these tools don't edit`,
       {path: argPath},
     )
   }

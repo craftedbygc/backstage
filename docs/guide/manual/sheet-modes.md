@@ -9,7 +9,7 @@ Each sheet’s **sequence** runs in one of two modes:
 
 Set the mode when you create the sheet or switch later with **`sheet.setSequenceMode('time' | 'page')`**. Read the current mode with **`sheet.getSequenceMode()`**.
 
-For **GSAP** clips, ScrollTrigger visualization, and `gsap: true` sheet options, see the [GSAP extension](../extensions/gsap.md).
+For **GSAP** clips, ScrollTrigger visualization, and `gsap: true` sheet options, see the [GSAP extension](../extensions/gsap.md). For Anime.js (`animejs: true`, `onScroll()` observers), see the [Anime.js extension](../extensions/animejs.md).
 
 ## Time mode
 
@@ -25,7 +25,7 @@ Behaviour matches the rest of the manual:
 - **`sheet.sequence.play()`**, **`pause()`**, and setting **`sequence.position`** in **seconds** drive the playhead.
 - Sequence length and editing behave like a normal timeline ([Sequences](./sequences.md)).
 
-Extensions such as `@unseenco/backstage/gsap` attach bridges in time mode so registered tweens follow the same playhead. See [GSAP extension — time mode](../extensions/gsap.md#quick-start-time-mode).
+Extensions such as `@unseenco/backstage/gsap` and `@unseenco/backstage/animejs` attach bridges in time mode so registered animations follow the same playhead. See [GSAP extension — time mode](../extensions/gsap.md#quick-start-time-mode) and [Anime.js extension — time mode](../extensions/animejs.md#quick-start-time-mode).
 
 ## Page mode
 
@@ -136,6 +136,8 @@ For a scrollable **`HTMLElement`**, use **`createElementScrollDriver(element)`**
 ### GSAP and page mode
 
 To register GSAP tweens on a page-mode sheet, enable the GSAP bridge (`gsap: true` on the sheet or **`attachGsapSequenceBridge(sheet)`**) and set clip **`defaultDuration`** in **percent**. ScrollTrigger bars on the sequencer are GSAP-specific. See [GSAP extension — page mode](../extensions/gsap.md#page-mode-scroll-driven-sequence).
+
+Anime.js works the same way (`animejs: true`); its `onScroll()` observers show as read-only bars. See [Anime.js extension — page mode](../extensions/animejs.md#page-mode-and-scroll-observers).
 
 Playground demo (GSAP + page mode): **`/shared/gsap-page-mode/`** (native vertical scroll). Add **`?scroll=horizontal`** for native horizontal scroll or **`?scroll=lenis`** for Lenis with its own driver. Run `yarn playground` and open the printed local URL.
 

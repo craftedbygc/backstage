@@ -16,6 +16,9 @@ import type {
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {isGsapClipTrack} from '@unseenco/backstage-shared/sequence/trackData'
 import {gsapTimelineChildClipInSequenceSpace} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/GsapClipTrack/gsapTimelineChildBarLayout'
+import {readGsapClipLabels} from '@unseenco/backstage/studio/gsap/gsapClipLabels'
+import {getAnimationEntryForAddress} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
+import type {SheetAddress} from '@unseenco/backstage-shared/utils/addresses'
 import {uniq} from 'lodash-es'
 
 type ISnapTargetPRops = {
@@ -136,6 +139,8 @@ export function collectGsapClipEdgeSnapPositions(
       objectKey: ObjectAddressKey
     },
   ) => boolean,
+  /** To find the live timelines, whose labels are snapped to as well. */
+  sheetAddress?: SheetAddress,
 ): KeyframeSnapPositions {
   return Object.fromEntries(
     Object.entries(tracksByObject ?? {}).map(
@@ -161,6 +166,15 @@ export function collectGsapClipEdgeSnapPositions(
                     span,
                   )
                   positions.push(seq.start, seq.start + seq.duration)
+                }
+              }
+              if (sheetAddress) {
+                const entry = getAnimationEntryForAddress(
+                  {...sheetAddress, objectKey},
+                  track.gsapAnimationId,
+                )
+                for (const {position} of readGsapClipLabels(track, entry)) {
+                  positions.push(position)
                 }
               }
               return [[trackId, uniq(positions)]]
@@ -195,6 +209,7 @@ export function mergeKeyframeSnapPositions(
 export function collectSequenceEditorSnapPositions(
   tracksByObject: HistoricPositionalSequence['tracksByObject'],
   options: {
+    sheetAddress: SheetAddress
     shouldIncludeKeyframe: (
       kf: Keyframe,
       track: {
@@ -217,6 +232,7 @@ export function collectSequenceEditorSnapPositions(
     collectGsapClipEdgeSnapPositions(
       tracksByObject,
       options.shouldIncludeGsapClip,
+      options.sheetAddress,
     ),
   )
 }

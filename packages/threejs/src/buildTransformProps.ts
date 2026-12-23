@@ -1,11 +1,16 @@
 import type {Object3D} from 'three'
+import {eulerProps} from './angleProps'
+import {assignComponents} from './changedValues'
 
+type PartialVector = {x?: number; y?: number; z?: number}
+
+/** Only what changed is there, down to one component of a vector. */
 export type TransformValues = {
-  visible: boolean
-  transform: {
-    position: {x: number; y: number; z: number}
-    rotation: {x: number; y: number; z: number}
-    scale: {x: number; y: number; z: number}
+  visible?: boolean
+  transform?: {
+    position?: PartialVector
+    rotation?: PartialVector
+    scale?: PartialVector
   }
 }
 
@@ -53,11 +58,7 @@ export function buildTransformProps(
   }
 
   if (trackRotation) {
-    transform.rotation = {
-      x: object.rotation.x,
-      y: object.rotation.y,
-      z: object.rotation.z,
-    }
+    transform.rotation = eulerProps(object.rotation)
   }
 
   if (trackScale) {
@@ -73,21 +74,31 @@ export function buildTransformProps(
   }
 
   const applier: TransformApplier = (target, values) => {
+    let transformed = false
+
     if (trackVisible && values.visible !== undefined) {
       target.visible = values.visible
     }
 
     if (trackPosition && values.transform?.position) {
-      target.position.copy(values.transform.position)
+      assignComponents(target.position, values.transform.position)
+      transformed = true
     }
 
     if (trackRotation && values.transform?.rotation) {
-      const {x, y, z} = values.transform.rotation
-      target.rotation.set(x, y, z)
+      assignComponents(target.rotation, values.transform.rotation)
+      transformed = true
     }
 
     if (trackScale && values.transform?.scale) {
-      target.scale.copy(values.transform.scale)
+      assignComponents(target.scale, values.transform.scale)
+      transformed = true
+    }
+
+    // three only rebuilds the matrix itself while matrixAutoUpdate is on.
+    if (transformed && !target.matrixAutoUpdate) {
+      target.updateMatrix()
+      target.matrixWorldNeedsUpdate = true
     }
   }
 

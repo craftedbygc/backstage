@@ -1,4 +1,5 @@
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
+import {adapterForEntry} from '@unseenco/backstage-shared/animationLibraries/resolveAdapter'
 import {resolveScrollTriggerAnimation} from './scrollTriggerGuards'
 import {introspectGsapAnimationDetails} from './introspectGsapTweenDetails'
 import type {
@@ -162,9 +163,13 @@ export function introspectScrollTriggerDetails(
   const animation = resolveScrollTriggerAnimation(st)
   let linkedAnimationBlocks: GsapTweenDetailsBlock[] = []
   if (animation) {
-    linkedAnimationBlocks = introspectGsapAnimationDetails(animation, {
-      registrationLabel: entry.label,
-    }).blocks
+    linkedAnimationBlocks = introspectGsapAnimationDetails(
+      adapterForEntry(entry),
+      animation,
+      {
+        registrationLabel: entry.label,
+      },
+    ).blocks
   }
 
   return {

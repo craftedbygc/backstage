@@ -95,10 +95,13 @@ describe('projectStateSchema', () => {
           type: true,
           __debugName: true,
           gsapAnimationId: true,
+          library: true,
           start: true,
           duration: true,
           timelineChildren: true,
           timelineSpan: true,
+          cycleDuration: true,
+          ease: true,
           baselineTiming: true,
         }),
       ],
@@ -129,6 +132,7 @@ describe('projectStateSchema', () => {
           duration: true,
           timelineSpan: true,
           timelineChildren: true,
+          cycleDuration: true,
         }),
       ],
     ]
@@ -212,8 +216,37 @@ describe('validateProjectState', () => {
       timelineChildren: [
         {childId: 'a', label: 'A', localStart: 0, localDuration: 1},
       ],
+      ease: [0.42, 0, 1, 1],
+      cycleDuration: 0.5,
+      baselineTiming: {duration: 0.5, cycleDuration: 0.5},
     }
     expect(validateProjectState(state).errors).toEqual([])
+
+    sheet.sequence.tracksByObject.Box.trackData.clip.ease = [0.6, -0.28, 1, 1.5]
+    expect(formatStateProblems(validateProjectState(state).errors)).toBe(
+      [
+        '/sheetsById/Main/sequence/tracksByObject/Box/trackData/clip/ease/1: must be ≥ 0',
+        '/sheetsById/Main/sequence/tracksByObject/Box/trackData/clip/ease/3: must be ≤ 1',
+      ].join('\n'),
+    )
+  })
+
+  test('a gsap clip that no prop path links to is not a warning', () => {
+    const state: any = validState()
+    const tracks =
+      state.sheetsById.Main.sequencesById.default.tracksByObject.Box
+    tracks.trackData.clip = {
+      type: 'GsapClipTrack',
+      gsapAnimationId: 'intro',
+      start: 0,
+      duration: 1.5,
+    }
+    tracks.trackData.orphan = {type: 'BasicKeyframedTrack', keyframes: []}
+    const result = validateProjectState(state)
+    expect(result.errors).toEqual([])
+    expect(result.warnings.map((w) => w.path)).toEqual([
+      '/sheetsById/Main/sequencesById/default/tracksByObject/Box/trackData/orphan',
+    ])
   })
 
   test('reports schema errors with JSON pointers', () => {

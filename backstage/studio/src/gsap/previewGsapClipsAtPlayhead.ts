@@ -1,16 +1,14 @@
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
-import type {
-  ObjectAddressKey,
-  SequenceTrackId,
-} from '@unseenco/backstage-shared/utils/ids'
+import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import {val} from '@unseenco/backstage/dataverse'
-import {sheetObjectAddressKeyFromParts} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
+import {buildGsapClipTimingsFromSequence} from '@unseenco/backstage-shared/gsap/buildGsapClipTimingsFromSequence'
 import {syncGsapClipsAtSequencePosition} from '@unseenco/backstage-shared/gsap/syncGsapClipsAtSequencePosition'
 
 type GsapClipTimingOverride = {
   trackId: SequenceTrackId
   start: number
   duration: number
+  cycleDuration?: number
 }
 
 /** Re-applies GSAP clip progress at the current sequence playhead (e.g. after clip timing edits). */
@@ -19,30 +17,13 @@ export function previewGsapClipsAtCurrentPlayhead(
   clipOverride?: GsapClipTimingOverride,
 ): void {
   const sequence = sheetObject.sheet.publicApi.sequence
-  const position = val(sequence.pointer.position)
-  const clips = sequence.getGsapClips().map(({objectKey, clip, trackId}) => {
-    const sheetObjectAddressKeyForClip = sheetObjectAddressKeyFromParts({
-      ...sheetObject.address,
-      objectKey: objectKey as ObjectAddressKey,
-    })
-    if (clipOverride && clipOverride.trackId === trackId) {
-      return {
-        sheetObjectAddressKey: sheetObjectAddressKeyForClip,
-        gsapAnimationId: clip.gsapAnimationId,
-        start: clipOverride.start,
-        duration: clipOverride.duration,
-        timelineChildren: clip.timelineChildren,
-        timelineSpan: clip.timelineSpan,
-      }
-    }
-    return {
-      sheetObjectAddressKey: sheetObjectAddressKeyForClip,
-      gsapAnimationId: clip.gsapAnimationId,
-      start: clip.start,
-      duration: clip.duration,
-      timelineChildren: clip.timelineChildren,
-      timelineSpan: clip.timelineSpan,
-    }
+  const clips = sequence.getGsapClips().map((item) => {
+    if (clipOverride?.trackId !== item.trackId) return item
+    const {trackId: _, ...timing} = clipOverride
+    return {...item, clip: {...item.clip, ...timing}}
   })
-  syncGsapClipsAtSequencePosition(position, clips)
+  syncGsapClipsAtSequencePosition(
+    val(sequence.pointer.position),
+    buildGsapClipTimingsFromSequence(sheetObject.address, clips),
+  )
 }

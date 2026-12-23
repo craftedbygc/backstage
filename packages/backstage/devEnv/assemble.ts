@@ -46,10 +46,15 @@ const distCopies: DistCopy[] = [
     from: 'packages/threejs/dist',
     to: 'dist/threejs',
     declarations: {
-      entries: {index: 'index.d.ts', extension: 'extension.d.ts'},
+      entries: {
+        index: 'index.d.ts',
+        extension: 'extension.d.ts',
+        r3f: 'r3f.d.ts',
+      },
       provides: [
         '@unseenco/backstage/threejs',
         '@unseenco/backstage/threejs/extension',
+        '@unseenco/backstage/threejs/r3f',
       ],
     },
   },
@@ -59,6 +64,14 @@ const distCopies: DistCopy[] = [
     declarations: {
       entries: {index: 'index.d.ts'},
       provides: ['@unseenco/backstage/gsap'],
+    },
+  },
+  {
+    from: 'packages/animejs/dist',
+    to: 'dist/animejs',
+    declarations: {
+      entries: {index: 'index.d.ts'},
+      provides: ['@unseenco/backstage/animejs'],
     },
   },
   {
@@ -120,6 +133,7 @@ function copyLicenseFiles() {
     ['backstage/studio/LICENSE', 'LICENSE-AGPL-STUDIO'],
     ['packages/threejs/LICENSE', 'LICENSE-AGPL-THREEJS'],
     ['packages/gsap/LICENSE', 'LICENSE-AGPL-GSAP'],
+    ['packages/animejs/LICENSE', 'LICENSE-AGPL-ANIMEJS'],
     ['packages/dev-server/LICENSE', 'LICENSE-AGPL-DEV-SERVER'],
     ['packages/browser-bundles/LICENSE', 'LICENSE-BROWSER-BUNDLES'],
   ]

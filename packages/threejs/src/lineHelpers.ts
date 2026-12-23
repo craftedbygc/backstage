@@ -1,180 +1,197 @@
 import {
   BufferGeometry,
-  CatmullRomCurve3,
   Line,
   LineBasicMaterial,
   LineLoop,
   LineSegments,
 } from 'three'
-import type {Object3D, Scene} from 'three'
-import {EXTENSION_ID} from './constants'
-import {CAMERA_HITBOX_FLAG} from './cameraHitbox'
+import type {Object3D, Scene, Vector3} from 'three'
+import {
+  excludeFromMaterialOverride,
+  isHelperObject,
+  markDevtoolsObject,
+} from './debugObjects'
 
-const DEVTOOLS_LINE_FLAG = `${EXTENSION_ID}:lineHelper`
-const SELECTION_HELPER_FLAG = `${EXTENSION_ID}:selectionHelper`
 const CURVE_SAMPLE_COUNT = 64
 const HELPER_LINE_COLOR = 0x44ddff
 
-type LineSource =
-  | {type: 'curve'; curve: CatmullRomCurve3; object: Object3D}
-  | {type: 'line'; line: Line | LineSegments | LineLoop}
+type AnyLine = Line | LineSegments | LineLoop
+
+export type LineSource =
+  | {type: 'curve'; points: Vector3[]; object: Object3D}
+  | {type: 'line'; line: AnyLine}
 
 type HelperEntry = {
   source: LineSource
-  helper: Line | LineSegments | LineLoop
+  helper: AnyLine
 }
 
-function isDevtoolsLine(object: Object3D): boolean {
-  return object.userData[DEVTOOLS_LINE_FLAG] === true
+type CurveLike = {
+  getPoints(divisions?: number): unknown[]
+  getPointAt(u: number): unknown
 }
 
-function collectCatmullRomCurves(
-  object: Object3D,
-  sources: LineSource[],
-): void {
-  for (const value of Object.values(object.userData)) {
-    if (value instanceof CatmullRomCurve3) {
-      sources.push({type: 'curve', curve: value, object})
+function isLine(object: Object3D): object is AnyLine {
+  return (object as {isLine?: boolean}).isLine === true
+}
+
+/** Points of any 3D curve (duck-typed), or null for non-curves and 2D curves. */
+export function getCurvePoints(value: unknown): Vector3[] | null {
+  const curve = value as Partial<CurveLike> | null
+  if (
+    !curve ||
+    typeof curve !== 'object' ||
+    typeof curve.getPoints !== 'function' ||
+    typeof curve.getPointAt !== 'function'
+  ) {
+    return null
+  }
+  try {
+    const points = curve.getPoints(CURVE_SAMPLE_COUNT)
+    if (
+      !Array.isArray(points) ||
+      points.length === 0 ||
+      !(points[0] as {isVector3?: boolean})?.isVector3
+    ) {
+      return null
     }
+    return points as Vector3[]
+  } catch {
+    return null
   }
 }
 
-function isTransformControlsObject(object: Object3D): boolean {
-  const candidate = object as {
-    isTransformControlsRoot?: boolean
-    isTransformControlsGizmo?: boolean
-    isTransformControlsPlane?: boolean
-  }
-  return (
-    candidate.isTransformControlsRoot === true ||
-    candidate.isTransformControlsGizmo === true ||
-    candidate.isTransformControlsPlane === true
-  )
-}
-
-function isExcludedDebugObject(object: Object3D): boolean {
-  return (
-    isDevtoolsLine(object) ||
-    object.userData[SELECTION_HELPER_FLAG] === true ||
-    object.userData[CAMERA_HITBOX_FLAG] === true ||
-    object.type === 'CameraHelper' ||
-    object.type === 'BoxHelper' ||
-    isTransformControlsObject(object)
-  )
-}
-
-function isUnderExcludedDebugObject(object: Object3D): boolean {
-  let current: Object3D | null = object
-  while (current) {
-    if (isExcludedDebugObject(current)) return true
-    current = current.parent
-  }
-  return false
-}
-
-function collectLineSources(scene: Scene): LineSource[] {
+/**
+ * Lines and curves a user would want to see as "scene lines". Helpers
+ * (grids, axes, light and camera helpers, devtools objects) and anything under
+ * an object with `userData.backstageIgnore === true` are skipped.
+ */
+export function collectLineSources(scene: Object3D): LineSource[] {
   const sources: LineSource[] = []
 
-  scene.traverse((object) => {
-    if (isUnderExcludedDebugObject(object)) return
-
-    if (
-      object instanceof Line ||
-      object instanceof LineSegments ||
-      object instanceof LineLoop
-    ) {
-      sources.push({type: 'line', line: object})
+  const visit = (object: Object3D) => {
+    if (isHelperObject(object) || object.userData.backstageIgnore === true) {
       return
     }
 
-    collectCatmullRomCurves(object, sources)
-  })
+    if (isLine(object)) {
+      sources.push({type: 'line', line: object})
+    } else {
+      for (const value of Object.values(object.userData)) {
+        const points = getCurvePoints(value)
+        if (points) sources.push({type: 'curve', points, object})
+      }
+    }
+
+    for (const child of object.children) visit(child)
+  }
+  visit(scene)
 
   return sources
 }
 
 function createHelperMaterial(): LineBasicMaterial {
-  return new LineBasicMaterial({color: HELPER_LINE_COLOR, toneMapped: false})
+  const material = new LineBasicMaterial({
+    color: HELPER_LINE_COLOR,
+    toneMapped: false,
+  })
+  return material
 }
 
-function createHelperFromCurve(
-  curve: CatmullRomCurve3,
-  parent: Object3D,
-): Line {
-  const geometry = new BufferGeometry().setFromPoints(
-    curve.getPoints(CURVE_SAMPLE_COUNT),
-  )
-  const helper = new Line(geometry, createHelperMaterial())
-  helper.userData[DEVTOOLS_LINE_FLAG] = true
+function prepareHelper<T extends AnyLine>(helper: T): T {
   helper.visible = false
+  markDevtoolsObject(helper)
+  excludeFromMaterialOverride(helper)
+  return helper
+}
+
+function createHelperFromCurve(points: Vector3[], parent: Object3D): Line {
+  const helper = prepareHelper(
+    new Line(
+      new BufferGeometry().setFromPoints(points),
+      createHelperMaterial(),
+    ),
+  )
   parent.add(helper)
   return helper
 }
 
-function createHelperFromLine(
-  source: Line | LineSegments | LineLoop,
-  scene: Scene,
-): Line | LineSegments | LineLoop {
-  const geometry = source.geometry.clone()
-  const HelperLineClass =
-    source instanceof LineLoop
-      ? LineLoop
-      : source instanceof LineSegments
-        ? LineSegments
-        : Line
-  const helper = new HelperLineClass(geometry, createHelperMaterial())
-  helper.userData[DEVTOOLS_LINE_FLAG] = true
-  helper.visible = false
+function createHelperFromLine(source: AnyLine, scene: Object3D): AnyLine {
+  // Shares the source geometry, so animated lines stay in sync and nothing is cloned.
+  const flags = source as {isLineLoop?: boolean; isLineSegments?: boolean}
+  const HelperLineClass = flags.isLineLoop
+    ? LineLoop
+    : flags.isLineSegments
+      ? LineSegments
+      : Line
+  const helper = prepareHelper(
+    new HelperLineClass(source.geometry, createHelperMaterial()),
+  )
+  ;(source.parent ?? scene).add(helper)
+  copyLocalTransform(source, helper)
+  return helper
+}
 
-  const parent = source.parent ?? scene
-  parent.add(helper)
+function copyLocalTransform(source: Object3D, helper: Object3D): void {
   helper.position.copy(source.position)
   helper.quaternion.copy(source.quaternion)
   helper.scale.copy(source.scale)
-
-  return helper
+  if (!source.matrixAutoUpdate) {
+    source.matrix.decompose(helper.position, helper.quaternion, helper.scale)
+  }
 }
 
-function disposeHelper(helper: Line | LineSegments | LineLoop): void {
+function disposeHelper(entry: HelperEntry): void {
+  const {helper, source} = entry
   helper.parent?.remove(helper)
-  helper.geometry.dispose()
-  if (Array.isArray(helper.material)) {
-    for (const material of helper.material) {
-      material.dispose()
-    }
-  } else {
-    helper.material.dispose()
-  }
+  // Line helpers share the source's geometry; only curve helpers own theirs.
+  if (source.type === 'curve') helper.geometry.dispose()
+  const materials = Array.isArray(helper.material)
+    ? helper.material
+    : [helper.material]
+  for (const material of materials) material.dispose()
 }
 
 export class SceneLineHelperManager {
   private entries: HelperEntry[] = []
+  private visible = false
 
   constructor(private readonly scene: Scene) {}
 
   rebuild(): void {
     this.disposeHelpers()
-    const sources = collectLineSources(this.scene)
+    this.entries = collectLineSources(this.scene).map((source) => ({
+      source,
+      helper:
+        source.type === 'curve'
+          ? createHelperFromCurve(source.points, source.object)
+          : createHelperFromLine(source.line, this.scene),
+    }))
+    this.setVisible(this.visible)
+  }
 
-    this.entries = sources.map((source) => {
-      if (source.type === 'curve') {
-        return {
-          source,
-          helper: createHelperFromCurve(source.curve, source.object),
-        }
-      }
-
-      return {
-        source,
-        helper: createHelperFromLine(source.line, this.scene),
-      }
-    })
+  hasHelpers(): boolean {
+    return this.entries.length > 0
   }
 
   setVisible(visible: boolean): void {
+    this.visible = visible
     for (const {helper} of this.entries) {
       helper.visible = visible
     }
+  }
+
+  /** Keep helper copies on their source lines while visible. */
+  update(): void {
+    if (!this.visible) return
+    for (const {source, helper} of this.entries) {
+      if (source.type === 'line') copyLocalTransform(source.line, helper)
+    }
+  }
+
+  /** Drop every helper (used when the lines helper is off). */
+  clear(): void {
+    this.disposeHelpers()
   }
 
   dispose(): void {
@@ -182,9 +199,7 @@ export class SceneLineHelperManager {
   }
 
   private disposeHelpers(): void {
-    for (const {helper} of this.entries) {
-      disposeHelper(helper)
-    }
+    for (const entry of this.entries) disposeHelper(entry)
     this.entries = []
   }
 }

@@ -4,15 +4,23 @@ import type {
   ISheetObject,
   UnknownShorthandCompoundProps,
 } from '@unseenco/backstage'
-import type {PerspectiveCamera} from 'three'
+import type {Object3D, PerspectiveCamera} from 'three'
 import type {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {DEVTOOLS_SHEET_ID} from './constants'
+import {computeOrbitStartPose} from './orbitPose'
 
 export type DevtoolsState = {
   orbitEnabled: boolean
   cameraHelperEnabled: boolean
   linesHelperEnabled: boolean
   transformControlsEnabled: boolean
+  /** Show the yellow box around the selected object (orbit mode). */
+  selectionBoxEnabled: boolean
+  lightHelpersEnabled: boolean
+  /** Snap the transform gizmo to the configured steps. */
+  snapEnabled: boolean
+  /** Name of the active camera in this scene; '' is the scene's default camera. */
+  activeCameraName: string
   position: {x: number; y: number; z: number}
   target: {x: number; y: number; z: number}
 }
@@ -40,7 +48,7 @@ export interface StudioLike {
       object(
         objectKey: string,
         props: UnknownShorthandCompoundProps,
-        opts?: {visible?: boolean},
+        opts?: {visible?: boolean; reconfigure?: boolean},
       ): ISheetObject
       detachObject(objectKey: string): void
     }
@@ -68,12 +76,23 @@ export interface StudioLike {
         } | null,
       ) => void,
     ): () => void
+    /** Missing on older Studio versions. */
+    fitDockedCanvas?(
+      canvas: HTMLCanvasElement,
+      options?: {
+        overlay?: HTMLElement
+        onResize?: (size: {width: number; height: number}) => void
+      },
+    ): () => void
   }
   setSelection(selection: Array<ISheetObject | ISheet>): void
   onSelectionChange(
     fn: (selection: Array<ISheetObject | ISheet>) => void,
   ): () => void
   readonly selection: Array<ISheetObject | ISheet>
+  /** Optional so minimal Studio stand-ins keep working; the pane button needs both. */
+  createPane?(paneClass: string): unknown
+  destroyPane?(paneId: string): void
 }
 
 export interface DevtoolsStateObject {
@@ -82,6 +101,10 @@ export interface DevtoolsStateObject {
     cameraHelperEnabled: unknown
     linesHelperEnabled: unknown
     transformControlsEnabled: unknown
+    selectionBoxEnabled: unknown
+    lightHelpersEnabled: unknown
+    snapEnabled: unknown
+    activeCameraName: unknown
     position: {
       x: unknown
       y: unknown
@@ -126,6 +149,10 @@ export function createDevtoolsStateObject(
       transformControlsEnabled: types.boolean(
         initialState.transformControlsEnabled,
       ),
+      selectionBoxEnabled: types.boolean(initialState.selectionBoxEnabled),
+      lightHelpersEnabled: types.boolean(initialState.lightHelpersEnabled),
+      snapEnabled: types.boolean(initialState.snapEnabled),
+      activeCameraName: types.string(initialState.activeCameraName),
       position: types.compound({
         x: initialState.position.x,
         y: initialState.position.y,
@@ -137,24 +164,27 @@ export function createDevtoolsStateObject(
         z: initialState.target.z,
       }),
     },
-    {visible: false},
+    // Building the devtools again (hot reload) must not throw.
+    {visible: false, reconfigure: true},
   ) as unknown as DevtoolsStateObject
 }
 
-export function createInitialDevtoolsStateFromCamera(camera: {
-  position: {x: number; y: number; z: number}
-}): DevtoolsState {
+export function createInitialDevtoolsStateFromCamera(
+  camera: Object3D,
+  options: {selectionBoxEnabled?: boolean} = {},
+): DevtoolsState {
+  const {position, target} = computeOrbitStartPose(camera)
   return {
     orbitEnabled: false,
     cameraHelperEnabled: true,
     linesHelperEnabled: false,
     transformControlsEnabled: false,
-    position: {
-      x: camera.position.x,
-      y: camera.position.y,
-      z: camera.position.z,
-    },
-    target: {x: 0, y: 0, z: 0},
+    selectionBoxEnabled: options.selectionBoxEnabled ?? true,
+    lightHelpersEnabled: false,
+    snapEnabled: false,
+    activeCameraName: '',
+    position: {x: position.x, y: position.y, z: position.z},
+    target: {x: target.x, y: target.y, z: target.z},
   }
 }
 
@@ -170,7 +200,8 @@ export function createActiveSceneStateObject(
     {
       activeSceneName: types.string(initialSceneName),
     },
-    {visible: false},
+    // Building the devtools again (hot reload) must not throw.
+    {visible: false, reconfigure: true},
   ) as unknown as ActiveSceneStateObject
 }
 
@@ -267,6 +298,58 @@ export function persistTransformControlsEnabled(
   studio.transaction(
     ({set}) => {
       set(stateObj.props.transformControlsEnabled, transformControlsEnabled)
+    },
+    {undoable: false},
+  )
+}
+
+export function persistSelectionBoxEnabled(
+  studio: StudioLike,
+  stateObj: DevtoolsStateObject,
+  enabled: boolean,
+): void {
+  studio.transaction(
+    ({set}) => {
+      set(stateObj.props.selectionBoxEnabled, enabled)
+    },
+    {undoable: false},
+  )
+}
+
+export function persistLightHelpersEnabled(
+  studio: StudioLike,
+  stateObj: DevtoolsStateObject,
+  enabled: boolean,
+): void {
+  studio.transaction(
+    ({set}) => {
+      set(stateObj.props.lightHelpersEnabled, enabled)
+    },
+    {undoable: false},
+  )
+}
+
+export function persistSnapEnabled(
+  studio: StudioLike,
+  stateObj: DevtoolsStateObject,
+  enabled: boolean,
+): void {
+  studio.transaction(
+    ({set}) => {
+      set(stateObj.props.snapEnabled, enabled)
+    },
+    {undoable: false},
+  )
+}
+
+export function persistActiveCameraName(
+  studio: StudioLike,
+  stateObj: DevtoolsStateObject,
+  cameraName: string,
+): void {
+  studio.transaction(
+    ({set}) => {
+      set(stateObj.props.activeCameraName, cameraName)
     },
     {undoable: false},
   )

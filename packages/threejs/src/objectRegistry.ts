@@ -45,10 +45,25 @@ function getListeners(): Set<RegistryListener> {
   return listeners
 }
 
+const NOTIFY_PENDING_KEY =
+  '__unseenco_backstage_threejs_objectRegistryNotifyPending__'
+
+/**
+ * Coalesced into one microtask: registering n objects in a row would
+ * otherwise run every listener (each re-walking the scenes) n times.
+ */
 function notifyRegistryChange(): void {
-  for (const listener of getListeners()) {
-    listener()
+  const store = globalThis as typeof globalThis & {
+    [NOTIFY_PENDING_KEY]?: boolean
   }
+  if (store[NOTIFY_PENDING_KEY]) return
+  store[NOTIFY_PENDING_KEY] = true
+  void Promise.resolve().then(() => {
+    store[NOTIFY_PENDING_KEY] = false
+    for (const listener of [...getListeners()]) {
+      listener()
+    }
+  })
 }
 
 /**

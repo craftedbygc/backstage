@@ -1,0 +1,55 @@
+{
+  "name": "@unseenco/backstage-animejs",
+  "version": "0.8.1-dev.2",
+  "license": "AGPL-3.0-only",
+  "description": "Anime.js time-mode bridge for Backstage.js",
+  "author": {
+    "name": "Unseen Studio",
+    "url": "https://backstage.unseen.co"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/craftedbygc/backstage",
+    "directory": "packages/animejs"
+  },
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "prepack": "node ../../devEnv/ensurePublishing.js",
+    "typecheck": "yarn run build:ts",
+    "build": "run-s build:ts build:js build:api-json",
+    "build:ts": "tsc --build ./tsconfig.json",
+    "build:js": "node -r esbuild-register ./devEnv/build.ts",
+    "build:api-json": "api-extractor run --local --config devEnv/api-extractor.json",
+    "prepublish": "node ../../devEnv/ensurePublishing.js",
+    "clean": "rm -rf ./dist && rm -f tsconfig.tsbuildinfo"
+  },
+  "devDependencies": {
+    "@microsoft/api-extractor": "^7.18.11",
+    "@types/node": "^22.19.0",
+    "@unseenco/backstage": "workspace:*",
+    "animejs": "^5.1.0",
+    "animejs-v4": "npm:animejs@^4.5.0",
+    "esbuild": "^0.25.0",
+    "esbuild-register": "^3.6.0",
+    "npm-run-all": "^4.1.5",
+    "typescript": "5.3.3"
+  },
+  "peerDependencies": {
+    "@unseenco/backstage": "*",
+    "animejs": ">=4.2.0 <6"
+  },
+  "private": true
+}

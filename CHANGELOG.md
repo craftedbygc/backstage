@@ -2,11 +2,39 @@
 
 ## Unreleased
 
-- New features
-  - **Dev server:** `npx backstage resolve` resolves the `revisionHistory` conflict git reports when two branches both saved a state file.
 - Breaking changes
   - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page are gone. To follow a sound, set `sequence.position` from its current time.
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of `configureBackstageGsap()`, which did nothing.
+- New features
+  - **Dev server:** `npx backstage resolve` resolves the `revisionHistory` conflict git reports when two branches both saved a state file.
+  - **Three.js:** `autoAddObject()` also creates a `rendering` object (`castShadow`, `receiveShadow`, `renderOrder`) for meshes, lines, points and sprites, a `light` object (colour, intensity, range, cone, target, shadow settings) for lights, and a `scene` object (background, environment, fog) for scenes. `exclude` and `include` take a `{transform, material, uniforms, light, scene, rendering, morphs}` map.
+  - **Three.js:** New `autoAddObjects(root, sheet, options)` registers a whole model or scene in one call. Keys follow the node names, with `namespace`, `filter` and `getOptions` to control them, and it returns a `detach()`.
+  - **Three.js:** New `autoAddRenderer()` registers a renderer's tone mapping and exposure, for `WebGLRenderer` and `WebGPURenderer`.
+  - **Three.js:** More material props: specular, shininess, anisotropy, dispersion, clearcoat normal scale, iridescence thickness, point size, dashes, flat shading, tone mapped and others.
+  - **Three.js:** A scene can have several cameras (`cameras` in a `buildExtension()` scene). The toolbar gets a Camera menu, and the devtools get `switchCamera()`, `getActiveCameraName()` and `onCameraSwitch`.
+  - **Three.js:** Orbit mode tools: Frame and Isolate for the selected object (also `devtools.frame()` and `devtools.isolate()`), and a View menu with shaded, wireframe, normals and clay shading, a selection box toggle (`selectionBox: false` starts without it) and light helpers.
+  - **Three.js:** Scene inspector pane, opened from the toolbar in either camera mode. It shows every object in the active scene with search, hide, frame and isolate, geometry, material and texture details of the selected object, its compiled shaders, shader errors (WebGL), and a texture list with memory estimates and a viewer. `stats: true` adds live renderer stats.
+  - **Three.js:** New `@unseenco/backstage/threejs/r3f` for React Three Fiber: `<BackstageDevtools />` adds the devtools to a `<Canvas>`, and `useAutoAdd()` and `useAutoAddObjects()` register what your components render.
+  - **Three.js:** New `autoAddCameraSwitcher()` cuts between cameras with keyframes, in production too. Pass it to a `buildExtension()` scene as `cameraSwitcher` to follow the cuts in Studio.
+  - **Three.js:** New `devtools.render(callback)`: post-processing passes that hold your camera draw the orbit view without changes.
+  - **Three.js:** New `configureBackstageThreejs({materials: 'separate'})` gives every named material its own object from the start, so sharing one later doesn't lose its values. `moveMaterialState()` moves the values of an existing project.
+  - **Three.js:** Morph targets get a `morphs` object, HDR colours an intensity prop, and `textureTransforms: true` adds repeat and offset for a material's textures.
+  - **Three.js:** TSL uniforms named with `setName()` are found in a material's nodes. Props that a node replaces are listed under "Overridden by nodes".
+  - **Three.js:** Orbit mode has gizmo snapping (`snap`), shadow camera frustums with the light helpers, and keys over the canvas: F, W, E, R and Escape (`shortcuts: false` turns them off).
+  - **Three.js:** In Studio's docked mode the canvas is fitted to the docked viewport automatically (`fitDockedCanvas: false` turns it off, `onViewportResize` reports the new size). New `controlsElement` option for pages where HTML covers the canvas.
+  - **Three.js:** Objects show their type (`Mesh`, `PointLight`, …) in the outline and the details panel.
+  - **Studio, Core:** `sheet.object()` takes a `typeLabel` option, a short type name shown beside the object in the outline and at the head of the details panel.
+  - **Studio, Core:** `types.number(value, {display: 'degrees'})` shows an angle in degrees and stores radians. `types.compound(props, {groups})` puts props under collapsible headings in the details panel.
+  - **Studio:** New `studio.ui.fitDockedCanvas(canvas)` fits any canvas to the docked viewport.
+  - **Studio:** Toolbar flyout items can set `checked` and `separatorBefore`. Extension panes can set a `defaultSize`, and open above the other panes instead of behind them.
+  - **Anime.js:** New `@unseenco/backstage/animejs` (AGPL-3.0). `registerAnimeAnimation()` puts Anime.js animations, timelines, timers and `waapi.animate()` animations on a sheet's sequence, and `registerAnimeScrollObserver()` shows `onScroll()` observers as read-only bars in page mode. Works with Anime.js v4.2+ and v5. Sheets take `animejs: true`.
+  - **GSAP:** `registerGsapAnimation()` takes `callbacks` to run an animation's own callbacks during sequence playback.
+  - **Anime.js:** `autoRegisterAnimeAnimations()` registers animations created paused (`autoplay: false`) as they are made, without a `registerAnimeAnimation()` call for each. Opt in; it uses Anime.js' undocumented `globals.editor` hook and steps aside if that is taken.
+  - **GSAP:** `autoRegisterGsapAnimations(gsap, sheet)` registers animations created with `paused: true` as they are made, without a `registerGsapAnimation()` call for each. Opt in.
+  - **GSAP / Anime.js:** Ease a whole clip from its right-click menu or its details, on top of the eases inside the animation. Coding agents can do it with `setEasing`.
+  - **GSAP / Anime.js:** Clips of animations that loop forever repeat when you resize them instead of slowing down. Their speed is the new "cycle length" in the clip's details. Clips already saved play as before until you resize them.
+  - **GSAP / Anime.js:** The labels of a timeline show on its clip and are snapped to. They move with the child they were written beside when you retime it.
+  - **GSAP / Anime.js:** Unfold a tween with a stagger or keyframes to see when each target or property moves.
 - Changes
   - **Studio, dev server:** State files have one keyframe per line, so diffs are shorter. Each file is reformatted the next time you save it.
   - **Studio:** The sequencer's grid now defaults to 60 sub-units per unit (was 30), and the frame rate can be changed from the sequencer's title bar (undoable, saved with the sheet). Sequences that already store a value keep it. Sequences saved without one get the finer grid; keyframe positions are stored in units and don't move.
@@ -15,10 +43,28 @@
   - **Studio Lite:** Agents can connect to a Backstage Lite page over MCP, to read it, set static values and take screenshots. The animation tools say that they don't work there.
   - **Studio:** Agents can edit every variant of a sheet, not only `default`: their tools work on the variant Studio shows, and the new `showVariant` tool switches it. Your own edits in a variant are kept when you discard an agent's preview, as in `default`.
   - **Dev server:** The MCP server tells agents more about how to work in Studio, for those without the `backstage-studio` skill.
+  - **Three.js:** Existing meshes, lights and scenes get new props (`rendering`, `light`, `scene`, more material props) the next time they are registered. Saved values are untouched. Pass `exclude` to leave any of them out.
+  - **Three.js:** Lights no longer get `rotation` and `scale` props, since three.js ignores them (a directional or spot light aims at its target). Ambient lights and light probes get no transform props. Scenes get none either.
+  - **Three.js:** `autoAddCamera()` no longer adds a hidden box mesh to the camera. In orbit mode cameras, lights and empty groups are picked by position instead.
+  - **Three.js:** Registering a material no longer changes it. Colours keep their exact value until you edit them (no 8-bit rounding, no clamping of HDR colours), and `attenuationDistance: Infinity` stays infinite.
+  - **Three.js:** The orbit camera starts from the camera's world position and its aspect follows the canvas, not the window.
+  - **Three.js:** Calling `autoAddObject()`, `autoAddCamera()` or the other helpers again for the same object (hot reload, React strict mode) returns the existing sheet object. A key the helpers made earlier is reconfigured instead of throwing.
+  - **Three.js:** Material props are listed under collapsible headings, with colours and surface settings first, and angles show in degrees. Saved values and paths are unchanged.
+  - **Three.js:** Only values that changed are written to an object. Editing one prop no longer resets others that your app drives itself, such as a `uTime` uniform. If you relied on Backstage putting back a value your code had changed, set it yourself.
+  - **Three.js:** A colour that starts above 1 now has a separate intensity. If you saved an override for such a colour, it is multiplied by that intensity, so check it.
+  - **Three.js:** In orbit mode, clicking empty space keeps the selection. Escape clears it.
 - Bug fixes
   - **Studio:** Layout, settings and other Studio changes made in a remote editor window are kept when it closes. The page behind it used to save its own over them.
   - **Studio:** The remote editor and the page show the same sequence variant, and the playhead follows it. The page used to stay on its own variant when you switched it in the editor.
   - **Studio:** Undoing or redoing a variant switch switches the page back too, not only Studio's panels.
+  - **Studio:** GSAP clips made in Studio were skipped by remote version merges, the unsaved changes dialog and agent previews, so their changes were dropped, unlisted or not carried over. They are now merged (one clip added on both sides stays one clip), listed and reverted, and carried over as one unit each.
+  - **GSAP:** Tweens that animate the same target one after the other play correctly. A clip that hadn't started yet could overwrite the one that was playing.
+  - **GSAP:** Clips of animations with `repeat` play every cycle instead of only the first, and `repeat: -1` no longer makes a clip billions of seconds long.
+  - **GSAP:** A timeline made only of nested timelines shows its children.
+  - **GSAP:** **Reset to original state** on a timeline's child also takes back the length it added to the clip, and children keep their names when they are moved past each other.
+  - **Studio:** **Publish** writes the first state file of a project whose `getProject()` call has no `state`, instead of reporting nothing to publish, and asks before replacing a file the page didn't load. It also saves a change made only to a sequence's length or frame rate.
+  - **Studio:** Closing the easing popover no longer applies a preset that was only hovered, and Escape works when it was opened from a right-click menu.
+  - **Studio:** Clip lengths show in % in page mode, not in seconds.
   - **Studio:** A state file changed by a git merge or by hand is no longer ignored, then overwritten by the next Publish. Studio compares its content as well as its revision, and asks which to keep if you have unsaved changes.
   - **Core:** An error thrown in an `onChange()` or `onValuesChange()` callback no longer stops the animation loop, or permanently silences the other callbacks due on that frame. The error is still thrown.
   - **Core:** Waking up right after going idle no longer starts a second `requestAnimationFrame` loop.
@@ -26,6 +72,14 @@
   - **Core:** Without Studio, `transient`, `static` and `persist: false` props no longer change the `config.state` object you pass to `getProject()`, so it can be frozen.
   - **Dataverse:** `Atom`s release their internal records for paths that are no longer observed. A prism can use several `prism.source()`s, and unsubscribes from the ones it stops using.
   - **React:** `@unseenco/backstage/react` no longer imports `queue-microtask`, which wasn't a declared dependency, so it could fail to resolve with pnpm.
+  - **Three.js:** Material props respect `exclude` and `include` for every prop, including `side`, `blending`, `transparent`, the depth and colour write flags, `alphaTest` and `wireframe`. Changing `side`, `transparent` or `blending` takes effect, and negative `displacementBias`, `displacementScale` and `bumpScale` are kept.
+  - **Three.js:** Textures put in an empty `map` or `emissiveMap` slot get the right colour space, an `envMap` is mapped as equirectangular, and replacing a texture keeps its UV `channel` and `mapping`.
+  - **Three.js:** Two meshes that share a material no longer lose the first mesh's `uniforms` and `exclude`. Registering a mesh twice no longer treats its own material as shared, and calling `autoAddMaterial()` after `autoAddObject()` no longer leaves two objects driving the material.
+  - **Three.js:** Transforms apply to objects with `matrixAutoUpdate = false`.
+  - **Three.js:** Orbit mode picks only visible objects, picks lines and points within a few pixels instead of one world unit, and a click on the gizmo, a right click or a drag that began elsewhere no longer changes the selection. Moving an object with the gizmo only writes the values you moved, so it doesn't add keyframes to rotation and scale.
+  - **Three.js:** The scene lines helper no longer copies grids, axes, skeletons, box helpers and light helpers. Objects under `userData.backstageIgnore = true` are skipped too.
+  - **Three.js:** `switchScene()` with an index out of range does nothing instead of throwing. The devtools work with three.js before r169, which has no `TransformControls.getHelper()`.
+  - **Three.js:** Registering many objects no longer re-walks every scene for each one, and the helpers detect objects by flags, not `instanceof`, so a project with two copies of three still works.
 
 ## 0.8.1-dev.0
 

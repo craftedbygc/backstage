@@ -110,8 +110,10 @@ export function summarizeSide(change: MergeChange, side: MergeSideName) {
         return summarizeGsap(data)
       return formatValue(v)
     }
-    case 'gsapClip':
-      return isObject(v) ? summarizeGsap(v) : formatValue(v)
+    case 'gsapClip': {
+      const clip = clipData(v)
+      return isObject(clip) ? summarizeGsap(clip) : formatValue(v)
+    }
     case 'sequenceLength': {
       if (!isObject(v)) return formatValue(v)
       const parts = []
@@ -127,11 +129,47 @@ export function summarizeSide(change: MergeChange, side: MergeSideName) {
   }
 }
 
-function summarizeGsap(v: Json): string {
+/** A `gsapClip` change's value as the clip itself, without its track id. */
+export function clipData(v: unknown): unknown {
+  return isObject(v) && typeof v.trackId === 'string' && 'data' in v
+    ? v.data
+    : v
+}
+
+/** Which animation a `gsapClip` change is about, for a label. */
+export function clipName(change: MergeChange): string | undefined {
+  for (const side of ['theirs', 'mine', 'base'] as const) {
+    const clip = clipData(change[side])
+    if (isObject(clip) && typeof clip.gsapAnimationId === 'string')
+      return clip.gsapAnimationId
+  }
+  return undefined
+}
+
+/** Whether a clip value (track data, or a `track` unit's `{trackId, data}`) is an Anime.js clip. */
+function isAnimejsClip(v: unknown): boolean {
+  if (!isObject(v)) return false
+  return (isObject(v.data) ? v.data : v).library === 'animejs'
+}
+
+/** `GSAP clip` or `Anime.js clip`, from whichever side of a change has the clip. */
+export function gsapClipKindLabel(change: MergeChange): string {
+  const anime = [change.theirs, change.mine, change.base].some(isAnimejsClip)
+  return anime ? 'Anime.js clip' : 'GSAP clip'
+}
+
+export function summarizeGsap(v: Json): string {
   const start = typeof v.start === 'number' ? formatTime(v.start) : '?'
   const duration =
     typeof v.duration === 'number' ? formatTime(v.duration) : undefined
-  return duration ? `clip at ${start}, ${duration} long` : `clip at ${start}`
+  const noun = isAnimejsClip(v) ? 'Anime.js clip' : 'clip'
+  let text = duration
+    ? `${noun} at ${start}, ${duration} long`
+    : `${noun} at ${start}`
+  if (typeof v.cycleDuration === 'number')
+    text += ` · repeats every ${formatTime(v.cycleDuration)}`
+  if (Array.isArray(v.ease)) text += ` · eased ${v.ease.join(', ')}`
+  return text
 }
 
 // ---------------------------------------------------------------------------

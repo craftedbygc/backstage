@@ -9,6 +9,7 @@
     "check-deps": "node scripts/run-vite-optimize.mjs"
   },
   "dependencies": {
+    "animejs": "^5.1.0",
     "gsap": "^3.12.5",
     "three": "^0.185.1",
     "@unseenco/backstage": "workspace:*"

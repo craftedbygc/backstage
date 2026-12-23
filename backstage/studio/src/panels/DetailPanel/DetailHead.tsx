@@ -56,6 +56,17 @@ export function detailPathOf(obj: SheetObject): string[] {
   ]
 }
 
+/** A quiet tag with the object's `typeLabel` (e.g. "InstancedMesh"), if it has one. */
+const ObjectTypeTag: React.FC<{obj: SheetObject}> = ({obj}) => {
+  const typeLabel = useVal(obj.template.typeLabelPointer)
+  if (!typeLabel) return null
+  return (
+    <span className={styles.typeTag} title={typeLabel}>
+      {typeLabel}
+    </span>
+  )
+}
+
 function itemLabel(label: ContextMenuItem['label']): React.ReactNode {
   return typeof label === 'string' ? label : React.createElement(label)
 }
@@ -70,8 +81,10 @@ const DetailHead: React.FC<{
   mark?: React.ReactNode
   actions?: ContextMenuItem[]
   title?: string
+  /** The object whose `typeLabel` is tagged after the path. */
+  obj?: SheetObject
   ref?: React.Ref<HTMLDivElement>
-}> = ({path, mark, actions, title, ref}) => {
+}> = ({path, mark, actions, title, obj, ref}) => {
   const {isDocked} = useLayoutMode()
   const pinned = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
   const enabledActions = (actions ?? []).filter((a) => a.enabled !== false)
@@ -101,6 +114,7 @@ const DetailHead: React.FC<{
           })}
         </div>
       </Tooltip>
+      {obj && <ObjectTypeTag obj={obj} />}
       {enabledActions.length > 0 && (
         <Menu
           tooltip="Object actions"

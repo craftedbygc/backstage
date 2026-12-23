@@ -102,6 +102,7 @@ const AggregateKeyframeSpanBar: React.FC<{
 
     snapToSome(
       collectSequenceEditorSnapPositions(tracksByObject, {
+        sheetAddress,
         shouldIncludeKeyframe(keyframe) {
           return !draggedIds.has(keyframe.id)
         },

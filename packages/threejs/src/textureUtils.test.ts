@@ -1,6 +1,10 @@
 import {
+  EquirectangularReflectionMapping,
   MeshStandardMaterial,
+  MirroredRepeatWrapping,
+  NoColorSpace,
   RepeatWrapping,
+  SRGBColorSpace,
   Texture,
   TextureLoader,
 } from 'three'
@@ -381,6 +385,124 @@ describe('textureUtils', () => {
       )
 
       expect(loadCount).toBe(1)
+    })
+
+    function mockLoad() {
+      TextureLoader.prototype.load = function load(
+        _url: string,
+        onLoad: (texture: Texture) => void,
+      ) {
+        onLoad(new Texture())
+      } as typeof TextureLoader.prototype.load
+    }
+
+    function loadInto(
+      key: string,
+      hints: Parameters<ReturnType<typeof createTextureSlotApplier>>[6],
+      initial: Texture | null = null,
+    ) {
+      mockLoad()
+      let current: Texture | null = initial
+      createTextureSlotApplier(() => '/x.png')(
+        {},
+        key,
+        {type: 'image', id: 'x.png'},
+        () => current,
+        (texture) => {
+          current = texture
+        },
+        undefined,
+        hints,
+      )
+      return current as Texture | null
+    }
+
+    it.each([
+      'map',
+      'emissiveMap',
+      'sheenColorMap',
+      'specularColorMap',
+      'matcap',
+    ])('loads %s into an empty slot as sRGB', (key) => {
+      const texture = loadInto(key, {materialKey: key})
+      expect(texture!.colorSpace).toBe(SRGBColorSpace)
+    })
+
+    it('leaves data maps in their default colour space', () => {
+      const texture = loadInto('roughnessMap', {materialKey: 'roughnessMap'})
+      expect(texture!.colorSpace).toBe(NoColorSpace)
+      const gradient = loadInto('gradientMap', {materialKey: 'gradientMap'})
+      expect(gradient!.colorSpace).toBe(NoColorSpace)
+    })
+
+    it('loads envMap as sRGB equirectangular', () => {
+      const texture = loadInto('envMap', {materialKey: 'envMap'})
+      expect(texture!.colorSpace).toBe(SRGBColorSpace)
+      expect(texture!.mapping).toBe(EquirectangularReflectionMapping)
+    })
+
+    it('takes flipY, wrap and channel from a sibling texture', () => {
+      const sibling = new Texture()
+      sibling.flipY = false
+      sibling.wrapS = RepeatWrapping
+      sibling.wrapT = MirroredRepeatWrapping
+      sibling.channel = 1
+      const texture = loadInto('map', {
+        materialKey: 'map',
+        getSibling: () => sibling,
+      })
+      expect(texture!.flipY).toBe(false)
+      expect(texture!.wrapS).toBe(RepeatWrapping)
+      expect(texture!.wrapT).toBe(MirroredRepeatWrapping)
+      expect(texture!.channel).toBe(1)
+    })
+
+    it('leaves a uniform texture alone when there is nothing to copy', () => {
+      const texture = loadInto('uNoise', undefined)
+      expect(texture!.colorSpace).toBe(NoColorSpace)
+      expect(texture!.flipY).toBe(true)
+    })
+
+    it('restores the original texture instead of null on a TSL texture node', () => {
+      mockLoad()
+      const original = new Texture()
+      let current: Texture | null = original
+      const sets: Array<Texture | null> = []
+      const applyTexture = createTextureSlotApplier(() => '/x.png')
+      const owner = {}
+      const apply = (id: string | undefined) =>
+        applyTexture(
+          owner,
+          'uMap',
+          {type: 'image', id},
+          () => current,
+          (texture) => {
+            sets.push(texture)
+            current = texture
+          },
+          undefined,
+          {isTextureNode: true},
+        )
+
+      // The first sync keeps the existing texture.
+      apply(undefined)
+      apply('x.png')
+      expect(current).not.toBe(original)
+      apply(undefined)
+      expect(current).toBe(original)
+      expect(sets).not.toContain(null)
+    })
+  })
+
+  describe('copyTextureSettings extras', () => {
+    it('copies channel and mapping', () => {
+      const from = new Texture()
+      from.channel = 2
+      from.mapping = EquirectangularReflectionMapping
+      const to = new Texture()
+      copyTextureSettings(from, to)
+      expect(to.channel).toBe(2)
+      expect(to.mapping).toBe(EquirectangularReflectionMapping)
     })
   })
 })

@@ -16,6 +16,7 @@ import {
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {
   BasicKeyframedTrack,
+  GsapClipTrack,
   HistoricPositionalSequence,
   Keyframe,
   SheetState_Historic,
@@ -24,6 +25,7 @@ import type {
 import {
   isColourValue,
   jsonEqual,
+  unlinkedClipsOf,
 } from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
 import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import {generateKeyframeId} from '@unseenco/backstage-shared/utils/ids'
@@ -447,6 +449,30 @@ function mergeObjectTracks(
     if (merged === undefined || merged === o?.track) continue
     const id = o?.id ?? n.id
     ids[path] = id
+    data[id] = merged
+    changed = true
+  }
+  // GSAP clips that no prop path links to: matched by track id.
+  const clips = (t: ObjectTracks) =>
+    new Map(unlinkedClipsOf(t).map((c) => [c.trackId, c.data as TrackData]))
+  const [clipsBefore, clipsAfter, clipsOnto] = [base, next, onto].map(clips)
+  for (const id of new Set([...clipsBefore.keys(), ...clipsAfter.keys()])) {
+    const b = clipsBefore.get(id)
+    const n = clipsAfter.get(id)
+    const o = clipsOnto.get(id)
+    if (jsonEqual(b, n)) continue
+    if (!n) {
+      if (o) {
+        delete data[id]
+        changed = true
+      }
+      continue
+    }
+    const merged = mergeTrack(b, n, o, onKeyframe)
+    if (merged === undefined || merged === o) continue
+    const {start, duration} = merged as Partial<GsapClipTrack>
+    if (typeof start === 'number' && typeof duration === 'number')
+      onKeyframe(start + duration)
     data[id] = merged
     changed = true
   }
