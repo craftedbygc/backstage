@@ -433,7 +433,7 @@ In orbit mode the toolbar has more tools for looking around:
 
 - **Frame** moves the orbit camera to fit the selected object.
 - **Isolate** shows only the selected object (and the lights). Click it again to show everything.
-- **View** menu: **Shaded**, **Wireframe**, **Normals** or **Clay** shading, a **Selection box** toggle, and **Light helpers**. Light helpers include the shadow camera of lights that cast shadows.
+- **View** menu: **Shaded**, **Wireframe**, **Normals** or **Clay** shading, a **Selection box** toggle, and **Light helpers**. Light helpers include the shadow camera of lights that cast shadows. **Fog** is off in the orbit camera's view until you tick it; the scene camera always shows it, and your `scene.fog` is untouched. A custom `scene.fogNode` isn't affected.
 - **Camera helper** shows the frustum of each of the scene's cameras. **Scene lines** shows lines and curves that are otherwise hard to see.
 - **Transform controls** puts a gizmo on the selected object, with move, rotate and scale, in world or local space.
 - **Snap** (with the gizmo on) moves in steps. Hold Shift while dragging to switch it for that drag. Set the steps with `snap: {translate: 0.5, rotate: 15, scale: 0.1}`, where `rotate` is in degrees.
@@ -470,6 +470,8 @@ The toolbar has a **Scene inspector** button, in scene camera mode and in orbit 
 - Geometry, material and texture details for the selected object, and the **shaders** three.js built for its material.
 - Shader errors (`WebGLRenderer` only): a banner lists the materials that failed to compile. The object gets a red dot in the tree, and its shader opens at the line that failed.
 - A **Textures** view: every texture in the scene, largest first, with its size, format and estimated memory. Click one to look at it, one channel or mip level at a time.
+
+The **Objects** and **Textures** tabs show how many of each the scene has, and **Textures** also the estimated GPU memory they take. Drag the top edge of the details area to resize it (double-click the edge to reset). The height is remembered.
 
 Pass `stats: true` for a line of renderer stats at the bottom of the pane: draw calls, triangles, textures and programs. It is off by default, since many projects have their own.
 

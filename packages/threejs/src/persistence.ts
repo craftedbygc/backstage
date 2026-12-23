@@ -20,6 +20,8 @@ export type DevtoolsState = {
   /** Show the yellow box around the selected object (orbit mode). */
   selectionBoxEnabled: boolean
   lightHelpersEnabled: boolean
+  /** Show the scene's fog to the orbit camera. */
+  fogEnabled: boolean
   /** Snap the transform gizmo to the configured steps. */
   snapEnabled: boolean
   transformMode: TransformMode
@@ -108,6 +110,7 @@ export interface DevtoolsStateObject {
     transformControlsEnabled: unknown
     selectionBoxEnabled: unknown
     lightHelpersEnabled: unknown
+    fogEnabled: unknown
     snapEnabled: unknown
     transformMode: unknown
     transformSpace: unknown
@@ -160,6 +163,7 @@ export function createDevtoolsStateObject(
       ),
       selectionBoxEnabled: types.boolean(initialState.selectionBoxEnabled),
       lightHelpersEnabled: types.boolean(initialState.lightHelpersEnabled),
+      fogEnabled: types.boolean(initialState.fogEnabled),
       snapEnabled: types.boolean(initialState.snapEnabled),
       transformMode: types.stringLiteral(initialState.transformMode, {
         translate: 'Translate',
@@ -201,6 +205,7 @@ export function createInitialDevtoolsStateFromCamera(
     transformControlsEnabled: false,
     selectionBoxEnabled: options.selectionBoxEnabled ?? true,
     lightHelpersEnabled: false,
+    fogEnabled: false,
     snapEnabled: false,
     transformMode: 'translate',
     transformSpace: 'world',
@@ -350,6 +355,19 @@ export function persistLightHelpersEnabled(
   studio.transaction(
     ({set}) => {
       set(stateObj.props.lightHelpersEnabled, enabled)
+    },
+    {undoable: false},
+  )
+}
+
+export function persistFogEnabled(
+  studio: StudioLike,
+  stateObj: DevtoolsStateObject,
+  enabled: boolean,
+): void {
+  studio.transaction(
+    ({set}) => {
+      set(stateObj.props.fogEnabled, enabled)
     },
     {undoable: false},
   )

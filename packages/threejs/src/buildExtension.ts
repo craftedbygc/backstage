@@ -32,6 +32,7 @@ import {
   persistActiveSceneName,
   persistCameraHelperEnabled,
   persistCameraProps,
+  persistFogEnabled,
   persistLightHelpersEnabled,
   persistLinesHelperEnabled,
   persistIsolatedObject,
@@ -77,6 +78,7 @@ import {
 import type {SnapSteps} from './viewportTools'
 import {setupViewportShortcuts} from './viewportShortcuts'
 import {renderWithCamera} from './renderWithCamera'
+import {createOrbitFog} from './orbitFog'
 import type {ViewMode} from './viewportTools'
 import {
   buildCameraFlyout,
@@ -295,6 +297,9 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   let transformControlsEnabled = false
   let selectionBoxEnabled = config.selectionBox ?? true
   let lightHelpersEnabled = false
+  let fogEnabled = false
+  /** Inside `render()` in orbit mode, where the scene camera is posed as orbit. */
+  let renderingAsOrbit = false
   let snapEnabled = false
   let transformMode: TransformMode = 'translate'
   let transformSpace: TransformSpace = 'world'
@@ -367,6 +372,13 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   )
   const lightHelpers = new LightHelperManager()
   const viewModes = createViewModeManager()
+  const orbitFog = createOrbitFog({
+    scenes: normalizedScenes.map((entry) => entry.scene),
+    isHidden: (camera) =>
+      !fogEnabled &&
+      mode === 'orbit' &&
+      (camera === orbitCamera || renderingAsOrbit),
+  })
   const isolation = createIsolation({
     getOrbitCamera: () => orbitCamera,
     getSceneCamera: getActiveSceneCamera,
@@ -756,6 +768,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
             const target = selectionSync?.getInspectedObject()
             if (target) isolate(target)
           },
+          fogEnabled,
+          onToggleFog: () => setFogEnabled(!fogEnabled),
           onViewMode: setViewMode,
           onToggleSelectionBox: () =>
             setSelectionBoxEnabled(!selectionBoxEnabled),
@@ -812,6 +826,14 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     updateToolbarConfig()
     if (shouldPersistDevtoolsState()) {
       persistLightHelpersEnabled(studio, getActiveStateObj(), enabled)
+    }
+  }
+
+  const setFogEnabled = (enabled: boolean) => {
+    fogEnabled = enabled
+    updateToolbarConfig()
+    if (shouldPersistDevtoolsState()) {
+      persistFogEnabled(studio, getActiveStateObj(), enabled)
     }
   }
 
@@ -932,6 +954,8 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
       syncLightHelpers()
     }
 
+    fogEnabled = values.fogEnabled
+
     if (values.snapEnabled !== snapEnabled) {
       snapEnabled = values.snapEnabled
       transformControls?.setSnapEnabled(snapEnabled)
@@ -964,6 +988,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
 
   const applyRemoteEditorState = (values: DevtoolsState) => {
     applyCameraProps(values)
+    fogEnabled = values.fogEnabled
     setOrbitModeLocal(true)
     cameraHelperEnabled = true
     syncCameraHelpers()
@@ -1200,6 +1225,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
       return mode === 'orbit'
     },
     update() {
+      orbitFog.restore()
       if (mode === 'orbit') {
         controls.update()
         // The object may load after the state that names it.
@@ -1255,11 +1281,17 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
     frame,
     isolate,
     render(callback) {
-      return renderWithCamera(
-        getActiveSceneCamera(),
-        mode === 'orbit' ? orbitCamera : null,
-        callback,
-      )
+      const nested = renderingAsOrbit
+      renderingAsOrbit = mode === 'orbit'
+      try {
+        return renderWithCamera(
+          getActiveSceneCamera(),
+          mode === 'orbit' ? orbitCamera : null,
+          callback,
+        )
+      } finally {
+        renderingAsOrbit = nested
+      }
     },
     dispose() {
       if (disposed) return
@@ -1271,6 +1303,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
       controls.enabled = false
       isolation.clear()
       viewModes.dispose()
+      orbitFog.dispose()
       sceneInspector.dispose()
       if (wasOrbit) notifyOrbitModeSwitch(false)
 

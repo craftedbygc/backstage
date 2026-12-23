@@ -9,11 +9,17 @@ import {
 } from './icons'
 import {getSheetObjectForObject3D} from './objectRegistry'
 import {createDom} from './sceneInspectorDom'
-import {objectIconKind, objectIconSvg, twistIcon} from './sceneInspectorIcons'
+import {
+  objectIconKind,
+  objectIconSvg,
+  searchIcon,
+  twistIcon,
+} from './sceneInspectorIcons'
 import {
   buildSceneTree,
   collectExpandedToDepth,
   computeSceneSignature,
+  countSceneObjects,
   describeGeometry,
   describeMaterial,
   describeObject,
@@ -25,9 +31,10 @@ import {renderShadersSection} from './sceneInspectorShaders'
 import {createStatsCapture, int, statsText, vec} from './sceneInspectorStats'
 import {STYLE} from './sceneInspectorStyle'
 import {createTexturesView, summariseTexture} from './sceneInspectorTextures'
+import {createDetailsResizer} from './sceneInspectorResize'
 import {createShaderErrorCollector} from './shaderInspection'
 import type {ShaderError} from './shaderInspection'
-import {collectMaterialTextures} from './textureInspection'
+import {collectMaterialTextures, formatMegabytes} from './textureInspection'
 import type {SelectionSync} from './selectionSync'
 import type {StudioLike} from './persistence'
 import type {ThreejsRenderer} from './types'
@@ -64,6 +71,8 @@ type ViewId = 'objects' | 'textures'
 export type SceneInspectorState = {
   view: ViewId
   query: string
+  /** Height of the details area in px; null is the default share. */
+  detailsHeight: number | null
 }
 
 export type SceneInspectorPane = {
@@ -132,6 +141,11 @@ function createInstance(
     b.dataset.view = id
     return b
   })
+  const counts = viewButtons.map((b) => {
+    const count = el('span', 'bs3-count')
+    b.append(count)
+    return count
+  })
   seg.append(...viewButtons)
   views.append(seg)
 
@@ -144,13 +158,15 @@ function createInstance(
   const objectsView = el('div')
   objectsView.style.cssText =
     'flex:1 1 0;min-height:0;display:flex;flex-direction:column'
-  const input = el('input', 'bs-input bs3-search')
+  const search = el('div', 'bs3-search')
+  const input = el('input')
   input.type = 'search'
   input.placeholder = 'Search objects'
   input.setAttribute('aria-label', 'Search objects')
   input.autocomplete = 'off'
   input.spellcheck = false
   input.value = query
+  search.append(icon(searchIcon), input)
 
   const treeWrap = el('div', 'bs3-pane bs3-treewrap')
   const tree = el('div', 'bs3-tree')
@@ -159,12 +175,24 @@ function createInstance(
   treeWrap.append(tree)
 
   const details = el('div', 'bs3-pane bs3-details')
-  objectsView.append(input, treeWrap, details)
+  const resizer = createDetailsResizer({
+    dom,
+    container: objectsView,
+    above: treeWrap,
+    details,
+    height: pane.state.detailsHeight,
+    onChange: (detailsHeight) => pane.setState({detailsHeight}),
+  })
+  objectsView.append(search, treeWrap, resizer.element, details)
 
   const textures = createTexturesView({
     dom,
     renderer: deps.renderer,
     getScene: () => scene,
+    onSummary: ({count, totalBytes}) => {
+      counts[1].textContent = `${int(count)} · ${formatMegabytes(totalBytes)}`
+      viewButtons[1].title = `${int(count)} textures, ${formatMegabytes(totalBytes)} of GPU memory (estimated)`
+    },
   })
   textures.element.hidden = true
 
@@ -219,7 +247,7 @@ function createInstance(
     }
     objectsView.hidden = next !== 'objects'
     textures.element.hidden = next !== 'textures'
-    if (next === 'textures') textures.update()
+    textures.update()
   }
 
   const objectsUsing = (uuid: string): Object3D[] => {
@@ -499,6 +527,7 @@ function createInstance(
 
   const renderDetails = () => {
     positionEl = null
+    resizer.element.hidden = !selected
     if (!selected) {
       details.replaceChildren(
         el('div', 'bs3-empty', 'Select an object to see its details.'),
@@ -612,6 +641,7 @@ function createInstance(
     const errorsChanged = renderErrorChrome()
     if (next === signature && !errorsChanged) return
     signature = next
+    counts[0].textContent = int(countSceneObjects(scene))
     renderTree()
     renderDetails()
   }
@@ -828,7 +858,7 @@ function createInstance(
       onInspectedChange(inspected)
     }
     refresh()
-    if (view === 'textures') textures.update()
+    textures.update()
     if (selected && positionEl) {
       positionEl.textContent = vec(readWorldPosition(selected))
     }
@@ -868,6 +898,7 @@ function createInstance(
     for (const handle of timeouts) clearTimeout(handle)
     timeouts.clear()
     textures.dispose()
+    resizer.dispose()
     root.remove()
     rowEls.clear()
     rows = []
@@ -944,7 +975,7 @@ export function createSceneInspectorPane(
       title: 'Scene inspector',
       icon: sceneInspectorIcon,
       defaultSize: {width: 340, height: 560},
-      defaultState: {view: 'objects', query: ''},
+      defaultState: {view: 'objects', query: '', detailsHeight: null},
       mount({paneId, node, pane}) {
         if (disposed) return () => {}
         unmountPane(paneId)

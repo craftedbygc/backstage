@@ -20,6 +20,12 @@
     update it. Without a terminal, run the new `npx backstage mcp add`.
   - **Studio:** The agent button shows as disconnected, with how to fix it, when
     a dev server that had MCP on stops answering.
+- Changes
+  - **Three.js:** The orbit camera no longer shows the scene's fog. Turn it on
+    with **Fog** in the View menu.
+  - **Three.js:** The scene inspector's tabs count objects and textures, with
+    the textures' total GPU memory. Its details area can be resized, and the
+    search field has an icon. Italic unnamed objects are no longer clipped.
 - Bug fixes
   - **Studio:** Pressing a toolbar button again closes the popover it opened:
     agent, account, Publish and Reset state.
