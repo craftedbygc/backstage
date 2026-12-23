@@ -4,7 +4,7 @@ A sheet normally has one timeline. **Sequence variants** let the same sheet obje
 
 ## Declaring variants
 
-Call **`sheet.declareSequenceVariants()`** once per sheet before authoring variant-specific sequences. The `"default"` variant always exists; include it explicitly or omit it and it is added for you.
+Call **`sheet.declareSequenceVariants()`** once per sheet before authoring variant-specific sequences. The list must include `"default"`: leaving it out throws.
 
 ```ts
 const sheet = project.sheet('Hero section')
@@ -12,11 +12,11 @@ const sheet = project.sheet('Hero section')
 sheet.declareSequenceVariants(['default', 'mobile', 'desktop'])
 ```
 
-In Studio, variant folders appear under the sheet in the outline. Each variant has its own sequence tracks and static overrides for sequenced props.
+In Studio, variant folders appear under the sheet in the outline. Each variant has its own sequence tracks and static values for the objects overridden in it.
 
 ## Overriding an object
 
-Every variant starts from `default`: an object shows its `default` values and keyframes until you override it. To override one, right-click it in the outline under `default` and choose **Override in variant: …**. The variant's folder lists the objects overridden in it.
+Every variant starts from `default`: an object shows its `default` values and keyframes until you override it. To override one, right-click it in the outline under `default` and choose **Override in variant: …**. The variant's folder lists the objects overridden in it. **Remove override**, in the object's menu there, deletes its values and keyframes in that variant, so it follows `default` again.
 
 Where an edit goes depends on the object, not only on the active variant:
 
@@ -27,7 +27,7 @@ Where an edit goes depends on the object, not only on the active variant:
 
 This holds for values, keyframes, **Sequence**, **Make static** and the reset items, and for [`studio.transaction()`](./studio.md#api) and `studio.scrub()`. You can reach an object that isn't overridden by selecting it on the page, or with `studio.setSelection()`.
 
-[Claude's edits](./dev-server.md#connect-claude-code) are different: they override the object in the active variant first.
+Two things are different, and override the object in the active variant first: adding an [animation clip](./animation-clips.md), and [Claude's edits](./dev-server.md#connect-claude-code).
 
 ## Switching at runtime
 

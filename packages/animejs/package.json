@@ -1,6 +1,6 @@
 {
   "name": "@unseenco/backstage-animejs",
-  "version": "0.8.1-dev.2",
+  "version": "0.8.1-dev.3",
   "license": "AGPL-3.0-only",
   "description": "Anime.js time-mode bridge for Backstage.js",
   "author": {

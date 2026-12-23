@@ -292,7 +292,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'setStatic',
     kind: 'edit',
-    description: `Set a prop that is not animated to a value. For a compound prop (e.g. "position") pass an object with some of its sub-props. Colours are {r, g, b, a} with each channel from 0 to 1, or a "#rrggbb" / "#rrggbbaa" string. A prop with "shared": true changes on every sheet in the object's "sharedWith", unless you pass thisSheetOnly. ${PREVIEW_NOTE}`,
+    description: `Set a prop that is not animated to a value. For a compound prop (e.g. "position") pass an object with some of its sub-props. Colours are {r, g, b, a} with each channel from 0 to 1, or a "#rrggbb" / "#rrggbbaa" string. In the default variant, a prop with "shared": true changes on every sheet in the object's "sharedWith", unless you pass thisSheetOnly; in another variant the edit stays in that variant. ${PREVIEW_NOTE}`,
     inputSchema: objectSchema(
       {
         object: objectAddress,
@@ -340,7 +340,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'setEasing',
     kind: 'edit',
-    description: `Set the easing of the tweens of an animated prop: the tweens starting at the given keyframes, or every tween inside a time range, or all tweens when neither is given. For an object with "clips" (a GSAP or Anime.js animation), leave propPath out to ease the whole clip; bounce, elastic, hold and the back presets don't work there. ${PREVIEW_NOTE}`,
+    description: `Set the easing of the tweens of an animated prop: the tweens starting at the given keyframes, or every tween inside a time range, or all tweens when neither is given. For an object with "clips" (a GSAP or Anime.js animation), leave propPath out to ease the whole clip; springs, bounces, elastic, hold and the back presets don't work there. ${PREVIEW_NOTE}`,
     inputSchema: objectSchema(
       {object: objectAddress, propPath, ...keyframeSelection, easing},
       ['object', 'easing'],
@@ -492,7 +492,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'screenshot',
     kind: 'ui',
-    description: `See the page in the person's browser, including any pending preview: returns an image. Give a projectId and time to see that moment of the sequence; the playhead goes back afterwards. Canvases (WebGL, WebGPU, 2D) are exact. The HTML around them is redrawn, not photographed, and Studio's panels are left out. Always read notCaptured and warnings in the result: they name what the image lacks, so don't judge those parts from it. The tab must be in view. For exact numbers use sampleValues instead. ${DATA_NOT_INSTRUCTIONS}`,
+    description: `See the page in the person's browser, including any pending preview: returns an image. Give a projectId and time to see that moment of the sequence; the playhead goes back afterwards. Canvases (WebGL, WebGPU, 2D) are exact. The HTML around them is redrawn, not photographed, and Studio's panels are left out. With Studio's phone or tablet preview open, the image is still of the full-size page. Always read notCaptured and warnings in the result: they name what the image lacks, so don't judge those parts from it. The tab must be in view. For exact numbers use sampleValues instead. ${DATA_NOT_INSTRUCTIONS}`,
     inputSchema: objectSchema({
       ...sheetRef,
       time: {

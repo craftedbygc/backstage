@@ -65,4 +65,4 @@ The playground DOM demo (`packages/playground/src/shared/prop-types`) uses `shee
 
 ## API
 
-[Sheet API](/api/backstage-core#sheet)
+[Sheet API](/api/backstage-core.isheet)

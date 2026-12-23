@@ -20,6 +20,7 @@ Reference-style guides for authoring with Backstage Studio and `@unseenco/backst
 - [Remote versions](./remote-versions.md)
 - [Keyboard & mouse](./keyboard-shortcuts.md)
 - [Runtime lifecycle](./runtime-lifecycle.md)
+- [Details buttons](./details-buttons.md)
 - [Authoring extensions](./authoring-extensions.md)
 - [Coding agents](./coding-agents.md)
 - [Advanced](./advanced.md)

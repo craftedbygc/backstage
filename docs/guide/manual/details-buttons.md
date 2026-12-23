@@ -92,7 +92,7 @@ import.meta.hot?.dispose(remove)
 
 The [remote editor window](./studio.md#remote-editor-window) runs its own copy of your page. A click runs the callback there, and the values it changes sync to your page as usual.
 
-Effects that aren't Backstage values, such as a tween or a physics reset, would only happen in the editor's hidden copy. Set `runInPage: true` on those buttons to run them in your page's window instead. Don't edit values in them: edits only sync from the editor to the page. The setting does nothing outside the remote editor window.
+Effects that aren't Backstage values, such as a tween or a physics reset, would only happen in the editor's hidden copy. Set `runInPage: true` on those buttons to run them in your page's window instead. Don't edit values in them: edits only sync from the editor to the page. Your page's button is found by its `label`, so a button made by a function needs the same label in both windows. The setting does nothing outside the remote editor window.
 
 ```ts
 {label: 'Wobble', runInPage: true, onClick: () => wobble(mesh)}

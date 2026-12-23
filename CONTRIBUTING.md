@@ -45,7 +45,7 @@ Read more at
 ### Running unit/integration tests
 
 We use a single [jest](https://jestjs.io/) setup for the repo. The tests files
-have the `.test.ts` or `.test.tsx` extension.
+have the `.test.ts` extension.
 
 You can run the tests at the root of the repo:
 
@@ -55,6 +55,9 @@ $ yarn test
 # or run them in watch mode:
 $ yarn test --watch
 ```
+
+CI also runs them in Lite mode (`BACKSTAGE_LITE_TEST=1 yarn test`), and runs the
+[compatibility tests](./compat-tests/README.md).
 
 ### Type checking
 
@@ -133,11 +136,29 @@ The [monorepo](https://en.wikipedia.org/wiki/Monorepo) consists of:
   [`./packages/dataverse`](./packages/dataverse).
 - `@unseenco/backstage/react` – Utilities for using Backstage.js with React at
   [`./packages/react`](./packages/react).
+- `@unseenco/backstage/core-lite` and `/studio-lite` – Backstage Lite, built from
+  the same source as core and Studio.
+- `@unseenco/backstage/threejs` – Three.js helpers, the Studio extension and
+  React Three Fiber hooks at [`./packages/threejs`](./packages/threejs).
+- `@unseenco/backstage/gsap` and `/animejs` – GSAP and Anime.js support at
+  [`./packages/gsap`](./packages/gsap) and [`./packages/animejs`](./packages/animejs).
+- `@unseenco/backstage/dev-server` – The local dev server, Vite plugin and
+  `backstage` command at [`./packages/dev-server`](./packages/dev-server).
+- `@unseenco/backstage/browser-bundles` – Single-file bundles at
+  [`./packages/browser-bundles`](./packages/browser-bundles).
+- [`./packages/backstage`](./packages/backstage) – Assembles all of the above into
+  the one npm package we publish, `@unseenco/backstage`.
+- [`./packages/server`](./packages/server) – The hosted server for remote versions.
+  It is deployed, not published.
+- [`./docs`](./docs) – The documentation site.
+- [`./compat-tests`](./compat-tests) – Tests of the published package in real
+  projects.
 - `playground` – The playground explained [above](#hacking-with-playground),
   located at [`./packages/playground`](./packages/playground)
 
 In addition, each package may contain a `devEnv/` folder that holds some
-dev-related files, like bundle configuration, lint setup, etc.
+dev-related files, like bundle and API reference configuration. Lint setup is in
+`.oxlintrc.json` and [`./devEnv/oxlint`](./devEnv/oxlint).
 
 ## Commands
 

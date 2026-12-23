@@ -1,6 +1,6 @@
 # GSAP extension
 
-`@unseenco/backstage/gsap` bridges **GSAP** tweens and timelines to Backstage **sequence time mode** (v1). Register animations at runtime, then place them on the sheet sequence like keyframed props. **Page mode** (scroll-driven sequencer) and scroll drivers are documented in [Sheet sequence modes](../manual/sheet-modes.md). **ScrollTrigger** instances can be registered for **read-only** visualization on the page-mode sequencer (vertical scroll on the configured scroller, default document).
+`@unseenco/backstage/gsap` bridges **GSAP** tweens and timelines to Backstage **sequence time mode** (v1). Register animations at runtime, then place them on the sheet sequence like keyframed props. **Page mode** (scroll-driven sequencer) and scroll drivers are documented in [Sheet sequence modes](../manual/sheet-modes.md). **ScrollTrigger** instances can be registered for **read-only** visualization on the page-mode sequencer (on the configured scroller and axis; default: the document, vertical).
 
 Studio support for GSAP clips is **built into** `@unseenco/backstage/studio`. You do **not** call `studio.extend()` for GSAP.
 
@@ -19,7 +19,7 @@ Typical setup:
 1. **`configureBackstageGsap()`** — outline namespace for proxy objects (default `GSAP`).
 2. **`registerGsapAnimation()`** — bind a paused tween or timeline to a sheet; creates outline entries under `GSAP / …`.
 3. **`attachGsapSequenceBridge(sheet)`** — drive registered animations from the sequence playhead.
-4. In Studio — **Add to sequence at playhead** on a GSAP outline object (context menu, detail panel, or clip title menu).
+4. In Studio — **Add to sequence at playhead** on a GSAP outline object (its context menu in the outline, or the button in the details panel).
 
 ```ts
 import gsap from 'gsap'
@@ -126,11 +126,12 @@ registerGsapAnimation(animation, sheet, {
 
 | Option | Purpose |
 | --- | --- |
-| **`label`** | Shown after the namespace; `/` segments nest in the outline and sequence tree. Optional — when omitted, Backstage uses the GSAP tween/timeline **`vars.id`** if set. |
+| **`label`** | Shown after the namespace; `/` segments nest in the outline and sequence tree. Optional — when omitted, Backstage uses the GSAP tween/timeline **`vars.id`** if set, then `GSAP animation`. |
 | **`id`** | Stable clip id on the sheet object. Defaults to the sanitised object key (`GSAP / …`). Re-registering with the same id updates the registry entry. |
 | **`defaultDuration`** | Clip length when first added to the sequence (defaults to tween duration in time mode; use **percent** in page mode). |
 | **`onRebuildTimeline`** | Rebuild callback when native child timing edits cannot be applied in place (timelines with editable child spans). |
 | **`callbacks`** | Run the animation's own callbacks (`onUpdate`, `onComplete`, `.call()` and so on) while the sequence plays it. Off by default. |
+| **`namespace`** | Outline folder for this animation, instead of the [configured one](#configurebackstagegsap). |
 
 Animations are **paused** on registration so Backstage can set `progress` during sequence scrubbing and playback.
 
@@ -173,6 +174,8 @@ gsap.timeline({
 
 registerAllGsapScrollTriggers(sheet) // optional catch-all for getAll()
 ```
+
+`registerGsapScrollTrigger()` takes `label` (required), `id` (defaults to the trigger's `vars.id`) and `namespace`. The trigger needs a linked tween or timeline: it throws without one, and `registerAllGsapScrollTriggers()` skips those. If Backstage can't find your copy of the plugin, pass it once with `bindGsapScrollTriggerPlugin(ScrollTrigger)`.
 
 Outline proxies appear under **`GSAP / ScrollTriggers / …`**. They **automatically** show as read-only bars in the page-mode sequencer (no **Add to sequence at playhead**). Controlled tweens/timelines show as **child rows** under each trigger bar.
 
@@ -230,7 +233,7 @@ You rarely need these: `sheet.unload()` and `sheet.detachObject()` clear the reg
 ```ts
 configureBackstageGsap({
   namespace: 'GSAP',
-  outlineNamespace: {defaultCollapsed: true},
+  outlineNamespace: {defaultCollapsed: false},
   pageScroll: {
     scroller: null, // native document (default)
     axis: 'vertical', // or 'horizontal' — sets ScrollTrigger.defaults scroller + horizontal
@@ -255,7 +258,7 @@ Runtime reads clip layout via `sheet.sequence.getGsapClips()` (see [backstage-co
 
 ### Easing a clip
 
-Right-click a clip and pick **Edit easing**, or use **easing** in its details, to ease the whole clip on top of the eases inside the animation. It takes the same presets and curves as keyframes, but the curve can't go past the clip's start or end, so bounce, elastic, hold and back aren't available. The child rows of a timeline move to where they really play. **Linear** (or **Reset to original state**) removes the easing. In page mode the easing follows the scroll position.
+Right-click a clip and pick **Edit easing**, or use **easing** in its details, to ease the whole clip on top of the eases inside the animation. It takes the same presets and curves as keyframes, but the curve can't go past the clip's start or end, so springs, bounces, elastic, hold and back aren't available. The child rows of a timeline move to where they really play. **Linear** (or **Reset to original state**) removes the easing. In page mode the easing follows the scroll position.
 
 ### Looping clips
 

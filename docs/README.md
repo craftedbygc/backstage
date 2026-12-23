@@ -21,7 +21,7 @@ yarn workspace @unseenco/backstage-docs run generate:api
 
 `docs/api/` is gitignored; CI and Netlify always regenerate it during `build`.
 
-**Note:** `@unseenco/backstage/threejs/extension` is a separate entry point; only the package root is covered by api-extractor today. Extension API docs would need an additional api-extractor config.
+`@unseenco/backstage/threejs/extension` and `/threejs/r3f` are separate entry points with their own doc models, made by `packages/threejs/devEnv/apiJsonExtension.ts`.
 
 ## Local development
 
@@ -40,7 +40,7 @@ yarn docs:build
 yarn workspace @unseenco/backstage-docs run preview   # optional; preview also uses /docs/
 ```
 
-The first run compiles `backstage`, `@unseenco/backstage/threejs`, `@unseenco/backstage/dataverse`, and `@unseenco/backstage/gsap` declarations and may take a minute.
+The first run compiles the declarations of core, Studio and every package with an API page, and may take a minute.
 
 ### Playground base path
 

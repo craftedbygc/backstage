@@ -122,7 +122,7 @@ function MyComponent() {
   const atom = useAtom({count: 0, ready: false})
 
   const onClick = () =>
-    atom.setByPointer(
+    atom.reduceByPointer(
       (p) => p.count,
       (count) => count + 1,
     )

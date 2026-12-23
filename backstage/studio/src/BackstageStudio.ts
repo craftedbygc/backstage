@@ -537,7 +537,7 @@ export interface _StudioInitializeOpts {
    * Source hex for Studio’s accent palette (selection, outline, keyframes,
    * playhead, etc.). All other accent colors are derived from this value.
    *
-   * Default: `"#617a8d"`
+   * Default: Studio's own cream accent.
    *
    * @example
    * ```ts

@@ -26,8 +26,8 @@ Published `dist/index.js` is **minified** (same as full studio). Esbuild also pr
 
 | Package | Unminified | Minified (published `dist`) | vs full studio |
 | --- | ---: | ---: | ---: |
-| `@unseenco/backstage/studio` | ~2150 KiB | ~960 KiB | — |
-| `@unseenco/backstage/studio-lite` | ~1602 KiB | **~744 KiB** | **~23% smaller (~216 KiB)** |
+| `@unseenco/backstage/studio` | ~4477 KiB | ~1910 KiB | — |
+| `@unseenco/backstage/studio-lite` | ~3719 KiB | **~1610 KiB** | **~16% smaller (~300 KiB)** |
 
 ### Excluded from the lite import graph (esbuild stubs)
 

@@ -21,8 +21,12 @@ In-depth topics for day-to-day authoring:
 - [Projects](./manual/projects.md)
 - [Sheets](./manual/sheets.md) — including sheet-level props
 - [Sheet objects](./manual/objects.md)
+- [Shared objects](./manual/shared-objects.md) — the same values on several sheets
+- [Objects made in Studio](./manual/created-objects.md) — let people add objects from factories
+- [Linking props](./manual/show-props-of.md)
 - [Prop types](./manual/prop-types.md)
 - [Sequences](./manual/sequences.md)
+- [Animation clips](./manual/animation-clips.md) — play one object's keyframes on another
 - [Assets](./manual/assets.md)
 - [Sheet sequence variants](./manual/sheet-variants.md) and [sequence modes](./manual/sheet-modes.md) (time or page scroll)
 - [Studio UI](./manual/studio.md)
@@ -31,6 +35,7 @@ In-depth topics for day-to-day authoring:
 - [Remote versions](./manual/remote-versions.md) — reviewers save versions on a deployed site, you merge them
 - [Keyboard & mouse](./manual/keyboard-shortcuts.md)
 - [Runtime lifecycle](./manual/runtime-lifecycle.md) — unload, detach, outline order
+- [Details buttons](./manual/details-buttons.md) — your own buttons in the Details pane
 - [Authoring extensions](./manual/authoring-extensions.md)
 - [Coding agents](./manual/coding-agents.md) — version-matched docs and skills for Claude Code, Codex, Cursor
 - [Advanced](./manual/advanced.md)

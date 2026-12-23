@@ -47,7 +47,7 @@ function loop() {
 
 The extension adds a toolbar flyout to switch between scenes (when more than one is configured), a toggle between your scene camera and an OrbitControls dev camera, and orbit-mode tools for camera frustum visualization, line overlays, and interactive transform editing. Use `devtools.isOrbitMode()` to read the current mode. Pass `onOrbitModeSwitch` / `onSceneSwitch` in the `buildExtension` config to react to persisted restore during init; the returned `devtools.onOrbitModeSwitch()` / `devtools.onSceneSwitch()` methods also accept late subscribers but only receive subsequent changes. Call `devtools.switchScene(nameOrIndex)` when your app changes scenes outside the toolbar so the extension stays in sync; `devtools.getActiveSceneName()` returns the current scene name.
 
-This README covers the basics. The [guide](https://backstage.unseen.co/docs/guide/extensions/threejs) also covers `autoAddObjects`, `autoAddRenderer`, `autoAddCameraSwitcher`, lights and scenes, separate materials, several cameras per scene, the orbit view tools, the scene inspector, docked mode and React Three Fiber (`@unseenco/backstage/threejs/r3f`).
+This README covers the basics. The [guide](https://backstage.unseen.co/docs/guide/extensions/threejs) also covers `autoAddObjects`, the `shared` option for one object in several scenes, objects people add in Studio (`addObjectFactories`), `autoAddRenderer`, `autoAddCameraSwitcher`, lights and scenes, separate materials, several cameras per scene, the orbit view tools, the scene inspector, docked mode and React Three Fiber (`@unseenco/backstage/threejs/r3f`).
 
 ## configureBackstageThreejs
 
@@ -84,7 +84,9 @@ If two meshes registered with `autoAddObject` share the same Three.js `Material`
 
 ### Static and transient props
 
-When `autoAddObject` registers props on a Backstage sheet object, most props are **static**: they are saved in project state, can be keyframed, and reload on refresh. Transform props, material colors/scalars/vectors, and shader uniform numbers all fall in this category.
+When `autoAddObject` registers props on a Backstage sheet object, most props are saved in project state, can be keyframed, and reload on refresh. Transform props, material colors/scalars/vectors, and shader uniform numbers all work this way.
+
+**Static** props are saved too, but can't be keyframed. Pass their paths in the `static` option.
 
 **Transient** props are excluded from exported project state JSON. They still appear in Studio for the current session but reset on refresh. `autoAddObject` registers material texture slots and shader uniform textures as transient image props (`persist: false`).
 
@@ -178,15 +180,15 @@ autoAddCamera(camera, sheet, {
 })
 ```
 
-For `PerspectiveCamera` instances, camera props include focal length (converted from FOV), `near`, `far`, and `zoom`. All camera props are static. Nothing is added to your scene: in orbit mode, cameras are picked by their position.
+For `PerspectiveCamera` instances, camera props include focal length (converted from FOV), `near`, `far`, and `zoom`. Camera props are saved and can be keyframed. Nothing else is added to your scene: in orbit mode, cameras are picked by their position.
 
 ## Orbit-mode devtools
 
-When the orbit camera is active, the toolbar exposes three optional helpers. Each toggle persists per scene (along with orbit mode and camera pose).
+When the orbit camera is active, the toolbar exposes the helpers below, plus Frame, Isolate, Snap and a View menu (see the [guide](https://backstage.unseen.co/docs/guide/extensions/threejs#orbit-mode-tools)).
 
 ### Camera helper
 
-Shows a `CameraHelper` frustum for the active scene camera. Useful for comparing the scene camera to the orbit camera while framing a shot.
+Shows a `CameraHelper` frustum for each camera of the active scene. On by default. Useful for comparing the scene camera to the orbit camera while framing a shot.
 
 ### Line helpers
 
@@ -207,4 +209,4 @@ The toolbar adds translate / rotate / scale and world / local space switches whe
 
 Scene names are taken from the optional `name` property, then from `scene.name` on the Three.js `Scene` instance, then default to `"Scene"` (with numeric suffixes when needed).
 
-Devtools state (orbit mode, camera position, orbit target, and the camera / line / transform-controls helper toggles) is persisted per scene across page refreshes via Studio sheet objects (`Devtools: <scene name>`), using non-undoable transactions so it does not pollute the undo history.
+Devtools state (orbit mode, camera position, orbit target, active camera, helper toggles, gizmo mode, space and snap, view mode, and what's isolated) is persisted per scene across page refreshes via Studio sheet objects (`Devtools: <scene name>`), using non-undoable transactions so it does not pollute the undo history.

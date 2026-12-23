@@ -29,7 +29,7 @@ Measured with `BACKSTAGE_LITE_LOG_BUNDLE_SIZES=1` (core `dist` is **unminified**
 
 | Package | Unminified | Minified | vs full core |
 | --- | ---: | ---: | ---: |
-| `@unseenco/backstage` | ~318 KiB | ~139 KiB | — |
-| `@unseenco/backstage/core-lite` | ~243 KiB | ~107 KiB | **~24% unminified / ~23% minified** |
+| `@unseenco/backstage` | ~389 KiB | ~173 KiB | — |
+| `@unseenco/backstage/core-lite` | ~318 KiB | ~143 KiB | **~18% unminified / ~17% minified** |
 
 Sequence interpolation, playback controllers, GSAP/scroll drivers, and full `coreExports` integrations are excluded from the lite import graph, not merely gated at runtime.

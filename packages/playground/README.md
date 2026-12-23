@@ -22,7 +22,8 @@ src/
   personal/                    <---- your own demos (gitignored).
     [demo-name]/index.html     <---- needs no metadata.
 
-  tests/                       <---- pages for manual testing, not on the index page.
+  tests/                       <---- pages for manual testing, not on the index page
+                                    (make the folder if you need it).
     [demo-name]/index.html
 ```
 

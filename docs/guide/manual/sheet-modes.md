@@ -75,11 +75,11 @@ const sheet = project.sheet('Main', {
 - **`sheet.setPageScrollDriver()`** / **`scrollDriver` on `project.sheet()`** keep Studio scrubbing in sync via **`syncPageScrollToSequencePosition`**.
 - **`setPageScrollProgress(sheet, progress)`** / **`pageScrollProgressFromSequence(sheet)`** are optional when you only need normalized playhead progress.
 
-If you omit a custom driver in page mode, Backstage uses a **native document** scroll driver matching the configured **axis** (`createNativeDocumentScrollDriver` or `createNativeDocumentHorizontalScrollDriver`).
+Without a custom driver, a page-mode sheet follows the document's **vertical** scroll, whatever you configured. To use the scroller and axis from **`configureBackstagePageScroll()`**, call **`attachBackstagePageScroll(sheet)`** after it.
 
 #### Horizontal page scroll
 
-Set **`axis: 'horizontal'`** on **`configureBackstagePageScroll`**. Use **`createNativeDocumentHorizontalScrollDriver()`** or **`createElementHorizontalScrollDriver(element)`** when passing a custom **`scrollDriver`**. Lenis helper remains vertical-only; build a manual **`ScrollDriver`** for horizontal smooth scroll if needed.
+Set **`axis: 'horizontal'`** on **`configureBackstagePageScroll`**, then call **`attachBackstagePageScroll(sheet)`**. Use **`createNativeDocumentHorizontalScrollDriver()`** or **`createElementHorizontalScrollDriver(element)`** when passing a custom **`scrollDriver`**. Lenis helper remains vertical-only; build a manual **`ScrollDriver`** for horizontal smooth scroll if needed.
 
 GSAP ScrollTrigger registration must use **`horizontal: true`** on each trigger (or `ScrollTrigger.defaults({ horizontal: true })` via **`configureBackstageGsap({ pageScroll: { axis: 'horizontal' } })`**). See [GSAP extension — ScrollTrigger](../extensions/gsap.md#scrolltrigger-page-mode-read-only-sequencer).
 

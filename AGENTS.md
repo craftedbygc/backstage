@@ -21,28 +21,34 @@ Concise agent-facing notes for the Backstage.js monorepo. Read `CONTRIBUTING.md`
 | Lint autofix | `yarn lint:all --fix` (one pass; overlapping fixes can need a second run) |
 | Unit/integration tests | `yarn test` (`--watch` supported) |
 | Single test file | `yarn test path/to/file.test.ts` |
+| Unit tests in Lite mode | `BACKSTAGE_LITE_TEST=1 yarn test` (PowerShell: `$env:BACKSTAGE_LITE_TEST=1; yarn test`, then remove the variable) |
+| Agent evals | `yarn evals` (needs a signed-in `claude`, uses quota; not in CI; see `devEnv/evals/README.md`) |
 | Compat tests | `yarn test:compat:install` then `yarn test:compat:run` (two-step; install runs a local verdaccio) |
 | Docs (VitePress) | `yarn docs:dev` / `yarn docs:build` |
 | Unified static site (Netlify) | `yarn build:site` → `deploy/` (docs + playground) |
 | Dev playground | `yarn playground` (= `yarn workspace playground run serve`, Vite, rebuilds packages on the fly) |
 | Release | `yarn cli release x.y.z[-dev|rc.w]` (maintainers only; needs clean git tree) |
 
-CI order (`.github/workflows/ci.yml`): `Build`, `Docs`, `Lint`, `Test`, `Typecheck`, `Compatibility-Tests` — all run in parallel jobs on Node 22. A passing PR must satisfy all six.
+CI order (`.github/workflows/ci.yml`): `Build`, `Docs`, `Lint`, `Test`, `Typecheck`, `Compatibility-Tests` — all run in parallel jobs on Node 22. A passing PR must satisfy all six. `Test` runs the suite twice, the second time with `BACKSTAGE_LITE_TEST=1`. `Build` also runs `devEnv/checkCrossBundleState.ts` and `devEnv/checkPublishedDeclarations.ts`.
 
 ## Architecture / package boundaries
 
 Yarn workspaces: `packages/*`, `backstage`, `compat-tests`, `docs`. **All published packages share one version number** (set in root `package.json` and bumped by the release CLI). Release uses fixed-version mode in `devEnv/cli.ts` (not Lerna).
 
-Published packages → source location:
+Everything ships as **one npm package**, `@unseenco/backstage`, assembled in `packages/backstage/` (`devEnv/assemble.ts`; its `exports` lists every subpath). The other workspaces are private. Import path → source location:
 - `@unseenco/backstage` → `backstage/core/` — runtime animation library (Apache-2.0, ships in user bundles)
 - `@unseenco/backstage/studio` → `backstage/studio/` — visual editor (AGPL-3.0, dev-time only)
+- `@unseenco/backstage/core-lite`, `/studio-lite` → `index-lite.ts` in `backstage/core/src` and `backstage/studio/src` (manifests in `backstage/core-lite/`, `backstage/studio-lite/`). Same source as the full versions, built with `__BACKSTAGE_LITE__`: static props and variants only.
+- `@unseenco/backstage/lenis` → `backstage/core/src/lenis.ts` — Lenis scroll driver
 - `@unseenco/backstage/threejs` → `packages/threejs/` — Three.js helpers + Studio extension (AGPL-3.0). Package root is runtime-only (`autoAddObject`, etc.); Studio `buildExtension` is `@unseenco/backstage/threejs/extension`; React Three Fiber hooks and devtools component are `@unseenco/backstage/threejs/r3f`. When developing this package, read `packages/threejs/AGENTS.md`.
+- `@unseenco/backstage/gsap` → `packages/gsap/` — GSAP bridge (AGPL-3.0). When developing it, read `packages/gsap/AGENTS.md`.
 - `@unseenco/backstage/animejs` → `packages/animejs/` — Anime.js bridge (AGPL-3.0), same pipeline as `packages/gsap`. When developing it, read `packages/animejs/AGENTS.md`.
+- `@unseenco/backstage/dev-server`, `/dev-server/vite` → `packages/dev-server/` — dev server, Vite plugin, MCP endpoint and the `backstage` bin (AGPL-3.0)
 - `@unseenco/backstage/dataverse` → `packages/dataverse/` — reactive dataflow (published; API reference generated into VitePress via api-extractor)
 - `@unseenco/backstage/react` → `packages/react/`
 - `@unseenco/backstage/browser-bundles` → `packages/browser-bundles/`
 
-Non-published: `packages/playground` (dev harness), `backstage/shared` (`private: true`), `backstage/devEnv`, `compat-tests`, `docs` (`@unseenco/backstage-docs`).
+Non-published: `packages/server` (hosted versions server and MCP connector, a Cloudflare Worker with its own deploy), `packages/playground` (dev harness), `backstage/shared` (`private: true`), `backstage/devEnv`, `compat-tests`, `docs` (`@unseenco/backstage-docs`).
 
 TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@unseenco/backstage/*` subpaths to source under `backstage/` and `packages/`. Jest uses the same aliases (see `devEnv/getAliasesFromTsConfig.js`). Yarn workspace names use hyphenated scopes (e.g. `@unseenco/backstage-core`, `@unseenco/backstage-gsap`); do not use slashes in `package.json` `name` fields.
 
@@ -97,4 +103,4 @@ TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@u
 
 - Standard commands are in the tables above; the update script only runs `yarn` (install) on startup. Build/lint/test/run are not run automatically — run them yourself as needed.
 - Node 22 is installed here and works for the full flow (`yarn cli build`, `yarn typecheck`, `yarn lint:all`, `yarn test`, `yarn docs:build`).
-- Running the app: `yarn playground` (Vite). It auto-selects a free port and does NOT always use 8080 — read the "Local:" URL it prints. Demo pages route as `/<group>/<module>/`, e.g. `/shared/prop-types/` loads the Studio editor controlling DOM elements. New shared demos need the metadata and preview described in `packages/playground/README.md`.
+- Running the app: `yarn playground` (Vite). It uses port 8082, or the next free one — read the "Local:" URL it prints. Demo pages route as `/<group>/<module>/`, e.g. `/shared/prop-types/` loads the Studio editor controlling DOM elements. New shared demos need the metadata and preview described in `packages/playground/README.md`.

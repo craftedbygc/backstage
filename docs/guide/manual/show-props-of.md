@@ -28,10 +28,12 @@ Linked props appear in fieldsets titled with the source object’s key. The fiel
 ## After creation
 
 ```ts
-box.showPropsOf([appearance]) // append or replace links
+box.showPropsOf([appearance]) // replaces the links
 box.getShowPropsOf() // currently linked objects
 box.showPropsOf([]) // clear all links
 ```
+
+The linked objects must be other objects of the same sheet instance.
 
 ## Three.js shared materials
 

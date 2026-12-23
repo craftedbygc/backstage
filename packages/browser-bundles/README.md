@@ -9,6 +9,8 @@ There are currently two builds:
 * `dist/core-and-studio.js`
 * `dist/core-only.min.js`
 
+In the npm package they are `@unseenco/backstage/browser-bundles/core-and-studio.js` and `@unseenco/backstage/browser-bundles/core-only.min.js`.
+
 As the names imply, one includes both `@unseenco/backstage/studio` and `@unseenco/backstage`, while the other is a minified version of `@unseenco/backstage`.
 
 Example:

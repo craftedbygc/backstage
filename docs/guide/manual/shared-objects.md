@@ -89,8 +89,9 @@ in different animations.
 
 The
 [`autoAdd*` helpers](../extensions/threejs.md#the-same-object-in-several-scenes)
-take the same option. A material used by meshes in several scenes is shared
-without it, and one `Object3D` can be on several sheets.
+take the same option, except `autoAddCameraSwitcher()`. A material used by
+meshes in several scenes is shared without it, and one `Object3D` can be on
+several sheets.
 
 See it in the playground: `/shared/shared-objects/` has one lamp in two scenes.
 

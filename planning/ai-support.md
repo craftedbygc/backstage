@@ -1,6 +1,7 @@
 # AI support: options and recommendations
 
-Status: exploration only, nothing built (2026-12-20).
+Status: exploration from 2026-12-20. Both sides have since been built; see
+`ai-support-side1-plan.md` and `ai-support-side2-plan.md`.
 
 There are two audiences:
 

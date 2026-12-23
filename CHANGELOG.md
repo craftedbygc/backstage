@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- New features
+  - **Studio:** Select several objects: `Ctrl`/`Cmd` + click adds one, `Shift` +
+    click selects a range, and `Ctrl`/`Cmd` + click on a folder takes all that's
+    in it. Details shows a section for each, and **Shared props** on top edits
+    the props they have in common, in one undo step: drag a number to move each
+    value by the same amount, or type to set them all. See
+    [Several objects](https://backstage.unseen.co/docs/guide/manual/studio#several-objects).
+    Extensions that read only `studio.selection[0]` now more often miss objects.
+  - **Three.js:** `Ctrl`/`Cmd` or `Shift` + click in the scene selects several
+    objects, with a box around each. The gizmo is on the last one clicked.
+
+## 0.8.1-dev.3
+
+Everything since 0.8.1-dev.0. It includes 0.8.1-dev.1 and 0.8.1-dev.2, which had
+no entries of their own.
+
 - Breaking changes
   - **Core:** Removed the unstable `__actions__…` option of `sheet.object()` and
     `sheet.props()`. Use `studio.addDetailsButtons()`.
@@ -18,15 +34,20 @@
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of
     `configureBackstageGsap()`, which did nothing.
 - New features
-  - **Studio:** Select several objects: `Ctrl`/`Cmd` + click adds one, `Shift` +
-    click selects a range, and `Ctrl`/`Cmd` + click on a folder takes all that's
-    in it. Details shows a section for each, and **Shared props** on top edits
-    the props they have in common, in one undo step: drag a number to move each
-    value by the same amount, or type to set them all. See
-    [Several objects](https://backstage.unseen.co/docs/guide/manual/studio#several-objects).
-    Extensions that read only `studio.selection[0]` now more often miss objects.
-  - **Three.js:** `Ctrl`/`Cmd` or `Shift` + click in the scene selects several
-    objects, with a box around each. The gizmo is on the last one clicked.
+  - **Studio, dev server:** Claude Code can read and edit the open Studio over
+    MCP (`mcp: true` on the Vite plugin, or `backstage dev --mcp`). Its edits
+    are a preview you apply or discard, and it can take screenshots of the page.
+    `npx backstage agents` installs a skill for it.
+  - **Studio:** Sign in with Google for remote versions, instead of an access
+    key, and connect an agent to a deployed site. People who sign in can rename
+    and delete only their own versions. Your account and connected agents have
+    buttons in the toolbar.
+  - **Versions server:** Google sign-in, a connector for agents with
+    organisation auto-connect, switches for both on the admin page, wildcards in
+    a site's allowed origins (local ports, deploy previews), and
+    `backstage-versions account member list` and `remove`.
+  - **Studio, dev server:** A Settings pane, with preferences of your own and
+    project settings that are saved in `backstage.config.json`.
   - **Studio:** Phone and tablet preview: **Page size** in the toolbar shows the
     page at 390 × 844 or 820 × 1180 in docked Studio, with rotate. Media queries
     and viewport units are right for the size, and Studio follows the sequence
@@ -66,11 +87,11 @@
     every sheet. Editing one in Studio changes them all, unless you override a
     prop on one sheet. See
     [Shared objects](https://backstage.unseen.co/docs/guide/manual/shared-objects).
-  - **Three.js:** The `autoAdd*` helpers take the `shared` option too, and
-    `autoAddObjects()` shares a whole model. A material used by meshes on
-    several sheets is shared between them by itself; before, this threw an
-    error. One `Object3D` can be on several sheets, and has the values of the
-    scene that is being rendered. See
+  - **Three.js:** The `autoAdd*` helpers (except `autoAddCameraSwitcher()`) take
+    the `shared` option too, and `autoAddObjects()` shares a whole model. A
+    material used by meshes on several sheets is shared between them by itself;
+    before, this threw an error. One `Object3D` can be on several sheets, and
+    has the values of the scene that is being rendered. See
     [The same object in several scenes](https://backstage.unseen.co/docs/guide/extensions/threejs#the-same-object-in-several-scenes).
   - **Studio:** New `studio.panes` opens, closes, toggles and lists extension
     panes. Panes can set a `title`, `icon`, `minSize`, `defaultPosition` and
@@ -201,6 +222,12 @@
   - **GSAP / Anime.js:** Unfold a tween with a stagger or keyframes to see when
     each target or property moves.
 - Changes
+  - **Studio:** The toolbar drops its labels to fit narrow windows.
+  - **Studio:** Editing a value no longer re-renders every prop in the Details
+    pane, so dragging on the page is smoother.
+  - **Studio:** Remote versions use Unseen's new hosted server by default.
+  - **Dev server:** `backstage dev` says when the Backstage block in your
+    `AGENTS.md` is from an older version.
   - **Studio:** The remote editor window opens with the size and position you
     last left it at.
   - **Studio, dev server:** State files have one keyframe per line, so diffs are
@@ -257,6 +284,21 @@
   - **Three.js:** In orbit mode, clicking empty space keeps the selection.
     Escape clears it.
 - Bug fixes
+  - **Studio:** Studio opens when a sheet no longer declares the sequence
+    variant it last showed. It used to fail, and `getProject()` threw.
+  - **Studio:** Sheets created after Studio opens show the variant you last
+    picked, not `default`.
+  - **Studio:** A variant's value is kept when it equals the prop's default but
+    not the `default` variant's value.
+  - **Studio:** The unsaved changes dialog names the variant of keyframe
+    changes, and lists the same prop in two variants as two changes. Long lists
+    scroll inside the dialog.
+  - **Studio:** Sequence shortcuts act on the sheet the sequencer shows.
+  - **Studio:** Slow drags start reliably.
+  - **Studio Lite:** Opening the remote editor window no longer throws.
+  - **Core:** `declareOutlineNamespace()` no longer throws before the project is
+    ready.
+  - **Dev server:** Windows editor paths are recognised on every platform.
   - **Studio:** Layout, settings and other Studio changes made in a remote
     editor window are kept when it closes. The page behind it used to save its
     own over them.

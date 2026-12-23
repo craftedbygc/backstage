@@ -15,6 +15,7 @@ Backstage is a motion design library for the web. This site hosts **guides** and
 | [@unseenco/backstage](./api/backstage-core.md) | Runtime animation library (ships in production bundles). |
 | [@unseenco/backstage/studio](./api/backstage-studio.md) | Visual editor (development only). |
 | [@unseenco/backstage/threejs](./api/backstage-threejs.md) | Three.js helpers; Studio extension is `@unseenco/backstage/threejs/extension`. |
-| [@unseenco/backstage/gsap](./api/backstage-gsap.md) | GSAP sequence bridge (time mode v1). |
+| [@unseenco/backstage/gsap](./api/backstage-gsap.md) | GSAP animations on the sequence. |
+| [@unseenco/backstage/animejs](./api/backstage-animejs.md) | Anime.js animations on the sequence. |
 
 [Browse full API reference →](./api/)

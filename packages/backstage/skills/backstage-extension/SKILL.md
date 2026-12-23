@@ -21,7 +21,7 @@ Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The guide is 
 
    ```ts
    definePane({
-     class: 'my-pane', // permanent id
+     class: 'my-pane', // permanent id, 3 or more characters
      title: 'My pane',
      icon: '<svg>...</svg>',
      defaultState: {query: ''},

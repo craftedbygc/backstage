@@ -4,7 +4,7 @@
 
 ## Studio-wide
 
-Studio takes these keys when focus is inside Studio or on nothing in particular (the page body). A focused input or control on your own page keeps its keys, and so does a Studio field while you type in it.
+Undo, redo and hide / show Studio work wherever focus is, except in a text field. The others work when focus is inside Studio or on nothing in particular (the page body), so a focused control on your own page keeps its keys.
 
 | Action | Keys |
 | --- | --- |
@@ -42,7 +42,7 @@ To keep `Space` for your own page, call `studio.disablePlayPauseKeyboardShortcut
 | Context menu | Right click |
 | Place marker at playhead | Right click the playhead |
 | Create focus range | `Shift` + drag in the sequencer header |
-| Zoom | `Ctrl`/`Control` + scroll (or pinch), or the transport's zoom slider |
+| Zoom | `Ctrl`/`Control` + scroll (or pinch), or the transport's zoom slider. **Sequencer scroll wheel** in the [settings](./studio.md#settings) can make the plain wheel zoom |
 | Pan horizontally | `Shift` + scroll |
 | Pan | Drag empty dope sheet space |
 | Keep handle speeds while dragging a keyframe (graph editor) | `Alt`/`Option` + drag |

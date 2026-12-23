@@ -164,7 +164,7 @@ function ParentComponent() {
       {/* <Group> will only re-render when the position of the light changes */}
       <Group positionP={atom.pointer.light.position}>
         {/* <Light> will only re-render when the intensity of the light changes */}
-        <Light intensityP={atom.pointer.intensity} />
+        <Light intensityP={atom.pointer.light.intensity} />
       </Group>
     </>
   )
@@ -242,14 +242,14 @@ Tickers are a way to schedule and synchronise computations. They're useful when
 reacting to changes in atoms or prisms _outside of React's renderloop_.
 
 ```ts
-import {Ticker, onChange} from '@unseenco/backstage/dataverse'
+import {Ticker} from '@unseenco/backstage/dataverse'
 
 const ticker = new Ticker()
 
 // advance the ticker roughly 60 times per second (note that it's better to use requestAnimationFrame)
 setInterval(ticker.tick, 1000 / 60)
 
-onChange(atom.pointer.intensity, (newIntensity) => {
+atom.pointerToPrism(atom.pointer.intensity).onChange(ticker, (newIntensity) => {
   console.log('intensity changed to', newIntensity)
 })
 
@@ -699,7 +699,7 @@ val(double)
 
 ## Links
 
-- [API Reference](./api/README.md)
+- [API Reference](https://backstage.unseen.co/docs/api/backstage-dataverse)
 - [The exhaustive guide to dataverse](./src/dataverse.test.ts)
 - It's also fun to
   [open the monorepo](https://github.com/craftedbygc/backstage/tree/main/packages/dataverse/src/index.ts)
