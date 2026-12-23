@@ -40,11 +40,12 @@ studio.initialize({
 - `devKey` is an access key for local development only (see below).
 
 Whether Studio loads on the remote site at all is up to you. A common choice is
-to load it only when `gui` is in the URL, so ordinary visitors never download
-it. Studio itself opens without a key and only asks for one when it's needed.
-The projects involved are the ones you already pass to
-`getProject(id, {state})`: each project's id is its own bucket of versions, so
-there's no project picker.
+to
+[load it only when `backstage` is in the URL](./studio.md#load-studio-from-the-url),
+so ordinary visitors never download it. Studio itself opens without a key and
+only asks for one when it's needed. The projects involved are the ones you
+already pass to `getProject(id, {state})`: each project's id is its own bucket
+of versions, so there's no project picker.
 
 ## 2. Access keys
 
@@ -55,11 +56,11 @@ up, people can [sign in](#sign-in-instead-of-a-key) instead.
 
 Keys never go in a build. They arrive three ways:
 
-- **A link.** Share `https://review.example.com/?gui=bs_site_…`, or better
-  `https://review.example.com/#gui=bs_site_…`. The part after `#` never reaches
-  a server log. Studio stores the key in the browser's `localStorage` and
-  removes it from the address bar. (A plain `?gui` or `?gui=1` keeps its usual
-  meaning.)
+- **A link.** Share `https://review.example.com/?backstage=bs_site_…`, or better
+  `https://review.example.com/#backstage=bs_site_…`. The part after `#` never
+  reaches a server log. Studio stores the key in the browser's `localStorage`
+  and removes it from the address bar. (Studio takes a key from any param, so
+  this also works with a param name of your own.)
 - **The dialog.** If Studio has no key when someone presses **Save version** or
   **Versions**, it opens **Enter access key**, checks the key with the server
   and stores it. If a stored key is later revoked, the dialog opens again. The
@@ -159,8 +160,8 @@ before you save a version: a preview isn't saved with it. The agent can't apply,
 save or publish.
 
 The agent can also ask for a
-[screenshot of the page](./dev-server.md#connect-claude-code), so it receives what
-your page shows. The server passes it on without storing or logging it; the
+[screenshot of the page](./dev-server.md#connect-claude-code), so it receives
+what your page shows. The server passes it on without storing or logging it; the
 agent's own provider handles it like the rest of your chat.
 
 With several tabs open, the agent works in the one you focused last, and can

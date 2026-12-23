@@ -46,7 +46,7 @@ export interface RemoteVersionsProvider {
   /**
    * Present when the provider needs a site access key (`bs_site_…`). Studio
    * asks for one with the Enter access key dialog, and hands over keys from
-   * `?gui=bs_site_…`.
+   * `?backstage=bs_site_…`.
    */
   readonly accessKey?: {
     has(): boolean

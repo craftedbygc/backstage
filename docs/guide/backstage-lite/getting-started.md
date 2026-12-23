@@ -54,7 +54,7 @@ Re-export after edits so `state.json` matches what production will load.
 
 ## Production: core-lite only
 
-Do **not** import `@unseenco/backstage/studio-lite` in production bundles. Tree-shake or use separate entries:
+Do **not** import `@unseenco/backstage/studio-lite` in production bundles (for a review site, [load it from the URL](../manual/studio.md#load-studio-from-the-url)). Tree-shake or use separate entries:
 
 ```ts
 import {getProject} from '@unseenco/backstage/core-lite'

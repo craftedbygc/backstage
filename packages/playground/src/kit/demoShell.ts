@@ -14,7 +14,8 @@ type StudioLike = {
 }
 
 export type DemoShellOptions = {
-  studio: StudioLike
+  /** Leave it out on a page that hasn't loaded Studio. */
+  studio?: StudioLike
   title: string
   /** One or two sentences: what to try. May contain inline HTML. */
   description: string
@@ -125,24 +126,28 @@ export function mountDemoShell(opts: DemoShellOptions): DemoShell {
   }
 
   // See the page the way its visitors do.
-  const {ui} = opts.studio
+  const ui = opts.studio?.ui
   let studioToggle: HTMLButtonElement | null = null
-  studioToggle = addAction('Hide Studio', () => {
-    if (ui.isHidden) ui.restore()
-    else ui.hide()
-    update()
-  })
+  if (ui) {
+    studioToggle = addAction('Hide Studio', () => {
+      if (ui.isHidden) ui.restore()
+      else ui.hide()
+      update()
+    })
+  }
 
   // Studio has no event for being hidden, so look a few times a second.
   let last = ''
   const update = () => {
-    const {isHidden, isDocked} = ui
+    const {isHidden, isDocked} = ui ?? {isHidden: true, isDocked: false}
     const on = !isHidden && !isDocked && innerWidth >= MIN_WIDTH_FOR_INSETS
     const key = `${on} ${isHidden}`
     if (key === last) return
     last = key
     root.toggleAttribute('data-studio-hidden', isHidden)
-    studioToggle!.textContent = isHidden ? 'Show Studio' : 'Hide Studio'
+    if (studioToggle) {
+      studioToggle.textContent = isHidden ? 'Show Studio' : 'Hide Studio'
+    }
     const set = (name: string, value: string) =>
       document.documentElement.style.setProperty(name, on ? value : '0px')
     set('--pg-top', `${FLOATING.top}px`)
@@ -155,7 +160,7 @@ export function mountDemoShell(opts: DemoShellOptions): DemoShell {
   requestAnimationFrame(() =>
     requestAnimationFrame(() => (root.dataset.ready = '')),
   )
-  setInterval(update, 200)
+  if (ui) setInterval(update, 200)
 
   return {
     root,

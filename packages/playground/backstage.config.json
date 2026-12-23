@@ -23,6 +23,7 @@
     "Sheet instances": "src/shared/sheet-instances/state.json",
     "Sheet variants": "src/shared/sheet-variants/state.json",
     "Studio API": "src/shared/studio-api/state.json",
+    "Studio on request": "src/shared/studio-on-request/state.json",
     "Three.js scenes": "src/shared/threejs-scenes/state.json",
     "WebGPU and TSL": "src/shared/webgpu-and-tsl/state.json"
   }

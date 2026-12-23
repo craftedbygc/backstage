@@ -1,0 +1,182 @@
+{
+  "sheetsById": {
+    "Late opening": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 4,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Light": {
+              "trackData": {
+                "t-power": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Light:[\"power\"]",
+                  "keyframes": [
+                    {
+                      "id": "t-power-0",
+                      "position": 0.4,
+                      "value": 0,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    },
+                    {
+                      "id": "t-power-1",
+                      "position": 2.4,
+                      "value": 1,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    }
+                  ]
+                },
+                "t-slant": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Light:[\"slant\"]",
+                  "keyframes": [
+                    {
+                      "id": "t-slant-0",
+                      "position": 0.4,
+                      "value": 4,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    },
+                    {
+                      "id": "t-slant-1",
+                      "position": 2.8,
+                      "value": 38,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"power\"]": "t-power",
+                "[\"slant\"]": "t-slant"
+              }
+            },
+            "Door": {
+              "trackData": {
+                "t-open": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Door:[\"open\"]",
+                  "keyframes": [
+                    {
+                      "id": "t-open-0",
+                      "position": 0.4,
+                      "value": 0,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    },
+                    {
+                      "id": "t-open-1",
+                      "position": 2.8,
+                      "value": 64,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"open\"]": "t-open"
+              }
+            },
+            "Headline": {
+              "trackData": {
+                "t-hop": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Headline:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "t-hop-0",
+                      "position": 1,
+                      "value": 0,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    },
+                    {
+                      "id": "t-hop-1",
+                      "position": 2,
+                      "value": 1,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    }
+                  ]
+                },
+                "t-hx": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Headline:[\"x\"]",
+                  "keyframes": [
+                    {
+                      "id": "t-hx-0",
+                      "position": 1,
+                      "value": -4,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    },
+                    {
+                      "id": "t-hx-1",
+                      "position": 2.4,
+                      "value": 0,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t-hop",
+                "[\"x\"]": "t-hx"
+              }
+            },
+            "Copy": {
+              "trackData": {
+                "t-cop": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Copy:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "t-cop-0",
+                      "position": 1.8,
+                      "value": 0,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    },
+                    {
+                      "id": "t-cop-1",
+                      "position": 2.8,
+                      "value": 1,
+                      "connectedRight": true,
+                      "handles": [0.3, 1, 0.5, 0],
+                      "type": "bezier"
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t-cop"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["w60wg7WhAfaDchWM", "start"]
+}

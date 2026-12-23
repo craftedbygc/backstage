@@ -1,5 +1,19 @@
 # Backstage.js changelog
 
+## Unreleased
+
+- Breaking changes
+  - **Studio, versions server:** Links that carry an access key are now
+    `#backstage=bs_site_…` instead of `#gui=…`. Studio takes a key from any
+    param, so old links still work on sites that load Studio on `gui`.
+- New features
+  - **Core:** `isStudioRequested()`, from the new entry point
+    `@unseenco/backstage/studio-requested`, says whether the URL asks for
+    Studio, so a site can decide whether to load it. `?backstage` (or a param
+    name of your own) turns it on for the browser tab, `?backstage=0` turns it
+    off. See
+    [Load Studio from the URL](https://backstage.unseen.co/docs/guide/manual/studio#load-studio-from-the-url).
+
 ## 0.8.1-dev.3
 
 Everything since 0.8.1-dev.0. It includes 0.8.1-dev.1 and 0.8.1-dev.2, which had

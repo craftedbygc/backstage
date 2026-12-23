@@ -29,6 +29,9 @@
       "@unseenco/backstage/lenis": [
         "./backstage/core/src/lenis.ts"
       ],
+      "@unseenco/backstage/studio-requested": [
+        "./backstage/core/src/studio-requested.ts"
+      ],
       "@unseenco/backstage/core-lite": [
         "./backstage/core/src/index-lite.ts"
       ],

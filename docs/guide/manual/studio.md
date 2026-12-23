@@ -19,6 +19,61 @@ React your app uses (or none).
 > [`@unseenco/backstage/studio-lite`](../backstage-lite/index.md) keeps the
 > outline, details, variants and export for static authoring only.
 
+## Load Studio from the URL
+
+On a deployed review site, load Studio only for people who ask for it, so other
+visitors never download it. `isStudioRequested()` reads that from the URL. It is
+a tiny entry point of its own, without core or Studio in it:
+
+```ts
+import {isStudioRequested} from '@unseenco/backstage/studio-requested'
+import {getProject} from '@unseenco/backstage'
+import state from './state.json'
+
+if (import.meta.env.DEV || isStudioRequested()) {
+  const {default: studio} = await import('@unseenco/backstage/studio')
+  studio.initialize()
+  // studio.extend(…)
+}
+
+const project = getProject('Homepage', {state})
+```
+
+| URL                                | Studio                                           |
+| ---------------------------------- | ------------------------------------------------ |
+| `?backstage`, or any value but off | On, and remembered in this browser tab           |
+| `#backstage=1`                     | The same (a bare `#backstage` is only an anchor) |
+| `?backstage=0`, `false` or `off`   | Off, and forgotten                               |
+| No param                           | As it was in this tab; off in a new one          |
+
+Because the tab remembers, Studio stays through reloads and links to other pages
+of the site. For another name, pass `isStudioRequested({param: 'review'})` and
+use `?review`.
+
+- **It isn't access control.** Anyone can add the param. What protects
+  [remote versions](./remote-versions.md#_2-access-keys) is the access key or
+  sign-in.
+- **Load it before `getProject()`**, as above. A project with `{state}` that
+  gets Studio later has already resolved `ready`.
+- **Your bundler puts Studio in a separate chunk.** Browsers fetch it only when
+  asked, but it is deployed with the site, and Studio is AGPL. To leave it out
+  of the public build altogether, add a flag the bundler can resolve. With
+  `VITE_REVIEW=1` set only for the review site's build:
+
+  ```ts
+  if (
+    import.meta.env.DEV ||
+    (import.meta.env.VITE_REVIEW && isStudioRequested())
+  ) {
+  ```
+
+- **Server rendering (Next, Nuxt):** it returns `false` on a server, so call it
+  in the browser (in an effect or a client-only component), not while rendering.
+- **[Backstage Lite](../backstage-lite/index.md):** the same, importing
+  `@unseenco/backstage/studio-lite` instead.
+- **React Three Fiber:**
+  `{(import.meta.env.DEV || isStudioRequested()) && <BackstageDevtools />}`.
+
 ## Options
 
 ```ts
