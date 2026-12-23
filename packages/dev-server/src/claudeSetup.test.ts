@@ -3,8 +3,8 @@ import http from 'http'
 import type {AddressInfo} from 'net'
 import os from 'os'
 import path from 'path'
-import {claudeProjectDir, readClaudeSetup} from './claudeCode'
-import {announceClaudeSetup, runMcpAdd} from './claudeSetup'
+import {claudeProjectDir, parseMcpUrl, readClaudeSetup} from './claudeCode'
+import {announceClaudeSetup, inForeground, runMcpAdd} from './claudeSetup'
 import type {Terminal} from './claudeSetup'
 import {claudeMcpAddCommand, ensureMcpToken} from './mcpToken'
 
@@ -41,8 +41,8 @@ const servers = (((config.projects ??= {})[key] ??= {}).mcpServers ??= {})
 if (args[1] === 'remove') delete servers[args[2]]
 else {
   const [name, url] = args.slice(6)
-  if (servers[name] || process.env.FAKE_FAIL) {
-    console.error('failed on ' + args.at(-1))
+  if (servers[name] || (process.env.FAKE_FAIL && url.includes(process.env.FAKE_FAIL))) {
+    console.error('failed on ' + JSON.stringify(args.at(-1)))
     process.exit(1)
   }
   servers[name] = {type: 'http', url, headers: {Authorization: args.at(-1).replace('Authorization: ', '')}}
@@ -105,14 +105,33 @@ describe('readClaudeSetup', () => {
 
   test('tells an old token from another address', () => {
     setLocal({'backstage-local': server(url, 'old')})
-    expect(setup()).toEqual({status: 'token', staleLocal: ['backstage-local']})
+    expect(setup()).toMatchObject({
+      status: 'token',
+      replaces: server(url, 'old'),
+      otherNames: [],
+    })
     const other = 'http://localhost:9999/__backstage/mcp'
     setLocal({'backstage-local': server(other, token)})
-    expect(setup()).toEqual({
-      status: 'elsewhere',
-      url: other,
-      staleLocal: ['backstage-local'],
+    expect(setup()).toMatchObject({status: 'elsewhere', url: other})
+  })
+
+  test('two addresses it can’t read aren’t the same', () => {
+    setLocal({bs: server('also not a url', 'old')})
+    expect(
+      readClaudeSetup({dir: project, url: 'not a url', token, env}),
+    ).toEqual({status: 'missing', otherNames: []})
+  })
+
+  test('reads the project key that `claude` writes', () => {
+    const key = project.replace(/\\/g, '/')
+    const flipped = key[0].toLowerCase() + key.slice(1).toUpperCase()
+    writeJson(configFile(), {
+      projects: {
+        [flipped]: {mcpServers: {'backstage-local': server(url, 'old')}},
+        [key]: {mcpServers: {'backstage-local': server(url, token)}},
+      },
     })
+    expect(setup().status).toBe('registered')
   })
 
   test('a local entry hides a shared one of the same name', () => {
@@ -152,7 +171,11 @@ describe('announceClaudeSetup', () => {
   let out: string[]
   beforeEach(() => (out = []))
 
-  const announce = (answer?: string, terminal = answer !== undefined) =>
+  const announce = (
+    answer?: string,
+    terminal = answer !== undefined,
+    address = url,
+  ) =>
     announceClaudeSetup({
       mcp: {
         token,
@@ -160,8 +183,8 @@ describe('announceClaudeSetup', () => {
         command: (u) => claudeMcpAddCommand(u, token),
         close() {},
       },
-      url,
-      dir: project,
+      url: address,
+      dir: path.join(project, 'elsewhere'),
       env,
       log: (message) => out.push(message),
       terminal: (terminal
@@ -186,7 +209,9 @@ describe('announceClaudeSetup', () => {
 
   test('without a terminal, prints a command that leaves the token out', async () => {
     await announce().done
-    expect(out.join('')).toContain(`npx backstage mcp add --url ${url}`)
+    expect(out.join('')).toContain(
+      `npx backstage mcp add --config ${project.replace(/\\/g, '/')}/backstage.config.json --url ${url}`,
+    )
     expect(out.join('')).not.toContain(token)
     expect(fs.existsSync(configFile())).toBe(false)
   })
@@ -212,6 +237,25 @@ describe('announceClaudeSetup', () => {
       'kept',
     ])
     expect(out.join('')).not.toContain(token)
+  })
+
+  test('leaves an entry with another name alone, and says so', async () => {
+    const own = {...server(url, 'old'), headersHelper: 'mine'}
+    setLocal({bs: own})
+    await announce('y').done
+    expect(out.join('')).toContain('(bs) has an old token')
+    const [local] = Object.values<any>(config().projects)
+    expect(local.mcpServers).toEqual({
+      bs: own,
+      'backstage-local': server(url, token),
+    })
+  })
+
+  test('only explains HTTPS, as Claude Code may not trust the certificate', async () => {
+    await announce('y', true, url.replace('http:', 'https:')).done
+    expect(out.join('')).toContain('NODE_EXTRA_CA_CERTS')
+    expect(out.join('')).not.toContain('now?')
+    expect(setup().status).toBe('missing')
   })
 
   test('remembers a no, but asks about something new', async () => {
@@ -271,13 +315,71 @@ describe('backstage mcp add', () => {
     expect((await add()).output[0]).toContain('already')
   })
 
+  test('puts the old entry back when adding fails', async () => {
+    const old = {
+      ...server('http://localhost:1/__backstage/mcp', 'old-secret'),
+    }
+    Object.assign(old.headers, {'X-Mine': 'a b'})
+    setLocal({'backstage-local': old})
+    env.FAKE_FAIL = ':5173'
+    const failed = await runMcpAdd({dir: project, url, token, env})
+    expect(failed.exitCode).toBe(1)
+    expect(failed.output[0]).toContain('back as it was')
+    expect(failed.output[0]).not.toContain('old-secret')
+    const [local] = Object.values<any>(config().projects)
+    expect(local.mcpServers['backstage-local'].url).toBe(old.url)
+  })
+
+  test('changes nothing when it couldn’t put the old entry back', async () => {
+    if (process.platform !== 'win32') return
+    const old = {...server('http://localhost:1/mcp', 'old'), timeout: 5}
+    setLocal({'backstage-local': old})
+    const failed = await runMcpAdd({dir: project, url, token, env})
+    expect(failed.exitCode).toBe(1)
+    const [local] = Object.values<any>(config().projects)
+    expect(local.mcpServers).toEqual({'backstage-local': old})
+  })
+
+  test('completes or rejects an address', async () => {
+    expect(parseMcpUrl('http://localhost:5173')).toBe(url)
+    expect(parseMcpUrl('http://localhost:5173/x/mcp?a=b')).toBe(
+      'http://localhost:5173/x/mcp',
+    )
+    for (const bad of ['localhost:5173', 'x', '', 'http://localhost:1/app']) {
+      expect(parseMcpUrl(bad)).toBeUndefined()
+    }
+    setLocal({'backstage-local': server('x', 'old')})
+    const before = config()
+    const result = await runMcpAdd({dir: project, url: 'y', token, env})
+    expect(result.exitCode).toBe(1)
+    expect(config()).toEqual(before)
+  })
+
   test('needs a token, and hides it in errors', async () => {
     const none = await runMcpAdd({dir: project, url, token: undefined, env})
     expect(none.exitCode).toBe(1)
-    env.FAKE_FAIL = '1'
+    env.FAKE_FAIL = ':5173'
     const failed = await runMcpAdd({dir: project, url, token, env})
     expect(failed.exitCode).toBe(1)
     expect(failed.output[0]).toContain('failed on')
     expect(failed.output[0]).not.toContain(token)
   })
+
+  test('hides a token with quotes and backslashes too', async () => {
+    env.FAKE_FAIL = ':5173'
+    const odd = 'se"cr\\et'
+    const failed = await runMcpAdd({dir: project, url, token: odd, env})
+    expect(failed.exitCode).toBe(1)
+    expect(failed.output[0]).not.toMatch(/se.*cr.*et/)
+  })
+})
+
+test('a background process is told apart from a foreground one', () => {
+  expect(inForeground(() => 'Sl+\n', 'linux')).toBe(true)
+  expect(inForeground(() => 'S\n', 'darwin')).toBe(false)
+  const noPs = () => {
+    throw new Error('ENOENT')
+  }
+  expect(inForeground(noPs, 'linux')).toBe(false)
+  expect(inForeground(noPs, 'win32')).toBe(true)
 })

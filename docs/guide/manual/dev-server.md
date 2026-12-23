@@ -377,10 +377,11 @@ terminal whether to add it. Answer `y` and press Enter, then start a new Claude
 Code session. If you answer `n`, it doesn't ask again in that project.
 
 Without a terminal to ask in (a script or an agent started the server), it
-prints a command to run in the same folder instead, with your server's address:
+prints a command to run instead, with your config file and your server's
+address:
 
 ```sh
-npx backstage mcp add --url http://localhost:5173/__backstage/mcp
+npx backstage mcp add --config /path/to/backstage.config.json --url http://localhost:5173/__backstage/mcp
 ```
 
 Both run `claude mcp add` for you, which saves the server as `backstage-local`
@@ -398,6 +399,15 @@ longer matches:
   Backstage server had the port first. It says whether a server is running at
   the old address. Restart on that port, or let it switch Claude Code to this
   one.
+
+It only ever changes the `backstage-local` entry. An entry you added under
+another name stays as it is, and if adding fails, the old `backstage-local` is
+put back.
+
+Over HTTPS (Vite's `server.https`), Claude Code connects only if it trusts the
+certificate, so the server explains that instead of asking. For a self-signed or
+mkcert certificate, set `NODE_EXTRA_CA_CERTS` to the certificate authority's
+file where you start Claude Code, then run the command.
 
 Git worktrees share one entry with their main checkout, so Claude Code edits the
 server you switched to last.

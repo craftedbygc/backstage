@@ -1,6 +1,7 @@
 // What a dev server with MCP on says about Claude Code when it starts: nothing
 // when it's set up, a question in a terminal, and otherwise what to run.
 
+import {execFileSync} from 'child_process'
 import fs from 'fs'
 import path from 'path'
 import {DEV_SERVER_DATA_DIR, ensureDataDir} from './backups'
@@ -8,13 +9,18 @@ import {
   addToClaudeCode,
   claudeSetupCommands,
   hasClaudeCommand,
+  parseMcpUrl,
   readClaudeSetup,
   whoAnswersAt,
 } from './claudeCode'
 import type {ClaudeSetup} from './claudeCode'
 import type {DevServerMcpInfo} from './handler'
-import {MCP_TOKEN_FILE} from './mcpToken'
-import {DEV_SERVER_BASE_PATH, DEV_SERVER_DEFAULT_PORT} from './protocol'
+import {CLAUDE_MCP_NAME, MCP_TOKEN_FILE} from './mcpToken'
+import {
+  DEV_SERVER_BASE_PATH,
+  DEV_SERVER_CONFIG_FILE,
+  DEV_SERVER_DEFAULT_PORT,
+} from './protocol'
 
 export const DEFAULT_MCP_URL = `http://127.0.0.1:${DEV_SERVER_DEFAULT_PORT}${DEV_SERVER_BASE_PATH}/mcp`
 
@@ -30,10 +36,33 @@ export type Terminal = {
   onLine(listener: (line: string) => void): () => void
 }
 
+/**
+ * Whether this process may read its terminal. On macOS and Linux, one started
+ * with `&` is suspended when it tries.
+ */
+export function inForeground(
+  processState = () =>
+    execFileSync('ps', ['-o', 'stat=', '-p', String(process.pid)], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 2000,
+    }),
+  platform: string = process.platform,
+): boolean {
+  if (platform === 'win32') return true
+  try {
+    // `ps` marks the foreground process group with a plus.
+    return processState().includes('+')
+  } catch {
+    return false
+  }
+}
+
 /** The terminal the server runs in, when someone can answer in it. */
 function interactiveTerminal(): Terminal | undefined {
   const {stdin, stdout} = process
   if (!stdin.isTTY || !stdout.isTTY || process.env.CI) return undefined
+  if (!inForeground()) return undefined
   return {
     write: (text) => void stdout.write(text),
     // Not `readline`: closing it pauses stdin, which would switch off Vite's
@@ -56,6 +85,15 @@ function interactiveTerminal(): Terminal | undefined {
 
 /** Why Claude Code can't use this server yet, and what else would fix it. */
 async function explain(setup: ClaudeSetup, url: string): Promise<string> {
+  const others =
+    setup.status === 'registered' ? '' : setup.otherNames.join(', ')
+  const note = others
+    ? `\n  Your own entry for this address (${others}) has an old token too. It’s left as it is: Backstage only changes ${CLAUDE_MCP_NAME}.`
+    : ''
+  return (await reasonFor(setup, url)) + note
+}
+
+async function reasonFor(setup: ClaudeSetup, url: string): Promise<string> {
   if (setup.status === 'token') {
     return 'Claude Code has an old token for this server, so it can’t connect.'
   }
@@ -81,8 +119,21 @@ function projectDirOf(mcp: DevServerMcpInfo): string | undefined {
     : undefined
 }
 
-const shortCommand = (url: string) =>
-  `npx backstage mcp add${url === DEFAULT_MCP_URL ? '' : ` --url ${url}`}`
+/**
+ * Names the config in full: the person's shell needn't be in the server's
+ * folder (`yarn workspace app dev`), and the token is next to the config.
+ */
+function shortCommand(url: string, projectDir: string): string {
+  // Forward slashes, as Git Bash drops backslashes.
+  const config = path
+    .join(projectDir, DEV_SERVER_CONFIG_FILE)
+    .split(path.sep)
+    .join('/')
+  const quoted = /^[\w@:.,/+-]+$/.test(config) ? config : `"${config}"`
+  return `npx backstage mcp add --config ${quoted}${
+    url === DEFAULT_MCP_URL ? '' : ` --url ${url}`
+  }`
+}
 
 function readDeclined(file: string | undefined): string[] {
   try {
@@ -107,7 +158,10 @@ export function announceClaudeSetup(options: {
   env?: NodeJS.ProcessEnv
   terminal?: Terminal
 }): {done: Promise<void>; cancel(): void} {
-  const {mcp, url, dir, env = process.env} = options
+  const {mcp, url, env = process.env} = options
+  const projectDir = projectDirOf(mcp)
+  // Where `backstage mcp add` adds it too.
+  const dir = projectDir ?? options.dir
   const log = options.log ?? ((message: string) => console.log(message))
   const {token} = mcp
   let cancelled = false
@@ -117,7 +171,6 @@ export function announceClaudeSetup(options: {
     const setup = readClaudeSetup({dir, url, token, env})
     if (setup.status === 'registered') return
 
-    const projectDir = projectDirOf(mcp)
     const declinedFile =
       projectDir && path.join(projectDir, DEV_SERVER_DATA_DIR, DECLINED_FILE)
     const question =
@@ -129,13 +182,24 @@ export function announceClaudeSetup(options: {
     const reason = `\n  Backstage: ${await explain(setup, url)}`
     if (cancelled) return
 
+    if (url.startsWith('https:')) {
+      // Not offered: with a usual local certificate it would only fail.
+      log(
+        `${reason}\n  This server uses HTTPS, and Claude Code only connects if it trusts the certificate. With a self-signed or mkcert one, set NODE_EXTRA_CA_CERTS to the certificate authority’s file where you start Claude Code. Then run:\n    ${(projectDir
+          ? [shortCommand(url, projectDir)]
+          : claudeSetupCommands(setup, url, token)
+        ).join('\n    ')}\n`,
+      )
+      return
+    }
+
     const canRun = hasClaudeCommand(env)
     const terminal = options.terminal ?? interactiveTerminal()
     if (!canRun || !terminal) {
       // The short command reads the saved token; another one it can't know.
       const commands =
         canRun && projectDir
-          ? [shortCommand(url)]
+          ? [shortCommand(url, projectDir)]
           : claudeSetupCommands(setup, url, token)
       log(`${reason}\n  Run:\n    ${commands.join('\n    ')}\n`)
       return
@@ -166,7 +230,7 @@ export function announceClaudeSetup(options: {
         ensureDataDir(projectDir)
         fs.appendFileSync(declinedFile, `${question}\n`)
         log(
-          `  Won’t ask again. To do it later, run this here:\n    ${shortCommand(url)}\n`,
+          `  Won’t ask again. To do it later, run:\n    ${shortCommand(url, projectDir)}\n`,
         )
       }
       return
@@ -201,12 +265,21 @@ export async function runMcpAdd(options: {
   token: string | undefined
   env?: NodeJS.ProcessEnv
 }): Promise<{exitCode: number; output: string[]}> {
-  const {dir, url, token, env = process.env} = options
+  const {dir, token, env = process.env} = options
+  const url = parseMcpUrl(options.url)
+  if (!url) {
+    return {
+      exitCode: 1,
+      output: [
+        `backstage mcp: --url must be the dev server's MCP address, such as ${DEFAULT_MCP_URL}`,
+      ],
+    }
+  }
   if (!token) {
     return {
       exitCode: 1,
       output: [
-        'backstage mcp: no MCP token here yet. Start the dev server with MCP on first (`mcp: true`, or `backstage dev --mcp`), then run this in the same folder.',
+        'backstage mcp: no MCP token here yet. Start the dev server with MCP on first (`mcp: true`, or `backstage dev --mcp`), then run the command it prints.',
       ],
     }
   }

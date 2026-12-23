@@ -15,7 +15,7 @@ import {DEV_SERVER_BASE_PATH} from './protocol'
 /** The parts of Vite's dev server this plugin uses (keeps `vite` out of our types). */
 export interface ViteDevServerLike {
   middlewares: {use(fn: NodeMiddleware): unknown}
-  config: {root: string}
+  config: {root: string; server?: {https?: unknown}}
   /** Used to set up Claude Code once Vite listens. */
   httpServer?: {
     once(event: 'listening' | 'close', fn: () => void): unknown
@@ -86,7 +86,8 @@ export function backstageDevServer(
             /\/$/,
             '',
           )
-          const url = `http://localhost:${address.port}${base}/mcp`
+          const protocol = server.config.server?.https ? 'https' : 'http'
+          const url = `${protocol}://localhost:${address.port}${base}/mcp`
           // After Vite's own banner.
           const timer = setTimeout(() => {
             announcement = announceClaudeSetup({

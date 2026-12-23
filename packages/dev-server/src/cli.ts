@@ -225,10 +225,11 @@ function agents(args: Args) {
 async function mcpAdd(args: Args) {
   const cwd = process.cwd()
   const loaded = loadConfig({configFile: args.config, cwd})
+  const dir = loaded.file ? path.dirname(loaded.file) : cwd
   const result = await runMcpAdd({
-    dir: cwd,
+    dir,
     url: args.url,
-    token: readMcpToken(loaded.file ? path.dirname(loaded.file) : cwd),
+    token: readMcpToken(dir),
   })
   for (const line of result.output) {
     ;(result.exitCode === 0 ? console.log : console.error)(line)
