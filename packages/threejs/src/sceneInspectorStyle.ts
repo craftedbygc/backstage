@@ -38,7 +38,7 @@ export const STYLE = `
 .bs3-ic{flex:none;display:grid;place-items:center;color:var(--studio-text-3)}
 .bs3-row[data-selected] .bs3-ic{color:var(--studio-accent-text)}
 .bs3-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.bs3-name[data-unnamed]{color:var(--studio-text-3);font-style:italic}
+.bs3-name[data-unnamed]{color:var(--studio-text-3);font-style:italic;padding-right:2px}
 .bs3-mark{color:var(--studio-accent-text);text-decoration:underline;text-underline-offset:2px}
 .bs3-dot{width:6px;height:6px;flex:none;border-radius:50%;background:var(--studio-accent)}
 .bs3-dot[data-error]{background:var(--studio-danger)}
