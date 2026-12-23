@@ -43,6 +43,10 @@
   white-space: nowrap;
 }
 
+.value[data-mixed] {
+  color: var(--studio-text-3);
+}
+
 .chevron {
   display: inline-grid;
   flex: none;

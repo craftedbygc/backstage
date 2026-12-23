@@ -39,7 +39,8 @@ A sheet with factories has a plus beside it in the outline.
 - **Delete:** also in that menu. It removes the object with its values and
   keyframes.
 
-Each is one undo step. Objects from your code don't have Duplicate and Delete,
+With [several of them selected](./studio.md#select-several-objects), **Duplicate**
+and **Delete** do it for all. Each is one undo step. Objects from your code don't have Duplicate and Delete,
 because Studio can't change your code.
 
 A name can't be changed later: it is how the values and keyframes are saved. To

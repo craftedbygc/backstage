@@ -9,6 +9,7 @@ function StringLiteralPropEditor<TLiteralOptions extends string>({
   propConfig,
   editingTools,
   value,
+  mixed,
   autoFocus,
 }: ISimplePropEditorReactProps<PropTypeConfig_StringLiteral<TLiteralOptions>>) {
   const onChange = useCallback(
@@ -28,7 +29,7 @@ function StringLiteralPropEditor<TLiteralOptions extends string>({
 
   return propConfig.as === 'menu' ? (
     <BasicSelect
-      value={value}
+      value={mixed ? null : value}
       onChange={onChange}
       options={propConfig.valuesAndLabels}
       autoFocus={autoFocus}
@@ -38,7 +39,8 @@ function StringLiteralPropEditor<TLiteralOptions extends string>({
       size="row"
       className={styles.segmented}
       autoFocus={autoFocus}
-      value={value}
+      allowEmpty
+      value={mixed ? null : value}
       onChange={onChange}
       options={segmentedOptions}
     />

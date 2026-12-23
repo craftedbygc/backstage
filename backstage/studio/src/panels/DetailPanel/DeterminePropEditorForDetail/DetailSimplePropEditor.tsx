@@ -2,8 +2,9 @@ import type {
   IBasePropType,
   PropTypeConfig_AllSimples,
 } from '@unseenco/backstage/propTypes'
-import React, {useMemo} from 'react'
+import React, {useContext, useMemo} from 'react'
 import {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
+import {CommonPropsContext} from '@unseenco/backstage/studio/propEditors/commonProps/CommonPropsContext'
 import {SingleRowPropEditor} from '@unseenco/backstage/studio/panels/DetailPanel/DeterminePropEditorForDetail/SingleRowPropEditor'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {getPointerParts} from '@unseenco/backstage/dataverse'
@@ -40,6 +41,8 @@ function DetailSimplePropEditor<
     propConfig,
   )
 
+  const commonProps = useContext(CommonPropsContext)
+
   const isPropHighlightedD = useMemo(
     () =>
       whatPropIsHighlighted.getIsPropHighlightedD({
@@ -60,10 +63,12 @@ function DetailSimplePropEditor<
         propConfig,
         pointerToProp,
         isPropHighlightedD,
-        objectKey: sheetObjectPropsTooltipNamespace(
-          obj.address.objectKey,
-          obj.sheet.address.sheetId,
-        ),
+        objectKey:
+          commonProps?.name ??
+          sheetObjectPropsTooltipNamespace(
+            obj.address.objectKey,
+            obj.sheet.address.sheetId,
+          ),
         isTransient,
       }}
     >
@@ -71,6 +76,7 @@ function DetailSimplePropEditor<
         editingTools={editingTools}
         propConfig={propConfig}
         value={editingTools.value}
+        mixed={editingTools.mixed}
       />
     </SingleRowPropEditor>
   )

@@ -1,5 +1,20 @@
 # Backstage.js changelog
 
+## Unreleased
+
+- New features
+  - **Studio:** Select several objects: `Ctrl`/`Cmd` + click adds one, `Shift` +
+    click selects a range, and `Ctrl`/`Cmd` + click on a folder takes all that's
+    in it. Details shows a section for each, and **Shared props** on top edits
+    the props they have in common, in one undo step: drag a number to move each
+    value by the same amount, or type to set them all. See
+    [Several objects](https://backstage.unseen.co/docs/guide/manual/studio#several-objects).
+    Extensions that read only `studio.selection[0]` now more often miss objects.
+  - **Three.js:** `Ctrl`/`Cmd` or `Shift` + click in the scene selects several
+    objects, with a box around each. The gizmo is on the last one clicked.
+  - **Studio:** Clicking a prop in the sequencer shows it in Details: collapsed
+    folders on the way to it open, and Details scrolls to it if it's out of view.
+
 ## 0.8.1-dev.3
 
 Everything since 0.8.1-dev.0. It includes 0.8.1-dev.1 and 0.8.1-dev.2, which had

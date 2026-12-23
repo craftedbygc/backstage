@@ -375,8 +375,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
         ...cameraHelpers.getHelpers(),
         ...lightHelpers.getHelpers(),
       ]
-      const box = selectionSync?.getBoxHelper()
-      if (box) extras.push(box)
+      if (selectionSync) extras.push(...selectionSync.getBoxHelpers())
       if (transformControls) extras.push(transformControls.getHelperObject())
       return extras
     },

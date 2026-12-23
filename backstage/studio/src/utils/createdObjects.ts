@@ -8,6 +8,7 @@ import {val} from '@unseenco/backstage/dataverse'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {
   SheetAddress,
+  SheetObjectAddress,
   WithoutSheetInstance,
 } from '@unseenco/backstage-shared/utils/addresses'
 import {
@@ -25,6 +26,9 @@ import {getOutlineNamespaceItemKey} from '@unseenco/backstage-shared/utils/outli
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {setStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
+import type {ITransactionPrivateApi} from '@unseenco/backstage/studio/StudioStore/StudioStore'
+
+type NewObjectAddress = WithoutSheetInstance<SheetObjectAddress>
 
 /** A saved object that isn't on the page because its factory couldn't make it. */
 export type MissingObject = {objectKey: ObjectAddressKey; reason: string}
@@ -115,18 +119,11 @@ export function objectNameError(
   return undefined
 }
 
-function selectNewObject(
+/** Opens the outline down to a new object's row. */
+function revealNewObject(
   stateEditors: IStateEditors,
-  sheet: Sheet,
-  objectKey: ObjectAddressKey,
+  {projectId, sheetId, objectKey}: NewObjectAddress,
 ) {
-  const {projectId, sheetId} = sheet.address
-  // By address: core makes the object on the next tick.
-  stateEditors.studio.historic.panels.outline.selection.setObjectByAddress({
-    projectId,
-    sheetId,
-    objectKey,
-  })
   const folders = splitKey(objectKey).slice(0, -1)
   for (const itemKey of [
     `sheet:${sheetId}`,
@@ -138,6 +135,17 @@ function selectNewObject(
       {projectId, itemKey, isCollapsed: false},
     )
   }
+}
+
+/** By address: core makes the objects on the next tick. */
+function selectNewObjects(
+  stateEditors: IStateEditors,
+  addresses: NewObjectAddress[],
+) {
+  stateEditors.studio.historic.panels.outline.selection.setObjectsByAddress(
+    addresses,
+  )
+  for (const address of addresses) revealNewObject(stateEditors, address)
 }
 
 /** Makes an object with a factory and selects it. One undo step. */
@@ -165,7 +173,7 @@ export function createObject(
       DEFAULT_SEQUENCE_VARIANT,
       stateEditors,
     )
-    selectNewObject(stateEditors, sheet, objectKey)
+    selectNewObjects(stateEditors, [address])
   })
   return objectKey
 }
@@ -234,8 +242,30 @@ function withNewIds(
 }
 
 /**
- * Copies a created object, with its values and keyframes, and selects the
- * copy. One undo step.
+ * Copies created objects, with their values and keyframes, and selects the
+ * copies. One undo step.
+ */
+export function duplicateObjects(objects: SheetObject[]): ObjectAddressKey[] {
+  const copies: ObjectCopy[] = []
+  for (const object of objects) copies.push(prepareCopy(object, copies))
+  getStudio().transaction((api) => {
+    for (const copy of copies) copy.make(api)
+    selectNewObjects(
+      api.stateEditors,
+      copies.map(({address}) => address),
+    )
+  })
+  return copies.map(({address}) => address.objectKey)
+}
+
+type ObjectCopy = {
+  address: NewObjectAddress
+  make: (api: Pick<ITransactionPrivateApi, 'stateEditors' | 'drafts'>) => void
+}
+
+/**
+ * A copy of a created object, for a transaction to make. `earlier` are copies
+ * that are made with it, whose names are taken.
  *
  * Shared values: the factory's `shared` option decides what the copy is linked
  * to, as for any object it makes. With a fixed key (`shared: 'Sun'`) the copy
@@ -243,7 +273,7 @@ function withNewIds(
  * `shared: true` each object shares under its own key, so the copy gets a
  * shared object of its own that starts with the same values.
  */
-export function duplicateObject(object: SheetObject): ObjectAddressKey {
+function prepareCopy(object: SheetObject, earlier: ObjectCopy[]): ObjectCopy {
   const {sheet} = object
   const {projectId, sheetId, objectKey} = object.address
   const {coreByProject} = getStudio().atomP.historic
@@ -266,14 +296,18 @@ export function duplicateObject(object: SheetObject): ObjectAddressKey {
       path[path.length - 1],
       (name) =>
         !isTaken(sheet, keyFor(name)) &&
-        !readObjectInSheetState(sharedState?.sheet, keyFor(name)),
+        !readObjectInSheetState(sharedState?.sheet, keyFor(name)) &&
+        !earlier.some(
+          ({address}) =>
+            address.sheetId === sheetId && address.objectKey === keyFor(name),
+        ),
     ),
   ) as ObjectAddressKey
 
   // Made out here, as a transaction can run more than once (over a preview).
   const newTrackId = idMap(generateSequenceTrackId)
   const newKeyframeId = idMap(generateKeyframeId)
-  getStudio().transaction(({stateEditors, drafts}) => {
+  const make: ObjectCopy['make'] = ({stateEditors, drafts}) => {
     const {historic, ahistoric} = stateEditors.coreByProject
     const saved = drafts.historic.coreByProject[projectId].sheetsById
     const own = readObjectInSheetState(saved[sheetId], objectKey)
@@ -313,27 +347,27 @@ export function duplicateObject(object: SheetObject): ObjectAddressKey {
           .staticOverrides.byObject[objectKey],
       ),
     })
-    selectNewObject(stateEditors, sheet, newKey)
-  })
-  return newKey
+  }
+  return {address: {projectId, sheetId, objectKey: newKey}, make}
 }
 
 /**
- * Deletes a created object with its values and keyframes. One undo step.
- * Values it shares stay: other sheets may use them.
+ * Deletes created objects with their values and keyframes. One undo step.
+ * Values they share stay: other sheets may use them.
  */
-export function deleteObject(sheet: Sheet, objectKey: ObjectAddressKey): void {
-  const {projectId, sheetId} = sheet.address
-  const address = {projectId, sheetId, objectKey}
+export function deleteObjects(addresses: NewObjectAddress[]): void {
   getStudio().transaction(({stateEditors}) => {
     const {historic} = stateEditors.studio
-    stateEditors.coreByProject.historic.sheetsById.replaceObject({
-      ...address,
-      object: undefined,
-    })
-    historic.projects.stateByProjectId.stateBySheetId.sequenceEditor.forgetObject(
-      address,
-    )
-    historic.panels.outline.selection.removeObject(address)
+    for (const {projectId, sheetId, objectKey} of addresses) {
+      const address = {projectId, sheetId, objectKey}
+      stateEditors.coreByProject.historic.sheetsById.replaceObject({
+        ...address,
+        object: undefined,
+      })
+      historic.projects.stateByProjectId.stateBySheetId.sequenceEditor.forgetObject(
+        address,
+      )
+      historic.panels.outline.selection.removeObject(address)
+    }
   })
 }

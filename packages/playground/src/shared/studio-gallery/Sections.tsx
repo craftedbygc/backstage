@@ -923,6 +923,143 @@ const ImageDemo: React.FC<{
   )
 }
 
+/** Two objects' values behind one control, as when both are selected. */
+function useTwo<T>(a: T, b: T) {
+  const [values, setValues] = useState([a, b])
+  const start = useRef(values)
+  const setBoth = (v: T) => setValues([v, v])
+  return {
+    value: values[0],
+    mixed: JSON.stringify(values[0]) !== JSON.stringify(values[1]),
+    setBoth,
+    offset: {
+      temporarilyOffset: (delta: number) => {
+        setValues(start.current.map((v) => ((v as number) + delta) as T))
+      },
+      permanentlyOffset: (delta: number) => {
+        start.current = start.current.map((v) => ((v as number) + delta) as T)
+        setValues(start.current)
+      },
+    },
+    note: values
+      .map((v) => (typeof v === 'number' ? v.toFixed(2) : String(v)))
+      .join(' and '),
+  }
+}
+
+const MixedNumberDemo: React.FC<{label: string; range?: [number, number]}> = ({
+  label,
+  range,
+}) => {
+  const two = useTwo(0.2, 0.5)
+  return (
+    <GProp caption={`Number${range ? ' · range' : ''}: ${two.note}`}>
+      <GChip flush>
+        {() => (
+          <BasicNumberInput
+            value={two.value}
+            mixed={two.mixed ? two.offset : undefined}
+            temporarilySetValue={two.setBoth}
+            discardTemporaryValue={noop}
+            permanentlySetValue={two.setBoth}
+            range={range}
+            label={label}
+            embedded
+            nudge={numberNudge}
+          />
+        )}
+      </GChip>
+    </GProp>
+  )
+}
+
+export const MixedSection: React.FC = () => {
+  const name = useTwo('Pie', 'Cake')
+  const flag = useTwo(true, false)
+  const choice = useTwo<'a' | 'b' | 'c'>('a', 'c')
+  const colour = useTwo<Rgba>(
+    {r: 0.2, g: 0.5, b: 1, a: 1},
+    {r: 1, g: 0.5, b: 0.2, a: 1},
+  )
+  const image = useTwo(
+    {type: 'image', id: 'a.png'},
+    {type: 'image', id: 'b.png'},
+  )
+  return (
+    <Section
+      title="Mixed values"
+      note="What the controls show for several selected objects whose values differ. Dragging a number moves each value by the same amount; anything else sets them all."
+    >
+      <PointerEventsHandler>
+        <div className="g-props">
+          <MixedNumberDemo label="x" />
+          <MixedNumberDemo label="opacity" range={[0, 1]} />
+          <GProp caption="String">
+            <GChip label="name">
+              {() => (
+                <BasicStringInput
+                  value={name.value}
+                  mixed={name.mixed}
+                  temporarilySetValue={name.setBoth}
+                  discardTemporaryValue={noop}
+                  permanentlySetValue={name.setBoth}
+                />
+              )}
+            </GChip>
+          </GProp>
+          <GProp caption="Boolean">
+            <GChip label="bool">
+              {() => (
+                <BasicToggle
+                  value={flag.mixed ? null : flag.value}
+                  onChange={flag.setBoth}
+                />
+              )}
+            </GChip>
+          </GProp>
+          <GProp caption="String literal · menu">
+            <GChip label="testLiteral">
+              {() => (
+                <BasicSelect
+                  value={choice.mixed ? null : choice.value}
+                  onChange={choice.setBoth}
+                  options={literalOptions}
+                />
+              )}
+            </GChip>
+          </GProp>
+          <GProp caption="Colour">
+            <GChip label="color">
+              {(ref) => (
+                <RgbaPropEditor
+                  propConfig={{type: 'rgba'} as $FixMe}
+                  editingTools={makeEditingTools(colour.setBoth) as $FixMe}
+                  value={decorateRgba(colour.value)}
+                  mixed={colour.mixed}
+                  hostClickRef={ref}
+                />
+              )}
+            </GChip>
+          </GProp>
+          <GProp caption="Image">
+            <GChip label="map">
+              {(ref) => (
+                <ImagePropEditor
+                  propConfig={{type: 'image'} as $FixMe}
+                  editingTools={makeEditingTools(image.setBoth) as $FixMe}
+                  value={image.value as $FixMe}
+                  mixed={image.mixed}
+                  hostClickRef={ref}
+                />
+              )}
+            </GChip>
+          </GProp>
+        </div>
+      </PointerEventsHandler>
+    </Section>
+  )
+}
+
 const literalOptions: Record<'a' | 'b' | 'c', string> = {
   a: 'Option A',
   b: 'Option B',

@@ -31,9 +31,14 @@ type IState_EditingViaKeyboard = {
 
 type IState_Dragging = {
   mode: 'dragging'
+  /** Dragging mixed values shows how far they've moved. */
+  isOffset: boolean
 }
 
 type IState = IState_NoFocus | IState_EditingViaKeyboard | IState_Dragging
+
+/** What a control shows for several values that aren't the same. */
+export const MIXED = 'Mixed'
 
 const alwaysValid = (v: number) => true
 
@@ -147,6 +152,15 @@ function updateValueAnchorMode(
   return mode
 }
 
+/**
+ * How to drag several values that aren't the same: each moves by `delta` from
+ * where it was when the drag started.
+ */
+export type MixedNumbers = {
+  temporarilyOffset: (delta: number) => void
+  permanentlyOffset: (delta: number) => void
+}
+
 export type BasicNumberInputNudgeFn = (params: {
   deltaX: number
   deltaFraction: number
@@ -185,6 +199,11 @@ const BasicNumberInput: React.FC<{
   unit?: string
   /** Shown right after the value while it isn't being edited, such as `°`. */
   suffix?: string
+  /**
+   * Set while the input edits several values that aren't the same. It shows
+   * "Mixed" instead of `value`: typing sets them all, dragging moves each.
+   */
+  mixed?: MixedNumbers
 }> = (propsA) => {
   const [stateRef] = useRefAndState<IState>({mode: 'noFocus'})
   const isValid = propsA.isValid ?? alwaysValid
@@ -292,11 +311,12 @@ const BasicNumberInput: React.FC<{
     }
 
     const transitionToEditingViaKeyboardMode = () => {
-      const curValue = propsRef.current.value
+      const {value: curValue, mixed} = propsRef.current
       stateRef.current = {
         mode: 'editingViaKeyboard',
-        currentEditedValueInString: String(curValue),
-        valueBeforeEditing: curValue,
+        currentEditedValueInString: mixed ? '' : String(curValue),
+        // Any number is a change when they aren't the same
+        valueBeforeEditing: mixed ? NaN : curValue,
       }
 
       setTimeout(() => {
@@ -308,7 +328,19 @@ const BasicNumberInput: React.FC<{
     let trackWidth: number
 
     const transitionToDraggingMode = (event: MouseEvent) => {
-      const curValue = propsRef.current.value
+      // They can become the same during the drag, so these are kept
+      const {mixed, value} = propsRef.current
+      const curValue = mixed ? 0 : value
+      const temporarilySet = (v: number) =>
+        mixed
+          ? mixed.temporarilyOffset(v)
+          : propsRef.current.temporarilySetValue(v)
+      const permanentlySet = (v: number) =>
+        mixed
+          ? mixed.permanentlyOffset(v)
+          : propsRef.current.permanentlySetValue(v)
+      const formatDragged = (v: number) =>
+        (mixed && v >= 0 ? '+' : '') + format(v, getPrecision())
       trackWidth =
         toStudioPx(
           containerRef.current?.getBoundingClientRect().width ||
@@ -316,7 +348,7 @@ const BasicNumberInput: React.FC<{
             0,
         ) || 1
 
-      frozenInputValueRef.current = format(curValue, getPrecision())
+      frozenInputValueRef.current = formatDragged(curValue)
       inputRef.current?.blur()
       if (inputRef.current) {
         inputRef.current.readOnly = true
@@ -324,13 +356,15 @@ const BasicNumberInput: React.FC<{
 
       stateRef.current = {
         mode: 'dragging',
+        isOffset: !!mixed,
       }
 
       let valueBeforeDragging = curValue
       let valueDuringDragging = curValue
       // Absolute X→value mapping needs a finite span. Open-ended ranges
       // (e.g. [0, Infinity]) fall back to relative nudge + clamp.
-      const hasBoundedRange = isBoundedNumberRange(propsRef.current.range)
+      const hasBoundedRange =
+        !mixed && isBoundedNumberRange(propsRef.current.range)
 
       const valueFromClientX = (clientX: number) => {
         const range = propsRef.current.range!
@@ -348,20 +382,17 @@ const BasicNumberInput: React.FC<{
       if (hasBoundedRange) {
         valueDuringDragging = valueFromClientX(event.clientX)
         valueBeforeDragging = valueDuringDragging
-        frozenInputValueRef.current = format(
-          valueDuringDragging,
-          getPrecision(),
-        )
+        frozenInputValueRef.current = formatDragged(valueDuringDragging)
         if (inputRef.current) {
           inputRef.current.value = frozenInputValueRef.current
         }
-        propsRef.current.temporarilySetValue(valueDuringDragging)
+        temporarilySet(valueDuringDragging)
       }
 
       bodyCursorBeforeDrag.current = document.body.style.cursor
 
       const updateDragDisplay = (nextValue: number) => {
-        const formatted = format(nextValue, getPrecision())
+        const formatted = formatDragged(nextValue)
         frozenInputValueRef.current = formatted
         if (inputRef.current) {
           inputRef.current.value = formatted
@@ -384,7 +415,8 @@ const BasicNumberInput: React.FC<{
                 magnitude: 1,
               })
             const range = propsRef.current.range
-            if (range) {
+            // Mixed values are each kept in range on their own
+            if (range && !mixed) {
               newValue = clamp(newValue, range[0], range[1])
             }
             valueDuringDragging = roundNumberToPrecision(
@@ -394,7 +426,7 @@ const BasicNumberInput: React.FC<{
           }
 
           updateDragDisplay(valueDuringDragging)
-          propsRef.current.temporarilySetValue(valueDuringDragging)
+          temporarilySet(valueDuringDragging)
         },
         onDragEnd(happened: boolean) {
           frozenInputValueRef.current = null
@@ -404,7 +436,7 @@ const BasicNumberInput: React.FC<{
 
           if (!happened) {
             if (hasBoundedRange) {
-              propsRef.current.permanentlySetValue(valueDuringDragging)
+              permanentlySet(valueDuringDragging)
             } else {
               propsRef.current.discardTemporaryValue()
             }
@@ -413,7 +445,7 @@ const BasicNumberInput: React.FC<{
             if (valueBeforeDragging === valueDuringDragging) {
               propsRef.current.discardTemporaryValue()
             } else {
-              propsRef.current.permanentlySetValue(valueDuringDragging)
+              permanentlySet(valueDuringDragging)
             }
             stateRef.current = {mode: 'noFocus'}
           }
@@ -421,7 +453,7 @@ const BasicNumberInput: React.FC<{
         onClick() {
           // Bounded-range chips: click-anywhere only scrubs / sets value — edit
           // is reserved for clicks on the value itself (ValueSlot above the drag surface).
-          if (isBoundedNumberRange(propsRef.current.range)) return
+          if (hasBoundedRange) return
           inputRef.current!.focus()
           inputRef.current!.setSelectionRange(0, 100)
         },
@@ -457,14 +489,20 @@ const BasicNumberInput: React.FC<{
   }
 
   const valueStr = String(value)
-  const valueCh = Math.max(3, valueStr.length)
+  const valueCh = Math.max(3, valueStr.length || MIXED.length)
 
   const _refs = [inputRef]
   if (propsA.inputRef) _refs.push(propsA.inputRef)
 
   const isEditing = stateRef.current.mode === 'editingViaKeyboard'
+  const isMixed = !!propsA.mixed && stateRef.current.mode === 'noFocus'
+  const isMixedAndUntouched =
+    stateRef.current.mode === 'editingViaKeyboard' &&
+    valueStr === '' &&
+    isNaN(stateRef.current.valueBeforeEditing)
   const valueIsValid =
     !isEditing ||
+    isMixedAndUntouched ||
     (() => {
       const n = parseFloat(valueStr)
       return isFinite(n) && isValid(n)
@@ -480,6 +518,7 @@ const BasicNumberInput: React.FC<{
       data-invalid={isEditing && !valueIsValid ? '' : undefined}
       onChange={callbacks.inputChange}
       value={value}
+      placeholder={isMixedAndUntouched ? MIXED : undefined}
       onBlur={callbacks.onBlur}
       onKeyDown={callbacks.onInputKeyDown}
       onClick={callbacks.onClick}
@@ -503,7 +542,13 @@ const BasicNumberInput: React.FC<{
   )
 
   const {range} = propsA
-  const hasBoundedRange = isBoundedNumberRange(range)
+  const isOffsetting =
+    stateRef.current.mode === 'dragging' && stateRef.current.isOffset
+  const hasBoundedRange =
+    isBoundedNumberRange(range) &&
+    !isMixed &&
+    !isMixedAndUntouched &&
+    !isOffsetting
   const isDraggingValue = frozenInputValueRef.current != null
   const num = isDraggingValue ? propsA.value : parseFloat(value)
 
@@ -613,11 +658,19 @@ const BasicNumberInput: React.FC<{
             style={valueSlotStyle}
           >
             {!isEditing ? (
-              <span className={styles.valueText} data-number-value="">
-                {propsA.suffix
-                  ? // Editing shows every decimal; x, y and z have no room for them.
-                    `${roundNumberToPrecision(Number(value), 2)}${propsA.suffix}`
-                  : value}
+              <span
+                className={styles.valueText}
+                data-number-value=""
+                data-mixed={isMixed ? '' : undefined}
+              >
+                {isMixed
+                  ? MIXED
+                  : isOffsetting
+                    ? `${value}${propsA.suffix ?? ''}`
+                    : propsA.suffix
+                      ? // Editing shows every decimal; x, y and z have no room for them.
+                        `${roundNumberToPrecision(Number(value), 2)}${propsA.suffix}`
+                      : value}
               </span>
             ) : null}
             {theInput}

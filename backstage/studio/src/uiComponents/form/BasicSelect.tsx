@@ -9,6 +9,7 @@ import React, {
 } from 'react'
 import ReactDOM from 'react-dom'
 import styles from './BasicSelect.module.css'
+import {MIXED} from './BasicNumberInput'
 import {menuClassNames} from '@unseenco/backstage/studio/primitives/Menu/Menu'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {ChevronUpDown} from '@unseenco/backstage/studio/uiComponents/icons'
@@ -85,7 +86,8 @@ function BasicSelect<TLiteralOptions extends string>({
   autoFocus,
   'aria-label': ariaLabel,
 }: {
-  value: TLiteralOptions
+  /** `null` for several values that aren't the same: shows "Mixed". */
+  value: TLiteralOptions | null
   onChange: (val: TLiteralOptions) => void
   options: Record<TLiteralOptions, string>
   className?: string
@@ -93,6 +95,7 @@ function BasicSelect<TLiteralOptions extends string>({
   /** Names the control, before its value. */
   'aria-label'?: string
 }) {
+  const shown = value === null ? MIXED : options[value]
   const [open, setOpen] = useState(false)
   const [menuPos, setMenuPos] = useState({top: 0, left: 0, width: 0})
   const keys = useMemo(
@@ -100,7 +103,7 @@ function BasicSelect<TLiteralOptions extends string>({
     [options],
   )
   const [highlightIndex, setHighlightIndex] = useState(() =>
-    Math.max(0, keys.indexOf(value)),
+    Math.max(0, value === null ? 0 : keys.indexOf(value)),
   )
 
   const triggerRef = useRef<HTMLButtonElement | null>(null)
@@ -164,7 +167,7 @@ function BasicSelect<TLiteralOptions extends string>({
 
   useEffect(() => {
     if (!open) return
-    setHighlightIndex(Math.max(0, keys.indexOf(value)))
+    setHighlightIndex(Math.max(0, value === null ? 0 : keys.indexOf(value)))
   }, [open, keys, value])
 
   // Close on outside pointerdown. Use data-attribute matching so we do not
@@ -331,14 +334,19 @@ function BasicSelect<TLiteralOptions extends string>({
         type="button"
         className={styles.trigger}
         data-open={open}
-        aria-label={ariaLabel && `${ariaLabel}: ${options[value]}`}
+        aria-label={ariaLabel && `${ariaLabel}: ${shown}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         autoFocus={autoFocus}
         onClick={onTriggerClick}
         onKeyDown={onTriggerKeyDown}
       >
-        <span className={styles.value}>{options[value]}</span>
+        <span
+          className={styles.value}
+          data-mixed={value === null ? '' : undefined}
+        >
+          {shown}
+        </span>
         <span className={styles.chevron}>
           <ChevronUpDown />
         </span>

@@ -8,6 +8,8 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useCallback, useContext, useRef, useState} from 'react'
 import {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
+import {showPropInDetails} from '@unseenco/backstage/studio/panels/DetailPanel/showPropInDetails'
+import {selectSheetObjectUnlessSelected} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {LeftRow} from './AnyCompositeRow'
 import {InUnfoldedClipContext} from './LeftListContext'
 import {usePropHighlightMouseEnter} from './usePropHighlightMouseEnter'
@@ -67,13 +69,14 @@ const PrimitivePropRow: React.FC<{
 
   usePropHighlightMouseEnter(headEl, leaf)
 
-  const selectParentObject = useCallback(() => {
-    getStudio()!.transaction(({stateEditors}) => {
-      stateEditors.studio.historic.panels.outline.selection.set([
-        leaf.sheetObject,
-      ])
-    })
-  }, [leaf.sheetObject])
+  const onClick = (e: React.MouseEvent) => {
+    // Setting a keyframe or stepping to one leaves Details where it is
+    if ((e.target as Element).closest('button')) {
+      selectSheetObjectUnlessSelected(leaf.sheetObject)
+    } else {
+      showPropInDetails(leaf.sheetObject, leaf.pathToProp)
+    }
+  }
 
   return (
     <LeftRow
@@ -82,7 +85,7 @@ const PrimitivePropRow: React.FC<{
       kind="prop"
       label={label}
       isInGraphEditor={isSelected && !isInUnfoldedClip}
-      onClick={selectParentObject}
+      onClick={onClick}
       acts={
         <>
           <PropRowKeyframeNav

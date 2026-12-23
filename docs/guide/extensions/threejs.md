@@ -495,7 +495,7 @@ const devtools = buildExtension({
 
 ## Selection sync
 
-With `buildExtension()` active, clicking a registered object in orbit mode selects it in the outline, and outline selection shows a box around it in orbit mode (turn it off in the View menu). Meshes, lines, points, sprites, lights, cameras and empty groups can all be picked. Hidden objects can't. Clicking empty space keeps the selection. Dragging the gizmo only writes the values you moved, so it doesn't add keyframes to the props you left alone.
+With `buildExtension()` active, clicking a registered object in orbit mode selects it in the outline, and outline selection shows a box around it in orbit mode (turn it off in the View menu). Meshes, lines, points, sprites, lights, cameras and empty groups can all be picked. Hidden objects can't. `Ctrl`/`Cmd` or `Shift` + click adds an object or takes it out: each one gets a box, and the gizmo is on the last one. Clicking empty space keeps the selection. Dragging the gizmo only writes the values you moved, so it doesn't add keyframes to the props you left alone.
 
 ## Recipes
 

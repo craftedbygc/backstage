@@ -9,6 +9,7 @@ import {useVal} from '@unseenco/backstage/react'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
+import {useShownPropRef} from '@unseenco/backstage/studio/panels/DetailPanel/shownProps'
 import styles from './detailRows.module.css'
 
 type ISingleRowPropEditorProps<T> = {
@@ -64,6 +65,7 @@ export function SingleRowPropEditor<T>({
     }
   })
 
+  const shownPropRef = useShownPropRef(pointerToProp as Pointer<$FixMe>)
   const ownsLabel = editorOwnsLabel(propConfig)
   // A clip sets the value, so there is nothing to edit.
   const isDriven = editingTools.clipNote?.mode === 'replace'
@@ -92,6 +94,7 @@ export function SingleRowPropEditor<T>({
 
   return (
     <div
+      ref={shownPropRef}
       className={styles.row}
       data-prop-row=""
       data-transient={isTransient ? '' : undefined}

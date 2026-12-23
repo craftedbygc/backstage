@@ -27,7 +27,11 @@ import {getCoreTicker} from '@unseenco/backstage/coreTicker'
 import {pointerToPrism, val} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
-import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
+import type {
+  PathToProp,
+  SheetAddress,
+  SheetObjectAddress,
+} from '@unseenco/backstage-shared/utils/addresses'
 import type {
   $IntentionalAny,
   SerializableMap,
@@ -55,7 +59,7 @@ export const REMOTE_HISTORIC_SYNC_DEBOUNCE_MS = 100
 export const PAGE_VARIANTS_REPORT_DEBOUNCE_MS = 100
 
 /** Bump when changing remote sync message shape or routing rules. */
-export const REMOTE_SYNC_PROTOCOL_VERSION = 1
+export const REMOTE_SYNC_PROTOCOL_VERSION = 2
 
 /**
  * When applying an incoming `updateTimeline` message, a remote editor only
@@ -73,8 +77,7 @@ export function shouldSyncPageScrollWhenApplyingTimelineUpdate(
 type BroadcastDataEvent =
   | 'editorHello'
   | 'previewHello'
-  | 'setSheet'
-  | 'setSheetObject'
+  | 'setSelection'
   | 'updateSheetObject'
   | 'editPreviewObject'
   | 'updateTimeline'
@@ -86,7 +89,6 @@ type BroadcastDataEvent =
   | 'pageVariants'
   | 'previewEdit'
   | 'previewSelection'
-  | 'clearSelection'
   | 'disconnect'
 
 interface BroadcastData {
@@ -117,7 +119,17 @@ export type PreviewEdit =
   | {type: 'scrub'; id: string; ops: PreviewOp[]}
   | {type: 'endScrub'; id: string; commit: boolean}
 
+/** Everything that's selected in the project, in the order it was. */
 type SelectionPayload = {items: Array<{sheet: string; key?: string}>}
+
+const selectionPayload = (
+  selection: ReadonlyArray<{address: SheetAddress | SheetObjectAddress}>,
+): SelectionPayload => ({
+  items: selection.map(({address}) => ({
+    sheet: address.sheetId,
+    ...('objectKey' in address && {key: address.objectKey}),
+  })),
+})
 
 /** Variant by sheet id. */
 type VariantsPayload = {variants: Record<string, SequenceVariantId>}
@@ -470,23 +482,18 @@ export default class RemoteSync {
       const previewId = studio.preview.tabId
       if (previewId && this.selectionUnsub) this._postTimeline(sheet, previewId)
     })
+    let hasSelected = false
     const unwatchSelection = studio.publicApi.onSelectionChange((selection) => {
-      const previewId = studio.preview.tabId
-      if (selection.length === 0 && previewId) {
-        this._post('clearSelection', {}, previewId)
-      }
-      for (const item of selection) {
-        if (item.address.projectId !== projectId) continue
-
-        if (item.type === 'Backstage_Sheet_PublicAPI') {
-          this._post('setSheet', {sheet: item.address.sheetId})
-        } else if (item.type === 'Backstage_SheetObject_PublicAPI') {
-          this._post('setSheetObject', {
-            sheet: item.address.sheetId,
-            key: item.address.objectKey,
-          })
-        }
-      }
+      const inProject = selection.filter(
+        (item) => item.address.projectId === projectId,
+      )
+      if (selection.length > 0 && inProject.length === 0) return
+      if (inProject.length > 0) hasSelected = true
+      // Nothing was selected here yet, so nothing was cleared: a remote editor
+      // starts out empty, and must not clear the page. A preview shows ours.
+      const targetId = hasSelected ? undefined : studio.preview.tabId
+      if (!hasSelected && !targetId) return
+      this._post('setSelection', selectionPayload(inProject), targetId)
     })
     this.selectionUnsub = () => {
       unwatchSheet()
@@ -669,13 +676,7 @@ export default class RemoteSync {
   /** Selects the same in the window that owns the state. */
   sendPreviewSelection(selection: Array<Sheet | SheetObject>): void {
     if (!this.previewOf || !this.remoteEditorActive) return
-    const payload: SelectionPayload = {
-      items: selection.map(({address}) => ({
-        sheet: address.sheetId,
-        ...('objectKey' in address && {key: address.objectKey}),
-      })),
-    }
-    this._post('previewSelection', payload)
+    this._post('previewSelection', selectionPayload(selection))
   }
 
   private _applyPreviewEdit(studio: Studio, edit: PreviewEdit) {
@@ -931,18 +932,12 @@ export default class RemoteSync {
         this._select((msg.data as SelectionPayload).items)
         break
       }
-      case 'clearSelection': {
-        this._select([])
-        break
-      }
-      case 'setSheet': {
-        const sheet = this.sheets.get(msg.data.sheet)
+      case 'setSelection': {
+        const {items} = msg.data as SelectionPayload
+        const selectedSheet = items.find(({key}) => key === undefined)?.sheet
+        const sheet = selectedSheet && this.sheets.get(selectedSheet)
         if (sheet) this.activeSheet = sheet
-        this._select([msg.data])
-        break
-      }
-      case 'setSheetObject': {
-        this._select([msg.data])
+        this._select(items)
         break
       }
       case 'updateSheetObject': {

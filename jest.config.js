@@ -21,7 +21,7 @@ module.exports = {
     uuid: '<rootDir>/node_modules/uuid/dist/index.js',
     nanoid: '<rootDir>/node_modules/nanoid/index.cjs',
     'nanoid/non-secure': '<rootDir>/node_modules/nanoid/non-secure/index.cjs',
-    'react-merge-refs': 'identity-obj-proxy',
+    'react-merge-refs': '<rootDir>/devEnv/jestStubs/react-merge-refs.js',
     // Jest doesn't resolve this package import inside Base UI's tabs.
     '^#prehydration/tabs/indicator$':
       '<rootDir>/node_modules/@base-ui/react/internals/prehydrationScript.stub.js',

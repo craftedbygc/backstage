@@ -82,10 +82,10 @@ export function toggleCopyTarget(obj: SheetObject): void {
  * Paste the copied values onto the ticked objects, or onto `clicked` if none
  * are ticked. One transaction, so one undo step. Leaves copy mode.
  */
-function pasteValues(clicked: SheetObject): void {
+function pasteValues(clicked: SheetObject[]): void {
   const s = copyState.get()
   if (!s) return
-  const requested = s.targets.length > 0 ? s.targets : [clicked]
+  const requested = s.targets.length > 0 ? s.targets : clicked
   const targets = requested.filter(
     (t) =>
       t !== s.source &&
@@ -158,28 +158,33 @@ function pasteValues(clicked: SheetObject): void {
  */
 export function getCopyPasteMenuItems(obj: SheetObject): ContextMenuItem[] {
   if (!isEditable(obj)) return []
-  const s = val(copyState.pointer)
-  const items: ContextMenuItem[] = [
+  return [
     {
       type: 'normal',
       label: 'Copy all values',
       callback: () => copyValues(obj),
     },
+    ...getPasteMenuItems([obj]),
   ]
-  if (s) {
-    const count = s.targets.length
-    items.push(
-      {
-        type: 'normal',
-        label:
-          count > 0
-            ? `Paste all values to ${count} checked`
+}
+
+/** "Paste all values" to these objects and "Cancel copy", in copy mode only. */
+export function getPasteMenuItems(objects: SheetObject[]): ContextMenuItem[] {
+  const s = val(copyState.pointer)
+  if (!s) return []
+  const count = s.targets.length
+  return [
+    {
+      type: 'normal',
+      label:
+        count > 0
+          ? `Paste all values to ${count} checked`
+          : objects.length > 1
+            ? `Paste all values to ${objects.length} objects`
             : 'Paste all values',
-        enabled: count > 0 || s.source !== obj,
-        callback: () => pasteValues(obj),
-      },
-      {type: 'normal', label: 'Cancel copy', callback: cancelCopy},
-    )
-  }
-  return items
+      enabled: count > 0 || objects.some((obj) => obj !== s.source),
+      callback: () => pasteValues(objects),
+    },
+    {type: 'normal', label: 'Cancel copy', callback: cancelCopy},
+  ]
 }
