@@ -2,7 +2,6 @@
  * @jest-environment jsdom
  */
 import {
-  findShortcut,
   formatKeys,
   matchesKeys,
   matchesShortcut,
@@ -71,10 +70,13 @@ describe('shortcut registry', () => {
   it('tells undo from redo', () => {
     const undo = ev('z', {ctrlKey: true})
     const redo = ev('Z', {ctrlKey: true, shiftKey: true})
-    expect(findShortcut(undo, false)?.id).toBe('undo')
-    expect(findShortcut(redo, false)?.id).toBe('redo')
-    expect(findShortcut(ev('y', {ctrlKey: true}), false)?.id).toBe('redo')
-    expect(findShortcut(ev('y', {ctrlKey: true}), true)).toBeUndefined()
+    expect(matchesShortcut(undo, 'undo', false)).toBe(true)
+    expect(matchesShortcut(undo, 'redo', false)).toBe(false)
+    expect(matchesShortcut(redo, 'redo', false)).toBe(true)
+    expect(matchesShortcut(redo, 'undo', false)).toBe(false)
+    const ctrlY = ev('y', {ctrlKey: true})
+    expect(matchesShortcut(ctrlY, 'redo', false)).toBe(true)
+    expect(matchesShortcut(ctrlY, 'redo', true)).toBe(false)
   })
 
   it('matches Alt+digit and Alt+\\ on the physical key', () => {

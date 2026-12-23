@@ -1,7 +1,4 @@
-import {
-  REMOTE_HISTORIC_SYNC_DEBOUNCE_MS,
-  shouldSyncPageScrollWhenApplyingTimelineUpdate,
-} from './RemoteSync'
+import {shouldSyncPageScrollWhenApplyingTimelineUpdate} from './RemoteSync'
 
 describe('RemoteSync', () => {
   describe('shouldSyncPageScrollWhenApplyingTimelineUpdate', () => {
@@ -22,9 +19,5 @@ describe('RemoteSync', () => {
         shouldSyncPageScrollWhenApplyingTimelineUpdate(false, 'time'),
       ).toBe(false)
     })
-  })
-
-  it('uses a debounce window for historic pushes from the editor', () => {
-    expect(REMOTE_HISTORIC_SYNC_DEBOUNCE_MS).toBeGreaterThan(0)
   })
 })

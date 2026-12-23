@@ -1,4 +1,8 @@
-import {summarizeChanges} from './summarizeChanges'
+import {listChangedProps} from './changedProps'
+import {summarizeChangedProps} from './summarizeChanges'
+
+const summarizeChanges = (...args: Parameters<typeof listChangedProps>) =>
+  summarizeChangedProps(listChangedProps(...args))
 
 test('counts changed leaf values per sheet', () => {
   const base = {

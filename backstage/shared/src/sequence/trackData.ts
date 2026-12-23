@@ -38,17 +38,6 @@ export function maxGsapClipEndTime(
   return max
 }
 
-export function gsapClipLocalProgress(
-  sequencePosition: number,
-  clip: Pick<GsapClipTrack, 'start' | 'duration'>,
-): number {
-  if (clip.duration <= 0) return 0
-  const raw = (sequencePosition - clip.start) / clip.duration
-  if (raw <= 0) return 0
-  if (raw >= 1) return 1
-  return raw
-}
-
 /**
  * Progress for driving a GSAP tween from sequence time.
  *

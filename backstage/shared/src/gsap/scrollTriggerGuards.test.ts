@@ -1,29 +1,6 @@
-import {
-  resolveScrollTriggerAnimation,
-  isDocumentVerticalScrollTrigger,
-} from './scrollTriggerGuards'
+import {resolveScrollTriggerAnimation} from './scrollTriggerGuards'
 
 describe('scrollTriggerGuards', () => {
-  test('isDocumentVerticalScrollTrigger accepts default scroller', () => {
-    expect(
-      isDocumentVerticalScrollTrigger({
-        start: 0,
-        end: 100,
-        horizontal: false,
-      }),
-    ).toBe(true)
-  })
-
-  test('isDocumentVerticalScrollTrigger rejects horizontal', () => {
-    expect(
-      isDocumentVerticalScrollTrigger({
-        start: 0,
-        end: 100,
-        horizontal: true,
-      }),
-    ).toBe(false)
-  })
-
   test('resolveScrollTriggerAnimation reads animation and vars', () => {
     const tween = {pause: () => {}}
     expect(

@@ -15,13 +15,18 @@ import {
   getStudioStorageKey,
 } from './splitPersistentState'
 
-function createTestStore(): Store<FullStudioState> & {dispatched: unknown[]} {
+type TestStore = Store<FullStudioState> & {
+  dispatched: unknown[]
+  notifySubscribers: () => void
+}
+
+function createTestStore(): TestStore {
   const dispatched: unknown[] = []
+  const listeners: Array<() => void> = []
   const state = {
     $persistent: {
-      version: 1,
-      studio: {},
-      project: {},
+      historic: {innerState: {coreByProject: {}}},
+      ahistoric: {coreByProject: {}},
     },
     historic: {
       coreByProject: {},
@@ -58,9 +63,13 @@ function createTestStore(): Store<FullStudioState> & {dispatched: unknown[]} {
       dispatched.push(action)
       return action
     },
-    subscribe: () => () => {},
+    subscribe: (listener: () => void) => {
+      listeners.push(listener)
+      return () => {}
+    },
+    notifySubscribers: () => listeners.forEach((l) => l()),
     replaceReducer: () => {},
-  } as unknown as Store<FullStudioState> & {dispatched: unknown[]}
+  } as unknown as TestStore
 }
 
 describe('persistStateOfStudio theatre → backstage migration', () => {
@@ -93,7 +102,7 @@ describe('persistStateOfStudio theatre → backstage migration', () => {
   test('skips theatre migration when backstage split keys already exist', () => {
     localStorage.setItem(
       getStudioStorageKey(BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX),
-      JSON.stringify({panelWidths: {left: 99}}),
+      JSON.stringify({ahistoric: {visibilityState: 'everythingIsHidden'}}),
     )
     localStorage.setItem(
       getStudioStorageKey(THEATRE_LEGACY_PERSISTENCE_PREFIX),
@@ -103,11 +112,13 @@ describe('persistStateOfStudio theatre → backstage migration', () => {
     const store = createTestStore()
     persistStateOfStudio(store, () => {}, BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX)
 
-    expect(
-      localStorage.getItem(
-        getStudioStorageKey(THEATRE_LEGACY_PERSISTENCE_PREFIX),
+    expect(store.dispatched).toEqual([
+      studioActions.replacePersistentState(
+        expect.objectContaining({
+          ahistoric: {visibilityState: 'everythingIsHidden', coreByProject: {}},
+        }),
       ),
-    ).not.toBeNull()
+    ])
   })
 
   test('does not read theatre keys for a custom persistence prefix', () => {
@@ -121,11 +132,7 @@ describe('persistStateOfStudio theatre → backstage migration', () => {
     persistStateOfStudio(store, () => {}, custom)
 
     expect(localStorage.getItem(getStudioStorageKey(custom))).toBeNull()
-    expect(
-      localStorage.getItem(
-        getStudioStorageKey(THEATRE_LEGACY_PERSISTENCE_PREFIX),
-      ),
-    ).not.toBeNull()
+    expect(store.dispatched).toEqual([])
   })
 
   test('loads combined theatre legacy .persistent key', () => {
@@ -175,14 +182,11 @@ describe('persistStateOfStudio theatre → backstage migration', () => {
 
     const store = createTestStore()
     persistStateOfStudio(store, () => {}, BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX)
-    store.dispatch(
-      studioActions.replacePersistentState({
-        studio: {},
-        project: {},
-      } as never),
-    )
+    store.notifySubscribers()
     expect(() => jest.advanceTimersByTime(2000)).not.toThrow()
+    store.notifySubscribers()
     expect(() => jest.advanceTimersByTime(2000)).not.toThrow()
+    expect(setItem).toHaveBeenCalled()
 
     setItem.mockRestore()
     jest.useRealTimers()

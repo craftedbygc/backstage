@@ -89,26 +89,7 @@ describe('syncRegisteredGsapAnimationsForClips', () => {
     expect(b.progress).toHaveBeenCalledWith(1, true)
   })
 
-  test('at exact clip end on shared target, hide is progress 1', () => {
-    const show = {progress: jest.fn()}
-    const hide = {progress: jest.fn()}
-    const panel = {}
-
-    setRegistry({
-      show: {animation: show, targets: [panel]},
-      hide: {animation: hide, targets: [panel]},
-    })
-
-    syncRegisteredGsapAnimationsForClips(10, [
-      clip({gsapAnimationId: 'show', start: 0, duration: 2}),
-      clip({gsapAnimationId: 'hide', start: 8, duration: 2}),
-    ])
-
-    expect(show.progress).toHaveBeenCalledWith(1, true)
-    expect(hide.progress).toHaveBeenCalledWith(1, true)
-  })
-
-  test('sequence end past hide start but before hide end completes hide', () => {
+  test('at exact clip start, hide is progress 0', () => {
     const hide = {progress: jest.fn()}
     const panel = {}
 

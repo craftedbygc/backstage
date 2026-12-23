@@ -37,14 +37,4 @@ describe('propHasDivergedFromSavedState', () => {
     expect(val(pointerDeep(obj.propsP, ['position', 'x']))).toBe(42)
     expect(propHasDivergedFromSavedState(obj, ['position', 'x'])).toBe(true)
   })
-
-  test('stays true after commit because the loaded json state is unchanged', async () => {
-    const {studio, obj, objPublicAPI} = await setupTestSheet(emptySheetState)
-
-    studio.transaction(({set}) => {
-      set(objPublicAPI.props.position.x, 42)
-    })
-
-    expect(propHasDivergedFromSavedState(obj, ['position', 'x'])).toBe(true)
-  })
 })

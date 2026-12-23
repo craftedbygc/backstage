@@ -183,14 +183,6 @@ export function matchesShortcut(
   return getShortcut(id).keys.some((k) => matchesKeys(e, k, mac))
 }
 
-/** The first shortcut in the registry the event presses, if any. */
-export function findShortcut(
-  e: KeyEventLike,
-  mac: boolean = isMac,
-): ShortcutDef | undefined {
-  return shortcuts.find((s) => s.keys.some((k) => matchesKeys(e, k, mac)))
-}
-
 const KEY_NAMES: Record<string, string> = {
   ' ': 'Space',
   ArrowLeft: '←',
