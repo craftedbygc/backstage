@@ -104,6 +104,11 @@ function describeValue(
       ? {text: side === 'before' ? change.from : change.to, none: false}
       : {text: side === 'before' ? 'no clip' : 'removed', none: true}
   }
+  if (change.kind === 'created') {
+    return v !== undefined
+      ? {text: side === 'before' ? change.from : change.to, none: false}
+      : {text: side === 'before' ? 'no object' : 'deleted', none: true}
+  }
   if (v !== undefined)
     return {text: formatChangedValue(v), value: v, none: false}
   if (change.objectKey === undefined) return {text: 'not set', none: true}
@@ -139,6 +144,12 @@ function kindText(change: UnsavedChange): string {
       : change.raw.after === undefined
         ? 'clip removed'
         : 'clip changed'
+  if (change.kind === 'created')
+    return change.raw.before === undefined
+      ? 'object created'
+      : change.raw.after === undefined
+        ? 'object deleted'
+        : 'object’s factory changed'
   if (isSharedSheetId(change.sheetId)) {
     if (change.raw.before === undefined) return 'new shared value'
     return change.raw.after === undefined
@@ -266,11 +277,15 @@ function ValueDetail({change}: {change: UnsavedChange}) {
   const before = describeValue(change, 'before')
   const after = describeValue(change, 'after')
   const note =
-    change.raw.before === undefined
-      ? 'The saved state has no override for this prop, so it uses the prop’s default.'
-      : change.raw.after === undefined
-        ? 'The override was removed, so the prop is back to its default.'
-        : undefined
+    change.kind === 'created'
+      ? change.raw.after === undefined
+        ? 'The object was deleted with its values and keyframes. Reverting brings them back.'
+        : 'Made in Studio by the factory of this name. Reverting removes the object with its values and keyframes.'
+      : change.raw.before === undefined
+        ? 'The saved state has no override for this prop, so it uses the prop’s default.'
+        : change.raw.after === undefined
+          ? 'The override was removed, so the prop is back to its default.'
+          : undefined
   return (
     <>
       <div

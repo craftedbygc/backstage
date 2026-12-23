@@ -133,6 +133,12 @@ function kindTag(c: MergeChange): string {
         : c.op === 'remove'
           ? 'object removed'
           : 'object'
+    case 'created':
+      return c.op === 'add'
+        ? 'object created'
+        : c.op === 'remove'
+          ? 'object deleted'
+          : 'created object'
     case 'other':
       return `other: ${c.path.field ?? ''}`
     default:

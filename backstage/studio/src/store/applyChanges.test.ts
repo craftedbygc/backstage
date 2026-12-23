@@ -124,3 +124,19 @@ describe('GSAP clips that no prop path links to', () => {
     })
   })
 })
+
+test('objects made in Studio are carried over one by one', () => {
+  const withObjects = (...keys: string[]) => ({
+    createdObjects: Object.fromEntries(
+      keys.map((k) => [k, {factory: 'Sticker'}]),
+    ),
+  })
+  // The agent added `Agent`; the person added `New` and deleted `Old`.
+  expect(
+    carry(
+      withObjects('Old', 'Kept'),
+      withObjects('Old', 'Kept', 'Agent'),
+      withObjects('Kept', 'Agent', 'New'),
+    ),
+  ).toEqual(withObjects('Kept', 'New'))
+})

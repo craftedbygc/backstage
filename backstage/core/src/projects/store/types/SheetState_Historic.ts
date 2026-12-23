@@ -10,6 +10,12 @@ import type {
   StrictRecord,
 } from '@unseenco/backstage-shared/utils/types'
 
+/** An object made in Studio. Its key is the object's key on the sheet. */
+export type CreatedObjectState = {
+  /** The name of the `sheet.factory()` that makes it. */
+  factory: string
+}
+
 export interface SheetState_Historic {
   /**
    * @remarks
@@ -48,6 +54,12 @@ export interface SheetState_Historic {
    * and sequence data on every variant unless overridden here.
    */
   variantObjectOverrides?: StrictRecord<string, ObjectAddressKey[]>
+  /**
+   * The objects made in Studio, by object key. Core makes the ones that don't
+   * exist and removes the ones that are gone from the list. Their values and
+   * keyframes are saved like any other object's.
+   */
+  createdObjects?: StrictRecord<ObjectAddressKey, CreatedObjectState>
 }
 
 // Question: What is this? The timeline position of a sequence?

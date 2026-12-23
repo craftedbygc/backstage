@@ -18,6 +18,10 @@
  *   added on both sides under different track ids is one clip.
  * - `sequenceLength`: a sequence's `length` + `subUnitsPerUnit`
  * - `object`: an object's membership of a sequence variant
+ * - `created`: an object made in Studio that isn't on every side, whole: its
+ *   entry in the sheet's list, values and tracks. Those have no units of
+ *   their own then, so an object is never left without its values, nor values
+ *   without their object.
  * - `other`: any other sheet field, compared whole
  *
  * A unit changed on one side only is taken from that side; changed the same
@@ -27,6 +31,11 @@
  * Pure functions, no Studio imports: unit-tested on fixture states.
  */
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
+import {
+  readObjectInSheetState,
+  writeObjectInSheetState,
+} from '@unseenco/backstage-shared/utils/objectInSheetState'
+import type {ObjectInSheetState} from '@unseenco/backstage-shared/utils/objectInSheetState'
 
 type MergeKind =
   | 'static'
@@ -35,6 +44,7 @@ type MergeKind =
   | 'gsapClip'
   | 'sequenceLength'
   | 'object'
+  | 'created'
   | 'other'
 
 export type MergePath = {
@@ -182,6 +192,7 @@ type UnitAddress =
       aliases: string[]
     }
   | {kind: 'object'; sheetId: string; variant: string; objectKey: string}
+  | {kind: 'created'; sheetId: string; objectKey: string}
   | {kind: 'other'; sheetId: string; field: string}
 
 type Unit = {address: UnitAddress; value: unknown}
@@ -192,6 +203,7 @@ const KNOWN_SHEET_FIELDS = new Set([
   'sequence',
   'sequencesById',
   'variantObjectOverrides',
+  'createdObjects',
 ])
 
 function unitId(a: UnitAddress): string {
@@ -237,6 +249,8 @@ function unitId(a: UnitAddress): string {
       ])
     case 'object':
       return JSON.stringify(['o', a.sheetId, a.variant, a.objectKey])
+    case 'created':
+      return JSON.stringify(['m', a.sheetId, a.objectKey])
     case 'other':
       return JSON.stringify(['x', a.sheetId, a.field])
   }
@@ -344,10 +358,30 @@ function unlinkedClips(seq: Json): Map<string, Clip[]> {
 
 type Sides<T> = {base?: T; theirs?: T; mine?: T}
 
+/** The objects made in Studio whose list entries differ between the sides. */
+function objectsMergedWhole(sheets: Array<Json | undefined>): Set<string> {
+  const lists = sheets.map((s) =>
+    s && isObject(s.createdObjects) ? s.createdObjects : {},
+  )
+  return new Set(
+    lists
+      .flatMap((list) => Object.keys(list))
+      .filter((key) => lists.some((l) => !jsonEqual(l[key], lists[0][key]))),
+  )
+}
+
 /** Every unit of the three states, keyed by unit id. */
 function collectUnits(states: Sides<OnDiskState>): Map<string, Sides<Unit>> {
   const all = new Map<string, Sides<Unit>>()
+  /** The objects of the sheet being collected that are one unit each. */
+  let whole = new Set<string>()
   const put = (side: keyof Sides<Unit>, unit: Unit) => {
+    if (
+      unit.address.kind !== 'created' &&
+      'objectKey' in unit.address &&
+      whole.has(unit.address.objectKey)
+    )
+      return
     const id = unitId(unit.address)
     const entry = all.get(id) ?? {}
     entry[side] = unit
@@ -366,6 +400,16 @@ function collectUnits(states: Sides<OnDiskState>): Map<string, Sides<Unit>> {
   for (const sheetId of sheetIds) {
     const sheet = (side: (typeof sides)[number]) =>
       sheetsOf(states[side])[sheetId] as Json | undefined
+
+    whole = objectsMergedWhole(sides.map(sheet))
+    for (const objectKey of whole) {
+      for (const side of sides) {
+        const value = readObjectInSheetState(sheet(side), objectKey)
+        if (value) {
+          put(side, {address: {kind: 'created', sheetId, objectKey}, value})
+        }
+      }
+    }
 
     // Static overrides and anything else on the sheet.
     for (const side of sides) {
@@ -615,6 +659,8 @@ function mergePath(a: UnitAddress): MergePath {
       }
     case 'object':
       return {sheetId: a.sheetId, variant: a.variant, objectKey: a.objectKey}
+    case 'created':
+      return {sheetId: a.sheetId, objectKey: a.objectKey}
     case 'other':
       return {sheetId: a.sheetId, field: a.field}
   }
@@ -703,6 +749,7 @@ export function diff3(
 
 const KIND_ORDER: MergeKind[] = [
   'other',
+  'created',
   'object',
   'static',
   'sequenceLength',
@@ -986,6 +1033,15 @@ function writeUnit(
       ).filter((k) => k !== address.objectKey)
       if (exists) list.push(address.objectKey)
       overrides[address.variant] = list
+      return
+    }
+    case 'created': {
+      const sheet = ensure(ensure(result, 'sheetsById'), address.sheetId)
+      writeObjectInSheetState(
+        sheet,
+        address.objectKey,
+        value as ObjectInSheetState | undefined,
+      )
       return
     }
     case 'other': {
