@@ -216,6 +216,24 @@ describe('validateProjectState', () => {
     expect(validateProjectState(state).errors).toEqual([])
   })
 
+  test('a gsap clip that no prop path links to is not a warning', () => {
+    const state: any = validState()
+    const tracks =
+      state.sheetsById.Main.sequencesById.default.tracksByObject.Box
+    tracks.trackData.clip = {
+      type: 'GsapClipTrack',
+      gsapAnimationId: 'intro',
+      start: 0,
+      duration: 1.5,
+    }
+    tracks.trackData.orphan = {type: 'BasicKeyframedTrack', keyframes: []}
+    const result = validateProjectState(state)
+    expect(result.errors).toEqual([])
+    expect(result.warnings.map((w) => w.path)).toEqual([
+      '/sheetsById/Main/sequencesById/default/tracksByObject/Box/trackData/orphan',
+    ])
+  })
+
   test('reports schema errors with JSON pointers', () => {
     const state: any = validState()
     const sequence = state.sheetsById.Main.sequencesById.default

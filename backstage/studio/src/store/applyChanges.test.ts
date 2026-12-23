@@ -71,3 +71,56 @@ describe('lists of names', () => {
     ])
   })
 })
+
+describe('GSAP clips that no prop path links to', () => {
+  const clip = (start: number, duration = 1) => ({
+    type: 'GsapClipTrack',
+    gsapAnimationId: 'panel',
+    start,
+    duration,
+  })
+  const withClips = (clips: Record<string, unknown>) => ({
+    sequencesById: {
+      default: {
+        length: 5,
+        tracksByObject: {GSAP: {trackIdByPropPath: {}, trackData: clips}},
+      },
+    },
+  })
+  const clipsAfter = (own: object, shown: object, edited: object) =>
+    carry(own, shown, edited).sequencesById.default.tracksByObject.GSAP
+      .trackData
+
+  test('what the person did to a clip is carried over, the rest kept', () => {
+    const own = withClips({c1: clip(0), c2: clip(1), c3: clip(2)})
+    const shown = withClips({c1: clip(0), c2: clip(1), c3: clip(2)})
+    // Moved, resized, added and removed, while the person's own state has
+    // moved another clip.
+    const edited = withClips({
+      c1: clip(4),
+      c2: clip(1, 3),
+      c4: clip(0),
+    })
+    const mine = withClips({c1: clip(0), c2: clip(1), c3: clip(2.5)})
+    expect(clipsAfter(mine, shown, edited)).toEqual({
+      c1: clip(4),
+      c2: clip(1, 3),
+      c4: clip(0),
+    })
+    expect(clipsAfter(own, shown, edited)).toEqual({
+      c1: clip(4),
+      c2: clip(1, 3),
+      c4: clip(0),
+    })
+  })
+
+  test('a clip the person did not touch is left alone', () => {
+    const shown = withClips({c1: clip(0)})
+    const edited = withClips({c1: clip(0), c2: clip(1)})
+    const own = withClips({c1: clip(0.5)})
+    expect(clipsAfter(own, shown, edited)).toEqual({
+      c1: clip(0.5),
+      c2: clip(1),
+    })
+  })
+})

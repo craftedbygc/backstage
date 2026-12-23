@@ -262,6 +262,30 @@ function revertValue(sheet: Obj, baseSheet: unknown, path: string[]) {
   parent[path[path.length - 1]] = clone(before)
 }
 
+/**
+ * The sequence at `sequencePath` in `sheet`. If it's gone and the saved state
+ * has something to bring back (`restoring`), it comes back with the saved
+ * settings and no tracks.
+ */
+function sequenceToRevert(
+  sheet: Obj,
+  baseSheet: unknown,
+  sequencePath: string[],
+  restoring: boolean,
+): Obj | undefined {
+  const seq = getIn(sheet, sequencePath)
+  if (isObj(seq)) return seq
+  if (!restoring) return undefined
+  const restored = {
+    ...clone(getIn(baseSheet, sequencePath) as Obj),
+    tracksByObject: {},
+  }
+  ensureIn(sheet, sequencePath.slice(0, -1))[
+    sequencePath[sequencePath.length - 1]
+  ] = restored
+  return restored
+}
+
 function revertTrack(
   sheet: Obj,
   baseSheet: unknown,
@@ -273,15 +297,8 @@ function revertTrack(
     getIn(baseSeq, ['tracksByObject', loc.objectKey]),
   ).get(dotted)
 
-  let seq = getIn(sheet, loc.sequencePath)
-  if (!isObj(seq)) {
-    if (!baseEntry) return
-    // The sequence is gone: bring back the saved one's settings, no tracks.
-    seq = {...clone(baseSeq as Obj), tracksByObject: {}}
-    ensureIn(sheet, loc.sequencePath.slice(0, -1))[
-      loc.sequencePath[loc.sequencePath.length - 1]
-    ] = seq
-  }
+  const seq = sequenceToRevert(sheet, baseSheet, loc.sequencePath, !!baseEntry)
+  if (!seq) return
   const tracks = getIn(seq, ['tracksByObject', loc.objectKey])
   const current = tracksByProp(tracks).get(dotted)
   if (current && isObj(tracks)) {
@@ -292,6 +309,30 @@ function revertTrack(
     const into = ensureIn(seq as Obj, ['tracksByObject', loc.objectKey])
     ensureIn(into, ['trackIdByPropPath'])[baseEntry.encoded] = baseEntry.trackId
     ensureIn(into, ['trackData'])[baseEntry.trackId] = clone(baseEntry.track)
+  }
+}
+
+function revertClip(
+  sheet: Obj,
+  baseSheet: unknown,
+  loc: Extract<ChangeLocation, {type: 'clip'}>,
+) {
+  const baseClip = getIn(getIn(baseSheet, loc.sequencePath), [
+    'tracksByObject',
+    loc.objectKey,
+    'trackData',
+    loc.trackId,
+  ])
+  const seq = sequenceToRevert(sheet, baseSheet, loc.sequencePath, !!baseClip)
+  if (!seq) return
+  const tracks = getIn(seq, ['tracksByObject', loc.objectKey])
+  if (isObj(tracks) && isObj(tracks.trackData)) {
+    delete tracks.trackData[loc.trackId]
+  }
+  if (baseClip) {
+    const into = ensureIn(seq, ['tracksByObject', loc.objectKey])
+    ensureIn(into, ['trackIdByPropPath'])
+    ensureIn(into, ['trackData'])[loc.trackId] = clone(baseClip)
   }
 }
 
@@ -313,6 +354,7 @@ export function revertChangesInState(
     const sheet = draft.sheetsById[c.sheetId] as Obj
     for (const loc of c.raw.locations) {
       if (loc.type === 'value') revertValue(sheet, baseSheet, loc.path)
+      else if (loc.type === 'clip') revertClip(sheet, baseSheet, loc)
       else revertTrack(sheet, baseSheet, loc)
     }
   }

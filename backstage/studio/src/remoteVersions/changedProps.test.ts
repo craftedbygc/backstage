@@ -231,3 +231,66 @@ test('an untouched default sequence left by a reset is not a change', () => {
   }
   expect(listChangedProps(base, state)).toEqual([])
 })
+
+describe('GSAP clips that no prop path links to', () => {
+  const clip = (animation: string, start: number, duration = 1) => ({
+    type: 'GsapClipTrack',
+    gsapAnimationId: animation,
+    start,
+    duration,
+  })
+  const state = (clips: Record<string, unknown>) => ({
+    sheetsById: {
+      S: {
+        sequencesById: {
+          default: {
+            length: 5,
+            tracksByObject: {GSAP: {trackIdByPropPath: {}, trackData: clips}},
+          },
+        },
+      },
+    },
+  })
+
+  test('are listed as one change each, by track id', () => {
+    const base = state({c1: clip('panel', 0), c2: clip('hero', 1)})
+    const next = state({c1: clip('panel', 2), c3: clip('nav', 0)})
+    const changes = listChangedProps(base, next, {raw: true})
+    expect(
+      changes.map((c) => [c.objectKey, c.path, c.kind, c.from, c.to]),
+    ).toEqual([
+      ['GSAP', 'clip hero', 'clip', 'clip at 1s, 1s long', '—'],
+      ['GSAP', 'clip nav', 'clip', '—', 'clip at 0s, 1s long'],
+      [
+        'GSAP',
+        'clip panel',
+        'clip',
+        'clip at 0s, 1s long',
+        'clip at 2s, 1s long',
+      ],
+    ])
+    expect(changes[2].raw!.locations).toEqual([
+      {
+        type: 'clip',
+        sequencePath: ['sequencesById', 'default'],
+        objectKey: 'GSAP',
+        trackId: 'c1',
+      },
+    ])
+  })
+
+  test('an unchanged clip is not listed; the same animation twice is told apart', () => {
+    const base = state({c1: clip('panel', 0), c2: clip('panel', 3)})
+    expect(
+      listChangedProps(
+        base,
+        state({c1: clip('panel', 0), c2: clip('panel', 3)}),
+      ),
+    ).toEqual([])
+    const changed = listChangedProps(
+      base,
+      state({c1: clip('panel', 0), c2: clip('panel', 4)}),
+    )
+    expect(changed.map((c) => c.path)).toEqual(['clip panel (c2)'])
+  })
+})
