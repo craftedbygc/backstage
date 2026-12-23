@@ -274,7 +274,7 @@ export function buildAgentIndex(opts: {
 
 const llmsTitle = '# @unseenco/backstage {{version}}: notes for coding agents'
 const llmsIntro =
-  'Read this before writing Backstage code. These docs match the installed version; prefer them over what you remember.'
+  'Read this before writing Backstage code. These docs match the installed version; trust them over memory.'
 
 /**
  * `llms.txt` and `llms-full.txt` for the docs site (https://llmstxt.org):
