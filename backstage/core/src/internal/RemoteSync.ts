@@ -4,22 +4,8 @@ import type {
   ProjectState_Historic,
 } from '@unseenco/backstage/projects/store/storeTypes'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
-import type {ISheet} from '@unseenco/backstage/sheets/BackstageSheet'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
-import {
-  onPageScrollDrivenSequencePosition,
-  syncPageScrollToSequencePosition,
-} from '@unseenco/backstage/sheets/attachSheetScrollDriver'
-import {getMaxScrollForPageScrollContext} from '@unseenco/backstage-shared/gsap/scrollTriggerLayout'
-import {
-  getActivePageScrollContext,
-  resolvePageScrollAxis,
-} from '@unseenco/backstage-shared/sheets/pageScrollContext'
-import {resolveDomElementHighlightTarget} from '@unseenco/backstage-shared/gsap/domElementHighlightTarget'
-import type {RemoteDomHighlightTarget} from '@unseenco/backstage-shared/gsap/domElementHighlightTarget'
-import {setRemoteDomElementHighlight} from '@unseenco/backstage-shared/sheets/remoteDomElementHighlight'
-import {setRemotePageScrollMetrics} from '@unseenco/backstage-shared/sheets/remotePageScrollMetrics'
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import type {IScrub} from '@unseenco/backstage/studio/Scrub'
 import type {ITransactionPrivateApi} from '@unseenco/backstage/studio/StudioStore/StudioStore'
@@ -33,6 +19,8 @@ import type {
   SerializableMap,
 } from '@unseenco/backstage-shared/utils/types'
 import {isPlainObject} from 'lodash-es'
+import RemoteSequenceSync from './RemoteSequenceSync'
+import type {SequenceSyncEvent} from './RemoteSequenceSync'
 import {createDebouncedCallback} from './createDebouncedCallback'
 import type {DebouncedCallback} from './createDebouncedCallback'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
@@ -57,30 +45,14 @@ export const PAGE_VARIANTS_REPORT_DEBOUNCE_MS = 100
 /** Bump when changing remote sync message shape or routing rules. */
 export const REMOTE_SYNC_PROTOCOL_VERSION = 1
 
-/**
- * When applying an incoming `updateTimeline` message, a remote editor only
- * updates its playhead. Every other window also moves its page's scroll: the
- * page behind a remote editor, a preview, and the page behind a preview (so
- * it's in the same place once the preview closes).
- */
-export function shouldSyncPageScrollWhenApplyingTimelineUpdate(
-  isEditor: boolean,
-  sequenceMode: string,
-): boolean {
-  return !isEditor && sequenceMode === 'page'
-}
-
 type BroadcastDataEvent =
+  | SequenceSyncEvent
   | 'editorHello'
   | 'previewHello'
   | 'setSheet'
   | 'setSheetObject'
   | 'updateSheetObject'
   | 'editPreviewObject'
-  | 'updateTimeline'
-  | 'pageScrollMetrics'
-  | 'highlightDomTarget'
-  | 'clearDomHighlight'
   | 'updateHistoric'
   | 'showVariants'
   | 'pageVariants'
@@ -150,7 +122,6 @@ export default class RemoteSync {
   private readonly objects = new Map<string, SheetObject>()
   private readonly objectUnsubs = new Map<string, () => void>()
   private studio: Studio | undefined
-  private activeSheet: Sheet | undefined
   private historicSyncDebounce: DebouncedCallback | undefined
   private lastBroadcastHistoricFingerprint: string | undefined
   /** The project's state as last sent, to tell whether it has changed since. */
@@ -158,11 +129,6 @@ export default class RemoteSync {
   private historicSyncUnsubs: Array<() => void> = []
   private selectionUnsub: (() => void) | undefined
   private remoteEditorActive = false
-  private suppressTimelineBroadcast = false
-  private listenerTimelineUnsub: (() => void) | undefined
-  private listenerMetricsUnsubs: Array<() => void> = []
-  private broadcastPageScrollMetrics: (() => void) | undefined
-  private editorTimelinePositionUnsub: (() => void) | undefined
   private pagehideDisposer: (() => void) | undefined
   private variantUnsubs: Array<() => void> = []
   private lastSentVariants: Record<string, SequenceVariantId> = {}
@@ -177,6 +143,17 @@ export default class RemoteSync {
   /** Until then, values from the other window may predate this one's scrub. */
   private ignoreEditsUntil = 0
   private disposed = false
+  private readonly sequenceSync = isBackstageLiteMode()
+    ? undefined
+    : new RemoteSequenceSync({
+        isEditor: this.isEditor,
+        isConnected: () => !!this.channel,
+        isDriving: () => this.driving,
+        isRemoteEditorActive: () => this.remoteEditorActive,
+        getPreviewId: () => this.studio?.preview.tabId,
+        getSheet: (sheetId) => this.sheets.get(sheetId),
+        post: (event, data, targetId) => this._post(event, data, targetId),
+      })
 
   constructor(private readonly project: Project) {}
 
@@ -193,13 +170,7 @@ export default class RemoteSync {
       this._handleIncoming(event.data)
     }
 
-    if (!this.isEditor) {
-      this.listenerTimelineUnsub = onPageScrollDrivenSequencePosition(
-        (sheet, position) => {
-          this._broadcastTimelineFromListener(sheet, position)
-        },
-      )
-    }
+    this.sequenceSync?.connect()
 
     this.pagehideDisposer = () => {
       window.removeEventListener('pagehide', this._onPageHide)
@@ -235,13 +206,7 @@ export default class RemoteSync {
     this.pagehideDisposer?.()
     this.pagehideDisposer = undefined
 
-    this.listenerTimelineUnsub?.()
-    this.listenerTimelineUnsub = undefined
-
-    for (const unsub of this.listenerMetricsUnsubs) {
-      unsub()
-    }
-    this.listenerMetricsUnsubs = []
+    this.sequenceSync?.dispose()
 
     this._stopDriving()
 
@@ -280,8 +245,7 @@ export default class RemoteSync {
     this.historicSyncDebounce?.cancel()
     this.historicSyncDebounce = undefined
 
-    this.editorTimelinePositionUnsub?.()
-    this.editorTimelinePositionUnsub = undefined
+    this.sequenceSync?.stopDriving()
 
     for (const unsub of this.objectUnsubs.values()) {
       unsub()
@@ -301,7 +265,7 @@ export default class RemoteSync {
       }
       this._stopDriving()
       this._followPageVariants(variants)
-      setRemotePageScrollMetrics(undefined)
+      this.sequenceSync?.forgetPageScrollMetrics()
     }
     this.followedSheets.clear()
   }
@@ -357,9 +321,7 @@ export default class RemoteSync {
     this.sheets.delete(sheet.address.sheetId)
     this.pageVariantUnsubs.get(sheet.address.sheetId)?.()
     this.pageVariantUnsubs.delete(sheet.address.sheetId)
-    if (this.activeSheet === sheet) {
-      this.activeSheet = undefined
-    }
+    this.sequenceSync?.forgetSheet(sheet)
     return true
   }
 
@@ -437,7 +399,7 @@ export default class RemoteSync {
     if (!channel) return
 
     if (!this.isEditor) {
-      this._attachListenerPageScrollMetricsBroadcast()
+      this.sequenceSync?.attachPageScrollMetricsBroadcast()
       if (this.previewOf) this._attachPreview()
     } else {
       this._post('editorHello', {}, parseRemoteEditorOpenerTabId())
@@ -460,16 +422,15 @@ export default class RemoteSync {
       this._attachEditorObjectBroadcast(obj)
     }
 
-    const unwatchSheet = studio.onSequencerSheetChange((shown) => {
-      if (shown?.project !== this.project) return
-      const sheet = this.sheets.get(shown.address.sheetId)
-      if (!sheet || sheet === this.activeSheet) return
-      this.activeSheet = sheet
-      this._attachEditorTimelinePositionSync()
-      // On connecting, the preview gets this after its state.
-      const previewId = studio.preview.tabId
-      if (previewId && this.selectionUnsub) this._postTimeline(sheet, previewId)
-    })
+    const {sequenceSync} = this
+    const unwatchSheet =
+      sequenceSync &&
+      studio.onSequencerSheetChange((shown) => {
+        if (shown?.project !== this.project) return
+        const sheet = this.sheets.get(shown.address.sheetId)
+        // On connecting, the preview gets the playhead after its state.
+        if (sheet) sequenceSync.showSheet(sheet, !!this.selectionUnsub)
+      })
     const unwatchSelection = studio.publicApi.onSelectionChange((selection) => {
       const previewId = studio.preview.tabId
       if (selection.length === 0 && previewId) {
@@ -489,11 +450,11 @@ export default class RemoteSync {
       }
     })
     this.selectionUnsub = () => {
-      unwatchSheet()
+      unwatchSheet?.()
       unwatchSelection()
     }
 
-    this._attachEditorTimelinePositionSync()
+    this.sequenceSync?.startDriving()
     this._attachEditorVariantSync(studio)
 
     const historicSync = createDebouncedCallback(() => {
@@ -563,14 +524,7 @@ export default class RemoteSync {
     if (Object.keys(variants).length === 0) return
 
     this._post('showVariants', {variants})
-
-    const sheet = this.activeSheet
-    if (sheet && sheet.address.sheetId in variants) {
-      // Each variant has its own sequence, with its own playhead. In page mode
-      // the page's scroll position is the playhead, and stays where it is.
-      this._attachEditorTimelinePositionSync()
-      if (sheet.getSequenceMode() !== 'page') this._postTimeline(sheet)
-    }
+    this.sequenceSync?.onVariantsSent(variants)
   }
 
   private _applyVariants(variants: VariantsPayload['variants']) {
@@ -585,17 +539,6 @@ export default class RemoteSync {
         variant,
       )
     }
-  }
-
-  private _postTimeline(sheet: Sheet, targetId?: string) {
-    this._post(
-      'updateTimeline',
-      {
-        sheet: sheet.address.sheetId,
-        position: getEffectiveSequence(sheet).position,
-      },
-      targetId,
-    )
   }
 
   private _attachPreview() {
@@ -772,34 +715,6 @@ export default class RemoteSync {
     this._post('updateHistoric', data, options?.targetId)
   }
 
-  private _attachEditorTimelinePositionSync(): void {
-    this.editorTimelinePositionUnsub?.()
-    this.editorTimelinePositionUnsub = undefined
-
-    const sheet = this.activeSheet
-    if (!sheet || !this.driving) return
-    // Lite has no playhead.
-    if (isBackstageLiteMode()) return
-
-    const sequence = getEffectiveSequence(sheet)
-    let lastPosition: number | undefined
-    this.editorTimelinePositionUnsub = pointerToPrism(
-      sequence.pointer.position,
-    ).onChange(
-      getCoreTicker(),
-      (position) => {
-        if (this.suppressTimelineBroadcast) return
-        if (position === lastPosition) return
-        lastPosition = position
-        this._post('updateTimeline', {
-          sheet: sheet.address.sheetId,
-          position,
-        })
-      },
-      false,
-    )
-  }
-
   private _applyHistoricSnapshot(
     historic: ProjectState_Historic,
     ahistoric?: ProjectAhistoricState,
@@ -818,62 +733,6 @@ export default class RemoteSync {
     })
   }
 
-  private _broadcastTimelineFromListener(sheet: ISheet, position: number) {
-    if (
-      this.isEditor ||
-      !this.channel ||
-      !this.remoteEditorActive ||
-      this.suppressTimelineBroadcast
-    ) {
-      return
-    }
-    const registered = this.sheets.get(sheet.address.sheetId)
-    if (!registered || registered.getSequenceMode() !== 'page') return
-
-    this._post('updateTimeline', {sheet: sheet.address.sheetId, position})
-  }
-
-  private _postPageScrollMetrics() {
-    if (!this.remoteEditorActive || !this.channel) return
-    const ctx = getActivePageScrollContext()
-    const axis = resolvePageScrollAxis(ctx)
-    const maxScroll = getMaxScrollForPageScrollContext(ctx.scroller, axis)
-    this._post('pageScrollMetrics', {maxScroll, axis})
-  }
-
-  private _attachListenerPageScrollMetricsBroadcast() {
-    if (this.isEditor || !this.channel) return
-
-    const broadcast = () => this._postPageScrollMetrics()
-    this.broadcastPageScrollMetrics = broadcast
-
-    const onScroll = () => broadcast()
-    document.addEventListener('scroll', onScroll, {
-      passive: true,
-      capture: true,
-    })
-    const onResize = () => broadcast()
-    window.addEventListener('resize', onResize)
-
-    const ScrollTrigger = (
-      globalThis as typeof globalThis & {
-        ScrollTrigger?: {
-          addEventListener?: (type: string, cb: () => void) => void
-          removeEventListener?: (type: string, cb: () => void) => void
-        }
-      }
-    ).ScrollTrigger
-    ScrollTrigger?.addEventListener?.('refresh', broadcast)
-
-    broadcast()
-
-    this.listenerMetricsUnsubs.push(() => {
-      document.removeEventListener('scroll', onScroll, {capture: true})
-      window.removeEventListener('resize', onResize)
-      ScrollTrigger?.removeEventListener?.('refresh', broadcast)
-    })
-  }
-
   private _handleIncoming(msg: BroadcastData) {
     if (!this._shouldHandleMessage(msg)) {
       return
@@ -887,7 +746,7 @@ export default class RemoteSync {
           break
         }
         this.remoteEditorActive = true
-        this.broadcastPageScrollMetrics?.()
+        this.sequenceSync?.postPageScrollMetrics()
         // Bootstrap remote Studio from main's project state (no duplicate DOM/GSAP).
         this._broadcastHistoricSnapshot({
           force: true,
@@ -909,7 +768,7 @@ export default class RemoteSync {
           {variants: this._readVariants()},
           msg.senderId,
         )
-        if (this.activeSheet) this._postTimeline(this.activeSheet, msg.senderId)
+        this.sequenceSync?.postActiveTimeline(msg.senderId)
         break
       }
       case 'showVariants': {
@@ -937,7 +796,7 @@ export default class RemoteSync {
       }
       case 'setSheet': {
         const sheet = this.sheets.get(msg.data.sheet)
-        if (sheet) this.activeSheet = sheet
+        if (sheet) this.sequenceSync?.setActiveSheet(sheet)
         this._select([msg.data])
         break
       }
@@ -959,51 +818,6 @@ export default class RemoteSync {
         if (obj) obj.setRemoteOverride(msg.data.values as SerializableMap)
         break
       }
-      case 'updateTimeline': {
-        const sheet = this.sheets.get(msg.data.sheet)
-        if (sheet) {
-          this.activeSheet = sheet
-          this.suppressTimelineBroadcast = true
-          getEffectiveSequence(sheet).position = msg.data.position
-          // Main window scroll drives the remote playhead; only the listener
-          // window should move page scroll when applying a remote scrub.
-          if (
-            shouldSyncPageScrollWhenApplyingTimelineUpdate(
-              this.isEditor,
-              sheet.getSequenceMode(),
-            )
-          ) {
-            syncPageScrollToSequencePosition(sheet.publicApi)
-          }
-          requestAnimationFrame(() => {
-            this.suppressTimelineBroadcast = false
-          })
-        }
-        break
-      }
-      case 'pageScrollMetrics': {
-        if (!this.driving) break
-        const previewId = this.studio?.preview.tabId
-        if (previewId && msg.senderId !== previewId) break
-        const {maxScroll, axis} = msg.data as {
-          maxScroll: number
-          axis: 'vertical' | 'horizontal'
-        }
-        setRemotePageScrollMetrics({maxScroll, axis})
-        break
-      }
-      case 'highlightDomTarget': {
-        if (this.isEditor || !this.remoteEditorActive) break
-        const target = msg.data.target as RemoteDomHighlightTarget
-        const element = resolveDomElementHighlightTarget(target)
-        setRemoteDomElementHighlight(element)
-        break
-      }
-      case 'clearDomHighlight': {
-        if (this.isEditor || !this.remoteEditorActive) break
-        setRemoteDomElementHighlight(null)
-        break
-      }
       case 'updateHistoric': {
         const {historic, ahistoric} = msg.data as HistoricSnapshotPayload
         if (historic) {
@@ -1015,7 +829,7 @@ export default class RemoteSync {
           }
           if (!this.remoteEditorActive) {
             this.remoteEditorActive = true
-            this.broadcastPageScrollMetrics?.()
+            this.sequenceSync?.postPageScrollMetrics()
             this.pageVariantsReport?.schedule()
           }
         }
@@ -1031,11 +845,14 @@ export default class RemoteSync {
         }
         if (!this.isEditor) {
           this.remoteEditorActive = false
-          setRemoteDomElementHighlight(null)
+          this.sequenceSync?.clearDomHighlight()
         } else {
-          setRemotePageScrollMetrics(undefined)
+          this.sequenceSync?.forgetPageScrollMetrics()
         }
         break
+      }
+      default: {
+        this.sequenceSync?.handleIncoming(msg.event, msg.data, msg.senderId)
       }
     }
   }
@@ -1062,9 +879,4 @@ function changedValues(
     if (change !== undefined) (changed ??= {})[key] = change
   }
   return changed
-}
-
-function getEffectiveSequence(sheet: Sheet) {
-  const variant = val(sheet.effectiveActiveSequenceVariantD)
-  return sheet.getSequence(variant).publicApi
 }

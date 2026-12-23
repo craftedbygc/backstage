@@ -23,14 +23,14 @@ Sizes are measured with esbuild (dataverse external). Reproduce from the monorep
 BACKSTAGE_LITE_LOG_BUNDLE_SIZES=1 yarn workspace backstage build:js
 ```
 
-| Package | Unminified | Minified | vs full |
-| --- | ---: | ---: | ---: |
-| `@unseenco/backstage` | ~389 KiB | ~173 KiB | — |
-| `@unseenco/backstage/core-lite` | ~318 KiB | ~143 KiB | ~18% / ~17% smaller |
-| `@unseenco/backstage/studio` | ~4477 KiB | ~1910 KiB | — |
-| `@unseenco/backstage/studio-lite` | ~3719 KiB | ~1610 KiB | ~17% / ~16% smaller |
+| Package | Unminified | Minified | Minified + gzipped | vs full (gzipped) |
+| --- | ---: | ---: | ---: | ---: |
+| `@unseenco/backstage` | ~358 KiB | ~159 KiB | ~50 KiB | — |
+| `@unseenco/backstage/core-lite` | ~235 KiB | ~105 KiB | ~32 KiB | ~36% smaller |
+| `@unseenco/backstage/studio` | ~4463 KiB | ~1906 KiB | ~678 KiB | — |
+| `@unseenco/backstage/studio-lite` | ~3519 KiB | ~1521 KiB | ~564 KiB | ~17% smaller |
 
-Lite builds **exclude** sequence interpolation, playback controllers, GSAP/scroll drivers, and the full sequence editor UI from the import graph—not merely disabled at runtime.
+Lite builds **exclude** sequence interpolation, easing, playback controllers, animation clips, GSAP/scroll drivers, and the full sequence editor UI from the bundle—not merely disabled at runtime. CI fails if any of it comes back.
 
 ## What lite does
 
@@ -38,7 +38,7 @@ Lite builds **exclude** sequence interpolation, playback controllers, GSAP/scrol
 - **Static overrides** on objects and [sheet-level props](../manual/sheets.md#sheet-level-props).
 - **Sheet variants** via `declareSequenceVariants` / `setActiveSequenceVariant`—static override layers only ([Variants](./variants.md)).
 - [Shared objects](../manual/shared-objects.md) and [objects made in Studio](../manual/created-objects.md).
-- Studio-lite: outline, details, transactions, extensions, export (`createContentOfSaveFile`). Exports can strip sequence-only data automatically.
+- Studio-lite: outline, details, transactions, extensions, export (`createContentOfSaveFile`). Sequence data already in a project is kept, untouched, in what you export.
 - Upgrade later by swapping packages; same `{ state }` loads in full Studio ([Upgrading to full](./upgrading-to-full.md)).
 
 ## What lite does not do

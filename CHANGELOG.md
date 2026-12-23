@@ -1,5 +1,23 @@
 # Backstage.js changelog
 
+## Unreleased
+
+- Breaking changes
+  - **Studio Lite:** Exporting and publishing keep a project's sequences. Studio
+    Lite used to leave them out, which lost the keyframes of a project animated
+    in full Studio.
+- Performance
+  - **Core Lite, Studio Lite:** Lite has no sequencing code left in it: no
+    interpolation, easing, playback, animation clips, GSAP and Anime.js support,
+    scroll drivers or sequence editing. Minified and gzipped, `core-lite` goes
+    from 45 to 32 KB and `studio-lite` from 593 to 564 KB. A page with
+    `core-lite` no longer listens to scroll and resize for sequences.
+  - **Core:** 5 KB smaller too (minified and gzipped).
+- Bug fixes
+  - **Core Lite, Studio Lite:** Setting the value of a prop that was animated in
+    full Studio now sets its static value, which is what Lite shows. It used to
+    add a keyframe that Lite can't show.
+
 ## 0.8.1-dev.3
 
 Everything since 0.8.1-dev.0. It includes 0.8.1-dev.1 and 0.8.1-dev.2, which had

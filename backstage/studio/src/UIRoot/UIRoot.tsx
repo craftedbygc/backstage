@@ -37,6 +37,10 @@ import MergeDialog from './MergeDialog'
 import UnsavedChangesDialog from './UnsavedChangesDialog'
 import AddClipDialog from '@unseenco/backstage/studio/sequenceClips/AddClipDialog'
 import {startClipSourceWarnings} from '@unseenco/backstage/studio/sequenceClips/clipSourceWarnings'
+import {
+  isBackstageLiteStudio,
+  isBackstageLiteStudioLocked,
+} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {startAiBridgeWhenConnected} from '@unseenco/backstage/studio/ai/bridge'
 import {startAiRelayWhenSignedIn} from '@unseenco/backstage/studio/ai/relay'
@@ -44,6 +48,11 @@ import {startAiRelayWhenSignedIn} from '@unseenco/backstage/studio/ai/relay'
 const INTERNAL_LOGGING = /Playground.+Backstage\.js/.test(
   (typeof document !== 'undefined' ? document?.title : null) ?? '',
 )
+
+/** Outlines what a GSAP or Anime.js clip animates; Studio Lite has none. */
+const HighlightProvider = isBackstageLiteStudioLocked()
+  ? React.Fragment
+  : DomElementHighlightProvider
 
 function useUIRootLogger() {
   return useMemo(() => {
@@ -96,7 +105,10 @@ export default function UIRoot(props: {
   useEffect(() => startAiBridgeWhenConnected(), [])
   useEffect(() => startAiRelayWhenSignedIn(), [])
   useUpdateCheck()
-  useEffect(() => startClipSourceWarnings(), [])
+  useEffect(
+    () => (isBackstageLiteStudio() ? undefined : startClipSourceWarnings()),
+    [],
+  )
 
   const chordialRootRef = useChordialCaptureEvents()
 
@@ -115,7 +127,7 @@ export default function UIRoot(props: {
           <TooltipProvider>
             <ProvideStyles target={props.containerShadow}>
               <>
-                <DomElementHighlightProvider>
+                <HighlightProvider>
                   {isStudioHidden ? (
                     <>
                       <div className={styles.hiddenChrome} aria-hidden>
@@ -154,10 +166,10 @@ export default function UIRoot(props: {
                       <AiBar />
                       <MergeDialog />
                       <UnsavedChangesDialog />
-                      <AddClipDialog />
+                      {!isBackstageLiteStudio() && <AddClipDialog />}
                     </PointerEventsHandler>
                   )}
-                </DomElementHighlightProvider>
+                </HighlightProvider>
               </>
             </ProvideStyles>
           </TooltipProvider>

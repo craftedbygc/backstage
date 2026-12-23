@@ -6,6 +6,9 @@ import type {KeyframeEase} from '@unseenco/backstage/projects/store/types/SheetS
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {val} from '@unseenco/backstage/dataverse'
 
+// Studio Lite has no keyframe editing.
+const testFull = process.env.BACKSTAGE_LITE_TEST === '1' ? test.skip : test
+
 const spring: KeyframeEase = {type: 'spring', bounce: 0.5}
 const keyframe = (id: string, position: number, ease?: KeyframeEase) => ({
   id,
@@ -50,7 +53,7 @@ async function setup(sequenceVariant = 'default') {
   return {track, keyframes}
 }
 
-test('picking a curve or hold clears the ease', async () => {
+testFull('picking a curve or hold clears the ease', async () => {
   const {track, keyframes} = await setup()
   getStudio().transaction(({stateEditors}) => {
     stateEditors.coreByProject.historic.sheetsById.sequence.setKeyframeType({
@@ -62,23 +65,26 @@ test('picking a curve or hold clears the ease', async () => {
   expect(keyframes()[0]).toEqual(keyframe('a', 0))
 })
 
-test('a spring or bounce replaces a hold, and keeps the handles', async () => {
-  const {track, keyframes} = await setup('mobile')
-  const inVariant = {
-    ...track,
-    keyframeId: 'b' as any,
-    sequenceVariant: 'mobile',
-  }
-  getStudio().transaction(({stateEditors}) => {
-    const {setKeyframeType, setKeyframeEase} =
-      stateEditors.coreByProject.historic.sheetsById.sequence
-    setKeyframeType({...inVariant, keyframeType: 'hold'})
-    setKeyframeEase({...inVariant, ease: spring})
-  })
-  expect(keyframes()[1]).toEqual(keyframe('b', 1, spring))
-})
+testFull(
+  'a spring or bounce replaces a hold, and keeps the handles',
+  async () => {
+    const {track, keyframes} = await setup('mobile')
+    const inVariant = {
+      ...track,
+      keyframeId: 'b' as any,
+      sequenceVariant: 'mobile',
+    }
+    getStudio().transaction(({stateEditors}) => {
+      const {setKeyframeType, setKeyframeEase} =
+        stateEditors.coreByProject.historic.sheetsById.sequence
+      setKeyframeType({...inVariant, keyframeType: 'hold'})
+      setKeyframeEase({...inVariant, ease: spring})
+    })
+    expect(keyframes()[1]).toEqual(keyframe('b', 1, spring))
+  },
+)
 
-test('a pasted keyframe keeps its ease', async () => {
+testFull('a pasted keyframe keeps its ease', async () => {
   const {track, keyframes} = await setup()
   getStudio().transaction(({stateEditors}) => {
     stateEditors.coreByProject.historic.sheetsById.sequence.setKeyframeAtPosition(

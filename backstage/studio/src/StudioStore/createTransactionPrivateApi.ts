@@ -5,6 +5,7 @@ import type {
   $FixMe,
   $IntentionalAny,
 } from '@unseenco/backstage-shared/utils/types'
+import {original} from 'immer'
 import get from 'lodash-es/get'
 import type {ITransactionPrivateApi} from './StudioStore'
 import forEachPropDeep from '@unseenco/backstage-shared/utils/forEachDeep'
@@ -37,6 +38,7 @@ import {
   sharedAddressOf,
   storedStaticValue,
 } from '@unseenco/backstage/studio/utils/sharedProps'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {
   isDrivenByClip,
@@ -67,6 +69,7 @@ function forEachDeepSimplePropOfCompoundProp(
 
 /** A prop that a clip sets keeps what is saved for it: see `isDrivenByClip`. */
 const isLockedByClip = (obj: SheetObject, path: PathToProp) =>
+  !isBackstageLiteStudio() &&
   !obj.template.isNonSequencablePropPath(path) &&
   isDrivenByClip(
     obj,
@@ -119,18 +122,19 @@ export default function createTransactionPrivateApi(
           const isTransient = root.template.isTransientPropPath(path)
           const isStatic = root.template.isStaticPropPath(path)
 
-          // An `add` clip goes on top of what is saved here.
-          const seq = getStudioSequence(root.sheet)
-          const value =
-            isTransient || isStatic || !isUndoable
-              ? valueToShow
-              : (withoutAddedByClips(
-                  root,
-                  path,
-                  getStudioActiveSequenceVariant(root.sheet.address),
-                  seq.position,
-                  valueToShow,
-                ) as T)
+          let value: T = valueToShow
+          if (!isBackstageLiteStudio()) {
+            // An `add` clip goes on top of what is saved here.
+            if (!isTransient && !isStatic && isUndoable) {
+              value = withoutAddedByClips(
+                root,
+                path,
+                getStudioActiveSequenceVariant(root.sheet.address),
+                getStudioSequence(root.sheet).position,
+                valueToShow,
+              ) as T
+            }
+          }
 
           const deserialized = cloneDeepSerializableAndPrune(
             propConfig.deserializeAndSanitize(value),
@@ -255,33 +259,38 @@ export default function createTransactionPrivateApi(
             const activeVariant = getStudioActiveSequenceVariant(
               root.sheet.address,
             )
-            const sequenceTracksTree = root.template
-              .getMapOfValidSequenceTracks_forStudio(activeVariant)
-              .getValue()
-
-            const trackId = get(sequenceTracksTree, path) as $FixMe as
-              SequenceTrackId | undefined
-
-            if (typeof trackId === 'string') {
-              const trackVariant =
-                root.template.getSequenceVariantOwningTrack(
-                  trackId,
-                  activeVariant,
-                ) ?? activeVariant
-              seq.position = seq.closestGridPosition(seq.position)
-              stateEditors.coreByProject.historic.sheetsById.sequence.setKeyframeAtPosition(
-                {
-                  ...propAddress,
-                  trackId,
-                  position: seq.position,
-                  value: value as $FixMe,
-                  snappingFunction: seq.closestGridPosition,
-                  type: 'bezier',
-                  sequenceVariant: trackVariant,
-                },
-              )
-            } else {
+            if (isBackstageLiteStudio()) {
               setHistoricStaticOverride(activeVariant)
+            } else {
+              const sequenceTracksTree = root.template
+                .getMapOfValidSequenceTracks_forStudio(activeVariant)
+                .getValue()
+
+              const trackId = get(sequenceTracksTree, path) as $FixMe as
+                SequenceTrackId | undefined
+
+              if (typeof trackId === 'string') {
+                const trackVariant =
+                  root.template.getSequenceVariantOwningTrack(
+                    trackId,
+                    activeVariant,
+                  ) ?? activeVariant
+                const seq = getStudioSequence(root.sheet)
+                seq.position = seq.closestGridPosition(seq.position)
+                stateEditors.coreByProject.historic.sheetsById.sequence.setKeyframeAtPosition(
+                  {
+                    ...propAddress,
+                    trackId,
+                    position: seq.position,
+                    value: value as $FixMe,
+                    snappingFunction: seq.closestGridPosition,
+                    type: 'bezier',
+                    sequenceVariant: trackVariant,
+                  },
+                )
+              } else {
+                setHistoricStaticOverride(activeVariant)
+              }
             }
           } else {
             setStaticOverride(
@@ -387,29 +396,36 @@ export default function createTransactionPrivateApi(
             const activeVariant = getStudioActiveSequenceVariant(
               root.sheet.address,
             )
-            const sequenceTracksTree = root.template
-              .getMapOfValidSequenceTracks_forStudio(activeVariant)
-              .getValue()
+            if (isBackstageLiteStudio()) {
+              if (propConfig !== undefined) {
+                unsetHistoricStaticOverride(activeVariant)
+              }
+            } else {
+              const sequenceTracksTree = root.template
+                .getMapOfValidSequenceTracks_forStudio(activeVariant)
+                .getValue()
 
-            const trackId = get(sequenceTracksTree, path) as $FixMe as
-              SequenceTrackId | undefined
+              const trackId = get(sequenceTracksTree, path) as $FixMe as
+                SequenceTrackId | undefined
 
-            if (typeof trackId === 'string') {
-              const trackVariant =
-                root.template.getSequenceVariantOwningTrack(
-                  trackId,
-                  activeVariant,
-                ) ?? activeVariant
-              stateEditors.coreByProject.historic.sheetsById.sequence.unsetKeyframeAtPosition(
-                {
-                  ...propAddress,
-                  trackId,
-                  position: getStudioSequence(root.sheet).positionSnappedToGrid,
-                  sequenceVariant: trackVariant,
-                },
-              )
-            } else if (propConfig !== undefined) {
-              unsetHistoricStaticOverride(activeVariant)
+              if (typeof trackId === 'string') {
+                const trackVariant =
+                  root.template.getSequenceVariantOwningTrack(
+                    trackId,
+                    activeVariant,
+                  ) ?? activeVariant
+                stateEditors.coreByProject.historic.sheetsById.sequence.unsetKeyframeAtPosition(
+                  {
+                    ...propAddress,
+                    trackId,
+                    position: getStudioSequence(root.sheet)
+                      .positionSnappedToGrid,
+                    sequenceVariant: trackVariant,
+                  },
+                )
+              } else if (propConfig !== undefined) {
+                unsetHistoricStaticOverride(activeVariant)
+              }
             }
           } else {
             stateEditors.coreByProject.ahistoric.sheetsById.staticOverrides.byObject.unsetValueOfPrimitiveProp(
@@ -442,5 +458,6 @@ export default function createTransactionPrivateApi(
     get stateEditors() {
       return stateEditors
     },
+    original,
   }
 }

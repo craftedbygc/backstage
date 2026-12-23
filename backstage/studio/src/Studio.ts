@@ -206,7 +206,7 @@ export class Studio {
       setCodeSetting('collapseOutlineFolders', opts.collapseOutlineFolders)
     }
 
-    if (opts?.easePresets !== undefined) {
+    if (!isBackstageLiteStudioLocked() && opts?.easePresets !== undefined) {
       setCodeEasePresets(opts.easePresets)
     }
 

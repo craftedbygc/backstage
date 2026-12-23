@@ -4,7 +4,7 @@ Apache-licensed production runtime for Backstage.js **static** prop values and *
 
 Built from `backstage/core/src` with `__BACKSTAGE_LITE__: true` and published from `dist/` (copied from `backstage/core/dist/index-lite.*` during `yarn workspace backstage build`).
 
-The lite esbuild target uses `CoreBundleLite` (no `coreExports` full integrations) and build-time stubs for full-only sheet helpers (`sheetGetSequenceFull`, `sheetObjectSequencedFull`, `sheetPageScrollAndGsapFull`).
+The lite esbuild target uses `CoreBundleLite` (no `coreExports` full integrations), and replaces each `isBackstageLiteMode()` call with `true` (`backstage/devEnv/foldLiteChecks.ts`), so esbuild drops the full-only branches and what they import. `backstage/devEnv/checkLiteBundles.ts` runs in CI and fails if sequencing code gets back in.
 
 ```ts
 import {getProject, types} from '@unseenco/backstage/core-lite'
@@ -25,11 +25,11 @@ Run from the monorepo root after `yarn workspace backstage build:js`:
 BACKSTAGE_LITE_LOG_BUNDLE_SIZES=1 yarn workspace backstage build:js
 ```
 
-Measured with `BACKSTAGE_LITE_LOG_BUNDLE_SIZES=1` (core `dist` is **unminified**; minified column from the same esbuild graph):
+Measured with `BACKSTAGE_LITE_LOG_BUNDLE_SIZES=1` (core `dist` is **unminified**; minified columns from the same esbuild graph):
 
-| Package | Unminified | Minified | vs full core |
-| --- | ---: | ---: | ---: |
-| `@unseenco/backstage` | ~389 KiB | ~173 KiB | — |
-| `@unseenco/backstage/core-lite` | ~318 KiB | ~143 KiB | **~18% unminified / ~17% minified** |
+| Package | Unminified | Minified | Minified + gzipped | vs full core (gzipped) |
+| --- | ---: | ---: | ---: | ---: |
+| `@unseenco/backstage` | ~358 KiB | ~159 KiB | ~50 KiB | — |
+| `@unseenco/backstage/core-lite` | ~235 KiB | ~105 KiB | ~32 KiB | **~36% smaller** |
 
 Sequence interpolation, playback controllers, GSAP/scroll drivers, and full `coreExports` integrations are excluded from the lite import graph, not merely gated at runtime.

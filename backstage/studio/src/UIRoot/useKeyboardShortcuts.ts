@@ -1,6 +1,9 @@
 import {useEffect} from 'react'
 import {val} from '@unseenco/backstage/dataverse'
-import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {
+  isBackstageLiteStudio,
+  isBackstageLiteStudioLocked,
+} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getSelectedSequence} from '@unseenco/backstage/studio/selectors'
 import {
@@ -120,6 +123,8 @@ function isPinned(key: 'pinOutline' | 'pinSequenceEditor' | 'pinDetails') {
   return val(getStudio().atomP.ahistoric[key]) ?? true
 }
 
+type Handler = (e: KeyboardEvent) => boolean
+
 const withSequence =
   (run: (seq: NonNullable<ReturnType<typeof getSelectedSequence>>) => void) =>
   (): boolean => {
@@ -130,7 +135,23 @@ const withSequence =
     return true
   }
 
-type Handler = (e: KeyboardEvent) => boolean
+/** Studio Lite, which has no sequencer, is built without these. */
+const sequenceHandlers = (): Partial<Record<ShortcutId, Handler>> => ({
+  playPause: () => {
+    if (!playPauseKeyboardShortcutIsEnabled) return false
+    const seq = getSelectedSequence()
+    if (!seq) return false
+    toggleSequencePlayback(seq)
+    return true
+  },
+  prevFrame: withSequence((seq) => stepFrame(seq, -1)),
+  nextFrame: withSequence((seq) => stepFrame(seq, 1)),
+  jumpToStart: withSequence(jumpToStart),
+  jumpToEnd: withSequence(jumpToEnd),
+  prevKeyframe: withSequence((seq) => void jumpToKeyframe(seq, -1)),
+  nextKeyframe: withSequence((seq) => void jumpToKeyframe(seq, 1)),
+})
+
 /** What each registry entry does; false means it didn't apply. */
 const handlers: Partial<Record<ShortcutId, Handler>> = {
   undo: () => (getStudio().undo(), true),
@@ -179,19 +200,7 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
     }
     return true
   },
-  playPause: () => {
-    if (!playPauseKeyboardShortcutIsEnabled) return false
-    const seq = getSelectedSequence()
-    if (!seq) return false
-    toggleSequencePlayback(seq)
-    return true
-  },
-  prevFrame: withSequence((seq) => stepFrame(seq, -1)),
-  nextFrame: withSequence((seq) => stepFrame(seq, 1)),
-  jumpToStart: withSequence(jumpToStart),
-  jumpToEnd: withSequence(jumpToEnd),
-  prevKeyframe: withSequence((seq) => void jumpToKeyframe(seq, -1)),
-  nextKeyframe: withSequence((seq) => void jumpToKeyframe(seq, 1)),
+  ...(isBackstageLiteStudioLocked() ? {} : sequenceHandlers()),
 }
 
 /** Shortcuts that act wherever focus is, as before the registry. */

@@ -200,21 +200,23 @@ function createPrism<T extends SerializablePrimitive>(
           ),
         [],
       ),
-      clipNote: stableVal(
-        'clipNote',
-        () =>
-          getPropClipNote(
-            obj,
-            pathToProp,
-            getStudioActiveSequenceVariant(obj.sheet.address),
+      clipNote: isBackstageLiteStudio()
+        ? undefined
+        : stableVal(
+            'clipNote',
+            () =>
+              getPropClipNote(
+                obj,
+                pathToProp,
+                getStudioActiveSequenceVariant(obj.sheet.address),
+              ),
+            [],
           ),
-        [],
-      ),
     }
 
     // Nothing in the menu changes a driven prop. It can still be reverted.
     const isLocked = common.clipNote?.mode === 'replace'
-    if (isLocked) {
+    if (!isBackstageLiteStudio() && isLocked) {
       contextMenuItems.push(
         ...getDrivenPropMenuItems(
           obj,
@@ -225,10 +227,9 @@ function createPrism<T extends SerializablePrimitive>(
       )
     }
 
-    const isSequencable =
-      isPropConfSequencable(propConfig) && !isBackstageLiteStudio()
+    const isSequencable = isPropConfSequencable(propConfig)
 
-    if (isSequencable) {
+    if (!isBackstageLiteStudio() && isSequencable) {
       const activeVariant = getStudioActiveSequenceVariant(obj.sheet.address)
       const possibleSequenceTrackId = stableVal(
         'possibleSequenceTrackId',
@@ -495,7 +496,12 @@ function createPrism<T extends SerializablePrimitive>(
       ...getSharedMenuItems(obj, propConfig, pathToProp, activeVariant),
     )
 
-    if (isSequencable && !isNonSequencable && !isLocked) {
+    if (
+      !isBackstageLiteStudio() &&
+      isSequencable &&
+      !isNonSequencable &&
+      !isLocked
+    ) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Sequence',

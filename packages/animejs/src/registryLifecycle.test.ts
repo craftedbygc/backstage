@@ -28,6 +28,9 @@ async function newSheet(name: string) {
   return project.sheet('Scene')
 }
 
+// Lite can't play Anime.js animations, so it doesn't track them either.
+const testFull = process.env.BACKSTAGE_LITE_TEST === '1' ? test.skip : test
+
 describe('Anime.js registry lifecycle', () => {
   beforeEach(() => {
     engine.useDefaultMainLoop = false
@@ -81,19 +84,22 @@ describe('Anime.js registry lifecycle', () => {
     expect(waapiLike.pause).toHaveBeenCalled()
   })
 
-  test('sheet.unload clears registry entries and re-register works', async () => {
-    const sheet = await newSheet('animejs-unload')
-    const animation = animate({x: 0}, {x: 1, autoplay: false})
-    registerAnimeAnimation(animation, sheet, {label: 'Box'})
-    expect(listAnimationEntries()).toHaveLength(1)
+  testFull(
+    'sheet.unload clears registry entries and re-register works',
+    async () => {
+      const sheet = await newSheet('animejs-unload')
+      const animation = animate({x: 0}, {x: 1, autoplay: false})
+      registerAnimeAnimation(animation, sheet, {label: 'Box'})
+      expect(listAnimationEntries()).toHaveLength(1)
 
-    privateAPI(sheet).unload()
-    expect(listAnimationEntries()).toHaveLength(0)
+      privateAPI(sheet).unload()
+      expect(listAnimationEntries()).toHaveLength(0)
 
-    registerAnimeAnimation(animation, sheet, {label: 'Box'})
-    const obj = privateAPI(sheet).getObjects()[0]
-    expect(getAnimationEntry(obj!)).toBeDefined()
-  })
+      registerAnimeAnimation(animation, sheet, {label: 'Box'})
+      const obj = privateAPI(sheet).getObjects()[0]
+      expect(getAnimationEntry(obj!)).toBeDefined()
+    },
+  )
 
   test('unregisterAnimeAnimation removes a single entry', async () => {
     const sheet = await newSheet('animejs-unregister')

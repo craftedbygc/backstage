@@ -45,6 +45,7 @@ import {
   getOrphanedTopLevelPropPathEncodings,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
 import {cloneDeep} from 'lodash-es'
+import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
 
 type ICoreAssetStorage = {
   /** Returns a URL for the provided asset ID */
@@ -552,13 +553,15 @@ export default class Project {
   ) {
     if (propPaths.size === 0) return
 
-    this._mutateHistoricSheetForObject(sheetId, objectKey, (sheetState) =>
-      stripSequenceTracksForPathsFromObjectInSheetState(
-        sheetState,
-        objectKey,
-        propPaths,
-      ),
-    )
+    if (!isBackstageLiteMode()) {
+      this._mutateHistoricSheetForObject(sheetId, objectKey, (sheetState) =>
+        stripSequenceTracksForPathsFromObjectInSheetState(
+          sheetState,
+          objectKey,
+          propPaths,
+        ),
+      )
+    }
   }
 
   /** Re-initialize studio state from this project's `config.state`. */

@@ -1,9 +1,9 @@
 import path from 'path'
 import fs from 'fs'
+import {gzipSync} from 'zlib'
 import * as esbuild from 'esbuild'
 import {definedGlobals} from './definedGlobals'
-import {createStudioLiteEsbuildStubsPlugin} from './studioLiteEsbuildStubs'
-import {studioCssModulesEsbuildPlugin} from './cssModules'
+import {bundleTargets, getBundleConfig} from './bundleConfig'
 
 function writeCoreLenisShim(pathToPackage: string) {
   const dist = path.join(pathToPackage, 'dist')
@@ -183,7 +183,7 @@ function formatKiB(bytes: number): string {
  * Set `BACKSTAGE_LITE_LOG_BUNDLE_SIZES=1` to print sizes when building.
  *
  * Core artifacts are built **unminified**; studio artifacts are **minified**.
- * Also prints minified (core) / unminified (studio) via one-off esbuild passes.
+ * Also prints both, and the gzipped size, for each via one-off esbuild passes.
  */
 async function logBackstageLiteBundleSizesIfRequested() {
   if (process.env.BACKSTAGE_LITE_LOG_BUNDLE_SIZES !== '1') return
@@ -207,257 +207,40 @@ async function logBackstageLiteBundleSizesIfRequested() {
     }
   }
 
-  const metrics: Array<{
-    label: string
-    entry: string
-    backstageLite: boolean
-    which: 'core' | 'studio'
-  }> = [
-    {
-      label: 'core',
-      entry: 'index.ts',
-      backstageLite: false,
-      which: 'core',
-    },
-    {
-      label: 'core-lite',
-      entry: 'index-lite.ts',
-      backstageLite: true,
-      which: 'core',
-    },
-    {
-      label: 'studio',
-      entry: 'index.ts',
-      backstageLite: false,
-      which: 'studio',
-    },
-    {
-      label: 'studio-lite',
-      entry: 'index-lite.ts',
-      backstageLite: true,
-      which: 'studio',
-    },
-  ]
-
   console.log(
-    '[backstage-lite sizes] --- unminified / minified (index.js, esbuild) ---',
+    '[backstage-lite sizes] --- unminified / minified / minified + gzipped (index.mjs) ---',
   )
 
-  for (const {label, entry, backstageLite, which} of metrics) {
-    const pathToPackage = path.join(__dirname, '../', which)
-    const builtFile = path.join(
-      pathToPackage,
-      'dist',
-      entry === 'index-lite.ts' ? 'index-lite.js' : 'index.js',
-    )
-
-    const sharedConfig: Parameters<typeof esbuild.build>[0] = {
-      entryPoints: [path.join(pathToPackage, 'src', entry)],
-      target: 'es2020',
-      loader: {'.png': 'dataurl', '.svg': 'dataurl', '.woff2': 'dataurl'},
-      bundle: true,
-      write: false,
-      supported: {'template-literal': false},
-      define: {
-        ...definedGlobals,
-        __BACKSTAGE_LITE__: backstageLite ? 'true' : 'false',
-        ...(which === 'studio'
-          ? {'process.env.NODE_ENV': JSON.stringify('production')}
-          : {}),
-      },
-      external: ['@unseenco/backstage/dataverse'],
-      format: 'cjs',
-    }
-
-    if (which === 'core') {
-      sharedConfig.platform = 'neutral'
-      sharedConfig.mainFields = ['browser', 'module', 'main']
-      sharedConfig.conditions = ['browser', 'node']
-      if (backstageLite) {
-        const coreSrc = path.join(pathToPackage, 'src')
-        sharedConfig.plugins = [
-          {
-            name: 'backstage-core-lite-stubs',
-            setup(build) {
-              build.onResolve({filter: /sheetGetSequenceFull$/}, () => ({
-                path: path.join(
-                  coreSrc,
-                  'sheets/sheetGetSequenceFull.liteStub.ts',
-                ),
-              }))
-              build.onResolve({filter: /sheetPageScrollAndGsapFull$/}, () => ({
-                path: path.join(
-                  coreSrc,
-                  'sheets/sheetPageScrollAndGsapFull.liteStub.ts',
-                ),
-              }))
-              build.onResolve({filter: /sheetObjectSequencedFull$/}, () => ({
-                path: path.join(
-                  coreSrc,
-                  'sheetObjects/sheetObjectSequencedFull.liteStub.ts',
-                ),
-              }))
-            },
-          },
-        ]
-      }
-    } else {
-      sharedConfig.plugins = [
-        ...(backstageLite
-          ? [
-              createStudioLiteEsbuildStubsPlugin(
-                path.join(pathToPackage, 'src'),
-              ),
-            ]
-          : []),
-        studioCssModulesEsbuildPlugin(),
-      ]
-    }
-
-    const unminResult = await esbuild.build({
-      ...sharedConfig,
-      minify: false,
-    })
-    const minResult = await esbuild.build({
-      ...sharedConfig,
-      minify: true,
-    })
-    const unminBytes = unminResult.outputFiles?.[0]?.contents.byteLength ?? 0
-    const minBytes = minResult.outputFiles?.[0]?.contents.byteLength ?? 0
-    const builtBytes = fs.existsSync(builtFile)
-      ? fs.statSync(builtFile).size
-      : 0
-
-    console.log(
-      `[backstage-lite sizes] ${label}: unminified ${formatKiB(
-        unminBytes,
-      )} KiB, minified ${formatKiB(minBytes)} KiB (on-disk dist ${formatKiB(
-        builtBytes,
-      )} KiB)`,
-    )
-  }
-}
-
-type BundleTarget = {
-  which: 'core' | 'studio'
-  entry: string
-  outBasename: string
-  backstageLite: boolean
+  await Promise.all(
+    bundleTargets.map(async (target) => {
+      const [unminified, minified] = await Promise.all(
+        [false, true].map(async (minify) => {
+          const {outputFiles} = await esbuild.build({
+            ...getBundleConfig(target),
+            sourcemap: false,
+            format: 'esm',
+            outfile: 'index.mjs',
+            write: false,
+            minify,
+          })
+          return outputFiles.find((f) => f.path.endsWith('.mjs'))!.contents
+        }),
+      )
+      console.log(
+        `[backstage-lite sizes] ${target.which}${
+          target.backstageLite ? '-lite' : ''
+        }: ${formatKiB(unminified.byteLength)} KiB / ${formatKiB(
+          minified.byteLength,
+        )} KiB / ${formatKiB(gzipSync(minified).byteLength)} KiB`,
+      )
+    }),
+  )
 }
 
 export async function createBundles(watch: boolean) {
-  const targets: BundleTarget[] = [
-    {
-      which: 'core',
-      entry: 'index.ts',
-      outBasename: 'index',
-      backstageLite: false,
-    },
-    {
-      which: 'core',
-      entry: 'index-lite.ts',
-      outBasename: 'index-lite',
-      backstageLite: true,
-    },
-    {
-      which: 'studio',
-      entry: 'index.ts',
-      outBasename: 'index',
-      backstageLite: false,
-    },
-    {
-      which: 'studio',
-      entry: 'index-lite.ts',
-      outBasename: 'index-lite',
-      backstageLite: true,
-    },
-  ]
-
-  for (const target of targets) {
+  for (const target of bundleTargets) {
     const pathToPackage = path.join(__dirname, '../', target.which)
-    const esbuildConfig: Parameters<typeof esbuild.context>[0] = {
-      entryPoints: [path.join(pathToPackage, 'src', target.entry)],
-      target: 'es2020',
-      loader: {'.png': 'file', '.svg': 'dataurl', '.woff2': 'dataurl'},
-      bundle: true,
-      sourcemap: true,
-      supported: {
-        // 'unicode-escapes': false,
-        'template-literal': false,
-      },
-      define: {
-        ...definedGlobals,
-        __BACKSTAGE_LITE__: target.backstageLite ? 'true' : 'false',
-      },
-      external: [
-        '@unseenco/backstage/dataverse',
-        /**
-         * Prevents double-bundling react.
-         *
-         * @remarks
-         * Ideally we'd want to just bundle our own fixed version of react to keep things
-         * simple, but for now we keep react external because we're exposing these
-         * react-dependant API from \@unseenco/backstage/studio:
-         *
-         * - `ToolbarIconButton`
-         * - `IStudio['extend']({globalToolbar: {component}})`
-         *
-         * It's probably possible to bundle our own react version and somehow share it
-         * with the plugins, but that's not urgent atm.
-         */
-        // 'react',
-        // 'react-dom',
-      ],
-    }
-
-    if (target.which === 'core') {
-      esbuildConfig.platform = 'neutral'
-      esbuildConfig.mainFields = ['browser', 'module', 'main']
-      esbuildConfig.conditions = ['browser', 'node']
-
-      if (target.backstageLite) {
-        const coreSrc = path.join(pathToPackage, 'src')
-        esbuildConfig.plugins = [
-          {
-            name: 'backstage-core-lite-stubs',
-            setup(build) {
-              build.onResolve({filter: /sheetGetSequenceFull$/}, () => ({
-                path: path.join(
-                  coreSrc,
-                  'sheets/sheetGetSequenceFull.liteStub.ts',
-                ),
-              }))
-              build.onResolve({filter: /sheetPageScrollAndGsapFull$/}, () => ({
-                path: path.join(
-                  coreSrc,
-                  'sheets/sheetPageScrollAndGsapFull.liteStub.ts',
-                ),
-              }))
-              build.onResolve({filter: /sheetObjectSequencedFull$/}, () => ({
-                path: path.join(
-                  coreSrc,
-                  'sheetObjects/sheetObjectSequencedFull.liteStub.ts',
-                ),
-              }))
-            },
-          },
-        ]
-      }
-    } else {
-      esbuildConfig.define!['process.env.NODE_ENV'] =
-        JSON.stringify('production')
-
-      esbuildConfig.minify = true
-
-      const studioSrc = path.join(pathToPackage, 'src')
-      esbuildConfig.plugins = [
-        ...(target.backstageLite
-          ? [createStudioLiteEsbuildStubsPlugin(studioSrc)]
-          : []),
-        // `.module.css` → class map + a sheet adopted into Studio's shadow root.
-        studioCssModulesEsbuildPlugin(),
-      ]
-    }
+    const esbuildConfig = getBundleConfig(target)
 
     const outputs: Array<{outfile: string; format: 'cjs' | 'esm'}> = [
       {

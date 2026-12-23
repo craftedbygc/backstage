@@ -87,7 +87,10 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
   const isNonSequencable = isStatic || isTransient
 
   return usePrism((): Stuff => {
-    if (isGsapSheetObjectKey(obj.address.objectKey)) {
+    if (
+      !isBackstageLiteStudio() &&
+      isGsapSheetObjectKey(obj.address.objectKey)
+    ) {
       val(gsapStudioRegistryRevisionPointer)
       val(
         obj.template.project.pointers.historic.sheetsById[obj.address.sheetId],
@@ -95,16 +98,17 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
     }
     // if the compound has no simple descendants, then there isn't much the user can do with it
     if (!compoundHasSimpleDescendants(propConfig)) {
-      const isRootGsapObject =
-        pathToProp.length === 0 && isGsapSheetObjectKey(obj.address.objectKey)
-
-      const gsapIndicator = isRootGsapObject ? (
-        <GsapClipSequenceIndicator sheetObject={obj} />
-      ) : null
-
-      const gsapContextMenuItems: ContextMenuItem[] = isRootGsapObject
-        ? getGsapStudioOutlineMenuItems(obj)
-        : []
+      let gsapIndicator: React.ReactElement | null = null
+      let gsapContextMenuItems: ContextMenuItem[] = []
+      if (!isBackstageLiteStudio()) {
+        if (
+          pathToProp.length === 0 &&
+          isGsapSheetObjectKey(obj.address.objectKey)
+        ) {
+          gsapIndicator = <GsapClipSequenceIndicator sheetObject={obj} />
+          gsapContextMenuItems = getGsapStudioOutlineMenuItems(obj)
+        }
+      }
 
       return {
         type: 'AllStatic',
@@ -227,7 +231,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
     )
 
     // The whole object has its clips listed in the pane
-    if (pathToProp.length > 0) {
+    if (!isBackstageLiteStudio() && pathToProp.length > 0) {
       contextMenuItems.push(
         ...getDrivenPropMenuItems(obj, propConfig, pathToProp, activeVariant),
       )
@@ -271,7 +275,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
       ...getSharedMenuItems(obj, propConfig, pathToProp, activeVariant),
     )
 
-    if (canMakeStatic) {
+    if (!isBackstageLiteStudio() && canMakeStatic) {
       contextMenuItems.push({
         type: 'normal',
         label: 'Make all static',
@@ -323,11 +327,13 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
     }
 
     if (pathToProp.length === 0) {
-      contextMenuItems.push(...getAddClipMenuItems(obj))
+      if (!isBackstageLiteStudio()) {
+        contextMenuItems.push(...getAddClipMenuItems(obj))
+      }
       contextMenuItems.push(...getCopyPasteMenuItems(obj))
     }
 
-    if (hasOneOrMoreSequencedTracks) {
+    if (!isBackstageLiteStudio() && hasOneOrMoreSequencedTracks) {
       const controlIndicators = prism.memo(
         `controlIndicators`,
         () => (

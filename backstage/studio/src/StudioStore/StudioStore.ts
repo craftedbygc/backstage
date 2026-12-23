@@ -22,6 +22,7 @@ import configureStore from '@unseenco/backstage/studio/utils/redux/configureStor
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
 import type {Atom, Pointer} from '@unseenco/backstage/dataverse'
 import type {Draft} from 'immer'
+import type {original} from 'immer'
 import {createDraft, finishDraft} from 'immer'
 import type {Store} from 'redux'
 import {
@@ -47,8 +48,6 @@ import {
   stripDefaultPropValuesFromOnDiskState,
 } from '@unseenco/backstage-shared/utils/defaultPropValues'
 import {createSharedLinkLookup} from '@unseenco/backstage-shared/utils/sharedObjects'
-import {stripSequenceDataFromOnDiskState} from './stripSequenceDataFromOnDiskState'
-import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 import createTransactionPrivateApi from './createTransactionPrivateApi'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
@@ -64,6 +63,8 @@ export interface ITransactionPrivateApi {
   unset<T>(pointer: Pointer<T>): void
   drafts: Drafts
   stateEditors: IStateEditors
+  /** What a draft was before this transaction changed it. */
+  original: typeof original
 }
 
 export type CommitOrDiscard = {
@@ -337,7 +338,7 @@ export default class StudioStore {
         projectId
       ]
 
-    let onDisk = stripDefaultPropValuesFromOnDiskState(
+    const onDisk = stripDefaultPropValuesFromOnDiskState(
       stripTransientPropsFromOnDiskState(
         projectHistoricState,
         createTransientPropPathsLookup(projectId),
@@ -345,10 +346,6 @@ export default class StudioStore {
       createObjectPropConfigLookup(projectId),
       createSharedLinkLookup(projectId),
     )
-
-    if (isBackstageLiteStudio()) {
-      onDisk = stripSequenceDataFromOnDiskState(onDisk)
-    }
 
     this.tempTransaction(({drafts}) => {
       const ahistoric = (drafts.ahistoric.coreByProject[projectId] ??= {

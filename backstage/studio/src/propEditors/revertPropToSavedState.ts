@@ -38,6 +38,7 @@ import {
   sharedValueHasDiverged,
   storedStaticValue,
 } from '@unseenco/backstage/studio/utils/sharedProps'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
 type SheetState = Parameters<typeof getSequenceStateFromSheet>[0]
@@ -57,12 +58,9 @@ function getVariantsToRevert(
     shownVariant,
     objectKey,
   )
-  const hasOwnTrack = !!getTrackAtPropPath(
-    currentSheetState,
-    shownVariant,
-    objectKey,
-    pathToProp,
-  )
+  const hasOwnTrack =
+    !isBackstageLiteStudio() &&
+    !!getTrackAtPropPath(currentSheetState, shownVariant, objectKey, pathToProp)
   return {
     staticVariant,
     trackVariant: hasOwnTrack ? shownVariant : staticVariant,
@@ -218,14 +216,15 @@ function revertStaticOverrideToSavedState(
     return
   }
 
-  const currentHasSequenceTrack = !!getTrackAtPropPath(
-    currentSheetState,
-    sequenceVariant,
-    obj.address.objectKey,
-    pathToProp,
-  )
-
-  if (currentHasSequenceTrack) {
+  if (
+    !isBackstageLiteStudio() &&
+    getTrackAtPropPath(
+      currentSheetState,
+      sequenceVariant,
+      obj.address.objectKey,
+      pathToProp,
+    )
+  ) {
     stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
       {
         ...propAddress,
@@ -377,13 +376,14 @@ export function propCanRevertToSavedState(
       obj.address.objectKey,
       pathToProp,
     ) ||
-    sequenceAtPathDiffers(
-      currentSheetState,
-      onDiskSheetState,
-      trackVariant,
-      obj.address.objectKey,
-      pathToProp,
-    ) ||
+    (!isBackstageLiteStudio() &&
+      sequenceAtPathDiffers(
+        currentSheetState,
+        onDiskSheetState,
+        trackVariant,
+        obj.address.objectKey,
+        pathToProp,
+      )) ||
     sharedValueHasDiverged(
       obj,
       pathToProp,
@@ -473,13 +473,15 @@ export function revertPropToSavedState(
     obj.address.objectKey,
     pathToProp,
   )
-  const sequenceDiffers = sequenceAtPathDiffers(
-    currentSheetState,
-    onDiskSheetState,
-    trackVariant,
-    obj.address.objectKey,
-    pathToProp,
-  )
+  const sequenceDiffers =
+    !isBackstageLiteStudio() &&
+    sequenceAtPathDiffers(
+      currentSheetState,
+      onDiskSheetState,
+      trackVariant,
+      obj.address.objectKey,
+      pathToProp,
+    )
 
   if (!staticDiffers && !sequenceDiffers) return
 
@@ -494,7 +496,7 @@ export function revertPropToSavedState(
     )
   }
 
-  if (sequenceDiffers) {
+  if (!isBackstageLiteStudio() && sequenceDiffers) {
     revertSequenceAtPathToSavedState(
       stateEditors,
       obj,

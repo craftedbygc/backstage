@@ -36,6 +36,7 @@ import type {
 } from '@unseenco/backstage-shared/utils/types'
 import {cloneDeepSerializableAndPrune} from './cloneDeepSerializableAndPrune'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
+import {isBackstageLiteStudio} from './backstageLiteMode'
 
 type SheetsById = Partial<Record<string, SheetState_Historic>>
 
@@ -167,13 +168,15 @@ export function sharedValueHasDiverged(
 ): boolean {
   if (getSharedPropLayer(obj, path, saved, variant) !== 'shared') return false
   const encodedPath = encodePathToProp(path)
-  const isAnimatedInSaved = [variant, DEFAULT_SEQUENCE_VARIANT].some(
-    (v) =>
-      getSequenceStateFromSheet(saved?.[obj.address.sheetId], v)
-        ?.tracksByObject[obj.address.objectKey]?.trackIdByPropPath[
-        encodedPath
-      ] !== undefined,
-  )
+  const isAnimatedInSaved =
+    !isBackstageLiteStudio() &&
+    [variant, DEFAULT_SEQUENCE_VARIANT].some(
+      (v) =>
+        getSequenceStateFromSheet(saved?.[obj.address.sheetId], v)
+          ?.tracksByObject[obj.address.objectKey]?.trackIdByPropPath[
+          encodedPath
+        ] !== undefined,
+    )
   if (isAnimatedInSaved) return false
   const shared = sharedAddressOf(obj.template)!
   return !deepEqual(
@@ -395,15 +398,16 @@ export function dropValuesOnThisSheet(
       if (storedStaticValue(sheets, own, path) === undefined) continue
       const encodedPath = encodePathToProp(path)
       // Unsetting also lets the default variant's animation back in.
-      const wasMadeStatic = getSequenceStateFromSheet(
-        sheetState,
-        v,
-      )?.tracksByObject[objectKey]?.unsequencedPropPaths?.includes(encodedPath)
+      const wasMadeStatic =
+        !isBackstageLiteStudio() &&
+        getSequenceStateFromSheet(sheetState, v)?.tracksByObject[
+          objectKey
+        ]?.unsequencedPropPaths?.includes(encodedPath)
       staticEditors(stateEditors).unsetValueOfPrimitiveProp({
         ...own,
         pathToProp: path,
       })
-      if (wasMadeStatic) {
+      if (!isBackstageLiteStudio() && wasMadeStatic) {
         blockInheritedSequencePropOnVariantInSheet(
           sheetState,
           v,
@@ -472,6 +476,7 @@ export function resetPropToDefault(
   const sheets = draftSheets(stateEditors, obj)
   const target = getStaticEditAddress(obj, path, sheets, variant)
   const isAnimated =
+    !isBackstageLiteStudio() &&
     typeof getDeep(
       obj.template.getMapOfValidSequenceTracks_forStudio(variant).getValue(),
       path,
@@ -485,13 +490,20 @@ export function resetPropToDefault(
     return
   }
 
-  stateEditors.coreByProject.historic.sheetsById.sequence.resetPrimitivePropOnVariant(
-    {...ownAddress(obj, variant), pathToProp: path},
-  )
+  const editedVariant = editedVariantOf(obj, sheets, variant)
+  if (isBackstageLiteStudio()) {
+    staticEditors(stateEditors).unsetValueOfPrimitiveProp({
+      ...ownAddress(obj, editedVariant),
+      pathToProp: path,
+    })
+  } else {
+    stateEditors.coreByProject.historic.sheetsById.sequence.resetPrimitivePropOnVariant(
+      {...ownAddress(obj, variant), pathToProp: path},
+    )
+  }
 
   // Without its own value the prop would show the shared one, not the default.
   const shared = sharedAddressOf(obj.template)
-  const editedVariant = editedVariantOf(obj, sheets, variant)
   if (
     editedVariant === DEFAULT_SEQUENCE_VARIANT &&
     shared &&

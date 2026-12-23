@@ -72,8 +72,9 @@ export function getClipsOfObject(
   obj: SheetObject,
   variant: SequenceVariantId,
 ): SequenceClip[] {
-  if (isBackstageLiteStudio()) return []
-  return val(getSequenceClipsOfObject(obj.template, variant))
+  return isBackstageLiteStudio()
+    ? []
+    : val(getSequenceClipsOfObject(obj.template, variant))
 }
 
 /** The keyframed tracks a clip plays. Empty when its source is gone. */
@@ -192,23 +193,26 @@ export function getClipEffectOnProp(
   variant: SequenceVariantId,
   position: number,
 ): PropClipEffect | undefined {
-  const player = getClipPlayer(obj, variant)
-  const prop = player?.props.get(encodePathToProp(path))
-  if (!player || !prop) return undefined
+  if (!isBackstageLiteStudio()) {
+    const player = getClipPlayer(obj, variant)
+    const prop = player?.props.get(encodePathToProp(path))
+    if (!player || !prop) return undefined
 
-  const hasOwnKeyframes = ownKeyframesOf(obj, path, variant) !== undefined
-  player.seek(position)
-  const replacing =
-    prop.replace.length > 0 && getReplacingClip(prop, hasOwnKeyframes)
-  if (replacing) return {mode: 'replace', clips: [replacing.state.clip]}
-  const adding = prop.add.filter(({state}) => state.phase !== 'before')
-  return adding.length > 0
-    ? {
-        mode: 'add',
-        clips: adding.map(({state}) => state.clip),
-        amount: readAddedByClips(prop),
-      }
-    : undefined
+    const hasOwnKeyframes = ownKeyframesOf(obj, path, variant) !== undefined
+    player.seek(position)
+    const replacing =
+      prop.replace.length > 0 && getReplacingClip(prop, hasOwnKeyframes)
+    if (replacing) return {mode: 'replace', clips: [replacing.state.clip]}
+    const adding = prop.add.filter(({state}) => state.phase !== 'before')
+    return adding.length > 0
+      ? {
+          mode: 'add',
+          clips: adding.map(({state}) => state.clip),
+          amount: readAddedByClips(prop),
+        }
+      : undefined
+  }
+  return undefined
 }
 
 /**
@@ -250,21 +254,24 @@ export function getPropClipNote(
   path: PathToProp,
   variant: SequenceVariantId,
 ): PropClipNote | undefined {
-  // Without clips, the editor must not depend on the playhead.
-  if (getClipsOfObject(obj, variant).length === 0) return undefined
-  const effect = getClipEffectOnProp(
-    obj,
-    path,
-    variant,
-    val(obj.sheet.getSequence(variant).positionPrism),
-  )
-  return (
-    effect && {
-      mode: effect.mode,
-      label: describeClipEffect(effect),
-      source: effect.clips[0].clip.source,
-    }
-  )
+  if (!isBackstageLiteStudio()) {
+    // Without clips, the editor must not depend on the playhead.
+    if (getClipsOfObject(obj, variant).length === 0) return undefined
+    const effect = getClipEffectOnProp(
+      obj,
+      path,
+      variant,
+      val(obj.sheet.getSequence(variant).positionPrism),
+    )
+    return (
+      effect && {
+        mode: effect.mode,
+        label: describeClipEffect(effect),
+        source: effect.clips[0].clip.source,
+      }
+    )
+  }
+  return undefined
 }
 
 /**

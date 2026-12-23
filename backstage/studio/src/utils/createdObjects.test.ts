@@ -283,24 +283,27 @@ describe('Duplicate', () => {
 })
 
 describe('Delete', () => {
-  test('removes the object, its values and keyframes, in one undo step', async () => {
-    const t = await setup()
-    t.create('Star')
-    t.setX('Star', 5)
-    t.studio.transaction(({set}) => set(t.find('Star').props.y, 3))
-    t.animateX('Star')
-    const before = t.stateOf()
+  testFull(
+    'removes the object, its values and keyframes, in one undo step',
+    async () => {
+      const t = await setup()
+      t.create('Star')
+      t.setX('Star', 5)
+      t.studio.transaction(({set}) => set(t.find('Star').props.y, 3))
+      t.animateX('Star')
+      const before = t.stateOf()
 
-    t.delete('Star')
-    expect(t.onPage()).toEqual([])
-    expect(t.selected()).toEqual([])
-    expect(JSON.stringify(t.stateOf())).not.toContain('Star')
+      t.delete('Star')
+      expect(t.onPage()).toEqual([])
+      expect(t.selected()).toEqual([])
+      expect(JSON.stringify(t.stateOf())).not.toContain('Star')
 
-    t.undo()
-    expect(t.stateOf()).toEqual(before)
-    expect(t.find('Star').value).toEqual({x: 5, y: 3})
-    expect(t.selected()).toEqual(['Sticker / Star'])
-  })
+      t.undo()
+      expect(t.stateOf()).toEqual(before)
+      expect(t.find('Star').value).toEqual({x: 5, y: 3})
+      expect(t.selected()).toEqual(['Sticker / Star'])
+    },
+  )
 
   test('an object made again with the same name starts afresh', async () => {
     const t = await setup()

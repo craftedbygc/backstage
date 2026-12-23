@@ -97,6 +97,9 @@ describe('projectHasDivergedFromSavedState', () => {
   })
 })
 
+// Studio Lite can't change a sequence.
+const testFull = process.env.BACKSTAGE_LITE_TEST === '1' ? test.skip : test
+
 describe('projectHasUnpublishedChanges', () => {
   async function setupWithoutState() {
     const {project, projectPublic, studio} = await setupTestProject()
@@ -124,7 +127,7 @@ describe('projectHasUnpublishedChanges', () => {
     expect(projectHasUnpublishedChanges(project)).toBe(false)
   })
 
-  test('counts a change of sequence length alone', async () => {
+  testFull('counts a change of sequence length alone', async () => {
     const {project, studio, sheet} = await setupWithoutState()
     studio.transaction((api) => {
       ;(

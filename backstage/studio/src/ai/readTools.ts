@@ -195,14 +195,18 @@ function describeAnimationClips(obj: SheetObject): {
   }
 }
 
+const allClipsFields = (obj: SheetObject): {[k: string]: Json} =>
+  isBackstageLiteStudio()
+    ? {}
+    : {...describeClips(obj), ...describeAnimationClips(obj)}
+
 function describeObjectJson(obj: SheetObject): {[k: string]: Json} {
   return {
     id: objectId(obj),
     objectKey: obj.address.objectKey as string,
     ...sharedField(obj),
     props: describeProps(obj),
-    ...describeClips(obj),
-    ...describeAnimationClips(obj),
+    ...allClipsFields(obj),
   }
 }
 
@@ -218,8 +222,7 @@ function summariseObject(obj: SheetObject): Json {
     ...sharedField(obj),
     propCount,
     animatedProps: [...tracks.keys()],
-    ...describeClips(obj),
-    ...describeAnimationClips(obj),
+    ...allClipsFields(obj),
   }
 }
 
@@ -253,8 +256,8 @@ function describeSheet(sheet: Sheet, summarise: boolean): Json {
 
 /** The project's own eases, for the `easing` arguments. */
 function easePresetsField(): {[k: string]: Json} {
-  const presets = easePresets.getValue()
-  if (isBackstageLiteStudio() || presets.length === 0) return {}
+  const presets = isBackstageLiteStudio() ? [] : easePresets.getValue()
+  if (presets.length === 0) return {}
   return {
     easePresets: Object.fromEntries(
       presets.map(({name, ease}) => [name, ease as Json]),

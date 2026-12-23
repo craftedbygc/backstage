@@ -1,6 +1,5 @@
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import delay from '@unseenco/backstage-shared/utils/delay'
-import {original} from 'immer'
 import {val} from '@unseenco/backstage/dataverse'
 import type Project from './Project'
 import type {OnDiskState} from './store/storeTypes'
@@ -34,7 +33,7 @@ export default async function initialiseProjectState(
     withoutUndoStep: !val(studio.atomP.historic.coreByProject[projectId]),
   }
 
-  studio.transaction(({drafts}) => {
+  studio.transaction(({drafts, original}) => {
     drafts.ephemeral.coreByProject[projectId] = {
       lastExportedObject: null,
       loadingState: {type: 'loading'},

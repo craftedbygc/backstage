@@ -20,8 +20,7 @@ const PanelsRoot: React.FC = () => {
   const pinSequenceEditorPinned = useVal(
     getStudio().atomP.ahistoric.pinSequenceEditor,
   )
-  const pinSequenceEditor =
-    !isBackstageLiteStudio() && pinSequenceEditorPinned !== false
+  const pinSequenceEditor = pinSequenceEditorPinned !== false
   const paneEls = Object.entries(panes).map(([instanceId, paneInstance]) => {
     return (
       <ExtensionPaneWrapper
@@ -36,7 +35,7 @@ const PanelsRoot: React.FC = () => {
       {paneEls}
       <OutlinePanel />
       <RightPanes versionsOpen={versionsOpen} remoteOn={remoteOn} />
-      {pinSequenceEditor && <SequenceEditorPanel />}
+      {!isBackstageLiteStudio() && pinSequenceEditor && <SequenceEditorPanel />}
     </>
   )
 }

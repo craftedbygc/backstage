@@ -23,6 +23,7 @@ jobs:
       - uses: ./.github/actions/yarn-nm-install
 
       - run: yarn cli build
+      - run: node -r esbuild-register backstage/devEnv/checkLiteBundles.ts
       - run: node -r esbuild-register devEnv/checkCrossBundleState.ts
       - run: node -r esbuild-register devEnv/checkPublishedDeclarations.ts
   Docs:

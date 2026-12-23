@@ -199,7 +199,7 @@ export default class Sheet {
       return newState
     })
     if (obj) {
-      clearGsapRegistriesForSheetObject(obj)
+      if (!isBackstageLiteMode()) clearGsapRegistriesForSheetObject(obj)
       this.project._remoteSync.unregisterObject(obj)
       obj._notifyDetached()
     }
@@ -210,9 +210,9 @@ export default class Sheet {
    * this sheet instance from the project. Persisted state is kept.
    */
   unload() {
-    clearGsapRegistriesForSheetAddress(this.address)
     this.disposeRuntimeIntegrations()
     if (!isBackstageLiteMode()) {
+      clearGsapRegistriesForSheetAddress(this.address)
       for (const sequence of Object.values(this._sequences)) {
         sequence.pause()
       }
@@ -233,8 +233,9 @@ export default class Sheet {
         this._liteSequences[variantId] = new LiteSequence()
       }
       return this._liteSequences[variantId]! as unknown as Sequence
+    } else {
+      return getOrCreateFullSequence(this, this._sequences, variantId)
     }
-    return getOrCreateFullSequence(this, this._sequences, variantId)
   }
 
   getActiveSequenceVariant(): SequenceVariantId {
@@ -287,31 +288,28 @@ export default class Sheet {
   }
 
   setSequenceMode(mode: SheetSequenceMode): void {
-    if (isBackstageLiteMode()) return
-    if (this._sequenceMode.get() === mode) return
-    this._sequenceMode.set(mode)
-    syncPageScrollDriverForSheet(this)
-    reattachGsapBridgeForSheet(this)
+    if (!isBackstageLiteMode()) {
+      if (this._sequenceMode.get() === mode) return
+      this._sequenceMode.set(mode)
+      syncPageScrollDriverForSheet(this)
+      reattachGsapBridgeForSheet(this)
+    }
   }
 
   enableGsapSequenceBridge(): void {
-    if (isBackstageLiteMode()) return
-    enableGsapSequenceBridgeForSheet(this)
+    if (!isBackstageLiteMode()) enableGsapSequenceBridgeForSheet(this)
   }
 
   enableAnimeSequenceBridge(): void {
-    if (isBackstageLiteMode()) return
-    enableAnimeSequenceBridgeForSheet(this)
+    if (!isBackstageLiteMode()) enableAnimeSequenceBridgeForSheet(this)
   }
 
   disposeRuntimeIntegrations(): void {
-    if (isBackstageLiteMode()) return
-    disposeRuntimeIntegrationsForSheet(this)
+    if (!isBackstageLiteMode()) disposeRuntimeIntegrationsForSheet(this)
   }
 
   setPageScrollDriver(driver: ScrollDriver | undefined): void {
-    if (isBackstageLiteMode()) return
-    setPageScrollDriverForSheet(this, driver)
+    if (!isBackstageLiteMode()) setPageScrollDriverForSheet(this, driver)
   }
 
   getPageScrollDriver(): ScrollDriver | undefined {

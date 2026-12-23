@@ -31,8 +31,7 @@ const DockedPanelsRoot: React.FC = () => {
   const pinSequenceEditorPinned = useVal(
     getStudio().atomP.ahistoric.pinSequenceEditor,
   )
-  const pinSequenceEditor =
-    !isBackstageLiteStudio() && pinSequenceEditorPinned !== false
+  const pinSequenceEditor = pinSequenceEditorPinned !== false
   const floatingPanes = Object.values(panes).filter(
     (pane) => !dockedPanes.includes(pane!),
   )
@@ -54,7 +53,7 @@ const DockedPanelsRoot: React.FC = () => {
       <DockedDetailsSlot>
         <RightPanes versionsOpen={versionsOpen} remoteOn={remoteOn} />
       </DockedDetailsSlot>
-      {pinSequenceEditor && (
+      {!isBackstageLiteStudio() && pinSequenceEditor && (
         <DockedSequencerSlot>
           <SequenceEditorPanel />
         </DockedSequencerSlot>

@@ -86,19 +86,22 @@ export const isInVariant = (
  */
 export function getTracksOfObject(obj: SheetObject): Map<string, TrackInfo> {
   const out = new Map<string, TrackInfo>()
-  if (isBackstageLiteStudio()) return out
-  const tracks = val(
-    obj.template.getArrayOfValidSequenceTracks(shownVariant(obj.sheet)),
-  )
-  for (const {pathToProp, trackId, trackVariant} of tracks) {
-    const data = val(trackPointer(obj, trackId, trackVariant))
-    out.set(dotted(pathToProp), {
-      trackId,
-      trackVariant,
-      keyframes:
-        data?.type === 'BasicKeyframedTrack' ? [...data.keyframes] : undefined,
-      clipLibrary: clipLibraryOf(data),
-    })
+  if (!isBackstageLiteStudio()) {
+    const tracks = val(
+      obj.template.getArrayOfValidSequenceTracks(shownVariant(obj.sheet)),
+    )
+    for (const {pathToProp, trackId, trackVariant} of tracks) {
+      const data = val(trackPointer(obj, trackId, trackVariant))
+      out.set(dotted(pathToProp), {
+        trackId,
+        trackVariant,
+        keyframes:
+          data?.type === 'BasicKeyframedTrack'
+            ? [...data.keyframes]
+            : undefined,
+        clipLibrary: clipLibraryOf(data),
+      })
+    }
   }
   return out
 }

@@ -12,7 +12,7 @@ import React, {useMemo} from 'react'
 import DeterminePropEditorForDetail from '@unseenco/backstage/studio/panels/DetailPanel/DeterminePropEditorForDetail'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {useEditingToolsForCompoundProp} from '@unseenco/backstage/studio/propEditors/useEditingToolsForCompoundProp'
-import {whatPropIsHighlighted} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/whatPropIsHighlighted'
+import {usePropHighlight} from './usePropHighlight'
 import NumberPropEditor from '@unseenco/backstage/studio/propEditors/simpleEditors/NumberPropEditor'
 import type {IDetailSimplePropEditorProps} from './DetailSimplePropEditor'
 import {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
@@ -189,14 +189,7 @@ function DetailCompoundPropEditor<
     ? obj.sheet.address.sheetId
     : `${obj.sheet.address.sheetId} : ${activeVariant} → ${obj.address.objectKey}`
 
-  const isPropHighlightedD = useMemo(
-    () =>
-      whatPropIsHighlighted.getIsPropHighlightedD({
-        ...obj.address,
-        pathToProp: getPointerParts(pointerToProp).path,
-      }),
-    [pointerToProp],
-  )
+  const isPropHighlightedD = usePropHighlight(obj, pointerToProp)
 
   const isTransient = obj.template.isTransientPropPath(
     getPointerParts(pointerToProp).path,

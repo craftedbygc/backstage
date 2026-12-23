@@ -18,7 +18,11 @@ const keyframe = (
     ...overrides,
   }) as Keyframe
 
-describe('createKeyframedTrackReader()', () => {
+// Lite has no interpolation.
+const describeFull =
+  process.env.BACKSTAGE_LITE_TEST === '1' ? describe.skip : describe
+
+describeFull('createKeyframedTrackReader()', () => {
   test('interpolates between connected keyframes and holds the value elsewhere', () => {
     const read = createKeyframedTrackReader(number(0))
     const keyframes = [

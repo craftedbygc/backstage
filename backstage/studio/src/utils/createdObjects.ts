@@ -25,6 +25,7 @@ import {getOutlineNamespaceItemKey} from '@unseenco/backstage-shared/utils/outli
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {setStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
+import {isBackstageLiteStudioLocked} from './backstageLiteMode'
 
 /** A saved object that isn't on the page because its factory couldn't make it. */
 export type MissingObject = {objectKey: ObjectAddressKey; reason: string}
@@ -331,9 +332,11 @@ export function deleteObject(sheet: Sheet, objectKey: ObjectAddressKey): void {
       ...address,
       object: undefined,
     })
-    historic.projects.stateByProjectId.stateBySheetId.sequenceEditor.forgetObject(
-      address,
-    )
+    if (!isBackstageLiteStudioLocked()) {
+      historic.projects.stateByProjectId.stateBySheetId.sequenceEditor.forgetObject(
+        address,
+      )
+    }
     historic.panels.outline.selection.removeObject(address)
   })
 }
