@@ -6,9 +6,10 @@ import {usePrism} from '@unseenco/backstage/react'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
-import React, {useCallback, useRef, useState} from 'react'
+import React, {useCallback, useContext, useRef, useState} from 'react'
 import {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
 import {LeftRow} from './AnyCompositeRow'
+import {InUnfoldedClipContext} from './LeftListContext'
 import {usePropHighlightMouseEnter} from './usePropHighlightMouseEnter'
 import {PropRowKeyframeNav} from './usePropRowKeyframeNav'
 import styles from './LeftRow.module.css'
@@ -22,6 +23,7 @@ const PrimitivePropRow: React.FC<{
   ) as Pointer<$IntentionalAny>
 
   const obj = leaf.sheetObject
+  const isInUnfoldedClip = useContext(InUnfoldedClipContext)
 
   const possibleColor = usePrism(() => {
     const c = leaf.sheetObject.address
@@ -79,7 +81,7 @@ const PrimitivePropRow: React.FC<{
       leaf={leaf}
       kind="prop"
       label={label}
-      isInGraphEditor={isSelected}
+      isInGraphEditor={isSelected && !isInUnfoldedClip}
       onClick={selectParentObject}
       acts={
         <>
@@ -88,31 +90,34 @@ const PrimitivePropRow: React.FC<{
             obj={obj}
             propConfig={leaf.propConf}
           />
-          <button
-            type="button"
-            className={styles.gdotButton}
-            data-off={isSelected ? undefined : ''}
-            aria-pressed={isSelected}
-            aria-label={
-              isSelected ? 'Remove from graph editor' : 'Show in graph editor'
-            }
-            onClick={(e) => {
-              e.stopPropagation()
-              toggleSelect()
-            }}
-          >
-            <span
-              className={styles.gdot}
-              style={
-                isSelected
-                  ? {
-                      background:
-                        graphEditorColors[possibleColor ?? '1'].iconColor,
-                    }
-                  : undefined
+          {/* The graph editor only shows curves of the sequencer's own sheet */}
+          {!isInUnfoldedClip && (
+            <button
+              type="button"
+              className={styles.gdotButton}
+              data-off={isSelected ? undefined : ''}
+              aria-pressed={isSelected}
+              aria-label={
+                isSelected ? 'Remove from graph editor' : 'Show in graph editor'
               }
-            />
-          </button>
+              onClick={(e) => {
+                e.stopPropagation()
+                toggleSelect()
+              }}
+            >
+              <span
+                className={styles.gdot}
+                style={
+                  isSelected
+                    ? {
+                        background:
+                          graphEditorColors[possibleColor ?? '1'].iconColor,
+                      }
+                    : undefined
+                }
+              />
+            </button>
+          )}
         </>
       }
     />

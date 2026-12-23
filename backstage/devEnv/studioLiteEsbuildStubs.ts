@@ -55,6 +55,10 @@ export function createStudioLiteEsbuildStubsPlugin(
         path: path.join(stubDir, 'addClipRequest.liteStub.ts'),
       }))
 
+      build.onResolve({filter: /sequenceClips\/openClip$/}, () => ({
+        path: path.join(stubDir, 'openClip.liteStub.ts'),
+      }))
+
       build.onResolve({filter: /GsapReadOnlyDetailsPanel$/}, () => ({
         path: path.join(stubDir, 'GsapReadOnlyDetailsPanel.liteStub.tsx'),
       }))

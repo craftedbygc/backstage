@@ -68,6 +68,10 @@ import {
   getClipsOfObject,
   labelOfClipSource,
 } from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {
+  canUnfoldClip,
+  getOpenClip,
+} from '@unseenco/backstage/studio/sequenceClips/openClip'
 import {buildSequenceEditorNamespaceMap} from './sequenceEditorObjectNamespaces'
 
 /**
@@ -195,6 +199,13 @@ export type SequenceEditorTree_SequenceClip =
     sheetObject: SheetObject
     clip: SequenceClip
     displayLabel: string
+    /** Whether its source's rows can show under it. See `openClip.ts`. */
+    canUnfold: boolean
+    isCollapsed: boolean
+    /** The source's, on its own sheet. Only made when unfolded. */
+    children: Array<
+      SequenceEditorTree_PropWithChildren | SequenceEditorTree_PrimitiveProp
+    >
   }
 
 export type SequenceEditorTree_GsapClipTrack =
@@ -972,8 +983,12 @@ export const calculateSequenceEditorTree = (
     shouldRender: boolean,
   ) {
     for (const clip of sequenceClipsForTreeRow(sheetObject)) {
-      const nodeHeight = shouldRender ? HEIGHT_OF_ANY_TITLE : 0
-      arrayOfChildren.push({
+      const open = getOpenClip()
+      const sourceObject =
+        open?.host === sheetObject && open.clip.trackId === clip.trackId
+          ? open.sourceObject
+          : undefined
+      const row: SequenceEditorTree_SequenceClip = {
         type: 'sequenceClip',
         depth: level,
         sheetItemKey: createStudioSheetItemKey.forSheetObjectSequenceClip(
@@ -983,16 +998,36 @@ export const calculateSequenceEditorTree = (
         sheetObject,
         clip,
         displayLabel: labelOfClipSource(clip.clip.source),
+        canUnfold: canUnfoldClip(sheetObject, clip.clip.source),
+        isCollapsed: !sourceObject,
+        children: [],
         shouldRender,
         top: topSoFar,
-        nodeHeight,
-        heightIncludingChildren: nodeHeight,
+        nodeHeight: shouldRender ? HEIGHT_OF_ANY_TITLE : 0,
+        heightIncludingChildren: -1,
         n: nSoFar,
-      })
+      }
+      arrayOfChildren.push(row)
       if (shouldRender) {
         nSoFar += 1
-        topSoFar += nodeHeight
+        topSoFar += row.nodeHeight
       }
+      if (sourceObject) {
+        addProps(
+          sourceObject,
+          val(
+            sourceObject.template.getMapOfValidSequenceTracks_forStudio(
+              getStudioActiveSequenceVariant(sourceObject.sheet.address),
+            ),
+          ),
+          [],
+          val(sourceObject.template.configPointer),
+          row.children,
+          level + 1,
+          shouldRender,
+        )
+      }
+      row.heightIncludingChildren = topSoFar - row.top
     }
   }
 
@@ -1131,8 +1166,11 @@ export const calculateSequenceEditorTree = (
     level: number,
     shouldRender: boolean,
   ) {
+    // Not always this sheet's: an unfolded clip shows another object's props
+    const {projectId, sheetId} = sheetObject.address
     const isCollapsedP =
-      collapsableItemSetP.byId[
+      studio.atomP.ahistoric.projects.stateByProjectId[projectId]
+        .stateBySheetId[sheetId].sequence.collapsableItems.byId[
         createStudioSheetItemKey.forSheetObjectProp(sheetObject, pathToProp)
       ].isCollapsed
     const isCollapsed = pointerToPrism(isCollapsedP).getValue() ?? false

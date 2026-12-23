@@ -195,6 +195,33 @@
   box-shadow: inset 0 0 0 1.5px var(--sequencer-kf-sel-ring);
 }
 
+/* What is trimmed off an end of a clip, as long as it would play for. */
+.barGhost {
+  position: absolute;
+  top: 50%;
+  height: 18px;
+  margin-top: -9px;
+  box-sizing: border-box;
+  border: 1px dashed var(--sequencer-clip-gsap-border);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--sequencer-clip-gsap-bg) 0 3px,
+    transparent 3px 7px
+  );
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.barGhost[data-side='left'] {
+  border-right: 0;
+  border-radius: 5px 0 0 5px;
+}
+
+.barGhost[data-side='right'] {
+  border-left: 0;
+  border-radius: 0 5px 5px 0;
+}
+
 /* What it plays is gone. */
 .bar[data-broken],
 .bar[data-broken]:hover {

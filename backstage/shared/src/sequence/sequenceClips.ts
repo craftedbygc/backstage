@@ -185,20 +185,81 @@ export function sequenceClipRange(
 /** Cycle counts this close to a whole number are one (float noise). */
 const WHOLE_CYCLE_TOLERANCE = 1e-6
 
+type ClipTiming = Pick<
+  SequenceClipTrack,
+  'start' | 'duration' | 'cycleDuration'
+>
+
+const cycleOf = ({duration, cycleDuration}: ClipTiming): number =>
+  cycleDuration && cycleDuration > 0 ? cycleDuration : duration
+
+/**
+ * A straight line between the time of a clip's sequence and that of its source:
+ * `source = (host - offset) * speed`. It goes on past the ends of the clip.
+ */
+export type SequenceClipTimeMap = {offset: number; speed: number}
+
+/**
+ * How time runs in a clip, for showing its source's keyframes on the clip's
+ * timeline. In a looping clip that is one cycle: the one `position` is in.
+ */
+export function sequenceClipTimeMap(
+  clip: ClipTiming,
+  {from, to}: SequenceClipRange,
+  position: number,
+): SequenceClipTimeMap {
+  const cycle = cycleOf(clip)
+  // A source with one keyframe has no speed
+  const speed = to > from && cycle > 0 ? (to - from) / cycle : 1
+  const lastCycle =
+    cycle > 0 ? Math.ceil(clip.duration / cycle - WHOLE_CYCLE_TOLERANCE) - 1 : 0
+  const current =
+    cycle > 0
+      ? Math.floor((position - clip.start) / cycle + WHOLE_CYCLE_TOLERANCE)
+      : 0
+  const index = Math.max(0, Math.min(current, lastCycle))
+  return {offset: clip.start + index * cycle - from / speed, speed}
+}
+
+export const clipToSourceTime = (
+  {offset, speed}: SequenceClipTimeMap,
+  position: number,
+): number => (position - offset) * speed
+
+export const sourceToClipTime = (
+  {offset, speed}: SequenceClipTimeMap,
+  position: number,
+): number => offset + position / speed
+
+/**
+ * How much longer a clip would be at either end if it played its whole source,
+ * at the speed it has. Zero at an end that isn't trimmed.
+ */
+export function sequenceClipTrim(
+  clip: ClipTiming,
+  range: SequenceClipRange,
+  extent: SequenceClipRange,
+): {before: number; after: number} {
+  if (!(range.to > range.from)) return {before: 0, after: 0}
+  const {speed} = sequenceClipTimeMap(clip, range, clip.start)
+  const hidden = (amount: number) => (amount > 1e-3 ? amount / speed : 0)
+  return {
+    before: hidden(range.from - extent.from),
+    after: hidden(extent.to - range.to),
+  }
+}
+
 /**
  * Which position of the source a clip shows when the playhead is at `position`.
  * Before the clip that is its start, after it where it ended. A whole number of
  * cycles is the start of the next one, but the end at the end of the clip.
  */
 export function sequenceClipSourcePosition(
-  clip: Pick<SequenceClipTrack, 'start' | 'duration' | 'cycleDuration'>,
+  clip: ClipTiming,
   {from, to}: SequenceClipRange,
   position: number,
 ): number {
-  const cycle =
-    clip.cycleDuration && clip.cycleDuration > 0
-      ? clip.cycleDuration
-      : clip.duration
+  const cycle = cycleOf(clip)
   const local = position - clip.start
   if (local <= 0) return from
   if (local >= clip.duration) {

@@ -5,6 +5,7 @@ import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/
 import Left from './Left/Left'
 import DopeSheetBackground from './Right/DopeSheetBackground'
 import Right from './Right/Right'
+import RevealOpenClip from './RevealOpenClip'
 import VerticalScrollContainer from '@unseenco/backstage/studio/panels/SequenceEditorPanel/VerticalScrollContainer'
 import {SequenceEditorPaneLayoutProvider} from './SequenceEditorPaneLayoutContext'
 import {useSequencerFilterQuery} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/sequencerFilter'
@@ -48,6 +49,7 @@ const DopeSheet: React.FC<{
         <VerticalScrollContainer viewportHeight={height}>
           <Left layoutP={layoutP} />
           <Right layoutP={layoutP} />
+          <RevealOpenClip layoutP={layoutP} />
         </VerticalScrollContainer>
       </SequenceEditorPaneLayoutProvider>
     </div>

@@ -1,7 +1,6 @@
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {Atom} from '@unseenco/backstage/dataverse'
-import {val} from '@unseenco/backstage/dataverse'
 import React from 'react'
 import {DopeSnapHitZone} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnapHitZoneUI'
 import type {
@@ -37,11 +36,7 @@ const KeyframeSnapTarget: React.FC<ISnapTargetPRops> = (props) => {
       style={{
         position: 'absolute',
         top: `${props.leaf.nodeHeight / 2}px`,
-        left: `calc(${val(
-          props.layoutP.scaledSpace.leftPadding,
-        )}px + calc(var(--unitSpaceToScaledSpaceMultiplier) * ${
-          props.position
-        }px))`,
+        left: `calc(var(--scaledSpaceLeftPadding) + var(--unitSpaceToScaledSpaceMultiplier) * ${props.position}px)`,
       }}
     >
       <DopeSnapHitZone isDragging={false} position={props.position} />

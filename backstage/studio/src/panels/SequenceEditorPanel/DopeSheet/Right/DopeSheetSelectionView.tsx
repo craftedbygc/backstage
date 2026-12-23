@@ -333,6 +333,8 @@ namespace utils {
         selectionByObjectKey,
       )
     },
+    // The keyframes unfolded in it are on another sheet
+    sequenceClip() {},
     primitiveProp(logger, layout, leaf, bounds, selectionByObjectKey) {
       const {sheetObject, trackId} = leaf
       const sheetState = val(

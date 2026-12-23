@@ -4,15 +4,41 @@
 import {setupTestProject} from '@unseenco/backstage-shared/testUtils'
 import globals from '@unseenco/backstage-shared/globals'
 import type {ProjectState_Historic} from '@unseenco/backstage/projects/store/storeTypes'
+import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {SheetState_Historic} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import {
+  clipToSourceTime,
+  sequenceClipTimeMap,
+  sequenceClipTrim,
+  sourceToClipTime,
+} from '@unseenco/backstage-shared/sequence/sequenceClips'
 import type {SequenceClip} from '@unseenco/backstage-shared/sequence/sequenceClips'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceClipSource} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import * as t from '@unseenco/backstage/propTypes'
 import {privateAPI} from '@unseenco/backstage/privateAPIs'
-import {prism} from '@unseenco/backstage/dataverse'
+import {Ticker, prism} from '@unseenco/backstage/dataverse'
 import {calculateSequenceEditorTree} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+import type {SequenceEditorTree_SequenceClip} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+import DopeSnap from '@unseenco/backstage/studio/panels/SequenceEditorPanel/RightOverlay/DopeSnap'
+import type {Studio} from '@unseenco/backstage/studio/Studio'
+import {resolveSequenceEditorSheet} from '@unseenco/backstage/studio/selectors'
+import {
+  closeOpenClip,
+  findObjectOfClipUse,
+  getOpenClip,
+  showClipUse,
+  toggleOpenClip,
+} from './openClip'
+import {
+  closeAddClipDialog,
+  getAddClipMenuItems,
+  getAddClipTick,
+  pickAddClipSource,
+  toggleAddClipTarget,
+} from './addClipRequest'
+import {linkPlayheads} from './OpenClipPlayheadSync'
 import {
   describeClipUses,
   getClipEffectOnProp,
@@ -135,6 +161,7 @@ async function setup(
     getClipsOfObject(camera, DEFAULT_SEQUENCE_VARIANT)[0]
   return {
     project,
+    projectPublic,
     sheet,
     camera,
     cameraPublic,
@@ -256,6 +283,29 @@ describe('trimming', () => {
   })
 })
 
+describeFull('ticking objects to add a clip to', () => {
+  test('works for the objects of the sheet that can play the source', async () => {
+    const {sheet, camera, box} = await setup()
+    const other = privateAPI(sheet.object('Label', {text: ''}))
+    const ticks = () =>
+      [camera, box, other].map((obj) => getAddClipTick(obj)?.checked)
+    expect(ticks()).toEqual([undefined, undefined, undefined])
+
+    const [item] = getAddClipMenuItems(camera) as $IntentionalAny[]
+    item.callback()
+    expect(ticks()).toEqual([true, false, false])
+    toggleAddClipTarget(box)
+    expect(ticks()).toEqual([true, true, false])
+    pickAddClipSource(ORBIT)
+    expect(ticks()).toEqual([true, true, undefined])
+    toggleAddClipTarget(box)
+    expect(ticks()).toEqual([true, false, undefined])
+
+    closeAddClipDialog()
+    expect(ticks()).toEqual([undefined, undefined, undefined])
+  })
+})
+
 describeFull('sources', () => {
   test('offers what the object has props for, itself last', async () => {
     const {camera} = await setup({
@@ -350,6 +400,217 @@ describeFull('what clips do to a prop', () => {
       expect(cameraPublic.value.x).toBe(120)
     },
   )
+})
+
+describeFull('a prop that a clip drives', () => {
+  const x = ({camera}: {camera: SheetObject}) =>
+    camera.propsP.x as $IntentionalAny
+
+  test('keeps what is saved for it, and leaves nothing to undo', async () => {
+    const page = await setup({Camera: tracks({}, {a: clip()})})
+    const {camera, cameraPublic, studio, sheets} = page
+    const before = sheets()
+    studio.transaction(({set}) => set(x(page), 100))
+    const scrub = studio.scrub()
+    scrub.capture(({set}) => set(x(page), 200))
+    scrub.commit()
+    expect(cameraPublic.value.x).toBe(10)
+    expect(sheets()).toEqual(before)
+
+    // Its other props can still be set, also together with it
+    studio.transaction(({set}) =>
+      set(camera.propsP as $IntentionalAny, {...cameraPublic.value, y: 7}),
+    )
+    expect(cameraPublic.value).toMatchObject({x: 10, y: 7})
+  })
+
+  test('has its own keyframes locked during the clip only', async () => {
+    const page = await setup({Camera: tracks({x: [[3, 1]]}, {a: clip()})})
+    const {sheet, studio, sceneSequence} = page
+    const ownKeyframes = () =>
+      (
+        Object.values(
+          (sceneSequence().tracksByObject as Json).Camera.trackData,
+        ) as $IntentionalAny[]
+      ).find((track) => track.keyframes).keyframes.length
+    sheet.sequence.position = 3
+    studio.transaction(({unset}) => unset(x(page)))
+    expect(ownKeyframes()).toBe(1)
+    sheet.sequence.position = 8
+    studio.transaction(({set}) => set(x(page), 5))
+    expect(ownKeyframes()).toBe(2)
+  })
+})
+
+describeFull('a clip with its source unfolded', () => {
+  const unfold = async (extra: Json = {}, objects: Json = {}) => {
+    const page = await setup({
+      Camera: tracks({}, {a: clip({sourceStart: 1, sourceEnd: 5, ...extra})}),
+      ...objects,
+    })
+    const moves = page.projectPublic.sheet('Moves')
+    const orbit = privateAPI(moves.object('Orbit', props))
+    toggleOpenClip(page.camera, page.theClip())
+    const select = (objects: SheetObject[]) =>
+      page.studio.transaction(({stateEditors}) =>
+        stateEditors.studio.historic.panels.outline.selection.set(objects),
+      )
+    const shownSheet = () =>
+      prism(() => resolveSequenceEditorSheet()?.address.sheetId).getValue()
+    return {...page, moves, orbit, select, shownSheet}
+  }
+  afterEach(() => closeOpenClip())
+
+  const clipRow = ({camera, studio}: {camera: SheetObject; studio: Studio}) => {
+    const tree = prism(() =>
+      calculateSequenceEditorTree(camera.sheet, studio),
+    ).getValue()
+    const row = tree.children[0] as $IntentionalAny
+    return {tree, row: row.children[0] as SequenceEditorTree_SequenceClip}
+  }
+
+  test('has the rows of the source under it, until it is folded', async () => {
+    const page = await unfold()
+    const {row, tree} = clipRow(page)
+    expect(row).toMatchObject({
+      canUnfold: true,
+      isCollapsed: false,
+      children: [{type: 'primitiveProp', pathToProp: ['x']}],
+    })
+    expect(row.children[0].sheetObject === page.orbit).toBe(true)
+    expect(row.heightIncludingChildren).toBe(2 * row.nodeHeight)
+    expect(tree.heightIncludingChildren).toBe(3 * row.nodeHeight)
+
+    toggleOpenClip(page.camera, page.theClip())
+    expect(clipRow(page).row).toMatchObject({isCollapsed: true, children: []})
+  })
+
+  test('cannot unfold a source that is not on the page', async () => {
+    const page = await setup({Camera: tracks({}, {a: clip()})})
+    expect(clipRow(page).row.canUnfold).toBe(false)
+    toggleOpenClip(page.camera, page.theClip())
+    expect(getOpenClip()).toBeUndefined()
+  })
+
+  test('its source is edited without leaving the sheet of the clip', async () => {
+    const {camera, orbit, box, select, shownSheet} = await unfold()
+    select([camera])
+    expect(shownSheet()).toBe('Scene')
+    select([orbit])
+    expect(shownSheet()).toBe('Scene')
+    select([orbit, box])
+    expect(shownSheet()).toBe('Scene')
+    closeOpenClip()
+    select([orbit])
+    expect(shownSheet()).toBe('Moves')
+  })
+
+  test('keeps the playheads of the clip and its source together', async () => {
+    // Twice as fast as the source
+    const {sheet, moves, camera, orbit} = await unfold({duration: 2})
+    const ticker = new Ticker()
+    sheet.sequence.position = 3
+    const unlink = linkPlayheads(
+      camera.sheet.getSequence(),
+      orbit.sheet.getSequence(),
+      ticker,
+    )
+    expect(moves.sequence.position).toBe(3)
+    sheet.sequence.position = 4
+    ticker.tick()
+    expect(moves.sequence.position).toBe(5)
+    // Jumping to a keyframe of the source
+    moves.sequence.position = 1
+    ticker.tick()
+    ticker.tick()
+    expect(sheet.sequence.position).toBe(2)
+    expect(moves.sequence.position).toBe(1)
+
+    unlink()
+    sheet.sequence.position = 4
+    ticker.tick()
+    expect(moves.sequence.position).toBe(1)
+  })
+
+  test('jumping to the end of a cycle stays in it', async () => {
+    const {sheet, moves, camera, orbit} = await unfold({
+      duration: 6,
+      cycleDuration: 2,
+    })
+    const ticker = new Ticker()
+    sheet.sequence.position = 5
+    const unlink = linkPlayheads(
+      camera.sheet.getSequence(),
+      orbit.sheet.getSequence(),
+      ticker,
+    )
+    expect(moves.sequence.position).toBe(3)
+    moves.sequence.position = 5
+    ticker.tick()
+    ticker.tick()
+    expect(moves.sequence.position).toBe(5)
+    expect(sheet.sequence.position).toBeCloseTo(6, 3)
+    unlink()
+  })
+
+  test('goes from the source to a clip that plays it', async () => {
+    const {project, sheet, camera, orbit, theClip, select, shownSheet} =
+      await unfold({start: 6})
+    toggleOpenClip(camera, theClip())
+    select([orbit])
+    expect(shownSheet()).toBe('Moves')
+    orbit.sheet.getSequence().position = 2
+
+    const [use] = getClipsPlayingObject(project, ORBIT)
+    showClipUse(findObjectOfClipUse(orbit, use)!, use)
+    expect(shownSheet()).toBe('Scene')
+    expect(getOpenClip()?.host === camera).toBe(true)
+    // The playhead was before the clip: now it is where the source's was
+    expect(sheet.sequence.position).toBe(7)
+  })
+
+  test('snaps between the time of the clip and that of its source', () => {
+    document.body.innerHTML = `
+      <i id="marker" data-pos="3"></i>
+      <ul data-clip-time="2 4"><i id="key" data-pos="8"></i><i id="dragged"></i></ul>`
+    const el = (id: string) => document.getElementById(id)!
+    const snap = (over: string, dragged?: string) => {
+      document.elementFromPoint = () => el(over)
+      return DopeSnap.checkIfMouseEventSnapToPos(new MouseEvent('mousemove'), {
+        ignore: dragged ? el(dragged) : null,
+      })
+    }
+    expect(snap('key')).toBe(4)
+    expect(snap('key', 'marker')).toBe(4)
+    expect(snap('key', 'dragged')).toBe(8)
+    expect(snap('marker', 'dragged')).toBe(4)
+    expect(snap('marker')).toBe(3)
+  })
+})
+
+describe('the time in a clip', () => {
+  const at = {start: 2, duration: 4}
+  const range = {from: 4, to: 12}
+
+  test('maps to that of its source, in the cycle under the playhead', () => {
+    const map = sequenceClipTimeMap(at, range, 0)
+    expect(map.speed).toBe(2)
+    expect(clipToSourceTime(map, 3)).toBe(6)
+    expect(sourceToClipTime(map, 12)).toBe(6)
+
+    const looping = {start: 2, duration: 5, cycleDuration: 2}
+    const cycleStart = (position: number) =>
+      sourceToClipTime(sequenceClipTimeMap(looping, range, position), 4)
+    expect([0, 3, 4, 6.5, 7, 99].map(cycleStart)).toEqual([2, 2, 4, 6, 6, 6])
+  })
+
+  test('says how much is trimmed off', () => {
+    const trim = (from: number, to: number) =>
+      sequenceClipTrim(at, range, {from, to})
+    expect(trim(4, 12)).toEqual({before: 0, after: 0})
+    expect(trim(2, 13)).toEqual({before: 1, after: 0.5})
+    expect(trim(6, 10)).toEqual({before: 0, after: 0})
+  })
 })
 
 describeFull('cutting a source that clips play', () => {

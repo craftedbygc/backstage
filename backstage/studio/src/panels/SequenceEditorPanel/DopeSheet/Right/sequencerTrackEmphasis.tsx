@@ -11,6 +11,7 @@ import type {
 import type {
   SequenceEditorTree_AllRowTypes,
   SequenceEditorTree_Row,
+  SequenceEditorTree_SequenceClip,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import {
   dopeSheetSelectionHasAnyKeyframes,
@@ -18,6 +19,8 @@ import {
   objectHasDopeSheetKeyframeSelection,
   outlineSelectedSheetObjects,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/dopeSheetSelectionHighlight'
+import {ClipTimeContext} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/clipTime'
+
 /** Tracks of objects other than the selected one are drawn quieter. */
 type SequencerTrackEmphasis = 'emphasized' | 'deemphasized'
 
@@ -156,7 +159,13 @@ export function SequencerTrackEmphasisProvider(props: {
   layoutP: Pointer<SequenceEditorPanelLayout>
   children: React.ReactNode
 }) {
-  const emphasis = useSequencerTrackEmphasisForRow(props.leaf, props.layoutP)
+  const ownEmphasis = useSequencerTrackEmphasisForRow(props.leaf, props.layoutP)
+  // An unfolded clip, and what it plays, was opened to be edited
+  const isUnfolded =
+    props.leaf.type === 'sequenceClip' &&
+    !(props.leaf as SequenceEditorTree_SequenceClip).isCollapsed
+  const isInUnfoldedClip = useContext(ClipTimeContext) !== null
+  const emphasis = isUnfolded || isInUnfoldedClip ? 'emphasized' : ownEmphasis
   return (
     <SequencerTrackEmphasisContext.Provider value={emphasis}>
       {props.children}

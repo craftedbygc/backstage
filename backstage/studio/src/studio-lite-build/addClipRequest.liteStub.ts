@@ -3,3 +3,7 @@ import type {ContextMenuItem} from '@unseenco/backstage/studio/uiComponents/chor
 export function getAddClipMenuItems(): ContextMenuItem[] {
   return []
 }
+
+export const getAddClipTick = () => null
+
+export const toggleAddClipTarget = () => {}

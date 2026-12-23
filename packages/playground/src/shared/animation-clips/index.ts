@@ -33,7 +33,7 @@ const shell = mountDemoShell({
   canvas,
   title: 'Animation clips',
   description:
-    'Both cameras play <strong>Moves / Orbit</strong>. Edit its keyframes and both scenes follow, or drag, stretch and loop the clips under <strong>Stones / Camera</strong>.',
+    'Both cameras play <strong>Moves / Orbit</strong>. Double-click a clip to edit its keyframes and both scenes follow, or drag, stretch and loop the clips under <strong>Stones / Camera</strong>.',
   breakout: 0.35,
   markup: studies
     .map(

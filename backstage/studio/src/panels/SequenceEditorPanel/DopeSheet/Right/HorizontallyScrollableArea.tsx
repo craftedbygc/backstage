@@ -26,10 +26,11 @@ const HorizontallyScrollableArea: React.FC<{
    */
   absoluteLeft?: number
 }> = React.memo(({layoutP, children, height, absoluteLeft}) => {
-  const {leftWidth, unitSpaceToScaledSpaceMultiplier} = usePrism(
+  const {leftWidth, leftPadding, unitSpaceToScaledSpaceMultiplier} = usePrism(
     () => ({
       leftWidth:
         absoluteLeft !== undefined ? absoluteLeft : val(layoutP.leftDims.width),
+      leftPadding: val(layoutP.scaledSpace.leftPadding),
       unitSpaceToScaledSpaceMultiplier: val(layoutP.scaledSpace.fromUnitSpace)(
         1,
       ),
@@ -54,6 +55,7 @@ const HorizontallyScrollableArea: React.FC<{
         height: height + 'px',
         // @ts-expect-error
         '--unitSpaceToScaledSpaceMultiplier': unitSpaceToScaledSpaceMultiplier,
+        '--scaledSpaceLeftPadding': leftPadding + 'px',
       }}
     >
       {children}

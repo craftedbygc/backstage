@@ -191,8 +191,24 @@
 /* How many clips play an object's animation. */
 .uses {
   flex: none;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--studio-r-sm);
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
   color: var(--studio-text-3);
   font-size: 10px;
   font-weight: 400;
   white-space: nowrap;
+}
+
+.uses:hover,
+.uses[data-popup-open] {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+
+.uses:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
 }

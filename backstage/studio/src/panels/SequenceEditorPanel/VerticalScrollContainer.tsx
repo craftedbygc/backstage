@@ -23,6 +23,12 @@ const ctx = createContext<ReceiveVerticalWheelEventFn>(noop)
 
 const scrollByContext = createContext<(deltaY: number) => void>(noop)
 
+const revealContext = createContext<(top: number, height: number) => void>(noop)
+
+/** What covers the top of the rows, and the scrollbar under them. */
+const insetTop = transportStripHeight + topStripHeight
+const insetBottom = 12
+
 /**
  * See {@link VerticalScrollContainer} and references for how to use this.
  */
@@ -31,6 +37,11 @@ export const useReceiveVerticalWheelEvent = (): ReceiveVerticalWheelEventFn =>
 
 export function useVerticalScrollContainerScrollBy(): (deltaY: number) => void {
   return useContext(scrollByContext)
+}
+
+/** Scrolls a row into view, if it isn't: `top` as in the sequencer's tree. */
+export function useVerticalScrollContainerReveal() {
+  return useContext(revealContext)
 }
 
 /**
@@ -59,6 +70,13 @@ const VerticalScrollContainer: React.FC<{
     },
     [],
   )
+  const reveal = useCallback((top: number, height: number) => {
+    const el = ref.current!
+    const above = top - insetTop
+    const below = top + height + insetBottom - el.clientHeight
+    if (el.scrollTop > above || below > above) el.scrollTop = above
+    else if (el.scrollTop < below) el.scrollTop = below
+  }, [])
 
   return (
     <scrollByContext.Provider
@@ -67,27 +85,29 @@ const VerticalScrollContainer: React.FC<{
       }}
     >
       <ctx.Provider value={receiveVerticalWheelEvent}>
-        <SequencerRowWindowProvider value={rowWindow}>
-          <ScrollArea
-            viewportRef={ref}
-            viewportClassName={styles.viewport}
-            // the bar runs between the ruler and the horizontal scrollbar
-            insetTop={transportStripHeight + topStripHeight}
-            insetBottom={12}
-            // inline: Base UI sets the root's `position: relative` inline
-            style={{
-              position: 'absolute',
-              inset: 0,
-              zIndex: zIndexes.scrollableArea,
-            }}
-            data-sequence-editor-vertical-scroll=""
-            onScroll={(event) => {
-              rowWindow.setScrollTop(event.currentTarget.scrollTop)
-            }}
-          >
-            {props.children}
-          </ScrollArea>
-        </SequencerRowWindowProvider>
+        <revealContext.Provider value={reveal}>
+          <SequencerRowWindowProvider value={rowWindow}>
+            <ScrollArea
+              viewportRef={ref}
+              viewportClassName={styles.viewport}
+              // the bar runs between the ruler and the horizontal scrollbar
+              insetTop={insetTop}
+              insetBottom={insetBottom}
+              // inline: Base UI sets the root's `position: relative` inline
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: zIndexes.scrollableArea,
+              }}
+              data-sequence-editor-vertical-scroll=""
+              onScroll={(event) => {
+                rowWindow.setScrollTop(event.currentTarget.scrollTop)
+              }}
+            >
+              {props.children}
+            </ScrollArea>
+          </SequencerRowWindowProvider>
+        </revealContext.Provider>
       </ctx.Provider>
     </scrollByContext.Provider>
   )

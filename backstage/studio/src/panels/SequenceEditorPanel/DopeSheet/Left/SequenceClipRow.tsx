@@ -5,7 +5,11 @@ import {renderSequenceClipLabel} from '@unseenco/backstage/studio/gsap/GsapKindB
 import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {getClipProblem} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {toggleOpenClip} from '@unseenco/backstage/studio/sequenceClips/openClip'
 import {LeftRow} from './AnyCompositeRow'
+import {InUnfoldedClipContext} from './LeftListContext'
+import {decideRowByPropType} from './PropWithChildrenRow'
+import styles from './LeftRow.module.css'
 
 const SequenceClipLeftRow: React.FC<{
   leaf: SequenceEditorTree_SequenceClip
@@ -26,8 +30,24 @@ const SequenceClipLeftRow: React.FC<{
           {renderSequenceClipLabel(displayLabel) as React.ReactElement}
         </Tooltip>
       }
+      twist={
+        leaf.canUnfold
+          ? {
+              isCollapsed: leaf.isCollapsed,
+              toggle: () => toggleOpenClip(sheetObject, clip),
+            }
+          : undefined
+      }
       onClick={() => selectSheetObjectInOutline(sheetObject)}
-    />
+    >
+      {leaf.children.length > 0 && (
+        <InUnfoldedClipContext.Provider value={true}>
+          <ul className={styles.children}>
+            {leaf.children.map(decideRowByPropType)}
+          </ul>
+        </InUnfoldedClipContext.Provider>
+      )}
+    </LeftRow>
   )
 }
 

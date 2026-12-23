@@ -56,6 +56,25 @@ export function SequencerClipBar({
   )
 }
 
+/** What is trimmed off one end of a clip, faint next to its bar. In px. */
+export function SequencerClipBarGhost({
+  side,
+  ...style
+}: {
+  side: 'left' | 'right'
+  left: number
+  width: number
+}) {
+  return (
+    <div
+      className={styles.barGhost}
+      style={style}
+      data-side={side}
+      data-testid="sequence-clip-ghost"
+    />
+  )
+}
+
 export function SequencerClipBarLabel(props: {
   children?: React.ReactNode
   /** Quieter text after the label, e.g. a clip's duration. */

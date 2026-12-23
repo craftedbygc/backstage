@@ -26,6 +26,7 @@ import {
   setStudioActiveSequenceVariant,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {labelOfClipSource, readClipSourceTracks} from './clipModel'
+import {closeOpenClip, findClipSourceObject} from './openClip'
 
 const MIN_CLIP_DURATION = 0.01
 
@@ -250,14 +251,7 @@ export function openClipSource(
   obj: SheetObject,
   source: SequenceClipSource,
 ): void {
-  const template = val(obj.template.project.sheetTemplatesP)[source.sheetId]
-  const {sheetInstanceId} = obj.sheet.address
-  const sheets = template?.getInstances() ?? []
-  const sheet =
-    sheets.find((s) => s.address.sheetInstanceId === sheetInstanceId) ??
-    sheets.find((s) => s.address.sheetInstanceId === 'default') ??
-    sheets[0]
-  const sourceObject = sheet?.getObject(source.objectKey)
+  const sourceObject = findClipSourceObject(obj, source)
   if (!sourceObject) {
     notify.info(
       `${labelOfClipSource(source)} is not on this page`,
@@ -265,6 +259,7 @@ export function openClipSource(
     )
     return
   }
+  closeOpenClip()
   getStudio().transaction(({stateEditors}) => {
     setStudioActiveSequenceVariant(
       sourceObject.sheet.address,

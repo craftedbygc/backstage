@@ -1,8 +1,7 @@
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {SequenceClipTrack} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {val} from '@unseenco/backstage/dataverse'
-import {usePrism, useVal} from '@unseenco/backstage/react'
-import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
+import {usePrism} from '@unseenco/backstage/react'
 import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
 import {
@@ -17,23 +16,27 @@ import {
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import BasicNumberInput from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
 import React, {useId, useRef, useState} from 'react'
-import {addClipRequest, closeAddClipDialog} from './addClipRequest'
-import {canPlayClipSource, listClipSourceOptions} from './clipModel'
+import {
+  addClipRequest,
+  canBeAddClipTarget,
+  closeAddClipDialog,
+  pickAddClipSource,
+  toggleAddClipTarget,
+} from './addClipRequest'
+import {labelOfClipSource, listClipSourceOptions} from './clipModel'
 import type {ClipSourceOption} from './clipModel'
 import {addClipsAtPlayhead, isPageModeSheet} from './editClips'
 import styles from './SequenceClips.module.css'
 
 /** "Add animation from…": picks what plays, and where else to add it. */
 const AddClipDialog: React.FC = () => {
-  const request = useVal(addClipRequest.pointer)
-  return request ? <Content obj={request.obj} /> : null
+  const obj = usePrism(() => val(addClipRequest.pointer)?.obj, [])
+  return obj ? <Content obj={obj} /> : null
 }
 
 const Content: React.FC<{obj: SheetObject}> = ({obj}) => {
   const [query, setQuery] = useState('')
-  const [picked, setPicked] = useState<ClipSourceOption>()
   const [mode, setMode] = useState<'replace' | 'add'>('replace')
-  const [others, setOthers] = useState<SheetObject[]>([])
   const [stagger, setStagger] = useState(0)
   const searchRef = useRef<HTMLInputElement>(null)
   const staggerId = useId()
@@ -48,23 +51,22 @@ const Content: React.FC<{obj: SheetObject}> = ({obj}) => {
     }),
     [obj],
   )
-  // The other objects on the sheet that the picked animation can play on.
-  const candidates = usePrism(
-    () =>
-      picked
-        ? Object.values(val(obj.sheet.objectsP)).filter(
-            (o): o is SheetObject =>
-              !!o &&
-              o !== obj &&
-              !isGsapSheetObjectKey(o.address.objectKey) &&
-              o.address.objectKey !== picked.source.objectKey &&
-              canPlayClipSource(o, picked.source),
-          )
+  const {pickedLabel, candidates, others} = usePrism(() => {
+    const request = val(addClipRequest.pointer) ?? {obj, others: []}
+    const canGetClip = (o: SheetObject | undefined): o is SheetObject =>
+      !!o && canBeAddClipTarget(request, o)
+    return {
+      pickedLabel: request.source && labelOfClipSource(request.source),
+      // The other objects on the sheet that the picked animation can play on
+      candidates: request.source
+        ? Object.values(val(obj.sheet.objectsP)).filter(canGetClip)
         : [],
-    [obj, picked],
-  )
+      others: request.others.filter(canGetClip),
+    }
+  }, [obj])
 
-  const targets = [obj, ...others.filter((o) => candidates.includes(o))]
+  const picked = options.find(({label}) => label === pickedLabel)
+  const targets = [obj, ...others]
   const clipMode: SequenceClipTrack['mode'] =
     mode === 'add' && picked?.canAdd ? 'add' : 'replace'
 
@@ -87,6 +89,8 @@ const Content: React.FC<{obj: SheetObject}> = ({obj}) => {
     <Dialog
       open
       onOpenChange={(open) => !open && closeAddClipDialog()}
+      // Objects are ticked in the outline too
+      modal={false}
       initialFocus={searchRef}
       width={380}
       closeButton
@@ -134,9 +138,9 @@ const Content: React.FC<{obj: SheetObject}> = ({obj}) => {
                         key={option.label}
                         type="button"
                         role="radio"
-                        aria-checked={option.label === picked?.label}
+                        aria-checked={option === picked}
                         className={styles.source}
-                        onClick={() => setPicked(option)}
+                        onClick={() => pickAddClipSource(option.source)}
                         onDoubleClick={() => add(option)}
                       >
                         <span className={styles.sourceName}>
@@ -172,7 +176,9 @@ const Content: React.FC<{obj: SheetObject}> = ({obj}) => {
             )}
             {candidates.length > 0 && (
               <div>
-                <FieldLabel aside={`${targets.length - 1} picked`}>
+                <FieldLabel
+                  aside={`${others.length} ticked, here or in the outline`}
+                >
                   Also add to
                 </FieldLabel>
                 <ScrollArea viewportClassName={styles.others}>
@@ -180,13 +186,7 @@ const Content: React.FC<{obj: SheetObject}> = ({obj}) => {
                     <label key={o.address.objectKey} className={styles.other}>
                       <Checkbox
                         checked={others.includes(o)}
-                        onCheckedChange={(checked) =>
-                          setOthers(
-                            checked
-                              ? [...others, o]
-                              : others.filter((other) => other !== o),
-                          )
-                        }
+                        onCheckedChange={() => toggleAddClipTarget(o)}
                       />
                       {sheetObjectDisplayName(o.address.objectKey)}
                     </label>
