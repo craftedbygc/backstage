@@ -1,4 +1,4 @@
-/* eslint-disable no-restricted-syntax */
+/* oxlint-disable local/package-boundary */
 import '@unseenco/backstage/studio'
 import {getProject} from '@unseenco/backstage'
 import {privateAPI} from '@unseenco/backstage/privateAPIs'
@@ -9,7 +9,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getCoreTicker} from '@unseenco/backstage/coreTicker'
 import globals from './globals'
 import type {SheetId} from './utils/ids'
-/* eslint-enable no-restricted-syntax */
+/* oxlint-enable local/package-boundary */
 
 const defaultProps = {
   position: {

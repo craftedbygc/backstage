@@ -79,16 +79,17 @@ $ yarn typecheck --watch
 
 ### Linting
 
-We're using a minimal [ESLint](https://eslint.org)
-setup for linting. If your editor supports ESLint, you should get diagnostics as
-you code. You can also run the lint command from the root of the repo:
+We're using a minimal [Oxlint](https://oxc.rs/docs/guide/usage/linter)
+setup for linting. If your editor has the
+[Oxc extension](https://oxc.rs/docs/guide/usage/linter/editors), you should get
+diagnostics as you code. You can also run the lint command from the root of the repo:
 
 ```sh
 $ yarn lint:all
 ```
 
 Some lint rules have
-[autofix](https://eslint.org/docs/user-guide/command-line-interface#fixing-problems),
+[autofix](https://oxc.rs/docs/guide/usage/linter/automatic-fixes),
 so you can run:
 
 ```sh
@@ -158,10 +159,10 @@ $ yarn typecheck
 # Typecheck all the packages in watch mode
 $ yarn typecheck --watch
 
-# Run eslint on the repo
+# Lint the repo
 $ yarn lint:all
 
-# Run eslint and auto fix
+# Lint and auto fix
 $ yarn lint:all --fix
 
 # Build all the packages
