@@ -38,6 +38,11 @@ import {
   getCopyPasteMenuItems,
   toggleCopyTarget,
 } from '@unseenco/backstage/studio/propEditors/copyPasteValues'
+import {
+  deleteObject,
+  duplicateObject,
+  isCreatedObject,
+} from '@unseenco/backstage/studio/utils/createdObjects'
 import {CopyCheckbox} from './CopyCheckbox'
 import {
   gsapKindBadgeForSheetObject,
@@ -117,6 +122,22 @@ export const ObjectItem: React.FC<{
       }),
     ]
 
+    const createdItems: IContextMenuItem[] = isCreatedObject(sheetObject)
+      ? [
+          {
+            type: 'normal',
+            label: 'Duplicate',
+            callback: () => duplicateObject(sheetObject),
+          },
+          {
+            type: 'normal',
+            label: 'Delete',
+            danger: true,
+            callback: () => deleteObject(sheetObject.sheet, objectKey),
+          },
+        ]
+      : []
+
     if (variant === DEFAULT_SEQUENCE_VARIANT) {
       return [
         ...gsapItems,
@@ -148,6 +169,7 @@ export const ObjectItem: React.FC<{
               })
             },
           })),
+        ...createdItems,
       ]
     }
 
@@ -176,6 +198,7 @@ export const ObjectItem: React.FC<{
           })
         },
       },
+      ...createdItems,
     ]
   }, [sheetObject, variant])
 

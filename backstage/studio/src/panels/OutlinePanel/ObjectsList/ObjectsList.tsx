@@ -3,8 +3,9 @@ import {usePrism} from '@unseenco/backstage/react'
 import {stableVal} from '@unseenco/backstage/studio/utils/stableVal'
 import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import {val} from '@unseenco/backstage/dataverse'
-import React from 'react'
+import React, {useMemo} from 'react'
 import {ObjectItem} from './ObjectItem'
+import {MissingObjectItem} from './MissingObjectItem'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import BaseItem from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
 import {FolderIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
@@ -15,7 +16,15 @@ import {
   useCollapseStateInOutlinePanel,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import type {NamespacedObjects} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
+import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import {getMissingObjects} from '@unseenco/backstage/studio/utils/createdObjects'
+import type {MissingObject} from '@unseenco/backstage/studio/utils/createdObjects'
+import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
+import {
+  useFactoryNames,
+  useNewObject,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/NewObject'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {
   getOutlineSearchQuery,
@@ -26,6 +35,7 @@ import {
   compareOutlineEntries,
   minOutlineOrder,
 } from '@unseenco/backstage-shared/utils/outlineNamespaces'
+import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/variantObjectOverrides'
 
 const ObjectsList: React.FC<{
@@ -63,9 +73,19 @@ const ObjectsList: React.FC<{
       )
       .filter((object) => keysInVariant.includes(object.address.objectKey))
 
+    // Studio makes objects on the sheet itself, not on one of its variants.
+    const missingObjects = (
+      variant === DEFAULT_SEQUENCE_VARIANT ? getMissingObjects(sheet) : []
+    ).filter(
+      ({objectKey}) => !filterObjects || matchesOutlineQuery(query, objectKey),
+    )
+
     const rootObject: NamespacedObjects = new Map()
     objects.forEach((object) => {
-      addToNamespace(rootObject, object)
+      addToNamespace(rootObject, {object}, getObjectNamespacePath(object))
+    })
+    missingObjects.forEach((missing) => {
+      addToNamespace(rootObject, {missing}, splitObjectKey(missing.objectKey))
     })
 
     const outlineNamespaces = val(
@@ -107,12 +127,13 @@ function NamespaceTree(props: {
   return (
     <>
       {sortNamespaceEntries(props.namespace).map(
-        ([label, {object, nested}]) => {
+        ([label, {object, missing, nested}]) => {
           return (
             <Namespace
               key={label}
               label={label}
               object={object}
+              missing={missing}
               nested={nested}
               visualIndentation={props.visualIndentation}
               path={props.path}
@@ -130,12 +151,13 @@ function Namespace(props: {
   nested?: NamespacedObjects
   label: string
   object?: SheetObject
+  missing?: MissingObject
   visualIndentation: number
   path: string[]
   sheet: Sheet
   variant: SequenceVariantId
 }) {
-  const {nested, label, object, sheet} = props
+  const {nested, label, object, missing, sheet} = props
   const {collapsed, setCollapsed} = useCollapseStateInOutlinePanel({
     type: 'namespace',
     sheet,
@@ -168,11 +190,20 @@ function Namespace(props: {
   return (
     <React.Fragment key={`${label} - ${props.visualIndentation}`}>
       {sameNameElt}
-      {nestedChildrenElt && (
-        <BaseItem
-          selectionStatus="not-selectable"
+      {missing && (
+        <MissingObjectItem
+          sheet={sheet}
+          missing={missing}
           label={label}
-          icon={<FolderIcon />}
+          depth={props.visualIndentation}
+        />
+      )}
+      {nestedChildrenElt && (
+        <FolderItem
+          sheet={sheet}
+          label={label}
+          // Only a factory's own folder, at the top, can make more.
+          factoryName={props.path.length === 0 ? label : undefined}
           // key necessary for no duplicate keys (next to other React.Fragments)
           key={`baseItem(${label})`}
           depth={props.visualIndentation}
@@ -182,6 +213,43 @@ function Namespace(props: {
         />
       )}
     </React.Fragment>
+  )
+}
+
+/** A folder of objects. Right-clicking a factory's folder can add to it. */
+const FolderItem: React.FC<{
+  sheet: Sheet
+  label: string
+  factoryName: string | undefined
+  depth: number
+  children: React.ReactNode
+  collapsed: boolean
+  setIsCollapsed: (collapsed: boolean) => void
+}> = ({sheet, factoryName, ...props}) => {
+  const [headerRef, headerNode] = useRefAndState<HTMLDivElement | null>(null)
+  const allFactoryNames = useFactoryNames(sheet)
+  const factoryNames = useMemo(
+    () => allFactoryNames.filter((name) => name === factoryName),
+    [allFactoryNames, factoryName],
+  )
+  const {prompt, menuItems} = useNewObject(sheet, factoryNames, headerRef)
+  const [contextMenu] = useContextMenu(headerNode, {
+    menuItems,
+    displayName: 'Outline folder',
+    disabled: menuItems.length === 0,
+  })
+
+  return (
+    <>
+      {contextMenu}
+      {menuItems.length > 0 && prompt}
+      <BaseItem
+        {...props}
+        selectionStatus="not-selectable"
+        icon={<FolderIcon />}
+        headerRef={headerRef}
+      />
+    </>
   )
 }
 
@@ -214,8 +282,8 @@ function sortNamespaceEntries(namespace: NamespacedObjects) {
 
 function addToNamespace(
   mutObjects: NamespacedObjects,
-  object: SheetObject,
-  path = getObjectNamespacePath(object),
+  item: {object: SheetObject} | {missing: MissingObject},
+  path: string[],
 ) {
   const [next, ...rest] = path
   let existing = mutObjects.get(next)
@@ -232,24 +300,22 @@ function addToNamespace(
     console.assert(
       !existing.object,
       'expect not to have existing object with same name',
-      {existing, object},
+      {existing, item},
     )
-    existing.object = object
+    Object.assign(existing, item)
   } else {
     if (!existing.nested) {
       existing.nested = new Map()
     }
 
-    addToNamespace(existing.nested, object, rest)
+    addToNamespace(existing.nested, item, rest)
   }
 }
 
 function getObjectNamespacePath(object: SheetObject): string[] {
   let existing = OBJECT_SPLITS_MEMO.get(object)
   if (!existing) {
-    existing = object.address.objectKey.split(
-      RE_SPLIT_BY_SLASH_WITHOUT_WHITESPACE,
-    )
+    existing = splitObjectKey(object.address.objectKey)
     console.assert(existing.length > 0, 'expected not empty')
     OBJECT_SPLITS_MEMO.set(object, existing)
   }
@@ -260,4 +326,6 @@ function getObjectNamespacePath(object: SheetObject): string[] {
  * Go look for `sanifySlashedPath` in a `utils/slashedPaths.ts`.
  */
 const RE_SPLIT_BY_SLASH_WITHOUT_WHITESPACE = /\s*\/\s*/g
+const splitObjectKey = (key: string) =>
+  key.split(RE_SPLIT_BY_SLASH_WITHOUT_WHITESPACE)
 const OBJECT_SPLITS_MEMO = new WeakMap<SheetObject, string[]>()

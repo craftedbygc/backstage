@@ -8,7 +8,7 @@ import {
 import {usePrism} from '@unseenco/backstage/react'
 import {stableVal} from '@unseenco/backstage/studio/utils/stableVal'
 import {val} from '@unseenco/backstage/dataverse'
-import React, {useCallback} from 'react'
+import React, {useCallback, useRef} from 'react'
 import BaseItem, {
   RowUnsavedDot,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
@@ -22,6 +22,13 @@ import {
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
 import {sheetHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/objectHasDivergedFromSavedState'
 import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/savedStateTitles'
+import {
+  NewObjectButton,
+  useFactoryNames,
+  useNewObject,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/NewObject'
+import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
+import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {useOutlineSearchQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
 
 export const SheetItem: React.FC<{
@@ -56,7 +63,20 @@ const SheetItemContent: React.FC<{
     })
   }, [sheet])
 
-  return usePrism(() => {
+  const [headerRef, headerNode] = useRefAndState<HTMLDivElement | null>(null)
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const {
+    prompt,
+    menuItems,
+    isOpen: isNaming,
+  } = useNewObject(sheet, useFactoryNames(sheet), addButtonRef)
+  const [contextMenu] = useContextMenu(headerNode, {
+    menuItems,
+    displayName: 'Outline sheet',
+    disabled: menuItems.length === 0,
+  })
+
+  const row = usePrism(() => {
     const selection = getOutlineSelection()
     // These read the whole sheet's state, which changes on every edit.
     const diverged = stableVal(
@@ -92,9 +112,21 @@ const SheetItemContent: React.FC<{
         }
         label={sheet.address.sheetId}
         icon={<SheetIcon />}
+        headerRef={headerRef}
         end={
-          diverged ? (
-            <RowUnsavedDot title={DIVERGED_FROM_SAVED_STATE_TITLE} />
+          diverged || menuItems.length > 0 ? (
+            <>
+              {diverged && (
+                <RowUnsavedDot title={DIVERGED_FROM_SAVED_STATE_TITLE} />
+              )}
+              {menuItems.length > 0 && (
+                <NewObjectButton
+                  ref={addButtonRef}
+                  menuItems={menuItems}
+                  isOpen={isNaming}
+                />
+              )}
+            </>
           ) : undefined
         }
       >
@@ -119,5 +151,13 @@ const SheetItemContent: React.FC<{
         </>
       </BaseItem>
     )
-  }, [depth, collapsed, sheet, setSelectedSheet])
+  }, [depth, collapsed, sheet, setSelectedSheet, menuItems, isNaming])
+
+  return (
+    <>
+      {contextMenu}
+      {menuItems.length > 0 && prompt}
+      {row}
+    </>
+  )
 }

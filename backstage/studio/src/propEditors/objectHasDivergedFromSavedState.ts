@@ -172,6 +172,10 @@ export function objectKeysReferencedInSheet(
     keys.add(objectKey as ObjectAddressKey)
   }
 
+  for (const objectKey of Object.keys(sheet?.createdObjects ?? {})) {
+    keys.add(objectKey as ObjectAddressKey)
+  }
+
   return keys
 }
 
@@ -181,6 +185,15 @@ export function sheetObjectDivergesFromSavedState(
   objectKey: ObjectAddressKey,
   currentAhistoricSheet: SheetAhistoricState | undefined,
 ): boolean {
+  if (
+    !deepEqual(
+      currentSheet?.createdObjects?.[objectKey],
+      onDiskSheet?.createdObjects?.[objectKey],
+    )
+  ) {
+    return true
+  }
+
   if (objectStaticOverridesDiffer(currentSheet, onDiskSheet, objectKey)) {
     return true
   }
@@ -259,9 +272,9 @@ const sequenceLevelProps = (
 
 /**
  * True when the sheet's own props differ from the saved state: each
- * sequence's length and sub-units, which sequences exist, and which objects a
- * variant overrides. Anything per object (values, tracks) is left to the
- * object rows.
+ * sequence's length and sub-units, which sequences exist, which objects a
+ * variant overrides, and created objects that were deleted. Anything per
+ * object (values, tracks) is left to the object rows.
  */
 export function sheetLevelDivergesFromSavedState(
   currentSheet: SheetState_Historic | undefined,
@@ -289,6 +302,13 @@ export function sheetLevelDivergesFromSavedState(
     )
   ) {
     return true
+  }
+
+  // One that was added shows it on its own row.
+  for (const objectKey of Object.keys(onDiskSheet?.createdObjects ?? {})) {
+    if (!currentSheet?.createdObjects?.[objectKey as ObjectAddressKey]) {
+      return true
+    }
   }
 
   const overrides = (sheet: SheetState_Historic | undefined) =>

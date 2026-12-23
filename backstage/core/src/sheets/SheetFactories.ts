@@ -197,7 +197,8 @@ export default class SheetFactories {
       `Two objects are called "${objectKey}"`,
       `The one from your code is used, and the one made in Studio with the ` +
         `"${factoryName}" factory is left out. They share their saved values.\n\n` +
-        `To fix this, rename the object in your code, or delete the one made in Studio.`,
+        `To fix this, rename the object in your code. The one made in Studio then ` +
+        `comes back, and can be deleted there.`,
     )
   }
 

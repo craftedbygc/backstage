@@ -39,6 +39,8 @@ const BaseItem: React.FC<{
   headerRef?: React.Ref<HTMLDivElement>
   /** Tooltip shown when hovering the row. */
   tooltip?: React.ReactNode
+  /** Greyed out: a saved object that isn't on the page. */
+  missing?: boolean
 }> = ({
   label,
   children,
@@ -53,6 +55,7 @@ const BaseItem: React.FC<{
   setIsCollapsed,
   headerRef,
   tooltip,
+  missing,
 }) => {
   const canContainChildren = children !== undefined
 
@@ -108,6 +111,7 @@ const BaseItem: React.FC<{
           data-header
           data-kind={kind}
           data-active={active ? '' : undefined}
+          data-missing={missing ? '' : undefined}
           data-selected={selectionStatus === 'selected' ? '' : undefined}
           data-descendant-selected={
             selectionStatus === 'descendant-is-selected' ? '' : undefined
