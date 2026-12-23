@@ -1,6 +1,6 @@
 import type {ISheetObject} from '@unseenco/backstage'
 import type {Object3D} from 'three'
-import {getSheetObjectForObject3D} from './objectRegistry'
+import {getSheetObjectsForObject3D} from './objectRegistry'
 
 function isObject3D(value: unknown): value is Object3D {
   return (
@@ -37,8 +37,7 @@ export function detachAutoAdded(target: Object3D | ISheetObject): void {
   if (isObject3D(target)) {
     const sheetObjects: ISheetObject[] = []
     target.traverse((child) => {
-      const sheetObject = getSheetObjectForObject3D(child)
-      if (sheetObject) sheetObjects.push(sheetObject)
+      sheetObjects.push(...getSheetObjectsForObject3D(child))
     })
     for (const sheetObject of sheetObjects) {
       detachSheetObjectIfAttached(sheetObject)

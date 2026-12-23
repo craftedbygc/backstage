@@ -67,7 +67,7 @@ describe('autoAdd teardown', () => {
     expect(getSheetObjectForObject3D(box)).toBeUndefined()
     expect(getObject3DForSheetObject(obj)).toBeUndefined()
     expect(isRegisteredObject(box)).toBe(false)
-    expect(getMaterialEntry(box.material)).toBeUndefined()
+    expect(getMaterialEntry(box.material, sheet)).toBeUndefined()
 
     // The detached instance no longer drives the mesh.
     obj.initialValue = {transform: {position: {x: 7}}}
@@ -125,7 +125,7 @@ describe('autoAdd teardown', () => {
 
     detachAutoAdded(b)
     expect(keys(sheet)).toEqual([])
-    expect(getMaterialEntry(material)).toBeUndefined()
+    expect(getMaterialEntry(material, sheet)).toBeUndefined()
 
     shared.initialValue = {material: {opacity: 0.25}}
     ticker.tick()
@@ -149,7 +149,7 @@ describe('autoAdd teardown', () => {
     detachAutoAdded(matObj)
     expect(keys(sheet)).toEqual(['A'])
     expect(objA.getShowPropsOf()).not.toContain(matObj)
-    expect(getMaterialEntry(material)).toBeUndefined()
+    expect(getMaterialEntry(material, sheet)).toBeUndefined()
   })
 
   test('sheet.unload cleans up, and re-adding restores a working binding', async () => {
@@ -164,7 +164,7 @@ describe('autoAdd teardown', () => {
     sheet.unload()
     expect(getSheetObjectForObject3D(a)).toBeUndefined()
     expect(getSheetObjectForObject3D(b)).toBeUndefined()
-    expect(getMaterialEntry(material)).toBeUndefined()
+    expect(getMaterialEntry(material, sheet)).toBeUndefined()
 
     const sheet2 = sheet.project.sheet(sheet.address.sheetId)
     const objA = autoAddObject(a, sheet2)

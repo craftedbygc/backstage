@@ -66,7 +66,7 @@ describe('autoAddObject registration', () => {
     expect(second).toBe(first)
     // Its own material is not treated as shared.
     expect(first.value).toHaveProperty('material')
-    expect(getMaterialEntry(box.material)?.mode).toBe('embedded')
+    expect(getMaterialEntry(box.material, sheet)?.mode).toBe('embedded')
     expect(
       sheet.getObjects().filter((o) => o.address.objectKey !== 'obj'),
     ).toHaveLength(1)
@@ -199,7 +199,7 @@ describe('shared material split options (bugs 14, 15)', () => {
     expect(host.getShowPropsOf()).toContain(materialObj)
     expect(materialObj.address.objectKey).toBe('My Late Material')
 
-    const entry = getMaterialEntry(material)!
+    const entry = getMaterialEntry(material, sheet)!
     expect(entry.mode).toBe('shared')
     expect(entry.autoCreated).toBe(false)
     expect(entry.users?.has(host)).toBe(true)

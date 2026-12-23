@@ -6,7 +6,7 @@ import {
   sheetObjectDivergesFromSavedState,
 } from '@unseenco/backstage/studio'
 import {val} from '@unseenco/backstage/dataverse'
-import {getSheetObjectForObject3D} from './objectRegistry'
+import {getSheetObjectsInScene} from './sceneWriters'
 
 function sheetObjectHasDivergedFromSavedState(
   sheetObject: ISheetObject,
@@ -46,12 +46,9 @@ function sheetObjectHasDivergedFromSavedState(
 export function sceneHasDivergedFromSavedState(scene: Scene): boolean {
   let diverged = false
   scene.traverse((object: Object3D) => {
-    if (diverged) return
-    const sheetObject = getSheetObjectForObject3D(object)
-    if (!sheetObject) return
-    if (sheetObjectHasDivergedFromSavedState(sheetObject)) {
-      diverged = true
-    }
+    diverged ||= getSheetObjectsInScene(object, scene).some(
+      sheetObjectHasDivergedFromSavedState,
+    )
   })
   return diverged
 }

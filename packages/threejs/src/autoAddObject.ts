@@ -14,7 +14,7 @@ import type {SceneValues} from './buildSceneProps'
 import {buildTransformProps} from './buildTransformProps'
 import type {UniformGuiMap, UniformMap} from './uniformProps'
 import {createChangeTracker} from './changedValues'
-import type {ExcludeInput, PropPathInput} from './config'
+import type {ExcludeInput, PropPathInput, SharedOption} from './config'
 import {getBackstageThreejsConfig, resolveAutoAddObjectOptions} from './config'
 import {getObjectTypeLabel} from './objectTypes'
 import {
@@ -22,27 +22,27 @@ import {
   mergePropPathInputs,
 } from './propPathOptions'
 import {
+  getMaterialEntries,
   getMaterialEntry,
   isNamedMaterial,
   mergeShowPropsOf,
   releaseMaterialUser,
-  resolveSharedMaterialObjectKey,
   setMaterialEntry,
 } from './materialRegistry'
 import type {MaterialBinding, SharedMaterialOptions} from './materialRegistry'
-import {
-  getSheetObjectForObject3D,
-  registerObjectLink,
-  unregisterObjectLink,
-} from './objectRegistry'
+import {registerObjectLink, unregisterObjectLink} from './objectRegistry'
 import {
   createHelperSheetObject,
   findExistingRegistration,
   sheetObjectId,
 } from './registrationGuard'
+import {buildFromOriginalValues, connectWriter} from './sceneWriters'
 import {
   createSharedMaterialObject,
+  sharedMaterialKeyFor,
+  shareMaterialOfMesh,
   splitEmbeddedMaterial,
+  splitOnOtherSheets,
 } from './sharedMaterial'
 import {releaseUniforms} from './tslUniforms'
 import type {TransientPropPath} from '@unseenco/backstage-shared/utils/transientPropPaths'
@@ -92,6 +92,15 @@ export type AutoAddObjectOptions = {
   uniforms?: UniformMap
   /** Range/step hints for {@link AutoAddObjectOptions.uniforms}. */
   uniformsGui?: UniformGuiMap
+  /**
+   * Shares the values with other sheets: `true` under the object's own key,
+   * `'Car'` under that one. List what differs per scene in `local`:
+   * `{key: 'Car', local: ['position']}`. See {@link SharedOption}.
+   *
+   * It covers the material too. A material that meshes on several sheets use is
+   * shared between them without this.
+   */
+  shared?: SharedOption
 }
 
 function getMeshMaterial(object: Object3D): Material | Material[] | undefined {
@@ -145,6 +154,9 @@ function toCameraExclude(
  * Only values that change in Backstage are written to the object, so the app
  * can animate the others itself.
  *
+ * An object can be on several sheets, one per scene it appears in. It then has
+ * the values of the scene that is being rendered.
+ *
  * @param object - Mesh or other object to bind
  * @param sheet - Backstage sheet that owns the new object
  * @param options - Object key, excludes, material tracking, etc.
@@ -180,6 +192,7 @@ export function autoAddObject<T extends Object3D>(
       additionalConfig: options.additionalConfig,
       transient: options.transient,
       static: options.static,
+      shared: options.shared,
       exclude: toCameraExclude(defaults.exclude, options.exclude),
     }
     return autoAddCamera(object, sheet, cameraOptions)
@@ -202,39 +215,48 @@ export function autoAddObject<T extends Object3D>(
   const meshMaterial = getMeshMaterial(object)
   const wantsMaterial = resolved.trackMaterial ?? meshMaterial !== undefined
 
-  const {config: transformConfig, applier: applyTransform} =
-    buildTransformProps(object, {
-      exclude: [
-        ...getDefaultTransformExclude(object),
-        ...resolved.exclude.transform,
-      ],
-    })
-  const rendering = buildRenderingProps(object, {
-    exclude: resolved.exclude.rendering,
-    include: resolved.include.rendering,
+  const {
+    config: transformOnlyConfig,
+    transform,
+    rendering,
+    light,
+    scene,
+    morphs,
+  } = buildFromOriginalValues(object, () => {
+    const parts = {
+      transform: buildTransformProps(object, {
+        exclude: [
+          ...getDefaultTransformExclude(object),
+          ...resolved.exclude.transform,
+        ],
+      }),
+      rendering: buildRenderingProps(object, {
+        exclude: resolved.exclude.rendering,
+        include: resolved.include.rendering,
+      }),
+      light: buildLightProps(object, {
+        exclude: resolved.exclude.light,
+        include: resolved.include.light,
+      }),
+      scene: buildSceneProps(object, {
+        exclude: resolved.exclude.scene,
+        include: resolved.include.scene,
+      }),
+      morphs: buildMorphProps(object, {
+        exclude: resolved.exclude.morphs,
+        include: resolved.include.morphs,
+      }),
+    }
+    const props: Record<string, unknown> = {
+      ...parts.transform.config,
+      ...(parts.morphs.config && {morphs: parts.morphs.config}),
+      ...(parts.rendering.config && {rendering: parts.rendering.config}),
+      ...(parts.light.config && {light: parts.light.config}),
+      ...(parts.scene.config && {scene: parts.scene.config}),
+      ...options.additionalConfig,
+    }
+    return {...parts, config: props}
   })
-  const light = buildLightProps(object, {
-    exclude: resolved.exclude.light,
-    include: resolved.include.light,
-  })
-  const scene = buildSceneProps(object, {
-    exclude: resolved.exclude.scene,
-    include: resolved.include.scene,
-  })
-
-  const morphs = buildMorphProps(object, {
-    exclude: resolved.exclude.morphs,
-    include: resolved.include.morphs,
-  })
-
-  const transformOnlyConfig: Record<string, unknown> = {
-    ...transformConfig,
-    ...(morphs.config && {morphs: morphs.config}),
-    ...(rendering.config && {rendering: rendering.config}),
-    ...(light.config && {light: light.config}),
-    ...(scene.config && {scene: scene.config}),
-    ...options.additionalConfig,
-  }
 
   const materialOptions: SharedMaterialOptions = {
     exclude: options.exclude,
@@ -244,6 +266,7 @@ export function autoAddObject<T extends Object3D>(
     uniforms: options.uniforms,
     uniformsGui: options.uniformsGui,
     textureTransforms: options.textureTransforms,
+    shared: options.shared,
   }
 
   const config: Record<string, unknown> = {...transformOnlyConfig}
@@ -254,7 +277,9 @@ export function autoAddObject<T extends Object3D>(
   const uniformsOwner = sheetObjectId(sheet, objectKey)
 
   if (wantsMaterial && meshMaterial) {
-    const existing = getMaterialEntry(meshMaterial)
+    const existing = getMaterialEntry(meshMaterial, sheet)
+    const isOnOtherSheets =
+      !existing && getMaterialEntries(meshMaterial).length > 0
 
     if (existing?.mode === 'shared') {
       shareMaterialSheetObject = existing.sheetObject
@@ -264,7 +289,7 @@ export function autoAddObject<T extends Object3D>(
         sheet,
         existing,
         {
-          objectKey: resolveSharedMaterialObjectKey(meshMaterial),
+          objectKey: sharedMaterialKeyFor(meshMaterial),
           autoCreated: true,
           extra: {
             uniforms: options.uniforms,
@@ -273,16 +298,18 @@ export function autoAddObject<T extends Object3D>(
         },
       )
     } else if (
-      getBackstageThreejsConfig().materials === 'separate' &&
-      isNamedMaterial(meshMaterial)
+      isOnOtherSheets ||
+      (getBackstageThreejsConfig().materials === 'separate' &&
+        isNamedMaterial(meshMaterial))
     ) {
+      splitOnOtherSheets(meshMaterial, sheet)
       shareMaterialSheetObject = createSharedMaterialObject(
         meshMaterial,
         sheet,
         {
-          objectKey: resolveSharedMaterialObjectKey(meshMaterial),
+          objectKey: sharedMaterialKeyFor(meshMaterial),
           autoCreated: true,
-          options: materialOptions,
+          options: {...materialOptions, shared: undefined},
         },
       )
     } else {
@@ -314,6 +341,7 @@ export function autoAddObject<T extends Object3D>(
     transient: [...transientPaths, ...userTransientPaths],
     static: userStaticPaths,
     typeLabel: getObjectTypeLabel(object),
+    shared: options.shared,
   })
 
   const sheetObject = createHelperSheetObject(
@@ -323,38 +351,43 @@ export function autoAddObject<T extends Object3D>(
     pathOptions,
   )
 
-  const pickChanges = createChangeTracker()
-  const pickMaterialChanges = createChangeTracker()
+  registerObjectLink(object, sheetObject)
 
-  const unsubscribe = sheetObject.onValuesChange((values) => {
-    const {material: materialValues, ...otherValues} = values as Record<
-      string,
-      unknown
-    >
-    const objectValues = (pickChanges(otherValues) ?? {}) as Parameters<
-      typeof applyTransform
-    >[1] & {
-      rendering?: RenderingValues
-      light?: LightValues
-      scene?: SceneValues
-      morphs?: MorphValues
-    }
-    applyTransform(object, objectValues)
-    if (objectValues.rendering) {
-      rendering.applier(object, objectValues.rendering)
-    }
-    if (objectValues.light) light.applier(object, objectValues.light)
-    if (objectValues.scene) scene.applier(object, objectValues.scene)
-    if (objectValues.morphs) morphs.applier(object, objectValues.morphs)
-
-    if (binding.applyMaterial) {
-      const material = getMeshMaterial(object)
-      const changes = material && pickMaterialChanges(materialValues, material)
-      if (changes) binding.applyMaterial(material, {material: changes})
-    }
+  connectWriter(object, sheetObject, {
+    config: transformOnlyConfig,
+    select: ({material: _, ...objectValues}) => objectValues,
+    write(changes) {
+      const objectValues = changes as Parameters<
+        typeof transform.applier
+      >[1] & {
+        rendering?: RenderingValues
+        light?: LightValues
+        scene?: SceneValues
+        morphs?: MorphValues
+      }
+      transform.applier(object, objectValues)
+      if (objectValues.rendering) {
+        rendering.applier(object, objectValues.rendering)
+      }
+      if (objectValues.light) light.applier(object, objectValues.light)
+      if (objectValues.scene) scene.applier(object, objectValues.scene)
+      if (objectValues.morphs) morphs.applier(object, objectValues.morphs)
+    },
   })
 
-  registerObjectLink(object, sheetObject)
+  // An embedded material is on this sheet only, so nothing else writes to it.
+  const pickMaterialChanges = createChangeTracker()
+  const unsubscribe = sheetObject.onValuesChange((values) => {
+    if (!binding.applyMaterial) return
+    const material = getMeshMaterial(object)
+    const changes =
+      material &&
+      pickMaterialChanges(
+        (values as Record<string, unknown>).material,
+        material,
+      )
+    if (changes) binding.applyMaterial(material, {material: changes})
+  })
 
   if (embedMaterial && meshMaterial) {
     setMaterialEntry(meshMaterial, {
@@ -369,15 +402,14 @@ export function autoAddObject<T extends Object3D>(
 
   if (shareMaterialSheetObject && meshMaterial) {
     mergeShowPropsOf(sheetObject, shareMaterialSheetObject)
-    getMaterialEntry(meshMaterial)?.users?.add(sheetObject)
+    getMaterialEntry(meshMaterial, sheet)?.users?.add(sheetObject)
+    shareMaterialOfMesh(meshMaterial, sheet, options.shared)
   }
 
   sheetObject.onDetach(() => {
     unsubscribe()
     releaseUniforms(uniformsOwner)
-    if (getSheetObjectForObject3D(object) === sheetObject) {
-      unregisterObjectLink(object)
-    }
+    unregisterObjectLink(object, sheetObject)
     if (meshMaterial) releaseMaterialUser(meshMaterial, sheetObject)
   })
 

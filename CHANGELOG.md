@@ -41,6 +41,12 @@
     every sheet. Editing one in Studio changes them all, unless you override a
     prop on one sheet. See
     [Shared objects](https://backstage.unseen.co/docs/guide/manual/shared-objects).
+  - **Three.js:** The `autoAdd*` helpers take the `shared` option too, and
+    `autoAddObjects()` shares a whole model. A material used by meshes on
+    several sheets is shared between them by itself; before, this threw an
+    error. One `Object3D` can be on several sheets, and has the values of the
+    scene that is being rendered. See
+    [The same object in several scenes](https://backstage.unseen.co/docs/guide/extensions/threejs#the-same-object-in-several-scenes).
   - **Studio:** New `studio.panes` opens, closes, toggles and lists extension
     panes. Panes can set a `title`, `icon`, `minSize`, `defaultPosition` and
     `height: 'auto'`, and a `{type: 'Pane', pane: 'my-pane'}` toolbar item opens
@@ -62,14 +68,14 @@
     buttons, inputs, segmented controls and rows, and a documented list of
     supported `--studio-*` custom properties.
   - **Core, Studio:** Add objects in Studio. Register a factory with the new
-    `sheet.factory(name, create)`, and the outline gets a plus and a **New** menu
-    beside the sheet, with **Duplicate** and **Delete** for the objects made
-    there. They are saved with the sheet and made on the live site too, and
+    `sheet.factory(name, create)`, and the outline gets a plus and a **New**
+    menu beside the sheet, with **Duplicate** and **Delete** for the objects
+    made there. They are saved with the sheet and made on the live site too, and
     merges keep what two people added. See
     [Objects made in Studio](https://backstage.unseen.co/docs/guide/manual/created-objects).
-  - **Three.js:** New `addObjectFactories(scene, sheet)` lets people add an empty
-    point, a light or a primitive mesh in Studio. `addObjectFactory()` does it
-    for objects of your own.
+  - **Three.js:** New `addObjectFactories(scene, sheet)` lets people add an
+    empty point, a light or a primitive mesh in Studio. `addObjectFactory()`
+    does it for objects of your own.
   - **Core, Studio:** Animation clips. Play one object's keyframes on another
     object, on any sheet: right-click it and choose **Add animation from…**.
     Move, stretch, trim and loop the clip on the timeline, and choose whether it

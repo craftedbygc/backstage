@@ -1,4 +1,4 @@
-type Values = Record<string, unknown>
+export type Values = Record<string, unknown>
 
 const isObject = (value: unknown): value is Values =>
   typeof value === 'object' && value !== null
@@ -18,7 +18,11 @@ function isSame(a: unknown, b: unknown): boolean {
   )
 }
 
-function changesBetween(previous: Values, next: Values): Values | undefined {
+/** What of `next` isn't the same in `previous`. */
+export function changesBetween(
+  previous: Values,
+  next: Values,
+): Values | undefined {
   let changes: Values | undefined
   for (const key of Object.keys(next)) {
     const value = next[key]
@@ -35,6 +39,57 @@ function changesBetween(previous: Values, next: Values): Values | undefined {
     changes[key] = change
   }
   return changes
+}
+
+/** `values` with `changes` in it, as a new object. */
+export function mergeChanges(values: Values, changes: Values): Values {
+  const result = {...values}
+  for (const [key, change] of Object.entries(changes)) {
+    const before = result[key]
+    result[key] =
+      isObject(change) && isObject(before) && !isWholeValue(change)
+        ? mergeChanges(before, change)
+        : change
+  }
+  return result
+}
+
+/** Equal but for what reading a colour or an angle back from three costs. */
+function isClose(a: unknown, b: unknown): boolean {
+  if (typeof a === 'number' && typeof b === 'number') {
+    return Math.abs(a - b) < 1e-4
+  }
+  if (isObject(a) && isObject(b)) {
+    return Object.keys(a).every((key) => isClose(a[key], b[key]))
+  }
+  return a === b
+}
+
+/**
+ * The part of `changes` where `current` still has what was `written`. Leaves
+ * out textures, which load asynchronously.
+ */
+export function untouchedChanges(
+  changes: Values | undefined,
+  written: Values,
+  current: Values,
+): Values | undefined {
+  let result: Values | undefined
+  for (const [key, change] of Object.entries(changes ?? {})) {
+    let kept: unknown
+    if (change === undefined || (isObject(change) && 'id' in change)) continue
+    if (isObject(change) && !isWholeValue(change)) {
+      const [before, now] = [written[key], current[key]]
+      if (!isObject(before) || !isObject(now)) continue
+      kept = untouchedChanges(change, before, now)
+    } else if (isClose(written[key], current[key])) {
+      kept = change
+    }
+    if (kept === undefined) continue
+    result ??= {}
+    result[key] = kept
+  }
+  return result
 }
 
 /**

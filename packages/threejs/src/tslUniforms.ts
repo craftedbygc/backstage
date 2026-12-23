@@ -49,10 +49,10 @@ export function findNamedUniforms(material: Material): UniformMap {
 }
 
 /**
- * Which Backstage object has each uniform node, so one that several materials
+ * Which Backstage objects have each uniform node, so one that several materials
  * read is only found for the first of them.
  */
-const ownerByNode = new WeakMap<object, string>()
+const ownersByNode = new WeakMap<object, Set<string>>()
 const nodesByOwner = new Map<string, Set<object>>()
 
 export function claimUniforms(uniforms: UniformMap, owner: string): void {
@@ -63,33 +63,38 @@ export function claimUniforms(uniforms: UniformMap, owner: string): void {
   }
   for (const uniform of Object.values(uniforms)) {
     if (!isNode(uniform)) continue
-    ownerByNode.set(uniform, owner)
+    const owners = ownersByNode.get(uniform) ?? new Set()
+    ownersByNode.set(uniform, owners.add(owner))
     nodes.add(uniform)
   }
 }
 
 export function releaseUniforms(owner: string): void {
   for (const node of nodesByOwner.get(owner) ?? []) {
-    if (ownerByNode.get(node) === owner) ownerByNode.delete(node)
+    ownersByNode.get(node)?.delete(owner)
   }
   nodesByOwner.delete(owner)
 }
 
 /**
  * The uniforms a material shows: the ones given by hand, then the named ones in
- * its graph that no other object has.
+ * its graph that no other object has. `sameMaterial` are the material's own
+ * objects on other sheets, which show the same ones.
  */
 export function collectMaterialUniforms(
   material: Material,
   given: UniformMap | undefined,
   owner: string,
+  sameMaterial: readonly string[] = [],
 ): UniformMap | undefined {
   const givenNodes = new Set<unknown>(Object.values(given ?? {}))
   const result: UniformMap = {...given}
   for (const [name, node] of Object.entries(findNamedUniforms(material))) {
     if (name in result || givenNodes.has(node)) continue
-    const currentOwner = ownerByNode.get(node)
-    if (currentOwner !== undefined && currentOwner !== owner) continue
+    const isTaken = [...(ownersByNode.get(node) ?? [])].some(
+      (other) => other !== owner && !sameMaterial.includes(other),
+    )
+    if (isTaken) continue
     result[name] = node
   }
   return Object.keys(result).length > 0 ? result : undefined

@@ -2,8 +2,10 @@
 
 Plan for three Claude Backlog tickets, explored 2026-12-23 against `main` at
 111d48f0. **Built so far:** steps 0a, 0b (with the Anime.js work), 1 (shared
-objects, see [`shared-objects.md`](../docs/guide/manual/shared-objects.md)), 3
-and 4 (animation clips, see
+objects, see [`shared-objects.md`](../docs/guide/manual/shared-objects.md)), 2
+(its Three.js side, see
+[`threejs.md`](../docs/guide/extensions/threejs.md#the-same-object-in-several-scenes)),
+3 and 4 (animation clips, see
 [`animation-clips.md`](../docs/guide/manual/animation-clips.md)), 5 and 6
 (objects made in Studio, see
 [`created-objects.md`](../docs/guide/manual/created-objects.md)). I tested the
@@ -161,6 +163,10 @@ values → **shared** → this sheet → this sheet's variant → keyframes and 
 - **Shared materials.** One `Material` on meshes in two sheets **throws today**
   (**tested**). Since it is literally the same material, the helper should share
   it automatically, with no option needed.
+- **As built, both:** each sheet has its own link and its own material object.
+  Only the sheets of the scene being rendered write
+  (`packages/threejs/src/sceneWriters.ts`), which also covers two scenes in one
+  frame.
 
 ### Leave out
 
@@ -190,8 +196,8 @@ stickers.onChange((objects) => {})
 In Studio: right-click in the outline > **New** > Sticker, or the plus icon
 beside the sheet. You type a name (the next free one is filled in), and the
 object appears selected. Created objects also get **Duplicate** and **Delete**.
-Objects made in code don't, because Studio can't remove them from your code.
-The factory's `shared` option decides what a duplicate is linked to: a fixed key
+Objects made in code don't, because Studio can't remove them from your code. The
+factory's `shared` option decides what a duplicate is linked to: a fixed key
 links it to the same values, `shared: true` gives it shared values of its own.
 
 `packages/threejs` would ship factories for an empty point, a light and a

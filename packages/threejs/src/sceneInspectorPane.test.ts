@@ -5,7 +5,11 @@ import {Group, Mesh, BoxGeometry, MeshBasicMaterial, Scene} from 'three'
 import type {Object3D} from 'three'
 import type {ISheetObject} from '@unseenco/backstage'
 import type {IPane} from '@unseenco/backstage/studio'
-import {registerObjectLink, unregisterObjectLink} from './objectRegistry'
+import {
+  getSheetObjectForObject3D,
+  registerObjectLink,
+  unregisterObjectLink,
+} from './objectRegistry'
 import {createSceneInspectorPane} from './sceneInspectorPane'
 import type {
   SceneInspectorDeps,
@@ -181,7 +185,7 @@ describe('scene inspector pane', () => {
       .click()
     expect(set).toHaveBeenCalledWith(pointer, false)
     expect(mesh.visible).toBe(true)
-    unregisterObjectLink(mesh)
+    unregisterObjectLink(mesh, getSheetObjectForObject3D(mesh)!)
   })
 
   it('frames on double click and via the button', () => {

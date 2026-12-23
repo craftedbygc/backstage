@@ -48,6 +48,8 @@ The main entry points are:
 | `src/r3f.ts` | React Three Fiber entry |
 | `src/autoAddCameraSwitcher.ts` | Runtime camera cuts: one keyframable `camera` menu prop |
 | `src/changedValues.ts` | `createChangeTracker()`: every applier writes only what changed since its last run |
+| `src/sceneWriters.ts` | `connectWriter()`: writes values to an object, material, … and picks the sheet when several have it |
+| `src/sharedMaterial.ts` / `src/materialRegistry.ts` | Material objects, the split and sharing between sheets / one entry per material and sheet |
 | `src/angleProps.ts` | Radian props shown in degrees |
 | `src/buildMorphProps.ts` / `src/textureTransformProps.ts` | `morphs` compound / opt-in `<slot>Transform` props |
 | `src/tslUniforms.ts` | Finds named TSL uniforms and node-overridden props by walking a material's nodes |
@@ -62,7 +64,7 @@ The main entry points are:
 | `src/buildTransformProps.ts` | Transform prop config + applier |
 | `src/buildMaterialProps.ts` | Material prop introspection + applier |
 | `src/textureUtils.ts` | Texture slot detection, settings copy, async loading |
-| `src/objectRegistry.ts` | Object3D ↔ ISheetObject registry (singleton on `globalThis` so runtime + `/extension` bundles share it) |
+| `src/objectRegistry.ts` | Object3D ↔ ISheetObject registry, one link per sheet (singleton on `globalThis` so runtime + `/extension` bundles share it) |
 | `src/selectionSync.ts` | Bidirectional outline ↔ orbit selection via BoxHelper + raycasting; the inspected object |
 | `src/sceneInspectorData.ts` | Pure readers for the scene inspector: geometry / material / object descriptions, normalised `renderer.info` (WebGL vs WebGPU), tree rows + search, structural signature |
 | `src/sceneInspectorPane.ts` | The `Scene inspector` pane (class `threejs-inspector`; vanilla DOM, Studio's `bs-*` controls plus `bs3-` styles; view and search query in `pane.state`): tree, row actions, details, `Objects \| Textures` views. Zero cost unmounted |
@@ -196,6 +198,16 @@ When a second `autoAddObject` call uses the **same Material instance** as a prev
 
 Unnamed materials log a warning and use a temporary `Shared Materials / Material (<uuid>)` key — name the material for stable persisted state. Pass `trackMaterial: false` to opt out of embedding/split. If you already called `autoAddMaterial`, the first mesh skips embedding and links via `showPropsOf` immediately.
 
+### Shared objects, and one target on several sheets
+
+- `shared` (`SharedOption` in `config.ts`) goes through `buildSheetObjectPathOptions()`, which expands `local` and drops paths the config doesn't have. Re-registering without it passes `shared: false`, so hot reload can stop sharing.
+- **Materials have one registry entry per sheet** (`getMaterialEntry(material, sheet)`). When a second sheet uses a material, `splitOnOtherSheets()` moves it out of meshes that embed it, and `shareBetweenSheets()` gives all its objects one shared key: one the user gave, else `Shared Materials / <name>`. `shared: false` opts out. A mesh's `shared` option is passed on to its material.
+- **Write through `connectWriter()`** (`sceneWriters.ts`), not `onValuesChange`. When writers for one target are on several sheets, only those of the rendered scene write (`Scene.prototype.onBeforeRender`, patched the first time this happens; the extension also calls `applyValuesOfScene()` on scene switch). A sheet's scenes are those of the objects that only it has. Switching writes only what differs from what Backstage last wrote, so app-driven values survive.
+- **Build configs in `buildFromOriginalValues()`**: prop defaults are read from the target, which may have another sheet's saved values by then.
+- `getSheetObjectForObject3D()` gives the link of the rendered scene. For all of them, use `getSheetObjectsForObject3D()`, or `getSheetObjectsInScene()` for one scene.
+
+Covered by `src/sharedObjects.test.ts`. Playground: `/shared/shared-objects/`.
+
 ## autoAddMaterial
 
 Register a Three.js material on a Backstage sheet with auto-parsed material properties only (no transforms, no selection registry):
@@ -223,7 +235,7 @@ Material texture slots (`map`, `normalMap`, etc.) and shader uniform textures ar
 
 ## Teardown (`detachAutoAdded`)
 
-Every `autoAdd*` helper ties its cleanup to the core `sheetObject.onDetach()` hook, so `detachAutoAdded(root | sheetObject)`, `sheet.detachObject()`, `sheet.unload()` and `project.unloadSheet()` all: unsubscribe `onValuesChange`, unregister the Object3D link (only if it still points at that sheet object), and release material registry entries. Shared material entries track `users` (mesh sheet objects); `autoCreated` (auto-split) entries detach with their last user, explicit `autoAddMaterial` ones never do and unlink themselves from users' `showPropsOf` on detach. Covered by `src/detachAutoAdded.test.ts`.
+Every `autoAdd*` helper ties its cleanup to the core `sheetObject.onDetach()` hook, so `detachAutoAdded(root | sheetObject)`, `sheet.detachObject()`, `sheet.unload()` and `project.unloadSheet()` all: unsubscribe `onValuesChange`, unregister that sheet object's own Object3D link, and release material registry entries. Shared material entries track `users` (mesh sheet objects); `autoCreated` (auto-split) entries detach with their last user, explicit `autoAddMaterial` ones never do and unlink themselves from users' `showPropsOf` on detach. Covered by `src/detachAutoAdded.test.ts`.
 
 ## Selection sync
 
@@ -241,7 +253,7 @@ Selection state is ephemeral — not persisted to sheets.
 
 ### Multi-scene outline filtering
 
-When `scenes` has more than one entry, the outline shows only sheets that have registered objects in the **active** scene. Sheets belonging solely to other scenes are hidden via `project.sheet(id, {visible})`. Sheets with objects in multiple scenes stay visible whenever any of those scenes is active. Filtering re-runs on scene switch and when the object registry changes.
+When `scenes` has more than one entry, the outline shows only sheets that have registered objects in the **active** scene. Sheets belonging solely to other scenes are hidden via `project.sheet(id, {visible})`. Sheets with objects in multiple scenes stay visible whenever any of those scenes is active. An object on several sheets counts only for those of its scene. Filtering re-runs on scene switch and when the object registry changes.
 
 ## Persistence
 
@@ -307,7 +319,7 @@ While docked, Studio makes `<body>` absolute at the docked rect and sets `--back
 - The package root must not import `@unseenco/backstage/studio` (runtime-only). Studio imports belong only in the `/extension` entry and files it pulls in (`buildExtension`, remote-editor helpers, etc.).
 - `@unseenco/backstage/studio` is an optional peer (`peerDependenciesMeta`); required only when importing `/extension`.
 - `src/r3f.ts` imports the helpers as `@unseenco/backstage/threejs`, never by relative path. Otherwise its bundle gets its own `configureBackstageThreejs()` settings and registries, which only shows in published builds.
-- Runtime, `/extension` and `/r3f` are separate esbuild bundles. Any module-level mutable state shared between them (today: `objectRegistry`) must live on `globalThis` (or an equivalent cross-bundle singleton), or selection sync will break in published builds while still working in the playground (source aliases).
+- Runtime, `/extension` and `/r3f` are separate esbuild bundles. Any module-level mutable state shared between them (today: `objectRegistry`, `materialRegistry`, `sceneWriters`) must live on `globalThis` (or an equivalent cross-bundle singleton), or selection sync will break in published builds while still working in the playground (source aliases).
 - `devEnv/build.ts` must be covered by `devEnv/tsconfig.json`, or it isn't typechecked.
 - `@unseenco/backstage/studio` must not import `@unseenco/backstage` value exports (lint rule) — remote-editor helpers live in `backstage/studio/src/remoteEditor.ts` with a local `isRemoteEditorWindow()` duplicate.
 - This package **may** import `isRemoteEditorWindow` from `@unseenco/backstage` and remote-editor helpers (`isRemoteEditorOpen`, `onRemoteEditorOpenChange`) from `@unseenco/backstage/studio`.

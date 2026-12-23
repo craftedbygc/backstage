@@ -1,11 +1,11 @@
 import type {ISheet, ISheetObject} from '@unseenco/backstage'
-import type {PropPathInput} from './config'
+import type {PropPathInput, SharedOption} from './config'
 import {getBackstageThreejsConfig, resolveAutoAddObjectOptions} from './config'
 import {
   buildSheetObjectPathOptions,
   mergeTopLevelPropPaths,
 } from './propPathOptions'
-import {createChangeTracker} from './changedValues'
+import {buildFromOriginalValues, connectWriter} from './sceneWriters'
 import {createHelperSheetObject, sheetObjectId} from './registrationGuard'
 import {claimUniforms, releaseUniforms} from './tslUniforms'
 import {createTextureSlotApplier} from './textureUtils'
@@ -30,6 +30,8 @@ export type AutoAddUniformsOptions = {
   additionalConfig?: Record<string, unknown>
   transient?: PropPathInput
   static?: PropPathInput
+  /** Shares the values with other sheets. See {@link SharedOption}. */
+  shared?: SharedOption
 }
 
 /**
@@ -79,19 +81,20 @@ export function autoAddUniforms(
     include: options.include ? {uniforms: options.include} : undefined,
   })
 
-  const transientPaths: TransientPropPath[] = []
-  const uniformsConfig = buildUniformsConfig(uniforms, {
-    exclude: resolved.exclude.uniforms,
-    include: resolved.include.uniforms,
-    gui: options.gui,
-    transientPaths,
-    pathPrefix: '',
+  const {config, transientPaths} = buildFromOriginalValues(uniforms, () => {
+    const texturePaths: TransientPropPath[] = []
+    const props: Record<string, unknown> = {
+      ...buildUniformsConfig(uniforms, {
+        exclude: resolved.exclude.uniforms,
+        include: resolved.include.uniforms,
+        gui: options.gui,
+        transientPaths: texturePaths,
+        pathPrefix: '',
+      }),
+      ...options.additionalConfig,
+    }
+    return {config: props, transientPaths: texturePaths}
   })
-
-  const config: Record<string, unknown> = {
-    ...uniformsConfig,
-    ...options.additionalConfig,
-  }
 
   if (Object.keys(config).length === 0) {
     throw new Error(
@@ -106,6 +109,7 @@ export function autoAddUniforms(
     ],
     static: mergeTopLevelPropPaths(defaults.static, options.static),
     typeLabel: 'Uniforms',
+    shared: options.shared,
   })
 
   const sheetObject = createHelperSheetObject(
@@ -118,18 +122,14 @@ export function autoAddUniforms(
   const applyTexture = createTextureSlotApplier((asset) =>
     sheet.project.getAssetUrl(asset),
   )
-  const pickChanges = createChangeTracker()
-  const unsubscribe = sheetObject.onValuesChange((values) => {
-    const changes = pickChanges(values)
-    if (changes) applyUniforms(uniforms, changes, applyTexture)
+  connectWriter(uniforms, sheetObject, {
+    config,
+    write: (changes) => applyUniforms(uniforms, changes, applyTexture),
   })
 
   const uniformsOwner = sheetObjectId(sheet, objectKey)
   claimUniforms(uniforms, uniformsOwner)
-  sheetObject.onDetach(() => {
-    unsubscribe()
-    releaseUniforms(uniformsOwner)
-  })
+  sheetObject.onDetach(() => releaseUniforms(uniformsOwner))
 
   return sheetObject
 }

@@ -55,8 +55,9 @@ sheet id and object key, so don't rename them. See
 
 - **Shorthand props:** plain values and nested objects are inferred; use
   `types.*` for options. [Prop types](guide/manual/prop-types.md)
-- **Shared objects:** `{shared: true}` on `sheet.object()` shares static values
-  across sheets. [Shared objects](guide/manual/shared-objects.md)
+- **Shared objects:** `{shared: true}` on `sheet.object()` or `autoAddObject()`
+  shares static values across sheets.
+  [Shared objects](guide/manual/shared-objects.md)
 - **Factories:** `sheet.factory(name, create)` lets people add objects in
   Studio. [Objects made in Studio](guide/manual/created-objects.md)
 - **Animation clips:** play one object's keyframes on another.
