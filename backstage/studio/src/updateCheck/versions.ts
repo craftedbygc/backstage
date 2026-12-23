@@ -28,9 +28,17 @@ function compare(a: Version, b: Version): number {
 }
 
 /**
+ * The dist-tags to ask about: `latest`, and for someone on a prerelease their
+ * own channel too (`0.8.1-dev.2` follows `dev`).
+ */
+export function tagsFor(current: string): string[] {
+  const channel = parse(current)?.pre[0]
+  return channel ? ['latest', channel] : ['latest']
+}
+
+/**
  * The version worth telling someone on `current` about, given the registry's
- * dist-tags. Everyone hears of a newer `latest`. Someone on a prerelease also
- * hears of a newer one in their own channel (`0.8.1-dev.2` follows `dev`).
+ * dist-tags.
  */
 export function pickUpdate(
   current: string,
@@ -39,8 +47,8 @@ export function pickUpdate(
   const running = parse(current)
   if (!running) return undefined
   let best = {name: undefined as string | undefined, version: running}
-  for (const tag of ['latest', running.pre[0]]) {
-    const name = tag ? tags[tag] : undefined
+  for (const tag of tagsFor(current)) {
+    const name = tags[tag]
     const version = typeof name === 'string' ? parse(name) : undefined
     if (version && compare(version, best.version) > 0) {
       best = {name: name as string, version}

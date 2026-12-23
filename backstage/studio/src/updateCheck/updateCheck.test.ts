@@ -46,7 +46,7 @@ describe('startUpdateCheck', () => {
     localStorage.clear()
     fetch.mockReset().mockResolvedValue({
       ok: true,
-      json: async () => ({latest: '0.9.0'}),
+      json: async () => ({version: '0.9.0'}),
     })
     globalThis.fetch = fetch
   })
