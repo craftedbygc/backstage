@@ -23,6 +23,17 @@ export const GsapKindBadge: React.FC<{
   /** Defaults to GSAP. */
   library?: AnimationLibraryId
 }> = ({kind, library = 'gsap'}) => (
+  <KindBadge title={gsapKindBadgeTitle(kind, library)}>
+    {/* Anime.js calls its scroll controller an observer. */}
+    {kind === 'ST' && library === 'animejs' ? 'SO' : kind}
+  </KindBadge>
+)
+
+/** Two letters in a box before a row's label, for what kind of thing it is. */
+const KindBadge: React.FC<{title: string; children: string}> = ({
+  title,
+  children,
+}) => (
   <svg
     className={styles.badge}
     width={BADGE_WIDTH}
@@ -30,9 +41,9 @@ export const GsapKindBadge: React.FC<{
     viewBox={`0 0 ${BADGE_WIDTH} ${BADGE_HEIGHT}`}
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    aria-label={gsapKindBadgeTitle(kind, library)}
+    aria-label={title}
   >
-    <title>{gsapKindBadgeTitle(kind, library)}</title>
+    <title>{title}</title>
     <rect
       x="0.5"
       y="0.5"
@@ -47,8 +58,7 @@ export const GsapKindBadge: React.FC<{
       textAnchor="middle"
       dominantBaseline="central"
     >
-      {/* Anime.js calls its scroll controller an observer. */}
-      {kind === 'ST' && library === 'animejs' ? 'SO' : kind}
+      {children}
     </text>
   </svg>
 )
@@ -112,3 +122,11 @@ export function renderGsapListLabel(
     </span>
   )
 }
+
+/** An animation clip's label, with its badge. */
+export const renderSequenceClipLabel = (text: string): React.ReactNode => (
+  <span className={styles.labelRow}>
+    <KindBadge title="Animation clip">CL</KindBadge>
+    <span>{text}</span>
+  </span>
+)

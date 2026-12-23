@@ -136,6 +136,7 @@ function collectAggregateKeyframesCompoundOrObject(
 ): TrackWithId[] {
   return leaf.children.flatMap((childLeaf) => {
     if (childLeaf.type === 'gsapClipTrack') return []
+    if (childLeaf.type === 'sequenceClip') return []
     if (childLeaf.type === 'gsapScrollTriggerChild') return []
     if (childLeaf.type === 'gsapChildClip') return []
     if (childLeaf.type === 'gsapPart') return []
@@ -217,6 +218,7 @@ export function collectAggregateSnapPositionsObjectOrCompound(
   return uniq(
     leaf.children.flatMap((childLeaf) => {
       if (childLeaf.type === 'gsapClipTrack') return []
+      if (childLeaf.type === 'sequenceClip') return []
       if (childLeaf.type === 'gsapScrollTriggerChild') return []
       if (childLeaf.type === 'gsapChildClip') return []
       if (childLeaf.type === 'gsapPart') return []

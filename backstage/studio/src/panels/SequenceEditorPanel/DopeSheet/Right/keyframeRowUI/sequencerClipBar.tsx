@@ -4,6 +4,7 @@ import styles from './KeyframeRowUI.module.css'
 
 type SequencerClipBarColorScheme =
   | 'backstage'
+  | 'sequenceClip'
   | 'gsap'
   | 'gsapTimeline'
   | 'gsapChild'
@@ -27,6 +28,7 @@ export function SequencerClipBar({
   $interactive,
   $selected,
   $depth,
+  $broken,
   ref,
   ...rest
 }: React.HTMLAttributes<HTMLDivElement> & {
@@ -36,6 +38,8 @@ export function SequencerClipBar({
   $selected?: boolean
   /** Nesting level of a parent-row bar; deeper levels are tinted lighter. */
   $depth?: number
+  /** It does nothing, because what it plays is gone. */
+  $broken?: boolean
   ref?: React.Ref<HTMLDivElement>
 }) {
   return (
@@ -46,6 +50,7 @@ export function SequencerClipBar({
       data-scheme={$colorScheme}
       data-interactive={$interactive !== false ? '' : undefined}
       data-sel={$selected ? '' : undefined}
+      data-broken={$broken ? '' : undefined}
       data-depth={$depth === undefined ? undefined : Math.min($depth, 3)}
     />
   )

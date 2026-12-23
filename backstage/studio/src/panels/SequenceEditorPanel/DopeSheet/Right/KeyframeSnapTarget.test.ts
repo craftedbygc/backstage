@@ -6,9 +6,9 @@ import {
 import {gsap} from 'gsap'
 import type {HistoricPositionalSequence} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {
-  collectGsapClipEdgeSnapPositions,
+  collectClipEdgeSnapPositions,
   collectSequenceEditorSnapPositions,
-  gsapClipEdgeTimes,
+  clipEdgeTimes,
   mergeKeyframeSnapPositions,
   type KeyframeSnapPositions,
 } from './KeyframeSnapTarget'
@@ -20,11 +20,11 @@ const sheetAddress = {
 } as $IntentionalAny
 
 describe('GSAP clip edge snapping helpers', () => {
-  test('gsapClipEdgeTimes returns start and end in sequence units', () => {
-    expect(gsapClipEdgeTimes({start: 2, duration: 3})).toEqual([2, 5])
+  test('clipEdgeTimes returns start and end in sequence units', () => {
+    expect(clipEdgeTimes({start: 2, duration: 3})).toEqual([2, 5])
   })
 
-  test('collectGsapClipEdgeSnapPositions lists both clip edges per track', () => {
+  test('collectClipEdgeSnapPositions lists both clip edges per track', () => {
     const tracksByObject = {
       obj1: {
         trackIdByPropPath: {},
@@ -44,7 +44,7 @@ describe('GSAP clip edge snapping helpers', () => {
     }
 
     expect(
-      collectGsapClipEdgeSnapPositions(
+      collectClipEdgeSnapPositions(
         tracksByObject as HistoricPositionalSequence['tracksByObject'],
       ),
     ).toEqual({
@@ -52,6 +52,31 @@ describe('GSAP clip edge snapping helpers', () => {
         clipA: [1, 3],
       },
     })
+  })
+
+  test('the ends of an animation clip are snapped to', () => {
+    const tracksByObject = {
+      obj1: {
+        trackIdByPropPath: {},
+        trackData: {
+          clipA: {
+            type: 'SequenceClipTrack',
+            source: {sheetId: 'S', objectKey: 'Orbit'},
+            start: 1,
+            duration: 2,
+          },
+        },
+      },
+    } as $IntentionalAny
+    expect(collectClipEdgeSnapPositions(tracksByObject)).toEqual({
+      obj1: {clipA: [1, 3]},
+    })
+    expect(
+      collectClipEdgeSnapPositions(
+        tracksByObject,
+        (_clip, {trackId}) => trackId !== 'clipA',
+      ),
+    ).toEqual({obj1: {}})
   })
 
   test('collectSequenceEditorSnapPositions merges keyframes and clip edges', () => {
@@ -150,7 +175,7 @@ describe('GSAP clip edge snapping helpers', () => {
       ],
     }
     const positions = (ease?: number[]): number[] => {
-      const all: $IntentionalAny = collectGsapClipEdgeSnapPositions({
+      const all: $IntentionalAny = collectClipEdgeSnapPositions({
         obj1: {trackIdByPropPath: {}, trackData: {clipA: {...clip, ease}}},
       } as $IntentionalAny)
       return all.obj1.clipA

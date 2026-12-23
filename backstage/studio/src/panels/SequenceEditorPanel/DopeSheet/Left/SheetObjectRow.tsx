@@ -21,6 +21,8 @@ import {
   isSheetObjectSequencerSelected,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/dopeSheetSelectionHighlight'
 
+import ClipUsesTag from '@unseenco/backstage/studio/sequenceClips/ClipUsesTag'
+
 const LeftSheetObjectRow: React.FC<{
   leaf: SequenceEditorTree_SheetObject
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -87,6 +89,7 @@ const LeftSheetObjectRow: React.FC<{
       )}
       isCollapsed={isCollapsed}
       hasFoldedRows={gsapClip?.hasParts}
+      acts={<ClipUsesTag sheetObject={leaf.sheetObject} />}
       isSelected={isSelected}
       toggleSelect={() => {
         // set selection to this sheet object on click

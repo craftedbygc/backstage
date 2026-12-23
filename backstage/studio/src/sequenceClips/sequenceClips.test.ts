@@ -1,0 +1,417 @@
+/*
+ * @jest-environment jsdom
+ */
+import {setupTestProject} from '@unseenco/backstage-shared/testUtils'
+import globals from '@unseenco/backstage-shared/globals'
+import type {ProjectState_Historic} from '@unseenco/backstage/projects/store/storeTypes'
+import type {SheetState_Historic} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import type {SequenceClip} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {SequenceClipSource} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import * as t from '@unseenco/backstage/propTypes'
+import {privateAPI} from '@unseenco/backstage/privateAPIs'
+import {prism} from '@unseenco/backstage/dataverse'
+import {calculateSequenceEditorTree} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+import {
+  describeClipUses,
+  getClipEffectOnProp,
+  getClipProblem,
+  getClipsOfObject,
+  getClipsPlayingObject,
+  getPropClipNote,
+  listClipSourceOptions,
+} from './clipModel'
+import type {SheetsById} from './clipModel'
+import {findCutClipSources} from './clipSourceWarnings'
+import {
+  addClipsAtPlayhead,
+  addressOfClip,
+  editClip,
+  removeClip,
+  trimClip,
+  withSourceRange,
+} from './editClips'
+
+const describeFull =
+  process.env.BACKSTAGE_LITE_TEST === '1' ? describe.skip : describe
+
+type Json = Record<string, $IntentionalAny>
+type Keys = Array<[position: number, value: unknown]>
+
+let n = 0
+const tracks = (keyframes: Record<string, Keys>, clips: Json = {}): Json => {
+  const out: Json = {trackIdByPropPath: {}, trackData: {...clips}}
+  for (const [path, keys] of Object.entries(keyframes)) {
+    const id = `t${n++}`
+    out.trackIdByPropPath[JSON.stringify(path.split('.'))] = id
+    out.trackData[id] = {
+      type: 'BasicKeyframedTrack',
+      keyframes: keys.map(([position, value]) => ({
+        id: `k${n++}`,
+        position,
+        value,
+        handles: [1, 1, 0, 0],
+        connectedRight: true,
+      })),
+    }
+  }
+  return out
+}
+
+const sheetState = (
+  byVariant: Record<string, Json>,
+  extra: Json = {},
+): Json => ({
+  staticOverrides: {byObject: {}},
+  sequencesById: Object.fromEntries(
+    Object.entries(byVariant).map(([variant, tracksByObject]) => [
+      variant,
+      {
+        type: 'PositionalSequence',
+        length: 10,
+        subUnitsPerUnit: 60,
+        tracksByObject,
+      },
+    ]),
+  ),
+  ...extra,
+})
+
+const clip = (extra: Json = {}): Json => ({
+  type: 'SequenceClipTrack',
+  source: {sheetId: 'Moves', objectKey: 'Orbit'},
+  start: 2,
+  duration: 4,
+  ...extra,
+})
+
+const ORBIT = {sheetId: 'Moves', objectKey: 'Orbit'} as SequenceClipSource
+const props = {x: 0, y: 0, label: 'none', color: t.rgba()}
+
+async function setup(
+  scene: Json = {},
+  {moves, variants}: {moves?: Json; variants?: string[]} = {},
+) {
+  const state = {
+    definitionVersion: globals.currentProjectStateDefinitionVersion,
+    revisionHistory: [],
+    sheetsById: {
+      Moves: sheetState({
+        default: moves ?? {
+          Orbit: tracks({
+            x: [
+              [1, 10],
+              [5, 50],
+            ],
+          }),
+          Title: tracks({label: [[0, 'hi']]}),
+          Other: tracks({unknown: [[0, 1]]}),
+        },
+      }),
+      Scene: sheetState({default: scene}),
+    },
+  } as $IntentionalAny as ProjectState_Historic
+  const {projectPublic, project, studio} = await setupTestProject(state)
+  const sheet = projectPublic.sheet('Scene')
+  if (variants) sheet.declareSequenceVariants(variants)
+  const cameraPublic = sheet.object('Camera', props)
+  const camera = privateAPI(cameraPublic)
+  const box = privateAPI(sheet.object('Box', props))
+  const sheets = () =>
+    studio.atomP &&
+    ((studio as $IntentionalAny)._store.getState().historic.coreByProject[
+      project.address.projectId
+    ].sheetsById as SheetsById)
+  const sceneSequence = () =>
+    (sheets().Scene as SheetState_Historic).sequencesById!.default!
+  const clipsOf = (key: string) =>
+    Object.values(
+      (sceneSequence().tracksByObject as Json)[key]?.trackData ?? {},
+    ).filter((track: $IntentionalAny) => track.type === 'SequenceClipTrack')
+  const effectAt = (path: string, position: number) =>
+    getClipEffectOnProp(camera, [path], DEFAULT_SEQUENCE_VARIANT, position)
+  const theClip = (): SequenceClip =>
+    getClipsOfObject(camera, DEFAULT_SEQUENCE_VARIANT)[0]
+  return {
+    project,
+    sheet,
+    camera,
+    cameraPublic,
+    box,
+    studio,
+    sheets,
+    sceneSequence,
+    clipsOf,
+    effectAt,
+    theClip,
+  }
+}
+
+describeFull('adding and editing clips', () => {
+  test('a new clip plays its whole source at the same speed, from the playhead', async () => {
+    const {sheet, camera, clipsOf} = await setup()
+    sheet.sequence.position = 3
+    addClipsAtPlayhead([camera], ORBIT)
+    expect(clipsOf('Camera')).toEqual([
+      {
+        type: 'SequenceClipTrack',
+        source: ORBIT,
+        start: 3,
+        duration: 4,
+        sourceStart: 1,
+        sourceEnd: 5,
+      },
+    ])
+  })
+
+  test('adds to several objects with a stagger, and undoes them together', async () => {
+    const {camera, box, studio, clipsOf, sceneSequence} = await setup()
+    addClipsAtPlayhead([camera, box], ORBIT, {stagger: 8})
+    expect(clipsOf('Camera')).toMatchObject([{start: 0}])
+    expect(clipsOf('Box')).toMatchObject([{start: 8}])
+    // The sequence grows to fit the last one
+    expect(sceneSequence().length).toBe(12)
+
+    studio.undo()
+    expect([clipsOf('Camera'), clipsOf('Box')]).toEqual([[], []])
+  })
+
+  test('changes a clip and removes optional fields', async () => {
+    const {camera, studio, clipsOf, theClip} = await setup({
+      Camera: tracks({}, {a: clip({mode: 'add', cycleDuration: 1})}),
+    })
+    const address = addressOfClip(camera, theClip())
+    studio.transaction((api) =>
+      editClip(api, address, {start: 5, cycleDuration: undefined}),
+    )
+    expect(clipsOf('Camera')).toEqual([clip({mode: 'add', start: 5})])
+    removeClip(camera, theClip())
+    expect(clipsOf('Camera')).toEqual([])
+  })
+
+  test('a clip added in a variant is saved there, over the inherited ones', async () => {
+    const {camera, studio, sheets} = await setup(
+      {Camera: tracks({}, {a: clip()})},
+      {variants: ['default', 'mobile']},
+    )
+    const {setStudioActiveSequenceVariant} =
+      await import('@unseenco/backstage/studio/utils/activeSequenceVariant')
+    setStudioActiveSequenceVariant(camera.sheet.address, 'mobile')
+    addClipsAtPlayhead([camera], ORBIT)
+    const saved = sheets().Scene as $IntentionalAny
+    expect(
+      Object.keys(saved.sequencesById.default.tracksByObject.Camera.trackData),
+    ).toEqual(['a'])
+    expect(
+      Object.values(saved.sequencesById.mobile.tracksByObject.Camera.trackData),
+    ).toHaveLength(2)
+    // The inherited clip was copied, and the new one is with it
+    expect(getClipsOfObject(camera, 'mobile')).toHaveLength(2)
+    studio.undo()
+    expect(getClipsOfObject(camera, 'mobile').map((c) => c.trackId)).toEqual([
+      'a',
+    ])
+  })
+})
+
+describe('trimming', () => {
+  const at = {start: 2, duration: 4}
+  // 2 source units per second
+  const range = {from: 4, to: 12}
+
+  test('cuts either end without changing the speed', () => {
+    expect(trimClip(at, range, 'end', 5)).toEqual({
+      start: 2,
+      duration: 3,
+      sourceStart: 4,
+      sourceEnd: 10,
+    })
+    expect(trimClip(at, range, 'start', 3)).toEqual({
+      start: 3,
+      duration: 3,
+      sourceStart: 6,
+      sourceEnd: 12,
+    })
+  })
+
+  test('uncovers the source only as far as its start', () => {
+    expect(trimClip(at, range, 'start', -5)).toEqual({
+      start: 0,
+      duration: 6,
+      sourceStart: 0,
+      sourceEnd: 12,
+    })
+  })
+
+  test('never turns a clip inside out', () => {
+    expect(trimClip(at, range, 'end', 0).duration).toBeGreaterThan(0)
+    expect(trimClip(at, range, 'start', 99).duration).toBeGreaterThan(0)
+  })
+
+  test('a new source range keeps the speed and the number of cycles', () => {
+    expect(
+      withSourceRange({duration: 4, cycleDuration: 2}, range, {from: 4, to: 8}),
+    ).toEqual({duration: 2, cycleDuration: 1, sourceStart: 4, sourceEnd: 8})
+  })
+})
+
+describeFull('sources', () => {
+  test('offers what the object has props for, itself last', async () => {
+    const {camera} = await setup({
+      Camera: tracks({y: [[0, 0]]}),
+    })
+    expect(
+      listClipSourceOptions(camera).map((o) => [o.label, o.canAdd, o.isSelf]),
+    ).toEqual([
+      ['Moves / Orbit', true, false],
+      ['Moves / Title', false, false],
+      ['Scene / Camera', true, true],
+    ])
+  })
+
+  test('says why a clip does nothing', async () => {
+    const problemOf = async (extra: Json) => {
+      const {camera, theClip} = await setup({
+        Camera: tracks({}, {a: clip(extra)}),
+      })
+      return getClipProblem(camera, theClip())
+    }
+    const from = (objectKey: string) => ({
+      source: {sheetId: 'Moves', objectKey},
+    })
+    expect(await problemOf({})).toBeUndefined()
+    expect(await problemOf(from('Gone'))).toMatch('has no keyframes any more')
+    expect(await problemOf(from('Other'))).toMatch("doesn't have")
+    expect(await problemOf({...from('Title'), mode: 'add'})).toMatch(
+      'no numbers',
+    )
+  })
+
+  test('lists the clips that play an object', async () => {
+    const {project} = await setup({
+      Camera: tracks({}, {a: clip(), b: clip({start: 7})}),
+      Box: tracks({}, {c: clip()}),
+    })
+    const uses = getClipsPlayingObject(project, ORBIT)
+    expect(uses).toHaveLength(3)
+    expect(describeClipUses(uses)).toBe('Scene / Camera, Scene / Box')
+    expect(
+      getClipsPlayingObject(project, {sheetId: 'Moves', objectKey: 'Title'}),
+    ).toEqual([])
+  })
+})
+
+describeFull('what clips do to a prop', () => {
+  test('a replace clip drives the prop, and an add clip adds to it', async () => {
+    const {camera, effectAt} = await setup({
+      Camera: tracks({}, {a: clip()}),
+    })
+    expect(effectAt('x', 3)).toMatchObject({mode: 'replace'})
+    expect(effectAt('y', 3)).toBeUndefined()
+    expect(
+      getPropClipNote(camera, ['x'], DEFAULT_SEQUENCE_VARIANT)?.label,
+    ).toBe('Driven by clip: Moves / Orbit')
+  })
+
+  test('own keyframes take over outside a replace clip', async () => {
+    const {effectAt} = await setup({
+      Camera: tracks({x: [[0, 1]]}, {a: clip()}),
+    })
+    expect(effectAt('x', 1)).toBeUndefined()
+    expect(effectAt('x', 3)).toMatchObject({mode: 'replace'})
+    expect(effectAt('x', 8)).toBeUndefined()
+  })
+
+  test('an add clip counts from its start on', async () => {
+    const {effectAt} = await setup({
+      Camera: tracks({}, {a: clip({mode: 'add', sourceStart: 1})}),
+    })
+    expect(effectAt('x', 1)).toBeUndefined()
+    expect(effectAt('x', 4)).toMatchObject({mode: 'add', amount: 20})
+    expect(effectAt('x', 9)).toMatchObject({mode: 'add', amount: 40})
+  })
+
+  test.each([
+    ['a static value', {}],
+    ['keyframes', {x: [[0, 5]] as Keys}],
+  ])(
+    'setting a prop over %s and an add clip shows what was set',
+    async (_, own) => {
+      const {sheet, camera, cameraPublic, studio} = await setup({
+        Camera: tracks(own, {a: clip({mode: 'add', sourceStart: 1})}),
+      })
+      sheet.sequence.position = 4
+      studio.transaction(({set}) =>
+        set(camera.propsP.x as $IntentionalAny, 100),
+      )
+      expect(cameraPublic.value.x).toBe(100)
+      sheet.sequence.position = 6
+      expect(cameraPublic.value.x).toBe(120)
+    },
+  )
+})
+
+describeFull('cutting a source that clips play', () => {
+  const states = (source: Json, clips: Json): SheetsById =>
+    ({
+      Moves: sheetState({default: source}),
+      Scene: sheetState({default: {Camera: tracks({}, clips)}}),
+    }) as $IntentionalAny
+  const long = {
+    x: [
+      [0, 0],
+      [4, 1],
+      [8, 0],
+    ] as Keys,
+  }
+  const short = {
+    x: [
+      [0, 0],
+      [4, 1],
+    ] as Keys,
+  }
+
+  const cut = (before: Json, after: Json, clips: Json = {a: clip()}) =>
+    findCutClipSources(states(before, clips), states(after, clips)).map(
+      ({label, kind, uses}) => [label, kind, uses.length],
+    )
+
+  test('says when a source is gone, or lost keyframes a clip plays', () => {
+    const Orbit = tracks(long)
+    expect(cut({Orbit}, {})).toEqual([['Moves / Orbit', 'gone', 1]])
+    expect(cut({Orbit}, {Orbit: tracks(short)})).toEqual([
+      ['Moves / Orbit', 'cut', 1],
+    ])
+    expect(cut({Orbit: tracks({...long, y: [[0, 1]]})}, {Orbit})).toEqual([
+      ['Moves / Orbit', 'cut', 1],
+    ])
+  })
+
+  test('says nothing about parts no clip plays, or about additions', () => {
+    const trimmed = {a: clip({sourceStart: 0, sourceEnd: 3})}
+    expect(cut({Orbit: tracks(long)}, {Orbit: tracks(short)}, trimmed)).toEqual(
+      [],
+    )
+    expect(cut({Orbit: tracks(short)}, {Orbit: tracks(long)})).toEqual([])
+    expect(cut({Orbit: tracks(long)}, {}, {})).toEqual([])
+  })
+})
+
+describeFull('rows in the sequencer', () => {
+  test('an object lists its clips after its props', async () => {
+    const {camera, studio} = await setup({
+      Camera: tracks({x: [[0, 1]]}, {a: clip({start: 6}), b: clip()}),
+    })
+    const tree = prism(() =>
+      calculateSequenceEditorTree(camera.sheet, studio),
+    ).getValue()
+    const rows: string[] = []
+    const visit = (leaf: $IntentionalAny) => {
+      rows.push(leaf.type === 'sequenceClip' ? leaf.clip.trackId : leaf.type)
+      leaf.children?.forEach(visit)
+    }
+    tree.children.forEach(visit)
+    expect(rows).toEqual(['sheetObject', 'primitiveProp', 'b', 'a'])
+  })
+})

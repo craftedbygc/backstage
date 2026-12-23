@@ -46,6 +46,8 @@ import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap
 import GsapClipSequenceIndicator from '@unseenco/backstage/studio/gsap/GsapClipSequenceIndicator'
 import {getGsapStudioOutlineMenuItems} from '@unseenco/backstage/studio/gsap/gsapOutlineMenuItems'
 import {getCopyPasteMenuItems} from './copyPasteValues'
+import {getAddClipMenuItems} from '@unseenco/backstage/studio/sequenceClips/addClipRequest'
+import {withoutAddedByClips} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 interface CommonStuff {
@@ -266,7 +268,13 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
               stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
                 {
                   ...propAddress,
-                  value: obj.getValueByPointer(pointerToSub as $IntentionalAny),
+                  value: withoutAddedByClips(
+                    obj,
+                    [...pathToProp, ...subPath],
+                    activeVariant,
+                    getStudioSequence(obj.sheet).position,
+                    obj.getValueByPointer(pointerToSub as $IntentionalAny),
+                  ) as SerializablePrimitive,
                   sequenceVariant: activeVariant,
                 },
               )
@@ -305,6 +313,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
     }
 
     if (pathToProp.length === 0) {
+      contextMenuItems.push(...getAddClipMenuItems(obj))
       contextMenuItems.push(...getCopyPasteMenuItems(obj))
     }
 

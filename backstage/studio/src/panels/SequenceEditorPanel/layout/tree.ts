@@ -63,6 +63,11 @@ import type {
 } from '@unseenco/backstage/studio/gsap/gsapClipParts'
 import type {GsapTimelineChildClip} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {NamespacedObjects} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
+import type {SequenceClip} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {
+  getClipsOfObject,
+  labelOfClipSource,
+} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {buildSequenceEditorNamespaceMap} from './sequenceEditorObjectNamespaces'
 
 /**
@@ -156,6 +161,7 @@ export type SequenceEditorTree_SheetObject =
     children: Array<
       | SequenceEditorTree_PropWithChildren
       | SequenceEditorTree_PrimitiveProp
+      | SequenceEditorTree_SequenceClip
       | SequenceEditorTree_GsapClipTrack
       | SequenceEditorTree_GsapChildClip
       | SequenceEditorTree_GsapPart
@@ -181,6 +187,14 @@ export type SequenceEditorTree_PrimitiveProp =
     pathToProp: PathToProp
     trackId: SequenceTrackId
     propConf: PropTypeConfig_AllSimples
+  }
+
+/** An animation clip: another object's keyframes, played on this one. */
+export type SequenceEditorTree_SequenceClip =
+  SequenceEditorTree_Row<'sequenceClip'> & {
+    sheetObject: SheetObject
+    clip: SequenceClip
+    displayLabel: string
   }
 
 export type SequenceEditorTree_GsapClipTrack =
@@ -253,6 +267,7 @@ export type SequenceEditorTree_AllRowTypes =
   | SequenceEditorTree_SheetObject
   | SequenceEditorTree_PropWithChildren
   | SequenceEditorTree_PrimitiveProp
+  | SequenceEditorTree_SequenceClip
   | SequenceEditorTree_GsapClipTrack
   | SequenceEditorTree_GsapChildClip
   | SequenceEditorTree_GsapPart
@@ -417,6 +432,10 @@ export const calculateSequenceEditorTree = (
     return []
   }
 
+  function sequenceClipsForTreeRow(sheetObject: SheetObject) {
+    return getClipsOfObject(sheetObject, sequenceVariantForObject(sheetObject))
+  }
+
   function sheetObjectHasSequenceEditorContent(
     sheetObject: SheetObject,
   ): boolean {
@@ -429,6 +448,9 @@ export const calculateSequenceEditorTree = (
       return true
     }
     if (isRegisteredScrollTriggerSheetObject(sheetObject)) {
+      return true
+    }
+    if (sequenceClipsForTreeRow(sheetObject).length > 0) {
       return true
     }
     const gsapClipEntries = gsapClipEntriesForTreeRow(sheetObject, trackSetups)
@@ -616,6 +638,13 @@ export const calculateSequenceEditorTree = (
       trackSetups,
       [],
       objectConfig,
+      row.children,
+      level + 1,
+      shouldRender && !isCollapsed,
+    )
+
+    addSequenceClipRows(
+      sheetObject,
       row.children,
       level + 1,
       shouldRender && !isCollapsed,
@@ -932,6 +961,37 @@ export const calculateSequenceEditorTree = (
       if (shouldRenderChildren && !stIsCollapsed) {
         nSoFar += 1
         topSoFar += childRow.nodeHeight
+      }
+    }
+  }
+
+  function addSequenceClipRows(
+    sheetObject: SheetObject,
+    arrayOfChildren: RowsOf<SequenceEditorTree_SequenceClip>,
+    level: number,
+    shouldRender: boolean,
+  ) {
+    for (const clip of sequenceClipsForTreeRow(sheetObject)) {
+      const nodeHeight = shouldRender ? HEIGHT_OF_ANY_TITLE : 0
+      arrayOfChildren.push({
+        type: 'sequenceClip',
+        depth: level,
+        sheetItemKey: createStudioSheetItemKey.forSheetObjectSequenceClip(
+          sheetObject,
+          clip.trackId,
+        ),
+        sheetObject,
+        clip,
+        displayLabel: labelOfClipSource(clip.clip.source),
+        shouldRender,
+        top: topSoFar,
+        nodeHeight,
+        heightIncludingChildren: nodeHeight,
+        n: nSoFar,
+      })
+      if (shouldRender) {
+        nSoFar += 1
+        topSoFar += nodeHeight
       }
     }
   }

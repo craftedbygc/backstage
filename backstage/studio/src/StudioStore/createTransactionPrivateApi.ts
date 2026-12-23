@@ -37,6 +37,7 @@ import {
   storedStaticValue,
 } from '@unseenco/backstage/studio/utils/sharedProps'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import {withoutAddedByClips} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 
 /**
  * TODO replace with {@link iteratePropType}
@@ -93,13 +94,28 @@ export default function createTransactionPrivateApi(
         // }
 
         const setStaticOrKeyframeProp = <T>(
-          value: T,
+          valueToShow: T,
           propConfig: PropTypeConfig_AllSimples,
           path: PathToProp,
         ) => {
-          if (value === undefined || value === null) {
+          if (valueToShow === undefined || valueToShow === null) {
             return
           }
+          const isTransient = root.template.isTransientPropPath(path)
+          const isStatic = root.template.isStaticPropPath(path)
+
+          // An `add` clip goes on top of what is saved here.
+          const seq = getStudioSequence(root.sheet)
+          const value =
+            isTransient || isStatic || !isUndoable
+              ? valueToShow
+              : (withoutAddedByClips(
+                  root,
+                  path,
+                  getStudioActiveSequenceVariant(root.sheet.address),
+                  seq.position,
+                  valueToShow,
+                ) as T)
 
           const deserialized = cloneDeepSerializableAndPrune(
             propConfig.deserializeAndSanitize(value),
@@ -120,8 +136,6 @@ export default function createTransactionPrivateApi(
           )
 
           const propAddress = {...root.address, pathToProp: path}
-          const isTransient = root.template.isTransientPropPath(path)
-          const isStatic = root.template.isStaticPropPath(path)
 
           if (!propTypeConfigPersists(propConfig)) {
             root.setSessionOverride(path, deserialized)
@@ -238,7 +252,6 @@ export default function createTransactionPrivateApi(
                   trackId,
                   activeVariant,
                 ) ?? activeVariant
-              const seq = getStudioSequence(root.sheet)
               seq.position = seq.closestGridPosition(seq.position)
               stateEditors.coreByProject.historic.sheetsById.sequence.setKeyframeAtPosition(
                 {

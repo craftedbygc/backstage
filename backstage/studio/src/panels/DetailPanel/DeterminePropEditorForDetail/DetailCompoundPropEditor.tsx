@@ -68,21 +68,26 @@ function VectorComponentEditor<TPropTypeConfig extends PropTypeConfig_Number>({
   const onKeyframe =
     editingTools.type === 'Sequenced' && !!editingTools.nearbyKeyframes.cur
 
+  const {clipNote, valueSource} = editingTools
+
   return (
-    <div
-      className={styles.mini}
-      data-detail-prop-chip=""
-      data-kfd={onKeyframe ? '' : undefined}
-      data-overridden={editingTools.valueSource?.overridden ? '' : undefined}
-    >
-      <NumberPropEditor
-        editingTools={editingTools}
-        propConfig={propConfig}
-        value={editingTools.value}
-        label={label}
-        embedded
-      />
-    </div>
+    <Tooltip content={clipNote?.label} disabled={!clipNote}>
+      <div
+        className={styles.mini}
+        data-detail-prop-chip=""
+        data-kfd={onKeyframe ? '' : undefined}
+        data-overridden={valueSource?.overridden ? '' : undefined}
+        data-clip={clipNote?.mode}
+      >
+        <NumberPropEditor
+          editingTools={editingTools}
+          propConfig={propConfig}
+          value={editingTools.value}
+          label={label}
+          embedded
+        />
+      </div>
+    </Tooltip>
   )
 }
 

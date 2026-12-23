@@ -11,6 +11,7 @@ import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
 import {Link} from '@unseenco/backstage/studio/uiComponents/icons'
 import styles from './DetailPanel.module.css'
 import DetailHead, {detailPathOf} from './DetailHead'
+import ClipsSection from '@unseenco/backstage/studio/sequenceClips/ClipsSection'
 import GsapClipSequenceIndicator from '@unseenco/backstage/studio/gsap/GsapClipSequenceIndicator'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
@@ -121,6 +122,7 @@ const ObjectDetails: React.FC<{
           visualIndentation={1}
         />
       )}
+      {!isGsapProxy && <ClipsSection sheetObject={obj} />}
       {showPropsOf.map((source) => (
         <ShowPropsOfObjectSection
           key={uniqueKeyForAnyObject(source)}

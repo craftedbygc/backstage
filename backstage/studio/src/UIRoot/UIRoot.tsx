@@ -34,6 +34,8 @@ import PreviewBar from './PreviewBar'
 import AiBar from './AiBar'
 import MergeDialog from './MergeDialog'
 import UnsavedChangesDialog from './UnsavedChangesDialog'
+import AddClipDialog from '@unseenco/backstage/studio/sequenceClips/AddClipDialog'
+import {startClipSourceWarnings} from '@unseenco/backstage/studio/sequenceClips/clipSourceWarnings'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {startAiBridgeWhenConnected} from '@unseenco/backstage/studio/ai/bridge'
 import {startAiRelayWhenSignedIn} from '@unseenco/backstage/studio/ai/relay'
@@ -92,6 +94,7 @@ export default function UIRoot(props: {
   useEffect(() => startDevServerDetection(), [])
   useEffect(() => startAiBridgeWhenConnected(), [])
   useEffect(() => startAiRelayWhenSignedIn(), [])
+  useEffect(() => startClipSourceWarnings(), [])
 
   const chordialRootRef = useChordialCaptureEvents()
 
@@ -149,6 +152,7 @@ export default function UIRoot(props: {
                       <AiBar />
                       <MergeDialog />
                       <UnsavedChangesDialog />
+                      <AddClipDialog />
                     </PointerEventsHandler>
                   )}
                 </DomElementHighlightProvider>

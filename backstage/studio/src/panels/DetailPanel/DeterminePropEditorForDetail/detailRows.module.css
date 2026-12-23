@@ -323,3 +323,21 @@
     var(--studio-chip-ring),
     inset 0 -2px 0 var(--studio-key-line);
 }
+
+/* An animation clip sets the value, or adds to it. The value is still editable:
+   it is what applies without the clip. */
+.chip[data-clip]::after,
+.mini[data-clip]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 1px dashed var(--studio-key-line);
+  border-radius: var(--studio-radius);
+  pointer-events: none;
+}
+
+.chip[data-clip='replace'] .slot,
+.mini[data-clip='replace'] {
+  color: var(--studio-text-3);
+}

@@ -1,0 +1,424 @@
+/**
+ * Reading animation clips in Studio: what they play, which props they drive and
+ * what uses a source. Everything here is reactive when called in a prism.
+ */
+import type {
+  SequenceClipSource,
+  SequenceClipTrack,
+  SheetState_Historic,
+} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
+import type Project from '@unseenco/backstage/projects/Project'
+import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
+import type {Prism} from '@unseenco/backstage/dataverse'
+import {prism, val} from '@unseenco/backstage/dataverse'
+import createSequenceClipPlayer, {
+  getConfigOfPropForClip,
+  getReplacingClip,
+  readAddedByClips,
+} from '@unseenco/backstage-shared/sequence/createSequenceClipPlayer'
+import type {SequenceClipPlayer} from '@unseenco/backstage-shared/sequence/createSequenceClipPlayer'
+import {getSequenceClipsOfObject} from '@unseenco/backstage-shared/sequence/getSequenceClipsOfObject'
+import createKeyframedTrackReader from '@unseenco/backstage-shared/sequence/readKeyframedTrack'
+import {
+  listSequenceClipSourceTracks,
+  sequenceClipSourceExtent,
+} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import type {
+  SequenceClip,
+  SequenceClipRange,
+  SequenceClipSourceTrack,
+} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {
+  DEFAULT_SEQUENCE_VARIANT,
+  getSequenceStateFromSheet,
+} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import {
+  isBasicKeyframedTrack,
+  isSequenceClipTrack,
+} from '@unseenco/backstage-shared/sequence/trackData'
+import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
+import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
+import getDeep from '@unseenco/backstage-shared/utils/getDeep'
+import type {
+  ObjectAddressKey,
+  SequenceTrackId,
+  SheetId,
+} from '@unseenco/backstage-shared/utils/ids'
+import {isSharedSheetId} from '@unseenco/backstage-shared/utils/sharedObjects'
+import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import type {PropTypeConfig_AllSimples} from '@unseenco/backstage/propTypes'
+
+export type SheetsById = Partial<Record<string, SheetState_Historic>>
+
+const sheetsByIdOf = (project: Project): SheetsById =>
+  (val(project.pointers.historic.sheetsById) ?? {}) as SheetsById
+
+/** `Camera moves / Orbit`, with the variant when it isn't the default one. */
+export function labelOfClipSource(source: SequenceClipSource): string {
+  const {sheetId, objectKey, variant} = source
+  return (
+    `${sheetId} / ${sheetObjectDisplayName(objectKey)}` +
+    (variant && variant !== DEFAULT_SEQUENCE_VARIANT ? ` (${variant})` : '')
+  )
+}
+
+/** The clips on an object in a variant, by start. None in Studio Lite. */
+export function getClipsOfObject(
+  obj: SheetObject,
+  variant: SequenceVariantId,
+): SequenceClip[] {
+  if (isBackstageLiteStudio()) return []
+  return val(getSequenceClipsOfObject(obj.template, variant))
+}
+
+/** The keyframed tracks a clip plays. Empty when its source is gone. */
+export function readClipSourceTracks(
+  project: Project,
+  source: SequenceClipSource,
+): SequenceClipSourceTrack[] {
+  return listSequenceClipSourceTracks(
+    val(project.pointers.historic.sheetsById[source.sheetId]),
+    source,
+  )
+}
+
+/** The source tracks that have a prop on the object to play on. */
+function matchingTracks(
+  obj: SheetObject,
+  tracks: ReadonlyArray<SequenceClipSourceTrack>,
+) {
+  const config = val(obj.template.configPointer)
+  return tracks.flatMap((track) => {
+    if (obj.template.isNonSequencablePropPath(track.path)) return []
+    const conf = getConfigOfPropForClip(config, track)
+    return conf ? [{...track, conf}] : []
+  })
+}
+
+/** Why a clip does nothing, in words for the person. `undefined` when it plays. */
+export function getClipProblem(
+  obj: SheetObject,
+  {clip}: SequenceClip,
+): string | undefined {
+  const tracks = readClipSourceTracks(obj.template.project, clip.source)
+  const label = labelOfClipSource(clip.source)
+  if (tracks.length === 0) {
+    return `“${label}” has no keyframes any more, so this clip does nothing.`
+  }
+  const matching = matchingTracks(obj, tracks)
+  if (matching.length === 0) {
+    return `“${label}” only animates props that this object doesn't have, so this clip does nothing.`
+  }
+  if (clip.mode === 'add' && matching.every((t) => t.conf.type !== 'number')) {
+    return `“${label}” animates no numbers, so there is nothing to add.`
+  }
+  return undefined
+}
+
+const playersByTemplate = new WeakMap<
+  SheetObject['template'],
+  Map<SequenceVariantId, Prism<SequenceClipPlayer | undefined>>
+>()
+
+function getClipPlayer(
+  obj: SheetObject,
+  variant: SequenceVariantId,
+): SequenceClipPlayer | undefined {
+  // Most objects have no clips. Don't set anything up for them.
+  if (getClipsOfObject(obj, variant).length === 0) return undefined
+  const {template} = obj
+  let byVariant = playersByTemplate.get(template)
+  if (!byVariant) playersByTemplate.set(template, (byVariant = new Map()))
+  let playerD = byVariant.get(variant)
+  if (!playerD) {
+    playerD = prism(() => {
+      const clips = getClipsOfObject(obj, variant)
+      return createSequenceClipPlayer(
+        val(template.configPointer),
+        clips,
+        clips.map(({clip}) =>
+          readClipSourceTracks(template.project, clip.source),
+        ),
+        (path) => template.isNonSequencablePropPath(path),
+      )
+    })
+    byVariant.set(variant, playerD)
+  }
+  return val(playerD)
+}
+
+/** The keyframes a prop has of its own in a variant; `undefined` if none. */
+function ownKeyframesOf(
+  obj: SheetObject,
+  path: PathToProp,
+  variant: SequenceVariantId,
+) {
+  const trackId = getDeep(
+    val(obj.template.getMapOfValidSequenceTracks_forStudio(variant)),
+    path,
+  )
+  if (typeof trackId !== 'string') return undefined
+  const trackVariant =
+    obj.template.getSequenceVariantOwningTrack(
+      trackId as SequenceTrackId,
+      variant,
+    ) ?? variant
+  const track = getSequenceStateFromSheet(
+    val(obj.template.pointerToSheetState),
+    trackVariant,
+  )?.tracksByObject[obj.address.objectKey]?.trackData[
+    trackId as SequenceTrackId
+  ]
+  return track && isBasicKeyframedTrack(track) && track.keyframes.length > 0
+    ? track.keyframes
+    : undefined
+}
+
+/** What the clips do to one prop at a position of the sequence. */
+export type PropClipEffect =
+  /** The clip sets the value, whatever is underneath. */
+  | {mode: 'replace'; clips: SequenceClip[]}
+  /** `amount` is on top of the prop's own value. */
+  | {mode: 'add'; clips: SequenceClip[]; amount: number}
+
+export function getClipEffectOnProp(
+  obj: SheetObject,
+  path: PathToProp,
+  variant: SequenceVariantId,
+  position: number,
+): PropClipEffect | undefined {
+  const player = getClipPlayer(obj, variant)
+  const prop = player?.props.get(encodePathToProp(path))
+  if (!player || !prop) return undefined
+
+  const hasOwnKeyframes = ownKeyframesOf(obj, path, variant) !== undefined
+  player.seek(position)
+  const replacing =
+    prop.replace.length > 0 && getReplacingClip(prop, hasOwnKeyframes)
+  if (replacing) return {mode: 'replace', clips: [replacing.state.clip]}
+  const adding = prop.add.filter(({state}) => state.phase !== 'before')
+  return adding.length > 0
+    ? {
+        mode: 'add',
+        clips: adding.map(({state}) => state.clip),
+        amount: readAddedByClips(prop),
+      }
+    : undefined
+}
+
+/** What a clip does to a prop at the playhead, for the prop's editor. */
+export type PropClipNote = {mode: 'replace' | 'add'; label: string}
+
+export function getPropClipNote(
+  obj: SheetObject,
+  path: PathToProp,
+  variant: SequenceVariantId,
+): PropClipNote | undefined {
+  // Without clips, the editor must not depend on the playhead.
+  if (getClipsOfObject(obj, variant).length === 0) return undefined
+  const effect = getClipEffectOnProp(
+    obj,
+    path,
+    variant,
+    val(obj.sheet.getSequence(variant).positionPrism),
+  )
+  return effect && {mode: effect.mode, label: describeClipEffect(effect)}
+}
+
+/**
+ * What `value` is without what `add` clips put on top of it: the value to save
+ * for the object to show `value` at this position.
+ */
+export function withoutAddedByClips(
+  obj: SheetObject,
+  path: PathToProp,
+  variant: SequenceVariantId,
+  position: number,
+  value: unknown,
+): unknown {
+  if (typeof value !== 'number') return value
+  const effect = getClipEffectOnProp(obj, path, variant, position)
+  return effect?.mode === 'add' && effect.amount !== 0
+    ? // Without the noise of the subtraction, such as 0.30000000000000004
+      parseFloat((value - effect.amount).toPrecision(12))
+    : value
+}
+
+/**
+ * What a prop's own keyframes give at a position, under any clips. `undefined`
+ * when it has none.
+ */
+export function readOwnSequencedValue(
+  obj: SheetObject,
+  path: PathToProp,
+  conf: PropTypeConfig_AllSimples,
+  variant: SequenceVariantId,
+  position: number,
+): unknown {
+  const keyframes = ownKeyframesOf(obj, path, variant)
+  return keyframes && createKeyframedTrackReader(conf)(keyframes, position)
+}
+
+/** `Driven by clip: Camera moves / Orbit`, for a prop's tooltip. */
+export function describeClipEffect({mode, clips}: PropClipEffect): string {
+  const names = [...new Set(clips.map((c) => labelOfClipSource(c.clip.source)))]
+  const noun = names.length === 1 ? 'clip' : 'clips'
+  return mode === 'replace'
+    ? `Driven by ${noun}: ${names.join(', ')}`
+    : `Added to by ${noun}: ${names.join(', ')}`
+}
+
+// --- Sources ---------------------------------------------------------------
+
+export type ClipSourceOption = {
+  source: SequenceClipSource
+  label: string
+  /** It is the object itself: its own move, played again. */
+  isSelf: boolean
+  /** How many of its props the object has too. */
+  propCount: number
+  /** Whether any of them is a number, which is all that `add` works with. */
+  canAdd: boolean
+  extent: SequenceClipRange
+}
+
+/** Sheets Studio adds for its extensions, which are not the person's content. */
+const isInternalSheetId = (sheetId: string) =>
+  isSharedSheetId(sheetId) || /^Extension[: ]/.test(sheetId)
+
+/**
+ * The animations in the project that an object can play: every object with
+ * keyframes on a prop that this one has too, on the page or not.
+ */
+export function listClipSourceOptions(obj: SheetObject): ClipSourceOption[] {
+  const options: ClipSourceOption[] = []
+  for (const [sheetId, sheetState] of Object.entries(
+    sheetsByIdOf(obj.template.project),
+  )) {
+    if (!sheetState || isInternalSheetId(sheetId)) continue
+    const variants = new Set([
+      DEFAULT_SEQUENCE_VARIANT,
+      ...Object.keys(sheetState.sequencesById ?? {}),
+    ])
+    for (const variant of variants) {
+      const sequence = getSequenceStateFromSheet(sheetState, variant)
+      for (const [objectKey, objectTracks] of Object.entries(
+        sequence?.tracksByObject ?? {},
+      )) {
+        const hasKeyframes = Object.values(objectTracks?.trackData ?? {}).some(
+          (t) => t && isBasicKeyframedTrack(t) && t.keyframes.length > 0,
+        )
+        if (!hasKeyframes) continue
+        const source: SequenceClipSource = {
+          sheetId: sheetId as SheetId,
+          objectKey: objectKey as ObjectAddressKey,
+          ...(variant === DEFAULT_SEQUENCE_VARIANT ? {} : {variant}),
+        }
+        const tracks = listSequenceClipSourceTracks(sheetState, source)
+        const matching = matchingTracks(obj, tracks)
+        if (matching.length === 0) continue
+        options.push({
+          source,
+          label: labelOfClipSource(source),
+          isSelf:
+            sheetId === obj.address.sheetId &&
+            objectKey === obj.address.objectKey,
+          propCount: matching.length,
+          canAdd: matching.some((t) => t.conf.type === 'number'),
+          extent: sequenceClipSourceExtent(tracks),
+        })
+      }
+    }
+  }
+  return options.sort(
+    (a, b) =>
+      Number(a.isSelf) - Number(b.isSelf) || a.label.localeCompare(b.label),
+  )
+}
+
+/** Whether an object has a prop that a source animates. */
+export const canPlayClipSource = (
+  obj: SheetObject,
+  source: SequenceClipSource,
+): boolean =>
+  matchingTracks(obj, readClipSourceTracks(obj.template.project, source))
+    .length > 0
+
+// --- Uses ------------------------------------------------------------------
+
+/** A clip somewhere in the project. */
+export type ClipUse = {
+  sheetId: SheetId
+  objectKey: ObjectAddressKey
+  variant: SequenceVariantId
+  trackId: SequenceTrackId
+  clip: SequenceClipTrack
+}
+
+const usesBySheetState = new WeakMap<SheetState_Historic, ClipUse[]>()
+
+function clipsOnSheet(
+  sheetId: SheetId,
+  sheetState: SheetState_Historic,
+): ClipUse[] {
+  const known = usesBySheetState.get(sheetState)
+  if (known) return known
+  const uses: ClipUse[] = []
+  const variants = new Set([
+    DEFAULT_SEQUENCE_VARIANT,
+    ...Object.keys(sheetState.sequencesById ?? {}),
+  ])
+  for (const variant of variants) {
+    const sequence = getSequenceStateFromSheet(sheetState, variant)
+    for (const [objectKey, tracks] of Object.entries(
+      sequence?.tracksByObject ?? {},
+    )) {
+      for (const [trackId, track] of Object.entries(tracks?.trackData ?? {})) {
+        if (!track || !isSequenceClipTrack(track)) continue
+        uses.push({
+          sheetId,
+          objectKey: objectKey as ObjectAddressKey,
+          variant,
+          trackId: trackId as SequenceTrackId,
+          clip: track,
+        })
+      }
+    }
+  }
+  usesBySheetState.set(sheetState, uses)
+  return uses
+}
+
+/** Every animation clip in a project's state. */
+export function listClipUses(sheetsById: SheetsById): ClipUse[] {
+  return Object.entries(sheetsById).flatMap(([sheetId, sheetState]) =>
+    sheetState ? clipsOnSheet(sheetId as SheetId, sheetState) : [],
+  )
+}
+
+/** The clips that play an object's keyframes, in any of its variants. */
+export function getClipsPlayingObject(
+  project: Project,
+  {sheetId, objectKey}: {sheetId: string; objectKey: string},
+): ClipUse[] {
+  if (isBackstageLiteStudio()) return []
+  return listClipUses(sheetsByIdOf(project)).filter(
+    ({clip: {source}}) =>
+      source.sheetId === sheetId && source.objectKey === objectKey,
+  )
+}
+
+export const pluralClips = (n: number) => `${n} clip${n === 1 ? '' : 's'}`
+
+/** Where clips are, for a tooltip or message: `Scene B / Camera, Scene C / Box`. */
+export function describeClipUses(uses: ReadonlyArray<ClipUse>, max = 4) {
+  const places = [
+    ...new Set(
+      uses.map((u) => `${u.sheetId} / ${sheetObjectDisplayName(u.objectKey)}`),
+    ),
+  ]
+  const rest = places.length - max
+  return places.slice(0, max).join(', ') + (rest > 0 ? ` and ${rest} more` : '')
+}

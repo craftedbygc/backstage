@@ -38,6 +38,7 @@ import {
   getCopyPasteMenuItems,
   toggleCopyTarget,
 } from '@unseenco/backstage/studio/propEditors/copyPasteValues'
+import {getAddClipMenuItems} from '@unseenco/backstage/studio/sequenceClips/addClipRequest'
 import {CopyCheckbox} from './CopyCheckbox'
 import {
   gsapKindBadgeForSheetObject,
@@ -109,6 +110,7 @@ export const ObjectItem: React.FC<{
 
     const gsapItems = [
       ...getGsapStudioOutlineMenuItems(sheetObject),
+      ...getAddClipMenuItems(sheetObject, variant),
       ...getObjectResetMenuItems(sheetObject, variant),
       ...getCopyPasteMenuItems(sheetObject),
       ...openInEditorMenuItems(sheetAddress.projectId, {

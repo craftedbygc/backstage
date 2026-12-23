@@ -138,7 +138,7 @@ const GsapChildClipBar: React.FC<{
           shouldIncludeKeyframe() {
             return true
           },
-          shouldIncludeGsapClip(_clip, {trackId}) {
+          shouldIncludeClip(_clip, {trackId}) {
             return trackId !== leaf.parentTrackId
           },
         }),

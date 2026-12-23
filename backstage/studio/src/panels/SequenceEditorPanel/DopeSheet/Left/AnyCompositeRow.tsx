@@ -117,6 +117,7 @@ const AnyCompositeRow: React.FC<{
   isCollapsed: boolean
   /** It can be unfolded, but holds no rows until it is. */
   hasFoldedRows?: boolean
+  acts?: React.ReactNode
   children?: React.ReactNode
 }> = ({
   leaf,
@@ -127,6 +128,7 @@ const AnyCompositeRow: React.FC<{
   toggleCollapsed,
   isCollapsed,
   hasFoldedRows = false,
+  acts,
 }) => {
   const hasChildren = Array.isArray(children) && children.length > 0
 
@@ -155,6 +157,7 @@ const AnyCompositeRow: React.FC<{
           ? {isCollapsed, toggle: toggleCollapsed}
           : undefined
       }
+      acts={acts}
       isHighlighted={isSelected === true}
       onClick={toggleSelect}
     >

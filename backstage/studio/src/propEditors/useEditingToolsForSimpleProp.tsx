@@ -23,6 +23,11 @@ import {
   storedStaticValue,
 } from '@unseenco/backstage/studio/utils/sharedProps'
 import type {PropValueSource} from '@unseenco/backstage/studio/utils/sharedProps'
+import {
+  getPropClipNote,
+  withoutAddedByClips,
+} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import type {PropClipNote} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {getSharedMenuItems} from './sharedMenuItems'
 import type {NearbyKeyframes} from './getNearbyKeyframesOfTrack'
 import {getNearbyKeyframesOfTrack} from './getNearbyKeyframesOfTrack'
@@ -56,6 +61,8 @@ interface EditingToolsCommon<T> {
   controlIndicators: React.ReactElement
   /** Set for props of a shared object (`sheet.object(..., {shared})`). */
   valueSource?: PropValueSource
+  /** Set while an animation clip drives the prop, or adds to it. */
+  clipNote?: PropClipNote
 
   temporarilySetValue(v: T): void
   discardTemporaryValue(): void
@@ -188,6 +195,16 @@ function createPrism<T extends SerializablePrimitive>(
           ),
         [],
       ),
+      clipNote: stableVal(
+        'clipNote',
+        () =>
+          getPropClipNote(
+            obj,
+            pathToProp,
+            getStudioActiveSequenceVariant(obj.sheet.address),
+          ),
+        [],
+      ),
     }
 
     const isSequencable =
@@ -230,7 +247,13 @@ function createPrism<T extends SerializablePrimitive>(
               stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsStatic(
                 {
                   ...propAddress,
-                  value: obj.getValueByPointer(pointerToProp) as T,
+                  value: withoutAddedByClips(
+                    obj,
+                    pathToProp,
+                    activeVariant,
+                    getStudioSequence(obj.sheet).position,
+                    obj.getValueByPointer(pointerToProp),
+                  ) as T,
                 },
               )
             })

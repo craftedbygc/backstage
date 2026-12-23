@@ -12,18 +12,14 @@ import {
   DEFAULT_SEQUENCE_VARIANT,
   getSequenceStateFromSheet,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
-import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import deepMergeWithCache from '@unseenco/backstage-shared/utils/deepMergeWithCache'
 import type {
   SerializableMap,
   SerializableValue,
 } from '@unseenco/backstage-shared/utils/types'
-import {
-  listSequenceClipSourceTracks,
-  listSequenceClips,
-} from '@unseenco/backstage-shared/sequence/sequenceClips'
-import type {SequenceClip} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {listSequenceClipSourceTracks} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {getSequenceClipsOfObject} from '@unseenco/backstage-shared/sequence/getSequenceClipsOfObject'
 import type SheetObject from './SheetObject'
 import createTreeReader from './createTreeReader'
 import type {Reader} from './createTreeReader'
@@ -114,33 +110,14 @@ function getSequencedValues(obj: SheetObject): Prism<SheetObjectPropsValue> {
   })
 }
 
-/** The clips on the object. Returns the same array until one of them changes. */
-function getSequenceClips(
-  obj: SheetObject,
-  variant: SequenceVariantId,
-): Prism<SequenceClip[]> {
-  const {template} = obj
-  return template._cache.get(`getSequenceClips:${variant}`, () =>
-    prism(() => {
-      const last = prism.ref<SequenceClip[]>('last', [])
-      const next = listSequenceClips(
-        val(template.pointerToSheetState),
-        variant,
-        template.address.objectKey,
-      )
-      const isSame =
-        next.length === last.current.length &&
-        next.every(({clip}, i) => clip === last.current[i].clip)
-      return isSame ? last.current : (last.current = next)
-    }),
-  )
-}
-
 /** Reads the values the object's clips give it. `undefined` when it has no clip with a source. */
 function getClipsReader(obj: SheetObject): Prism<IClipsReader | undefined> {
   return prism(() => {
     const clips = val(
-      getSequenceClips(obj, val(obj.sheet.effectiveActiveSequenceVariantD)),
+      getSequenceClipsOfObject(
+        obj.template,
+        val(obj.sheet.effectiveActiveSequenceVariantD),
+      ),
     )
     if (clips.length === 0) return undefined
 
