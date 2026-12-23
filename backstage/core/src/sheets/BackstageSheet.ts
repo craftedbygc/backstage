@@ -28,6 +28,7 @@ import type {
   TransientPropPath,
   StaticPropPath,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
+import type {SharedObjectOption} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {resolveShowPropsOfSources} from '@unseenco/backstage/sheetObjects/resolveShowPropsOf'
 import {
   getUnsanitizedObjectProps,
@@ -98,12 +99,29 @@ export type ISheetObjectOptions = {
    * A prefix path like `'foo'` marks the entire subtree as static.
    */
   static?: readonly StaticPropPath[]
+  /**
+   * Shares this object's values with every other object that has the same shared
+   * key, on any sheet: a change to one shows on all of them. `true` shares
+   * under the object's own key, a string under that key.
+   *
+   * Only static values are shared. A prop that is animated, or that is
+   * overridden on this sheet in Studio, keeps its own value here. List props in
+   * `local` to keep them per sheet. Pass `false` to stop sharing.
+   *
+   * @example
+   * ```ts
+   * sceneA.object('Car', carProps, {shared: true})
+   * sceneB.object('Props / Car', carProps, {shared: 'Car'})
+   * sceneC.object('Car', carProps, {shared: {local: ['position']}})
+   * ```
+   */
+  shared?: SharedObjectOption
   __actions__THIS_API_IS_UNSTABLE_AND_WILL_CHANGE_IN_THE_NEXT_VERSION?: SheetObjectActionsConfig
 }
 
 export type ISheetPropsOptions = Omit<
   ISheetObjectOptions,
-  'visible' | 'showPropsOf' | 'typeLabel'
+  'visible' | 'showPropsOf' | 'shared' | 'typeLabel'
 >
 
 /** Public API for a Backstage.js sheet (objects, sequence, and runtime lifecycle). */
@@ -397,6 +415,9 @@ export default class BackstageSheet implements ISheet {
                   sanitizedConfig,
                 )
               }
+              if (opts.shared !== undefined) {
+                existingObject.template.setShared(opts.shared, sanitizedConfig)
+              }
               if (opts.showPropsOf !== undefined) {
                 existingObject.template.setShowPropsOf(
                   resolveShowPropsOfSources(
@@ -459,6 +480,13 @@ export default class BackstageSheet implements ISheet {
         )
       }
 
+      if (opts?.shared !== undefined) {
+        existingObject.template.setShared(
+          opts.shared,
+          existingObject.template.staticConfig,
+        )
+      }
+
       if (opts?.showPropsOf !== undefined) {
         existingObject.template.setShowPropsOf(
           resolveShowPropsOfSources(
@@ -481,6 +509,7 @@ export default class BackstageSheet implements ISheet {
         opts?.transient,
         opts?.static,
         opts?.outlineOrder,
+        opts?.shared,
         opts?.typeLabel,
       )
       if (process.env.NODE_ENV !== 'production') {

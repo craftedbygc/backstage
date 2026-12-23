@@ -9,6 +9,7 @@ import {
   propCanRevertToSavedState,
   revertPropToSavedState,
 } from './revertPropToSavedState'
+import {setStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {propHasDivergedFromSavedState} from './propHasDivergedFromSavedState'
 import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
 
@@ -93,5 +94,38 @@ describe('revertPropToSavedState', () => {
 
     expect(val(pointerDeep(obj.propsP, ['position', 'x']))).toBe(0)
     expect(propHasDivergedFromSavedState(obj, ['position', 'x'])).toBe(false)
+  })
+
+  test("a variant's value that was never saved is removed, not replaced by the default variant's", async () => {
+    const {studio, obj, sheet, objPublicAPI} = await setupTestSheet({
+      staticOverrides: {
+        byObject: {['obj' as ObjectAddressKey]: {position: {x: 10}}},
+      },
+      variantObjectOverrides: {mobile: ['obj' as ObjectAddressKey]},
+    })
+    sheet.publicApi.declareSequenceVariants(['default', 'mobile'])
+    studio.transaction(({stateEditors}) => {
+      setStudioActiveSequenceVariant(sheet.address, 'mobile', stateEditors)
+    })
+    studio.transaction(({set}) => {
+      set(objPublicAPI.props.position.x, 42)
+    })
+    expect(propCanRevertToSavedState(obj, ['position', 'x'])).toBe(true)
+
+    studio.transaction(({stateEditors}) => {
+      revertPropToSavedState(
+        stateEditors,
+        obj,
+        ['position', 'x'],
+        getPropConfigByPath(obj.template.staticConfig, ['position', 'x'])!,
+      )
+    })
+
+    expect(val(pointerDeep(obj.propsP, ['position', 'x']))).toBe(10)
+    expect(
+      val(obj.template.pointerToSheetState)?.staticOverridesByVariant?.mobile
+        ?.byObject?.[obj.address.objectKey],
+    ).toBeUndefined()
+    expect(propCanRevertToSavedState(obj, ['position', 'x'])).toBe(false)
   })
 })

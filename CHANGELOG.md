@@ -3,80 +3,231 @@
 ## Unreleased
 
 - Breaking changes
-  - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page are gone. To follow a sound, set `sequence.position` from its current time.
-  - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of `configureBackstageGsap()`, which did nothing.
+  - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page
+    are gone. To follow a sound, set `sequence.position` from its current time.
+  - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of
+    `configureBackstageGsap()`, which did nothing.
 - New features
-  - **Dev server:** `npx backstage resolve` resolves the `revisionHistory` conflict git reports when two branches both saved a state file.
-  - **Three.js:** `autoAddObject()` also creates a `rendering` object (`castShadow`, `receiveShadow`, `renderOrder`) for meshes, lines, points and sprites, a `light` object (colour, intensity, range, cone, target, shadow settings) for lights, and a `scene` object (background, environment, fog) for scenes. `exclude` and `include` take a `{transform, material, uniforms, light, scene, rendering, morphs}` map.
-  - **Three.js:** New `autoAddObjects(root, sheet, options)` registers a whole model or scene in one call. Keys follow the node names, with `namespace`, `filter` and `getOptions` to control them, and it returns a `detach()`.
-  - **Three.js:** New `autoAddRenderer()` registers a renderer's tone mapping and exposure, for `WebGLRenderer` and `WebGPURenderer`.
-  - **Three.js:** More material props: specular, shininess, anisotropy, dispersion, clearcoat normal scale, iridescence thickness, point size, dashes, flat shading, tone mapped and others.
-  - **Three.js:** A scene can have several cameras (`cameras` in a `buildExtension()` scene). The toolbar gets a Camera menu, and the devtools get `switchCamera()`, `getActiveCameraName()` and `onCameraSwitch`.
-  - **Three.js:** Orbit mode tools: Frame and Isolate for the selected object (also `devtools.frame()` and `devtools.isolate()`), and a View menu with shaded, wireframe, normals and clay shading, a selection box toggle (`selectionBox: false` starts without it) and light helpers.
-  - **Three.js:** Scene inspector pane, opened from the toolbar in either camera mode. It shows every object in the active scene with search, hide, frame and isolate, geometry, material and texture details of the selected object, its compiled shaders, shader errors (WebGL), and a texture list with memory estimates and a viewer. `stats: true` adds live renderer stats.
-  - **Three.js:** New `@unseenco/backstage/threejs/r3f` for React Three Fiber: `<BackstageDevtools />` adds the devtools to a `<Canvas>`, and `useAutoAdd()` and `useAutoAddObjects()` register what your components render.
-  - **Three.js:** New `autoAddCameraSwitcher()` cuts between cameras with keyframes, in production too. Pass it to a `buildExtension()` scene as `cameraSwitcher` to follow the cuts in Studio.
-  - **Three.js:** New `devtools.render(callback)`: post-processing passes that hold your camera draw the orbit view without changes.
-  - **Three.js:** New `configureBackstageThreejs({materials: 'separate'})` gives every named material its own object from the start, so sharing one later doesn't lose its values. `moveMaterialState()` moves the values of an existing project.
-  - **Three.js:** Morph targets get a `morphs` object, HDR colours an intensity prop, and `textureTransforms: true` adds repeat and offset for a material's textures.
-  - **Three.js:** TSL uniforms named with `setName()` are found in a material's nodes. Props that a node replaces are listed under "Overridden by nodes".
-  - **Three.js:** Orbit mode has gizmo snapping (`snap`), shadow camera frustums with the light helpers, and keys over the canvas: F, W, E, R and Escape (`shortcuts: false` turns them off).
-  - **Three.js:** In Studio's docked mode the canvas is fitted to the docked viewport automatically (`fitDockedCanvas: false` turns it off, `onViewportResize` reports the new size). New `controlsElement` option for pages where HTML covers the canvas.
-  - **Three.js:** Objects show their type (`Mesh`, `PointLight`, …) in the outline and the details panel.
-  - **Studio, Core:** `sheet.object()` takes a `typeLabel` option, a short type name shown beside the object in the outline and at the head of the details panel.
-  - **Studio, Core:** `types.number(value, {display: 'degrees'})` shows an angle in degrees and stores radians. `types.compound(props, {groups})` puts props under collapsible headings in the details panel.
-  - **Studio:** New `studio.ui.fitDockedCanvas(canvas)` fits any canvas to the docked viewport.
-  - **Studio:** Toolbar flyout items can set `checked` and `separatorBefore`. Extension panes can set a `defaultSize`, and open above the other panes instead of behind them.
-  - **Anime.js:** New `@unseenco/backstage/animejs` (AGPL-3.0). `registerAnimeAnimation()` puts Anime.js animations, timelines, timers and `waapi.animate()` animations on a sheet's sequence, and `registerAnimeScrollObserver()` shows `onScroll()` observers as read-only bars in page mode. Works with Anime.js v4.2+ and v5. Sheets take `animejs: true`.
-  - **GSAP:** `registerGsapAnimation()` takes `callbacks` to run an animation's own callbacks during sequence playback.
-  - **Anime.js:** `autoRegisterAnimeAnimations()` registers animations created paused (`autoplay: false`) as they are made, without a `registerAnimeAnimation()` call for each. Opt in; it uses Anime.js' undocumented `globals.editor` hook and steps aside if that is taken.
-  - **GSAP:** `autoRegisterGsapAnimations(gsap, sheet)` registers animations created with `paused: true` as they are made, without a `registerGsapAnimation()` call for each. Opt in.
-  - **GSAP / Anime.js:** Ease a whole clip from its right-click menu or its details, on top of the eases inside the animation. Coding agents can do it with `setEasing`.
-  - **GSAP / Anime.js:** Clips of animations that loop forever repeat when you resize them instead of slowing down. Their speed is the new "cycle length" in the clip's details. Clips already saved play as before until you resize them.
-  - **GSAP / Anime.js:** The labels of a timeline show on its clip and are snapped to. They move with the child they were written beside when you retime it.
-  - **GSAP / Anime.js:** Unfold a tween with a stagger or keyframes to see when each target or property moves.
+  - **Core, Studio:** Shared objects. Give `sheet.object()` the new `shared`
+    option, and objects with the same shared key show the same static values on
+    every sheet. Editing one in Studio changes them all, unless you override a
+    prop on one sheet. See
+    [Shared objects](https://backstage.unseen.co/docs/guide/manual/shared-objects).
+  - **Dev server:** `npx backstage resolve` resolves the `revisionHistory`
+    conflict git reports when two branches both saved a state file.
+  - **Three.js:** `autoAddObject()` also creates a `rendering` object
+    (`castShadow`, `receiveShadow`, `renderOrder`) for meshes, lines, points and
+    sprites, a `light` object (colour, intensity, range, cone, target, shadow
+    settings) for lights, and a `scene` object (background, environment, fog)
+    for scenes. `exclude` and `include` take a
+    `{transform, material, uniforms, light, scene, rendering, morphs}` map.
+  - **Three.js:** New `autoAddObjects(root, sheet, options)` registers a whole
+    model or scene in one call. Keys follow the node names, with `namespace`,
+    `filter` and `getOptions` to control them, and it returns a `detach()`.
+  - **Three.js:** New `autoAddRenderer()` registers a renderer's tone mapping
+    and exposure, for `WebGLRenderer` and `WebGPURenderer`.
+  - **Three.js:** More material props: specular, shininess, anisotropy,
+    dispersion, clearcoat normal scale, iridescence thickness, point size,
+    dashes, flat shading, tone mapped and others.
+  - **Three.js:** A scene can have several cameras (`cameras` in a
+    `buildExtension()` scene). The toolbar gets a Camera menu, and the devtools
+    get `switchCamera()`, `getActiveCameraName()` and `onCameraSwitch`.
+  - **Three.js:** Orbit mode tools: Frame and Isolate for the selected object
+    (also `devtools.frame()` and `devtools.isolate()`), and a View menu with
+    shaded, wireframe, normals and clay shading, a selection box toggle
+    (`selectionBox: false` starts without it) and light helpers.
+  - **Three.js:** Scene inspector pane, opened from the toolbar in either camera
+    mode. It shows every object in the active scene with search, hide, frame and
+    isolate, geometry, material and texture details of the selected object, its
+    compiled shaders, shader errors (WebGL), and a texture list with memory
+    estimates and a viewer. `stats: true` adds live renderer stats.
+  - **Three.js:** New `@unseenco/backstage/threejs/r3f` for React Three Fiber:
+    `<BackstageDevtools />` adds the devtools to a `<Canvas>`, and
+    `useAutoAdd()` and `useAutoAddObjects()` register what your components
+    render.
+  - **Three.js:** New `autoAddCameraSwitcher()` cuts between cameras with
+    keyframes, in production too. Pass it to a `buildExtension()` scene as
+    `cameraSwitcher` to follow the cuts in Studio.
+  - **Three.js:** New `devtools.render(callback)`: post-processing passes that
+    hold your camera draw the orbit view without changes.
+  - **Three.js:** New `configureBackstageThreejs({materials: 'separate'})` gives
+    every named material its own object from the start, so sharing one later
+    doesn't lose its values. `moveMaterialState()` moves the values of an
+    existing project.
+  - **Three.js:** Morph targets get a `morphs` object, HDR colours an intensity
+    prop, and `textureTransforms: true` adds repeat and offset for a material's
+    textures.
+  - **Three.js:** TSL uniforms named with `setName()` are found in a material's
+    nodes. Props that a node replaces are listed under "Overridden by nodes".
+  - **Three.js:** Orbit mode has gizmo snapping (`snap`), shadow camera frustums
+    with the light helpers, and keys over the canvas: F, W, E, R and Escape
+    (`shortcuts: false` turns them off).
+  - **Three.js:** In Studio's docked mode the canvas is fitted to the docked
+    viewport automatically (`fitDockedCanvas: false` turns it off,
+    `onViewportResize` reports the new size). New `controlsElement` option for
+    pages where HTML covers the canvas.
+  - **Three.js:** Objects show their type (`Mesh`, `PointLight`, …) in the
+    outline and the details panel.
+  - **Studio, Core:** `sheet.object()` takes a `typeLabel` option, a short type
+    name shown beside the object in the outline and at the head of the details
+    panel.
+  - **Studio, Core:** `types.number(value, {display: 'degrees'})` shows an angle
+    in degrees and stores radians. `types.compound(props, {groups})` puts props
+    under collapsible headings in the details panel.
+  - **Studio:** New `studio.ui.fitDockedCanvas(canvas)` fits any canvas to the
+    docked viewport.
+  - **Studio:** Toolbar flyout items can set `checked` and `separatorBefore`.
+    Extension panes can set a `defaultSize`, and open above the other panes
+    instead of behind them.
+  - **Anime.js:** New `@unseenco/backstage/animejs` (AGPL-3.0).
+    `registerAnimeAnimation()` puts Anime.js animations, timelines, timers and
+    `waapi.animate()` animations on a sheet's sequence, and
+    `registerAnimeScrollObserver()` shows `onScroll()` observers as read-only
+    bars in page mode. Works with Anime.js v4.2+ and v5. Sheets take
+    `animejs: true`.
+  - **GSAP:** `registerGsapAnimation()` takes `callbacks` to run an animation's
+    own callbacks during sequence playback.
+  - **Anime.js:** `autoRegisterAnimeAnimations()` registers animations created
+    paused (`autoplay: false`) as they are made, without a
+    `registerAnimeAnimation()` call for each. Opt in; it uses Anime.js'
+    undocumented `globals.editor` hook and steps aside if that is taken.
+  - **GSAP:** `autoRegisterGsapAnimations(gsap, sheet)` registers animations
+    created with `paused: true` as they are made, without a
+    `registerGsapAnimation()` call for each. Opt in.
+  - **GSAP / Anime.js:** Ease a whole clip from its right-click menu or its
+    details, on top of the eases inside the animation. Coding agents can do it
+    with `setEasing`.
+  - **GSAP / Anime.js:** Clips of animations that loop forever repeat when you
+    resize them instead of slowing down. Their speed is the new "cycle length"
+    in the clip's details. Clips already saved play as before until you resize
+    them.
+  - **GSAP / Anime.js:** The labels of a timeline show on its clip and are
+    snapped to. They move with the child they were written beside when you
+    retime it.
+  - **GSAP / Anime.js:** Unfold a tween with a stagger or keyframes to see when
+    each target or property moves.
 - Changes
-  - **Studio, dev server:** State files have one keyframe per line, so diffs are shorter. Each file is reformatted the next time you save it.
-  - **Studio:** The sequencer's grid now defaults to 60 sub-units per unit (was 30), and the frame rate can be changed from the sequencer's title bar (undoable, saved with the sheet). Sequences that already store a value keep it. Sequences saved without one get the finer grid; keyframe positions are stored in units and don't move.
-  - **Core:** Playing a sequence takes about a tenth of the CPU time per frame it did (16.1 ms to 1.6 ms for 2,600 animated props), and uses less memory.
-  - **Studio:** The unsaved changes dialog tags the changes an agent made, and can show only those. A prop you edit yourself afterwards loses the tag.
-  - **Studio Lite:** Agents can connect to a Backstage Lite page over MCP, to read it, set static values and take screenshots. The animation tools say that they don't work there.
-  - **Studio:** Agents can edit every variant of a sheet, not only `default`: their tools work on the variant Studio shows, and the new `showVariant` tool switches it. Your own edits in a variant are kept when you discard an agent's preview, as in `default`.
-  - **Dev server:** The MCP server tells agents more about how to work in Studio, for those without the `backstage-studio` skill.
-  - **Three.js:** Existing meshes, lights and scenes get new props (`rendering`, `light`, `scene`, more material props) the next time they are registered. Saved values are untouched. Pass `exclude` to leave any of them out.
-  - **Three.js:** Lights no longer get `rotation` and `scale` props, since three.js ignores them (a directional or spot light aims at its target). Ambient lights and light probes get no transform props. Scenes get none either.
-  - **Three.js:** `autoAddCamera()` no longer adds a hidden box mesh to the camera. In orbit mode cameras, lights and empty groups are picked by position instead.
-  - **Three.js:** Registering a material no longer changes it. Colours keep their exact value until you edit them (no 8-bit rounding, no clamping of HDR colours), and `attenuationDistance: Infinity` stays infinite.
-  - **Three.js:** The orbit camera starts from the camera's world position and its aspect follows the canvas, not the window.
-  - **Three.js:** Calling `autoAddObject()`, `autoAddCamera()` or the other helpers again for the same object (hot reload, React strict mode) returns the existing sheet object. A key the helpers made earlier is reconfigured instead of throwing.
-  - **Three.js:** Material props are listed under collapsible headings, with colours and surface settings first, and angles show in degrees. Saved values and paths are unchanged.
-  - **Three.js:** Only values that changed are written to an object. Editing one prop no longer resets others that your app drives itself, such as a `uTime` uniform. If you relied on Backstage putting back a value your code had changed, set it yourself.
-  - **Three.js:** A colour that starts above 1 now has a separate intensity. If you saved an override for such a colour, it is multiplied by that intensity, so check it.
-  - **Three.js:** In orbit mode, clicking empty space keeps the selection. Escape clears it.
+  - **Studio, dev server:** State files have one keyframe per line, so diffs are
+    shorter. Each file is reformatted the next time you save it.
+  - **Studio:** The sequencer's grid now defaults to 60 sub-units per unit (was
+    30), and the frame rate can be changed from the sequencer's title bar
+    (undoable, saved with the sheet). Sequences that already store a value keep
+    it. Sequences saved without one get the finer grid; keyframe positions are
+    stored in units and don't move.
+  - **Core:** Playing a sequence takes about a tenth of the CPU time per frame
+    it did (16.1 ms to 1.6 ms for 2,600 animated props), and uses less memory.
+  - **Studio:** The unsaved changes dialog tags the changes an agent made, and
+    can show only those. A prop you edit yourself afterwards loses the tag.
+  - **Studio Lite:** Agents can connect to a Backstage Lite page over MCP, to
+    read it, set static values and take screenshots. The animation tools say
+    that they don't work there.
+  - **Studio:** Agents can edit every variant of a sheet, not only `default`:
+    their tools work on the variant Studio shows, and the new `showVariant` tool
+    switches it. Your own edits in a variant are kept when you discard an
+    agent's preview, as in `default`.
+  - **Dev server:** The MCP server tells agents more about how to work in
+    Studio, for those without the `backstage-studio` skill.
+  - **Three.js:** Existing meshes, lights and scenes get new props (`rendering`,
+    `light`, `scene`, more material props) the next time they are registered.
+    Saved values are untouched. Pass `exclude` to leave any of them out.
+  - **Three.js:** Lights no longer get `rotation` and `scale` props, since
+    three.js ignores them (a directional or spot light aims at its target).
+    Ambient lights and light probes get no transform props. Scenes get none
+    either.
+  - **Three.js:** `autoAddCamera()` no longer adds a hidden box mesh to the
+    camera. In orbit mode cameras, lights and empty groups are picked by
+    position instead.
+  - **Three.js:** Registering a material no longer changes it. Colours keep
+    their exact value until you edit them (no 8-bit rounding, no clamping of HDR
+    colours), and `attenuationDistance: Infinity` stays infinite.
+  - **Three.js:** The orbit camera starts from the camera's world position and
+    its aspect follows the canvas, not the window.
+  - **Three.js:** Calling `autoAddObject()`, `autoAddCamera()` or the other
+    helpers again for the same object (hot reload, React strict mode) returns
+    the existing sheet object. A key the helpers made earlier is reconfigured
+    instead of throwing.
+  - **Three.js:** Material props are listed under collapsible headings, with
+    colours and surface settings first, and angles show in degrees. Saved values
+    and paths are unchanged.
+  - **Three.js:** Only values that changed are written to an object. Editing one
+    prop no longer resets others that your app drives itself, such as a `uTime`
+    uniform. If you relied on Backstage putting back a value your code had
+    changed, set it yourself.
+  - **Three.js:** A colour that starts above 1 now has a separate intensity. If
+    you saved an override for such a colour, it is multiplied by that intensity,
+    so check it.
+  - **Three.js:** In orbit mode, clicking empty space keeps the selection.
+    Escape clears it.
 - Bug fixes
-  - **Studio:** GSAP clips made in Studio were skipped by remote version merges, the unsaved changes dialog and agent previews, so their changes were dropped, unlisted or not carried over. They are now merged (one clip added on both sides stays one clip), listed and reverted, and carried over as one unit each.
-  - **GSAP:** Tweens that animate the same target one after the other play correctly. A clip that hadn't started yet could overwrite the one that was playing.
-  - **GSAP:** Clips of animations with `repeat` play every cycle instead of only the first, and `repeat: -1` no longer makes a clip billions of seconds long.
+  - **Studio:** "Revert to saved value" in a sequence variant removes a value
+    the variant never had saved. It stored a copy of the `default` variant's
+    value, which then stopped following it.
+  - **Studio:** GSAP clips made in Studio were skipped by remote version merges,
+    the unsaved changes dialog and agent previews, so their changes were
+    dropped, unlisted or not carried over. They are now merged (one clip added
+    on both sides stays one clip), listed and reverted, and carried over as one
+    unit each.
+  - **GSAP:** Tweens that animate the same target one after the other play
+    correctly. A clip that hadn't started yet could overwrite the one that was
+    playing.
+  - **GSAP:** Clips of animations with `repeat` play every cycle instead of only
+    the first, and `repeat: -1` no longer makes a clip billions of seconds long.
   - **GSAP:** A timeline made only of nested timelines shows its children.
-  - **GSAP:** **Reset to original state** on a timeline's child also takes back the length it added to the clip, and children keep their names when they are moved past each other.
-  - **Studio:** **Publish** writes the first state file of a project whose `getProject()` call has no `state`, instead of reporting nothing to publish, and asks before replacing a file the page didn't load. It also saves a change made only to a sequence's length or frame rate.
-  - **Studio:** Closing the easing popover no longer applies a preset that was only hovered, and Escape works when it was opened from a right-click menu.
+  - **GSAP:** **Reset to original state** on a timeline's child also takes back
+    the length it added to the clip, and children keep their names when they are
+    moved past each other.
+  - **Studio:** **Publish** writes the first state file of a project whose
+    `getProject()` call has no `state`, instead of reporting nothing to publish,
+    and asks before replacing a file the page didn't load. It also saves a
+    change made only to a sequence's length or frame rate.
+  - **Studio:** Closing the easing popover no longer applies a preset that was
+    only hovered, and Escape works when it was opened from a right-click menu.
   - **Studio:** Clip lengths show in % in page mode, not in seconds.
-  - **Studio:** A state file changed by a git merge or by hand is no longer ignored, then overwritten by the next Publish. Studio compares its content as well as its revision, and asks which to keep if you have unsaved changes.
-  - **Core:** An error thrown in an `onChange()` or `onValuesChange()` callback no longer stops the animation loop, or permanently silences the other callbacks due on that frame. The error is still thrown.
-  - **Core:** Waking up right after going idle no longer starts a second `requestAnimationFrame` loop.
-  - **Core:** Sequenced sheet props keep their values when the sequence variant changes. They fell back to their static values.
-  - **Core:** Without Studio, `transient`, `static` and `persist: false` props no longer change the `config.state` object you pass to `getProject()`, so it can be frozen.
-  - **Dataverse:** `Atom`s release their internal records for paths that are no longer observed. A prism can use several `prism.source()`s, and unsubscribes from the ones it stops using.
-  - **React:** `@unseenco/backstage/react` no longer imports `queue-microtask`, which wasn't a declared dependency, so it could fail to resolve with pnpm.
-  - **Three.js:** Material props respect `exclude` and `include` for every prop, including `side`, `blending`, `transparent`, the depth and colour write flags, `alphaTest` and `wireframe`. Changing `side`, `transparent` or `blending` takes effect, and negative `displacementBias`, `displacementScale` and `bumpScale` are kept.
-  - **Three.js:** Textures put in an empty `map` or `emissiveMap` slot get the right colour space, an `envMap` is mapped as equirectangular, and replacing a texture keeps its UV `channel` and `mapping`.
-  - **Three.js:** Two meshes that share a material no longer lose the first mesh's `uniforms` and `exclude`. Registering a mesh twice no longer treats its own material as shared, and calling `autoAddMaterial()` after `autoAddObject()` no longer leaves two objects driving the material.
+  - **Studio:** A state file changed by a git merge or by hand is no longer
+    ignored, then overwritten by the next Publish. Studio compares its content
+    as well as its revision, and asks which to keep if you have unsaved changes.
+  - **Core:** An error thrown in an `onChange()` or `onValuesChange()` callback
+    no longer stops the animation loop, or permanently silences the other
+    callbacks due on that frame. The error is still thrown.
+  - **Core:** Waking up right after going idle no longer starts a second
+    `requestAnimationFrame` loop.
+  - **Core:** Sequenced sheet props keep their values when the sequence variant
+    changes. They fell back to their static values.
+  - **Core:** Without Studio, `transient`, `static` and `persist: false` props
+    no longer change the `config.state` object you pass to `getProject()`, so it
+    can be frozen.
+  - **Dataverse:** `Atom`s release their internal records for paths that are no
+    longer observed. A prism can use several `prism.source()`s, and unsubscribes
+    from the ones it stops using.
+  - **React:** `@unseenco/backstage/react` no longer imports `queue-microtask`,
+    which wasn't a declared dependency, so it could fail to resolve with pnpm.
+  - **Three.js:** Material props respect `exclude` and `include` for every prop,
+    including `side`, `blending`, `transparent`, the depth and colour write
+    flags, `alphaTest` and `wireframe`. Changing `side`, `transparent` or
+    `blending` takes effect, and negative `displacementBias`,
+    `displacementScale` and `bumpScale` are kept.
+  - **Three.js:** Textures put in an empty `map` or `emissiveMap` slot get the
+    right colour space, an `envMap` is mapped as equirectangular, and replacing
+    a texture keeps its UV `channel` and `mapping`.
+  - **Three.js:** Two meshes that share a material no longer lose the first
+    mesh's `uniforms` and `exclude`. Registering a mesh twice no longer treats
+    its own material as shared, and calling `autoAddMaterial()` after
+    `autoAddObject()` no longer leaves two objects driving the material.
   - **Three.js:** Transforms apply to objects with `matrixAutoUpdate = false`.
-  - **Three.js:** Orbit mode picks only visible objects, picks lines and points within a few pixels instead of one world unit, and a click on the gizmo, a right click or a drag that began elsewhere no longer changes the selection. Moving an object with the gizmo only writes the values you moved, so it doesn't add keyframes to rotation and scale.
-  - **Three.js:** The scene lines helper no longer copies grids, axes, skeletons, box helpers and light helpers. Objects under `userData.backstageIgnore = true` are skipped too.
-  - **Three.js:** `switchScene()` with an index out of range does nothing instead of throwing. The devtools work with three.js before r169, which has no `TransformControls.getHelper()`.
-  - **Three.js:** Registering many objects no longer re-walks every scene for each one, and the helpers detect objects by flags, not `instanceof`, so a project with two copies of three still works.
+  - **Three.js:** Orbit mode picks only visible objects, picks lines and points
+    within a few pixels instead of one world unit, and a click on the gizmo, a
+    right click or a drag that began elsewhere no longer changes the selection.
+    Moving an object with the gizmo only writes the values you moved, so it
+    doesn't add keyframes to rotation and scale.
+  - **Three.js:** The scene lines helper no longer copies grids, axes,
+    skeletons, box helpers and light helpers. Objects under
+    `userData.backstageIgnore = true` are skipped too.
+  - **Three.js:** `switchScene()` with an index out of range does nothing
+    instead of throwing. The devtools work with three.js before r169, which has
+    no `TransformControls.getHelper()`.
+  - **Three.js:** Registering many objects no longer re-walks every scene for
+    each one, and the helpers detect objects by flags, not `instanceof`, so a
+    project with two copies of three still works.
 
 ## 0.8.1-dev.0
 
@@ -87,72 +238,149 @@
 
 - New features
   - **Studio:** Complete UI Refresh.
-  - **Dev server:** New `@unseenco/backstage/dev-server` (AGPL-3.0, dev only) saves Studio state straight into your project's files. Run `npx backstage dev`, add `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`, or mount the handler in your own server. Studio gets a **Publish** button, asks before overwriting files changed on disk, keeps backups, and can open state files in your editor. State files have a JSON Schema and `backstage validate`. Studio still works without it (`studio.initialize({devServer: false})`).
-  - **Studio:** Unsaved changes dialog, opened from the toolbar's unsaved count: see every changed prop against the saved state file and revert changes one by one or in bulk.
-  - **Studio:** Remote versions. Reviewers on a deployed site save named versions; in dev you can preview them and three-way merge them into local state. Uses a hosted endpoint by default; new `studio.initialize({remoteVersions})` option and `httpVersionsProvider`.
-  - **Versions server:** New AGPL-3.0 server (Node or Cloudflare Worker) that stores remote versions. In the repo, not published yet.
-  - **Studio:** Keyboard shortcuts for frame and keyframe stepping (Shift+arrows jump between keyframes) and for toggling panes.
+  - **Dev server:** New `@unseenco/backstage/dev-server` (AGPL-3.0, dev only)
+    saves Studio state straight into your project's files. Run
+    `npx backstage dev`, add `backstageDevServer()` from
+    `@unseenco/backstage/dev-server/vite`, or mount the handler in your own
+    server. Studio gets a **Publish** button, asks before overwriting files
+    changed on disk, keeps backups, and can open state files in your editor.
+    State files have a JSON Schema and `backstage validate`. Studio still works
+    without it (`studio.initialize({devServer: false})`).
+  - **Studio:** Unsaved changes dialog, opened from the toolbar's unsaved count:
+    see every changed prop against the saved state file and revert changes one
+    by one or in bulk.
+  - **Studio:** Remote versions. Reviewers on a deployed site save named
+    versions; in dev you can preview them and three-way merge them into local
+    state. Uses a hosted endpoint by default; new
+    `studio.initialize({remoteVersions})` option and `httpVersionsProvider`.
+  - **Versions server:** New AGPL-3.0 server (Node or Cloudflare Worker) that
+    stores remote versions. In the repo, not published yet.
+  - **Studio:** Keyboard shortcuts for frame and keyframe stepping (Shift+arrows
+    jump between keyframes) and for toggling panes.
   - **Studio:** Copy all values from one object and paste them onto others.
-  - **Studio:** Outline sorts alphabetically, with fuzzy search, an `outlineOrder` priority option and `studio.initialize({collapseOutlineFolders})`.
-  - **Coding agents:** The package ships version-matched docs and an `AGENTS.md` in `dist/docs`, workflow skills, and a `backstage agents` command; the docs site publishes `llms.txt` / `llms-full.txt`.
-  - **Three.js:** TSL uniform nodes are driven without a shim (`autoAddUniforms`, `uniforms` on `autoAddObject` / `autoAddMaterial`), plus `detachAutoAdded()`.
+  - **Studio:** Outline sorts alphabetically, with fuzzy search, an
+    `outlineOrder` priority option and
+    `studio.initialize({collapseOutlineFolders})`.
+  - **Coding agents:** The package ships version-matched docs and an `AGENTS.md`
+    in `dist/docs`, workflow skills, and a `backstage agents` command; the docs
+    site publishes `llms.txt` / `llms-full.txt`.
+  - **Three.js:** TSL uniform nodes are driven without a shim
+    (`autoAddUniforms`, `uniforms` on `autoAddObject` / `autoAddMaterial`), plus
+    `detachAutoAdded()`.
 - Performance
-  - **Studio:** Large sequences stay responsive (virtualised rows, playhead outside React); hidden Studio unmounts its UI; smaller bundle.
+  - **Studio:** Large sequences stay responsive (virtualised rows, playhead
+    outside React); hidden Studio unmounts its UI; smaller bundle.
   - **GSAP:** One playhead sync per sheet with cheaper per-frame updates.
 - Bug fixes
-  - **Stability:** Leak and lifecycle fixes across core, GSAP and Three.js (detach / unload clean up properly), and shared runtime state works across separate bundles.
+  - **Stability:** Leak and lifecycle fixes across core, GSAP and Three.js
+    (detach / unload clean up properly), and shared runtime state works across
+    separate bundles.
   - **Studio:** Migrates old Theatre.js local storage to Backstage keys.
   - **Types:** Published declarations resolve against the package's exports.
 - API / behaviour
-  - **Studio:** Studio now bundles React 19 (host apps keep their own React). **Breaking:** toolbar flyout `label` must be a string.
-  - **Studio / core (breaking, no aliases):** Experimental APIs promoted to stable names (`studio.__experimental` is gone; `sequence.getGsapClips()`, `sequence.getKeyframes()`, etc.).
-  - **Remote editor:** URL hash is now `#backstage-editor` (`#editor` still works).
-  - **Core / GSAP:** New `sheetObject.onDetach()`, `unregisterGsapAnimation()` and `unregisterGsapScrollTrigger()`.
+  - **Studio:** Studio now bundles React 19 (host apps keep their own React).
+    **Breaking:** toolbar flyout `label` must be a string.
+  - **Studio / core (breaking, no aliases):** Experimental APIs promoted to
+    stable names (`studio.__experimental` is gone; `sequence.getGsapClips()`,
+    `sequence.getKeyframes()`, etc.).
+  - **Remote editor:** URL hash is now `#backstage-editor` (`#editor` still
+    works).
+  - **Core / GSAP:** New `sheetObject.onDetach()`, `unregisterGsapAnimation()`
+    and `unregisterGsapScrollTrigger()`.
 
 ## 0.7.6
 
 - Bug fixes
-  - **Studio:** **Keyframe diamond** prev/next chevrons on hover sit at the edges of the chip again (details panel and sequencer left column) instead of overlapping the diamond.
-  - **Studio:** **Graph editor** ease curves line up with keyframe positions when panning the timeline; the horizontal scroll region is no longer double-inset under the sequencer left column.
+  - **Studio:** **Keyframe diamond** prev/next chevrons on hover sit at the
+    edges of the chip again (details panel and sequencer left column) instead of
+    overlapping the diamond.
+  - **Studio:** **Graph editor** ease curves line up with keyframe positions
+    when panning the timeline; the horizontal scroll region is no longer
+    double-inset under the sequencer left column.
 
 ## 0.7.5
 
 - New features
-  - **Studio:** **Ranged number sliders** in the details panel keep the value readout beside the handle when scrubbing near the maximum (`ResizeObserver` layout measurement with ref caching for smooth drags).
+  - **Studio:** **Ranged number sliders** in the details panel keep the value
+    readout beside the handle when scrubbing near the maximum (`ResizeObserver`
+    layout measurement with ref caching for smooth drags).
 - Bug fixes
-  - **Playground:** **Studio** loads again in production **`vite preview`** builds — the home page no longer glob-imports demo HTML (so Vite emits script tags on each MPA entry), preview base path and Windows entry paths are fixed, and **`build:dist`** / **`preview`** scripts bundle from package **`dist/`** when testing consumer builds.
+  - **Playground:** **Studio** loads again in production **`vite preview`**
+    builds — the home page no longer glob-imports demo HTML (so Vite emits
+    script tags on each MPA entry), preview base path and Windows entry paths
+    are fixed, and **`build:dist`** / **`preview`** scripts bundle from package
+    **`dist/`** when testing consumer builds.
 - Performance
-  - **Studio:** Scrubbing keyframe and prop values in the **details** panel triggers less **sequencer** work — narrower tree invalidation, less layout thrash on keyframe updates, and dope-sheet chrome that does not depend on animated values is skipped during reconciliation.
+  - **Studio:** Scrubbing keyframe and prop values in the **details** panel
+    triggers less **sequencer** work — narrower tree invalidation, less layout
+    thrash on keyframe updates, and dope-sheet chrome that does not depend on
+    animated values is skipped during reconciliation.
 
 ## 0.7.4
 
 - Bug fixes
-  - **Lite bundles:** `@unseenco/backstage/core-lite` and `studio-lite` ship source maps that match the published `index.*` filenames, so tools like Vite no longer warn about missing `index-lite.*.map` files.
+  - **Lite bundles:** `@unseenco/backstage/core-lite` and `studio-lite` ship
+    source maps that match the published `index.*` filenames, so tools like Vite
+    no longer warn about missing `index-lite.*.map` files.
 
 ## 0.7.3
 
 - Bug fixes
-  - **Studio:** **Object namespace** and other non–sheet-object sequencer rows no longer stay emphasized when an unrelated object is selected in the outline; aggregate bars follow descendant selection.
-  - **Studio:** Sequencer left **hierarchy guides** — parent vertical lines span the full expanded group; the last leaf prop in each list ends with an L-shaped corner instead of a line continuing below it.
-  - **Studio:** GSAP **DOM element highlight** overlay sits below the Studio UI shell so it no longer draws on top of panels and controls.
+  - **Studio:** **Object namespace** and other non–sheet-object sequencer rows
+    no longer stay emphasized when an unrelated object is selected in the
+    outline; aggregate bars follow descendant selection.
+  - **Studio:** Sequencer left **hierarchy guides** — parent vertical lines span
+    the full expanded group; the last leaf prop in each list ends with an
+    L-shaped corner instead of a line continuing below it.
+  - **Studio:** GSAP **DOM element highlight** overlay sits below the Studio UI
+    shell so it no longer draws on top of panels and controls.
 
 ## 0.7.2
 
 - New features
-  - **Studio:** Sequencer **outline-driven track emphasis** — tracks for selected sheet objects stay full color; others deemphasize via CSS variables (no filter). Selecting the **sheet** or **project** in the outline mutes all object tracks. The top-level **sheet** row is omitted unless sheet props have sequenced content; child rows align flush when it is hidden.
-  - **Studio:** **Multi-object keyframe marquee** — shift+drag selects keyframes across objects; each affected object is highlighted in the sequencer left column and outline. Clearing the marquee (shift+click empty space or an empty box) deselects keyframes and restores **sheet** selection in the outline so the sequencer stays visible.
-  - **Studio:** **Edge auto-scroll** during shift+drag marquee when the pointer nears the horizontal or vertical edge of the dope sheet (timeline pan + vertical list scroll).
-  - **Studio:** **ScrollTrigger** bars in the sequencer are clickable (select the object in the outline) with a pointer cursor on hover.
+  - **Studio:** Sequencer **outline-driven track emphasis** — tracks for
+    selected sheet objects stay full color; others deemphasize via CSS variables
+    (no filter). Selecting the **sheet** or **project** in the outline mutes all
+    object tracks. The top-level **sheet** row is omitted unless sheet props
+    have sequenced content; child rows align flush when it is hidden.
+  - **Studio:** **Multi-object keyframe marquee** — shift+drag selects keyframes
+    across objects; each affected object is highlighted in the sequencer left
+    column and outline. Clearing the marquee (shift+click empty space or an
+    empty box) deselects keyframes and restores **sheet** selection in the
+    outline so the sequencer stays visible.
+  - **Studio:** **Edge auto-scroll** during shift+drag marquee when the pointer
+    nears the horizontal or vertical edge of the dope sheet (timeline pan +
+    vertical list scroll).
+  - **Studio:** **ScrollTrigger** bars in the sequencer are clickable (select
+    the object in the outline) with a pointer cursor on hover.
 - Bug fixes
-  - **Studio:** Shift+drag marquee selection works on connector and clip hit targets again (those drags defer while Shift is held; marquee hit-testing walks tree rows when the sheet row is not rendered).
-  - **Studio:** Keyframe **connector** lines stay accent blue when emphasized or selected instead of turning gold.
-  - **Studio:** Left sequencer labels use correct indent when the sheet row is hidden.
+  - **Studio:** Shift+drag marquee selection works on connector and clip hit
+    targets again (those drags defer while Shift is held; marquee hit-testing
+    walks tree rows when the sheet row is not rendered).
+  - **Studio:** Keyframe **connector** lines stay accent blue when emphasized or
+    selected instead of turning gold.
+  - **Studio:** Left sequencer labels use correct indent when the sheet row is
+    hidden.
 
 ## 0.7.0
 
 - Breaking changes
-  - **Branding and public API:** User-facing product name is **Backstage.js** (replacing Theatre.js in docs, Studio UI, and package metadata). Exported **TypeScript symbols** use the `Backstage`* prefix instead of `Theatre*` 
-  - **npm install surface:** Releases publish a **single tarball** `@unseenco/backstage` (`packages/backstage`) with subpath `exports` for every consumer entry (core, studio, lite, dataverse, react, threejs, gsap, browser-bundles). The separate npm packages `@unseenco/theatre-core`, `@unseenco/theatre-core-lite`, `@unseenco/theatre-studio`, `@unseenco/theatre-studio-lite`, `@unseenco/theatre-dataverse`, `@unseenco/theatre-react`, `@unseenco/theatre-threejs`, `@unseenco/theatre-gsap`, and `@unseenco/theatre-browser-bundles` are superseded — update `package.json` and imports as below. Internal Yarn workspaces remain private build units (`@unseenco/backstage-core`, `@unseenco/backstage-studio`, …) assembled into the unified publish artifact; `@unseenco/theatre-shared` is renamed internally to `@unseenco/backstage-shared` (not a public export).
+  - **Branding and public API:** User-facing product name is **Backstage.js**
+    (replacing Theatre.js in docs, Studio UI, and package metadata). Exported
+    **TypeScript symbols** use the `Backstage`* prefix instead of `Theatre*`
+  - **npm install surface:** Releases publish a **single tarball**
+    `@unseenco/backstage` (`packages/backstage`) with subpath `exports` for
+    every consumer entry (core, studio, lite, dataverse, react, threejs, gsap,
+    browser-bundles). The separate npm packages `@unseenco/theatre-core`,
+    `@unseenco/theatre-core-lite`, `@unseenco/theatre-studio`,
+    `@unseenco/theatre-studio-lite`, `@unseenco/theatre-dataverse`,
+    `@unseenco/theatre-react`, `@unseenco/theatre-threejs`,
+    `@unseenco/theatre-gsap`, and `@unseenco/theatre-browser-bundles` are
+    superseded — update `package.json` and imports as below. Internal Yarn
+    workspaces remain private build units (`@unseenco/backstage-core`,
+    `@unseenco/backstage-studio`, …) assembled into the unified publish
+    artifact; `@unseenco/theatre-shared` is renamed internally to
+    `@unseenco/backstage-shared` (not a public export).
   - **Import migration (0.6.x → 0.7.0):**
 
     | Former npm package                  | Import from                                                                             |
@@ -167,356 +395,629 @@
     | `@unseenco/theatre-gsap`            | `@unseenco/backstage/gsap`                                                              |
     | `@unseenco/theatre-browser-bundles` | `@unseenco/backstage/browser-bundles/*`                                                 |
 
-  - **Monorepo layout:** Source tree root `theatre/` **→** `backstage/` (core, studio, shared, core-lite, studio-lite). Docs guide `docs/guide/theatre-lite/` → **[Backstage Lite](./docs/guide/backstage-lite/)**. Playground demos `/shared/theatre-lite/` and `/shared/theatre-lite-three/` → `[/shared/backstage-lite/](./packages/playground/src/shared/backstage-lite/)` and `[/shared/backstage-lite-three/](./packages/playground/src/shared/backstage-lite-three/)`. Compat fixture `vite-theatre-full-stack` → `vite-backstage-full-stack`. `tsconfig.base.json` drops legacy `@unseenco/theatre-`* path aliases — use `@unseenco/backstage` and `@unseenco/backstage/*` only. Root `yarn workspace theatre …` becomes `yarn workspace backstage …`; bundle-size debug env `BACKSTAGE_LITE_LOG_BUNDLE_SIZES=1` (was `THEATRE_LITE_LOG_BUNDLE_SIZES`). Release guard env `BACKSTAGE_IS_PUBLISHING` (was `THEATRE_IS_PUBLISHING`).
+  - **Monorepo layout:** Source tree root `theatre/` **→** `backstage/` (core,
+    studio, shared, core-lite, studio-lite). Docs guide
+    `docs/guide/theatre-lite/` →
+    **[Backstage Lite](./docs/guide/backstage-lite/)**. Playground demos
+    `/shared/theatre-lite/` and `/shared/theatre-lite-three/` →
+    `[/shared/backstage-lite/](./packages/playground/src/shared/backstage-lite/)`
+    and
+    `[/shared/backstage-lite-three/](./packages/playground/src/shared/backstage-lite-three/)`.
+    Compat fixture `vite-theatre-full-stack` → `vite-backstage-full-stack`.
+    `tsconfig.base.json` drops legacy `@unseenco/theatre-`* path aliases — use
+    `@unseenco/backstage` and `@unseenco/backstage/*` only. Root
+    `yarn workspace theatre …` becomes `yarn workspace backstage …`; bundle-size
+    debug env `BACKSTAGE_LITE_LOG_BUNDLE_SIZES=1` (was
+    `THEATRE_LITE_LOG_BUNDLE_SIZES`). Release guard env
+    `BACKSTAGE_IS_PUBLISHING` (was `THEATRE_IS_PUBLISHING`).
 - New features
-  - **Unified package:** `packages/backstage` **assemble** step copies built `dist/` from internal workspaces into one `@unseenco/backstage` package so consumers depend on one version line while still importing subpaths (`@unseenco/backstage/studio`, `/gsap`, `/threejs/extension`, etc.). Compat tests and Verdaccio publish flow install that single tarball.
+  - **Unified package:** `packages/backstage` **assemble** step copies built
+    `dist/` from internal workspaces into one `@unseenco/backstage` package so
+    consumers depend on one version line while still importing subpaths
+    (`@unseenco/backstage/studio`, `/gsap`, `/threejs/extension`, etc.). Compat
+    tests and Verdaccio publish flow install that single tarball.
 - Docs
-  - **Site and repo metadata:** GitHub URLs point to `craftedbygc/backstage`; package author is **Unseen Studio** with **TheaterJS Oy** listed as contributor. User-facing doc and package links use **[https://backstage.unseen.co](https://backstage.unseen.co)** (including former `unseen-theatre.netlify.app` references). VitePress repo link updated; README titles **Backstage.js**.
+  - **Site and repo metadata:** GitHub URLs point to `craftedbygc/backstage`;
+    package author is **Unseen Studio** with **TheaterJS Oy** listed as
+    contributor. User-facing doc and package links use
+    **[https://backstage.unseen.co](https://backstage.unseen.co)** (including
+    former `unseen-theatre.netlify.app` references). VitePress repo link
+    updated; README titles **Backstage.js**.
 - Maintenance
-  - **Tooling:** **api-documenter** post-processing wraps parameter-table types that contain angle brackets so VitePress can parse generated API markdown. Release CLI `yarn cli publish --from <package>` resumes a failed npm publish; lite packages included in version-bump paths. Playground header and Studio empty states show **Backstage.js** branding.
-
-
+  - **Tooling:** **api-documenter** post-processing wraps parameter-table types
+    that contain angle brackets so VitePress can parse generated API markdown.
+    Release CLI `yarn cli publish --from <package>` resumes a failed npm
+    publish; lite packages included in version-bump paths. Playground header and
+    Studio empty states show **Backstage.js** branding.
 
 ## 0.6.0
 
 - New features
-  - **Theatre Lite:** New published packages `@unseenco/backstage/core-lite` (Apache-2.0 production runtime) and `@unseenco/backstage/studio-lite` (AGPL-3.0 dev editor). Same project ids, object keys, prop schemas, and `OnDiskState` JSON shape as full Theatre; lite state is a valid subset. Author **static overrides** and **sheet-level variants** (`declareSequenceVariants` / `setActiveSequenceVariant`); export/import project JSON from the outline toolbar (`createContentOfSaveFile`). Upgrade to `@unseenco/backstage` / `@unseenco/backstage/studio` without rewriting addresses or static layers ([guide](./docs/guide/theatre-lite/upgrading-to-full.md)).
-  - **Core-lite:** `sheet.sequence` is an inert stub (`position` 0, `play()` no-op). Sequence interpolation, playback controllers, GSAP bridge, and scroll/page-mode drivers are **excluded from the lite import graph** (`CoreBundleLite`, build-time stubs), not merely gated at runtime.
-  - **Studio-lite:** Outline, details, transactions, extensions, and variant folders—no Sequence Editor, keyframes, or **Sequence this prop**. Full Studio can dogfood the same UI via `studio.initialize({ mode: 'lite' })`; `@unseenco/backstage/studio-lite` always runs in lite mode.
-  - **Three.js (**`@unseenco/backstage/threejs`**):** Optional peer entries for `@unseenco/backstage/core-lite` and `@unseenco/backstage/studio-lite` (use one core + one studio per app; do not mix lite and full in the same bundle). Runtime helpers (`autoAddObject`, etc.) and `/extension` work with either stack.
-  - **Playground:** `[/shared/theatre-lite/](./packages/playground/src/shared/theatre-lite/)` (DOM static + variants), `[/shared/theatre-lite-three/](./packages/playground/src/shared/theatre-lite-three/)` (Three.js + studio-lite extension).
-  - **Tooling:** `yarn workspace theatre build:js` emits lite `dist/index-lite.`* artifacts; release CLI bumps `theatre/core-lite` and `theatre/studio-lite`. Set `THEATRE_LITE_LOG_BUNDLE_SIZES=1` to print full vs lite esbuild sizes.
+  - **Theatre Lite:** New published packages `@unseenco/backstage/core-lite`
+    (Apache-2.0 production runtime) and `@unseenco/backstage/studio-lite`
+    (AGPL-3.0 dev editor). Same project ids, object keys, prop schemas, and
+    `OnDiskState` JSON shape as full Theatre; lite state is a valid subset.
+    Author **static overrides** and **sheet-level variants**
+    (`declareSequenceVariants` / `setActiveSequenceVariant`); export/import
+    project JSON from the outline toolbar (`createContentOfSaveFile`). Upgrade
+    to `@unseenco/backstage` / `@unseenco/backstage/studio` without rewriting
+    addresses or static layers
+    ([guide](./docs/guide/theatre-lite/upgrading-to-full.md)).
+  - **Core-lite:** `sheet.sequence` is an inert stub (`position` 0, `play()`
+    no-op). Sequence interpolation, playback controllers, GSAP bridge, and
+    scroll/page-mode drivers are **excluded from the lite import graph**
+    (`CoreBundleLite`, build-time stubs), not merely gated at runtime.
+  - **Studio-lite:** Outline, details, transactions, extensions, and variant
+    folders—no Sequence Editor, keyframes, or **Sequence this prop**. Full
+    Studio can dogfood the same UI via `studio.initialize({ mode: 'lite' })`;
+    `@unseenco/backstage/studio-lite` always runs in lite mode.
+  - **Three.js (**`@unseenco/backstage/threejs`**):** Optional peer entries for
+    `@unseenco/backstage/core-lite` and `@unseenco/backstage/studio-lite` (use
+    one core + one studio per app; do not mix lite and full in the same bundle).
+    Runtime helpers (`autoAddObject`, etc.) and `/extension` work with either
+    stack.
+  - **Playground:**
+    `[/shared/theatre-lite/](./packages/playground/src/shared/theatre-lite/)`
+    (DOM static + variants),
+    `[/shared/theatre-lite-three/](./packages/playground/src/shared/theatre-lite-three/)`
+    (Three.js + studio-lite extension).
+  - **Tooling:** `yarn workspace theatre build:js` emits lite
+    `dist/index-lite.`* artifacts; release CLI bumps `theatre/core-lite` and
+    `theatre/studio-lite`. Set `THEATRE_LITE_LOG_BUNDLE_SIZES=1` to print full
+    vs lite esbuild sizes.
 - Breaking changes
-  - **None** for existing `@unseenco/backstage` / `@unseenco/backstage/studio` consumers. Theatre Lite adds new packages only; full Theatre behavior is unchanged.
+  - **None** for existing `@unseenco/backstage` / `@unseenco/backstage/studio`
+    consumers. Theatre Lite adds new packages only; full Theatre behavior is
+    unchanged.
 - Docs
-  - **Guide:** [Theatre Lite](./docs/guide/theatre-lite/) — overview, [choosing lite or full](./docs/guide/theatre-lite/choosing-lite-or-full.md), [getting started](./docs/guide/theatre-lite/getting-started.md), [variants](./docs/guide/theatre-lite/variants.md), [Three.js](./docs/guide/theatre-lite/three-js.md), [upgrading to full](./docs/guide/theatre-lite/upgrading-to-full.md). Package READMEs under `theatre/core-lite/` and `theatre/studio-lite/` include API quick reference and bundle-size tables.
+  - **Guide:** [Theatre Lite](./docs/guide/theatre-lite/) — overview,
+    [choosing lite or full](./docs/guide/theatre-lite/choosing-lite-or-full.md),
+    [getting started](./docs/guide/theatre-lite/getting-started.md),
+    [variants](./docs/guide/theatre-lite/variants.md),
+    [Three.js](./docs/guide/theatre-lite/three-js.md),
+    [upgrading to full](./docs/guide/theatre-lite/upgrading-to-full.md). Package
+    READMEs under `theatre/core-lite/` and `theatre/studio-lite/` include API
+    quick reference and bundle-size tables.
 - Maintenance
-  - **Bundle size (esbuild, dataverse external; reproduce after** `yarn workspace theatre build:js`**):** `@unseenco/backstage/core-lite` ~243 KiB unminified / **~107 KiB minified** vs full core ~318 / ~139 KiB (**~24% / ~23% smaller**). `@unseenco/backstage/studio-lite` ~1602 KiB unminified / **~744 KiB minified** (published `dist`) vs full studio ~2150 / ~960 KiB (**~23% smaller, ~216 KiB minified**).
-
-
+  - **Bundle size (esbuild, dataverse external; reproduce after**
+    `yarn workspace theatre build:js`**):** `@unseenco/backstage/core-lite` ~243
+    KiB unminified / **~107 KiB minified** vs full core ~318 / ~139 KiB (**~24%
+    / ~23% smaller**). `@unseenco/backstage/studio-lite` ~1602 KiB unminified /
+    **~744 KiB minified** (published `dist`) vs full studio ~2150 / ~960 KiB
+    (**~23% smaller, ~216 KiB minified**).
 
 ## 0.5.0
 
 - New features
-  - **Core:** **Sheet page mode** — `project.sheet(id, { sequenceMode: 'page' })` maps document scroll to a 0–100% sequencer (length 100, 10 sub-units per unit). `sheet.setSequenceMode('page' | 'time')`, one-way scroll drivers, and Studio playhead scrubbing syncs page scroll. Page mode is not persisted in exported JSON — pass sheet options on each load without Studio.
-  - **Core:** Page-scroll wiring without GSAP — `configureTheatrePageScroll()`, `attachTheatrePageScroll(sheet, { driver? })`, `ISheetOptions.scrollDriver`, and optional `@unseenco/backstage/lenis` (`createLenisScrollDriver`). **Horizontal** page scroll via `axis: 'horizontal'`, native `scrollX`, element horizontal drivers, and matching ScrollTrigger defaults.
-  - **Core / GSAP:** `project.sheet(id, { gsap: true })` attaches the GSAP sequence bridge from sheet options; keyframes and GSAP clips clamp at sequence bounds.
-  - **GSAP (**`@unseenco/backstage/gsap`**):** **ScrollTrigger** registration (`registerGsapScrollTrigger`, `registerAllGsapScrollTriggers`) with read-only sequencer bars in page mode (vertical and horizontal), `bindGsapScrollTriggerPlugin`, and duplicate-instance warnings. `bindGsapTickerToRafDriver()` plus a one-time console warning when GSAP registration runs without the GSAP ticker driving Theatre's `rafDriver` (`configureTheatreGsap({ suppressGsapTickerRafWarning })`). `configureTheatreGsap({ pageScroll })` syncs scroll context and ScrollTrigger defaults.
-  - **Studio:** Page-mode sequencer UI — percent formatter, locked length; loop/play disabled where appropriate. **TW / TL / ST** badges in outline and sequencer lists; enhanced **GsapKindBadge** SVG styling.
-  - **Studio:** Read-only **GSAP details panel** — live tween/timeline/ScrollTrigger introspection (`vars`, target pills, child grouping); DOM target highlight on pill and sequencer-row hover (off-screen edge arrows when the target is outside the viewport).
-  - **Studio:** Parent aggregate compound tracks render as draggable theatre-accent **span bars** (move all child keyframes; edge handles scale timing proportionally). Sheet props no longer appear as a separate **Sheet** row in the sequencer tree.
-  - **Studio / Remote editor:** Debounced historic-state sync between main and remote editor windows; GSAP **element hover** highlights sync to the main preview; DOM highlight overlay renders outside the hidden Studio shell when the main UI is concealed during remote editing.
-  - **Playground:** `[/shared/gsap-page-mode/](./packages/playground/src/shared/gsap-page-mode/)`, `[/shared/gsap-page-mode-horizontal/](./packages/playground/src/shared/gsap-page-mode-horizontal/)`, `[/shared/gsap-page-mode-lenis/](./packages/playground/src/shared/gsap-page-mode-lenis/)`; updated `[/shared/gsap-time-mode/](./packages/playground/src/shared/gsap-time-mode/)`.
+  - **Core:** **Sheet page mode** —
+    `project.sheet(id, { sequenceMode: 'page' })` maps document scroll to a
+    0–100% sequencer (length 100, 10 sub-units per unit).
+    `sheet.setSequenceMode('page' | 'time')`, one-way scroll drivers, and Studio
+    playhead scrubbing syncs page scroll. Page mode is not persisted in exported
+    JSON — pass sheet options on each load without Studio.
+  - **Core:** Page-scroll wiring without GSAP — `configureTheatrePageScroll()`,
+    `attachTheatrePageScroll(sheet, { driver? })`, `ISheetOptions.scrollDriver`,
+    and optional `@unseenco/backstage/lenis` (`createLenisScrollDriver`).
+    **Horizontal** page scroll via `axis: 'horizontal'`, native `scrollX`,
+    element horizontal drivers, and matching ScrollTrigger defaults.
+  - **Core / GSAP:** `project.sheet(id, { gsap: true })` attaches the GSAP
+    sequence bridge from sheet options; keyframes and GSAP clips clamp at
+    sequence bounds.
+  - **GSAP (**`@unseenco/backstage/gsap`**):** **ScrollTrigger** registration
+    (`registerGsapScrollTrigger`, `registerAllGsapScrollTriggers`) with
+    read-only sequencer bars in page mode (vertical and horizontal),
+    `bindGsapScrollTriggerPlugin`, and duplicate-instance warnings.
+    `bindGsapTickerToRafDriver()` plus a one-time console warning when GSAP
+    registration runs without the GSAP ticker driving Theatre's `rafDriver`
+    (`configureTheatreGsap({ suppressGsapTickerRafWarning })`).
+    `configureTheatreGsap({ pageScroll })` syncs scroll context and
+    ScrollTrigger defaults.
+  - **Studio:** Page-mode sequencer UI — percent formatter, locked length;
+    loop/play disabled where appropriate. **TW / TL / ST** badges in outline and
+    sequencer lists; enhanced **GsapKindBadge** SVG styling.
+  - **Studio:** Read-only **GSAP details panel** — live
+    tween/timeline/ScrollTrigger introspection (`vars`, target pills, child
+    grouping); DOM target highlight on pill and sequencer-row hover (off-screen
+    edge arrows when the target is outside the viewport).
+  - **Studio:** Parent aggregate compound tracks render as draggable
+    theatre-accent **span bars** (move all child keyframes; edge handles scale
+    timing proportionally). Sheet props no longer appear as a separate **Sheet**
+    row in the sequencer tree.
+  - **Studio / Remote editor:** Debounced historic-state sync between main and
+    remote editor windows; GSAP **element hover** highlights sync to the main
+    preview; DOM highlight overlay renders outside the hidden Studio shell when
+    the main UI is concealed during remote editing.
+  - **Playground:**
+    `[/shared/gsap-page-mode/](./packages/playground/src/shared/gsap-page-mode/)`,
+    `[/shared/gsap-page-mode-horizontal/](./packages/playground/src/shared/gsap-page-mode-horizontal/)`,
+    `[/shared/gsap-page-mode-lenis/](./packages/playground/src/shared/gsap-page-mode-lenis/)`;
+    updated
+    `[/shared/gsap-time-mode/](./packages/playground/src/shared/gsap-time-mode/)`.
 - Bug fixes
-  - **Studio:** Docked sequence pane — track column anchoring, symmetric scaled-space padding, prop-row clipping, bottom scroll slack, and docked `body` positioning so page overflow scrolls correctly.
-  - **Studio:** Default sequencer zoom is fully zoomed out on first load when no persisted `clippedSpaceRange` exists (`defaultClippedSpaceRange()`).
-  - **Studio:** Page-mode transport (jump start/end, step prev/next) syncs page scroll via the sheet `ScrollDriver` (manual playhead scrub already did).
-  - **Studio / Remote editor:** Page-mode placeholder, ScrollTrigger layout, scroll sync, and playground GSAP registration in the remote editor shell.
-  - **Shared:** Remote DOM highlight uses a package import path (`@unseenco/backstage-shared/gsap/domElementHighlightTarget`) for lint and bundler resolution.
+  - **Studio:** Docked sequence pane — track column anchoring, symmetric
+    scaled-space padding, prop-row clipping, bottom scroll slack, and docked
+    `body` positioning so page overflow scrolls correctly.
+  - **Studio:** Default sequencer zoom is fully zoomed out on first load when no
+    persisted `clippedSpaceRange` exists (`defaultClippedSpaceRange()`).
+  - **Studio:** Page-mode transport (jump start/end, step prev/next) syncs page
+    scroll via the sheet `ScrollDriver` (manual playhead scrub already did).
+  - **Studio / Remote editor:** Page-mode placeholder, ScrollTrigger layout,
+    scroll sync, and playground GSAP registration in the remote editor shell.
+  - **Shared:** Remote DOM highlight uses a package import path
+    (`@unseenco/backstage-shared/gsap/domElementHighlightTarget`) for lint and
+    bundler resolution.
 - Docs
-  - **Guide:** [Sheet sequence modes](./docs/guide/manual/sheet-modes.md) (page mode, scroll drivers, Lenis). [GSAP extension](./docs/guide/extensions/gsap.md) expanded for page mode and ScrollTrigger workflow.
-  - **Links:** User-facing `theatrejs.com` / `docs.theatrejs.com` URLs point to **[https://backstage.unseen.co](https://backstage.unseen.co)** (`/docs/` for guides and API; site root for former homepage links) across Studio UI, core JSDoc, READMEs, and package metadata.
-
-
+  - **Guide:** [Sheet sequence modes](./docs/guide/manual/sheet-modes.md) (page
+    mode, scroll drivers, Lenis).
+    [GSAP extension](./docs/guide/extensions/gsap.md) expanded for page mode and
+    ScrollTrigger workflow.
+  - **Links:** User-facing `theatrejs.com` / `docs.theatrejs.com` URLs point to
+    **[https://backstage.unseen.co](https://backstage.unseen.co)** (`/docs/` for
+    guides and API; site root for former homepage links) across Studio UI, core
+    JSDoc, READMEs, and package metadata.
 
 ## 0.4.3
 
 - Bug fixes
-  - **GSAP / Core:** `attachGsapSequenceBridge()` is implemented in `@unseenco/backstage` (still exported from `@unseenco/backstage/gsap`) so sequence playhead sync uses the same dataverse instance as Theatre pointers — fixes `pointerToPrism` / `PointerToPrismProvider` errors in Vite/Nuxt apps without consumer-side dependency deduping.
-  - **Three.js package:** Material color props are quantized before hex display in Studio so swatches match authored values more accurately.
+  - **GSAP / Core:** `attachGsapSequenceBridge()` is implemented in
+    `@unseenco/backstage` (still exported from `@unseenco/backstage/gsap`) so
+    sequence playhead sync uses the same dataverse instance as Theatre pointers
+    — fixes `pointerToPrism` / `PointerToPrismProvider` errors in Vite/Nuxt apps
+    without consumer-side dependency deduping.
+  - **Three.js package:** Material color props are quantized before hex display
+    in Studio so swatches match authored values more accurately.
 - Maintenance
-  - **Compatibility tests:** New **Vite full-stack** fixture (`vite-theatre-full-stack`) runs `vite optimize` against published `@unseenco/backstage`, `@unseenco/backstage/studio`, `@unseenco/backstage/gsap`, and `@unseenco/backstage/threejs/extension` (including `attachGsapSequenceBridge` at runtime).
-  - **GSAP / Core publish graph:** `@unseenco/backstage/gsap` build keeps `@unseenco/`* external; core declares `@unseenco/backstage/dataverse` for bundled graph consistency.
-
-
+  - **Compatibility tests:** New **Vite full-stack** fixture
+    (`vite-theatre-full-stack`) runs `vite optimize` against published
+    `@unseenco/backstage`, `@unseenco/backstage/studio`,
+    `@unseenco/backstage/gsap`, and `@unseenco/backstage/threejs/extension`
+    (including `attachGsapSequenceBridge` at runtime).
+  - **GSAP / Core publish graph:** `@unseenco/backstage/gsap` build keeps
+    `@unseenco/`* external; core declares `@unseenco/backstage/dataverse` for
+    bundled graph consistency.
 
 ## 0.4.0
 
 - New features
-  - **GSAP (**`@unseenco/backstage/gsap`**):** Sequence **time-mode** bridge for GSAP tweens and timelines (v1). `configureTheatreGsap()`, `registerGsapAnimation()`, and `attachGsapSequenceBridge()` register paused animations on sheet proxy objects under a configurable outline namespace (default `GSAP / …`), drive `progress` from the sequence playhead, and expose clip layout via `sheet.sequence.__experimental_getGsapClips()`. Optional `onRebuildTimeline` for timelines whose child spans are edited natively in Studio.
-  - **Studio (GSAP):** Built-in GSAP authoring — no separate `studio.extend()` package entry. Outline and detail-panel actions **Add to sequence at playhead** / **Remove from sequence**; **GsapClipTrack** rows in the sequence editor with nested child rows for GSAP timeline children (drag/resize, baseline timing, **Reset to original state** when timing diverges). Outline labels with `/` nest in the sequence tree like other namespaces. One clip per registered animation (toggle add/remove).
-  - **Core:** `GsapClipTrack` sequence track type and editors for add/update/remove GSAP clips and child timing.
-  - **Playground:** `[/shared/gsap-time-mode/](./packages/playground/src/shared/gsap-time-mode/)` — DOM demo with GSAP ticker as master clock (`createRafDriver` + `setCoreRafDriver`), nested `UI / …` labels, and rebuildable timeline choreo.
-  - **Three.js Package:** Multi-scene toolbar flyout shows the global unsaved-state dot on the trigger and per-scene dots when registered objects in that scene diverge from the JSON state passed to `getProject()` (`sceneSavedStateDivergence` helpers).
-  - **Studio:** Outline object rows use a neutral square list icon; objects that diverge from saved project JSON show an orange **unsaved** dot on the row corner (replaces the filled/hollow dirty circle on the icon).
+  - **GSAP (**`@unseenco/backstage/gsap`**):** Sequence **time-mode** bridge for
+    GSAP tweens and timelines (v1). `configureTheatreGsap()`,
+    `registerGsapAnimation()`, and `attachGsapSequenceBridge()` register paused
+    animations on sheet proxy objects under a configurable outline namespace
+    (default `GSAP / …`), drive `progress` from the sequence playhead, and
+    expose clip layout via `sheet.sequence.__experimental_getGsapClips()`.
+    Optional `onRebuildTimeline` for timelines whose child spans are edited
+    natively in Studio.
+  - **Studio (GSAP):** Built-in GSAP authoring — no separate `studio.extend()`
+    package entry. Outline and detail-panel actions **Add to sequence at
+    playhead** / **Remove from sequence**; **GsapClipTrack** rows in the
+    sequence editor with nested child rows for GSAP timeline children
+    (drag/resize, baseline timing, **Reset to original state** when timing
+    diverges). Outline labels with `/` nest in the sequence tree like other
+    namespaces. One clip per registered animation (toggle add/remove).
+  - **Core:** `GsapClipTrack` sequence track type and editors for
+    add/update/remove GSAP clips and child timing.
+  - **Playground:**
+    `[/shared/gsap-time-mode/](./packages/playground/src/shared/gsap-time-mode/)`
+    — DOM demo with GSAP ticker as master clock (`createRafDriver` +
+    `setCoreRafDriver`), nested `UI / …` labels, and rebuildable timeline
+    choreo.
+  - **Three.js Package:** Multi-scene toolbar flyout shows the global
+    unsaved-state dot on the trigger and per-scene dots when registered objects
+    in that scene diverge from the JSON state passed to `getProject()`
+    (`sceneSavedStateDivergence` helpers).
+  - **Studio:** Outline object rows use a neutral square list icon; objects that
+    diverge from saved project JSON show an orange **unsaved** dot on the row
+    corner (replaces the filled/hollow dirty circle on the icon).
 - Bug fixes
-  - **Studio:** Keyframe diamond popover — full-width rows, hierarchy labels, aligned number/boolean/dropdown chips, full-bleed slider track in the popover, reliable anchor positioning when layout bounds are missing, and improved dismiss (outside click / shadow DOM, single open popover).
-  - **Core / Studio:** Partial sheet records without `staticOverrides.byObject` no longer crash asset setup or transient-prop stripping (e.g. devtools baseline JSON before objects attach).
-  - **Playground:** Three.js devtools demo loads baseline `theatre-project-state.json` into `getProject()` so unsaved indicators compare against saved state.
+  - **Studio:** Keyframe diamond popover — full-width rows, hierarchy labels,
+    aligned number/boolean/dropdown chips, full-bleed slider track in the
+    popover, reliable anchor positioning when layout bounds are missing, and
+    improved dismiss (outside click / shadow DOM, single open popover).
+  - **Core / Studio:** Partial sheet records without `staticOverrides.byObject`
+    no longer crash asset setup or transient-prop stripping (e.g. devtools
+    baseline JSON before objects attach).
+  - **Playground:** Three.js devtools demo loads baseline
+    `theatre-project-state.json` into `getProject()` so unsaved indicators
+    compare against saved state.
 - Docs
-  - **Guide:** [GSAP extension](./docs/guide/extensions/gsap.md) under Extensions; cross-links from concepts, extension overview, and Studio manual.
-  - **API reference:** `@unseenco/backstage/gsap` included in `yarn workspace @unseenco/theatre-docs run generate:api` and VitePress sidebar (`/docs/api/theatre-gsap`).
-
-
+  - **Guide:** [GSAP extension](./docs/guide/extensions/gsap.md) under
+    Extensions; cross-links from concepts, extension overview, and Studio
+    manual.
+  - **API reference:** `@unseenco/backstage/gsap` included in
+    `yarn workspace @unseenco/theatre-docs run generate:api` and VitePress
+    sidebar (`/docs/api/theatre-gsap`).
 
 ## 0.3.0
 
 - Maintenance
-  - **CI / tooling:** GitHub Actions on **Node 22** with **actions v4**; new **Documentation site** job (`yarn docs:build`). Netlify build uses Node 22.
-  - **Docs:** In-repo **VitePress** site (`docs/`) with unified `yarn build:site` deploy (`/docs/` + `/playground/`). Package API reference generated via api-extractor + api-documenter (including **dataverse** through `docs/scripts/generate-api-reference.mjs`). Removed committed TypeDoc output under `packages/dataverse/api/`.
-  - **Compatibility tests:** Verdaccio publish flow includes **threejs**; primary fixture is **Vite + React 18** (`vite-react18`) with isolated `npm install` + production build. Raised Verdaccio `max_body_size` for large studio tarballs.
-  - **Tooling:** TypeScript **5.3.3**, esbuild **0.25**; monorepo version alignment and release CLI publish path updates. Removed **lerna.json** (versions managed via release CLI).
-  - **Examples:** `examples/basic-dom` migrated from Parcel to **Vite** (drops native **deasync** dependency that failed on Windows/modern Node).
-  - **DX:** `AGENTS.md` / `CONTRIBUTING.md` refreshed; repository URL sweep to `craftedbygc/theatre`; husky pre-commit is **lint-staged** only (dataverse TypeDoc no longer regenerated on every commit).
-  - **Removed:** `examples/dom-cra`, `packages/dataverse-experiments`, playground **Playwright** e2e / visual regression tests and related CI job (to be reintroduced when Studio UI stabilizes).
-  - **Cleanup:** Playwright browser install removed from default CI install action; optional composite input removed with the visual-regression job.
-
-
+  - **CI / tooling:** GitHub Actions on **Node 22** with **actions v4**; new
+    **Documentation site** job (`yarn docs:build`). Netlify build uses Node 22.
+  - **Docs:** In-repo **VitePress** site (`docs/`) with unified
+    `yarn build:site` deploy (`/docs/` + `/playground/`). Package API reference
+    generated via api-extractor + api-documenter (including **dataverse**
+    through `docs/scripts/generate-api-reference.mjs`). Removed committed
+    TypeDoc output under `packages/dataverse/api/`.
+  - **Compatibility tests:** Verdaccio publish flow includes **threejs**;
+    primary fixture is **Vite + React 18** (`vite-react18`) with isolated
+    `npm install` + production build. Raised Verdaccio `max_body_size` for large
+    studio tarballs.
+  - **Tooling:** TypeScript **5.3.3**, esbuild **0.25**; monorepo version
+    alignment and release CLI publish path updates. Removed **lerna.json**
+    (versions managed via release CLI).
+  - **Examples:** `examples/basic-dom` migrated from Parcel to **Vite** (drops
+    native **deasync** dependency that failed on Windows/modern Node).
+  - **DX:** `AGENTS.md` / `CONTRIBUTING.md` refreshed; repository URL sweep to
+    `craftedbygc/theatre`; husky pre-commit is **lint-staged** only (dataverse
+    TypeDoc no longer regenerated on every commit).
+  - **Removed:** `examples/dom-cra`, `packages/dataverse-experiments`,
+    playground **Playwright** e2e / visual regression tests and related CI job
+    (to be reintroduced when Studio UI stabilizes).
+  - **Cleanup:** Playwright browser install removed from default CI install
+    action; optional composite input removed with the visual-regression job.
 
 ## 0.2.3
 
 - Bug fixes
   - Three.js Package:
-    - Published `@unseenco/backstage/threejs` runtime bundle no longer imports `@unseenco/backstage/propTypes` or `@unseenco/backstage-shared` subpaths, fixing Vite/Nuxt dependency resolution in consumer apps.
-
-
+    - Published `@unseenco/backstage/threejs` runtime bundle no longer imports
+      `@unseenco/backstage/propTypes` or `@unseenco/backstage-shared` subpaths,
+      fixing Vite/Nuxt dependency resolution in consumer apps.
 
 ## 0.2.2
 
 - New features
   - Core:
-    - `sheet.props(config)` — sheet-level parameters (hidden carrier object, not listed in `sheet.getObjects()`). Supports `{reconfigure: true}`, `transient`, and `static` like `sheet.object()`. The reserved sheet-props key cannot be used with `sheet.object()`.
+    - `sheet.props(config)` — sheet-level parameters (hidden carrier object, not
+      listed in `sheet.getObjects()`). Supports `{reconfigure: true}`,
+      `transient`, and `static` like `sheet.object()`. The reserved sheet-props
+      key cannot be used with `sheet.object()`.
   - Studio:
-    - Outline toolbar button shows an orange warning badge when the project has diverged from the JSON state passed to `getProject()`; tooltip points users to dirty indicators on outline rows.
-    - Sheet-level props editing in the details pane (sheet selected with no object), dope-sheet tree, and outline; prop labels use a dedicated sheet-props namespace.
+    - Outline toolbar button shows an orange warning badge when the project has
+      diverged from the JSON state passed to `getProject()`; tooltip points
+      users to dirty indicators on outline rows.
+    - Sheet-level props editing in the details pane (sheet selected with no
+      object), dope-sheet tree, and outline; prop labels use a dedicated
+      sheet-props namespace.
   - Three.js Package:
-    - `autoAddObject()` accepts `transient` and `static` prop paths (dot or array notation), merged with `configureTheatreThreejs()` defaults alongside existing `exclude` / `include` categories.
+    - `autoAddObject()` accepts `transient` and `static` prop paths (dot or
+      array notation), merged with `configureTheatreThreejs()` defaults
+      alongside existing `exclude` / `include` categories.
 - Bug fixes
   - Playground:
-    - Netlify static deploy of the three-basic-vanilla-devtools demo bundles `noise.jpg` via a Vite `?url` import so the texture resolves on static hosting.
-
-
+    - Netlify static deploy of the three-basic-vanilla-devtools demo bundles
+      `noise.jpg` via a Vite `?url` import so the texture resolves on static
+      hosting.
 
 ## 0.2.1
 
 - New features
   - Studio:
-    - Customizable accent color via `studio.initialize({accentHex})`. Sequencer snap crosshair uses the derived accent.
-    - `showPropsOf` fieldsets hide the linked object's root compound row; clicking the fieldset title opens that source object in the details pane.
-    - Image prop chips match color inputs — rounded-rect preview, trash left of the swatch, click anywhere on the chip to pick a file; empty chips use a square checkerboard.
+    - Customizable accent color via `studio.initialize({accentHex})`. Sequencer
+      snap crosshair uses the derived accent.
+    - `showPropsOf` fieldsets hide the linked object's root compound row;
+      clicking the fieldset title opens that source object in the details pane.
+    - Image prop chips match color inputs — rounded-rect preview, trash left of
+      the swatch, click anywhere on the chip to pick a file; empty chips use a
+      square checkerboard.
   - Three.js Package:
-    - Unit-interval material scalars (`opacity`, `roughness`, `metalness`, `transmission`, and similar 0–1 factors) now use a 0–1 Studio range instead of 0–Infinity.
+    - Unit-interval material scalars (`opacity`, `roughness`, `metalness`,
+      `transmission`, and similar 0–1 factors) now use a 0–1 Studio range
+      instead of 0–Infinity.
 - Bug fixes
   - Studio:
-    - Select menus stay attached to their trigger while the details pane scrolls (listen on overflow ancestors inside the shadow root rather than `window`).
-
-
+    - Select menus stay attached to their trigger while the details pane scrolls
+      (listen on overflow ancestors inside the shadow root rather than
+      `window`).
 
 ## 0.2.0
 
 - New features
   - Studio:
-    - UI revamp — shared design tokens and restyled details-pane controls (number chips/sliders, toggles, strings, selects, color fields), opaque panes without blur/shadows, bordered surfaces, and keyframe edit popovers that match the chip chrome. Collapsed vector compounds show compact labeled mini-chips; accent colors derive from a single hex token.
-    - Custom tween names on sequencer connector bars (Name / Edit / Clear via context menu); labels persist in project state and show in-bar with ellipsis + hover tooltip.
-    - Outline sheet objects use a dirty-state circle instead of the Package icon — hollow when matching loaded JSON state, filled when any static override or sequence track has diverged.
-    - Details pane prop context menu: "Revert to saved value" (and "Revert all to saved value" for compounds) when a prop has diverged from the JSON state passed to `getProject()`.
-    - Touch support for drag interactions (`useDrag` via Pointer Events), including number-input scrubbing on touch devices.
+    - UI revamp — shared design tokens and restyled details-pane controls
+      (number chips/sliders, toggles, strings, selects, color fields), opaque
+      panes without blur/shadows, bordered surfaces, and keyframe edit popovers
+      that match the chip chrome. Collapsed vector compounds show compact
+      labeled mini-chips; accent colors derive from a single hex token.
+    - Custom tween names on sequencer connector bars (Name / Edit / Clear via
+      context menu); labels persist in project state and show in-bar with
+      ellipsis + hover tooltip.
+    - Outline sheet objects use a dirty-state circle instead of the Package icon
+      — hollow when matching loaded JSON state, filled when any static override
+      or sequence track has diverged.
+    - Details pane prop context menu: "Revert to saved value" (and "Revert all
+      to saved value" for compounds) when a prop has diverged from the JSON
+      state passed to `getProject()`.
+    - Touch support for drag interactions (`useDrag` via Pointer Events),
+      including number-input scrubbing on touch devices.
   - Core:
-    - Configurable number precision — project-level `numberPrecision` on `getProject()` (default 3 decimal places) and per-prop override via `types.number(default, {precision})`. Studio number inputs round and format using the resolved precision.
+    - Configurable number precision — project-level `numberPrecision` on
+      `getProject()` (default 3 decimal places) and per-prop override via
+      `types.number(default, {precision})`. Studio number inputs round and
+      format using the resolved precision.
 - Bug fixes
   - Studio:
-    - Color picker no longer closes when releasing the mouse after dragging in the saturation panel.
-    - Dope-sheet keyframe snap works again after pointer-capture changes in drag handling.
+    - Color picker no longer closes when releasing the mouse after dragging in
+      the saturation panel.
+    - Dope-sheet keyframe snap works again after pointer-capture changes in drag
+      handling.
     - Touch number-input drag no longer cancels mid-gesture.
-
-
 
 ## 0.1.18
 
 - New features
   - Studio:
-    - Sequencer playback controls strip — play/pause, jump to start/end, step prev/next, loop toggle, close, and zoom slider are now always visible above the dope-sheet. Playhead scrubbing via click/drag on the top strip. Loop state persists across sessions (ahistoric store flag).
-    - Spacebar shortcut wired to a shared `toggleSequencePlayback` helper so loop state applies to both keyboard and UI controls.
+    - Sequencer playback controls strip — play/pause, jump to start/end, step
+      prev/next, loop toggle, close, and zoom slider are now always visible
+      above the dope-sheet. Playhead scrubbing via click/drag on the top strip.
+      Loop state persists across sessions (ahistoric store flag).
+    - Spacebar shortcut wired to a shared `toggleSequencePlayback` helper so
+      loop state applies to both keyboard and UI controls.
   - Studio (details pane):
-    - Prop hover labels in the details pane now include the parent object name for easier identification in multi-object projects.
-    - Clicking a nested sequencer prop row opens the object's details pane automatically.
+    - Prop hover labels in the details pane now include the parent object name
+      for easier identification in multi-object projects.
+    - Clicking a nested sequencer prop row opens the object's details pane
+      automatically.
 - Bug fixes
   - Studio:
-    - Ctrl+Z undo is no longer blocked when a checkbox input remains focused after being toggled.
-    - Keyframe snap crosshair is no longer missing in built/npm studio packages (SVG `data:` URL is now quoted so esbuild inlines it correctly); snap marker resized for improved readability.
+    - Ctrl+Z undo is no longer blocked when a checkbox input remains focused
+      after being toggled.
+    - Keyframe snap crosshair is no longer missing in built/npm studio packages
+      (SVG `data:` URL is now quoted so esbuild inlines it correctly); snap
+      marker resized for improved readability.
   - Playground:
-    - Netlify deploy previews now trigger correctly for monorepo changes outside the playground package.
+    - Netlify deploy previews now trigger correctly for monorepo changes outside
+      the playground package.
 - Maintenance
-  - Playground: DOM demo with JSON file–backed saved state; prop divergence indicator compares against last disk-persisted state rather than `localStorage`. Outer diamond visible when a prop diverges from saved state; unified SVG diamond indicators across sequenced and saved-state prop rows.
-
-
+  - Playground: DOM demo with JSON file–backed saved state; prop divergence
+    indicator compares against last disk-persisted state rather than
+    `localStorage`. Outer diamond visible when a prop diverges from saved state;
+    unified SVG diamond indicators across sequenced and saved-state prop rows.
 
 ## 0.1.17
 
 - New features
   - Core:
-    - `ISheetObject.addProps(config)` — add new top-level props to an existing sheet object without re-specifying the full config via `sheet.object(..., {reconfigure: true})`. Existing props and their historic statics/tracks are preserved.
-    - Exported project state omits static overrides that match each prop's default value (set/undo back to default no longer bloats persisted JSON).
+    - `ISheetObject.addProps(config)` — add new top-level props to an existing
+      sheet object without re-specifying the full config via
+      `sheet.object(..., {reconfigure: true})`. Existing props and their
+      historic statics/tracks are preserved.
+    - Exported project state omits static overrides that match each prop's
+      default value (set/undo back to default no longer bloats persisted JSON).
   - Studio:
-    - Studio preferences and project animation data now persist under separate localStorage keys (`{prefix}.studio` and `{prefix}.project`), with migration from the legacy combined key.
-    - `studio.clearStudioState()` and `studio.clearProjectState()` clear each store independently; the toolbar uses a single flyout menu with separate clear options.
+    - Studio preferences and project animation data now persist under separate
+      localStorage keys (`{prefix}.studio` and `{prefix}.project`), with
+      migration from the legacy combined key.
+    - `studio.clearStudioState()` and `studio.clearProjectState()` clear each
+      store independently; the toolbar uses a single flyout menu with separate
+      clear options.
 - Bug fixes
   - Studio:
-    - Ease selector popover opens at the click position instead of centering on long keyframe connector lines.
-    - Toolbar flyout menu SVG icons no longer render smaller than other toolbar buttons; dock toggle icon redesigned (default shape switches to overlapping windows when docked).
+    - Ease selector popover opens at the click position instead of centering on
+      long keyframe connector lines.
+    - Toolbar flyout menu SVG icons no longer render smaller than other toolbar
+      buttons; dock toggle icon redesigned (default shape switches to
+      overlapping windows when docked).
   - Three.js Package:
-    - `buildExtension()` renderer parameter now accepts `WebGPURenderer` (via `ThreejsRenderer`); `studio` accepts real `IStudio` instances without type errors.
+    - `buildExtension()` renderer parameter now accepts `WebGPURenderer` (via
+      `ThreejsRenderer`); `studio` accepts real `IStudio` instances without type
+      errors.
 - Maintenance
-  - Playground: Netlify config for per-PR deploy previews; custom RAF driver wired in the three devtools demo.
-
-
+  - Playground: Netlify config for per-PR deploy previews; custom RAF driver
+    wired in the three devtools demo.
 
 ## 0.1.16
 
 - Bug fixes
   - Core / Studio:
-    - Published TypeScript declarations now include the public API (`types`, `getProject`, `createRafDriver`, `setCoreRafDriver`, `IRafDriver`, and other core exports). Windows builds previously treated local `.d.ts` paths as externals, so npm shipped a stub `index.d.ts` that re-exported files that are not in the package.
-
-
+    - Published TypeScript declarations now include the public API (`types`,
+      `getProject`, `createRafDriver`, `setCoreRafDriver`, `IRafDriver`, and
+      other core exports). Windows builds previously treated local `.d.ts` paths
+      as externals, so npm shipped a stub `index.d.ts` that re-exported files
+      that are not in the package.
 
 ## 0.1.15
 
 - New features
   - Three.js Package:
-    - Multi-scene setups now hide sheets that only have registered objects in inactive scenes from the Studio outline (re-runs on scene switch and object registry changes).
+    - Multi-scene setups now hide sheets that only have registered objects in
+      inactive scenes from the Studio outline (re-runs on scene switch and
+      object registry changes).
 - Bug fixes
   - Three.js Package:
-    - Selecting an empty `Object3D` in orbit mode now shows a minimum-size yellow `BoxHelper` (previously invisible because the object has no dimensions).
-
-
+    - Selecting an empty `Object3D` in orbit mode now shows a minimum-size
+      yellow `BoxHelper` (previously invisible because the object has no
+      dimensions).
 
 ## 0.1.14
 
 - Bug fixes
   - Three.js Package:
-    - Texture / image props from `autoAddObject` / `autoAddMaterial` only reload when the image asset id actually changes, so editing other material props no longer re-fetches (and 404s) the existing map.
-    - Preloaded textures now register their original image URL as the Theatre image prop default; `getAssetUrl` passes direct URLs through so the details-pane preview loads the real texture instead of a basename under the asset `baseUrl`.
-
-
+    - Texture / image props from `autoAddObject` / `autoAddMaterial` only reload
+      when the image asset id actually changes, so editing other material props
+      no longer re-fetches (and 404s) the existing map.
+    - Preloaded textures now register their original image URL as the Theatre
+      image prop default; `getAssetUrl` passes direct URLs through so the
+      details-pane preview loads the real texture instead of a basename under
+      the asset `baseUrl`.
 
 ## 0.1.13
 
 - Bug fixes
   - Three.js Package:
-    - `autoAddObject` / `autoAddMaterial` no longer throw when shader number uniforms omit a `gui` options object (`opts.range` was being passed as `undefined` into `types.number()`).
-
-
+    - `autoAddObject` / `autoAddMaterial` no longer throw when shader number
+      uniforms omit a `gui` options object (`opts.range` was being passed as
+      `undefined` into `types.number()`).
 
 ## 0.1.12
 
 - New features
   - Three.js Package:
-    - `buildExtension()` now exposes `switchScene(nameOrIndex)` and `getActiveSceneName()` so apps can drive scene changes outside the toolbar flyout (same persist / side effects / `onSceneSwitch` path as the flyout).
-
-
+    - `buildExtension()` now exposes `switchScene(nameOrIndex)` and
+      `getActiveSceneName()` so apps can drive scene changes outside the toolbar
+      flyout (same persist / side effects / `onSceneSwitch` path as the flyout).
 
 ## 0.1.11
 
 - New features
-  - `showPropsOf` — embed another sheet object's props in an object's Studio details pane (UI-only; edits and sequencing still target the source object).
-    - `sheet.object(key, props, { showPropsOf: [other] })` or retroactive `object.showPropsOf([other])` / `object.getShowPropsOf()`
+  - `showPropsOf` — embed another sheet object's props in an object's Studio
+    details pane (UI-only; edits and sequencing still target the source object).
+    - `sheet.object(key, props, { showPropsOf: [other] })` or retroactive
+      `object.showPropsOf([other])` / `object.getShowPropsOf()`
     - Linked props render in fieldset sections titled with the source object key
-    - Playground demo: `[packages/playground/src/shared/show-props-of](./packages/playground/src/shared/show-props-of)` (`/shared/show-props-of/`)
-  - `object.reconfigure(config, opts?)` — replace an object's prop config after creation; historic statics/tracks for removed props are stripped
+    - Playground demo:
+      `[packages/playground/src/shared/show-props-of](./packages/playground/src/shared/show-props-of)`
+      (`/shared/show-props-of/`)
+  - `object.reconfigure(config, opts?)` — replace an object's prop config after
+    creation; historic statics/tracks for removed props are stripped
   - Three.js Package:
-    - `autoAddMaterial()` — register a Three.js `Material` on a sheet (material props only; no transforms / selection registry)
-    - **Shared-material auto-split** — when a second `autoAddObject` uses the same `Material` instance, material props are moved to a dedicated object under `Shared Materials / <name>`, both meshes link via `showPropsOf`, and the first mesh stops applying material locally. Unnamed materials warn and fall back to a UUID-based key; pass `trackMaterial: false` to opt out, or call `autoAddMaterial` first to own the material object
-    - Devtools playground: InstancedMesh sphere grid and shared-material meshes exercising auto-split (`/shared/three-basic-vanilla-devtools/`)
-
-
+    - `autoAddMaterial()` — register a Three.js `Material` on a sheet (material
+      props only; no transforms / selection registry)
+    - **Shared-material auto-split** — when a second `autoAddObject` uses the
+      same `Material` instance, material props are moved to a dedicated object
+      under `Shared Materials / <name>`, both meshes link via `showPropsOf`, and
+      the first mesh stops applying material locally. Unnamed materials warn and
+      fall back to a UUID-based key; pass `trackMaterial: false` to opt out, or
+      call `autoAddMaterial` first to own the material object
+    - Devtools playground: InstancedMesh sphere grid and shared-material meshes
+      exercising auto-split (`/shared/three-basic-vanilla-devtools/`)
 
 ## 0.1.10
 
 - New features
-  - **List / unload sheets and objects** — runtime APIs to enumerate and tear down loaded sheets/objects without clearing persisted project state. Re-calling `project.sheet()` / `sheet.object()` recreates instances that pick up existing overrides and sequence data.
-    - `project.getSheets()` / `sheet.getObjects()` — list currently loaded instances
-    - `sheet.unload()` — detach all objects, pause sequences, remove the sheet instance
-    - `project.unloadSheet(sheetId, instanceId?)` — unload one sheet (all instances if `instanceId` is omitted)
+  - **List / unload sheets and objects** — runtime APIs to enumerate and tear
+    down loaded sheets/objects without clearing persisted project state.
+    Re-calling `project.sheet()` / `sheet.object()` recreates instances that
+    pick up existing overrides and sequence data.
+    - `project.getSheets()` / `sheet.getObjects()` — list currently loaded
+      instances
+    - `sheet.unload()` — detach all objects, pause sequences, remove the sheet
+      instance
+    - `project.unloadSheet(sheetId, instanceId?)` — unload one sheet (all
+      instances if `instanceId` is omitted)
     - `project.unloadSheets()` — unload every loaded sheet
-    - Existing `sheet.detachObject(key)` remains for per-object detach after listing
-  - Playground demo: `[packages/playground/src/shared/unload-sheets](./packages/playground/src/shared/unload-sheets)` (`/shared/unload-sheets/`)
+    - Existing `sheet.detachObject(key)` remains for per-object detach after
+      listing
+  - Playground demo:
+    `[packages/playground/src/shared/unload-sheets](./packages/playground/src/shared/unload-sheets)`
+    (`/shared/unload-sheets/`)
 - Bug fixes
   - Three.js Package:
-    - Fixed orbit-mode selection sync when using the split runtime / `/extension` entries: `autoAddObject` and `buildExtension` again share the same Object3D ↔ sheet-object registry (outline BoxHelper and viewport click-to-select).
-
-
+    - Fixed orbit-mode selection sync when using the split runtime /
+      `/extension` entries: `autoAddObject` and `buildExtension` again share the
+      same Object3D ↔ sheet-object registry (outline BoxHelper and viewport
+      click-to-select).
 
 ## 0.1.9
 
 - New features
   - Three.js Package:
-    - `buildExtension()` accepts optional `onSceneSwitch` / `onOrbitModeSwitch` config callbacks, registered before persisted state restore so apps can react to the load-time orbit/scene value. Returned `onSceneSwitch()` / `onOrbitModeSwitch()` methods still support late subscribers for subsequent changes.
+    - `buildExtension()` accepts optional `onSceneSwitch` / `onOrbitModeSwitch`
+      config callbacks, registered before persisted state restore so apps can
+      react to the load-time orbit/scene value. Returned `onSceneSwitch()` /
+      `onOrbitModeSwitch()` methods still support late subscribers for
+      subsequent changes.
 - Bug fixes
   - Three.js Package:
-    - `dispose()` now detaches extension sheet objects from the Studio project so they do not linger after teardown.
-
-
+    - `dispose()` now detaches extension sheet objects from the Studio project
+      so they do not linger after teardown.
 
 ## 0.1.8
 
 - Bug fixes
   - Three.js Package:
-    - Importing runtime helpers (`autoAddObject`, `autoAddCamera`, `configureTheatreThreejs`, …) from `@unseenco/backstage/threejs` no longer loads `@unseenco/backstage/studio`. `buildExtension()` moved to `@unseenco/backstage/threejs/extension` (breaking for anyone importing it from the package root). Studio is now an optional peer dependency.
-
-
+    - Importing runtime helpers (`autoAddObject`, `autoAddCamera`,
+      `configureTheatreThreejs`, …) from `@unseenco/backstage/threejs` no longer
+      loads `@unseenco/backstage/studio`. `buildExtension()` moved to
+      `@unseenco/backstage/threejs/extension` (breaking for anyone importing it
+      from the package root). Studio is now an optional peer dependency.
 
 ## 0.1.7
 
 - New features
   - Three.js Package:
-    - `buildExtension()` now exposes `isOrbitMode()` and `onOrbitModeSwitch(callback)` so apps can react when the orbit/scene camera toggle changes.
+    - `buildExtension()` now exposes `isOrbitMode()` and
+      `onOrbitModeSwitch(callback)` so apps can react when the orbit/scene
+      camera toggle changes.
 - Bug fixes
   - Three.js Package:
-    - `autoAddObject()` no longer clears existing procedural textures (e.g. `DataTexture`) when Theatre has no image asset for a texture slot.
-
-
+    - `autoAddObject()` no longer clears existing procedural textures (e.g.
+      `DataTexture`) when Theatre has no image asset for a texture slot.
 
 ## 0.1.6
 
 - New features
   - Three.js Package:
-    - `buildExtension()` orbit camera now copies `near` / `far` from the active scene camera and supports syncing from an `OrthographicCamera` as well as a `PerspectiveCamera`.
+    - `buildExtension()` orbit camera now copies `near` / `far` from the active
+      scene camera and supports syncing from an `OrthographicCamera` as well as
+      a `PerspectiveCamera`.
 - Maintenance
-  - Published packages now ship dual CJS + ESM builds with `exports` maps (`@unseenco/backstage`, `@unseenco/backstage/studio`, `@unseenco/backstage/dataverse`, `@unseenco/backstage/react`, `@unseenco/backstage/threejs`). This lets Vite/Nuxt resolve the ESM entry and share peer dependencies such as `three` instead of nesting a second copy during CJS prebundling.
-
-
+  - Published packages now ship dual CJS + ESM builds with `exports` maps
+    (`@unseenco/backstage`, `@unseenco/backstage/studio`,
+    `@unseenco/backstage/dataverse`, `@unseenco/backstage/react`,
+    `@unseenco/backstage/threejs`). This lets Vite/Nuxt resolve the ESM entry
+    and share peer dependencies such as `three` instead of nesting a second copy
+    during CJS prebundling.
 
 ## 0.1.5
 
 - Bug fixes
-  - Fixed `@unseenco/backstage/threejs` importing remote-editor helpers from an unpublished `@unseenco/backstage/studio/remoteEditor` subpath; it now imports from `@unseenco/backstage/studio`.
-
-
+  - Fixed `@unseenco/backstage/threejs` importing remote-editor helpers from an
+    unpublished `@unseenco/backstage/studio/remoteEditor` subpath; it now
+    imports from `@unseenco/backstage/studio`.
 
 ## 0.1.4
 
 - New features
-  - **Static and transient props** — `sheet.object()` accepts `static` and `transient` prop path options. Static props are saved in project state but cannot be keyframed; transient props are session-only and excluded from exported state JSON. The Studio detail panel shows indicators for both.
+  - **Static and transient props** — `sheet.object()` accepts `static` and
+    `transient` prop path options. Static props are saved in project state but
+    cannot be keyframed; transient props are session-only and excluded from
+    exported state JSON. The Studio detail panel shows indicators for both.
   - Three.js Package:
-    - `configureTheatreThreejs()` — set project-wide defaults for `autoAddObject` exclude/include options (merged with per-call options).
-    - `autoAddObject()` — register Three.js `Object3D` instances on a Theatre sheet with auto-parsed transform, material, shader uniform, and texture props. Texture slots and shader uniform textures are transient image props (session-only). Shader uniforms support optional `gui` metadata (`min`/`max`/`step`, `type: 'texture'`).
-    - `autoAddCamera()` — register a Three.js `Camera` with transform and camera props (focal length, near, far, zoom); includes a viewport selection hitbox for orbit-mode picking.
-    - **Three.js orbit-mode tools** — camera frustum helper, line overlays for scene lines and `userData` curves, and interactive transform controls (gizmo edits write back to the sheet as undoable scrubs). Toolbar toggles persist per scene.
-    - **Bidirectional selection sync** — when `autoAddObject()` and `buildExtension()` are used together, clicking a registered mesh in the viewport selects it in the outline; outline selection shows a `BoxHelper` in orbit mode.
+    - `configureTheatreThreejs()` — set project-wide defaults for
+      `autoAddObject` exclude/include options (merged with per-call options).
+    - `autoAddObject()` — register Three.js `Object3D` instances on a Theatre
+      sheet with auto-parsed transform, material, shader uniform, and texture
+      props. Texture slots and shader uniform textures are transient image props
+      (session-only). Shader uniforms support optional `gui` metadata
+      (`min`/`max`/`step`, `type: 'texture'`).
+    - `autoAddCamera()` — register a Three.js `Camera` with transform and camera
+      props (focal length, near, far, zoom); includes a viewport selection
+      hitbox for orbit-mode picking.
+    - **Three.js orbit-mode tools** — camera frustum helper, line overlays for
+      scene lines and `userData` curves, and interactive transform controls
+      (gizmo edits write back to the sheet as undoable scrubs). Toolbar toggles
+      persist per scene.
+    - **Bidirectional selection sync** — when `autoAddObject()` and
+      `buildExtension()` are used together, clicking a registered mesh in the
+      viewport selects it in the outline; outline selection shows a `BoxHelper`
+      in orbit mode.
 - Bug fixes
-  - Improved `DefaultValueIndicator` color transparency in the Studio detail panel.
-
-
+  - Improved `DefaultValueIndicator` color transparency in the Studio detail
+    panel.
 
 ## 0.1.3
 
 - New features
-  - **Docked mode** — dock the Studio UI to the edges of the screen so the viewport remains uncovered.
-  - `@unseenco/backstage/threejs` — new Studio extension package for Three.js scenes: orbit/scene camera toggle, multi-scene toolbar flyout with per-scene persisted devtools state, and remote-editor isolation (main window stays on scene camera while the popup edits in orbit mode). See the [package README](./packages/threejs/README.md).
-  - **Outline visibility API** — `visible: false` on `project.sheet()` and `sheet.object()` keeps extension internals out of the Studio outline.
-  - **Studio UI polish** — chordial tooltips and context menus; improved editor popovers; switch toolbar selected state matches pin button styling.
-  - Sequence variant folders are hidden in the Studio project outline (sheets list) to reduce clutter.
+  - **Docked mode** — dock the Studio UI to the edges of the screen so the
+    viewport remains uncovered.
+  - `@unseenco/backstage/threejs` — new Studio extension package for Three.js
+    scenes: orbit/scene camera toggle, multi-scene toolbar flyout with per-scene
+    persisted devtools state, and remote-editor isolation (main window stays on
+    scene camera while the popup edits in orbit mode). See the
+    [package README](./packages/threejs/README.md).
+  - **Outline visibility API** — `visible: false` on `project.sheet()` and
+    `sheet.object()` keeps extension internals out of the Studio outline.
+  - **Studio UI polish** — chordial tooltips and context menus; improved editor
+    popovers; switch toolbar selected state matches pin button styling.
+  - Sequence variant folders are hidden in the Studio project outline (sheets
+    list) to reduce clutter.
 - Bug fixes
   - Fixed collapsible sections in the vector prop editor.
-
-
 
 ## 0.1.2
 
 - Maintenance
   - Release CLI publishing refactored to use Yarn.
-
-
 
 ## 0.1.1
 
@@ -524,66 +1025,92 @@
   - Repository URLs updated in package manifests for the Unseen Studio fork.
   - Enhanced CLI functionality for npm publishing.
 
-
-
 ## 0.1.0
 
-Initial release of the [Unseen Studio fork](https://github.com/craftedbygc/theatre). Packages are published under the `@unseenco` npm scope.
+Initial release of the
+[Unseen Studio fork](https://github.com/craftedbygc/theatre). Packages are
+published under the `@unseenco` npm scope.
 
 - New features
-  - **Sheet variants** — sheets can declare multiple sheet variants (e.g. `default`, `mobile`, `desktop`) via `sheet.declareSequenceVariants()`. Each variant has independent sequence data, so the same properties can be animated differently per variant without duplicating sheets. Runtime: `sheet.setActiveSequenceVariant()` switches which variant drives prop values; `onValuesChange` now receives a second argument `{variant}`. Studio: variant folders in the outline panel, per-variant static props, opt-in variant objects via context menu.
-  - **Built-in remote editor sync** — cross-window editing is baked into `@unseenco/backstage` with no opt-in API. When a remote editor window is open (`#editor` in the URL hash), sheet object values, selection, and sequence position mirror automatically over `BroadcastChannel`. Studio adds an "Open remote editor window" button to the global toolbar; the main window's Studio UI hides while the remote editor is open and restores when it closes. Project state is pushed to other windows on disconnect.
-  - **Custom core RAF driver** — exported `setCoreRafDriver()` so the core ticker can be driven from an external animation loop.
-  - **Collapsed outline folders** — `sheet.declareOutlineNamespace(path, {collapsed})` declares a folder ahead of time (even when empty) and sets its default collapsed state; `sheet.setOutlineNamespaceCollapsed(path, collapsed)` forces a folder collapsed/expanded on load.
-  - **Resizable details panel** — the detail panel can be resized by dragging its edge.
-  - **Toggle timeline** — a toolbar button pins/unpins the sequence editor (timeline) panel.
-  - **Non-undoable transactions** — `studio.transaction(fn, {undoable: false})` persists changes without recording them in undo history.
+  - **Sheet variants** — sheets can declare multiple sheet variants (e.g.
+    `default`, `mobile`, `desktop`) via `sheet.declareSequenceVariants()`. Each
+    variant has independent sequence data, so the same properties can be
+    animated differently per variant without duplicating sheets. Runtime:
+    `sheet.setActiveSequenceVariant()` switches which variant drives prop
+    values; `onValuesChange` now receives a second argument `{variant}`. Studio:
+    variant folders in the outline panel, per-variant static props, opt-in
+    variant objects via context menu.
+  - **Built-in remote editor sync** — cross-window editing is baked into
+    `@unseenco/backstage` with no opt-in API. When a remote editor window is
+    open (`#editor` in the URL hash), sheet object values, selection, and
+    sequence position mirror automatically over `BroadcastChannel`. Studio adds
+    an "Open remote editor window" button to the global toolbar; the main
+    window's Studio UI hides while the remote editor is open and restores when
+    it closes. Project state is pushed to other windows on disconnect.
+  - **Custom core RAF driver** — exported `setCoreRafDriver()` so the core
+    ticker can be driven from an external animation loop.
+  - **Collapsed outline folders** —
+    `sheet.declareOutlineNamespace(path, {collapsed})` declares a folder ahead
+    of time (even when empty) and sets its default collapsed state;
+    `sheet.setOutlineNamespaceCollapsed(path, collapsed)` forces a folder
+    collapsed/expanded on load.
+  - **Resizable details panel** — the detail panel can be resized by dragging
+    its edge.
+  - **Toggle timeline** — a toolbar button pins/unpins the sequence editor
+    (timeline) panel.
+  - **Non-undoable transactions** — `studio.transaction(fn, {undoable: false})`
+    persists changes without recording them in undo history.
 - Breaking changes
-  - Package scope renamed from `@theatre/*` to `@unseenco/theatre-*` (e.g. `@unseenco/backstage`, `@unseenco/backstage/studio`).
-  - Removed `@theatre/r3f`, `@theatre/remote`, `@theatre/theatric`, and the `benchmarks` workspace package.
+  - Package scope renamed from `@theatre/*` to `@unseenco/theatre-*` (e.g.
+    `@unseenco/backstage`, `@unseenco/backstage/studio`).
+  - Removed `@theatre/r3f`, `@theatre/remote`, `@theatre/theatric`, and the
+    `benchmarks` workspace package.
   - Removed Studio update-checking UI and logic.
 
-
-
 ## Previous Theatre Versions
-
-
 
 ## 0.4.5
 
 - New features
-  - `sequence.attachAudio()` now uses an internal `[GainNode](https://developer.mozilla.org/en-US/docs/Web/API/GainNode)` that you can customize by connecting it to your own audio graph. Docs [here](https://backstage.unseen.co/docs/guide/manual/audio).
-
-
+  - `sequence.attachAudio()` now uses an internal
+    `[GainNode](https://developer.mozilla.org/en-US/docs/Web/API/GainNode)` that
+    you can customize by connecting it to your own audio graph. Docs
+    [here](https://backstage.unseen.co/docs/guide/manual/audio).
 
 ## 0.4.4
 
 - New features
-  - Implemented [@unseenco/backstage/browser-bundles](https://www.npmjs.com/package/@unseenco/backstage/browser-bundles), a custom build of Theatre.js that can be used via a `<script>` tag and a CDN. This should enable Theatre.js to be used in CodePen or projects that don't use a bundler.
-
-
+  - Implemented
+    [@unseenco/backstage/browser-bundles](https://www.npmjs.com/package/@unseenco/backstage/browser-bundles),
+    a custom build of Theatre.js that can be used via a `<script>` tag and a
+    CDN. This should enable Theatre.js to be used in CodePen or projects that
+    don't use a bundler.
 
 ## 0.4.3
 
 - New features
-  - `sequence.attachAudio()` now [accepts](https://github.com/craftedbygc/theatre/commit/3f0556b9eb66a0893b43e38a3ee889e13d3a6667) any `AudioNode` as destination.
-  - Implemented `studio.createContentOfSaveFile()` for programmatically exporting the project's state.
-
-
+  - `sequence.attachAudio()` now
+    [accepts](https://github.com/craftedbygc/theatre/commit/3f0556b9eb66a0893b43e38a3ee889e13d3a6667)
+    any `AudioNode` as destination.
+  - Implemented `studio.createContentOfSaveFile()` for programmatically
+    exporting the project's state.
 
 ## 0.4.2
 
 - New features
-  - `sequence.attachAudio` now handles autoplay blocking ([Docs](https://backstage.unseen.co/docs/guide/manual/audio#attachaudio)).
-  - `studio.selection` and co have a more [lax](https://github.com/craftedbygc/theatre/commit/dcf90983a565e585661b631b457a807eb4a4d874) type constraint.
+  - `sequence.attachAudio` now handles autoplay blocking
+    ([Docs](https://backstage.unseen.co/docs/guide/manual/audio#attachaudio)).
+  - `studio.selection` and co have a more
+    [lax](https://github.com/craftedbygc/theatre/commit/dcf90983a565e585661b631b457a807eb4a4d874)
+    type constraint.
 - Bug fixes
   - Fixed the builds of internal examples.
-
-
 
 ## 0.4.1
 
 - Bug fixes
-  - [Fixed](https://github.com/craftedbygc/theatre/commit/fe4010c2c64626029a26e29b9ad9104df9c56ad4) the jumping issue with `sequence.play({range})`.
-  - [Fixed](https://github.com/craftedbygc/theatre/commit/769eefb5e521c8206152b0e23937d5a3cd872b8b) a typo in the `dependencies` field, thanks [Nikhil Saraf](https://github.com/nksaraf)!
-
+  - [Fixed](https://github.com/craftedbygc/theatre/commit/fe4010c2c64626029a26e29b9ad9104df9c56ad4)
+    the jumping issue with `sequence.play({range})`.
+  - [Fixed](https://github.com/craftedbygc/theatre/commit/769eefb5e521c8206152b0e23937d5a3cd872b8b)
+    a typo in the `dependencies` field, thanks
+    [Nikhil Saraf](https://github.com/nksaraf)!

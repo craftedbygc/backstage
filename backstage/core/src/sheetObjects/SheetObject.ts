@@ -166,7 +166,7 @@ export default class SheetObject implements PointerToPrismProvider {
         /**
          * The third layer are the ahistoric static values — set via non-undoable
          * transactions. These are persisted but never recorded in undo history.
-         * They are overridden by the historic static values (fourth layer), so
+         * They are overridden by the shared and historic static values (the next layers), so
          * any value explicitly set through the normal transaction API will always win.
          */
         const ahistoricStatics = val(this.template.getAhistoricStaticValues())
@@ -184,7 +184,25 @@ export default class SheetObject implements PointerToPrismProvider {
         )
 
         /**
-         * The fourth layer are the (historic) static values. Since these are (currently) commnon to all instances
+         * Then the values of the shared object this one is linked to with the `shared` option, if any.
+         * They are the same on every sheet, and this sheet's own static values override them.
+         */
+        const sharedStatics = val(this.template.getSharedStaticValues())
+
+        const withSharedStaticsCache = prism.memo(
+          'withSharedStatics',
+          () => new WeakMap(),
+          [],
+        )
+
+        const withSharedStatics = deepMergeWithCache(
+          withAhistoricStatics,
+          sharedStatics,
+          withSharedStaticsCache,
+        )
+
+        /**
+         * The next layer are the (historic) static values. Since these are (currently) commnon to all instances
          * of the same SheetObject, we can read it from the template.
          */
         const activeVariant = val(this.sheet.effectiveActiveSequenceVariantD)
@@ -202,7 +220,7 @@ export default class SheetObject implements PointerToPrismProvider {
 
         // deep-merge the static values with the previous layer
         const withStatics = deepMergeWithCache(
-          withAhistoricStatics,
+          withSharedStatics,
           statics,
           withStaticsCache,
         )

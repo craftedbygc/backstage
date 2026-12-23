@@ -39,6 +39,15 @@ obj.addProps({y: 0}) // throws if `y` already exists
 
 Existing props and their saved statics/tracks are preserved.
 
+## Sharing values between sheets
+
+**`shared`** makes objects on different sheets show the same static values, such as one car in two scenes. See [Shared objects](./shared-objects.md).
+
+```ts
+sceneA.object('Car', carProps, {shared: true})
+sceneB.object('Car', carProps, {shared: true})
+```
+
 ## Linking another object’s props in Studio
 
 **`showPropsOf`** embeds other objects’ props in this object’s Details Panel (UI-only). See [Linking props with showPropsOf](./show-props-of.md).

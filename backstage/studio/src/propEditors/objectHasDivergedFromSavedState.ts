@@ -15,6 +15,8 @@ import {
   DEFAULT_SEQUENCE_SUB_UNITS,
 } from '@unseenco/backstage/studio/propEditors/untouchedSequence'
 import {SHEET_PROPS_OBJECT_KEY} from '@unseenco/backstage-shared/utils/sheetProps'
+import {anySharedValueHasDiverged} from '@unseenco/backstage/studio/utils/sharedProps'
+import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
 /** Treat empty override objects as equivalent to missing entries. */
@@ -222,11 +224,19 @@ export function objectHasDivergedFromSavedState(obj: SheetObject): boolean {
   const onDiskSheet = loadedProjectHistoric.sheetsById[sheetId]
   const currentAhistoricSheet = currentProjectAhistoric?.sheetsById?.[sheetId]
 
-  return sheetObjectDivergesFromSavedState(
-    currentSheet,
-    onDiskSheet,
-    objectKey,
-    currentAhistoricSheet,
+  return (
+    sheetObjectDivergesFromSavedState(
+      currentSheet,
+      onDiskSheet,
+      objectKey,
+      currentAhistoricSheet,
+    ) ||
+    anySharedValueHasDiverged(
+      obj,
+      currentProjectHistoric?.sheetsById,
+      loadedProjectHistoric.sheetsById,
+      getStudioActiveSequenceVariant(obj.sheet.address),
+    )
   )
 }
 

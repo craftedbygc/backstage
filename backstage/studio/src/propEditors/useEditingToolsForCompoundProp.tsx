@@ -12,6 +12,8 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import get from 'lodash-es/get'
 import React from 'react'
 import DefaultOrStaticValueIndicator from './DefaultValueIndicator'
+import {resetPropToDefault} from '@unseenco/backstage/studio/utils/sharedProps'
+import {getSharedMenuItems} from './sharedMenuItems'
 import type {PropTypeConfig_Compound} from '@unseenco/backstage/propTypes'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import {
@@ -208,12 +210,11 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
               [],
             )) {
               if (isPropConfigComposite(conf)) continue
-              stateEditors.coreByProject.historic.sheetsById.sequence.resetPrimitivePropOnVariant(
-                {
-                  ...obj.address,
-                  pathToProp: [...pathToProp, ...subPath],
-                  sequenceVariant: activeVariant,
-                },
+              resetPropToDefault(
+                stateEditors,
+                obj,
+                [...pathToProp, ...subPath],
+                activeVariant,
               )
             }
           })
@@ -240,6 +241,10 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
         },
       })
     }
+
+    contextMenuItems.push(
+      ...getSharedMenuItems(obj, propConfig, pathToProp, activeVariant),
+    )
 
     if (hasOneOrMoreSequencedTracks) {
       contextMenuItems.push({
