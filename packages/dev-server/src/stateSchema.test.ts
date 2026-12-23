@@ -114,6 +114,7 @@ describe('projectStateSchema', () => {
           handles: true,
           connectedRight: true,
           type: true,
+          ease: true,
           tweenLabel: true,
         }),
       ],
@@ -263,6 +264,30 @@ describe('validateProjectState', () => {
       '/sheetsById/Main/sequencesById/default/length: must be a number, got string',
       '/sheetsById/Main/sequencesById/default/tracksByObject/Box/trackData/track1/keyframes/0/handles: must have at least 4 item(s)',
       '/sheetsById/Main/sequencesById/default/tracksByObject/Box/trackData/track1/keyframes/1/type: must be one of "bezier", "hold"',
+    ])
+  })
+
+  test('checks the settings of springs and bounces', () => {
+    const problems = (ease: unknown) => {
+      const state: any = validState()
+      state.sheetsById.Main.sequencesById.default.tracksByObject.Box.trackData.track1.keyframes[0].ease =
+        ease
+      const {errors, warnings} = validateProjectState(state)
+      return [...errors, ...warnings].map((p) =>
+        `${p.path}: ${p.message}`.replace(/^.*keyframes\/0\//, ''),
+      )
+    }
+    expect(problems({type: 'spring', bounce: 0.5})).toEqual([])
+    expect(problems({type: 'bounce', count: 3, height: 0.25})).toEqual([])
+    expect(problems({type: 'spring', bounce: 1})).toEqual([
+      'ease/bounce: must be ≤ 0.95',
+    ])
+    expect(problems({type: 'bounce', count: 1.5, height: 0})).toEqual([
+      'ease/count: must be an integer, got number',
+      'ease/height: must be > 0',
+    ])
+    expect(problems({type: 'wobble'})).toEqual([
+      'ease/type: type must be one of "spring", "bounce"',
     ])
   })
 

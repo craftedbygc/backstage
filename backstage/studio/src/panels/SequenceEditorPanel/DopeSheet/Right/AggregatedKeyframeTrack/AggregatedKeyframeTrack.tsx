@@ -488,6 +488,7 @@ function pasteKeyframesToMultipleTracks(
             value: keyframe.value,
             snappingFunction: sequence.closestGridPosition,
             type: keyframe.type,
+            ease: keyframe.ease,
             sequenceVariant,
           },
         )
@@ -529,6 +530,7 @@ function pasteKeyframesToSpecificTracks(
           value: keyframe.value,
           snappingFunction: sequence.closestGridPosition,
           type: keyframe.type,
+          ease: keyframe.ease,
           sequenceVariant,
         },
       )

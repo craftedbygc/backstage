@@ -199,6 +199,7 @@ function pasteKeyframesContextMenuItem(
               value: keyframe.value,
               snappingFunction: sequence.closestGridPosition,
               type: keyframe.type,
+              ease: keyframe.ease,
               sequenceVariant: getStudioTrackSequenceVariant(
                 props.leaf.sheetObject,
                 props.leaf.trackId,

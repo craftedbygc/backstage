@@ -91,7 +91,9 @@ function checkSchema(
     const ok =
       schema.type === 'number'
         ? actual === 'number' && Number.isFinite(value as number)
-        : actual === schema.type
+        : schema.type === 'integer'
+          ? Number.isInteger(value)
+          : actual === schema.type
     if (!ok) {
       const article = /^[aeiou]/.test(schema.type) ? 'an' : 'a'
       return error(`must be ${article} ${schema.type}, got ${actual}`)

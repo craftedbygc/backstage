@@ -10,6 +10,14 @@
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of
     `configureBackstageGsap()`, which did nothing.
 - New features
+  - **Core, Studio:** Springs and bounces. A keyframe's `ease` can be `{type:
+    'spring', bounce}` or `{type: 'bounce', count, height}`, fitted to the time
+    until the next keyframe. The graph editor draws them, and agents can set
+    them (`spring`, `softSpring`, `elastic`, `bounce`, or your own numbers).
+    They aren't in the ease selector yet.
+  - **Studio, dev server:** Ease presets. Name your own eases in
+    `studio.initialize({easePresets})` or in `settings.easePresets` of
+    `backstage.config.json`, for agents to use by name.
   - **Studio:** Says when a newer version of `@unseenco/backstage` is on npm. It
     asks the registry at most once a day, on local pages or with the dev server,
     sending no project data. Turn it off under **New version notices** in
@@ -136,6 +144,8 @@
     their tools work on the variant Studio shows, and the new `showVariant` tool
     switches it. Your own edits in a variant are kept when you discard an
     agent's preview, as in `default`.
+  - **Studio:** Agents' `bounce` and `elastic` easings no longer add keyframes
+    inside the tween, and aren't limited to number props.
   - **Dev server:** The MCP server tells agents more about how to work in
     Studio, for those without the `backstage-studio` skill.
   - **Three.js:** Existing meshes, lights and scenes get new props (`rendering`,

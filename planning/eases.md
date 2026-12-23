@@ -1,6 +1,11 @@
 # Springs, bounces and custom ease presets
 
-Plan for two backlog tickets (2026-12-23). Nothing is built yet.
+Plan for two backlog tickets (2026-12-23). **Status:** Ash approved every
+recommendation below. Steps 1 to 4 are built on this branch; 5 to 7 wait for the
+Anime.js branch.
+
+Older versions don't matter: Ash is the only user, so nothing here has to work with
+an older core, Studio or dev server. Existing state files still load as they are.
 
 - **Overshoot + springs ease support**: "like bounce or back. look at anime.js
   springs for reference"
@@ -35,7 +40,9 @@ change the ease selector.
 "Back" already works. The selector has Back In, Out and In Out, and dragging a
 handle above 1 or below 0 sets the amount.
 
-## Decisions for Ash
+## Decisions
+
+All six went with the recommended answer.
 
 | # | Question | Recommended | Otherwise |
 | --- | --- | --- | --- |
@@ -43,10 +50,8 @@ handle above 1 or below 0 sets the amount.
 | 2 | Does a keyframe copy a preset or stay linked to it? | **Copy.** Later we can add "update the tweens that use this", which finds them by matching values. | Linked: editing a preset changes every tween using it, but the definitions must ship to production, and a deleted or renamed preset breaks animations. |
 | 3 | What happens to a new preset when there's no dev server? | **Show the line to paste, with a Copy button.** The preset isn't kept anywhere until it's pasted. | Also keep it in this browser: it shows up straight away, but it's easy to think the team has it. |
 | 4 | Is "elastic" its own ease? | **No, a preset of the spring** (bounciness 0.72). It isn't identical to the classic curve: up to 11% of the distance apart. | A third type, for an exact match with GSAP's `elastic.out`. |
-| 5 | Do springs and bounces need In and In Out versions? | **Not now.** They can be added later as an optional setting, which versions from before then would play as Out. | Add them now, with a direction control and more presets. |
+| 5 | Do springs and bounces need In and In Out versions? | **Not now.** They can be added later as an optional setting. | Add them now, with a direction control and more presets. |
 | 6 | Should agents' "bounce" and "elastic" use the new eases? | **Yes.** Today they add 5 or 6 extra keyframes, which are awkward to edit afterwards. | Keep adding keyframes. |
-
-Decisions 1 and 2 are the ones that are hard to change after v1.
 
 ## How it works today
 
@@ -77,7 +82,7 @@ type Keyframe = {
 
 type KeyframeEase =
   | {type: 'spring'; bounce: number} // 0 to 0.95
-  | {type: 'bounce'; count: number; height: number} // 1 to 8, above 0 and below 1
+  | {type: 'bounce'; count: number; height: number} // 1 to 8, above 0, up to 0.95
 ```
 
 In `state.json`, still one line per keyframe:
@@ -87,13 +92,8 @@ In `state.json`, still one line per keyframe:
 {"id":"q8ZtW1c0Pd","position":1.4,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":240}
 ```
 
-Rules to settle before v1:
-
-- **`type` stays `bezier` and the handles are left alone.** They are what an older
-  runtime plays, and what comes back when you switch from Spring to Curve.
-- **Core ignores an `ease` type it doesn't know** and plays the handles. New types
-  can then be added after v1 without breaking older sites.
-- `definitionVersion` stays `0.4.0`, so nothing needs migrating.
+The handles are left alone, so they come back when you switch from Spring to Curve.
+`definitionVersion` stays `0.4.0`, so nothing needs migrating.
 
 ### Options compared
 
@@ -103,12 +103,11 @@ Rules to settle before v1:
 | `state.json` | ~40 characters, readable | the same | ~280 characters for 40 points, unreadable | 5 or 6 extra keyframes |
 | Accuracy | exact | exact | 40 points are up to 5% off on bouncy curves | close |
 | Editing later | change one number | change one number | only if the settings are saved too | move every keyframe |
-| Older core | plays the handles | **plays a hold, so the value jumps** | depends on where it's saved | plays it correctly |
-| Older dev server | saves, with a warning | **refuses to save the file** | depends on where it's saved | saves |
 | Remote merge | part of its keyframe | part of its keyframe | part of its keyframe | can be merged half-and-half |
 | Copy, undo | one field | one field, but the settings still need a home | one field | many keyframes |
 
-The older-version behaviour rules out a new `type`. Sampled points could come later
+One field holds the whole ease, so a merge or a paste can't separate a spring from its
+settings, and presets use the same shape. Sampled points could come later
 as a third `ease` type, for pasting a CSS `linear()` curve.
 
 ## Springs
@@ -205,9 +204,9 @@ studio.initialize({
 
 1. Press **Save as preset**, type a name, press Enter.
 2. With a dev server, Studio sends `PUT /settings` with only that preset. The server
-   merges presets by name, so two people saving at once keep both. A new name is
-   refused if it's already taken.
-3. Without one, or if the server is too old, has no config file or fails to save,
+   merges presets by name, so two people saving at once keep both. Studio refuses
+   a name that's already taken.
+3. Without one, or if the server has no config file or fails to save,
    a dialog shows the line to paste:
    `"Card pop": {"type": "spring", "bounce": 0.4}`. The same line is valid in both
    the config file and code, and the dialog says where each goes. It also says that
@@ -276,8 +275,8 @@ From `.claude/worktrees/animejs-support`, uncommitted when this was written:
   pasting one. Nothing else in `animationLibraries/` is needed.
 
 Section 5b of its `planning/animejs.md` suggests a new keyframe type for springs.
-This plan uses a new field instead, because of what older versions do with an
-unknown type.
+This plan uses a new field instead, which keeps the settings and the kind of ease
+together.
 
 ## Build steps
 
@@ -285,16 +284,14 @@ Sizes: S is under about 150 changed lines, M 150 to 400, L 400 to 800, with test
 
 ### Before the Anime.js branch lands
 
-1. **Format and playback (M).** The type, `backstage/shared/src/sequence/eases.ts`
-   (used by core and Studio), `getEasing`, the state schema and its validation.
-   - The validator rejects bad settings on a known `ease` type, but only warns about
-     an unknown one, so an older server doesn't block a newer Studio.
+1. **Format and playback (M).** The type, 
+   `backstage/shared/src/sequence/keyframeEase.ts` (used by core and Studio), `getEasing`, the state schema and its validation.
    - `setKeyframeType` clears `ease`, so the current selector still works on a
-     spring. A new `setKeyframeEase` sets it.
+     spring.
    - All three paste paths copy `handles` and `type` by hand, so `ease` has to be
      added to them and to `setKeyframeAtPosition`.
-2. **Everything that reads an ease (M).** The graph editor (curve, handles, extents,
-   and Alt-drag, which must leave springs alone), `keyframeShape` in
+2. **Everything that reads an ease (M).** The graph editor (curve, handles and
+   extents), `keyframeShape` in
    `remoteVersions/merge/describe.ts`, which otherwise calls an ease-only change
    unchanged, and the current selector's preview. The dope sheet skips re-rendering
    when only handles change (`keyframesEqualForDopeSheetChrome`); add `ease` there so
@@ -305,27 +302,28 @@ Sizes: S is under about 150 changed lines, M 150 to 400, L 400 to 800, with test
    descriptions have two copies.
 4. **Preset storage and API (M).** The dev server changes, `easePresets` in
    `studio.initialize`, one Studio list that combines them, and preset names in the
-   agent tools. After this step presets from code and the config file work for
-   agents, and show in the current selector if they are beziers.
+   agent tools. After this step agents can use presets from code and the config file;
+   the selector doesn't list them yet.
 
 Steps 1 to 4 can ship without the new UI. The Anime.js branch changes seven of the
 same files (`stateEditors.ts`, `stateSchema.ts`, `validateState.ts`, `describe.ts`,
-`ai/editTools.ts` and both tool descriptions), plus
-`ai/easing.ts`. Most of its changes are in other places; the `setEasing` description is
-the exception. Expect small conflicts. In step 2, keep changes to the selector's own
-files to the minimum, as that branch rewrites them.
+`ai/editTools.ts` and both tool descriptions), plus `ai/easing.ts`. Most of its changes
+are in other places; the `setEasing` description is the exception. Expect small
+conflicts. Changes to the selector's own files are kept to the minimum, as that branch
+rewrites them: take its version of `CurveEditorPopover.tsx`, and pass `ease` to its
+`CurveSegmentEditor`.
 
 ### After it lands
 
-5. **Springs and bounces in the selector (L).** The type switch, controls, sampled
-   drawing, built-in presets, typed input, gallery entries.
+5. **Springs and bounces in the selector (L).** A `setKeyframeEase` state editor, the
+   type switch, controls, sampled drawing, built-in presets, typed input, gallery
+   entries.
 6. **Presets in the selector (M).** The Project group, Save as preset, the paste
    dialog, rename, replace and delete.
 7. **Docs (S).** `sequences.md`, `studio.md`, `dev-server.md`, the agent docs,
    changelog, and a spring in the Sequencing demo.
 
-Step 6 needs 4 and 5. For v1, step 1 matters most, since it fixes the format; the
-presets ticket needs 4, 5 and 6.
+Step 6 needs 4 and 5. The presets ticket is done after 6.
 
 ## Risks
 
@@ -335,8 +333,6 @@ presets ticket needs 4, 5 and 6.
   would change existing Back animations, so it's a separate decision.
 - **Adding a keyframe inside a spring splits it.** The first half becomes a complete
   spring and the second a default curve, as happens with curves and holds today.
-- **An older Studio can't edit a spring.** It shows and changes the handles, but
-  `ease` still wins in a newer core. This only affects teams on mixed versions.
 - **Preset names in the grid.** Tiles are about 58 px wide, so long names are cut
   short, with the full name in the tooltip.
 - **The keyboard grid assumes one flat list.** Two groups need a change to

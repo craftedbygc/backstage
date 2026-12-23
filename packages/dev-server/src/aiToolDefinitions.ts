@@ -118,7 +118,7 @@ const time: JsonSchema = {
 
 const easing: JsonSchema = {
   description:
-    'Easing of the tween: a preset name (linear, easeIn, easeOut, easeInOut, quadIn/Out/InOut, cubic…, quart…, quint…, sine…, expo…, circ…, backIn, backOut, backInOut, hold, bounce, elastic) or a cubic bezier [x1, y1, x2, y2] with x1 and x2 between 0 and 1. bounce and elastic add keyframes inside the tween and work on number props only.',
+    "Easing of the tween: a preset name (linear, easeIn, easeOut, easeInOut, quadIn/Out/InOut, cubic…, quart…, quint…, sine…, expo…, circ…, backIn, backOut, backInOut, spring, softSpring, elastic, bounce, hold, or one of the project's easePresets from describeProject), a cubic bezier [x1, y1, x2, y2] with x1 and x2 between 0 and 1, a spring or a bounce. A spring or bounce is fitted to the time between its two keyframes: a bouncier spring arrives sooner and swings more, so give it a longer tween.",
   anyOf: [
     {type: 'string', minLength: 1},
     {
@@ -126,6 +126,19 @@ const easing: JsonSchema = {
       items: {type: 'number'},
       minItems: 4,
       maxItems: 4,
+    },
+    {
+      type: 'object',
+      description:
+        'A spring, {type: "spring", bounce}: bounce goes from 0 (no overshoot) to 0.95, and 0.5 overshoots by 16%. Or a bounce, {type: "bounce", count, height}: a drop that rebounds count times (1 to 8), the first one going back height of the distance (above 0, up to 0.95).',
+      properties: {
+        type: {enum: ['spring', 'bounce']},
+        bounce: {type: 'number'},
+        count: {type: 'integer'},
+        height: {type: 'number'},
+      },
+      required: ['type'],
+      additionalProperties: false,
     },
   ],
 }

@@ -80,7 +80,7 @@ const KeyframeEditor: React.FC<IKeyframeEditorProps> = (props) => {
       {shouldShowCurve ? (
         <>
           <Curve {...props} />
-          {(!cur.type || cur.type === 'bezier') && (
+          {(!cur.type || cur.type === 'bezier') && !cur.ease && (
             <g className={styles.handles}>
               <CurveHandle {...props} which="left" />
               <CurveHandle {...props} which="right" />

@@ -38,6 +38,11 @@ export function setCodeSetting<Id extends ProjectSettingId>(
  */
 const projectSettings = new Atom<DevServerProjectSettings>({})
 
+/** The ease presets in the config file, by name. */
+export const projectEasePresets = prism(
+  () => val(projectSettings.pointer.easePresets) ?? {},
+)
+
 /** Values shown while they're picked or being saved. */
 const previewSettings = new Atom<Partial<SettingValues>>({})
 
