@@ -10,6 +10,10 @@
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of
     `configureBackstageGsap()`, which did nothing.
 - New features
+  - **Studio:** Says when a newer version of `@unseenco/backstage` is on npm. It
+    asks the registry at most once a day, on local pages or with the dev server,
+    sending no project data. Turn it off under **New version notices** in
+    Settings.
   - **Studio:** `studio.addDetailsButtons()` adds your own buttons to the
     Details pane, for one object, a sheet, or every object a function picks.
     Callbacks get the object, sheet, project and `studio`, and can be async.
@@ -112,6 +116,8 @@
   - **GSAP / Anime.js:** Unfold a tween with a stagger or keyframes to see when
     each target or property moves.
 - Changes
+  - **Studio:** The remote editor window opens with the size and position you
+    last left it at.
   - **Studio, dev server:** State files have one keyframe per line, so diffs are
     shorter. Each file is reformatted the next time you save it.
   - **Studio:** The sequencer's grid now defaults to 60 sub-units per unit (was
@@ -164,6 +170,9 @@
   - **Three.js:** In orbit mode, clicking empty space keeps the selection.
     Escape clears it.
 - Bug fixes
+  - **Studio:** Wheel and touch events over Studio no longer reach the page's
+    own listeners, so smooth-scroll libraries don't scroll the page while you
+    scroll a pane.
   - **Studio:** "Revert to saved value" in a sequence variant removes a value
     the variant never had saved. It stored a copy of the `default` variant's
     value, which then stopped following it.

@@ -22,6 +22,7 @@ import {
 } from '@unseenco/backstage-shared/logger'
 import {ProvideLogger} from '@unseenco/backstage/studio/uiComponents/useLogger'
 import {Notifier} from '@unseenco/backstage/studio/notify'
+import {useUpdateCheck} from '@unseenco/backstage/studio/updateCheck/useUpdateCheck'
 import {useChordialCaptureEvents} from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 import {DomElementHighlightProvider} from '@unseenco/backstage/studio/gsap/DomElementHighlightOverlay'
 import {ChordialOverlay} from '@unseenco/backstage/studio/uiComponents/chordial/ChordialOverlay'
@@ -92,6 +93,7 @@ export default function UIRoot(props: {
   useEffect(() => startDevServerDetection(), [])
   useEffect(() => startAiBridgeWhenConnected(), [])
   useEffect(() => startAiRelayWhenSignedIn(), [])
+  useUpdateCheck()
 
   const chordialRootRef = useChordialCaptureEvents()
 
