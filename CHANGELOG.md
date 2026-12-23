@@ -16,9 +16,9 @@
   - **Core, Studio:** Animation clips. Play one object's keyframes on another
     object, on any sheet: right-click it and choose **Add animation from…**.
     Move, stretch, trim and loop the clip on the timeline, and choose whether it
-    replaces the object's values or adds to them. Editing the source changes
-    every clip that plays it. Coding agents can add, change and remove clips
-    too. See
+    replaces the object's values or adds to them. Double-click a clip to edit
+    its keyframes in place while you scrub the page: every clip that plays them
+    changes. Coding agents can add, change and remove clips too. See
     [Animation clips](https://backstage.unseen.co/docs/guide/manual/animation-clips).
   - **Dev server:** `npx backstage resolve` resolves the `revisionHistory`
     conflict git reports when two branches both saved a state file.

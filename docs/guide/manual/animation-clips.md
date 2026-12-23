@@ -35,30 +35,55 @@ file, so its sheet doesn't have to exist on the page.
 3. Pick the source. The list has every object with keyframes on props this one
    has too.
 4. Choose **Replace values** or **Add to values** ([below](#replace-or-add)).
-5. To give more objects on the sheet the same animation, tick them under **Also
-   add to**. **Stagger** starts each clip a little after the one before.
+5. To give more objects on the sheet the same animation, tick them in the
+   outline or under **Also add to**. **Stagger** starts each clip a little after
+   the one before.
 
 The clip starts at the playhead, at the source's own speed. The sequence grows
 if the clip doesn't fit.
+
+## Edit the keyframes of a clip
+
+Double-click a clip on the timeline, or click its arrow in the list. The
+source's keyframes unfold under it, at the times the clip plays them. Edit them
+there while you scrub and play the page: every object that plays them changes as
+you go. The shaded part is what the clip plays, and on a looping clip the
+keyframes are in the cycle under the playhead.
+
+Click one of the unfolded props to edit the source in the Details Panel, at the
+time the playhead is at.
+
+To get there from the source, click its **2 clips** label in the Details Panel
+or the sequencer and pick a clip.
+
+One clip unfolds at a time. Double-click it again to fold it. If the source is
+on the same sheet as the clip, its keyframes are on the timeline already, so
+double-clicking selects it. If it isn't on the page, there is nothing to unfold.
+
+Selecting several keyframes by dragging a box covers the sheet's own keyframes,
+not the unfolded ones, and those can't show in the graph editor. For both, use
+**Open source** to go to the source's own timeline.
 
 ## Edit a clip
 
 On the timeline:
 
-| Do | To |
-| --- | --- |
-| Drag the clip | Move it |
-| Drag an end | Play it faster or slower. On a looping clip, add or remove cycles |
-| `Alt`/`Option` + drag an end | Trim it, at the same speed |
-| Double-click | Open the source |
-| Right-click | **Edit clip**, **Open source**, **Remove clip** |
+| Do                           | To                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| Drag the clip                | Move it                                                                  |
+| Drag an end                  | Play it faster or slower. On a looping clip, add or remove cycles        |
+| `Alt`/`Option` + drag an end | Trim it, at the same speed                                               |
+| Double-click                 | Edit its keyframes in place                                              |
+| Right-click                  | **Edit clip**, **Edit keyframes here**, **Open source**, **Remove clip** |
+
+A trimmed clip has a striped outline where the rest of the source would play.
 
 **Edit clip** has everything else: the exact start and length, the part of the
-source to play (**Play from** and **Play to**), replace or add, and **Loop** with
-its cycle length. You can also open it from **Clips** in the Details Panel.
+source to play (**Play from** and **Play to**), replace or add, and **Loop**
+with its cycle length. You can also open it from **Clips** in the Details Panel.
 
-Start and length are in the units of the sheet the clip is on, and the trim is in
-the source's. So a move made in seconds also works on a
+Start and length are in the units of the sheet the clip is on, and the trim is
+in the source's. So a move made in seconds also works on a
 [page-mode](./sheet-modes.md) sheet, where a clip is measured in percent of the
 scroll.
 
@@ -69,15 +94,15 @@ scroll.
 **Add to values** adds how far the source has moved since the clip's start. If
 the source goes from 10 to 50, an object at 1000 goes to 1040. Use it for moves
 that should start from wherever the object is, and for a shake or a drift on top
-of another animation. It works on numbers only; colours, strings and booleans are
-left alone. Rotations add per axis, which suits small moves.
+of another animation. It works on numbers only; colours, strings and booleans
+are left alone. Rotations add per axis, which suits small moves.
 
 When there is more than one thing on a prop:
 
 - **Its own keyframes** play outside the clips. During a clip, **Replace** hides
   them and **Add** adds to them.
-- **Before the first clip and after a clip**, a prop without keyframes of its own
-  holds the clip's first or last value, as it does around keyframes. What an
+- **Before the first clip and after a clip**, a prop without keyframes of its
+  own holds the clip's first or last value, as it does around keyframes. What an
   **Add** clip added stays too, until a **Replace** clip starts.
 - **Overlapping clips:** the **Replace** clip that started last wins, and every
   **Add** clip adds to it.
@@ -86,8 +111,9 @@ Props the object doesn't have, or has with another type, are skipped.
 
 ## See what drives a prop
 
-In the Details Panel, a prop that a clip sets has a dashed outline. Hover it to
-see which clip: "Driven by clip: Moves / Orbit".
+In the Details Panel, a prop that a clip sets has a dashed outline and can't be
+changed there. Hover it to see which clip: "Driven by clip: Moves / Orbit". Edit
+the clip's keyframes instead. A prop that a clip adds to can still be changed.
 
 A source shows how many clips play it, such as **2 clips**, in the Details Panel
 and in the sequencer. Studio warns you when you delete or shorten a source that
@@ -114,8 +140,8 @@ keyframes it had.
 
 - **Clips** reuse animation.
 - **[Shared objects](./shared-objects.md)** reuse static values.
-- **[Instances of one sheet](./sheets.md#sheet-instances)** reuse everything, and
-  only the playhead is their own.
+- **[Instances of one sheet](./sheets.md#sheet-instances)** reuse everything,
+  and only the playhead is their own.
 
 ## State file
 

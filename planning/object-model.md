@@ -359,16 +359,26 @@ Where the table left room, or building it showed something:
 - **Loops:** whole cycles restart. The end of a clip shows the end of its last
   whole cycle, or wherever a cut-off cycle got to.
 - **A new clip runs at the source's speed**, and the sequence grows to fit.
-  Between seconds and percent there is no natural speed, so it takes a quarter of
-  the sequence.
+  Between seconds and percent there is no natural speed, so it takes a quarter
+  of the sequence.
 - **Setting a prop under an `add` clip** saves the value minus what the clip
   adds, so the prop shows what was typed.
 - **Dragging an inherited clip in a variant** edits the default variant's clip.
   Adding one there first gives the variant its own copy, and so do the agent
   tools.
 - **An object can play its own keyframes** again, later on the same timeline.
-- **"Add to"** picks several objects in the add dialog, not through an outline
-  multi-selection.
+- **"Add to"** picks several objects with ticks, in the add dialog or in the
+  outline while it is open.
+- **A prop that a `replace` clip drives is locked** in Studio: details pane,
+  keyframe buttons, viewport gizmo and asset drops. Writes to it are dropped in
+  the transaction, so nothing is left to undo.
+- **Editing a source while previewing it** happens on the clip: it unfolds, and
+  the source's rows show under it, scaled to the clip (`openClip.ts`). This was
+  chosen over a second small sequencer for the source: one playhead, no second
+  timeline to keep in view, and the keyframes sit at the times they play. The
+  source sheet's playhead follows the sequencer's, so its details pane and
+  keyframe buttons work at that time. One clip at a time; the marquee and the
+  graph editor don't cover unfolded rows.
 - **GSAP and Anime.js clips share the drag code** with these (`useClipBarDrag`).
   Alt-drag to trim is for animation clips only.
 
