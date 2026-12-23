@@ -13,7 +13,7 @@ export type {
 export type {ISequence} from './sequences/BackstageSequence'
 export type {ISheetObject} from './sheetObjects/BackstageSheetObject'
 export type {ISheet, ISheetObjectOptions} from './sheets/BackstageSheet'
-export type {UnknownShorthandCompoundProps} from './propTypes'
+export type {PropGroup, UnknownShorthandCompoundProps} from './propTypes'
 import * as globalVariableNames from '@unseenco/backstage-shared/globalVariableNames'
 import type StudioBundle from '@unseenco/backstage/studio/StudioBundle'
 import CoreBundle from './CoreBundle'

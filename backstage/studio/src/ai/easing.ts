@@ -117,6 +117,11 @@ export function describeTween(
     next.handles[0],
     next.handles[1],
   ]
+  return describeBezier(b)
+}
+
+/** A preset's name, or the rounded numbers. */
+export function describeBezier(b: Bezier): string | Bezier {
   return (
     nameOfBezier(b) ?? (b.map((v) => Math.round(v * 1000) / 1000) as Bezier)
   )

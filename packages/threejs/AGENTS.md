@@ -10,18 +10,23 @@ The main entry points are:
 
 - Package root (`@unseenco/backstage/threejs`) — runtime helpers: `autoAddObject()`, `autoAddMaterial()`, `autoAddCamera()`, `configureBackstageThreejs()` (no Studio)
 - `@unseenco/backstage/threejs/extension` — `buildExtension()` Studio devtools (cameras, orbit controls, selection sync)
+- `@unseenco/backstage/threejs/r3f` — React Three Fiber: `useAutoAdd()`, `useAutoAddObjects()`, `<BackstageDevtools />`. It imports Studio and `/extension` dynamically, inside an effect of `<BackstageDevtools />`, so production bundles of the hooks stay free of both
 
 `buildExtension()` returns:
 
 - `extension` — pass to `studio.extend()`
 - `getCamera()` — active camera for `renderer.render(scene, camera)` (active scene camera or internal OrbitControls camera)
+- `render(callback)` — runs `callback(camera)`; in orbit mode the scene camera takes the orbit camera's pose and projection for the length of the call (`renderWithCamera.ts`), so composers and TSL `pass()` need no changes. Synchronous only
 - `isOrbitMode()` — whether the OrbitControls camera is currently active
 - `onSceneSwitch(callback)` / config `onSceneSwitch` — subscribe to scene changes; callback receives `(name, scene)` with the original `Scene` reference from init. Pass via `buildExtension({ onSceneSwitch })` to receive persisted restore during init; the returned `onSceneSwitch()` only gets later changes.
-- `switchScene(nameOrIndex)` — programmatically switch the active scene by configured name or index (same path as the toolbar flyout: persist, side effects, notify). No-op if already active or unknown.
+- `switchScene(nameOrIndex)` — programmatically switch the active scene by configured name or index (same path as the toolbar flyout: persist, side effects, notify). No-op if already active, out of range, non-integer or unknown.
 - `getActiveSceneName()` — current active scene name
+- `switchCamera(nameOrIndexOrCamera)` / `getActiveCameraName()` / `onCameraSwitch(callback)` / config `onCameraSwitch(name, camera, sceneName)` — several cameras per scene (`SceneConfig.cameras`, plus `cameraSwitcher` from `autoAddCameraSwitcher()`, which adds a first `Timeline` entry; a scene needs `camera`, `cameraSwitcher` or both). Same callback semantics as `onSceneSwitch` (config callback gets the persisted restore). Fires only when the active scene's camera changes, not on scene switch (use `getCamera()`).
+- `frame(object?)` — move the orbit camera to fit the object (default: inspected object); switches to orbit mode
+- `isolate(object | null)` — show only that object's subtree (camera layer 31); null shows everything
 - `onOrbitModeSwitch(callback)` / config `onOrbitModeSwitch` — subscribe to orbit/scene camera toggles; callback receives `(enabled)`. Pass via `buildExtension({ onOrbitModeSwitch })` to receive persisted restore during init; the returned `onOrbitModeSwitch()` only gets later changes.
-- `update()` — call each frame when orbit mode is active
-- `dispose()` — tear down listeners and controls
+- `update()` — call each frame (orbit controls, helpers; with `stats: true` the scene inspector's renderer stats snapshot also runs here, before rendering)
+- `dispose()` — leaves orbit mode, clears the toolbar, removes every helper/gizmo/box it added, restores `overrideMaterial`, pointer-events and docked-canvas marks
 
 `three` and `@unseenco/backstage` are **peer dependencies** (use `@unseenco/backstage/core-lite` instead for Backstage Lite apps — do not install both in one bundle). `@unseenco/backstage/studio` and `@unseenco/backstage/studio-lite` are **optional** peers (required only for `/extension`; use studio-lite with core-lite). The bundle marks them external in `devEnv/build.ts`.
 
@@ -29,7 +34,25 @@ The main entry points are:
 
 | File | Role |
 | --- | --- |
-| `src/buildExtension.ts` | Core logic: cameras, OrbitControls, toolbar, remote-editor behaviour, selection sync |
+| `src/buildExtension.ts` | Core wiring: cameras, OrbitControls, toolbar, remote-editor behaviour (put new features in their own modules) |
+| `src/debugObjects.ts` | `isHelperObject` / `isUnderHelperObject` / `markDevtoolsObject` / `excludeFromMaterialOverride`; shared by lines, picking, bounds. No Studio imports |
+| `src/sceneCameras.ts` | Pure: normalise `SceneConfig.cameras` (names, dedupe) and look cameras up |
+| `src/orbitPose.ts` | Pure: orbit start pose from a scene camera's world transform (target straight ahead) |
+| `src/picking.ts` | Pure: visibility filter, line/point thresholds in px, analytic picking of cameras/lights/empties |
+| `src/viewportTools.ts` | Frame maths, isolation (layer 31), view modes (`scene.overrideMaterial`) |
+| `src/lightHelpers.ts` / `src/cameraHelpers.ts` | Light helpers (orbit, toggle) / lazily created CameraHelpers for all cameras of the active scene |
+| `src/toolbarTools.ts` | Toolbar items: camera flyout, frame, isolate, View flyout |
+| `src/viewportShortcuts.ts` | F / W / E / R / Escape while the pointer is over the canvas in orbit mode (`shortcuts: false`) |
+| `src/renderWithCamera.ts` | Pure: pose one camera like another for the length of a callback (`devtools.render()`) |
+| `src/dockedCanvas.ts` | Thin wrapper over `studio.ui.fitDockedCanvas()` that resizes the renderer (see below) |
+| `src/r3f.ts` | React Three Fiber entry |
+| `src/autoAddCameraSwitcher.ts` | Runtime camera cuts: one keyframable `camera` menu prop |
+| `src/changedValues.ts` | `createChangeTracker()`: every applier writes only what changed since its last run |
+| `src/angleProps.ts` | Radian props shown in degrees |
+| `src/buildMorphProps.ts` / `src/textureTransformProps.ts` | `morphs` compound / opt-in `<slot>Transform` props |
+| `src/tslUniforms.ts` | Finds named TSL uniforms and node-overridden props by walking a material's nodes |
+| `src/moveMaterialState.ts` | State migration for `materials: 'separate'` |
+| `src/pointerEventsGuard.ts` | Turns `pointer-events: none` canvases on in orbit mode and restores them |
 | `src/autoAddObject.ts` | Register Three.js objects on Backstage sheets |
 | `src/autoAddMaterial.ts` | Register Three.js materials on Backstage sheets (material props only) |
 | `src/autoAddUniforms.ts` | Register a map of TSL / classic uniforms on a sheet |
@@ -39,11 +62,19 @@ The main entry points are:
 | `src/buildMaterialProps.ts` | Material prop introspection + applier |
 | `src/textureUtils.ts` | Texture slot detection, settings copy, async loading |
 | `src/objectRegistry.ts` | Object3D ↔ ISheetObject registry (singleton on `globalThis` so runtime + `/extension` bundles share it) |
-| `src/selectionSync.ts` | Bidirectional outline ↔ orbit selection via BoxHelper + raycasting |
+| `src/selectionSync.ts` | Bidirectional outline ↔ orbit selection via BoxHelper + raycasting; the inspected object |
+| `src/sceneInspectorData.ts` | Pure readers for the scene inspector: geometry / material / object descriptions, normalised `renderer.info` (WebGL vs WebGPU), tree rows + search, structural signature |
+| `src/sceneInspectorPane.ts` | The `Scene inspector` pane (vanilla DOM, `bs3-` styles): tree, row actions, details, `Objects \| Textures` views. Zero cost unmounted |
+| `src/sceneInspectorStyle.ts` / `Icons` / `Dom` | Pane CSS (tree rules mirror `OutlinePanel.module.css`: change both together), row icons, element helper |
+| `src/sceneInspectorStats.ts` | Stats footer, only with `stats: true`. Otherwise `renderer.info` is never read. Owns `info.autoReset` while mounted |
+| `src/sceneInspectorShaders.ts` / `src/shaderInspection.ts` | Shaders section / compiled source per backend, and the shader error collector (`debug.onShaderError`, WebGL only; restored on dispose) |
+| `src/sceneInspectorTextures.ts` / `src/sceneInspectorTexturePreview.ts` / `src/textureInspection.ts` | Texture list and viewer / render and readback of one texture, saving and restoring renderer state / texture collection and memory estimates |
+| `src/lineHelpers.ts` | "Scene lines" helper: copies of lines/curves, skipping helpers and `userData.backstageIgnore` |
 | `src/outlineSceneVisibility.ts` | Multi-scene: hide inactive scenes' sheets from the Studio outline |
 | `src/config.ts` | Project-wide `configureBackstageThreejs()` defaults |
 | `src/colorUtils.ts` | Linear ↔ sRGB color conversion for Backstage rgba props |
 | `src/persistence.ts` | Studio sheet object for persisted devtools state |
+| `src/persistObjectTransform.ts` | Gizmo → sheet writes; only components that changed during the drag |
 | `src/constants.ts` | `EXTENSION_ID`, `DEVTOOLS_SHEET_ID`, registry flags |
 | `src/types.ts` | Local `BackstageExtension` / toolbar types (avoids pulling full Studio types at build time) |
 | `src/icons.ts` | SVG strings for toolbar Switch options |
@@ -103,16 +134,19 @@ function loop() {
 Call once at project startup to set project-wide defaults for `autoAddObject`. Per-call options are merged on top (excludes accumulate; includes accumulate).
 
 ```js
-import {autoAddObject, configureBackstageThreejs} from '@unseenco/backstage/threejs'
+import {
+  autoAddObject,
+  configureBackstageThreejs,
+} from '@unseenco/backstage/threejs'
 
 configureBackstageThreejs({
   autoAddObject: {
     exclude: {
-      uniforms: ['uTime'],       // skip specific shader uniforms
-      material: ['map'],         // skip material props
-      transform: ['visible'],    // skip transform keys
+      uniforms: ['uTime'], // skip specific shader uniforms
+      material: ['map'], // skip material props
+      transform: ['visible'], // skip transform keys
     },
-    // or a flat list applies to all three categories:
+    // or a flat list applies to every category:
     // exclude: ['uTime'],
   },
 })
@@ -129,15 +163,27 @@ import {autoAddObject} from '@unseenco/backstage/threejs'
 import {buildExtension} from '@unseenco/backstage/threejs/extension'
 
 const sheetObject = autoAddObject(mesh, sheet, {
-  objectKey: 'My Mesh',   // default: mesh.name || 'Object'
-  namespace: '',           // optional prefix for objectKey
+  objectKey: 'My Mesh', // default: mesh.name || 'Object'
+  namespace: '', // optional prefix for objectKey
   exclude: {uniforms: ['uNoise']}, // merged with configureBackstageThreejs defaults
-  include: [],             // whitelist material props/uniforms
-  trackMaterial: true,     // default: true when mesh has material
+  include: [], // whitelist material props/uniforms
+  trackMaterial: true, // default: true when mesh has material
 })
 ```
 
 `autoAddObject` calls `sheet.object()` without `reconfigure` — same `objectKey` returns the existing instance per Backstage's normal rules. It registers the Object3D in an internal registry used by `buildExtension` for bidirectional selection.
+
+### Values are applied as a diff
+
+`onValuesChange` hands over all of an object's values. Each applier runs them through a `createChangeTracker()` first and writes only what is new, so values the app drives itself (`uTime`) aren't reset. Everything counts as new on the first run and when the target changes (a swapped material).
+
+### Material props layout
+
+`buildMaterialProps` passes `groups` to `types.compound()` for the collapsible headings. **Prop paths never contain the group**, and saved paths are never renamed. Colours above 1 get `<key>HdrIntensity`. Props replaced by a node (`colorNode` → `color`) go to an "Overridden by nodes" group.
+
+### Separate materials
+
+`configureBackstageThreejs({materials: 'separate'})` registers every *named* material under `Shared Materials / <name>` on first use, so nothing moves later. Existing projects migrate with `moveMaterialState()`. The plan is to make it the default at 1.0.
 
 ### Shared materials (auto-split)
 
@@ -172,7 +218,7 @@ Material texture slots (`map`, `normalMap`, etc.) and shader uniform textures ar
 
 ## TSL uniforms (`autoAddUniforms`, `uniforms` option)
 
-`src/uniformProps.ts` holds the one uniform parser/applier for classic `ShaderMaterial` uniforms and TSL nodes (`uniform()`, `texture()`): anything shaped `{value}`, typed by duck flags (`isColor`, `isVector2/3/4`, `isTexture`, TSL `nodeType` `'int'`/`'uint'`). **Never import `three/tsl` or `three/webgpu` from package source** — the runtime bundle must stay WebGL-only for non-TSL users. `autoAddUniforms(map, sheet)` puts props at the top level of its own object; `autoAddObject` / `autoAddMaterial` `uniforms` + `uniformsGui` options merge extra uniforms under `material.uniforms` (first material on multi-material meshes). No node-graph discovery (Fn() bodies are opaque until build). Tests import real nodes from `three/tsl`; root `jest.config.js` transforms only `three/build/three.(tsl|webgpu|core).js`. Playground: `/shared/webgpu-and-tsl/`.
+`src/uniformProps.ts` holds the one uniform parser/applier for classic `ShaderMaterial` uniforms and TSL nodes (`uniform()`, `texture()`): anything shaped `{value}`, typed by duck flags (`isColor`, `isVector2/3/4`, `isTexture`, TSL `nodeType` `'int'`/`'uint'`). **Never import `three/tsl` or `three/webgpu` from package source** — the runtime bundle must stay WebGL-only for non-TSL users. `autoAddUniforms(map, sheet)` puts props at the top level of its own object; `autoAddObject` / `autoAddMaterial` `uniforms` + `uniformsGui` options merge extra uniforms under `material.uniforms` (first material on multi-material meshes). Uniforms named with `setName()` are discovered by walking the material's nodes; `Fn()` bodies are opaque until build, so those stay a manual list. `autoAddUniforms()` claims its uniforms, so register it before the meshes or they show up twice. Tests import real nodes from `three/tsl`; root `jest.config.js` transforms only `three/build/three.(tsl|webgpu|core).js`. Playground: `/shared/webgpu-and-tsl/`. Other demos: `/shared/materials-and-cameras/` and `/shared/react-three-fiber/`.
 
 ## Teardown (`detachAutoAdded`)
 
@@ -182,8 +228,13 @@ Every `autoAdd*` helper ties its cleanup to the core `sheetObject.onDetach()` ho
 
 When both `autoAddObject` and `buildExtension` are used:
 
-- **Outline → viewport**: selecting a Backstage object shows a `BoxHelper` on the matching Three.js object
-- **Viewport → outline** (orbit mode only): click a registered object to select it in the outline (uses raycasting; ignores OrbitControls drags via a 3px movement threshold)
+- **Outline → viewport**: selecting a Backstage object shows a `BoxHelper` on the matching Three.js object (can be turned off: `selectionBox` config / View menu). Objects without bounds get a cube sized ~3% of their distance from the orbit camera.
+- **Viewport → outline** (orbit mode only): click a registered object to select it in the outline. Only the primary button counts, and the pointerup must follow a pointerdown on the same element and pointerId, moving under 3px. Hidden objects (or under a hidden ancestor) are ignored. Line/point raycast thresholds are ~4px at the orbit target's distance. Clicks on the transform gizmo don't select (`isGizmoActive`; selectionSync's pointerup runs before TransformControls').
+- A click on empty space keeps the selection. Escape clears it.
+- Studio reports selection changes after the fact: the empty selection made for an unregistered object must not clear that object (`selectionSync` handles it).
+- **No camera hitbox mesh any more.** Registered cameras, lights and empties (subtree without renderable geometry) are picked analytically: ray vs a ~10px sphere at their world position; nearest of these and mesh hits wins. Nothing is added to the user's scene for picking.
+- **Inspected object**: `setInspectedObject(object)` shows the box on any object in the active scene. Registered → `studio.setSelection`; unregistered → Studio selection cleared and the box shown locally. Frame/isolate and their toolbar buttons use it. Internal API (for the scene inspector pane), not on `ThreejsDevtools`.
+- `userData.backstageIgnore = true` hides an object's whole subtree from the scene-lines helper. Helpers (`type` ends in `Helper`, TransformControls, anything marked with `markDevtoolsObject`) are never lines, picks or bounds.
 
 Selection state is ephemeral — not persisted to sheets.
 
@@ -196,7 +247,12 @@ When `scenes` has more than one entry, the outline shows only sheets that have r
 Devtools state is stored on a **Studio project sheet** (`studio.getStudioProject().sheet('Extension: backstage-threejs')`), one object per scene (`Devtools: <scene name>`):
 
 - `orbitEnabled` — scene vs orbit camera
-- `position` / `target` — orbit camera pose
+- `position` / `target` — orbit camera pose (default: the scene camera's world position, target straight ahead of it)
+- `cameraHelperEnabled`, `linesHelperEnabled`, `transformControlsEnabled`
+- `selectionBoxEnabled` (default from config `selectionBox`, else true), `lightHelpersEnabled` (default false), `snapEnabled` (default false)
+- `activeCameraName` — active camera of that scene; `''` is the default camera, unknown names fall back to it
+
+View mode and isolation are session-only. New fields always have defaults so older saved state loads.
 
 A shared object `Devtools: ActiveScene` stores `activeSceneName` so scene switches sync between the main window and the remote editor popup. Each scene keeps its own orbit/camera devtools state.
 
@@ -228,7 +284,20 @@ Studio UI visibility: the main window calls `studio.ui.hide()` when opening remo
 
 ## Toolbar
 
-The extension registers a global toolbar **Flyout** (when multiple scenes are configured) for scene switching and a **Switch** for scene/orbit camera. Switch `value` must stay in sync with local `mode`.
+Order: scene Flyout (several scenes) → `Camera: <name>` Flyout (several cameras in the active scene, `checked` items) → scene/orbit **Switch** (its `value` must stay in sync with local `mode`). Orbit mode adds: camera helper, scene lines, transform controls (+ translate/rotate/scale and world/local switches and a Snap toggle when something is selected), **Frame selected** and **Isolate selected / Show everything** (only while something is inspected or isolated), then the **View** Flyout (Shaded / Wireframe / Normals / Clay, then Selection box and Light helpers). The toolbar refreshes on inspected-object changes. The last item (both camera modes) is the **Scene inspector** button, only when the studio object has `createPane`/`destroyPane`; its `selected` state follows pane mounts (the pane open state is persisted by Studio), not clicks. Studio's historic/ahistoric atoms are only subscribed (for unsaved dots) when there are several scenes.
+
+## Viewport tools
+
+- **Isolate** uses camera layer 31, never `visible` (Backstage animates `visible`). The orbit camera is set to layer 31 only; the subtree, all scene lights and the extension's own helpers/gizmo/box get the layer, and exactly those are restored on exit. Otherwise the orbit camera mirrors the scene camera's layer mask. Ends when leaving orbit mode or switching scene.
+- **View modes** set `scene.overrideMaterial` on the active scene only in orbit mode, restoring the app's own. Extension materials set `allowOverride = false` (the field exists in newer three only).
+- **Light helpers** use three's helper classes (+ `RectAreaLightHelper` from examples), ~4% of camera-to-target distance, rebuilt on toggle / scene switch / registry change. Lights that cast shadows also get a `CameraHelper` for the shadow camera.
+- `controlsElement` config: element that receives orbit, gizmo and picking events (HTML above the canvas). Ray coordinates still use the canvas rect. A canvas with `pointer-events: none` is switched to `auto` in orbit mode.
+
+## Docked canvas
+
+The fitting lives in Studio: `backstage/studio/src/UI/dockedCanvas.ts`, public as `studio.ui.fitDockedCanvas(canvas, {overlay, onResize})`. `src/dockedCanvas.ts` here only resizes the renderer and updates camera aspects.
+
+While docked, Studio makes `<body>` absolute at the docked rect and sets `--backstage-dock-top/left/width/height` on `<html>`, but `position: fixed`, `100vw/100vh` and `renderer.setSize(innerWidth, innerHeight)` canvases still cover the window. On each dock change (once per frame): remove our `data-backstage-dock-fit` marks, measure ancestors from the canvas (and `overlay`, our `controlsElement`) up to `<body>` (window-covering fixed → `fixed`; about window-wide/tall while the dock is narrower/shorter → `width`/`height`), apply one injected `!important` stylesheet, dispatch one window `resize` (re-entrancy guarded), then next frame call `onResize`, which here does `renderer.setSize(w, h, false)` + camera aspect + `onViewportResize`, only if the app didn't already match the canvas CSS size. Undock reverses it. Does nothing if Studio never docks. Disable with `fitDockedCanvas: false`.
 
 ## Build / lint quirks
 
@@ -236,7 +305,8 @@ The extension registers a global toolbar **Flyout** (when multiple scenes are co
 - Publish both CJS (`dist/index.js`, `dist/extension.js`) and ESM (`dist/index.mjs`, `dist/extension.mjs`) via `exports` so Vite/Nuxt share the consumer's `three` peer instead of nesting a second copy during CJS prebundling. Keep `three` / Backstage peers external in esbuild; target `es2020`.
 - The package root must not import `@unseenco/backstage/studio` (runtime-only). Studio imports belong only in the `/extension` entry and files it pulls in (`buildExtension`, remote-editor helpers, etc.).
 - `@unseenco/backstage/studio` is an optional peer (`peerDependenciesMeta`); required only when importing `/extension`.
-- Runtime and `/extension` are separate esbuild bundles. Any module-level mutable state shared between them (today: `objectRegistry`) must live on `globalThis` (or an equivalent cross-bundle singleton), or selection sync will break in published builds while still working in the playground (source aliases).
+- `src/r3f.ts` imports the helpers as `@unseenco/backstage/threejs`, never by relative path. Otherwise its bundle gets its own `configureBackstageThreejs()` settings and registries, which only shows in published builds.
+- Runtime, `/extension` and `/r3f` are separate esbuild bundles. Any module-level mutable state shared between them (today: `objectRegistry`) must live on `globalThis` (or an equivalent cross-bundle singleton), or selection sync will break in published builds while still working in the playground (source aliases).
 - `devEnv/build.ts` must be covered by `devEnv/tsconfig.json` or ESLint pre-commit fails.
 - `@unseenco/backstage/studio` must not import `@unseenco/backstage` value exports (lint rule) — remote-editor helpers live in `backstage/studio/src/remoteEditor.ts` with a local `isRemoteEditorWindow()` duplicate.
 - This package **may** import `isRemoteEditorWindow` from `@unseenco/backstage` and remote-editor helpers (`isRemoteEditorOpen`, `onRemoteEditorOpenChange`) from `@unseenco/backstage/studio`.

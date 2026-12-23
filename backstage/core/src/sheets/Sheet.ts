@@ -35,6 +35,7 @@ import {
 } from '@unseenco/backstage-shared/gsap/clearGsapRegistriesForSheet'
 import {
   disposeRuntimeIntegrationsForSheet,
+  enableAnimeSequenceBridgeForSheet,
   enableGsapSequenceBridgeForSheet,
   reattachGsapBridgeForSheet,
   setPageScrollDriverForSheet,
@@ -86,6 +87,8 @@ export default class Sheet {
   /** @internal */
   _gsapBridgeDisposer: VoidFn | undefined
   /** @internal */
+  _animeBridgeDisposer: VoidFn | undefined
+  /** @internal */
   _effectiveVariantRuntimeSyncDisposer: VoidFn | undefined
   readonly activeSequenceVariantP = this._activeSequenceVariant.pointer
   readonly effectiveActiveSequenceVariantD: Prism<SequenceVariantId>
@@ -135,6 +138,7 @@ export default class Sheet {
     staticPropPaths?: readonly StaticPropPath[],
     outlineOrder?: number,
     shared?: SharedObjectOption,
+    typeLabel?: string,
   ): SheetObject {
     const objTemplate = this.template.getObjectTemplate(
       objectKey,
@@ -155,6 +159,10 @@ export default class Sheet {
 
     if (shared !== undefined) {
       objTemplate.setShared(shared, config)
+    }
+
+    if (typeLabel !== undefined) {
+      objTemplate.setTypeLabel(typeLabel)
     }
 
     const object = objTemplate.createInstance(this, nativeObject, config)
@@ -280,6 +288,11 @@ export default class Sheet {
   enableGsapSequenceBridge(): void {
     if (isBackstageLiteMode()) return
     enableGsapSequenceBridgeForSheet(this)
+  }
+
+  enableAnimeSequenceBridge(): void {
+    if (isBackstageLiteMode()) return
+    enableAnimeSequenceBridgeForSheet(this)
   }
 
   disposeRuntimeIntegrations(): void {

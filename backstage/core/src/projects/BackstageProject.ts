@@ -39,6 +39,11 @@ export type ISheetOptions = {
    */
   gsap?: boolean
   /**
+   * When `true`, enables the sequence bridge for Anime.js animations on this sheet (required for
+   * `@unseenco/backstage/animejs`). It is the same bridge as `gsap`, so setting both is fine.
+   */
+  animejs?: boolean
+  /**
    * Custom scroll driver for **`page`** mode (Lenis, overflow element, etc.).
    * When omitted in page mode, native document scroll is used.
    */

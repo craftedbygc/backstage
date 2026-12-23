@@ -1,0 +1,481 @@
+import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
+import type {KeyboardEvent} from 'react'
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import fuzzy from 'fuzzy'
+import {useVal} from '@unseenco/backstage/react'
+import getStudio from '@unseenco/backstage/studio/getStudio'
+import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
+import CurveSegmentEditor from './CurveSegmentEditor'
+import EasingOption from './EasingOption'
+import type {CSSCubicBezierArgsString, CubicBezierHandles} from './shared'
+import {
+  cssCubicBezierArgsFromHandles,
+  handlesFromCssCubicBezierArgs,
+  EASING_PRESETS,
+  areEasingsSimilar,
+} from './shared'
+import styles from './CurveEditorPopover.module.css'
+import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
+import {
+  PopoverHead,
+  PopoverBody,
+  SearchInput,
+} from '@unseenco/backstage/studio/primitives'
+import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
+import {useUIOptionGrid, Outcome} from './useUIOptionGrid'
+
+const PRESET_COLUMNS = 4
+const PRESET_SIZE = 58
+
+const APPROX_TOOLTIP_HEIGHT = 25
+
+const CANVAS_MIN_HEIGHT = 100
+const CANVAS_MAX_HEIGHT = 400
+const CANVAS_DEFAULT_HEIGHT = 140
+
+const clampCanvasHeight = (h: number) =>
+  Math.min(CANVAS_MAX_HEIGHT, Math.max(CANVAS_MIN_HEIGHT, Math.round(h)))
+
+/**
+ * Tracking for what kinds of events are allowed to change the input's value.
+ */
+enum TextInputMode {
+  /**
+   * Initial mode, don't try to override the value.
+   */
+  init,
+  /**
+   * In `user` mode, the text input field does not update when the curve
+   * changes so that the user's search is preserved.
+   */
+  user,
+  /**
+   * In `auto` mode, the text input field is continually updated to
+   * a CSS cubic bezier args string to reflect the state of the curve.
+   */
+  auto,
+  multipleValues,
+}
+
+type IEasingEditorProps = {
+  /** "Easing" when left out. */
+  title?: string
+  /** What is being eased, in sequence time. */
+  range: [from: number, to: number]
+  /** Of `range`. Seconds when left out. */
+  unit?: string
+  easing: CubicBezierHandles
+  /** Nothing moves until the end, whatever `easing` says. */
+  isHold?: boolean
+  /** Curves of the other things being edited, drawn behind. */
+  otherEasings?: CubicBezierHandles[]
+  /** The things being edited don't share one easing. */
+  hasMultipleValues?: boolean
+  presets?: typeof EASING_PRESETS
+  /** Keep the curve's values between 0 and 1. */
+  clampValues?: boolean
+  /** Sets the easing (`null`: hold). The editor commits or discards it. */
+  applyEasing: (easing: CubicBezierHandles | null) => CommitOrDiscard
+  /**
+   * Called when user hits enter/escape
+   */
+  onRequestClose: (reason: string) => void
+}
+
+/** The content of an easing popover: presets, search and the curve itself. */
+const EasingEditor: React.FC<IEasingEditorProps> = ({
+  title = 'Easing',
+  range,
+  unit = 's',
+  easing,
+  isHold = false,
+  otherEasings = [],
+  hasMultipleValues = false,
+  presets = EASING_PRESETS,
+  clampValues = false,
+  applyEasing,
+  onRequestClose,
+}) => {
+  ////// `tempTransaction` //////
+  /*
+   * `tempTransaction` is used for all edits in this popover. The transaction
+   * is discared if the user presses escape, otherwise it is committed when the
+   * popover closes.
+   */
+  const tempTransaction = useRef<CommitOrDiscard | null>(null)
+  // Set while `tempTransaction` holds a preset that is only hovered.
+  const endPreview = useRef<(() => void) | null>(null)
+  // Escape was pressed: nothing may be written or committed any more.
+  const isCancelled = useRef(false)
+  useEffect(() => {
+    // Clean-up function, called when this React component unmounts.
+    // When it unmounts, we want to commit edits that are outstanding
+    return () => {
+      endPreview.current?.()
+      tempTransaction.current?.commit()
+    }
+  }, [tempTransaction])
+  const cancel = () => {
+    isCancelled.current = true
+    endPreview.current = null
+    discardTempValue(tempTransaction)
+    onRequestClose('key Escape')
+  }
+
+  ////// Resizable curve canvas //////
+  // Persisted with the rest of Studio's UI state; `dragHeight` is the live
+  // value while the handle is being dragged.
+  const persistedHeight = useVal(
+    getStudio().atomP.historic.panels.sequenceEditor.easingCanvasHeight,
+  )
+  const [dragHeight, setCanvasHeight] = useState<number | null>(null)
+  const canvasHeight =
+    dragHeight ??
+    (persistedHeight === undefined
+      ? CANVAS_DEFAULT_HEIGHT
+      : clampCanvasHeight(persistedHeight))
+  const canvasHeightRef = useRef(canvasHeight)
+  canvasHeightRef.current = canvasHeight
+  const onResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const handle = e.currentTarget
+    handle.setPointerCapture(e.pointerId)
+    const startY = e.clientY
+    const startHeight = canvasHeightRef.current
+    const onMove = (ev: PointerEvent) =>
+      setCanvasHeight(
+        clampCanvasHeight(startHeight + toStudioPx(ev.clientY - startY)),
+      )
+    const onEnd = () => {
+      handle.removeEventListener('pointermove', onMove)
+      handle.removeEventListener('pointerup', onEnd)
+      handle.removeEventListener('pointercancel', onEnd)
+      const height = canvasHeightRef.current
+      getStudio().transaction(({stateEditors}) => {
+        stateEditors.studio.historic.panels.sequenceEditor.setEasingCanvasHeight(
+          {height},
+        )
+      })
+      setCanvasHeight(null)
+    }
+    handle.addEventListener('pointermove', onMove)
+    handle.addEventListener('pointerup', onEnd)
+    handle.addEventListener('pointercancel', onEnd)
+  }
+
+  const setTempValue = (newCurveCssCubicBezier: CSSCubicBezierArgsString) => {
+    endPreview.current = null
+    discardTempValue(tempTransaction)
+    tempTransaction.current = applyEasing(
+      handlesFromCssCubicBezierArgs(newCurveCssCubicBezier),
+    )
+  }
+
+  ////// Text input data and reactivity //////
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // Select the easing string on popover open for quick copy&paste
+  useLayoutEffect(() => {
+    inputRef.current?.select()
+    inputRef.current?.focus()
+  }, [inputRef.current])
+
+  // A right-click menu that opened the popover takes the focus back when it goes.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      inputRef.current?.select()
+      inputRef.current?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  const [inputValue, setInputValue] = useState<string>(
+    cssCubicBezierArgsFromHandles(easing),
+  )
+
+  const onInputChange = (e?: React.ChangeEvent<HTMLInputElement>) => {
+    if (e === undefined) return
+    setTextInputMode(TextInputMode.user)
+    setInputValue(e.target.value)
+
+    const maybeHandles = handlesFromCssCubicBezierArgs(e.target.value)
+    if (maybeHandles) setEdit(e.target.value)
+  }
+  const onSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    setTextInputMode(TextInputMode.user)
+    // Prevent scrolling on arrow key press
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') e.preventDefault()
+
+    if (e.key === 'ArrowDown') {
+      grid.focusFirstItem()
+      optionsRef.current[displayedPresets[0].label]?.current?.focus()
+    } else if (e.key === 'Escape') {
+      cancel()
+    } else if (e.key === 'Enter') {
+      onRequestClose('key Enter')
+    }
+  }
+
+  const [textInputMode, setTextInputMode] = useState<TextInputMode>(
+    TextInputMode.init,
+  )
+  useEffect(() => {
+    if (textInputMode === TextInputMode.auto) {
+      setInputValue(cssCubicBezierArgsFromHandles(easing))
+    } else if (textInputMode === TextInputMode.multipleValues) {
+      if (inputValue !== '') setInputValue('')
+    }
+  }, [[easing, ...otherEasings].join('|')])
+
+  // `edit` keeps track of the current edited state of the curve.
+  // `null` until it is edited.
+  const [edit, setEdit] = useState<CSSCubicBezierArgsString | null>(null)
+  // `preview` is used when hovering over a curve to preview it.
+  const [preview, setPreview] = useState<CSSCubicBezierArgsString | null>(null)
+
+  // When `preview` or `edit` change, use the `tempTransaction` to change the
+  // curve in Theate's data.
+  useEffect(() => {
+    if (
+      !isCancelled.current &&
+      textInputMode !== TextInputMode.init &&
+      textInputMode !== TextInputMode.multipleValues
+    ) {
+      const applyEdit = () => {
+        // Writing the unchanged curve would turn a hold into a curve.
+        if (edit !== null) setTempValue(edit)
+        else discardTempValue(tempTransaction)
+      }
+      if (preview === null) {
+        endPreview.current = null
+        applyEdit()
+      } else {
+        setTempValue(preview)
+        endPreview.current = applyEdit
+      }
+    }
+  }, [preview, edit, textInputMode])
+
+  ////// selection stuff //////
+  if (hasMultipleValues && textInputMode === TextInputMode.init) {
+    setTextInputMode(TextInputMode.multipleValues)
+  }
+
+  //////  Curve editing reactivity //////
+  const onCurveChange = (newHandles: CubicBezierHandles) => {
+    setTextInputMode(TextInputMode.auto)
+    const value = cssCubicBezierArgsFromHandles(newHandles)
+    setInputValue(value)
+    setEdit(value)
+
+    // ensure that the text input is selected when curve is changing.
+    inputRef.current?.select()
+    inputRef.current?.focus()
+  }
+  const onCancelCurveChange = () => {}
+
+  ////// Preset reactivity //////
+  const displayedPresets = useMemo(() => {
+    const isInputValueAQuery = /^[A-Za-z]/.test(inputValue)
+
+    if (isInputValueAQuery) {
+      return fuzzy
+        .filter(inputValue, presets, {
+          extract: (el) => el.label,
+        })
+        .map((result) => result.original)
+    } else {
+      return presets
+    }
+  }, [inputValue])
+
+  // Use the first preset in the search when the displayed presets change
+  useEffect(() => {
+    if (textInputMode === TextInputMode.user && displayedPresets[0])
+      setEdit(displayedPresets[0].value)
+  }, [displayedPresets])
+
+  ////// Option grid specification and reactivity //////
+  const onEasingOptionKeydown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      cancel()
+      e.stopPropagation()
+    } else if (e.key === 'Enter') {
+      onRequestClose('key Enter')
+      e.stopPropagation()
+    }
+  }
+  const onEasingOptionMouseOver = (item: {label: string; value: string}) => {
+    // Set the `textInputMode` to `auto` if it was `init` before
+    // to enable the easing previews
+    if (textInputMode === TextInputMode.init)
+      setTextInputMode(TextInputMode.auto)
+    setPreview(item.value)
+  }
+  const onEasingOptionMouseOut = () => setPreview(null)
+  const onSelectEasingOption = (item: {label: string; value: string}) => {
+    setTempValue(item.value)
+    onRequestClose('selected easing option')
+
+    return Outcome.Handled
+  }
+
+  // A map to store all html elements corresponding to easing options
+  const optionsRef = useRef(
+    presets.reduce(
+      (acc, curr) => {
+        acc[curr.label] = {current: null}
+
+        return acc
+      },
+      {} as {[key: string]: {current: HTMLDivElement | null}},
+    ),
+  )
+
+  const [optionsContainerRef, optionsContainer] =
+    useRefAndState<HTMLDivElement | null>(null)
+  // Keep track of option container scroll position
+  const [optionsScrollPosition, setOptionsScrollPosition] = useState(0)
+  useEffect(() => {
+    const listener = () => {
+      setOptionsScrollPosition(optionsContainer?.scrollTop ?? 0)
+    }
+    optionsContainer?.addEventListener('scroll', listener)
+    return () => optionsContainer?.removeEventListener('scroll', listener)
+  }, [optionsContainer])
+
+  const grid = useUIOptionGrid({
+    items: displayedPresets,
+    uiColumns: PRESET_COLUMNS,
+    onSelectItem: onSelectEasingOption,
+    canVerticleExit(exitSide) {
+      if (exitSide === 'top') {
+        inputRef.current?.select()
+        inputRef.current?.focus()
+        return Outcome.Handled
+      }
+      return Outcome.Passthrough
+    },
+    renderItem: ({item: preset, select}) => (
+      <EasingOption
+        key={preset.label}
+        easing={preset}
+        tabIndex={0}
+        onKeyDown={onEasingOptionKeydown}
+        ref={optionsRef.current[preset.label]}
+        onMouseOver={() => onEasingOptionMouseOver(preset)}
+        onMouseOut={onEasingOptionMouseOut}
+        onClick={select}
+        tooltipPlacement={
+          (optionsRef.current[preset.label].current?.offsetTop ?? 0) -
+            (optionsScrollPosition ?? 0) <
+          PRESET_SIZE + APPROX_TOOLTIP_HEIGHT
+            ? 'bottom'
+            : 'top'
+        }
+        isSelected={areEasingsSimilar(
+          easing,
+          handlesFromCssCubicBezierArgs(preset.value),
+        )}
+      />
+    ),
+  })
+
+  // When the user navigates highlight between presets, focus the preset el and set the
+  // easing data to match the highlighted preset
+  useLayoutEffect(() => {
+    if (
+      grid.currentSelection !== null &&
+      document.activeElement !== inputRef.current // prevents taking focus away from input
+    ) {
+      const maybePresetEl =
+        optionsRef.current?.[grid.currentSelection.label]?.current
+      maybePresetEl?.focus()
+      setEdit(grid.currentSelection.value)
+      const isInputValueAQuery = /^[A-Za-z]/.test(inputValue)
+      if (!isInputValueAQuery) {
+        setInputValue(grid.currentSelection.value)
+      }
+    }
+  }, [grid.currentSelection])
+
+  return (
+    <div className={styles.root}>
+      <div className={styles.head}>
+        <PopoverHead
+          aside={
+            <span className={styles.range}>
+              {range[0].toFixed(2)} → {range[1].toFixed(2)}
+              {unit}
+            </span>
+          }
+        >
+          {title}
+        </PopoverHead>
+      </div>
+      <PopoverBody className={styles.body}>
+        <SearchInput
+          value={inputValue}
+          placeholder={
+            textInputMode === TextInputMode.multipleValues
+              ? 'Multiple easings selected'
+              : 'Search presets...'
+          }
+          onPaste={setTimeoutFunction(onInputChange)}
+          onChange={onInputChange}
+          ref={inputRef}
+          onKeyDown={onSearchKeyDown}
+        />
+        <ScrollArea
+          viewportClassName={styles.grid}
+          viewportRef={optionsContainerRef}
+          onKeyDown={(evt) => grid.onParentEltKeyDown(evt)}
+        >
+          {grid.gridItems}
+          {grid.gridItems.length === 0 ? (
+            <div className={styles.noResults}>No results found</div>
+          ) : undefined}
+        </ScrollArea>
+        <div
+          className={styles.canvas}
+          style={{height: canvasHeight}}
+          onClick={() => inputRef.current?.focus()}
+        >
+          <CurveSegmentEditor
+            easing={easing}
+            isHold={isHold}
+            otherEasings={otherEasings}
+            clampValues={clampValues}
+            onCurveChange={onCurveChange}
+            onCancelCurveChange={onCancelCurveChange}
+          />
+          <div
+            className={styles.resizeHandle}
+            data-testid="easing-canvas-resize"
+            onPointerDown={onResizePointerDown}
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      </PopoverBody>
+    </div>
+  )
+}
+
+export default EasingEditor
+
+function discardTempValue(
+  tempTransaction: React.MutableRefObject<CommitOrDiscard | null>,
+): void {
+  tempTransaction.current?.discard()
+  tempTransaction.current = null
+}
+
+function setTimeoutFunction(f: Function, timeout?: number) {
+  return () => setTimeout(f, timeout)
+}

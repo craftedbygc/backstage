@@ -137,6 +137,17 @@
   font-weight: 600;
 }
 
+.typeTag {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  color: var(--studio-text-3);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .path > svg {
   flex: none;
   color: var(--studio-text-4);

@@ -2,8 +2,11 @@ import type Project from '@unseenco/backstage/projects/Project'
 import type {SheetId} from '@unseenco/backstage-shared/utils/ids'
 import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
+import type {ProjectState_Historic} from '@unseenco/backstage/projects/store/storeTypes'
+import {versionedProjects} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
 import {
   objectKeysReferencedInSheet,
+  sheetLevelDivergesFromSavedState,
   sheetObjectDivergesFromSavedState,
 } from './objectHasDivergedFromSavedState'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
@@ -13,11 +16,37 @@ import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/saved
  * the on-disk JSON (`config.state` passed to `getProject()`).
  */
 export function projectHasDivergedFromSavedState(project: Project): boolean {
-  const onDiskProjectHistoric = getSavedProjectState(project)
-  if (!onDiskProjectHistoric) {
-    return false
-  }
+  const saved = getSavedProjectState(project)
+  return !!saved && projectDivergesFrom(project, saved)
+}
 
+/**
+ * Whether Publish has anything to write: the project differs from its saved
+ * state or, having none, holds any edit. The unsaved dots and counts need a
+ * saved state to compare with and revert to, so they don't use this.
+ */
+export function projectHasUnpublishedChanges(project: Project): boolean {
+  const saved: Pick<ProjectState_Historic, 'sheetsById'> = getSavedProjectState(
+    project,
+  ) ?? {sheetsById: {}}
+  if (projectDivergesFrom(project, saved)) return true
+
+  // Sequence lengths and frame rates don't belong to any object.
+  const current = val(
+    getStudio()!.atomP.historic.coreByProject[project.address.projectId],
+  )
+  return Object.entries(current?.sheetsById ?? {}).some(([sheetId, sheet]) =>
+    sheetLevelDivergesFromSavedState(
+      sheet,
+      saved.sheetsById[sheetId as SheetId],
+    ),
+  )
+}
+
+function projectDivergesFrom(
+  project: Project,
+  onDiskProjectHistoric: Pick<ProjectState_Historic, 'sheetsById'>,
+): boolean {
   const studio = getStudio()!
   const projectId = project.address.projectId
 
@@ -71,4 +100,12 @@ export function studioHasDivergedFromSavedState(): boolean {
   }
 
   return false
+}
+
+/** True when Publish has anything to write for some project. */
+export function studioHasUnpublishedChanges(): boolean {
+  const projects = versionedProjects(val(getStudio()!.projectsP))
+  return Object.values(projects).some(
+    (project) => !!project && projectHasUnpublishedChanges(project),
+  )
 }

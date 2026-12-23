@@ -11,6 +11,7 @@ import React from 'react'
 import BaseItem, {
   RowOverrideDot,
   RowSharedMark,
+  RowTag,
   RowUnsavedDot,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
 import {ObjectIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
@@ -40,6 +41,7 @@ import {
 import {CopyCheckbox} from './CopyCheckbox'
 import {
   gsapKindBadgeForSheetObject,
+  libraryOfSheetObject,
   renderGsapListLabel,
 } from '@unseenco/backstage/studio/gsap/GsapKindBadge'
 
@@ -191,6 +193,11 @@ export const ObjectItem: React.FC<{
     return gsapKindBadgeForSheetObject(sheetObject)
   }, [sheetObject])
 
+  const typeLabel = usePrism(
+    () => sheetObject.template.getTypeLabel(),
+    [sheetObject],
+  )
+
   return (
     <>
       {contextMenu}
@@ -203,11 +210,14 @@ export const ObjectItem: React.FC<{
           ) : (
             displayName
           ),
+          libraryOfSheetObject(sheetObject),
         )}
         depth={depth}
         selectionStatus={selectionStatus}
         headerRef={headerRef}
-        tooltip={`Object: ${sheetObject.address.objectKey}`}
+        tooltip={`Object: ${sheetObject.address.objectKey}${
+          typeLabel ? ` · ${typeLabel}` : ''
+        }`}
         icon={
           copyBox ? (
             <CopyCheckbox
@@ -220,10 +230,12 @@ export const ObjectItem: React.FC<{
           )
         }
         end={
+          typeLabel ||
           hasDivergedFromSavedState ||
           sharedWith.length > 0 ||
           variant !== DEFAULT_SEQUENCE_VARIANT ? (
             <>
+              {typeLabel && <RowTag dim>{typeLabel}</RowTag>}
               {sharedWith.length > 0 && <RowSharedMark sheets={sharedWith} />}
               {variant !== DEFAULT_SEQUENCE_VARIANT && (
                 <RowOverrideDot variant={variant} />

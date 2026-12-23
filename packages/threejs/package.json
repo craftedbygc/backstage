@@ -25,6 +25,11 @@
       "types": "./dist/extension.d.ts",
       "import": "./dist/extension.mjs",
       "require": "./dist/extension.js"
+    },
+    "./r3f": {
+      "types": "./dist/r3f.d.ts",
+      "import": "./dist/r3f.mjs",
+      "require": "./dist/r3f.js"
     }
   },
   "sideEffects": false,
@@ -43,22 +48,35 @@
   },
   "devDependencies": {
     "@microsoft/api-extractor": "^7.18.11",
+    "@react-three/fiber": "^9.8.1",
     "@types/node": "^22.19.0",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
     "@types/three": "^0.185.1",
     "@unseenco/backstage": "workspace:*",
     "esbuild": "^0.25.0",
     "esbuild-register": "^3.6.0",
     "npm-run-all": "^4.1.5",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
     "three": "^0.185.1",
     "typescript": "5.3.3"
   },
   "peerDependencies": {
+    "@react-three/fiber": ">=8.0.0",
     "@unseenco/backstage": "*",
+    "react": ">=18.0.0",
     "three": ">=0.150.0"
   },
   "peerDependenciesMeta": {
+    "@react-three/fiber": {
+      "optional": true
+    },
     "@unseenco/backstage": {
       "optional": false
+    },
+    "react": {
+      "optional": true
     }
   },
   "private": true

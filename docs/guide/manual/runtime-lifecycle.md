@@ -37,7 +37,7 @@ project.unloadSheets() // every loaded sheet
 
 Useful when swapping scenes, tearing down React routes, or disposing a Three.js extension without clearing `localStorage` project data.
 
-Detaching and unloading also clean up what extensions registered on those objects: [GSAP](../extensions/gsap.md#unregistering) animations and ScrollTriggers are unregistered, and [Three.js](../extensions/threejs.md) auto-added objects stop syncing. `onDetach` callbacks run for every object an unload removes.
+Detaching and unloading also clean up what extensions registered on those objects: [GSAP](../extensions/gsap.md#unregistering) and [Anime.js](../extensions/animejs.md#unregistering) animations, ScrollTriggers and scroll observers are unregistered, and [Three.js](../extensions/threejs.md) auto-added objects stop syncing. `onDetach` callbacks run for every object an unload removes.
 
 ## Forgetting state
 
@@ -91,6 +91,8 @@ Give an object an `outlineOrder` to override that. Lower numbers come first, ahe
 sheet.object('Camera', {fov: 50}, {outlineOrder: 1})
 sheet.object('Lights / Key', {intensity: 1}, {outlineOrder: 2}) // "Lights" folder sorts at 2
 ```
+
+`outlineOrder` and `visible` can be changed after the first render; the outline updates. To label an object's type in the outline, see [`typeLabel`](./objects.md#type-label).
 
 ## Playground
 

@@ -1,4 +1,5 @@
 import type {
+  PropGroup,
   PropTypeConfig_Compound,
   PropTypeConfig_Number,
 } from '@unseenco/backstage/propTypes'
@@ -18,7 +19,7 @@ import {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/st
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
-import {collapsedMap} from './collapsedMap'
+import {collapsedMap, getGroupCollapsedAtom} from './collapsedMap'
 import {setAllCompoundsCollapsed} from './collapseAllCompounds'
 import {
   DetailFilterField,
@@ -85,6 +86,54 @@ function VectorComponentEditor<TPropTypeConfig extends PropTypeConfig_Number>({
   )
 }
 
+/** A heading over some of a compound's props. It has no prop of its own. */
+function PropGroupRows({
+  group,
+  compound,
+  propConfig,
+  heldOpen,
+  children,
+}: {
+  group: PropGroup
+  compound: Pointer<$FixMe>
+  propConfig: PropTypeConfig_Compound<$FixMe>
+  /** The details filter matched something in it. */
+  heldOpen: boolean
+  children: React.ReactNode[]
+}) {
+  const collapsedAtom = getGroupCollapsedAtom(compound, group)
+  const isCollapsed = useVal(collapsedAtom.pointer) && !heldOpen
+  const toggle = (e: React.MouseEvent) => {
+    const next = !collapsedAtom.get()
+    // Shift: every group of this compound follows.
+    if (e.shiftKey) {
+      for (const sibling of propConfig.groups ?? []) {
+        getGroupCollapsedAtom(compound, sibling).set(next)
+      }
+    }
+    collapsedAtom.set(next)
+  }
+
+  return (
+    <>
+      <div className={styles.grph} data-prop-group="" onClick={toggle}>
+        <button
+          type="button"
+          className={styles.tw}
+          data-collapsed={isCollapsed ? '' : undefined}
+          aria-expanded={!isCollapsed}
+          aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${group.label}`}
+        >
+          <TwistIcon />
+        </button>
+        <span className={styles.name}>{group.label}</span>
+        <span className={styles.count}>{group.props.length}</span>
+      </div>
+      {!isCollapsed && <div className={styles.nest}>{children}</div>}
+    </>
+  )
+}
+
 type ICompoundPropDetailEditorProps<
   TPropTypeConfig extends PropTypeConfig_Compound<any>,
 > = {
@@ -112,12 +161,6 @@ function DetailCompoundPropEditor<
     propConfig.label ?? (last(getPointerParts(pointerToProp).path) as string)
 
   const allSubs = Object.entries(propConfig.props)
-  const compositeSubs = allSubs.filter(([_, conf]) =>
-    isPropConfigComposite(conf),
-  )
-  const nonCompositeSubs = allSubs.filter(
-    ([_, conf]) => !isPropConfigComposite(conf),
-  )
 
   const tools = useEditingToolsForCompoundProp(
     pointerToProp as $FixMe,
@@ -211,23 +254,53 @@ function DetailCompoundPropEditor<
     isCollapsedAtom.set(next)
   }
 
-  const children = [...nonCompositeSubs, ...compositeSubs]
-    .filter(
-      ([subPropKey, subPropConfig]) =>
-        !filtering ||
-        showAll ||
-        propSubtreeMatches(query, subPropKey, subPropConfig),
-    )
-    .map(([subPropKey, subPropConfig]) => (
-      <DeterminePropEditorForDetail
-        key={'prop-' + subPropKey}
-        propConfig={subPropConfig}
-        pointerToProp={pointerToProp[subPropKey] as Pointer<$FixMe>}
-        obj={obj}
-        visualIndentation={childIndentation}
-        ancestorMatched={showAll}
-      />
-    ))
+  /** Rows of some of the subs, plain props before compounds. */
+  const renderSubs = (subs: typeof allSubs, groupMatched = false) =>
+    [
+      ...subs.filter(([, conf]) => !isPropConfigComposite(conf)),
+      ...subs.filter(([, conf]) => isPropConfigComposite(conf)),
+    ]
+      .filter(
+        ([subPropKey, subPropConfig]) =>
+          !filtering ||
+          showAll ||
+          groupMatched ||
+          propSubtreeMatches(query, subPropKey, subPropConfig),
+      )
+      .map(([subPropKey, subPropConfig]) => (
+        <DeterminePropEditorForDetail
+          key={'prop-' + subPropKey}
+          propConfig={subPropConfig}
+          pointerToProp={pointerToProp[subPropKey] as Pointer<$FixMe>}
+          obj={obj}
+          visualIndentation={childIndentation}
+          ancestorMatched={showAll || groupMatched}
+        />
+      ))
+
+  const groups = propConfig.groups ?? []
+  const groupedKeys = new Set(groups.flatMap((group) => group.props))
+  const children = [
+    ...renderSubs(allSubs.filter(([key]) => !groupedKeys.has(key))),
+    ...groups.flatMap((group) => {
+      const rows = renderSubs(
+        group.props.map((key) => [key, propConfig.props[key]]),
+        filtering && matchesOutlineQuery(query, group.label),
+      )
+      if (rows.length === 0) return []
+      return [
+        <PropGroupRows
+          key={'group-' + group.label}
+          group={group}
+          compound={pointerToProp as $FixMe}
+          propConfig={propConfig}
+          heldOpen={filtering}
+        >
+          {rows}
+        </PropGroupRows>,
+      ]
+    }),
+  ]
 
   // showPropsOf: the children stand in for this compound's own row.
   if (hideRootHeader) {
@@ -239,6 +312,7 @@ function DetailCompoundPropEditor<
       <>
         <DetailHead
           path={detailPathOf(obj)}
+          obj={obj}
           title={rootTitle}
           mark={tools.controlIndicators}
           actions={tools.contextMenuItems}

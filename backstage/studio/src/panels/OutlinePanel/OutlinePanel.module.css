@@ -221,8 +221,18 @@
   gap: 6px;
 }
 
+/* A type tag gives way before the name does. */
+.end:has(> .dim) {
+  flex: 0 1000 auto;
+  min-width: 0;
+}
+
 .dim {
+  min-width: 0;
+  overflow: hidden;
   color: var(--studio-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* A variant row: lit when it's the active variant. */

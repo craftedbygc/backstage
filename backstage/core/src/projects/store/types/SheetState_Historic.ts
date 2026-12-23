@@ -161,6 +161,7 @@ export type GsapClipBaselineTiming = {
   duration: number
   timelineSpan?: number
   timelineChildren?: GsapTimelineChildClip[]
+  cycleDuration?: number
 }
 
 export type GsapClipTrack = TrackDataCommon<'GsapClipTrack'> & {
@@ -170,6 +171,11 @@ export type GsapClipTrack = TrackDataCommon<'GsapClipTrack'> & {
    * {@link registerGsapAnimation} was called with an explicit `id` override.
    */
   gsapAnimationId: string
+  /**
+   * Which animation library drives the clip. Absent means GSAP, so projects
+   * saved before other libraries existed need no migration.
+   */
+  library?: 'animejs'
   /** Sequence position where the clip starts (same units as the sequence). */
   start: number
   /** Clip length on the sequence timeline. Must be &gt; 0. */
@@ -184,6 +190,17 @@ export type GsapClipTrack = TrackDataCommon<'GsapClipTrack'> & {
    * last synced (used to map child local times into sequence space).
    */
   timelineSpan?: number
+  /**
+   * Length of one cycle on the sequence, for an animation that loops forever: the
+   * clip repeats it for as long as the clip is. Absent means the animation is
+   * stretched over the clip once.
+   */
+  cycleDuration?: number
+  /**
+   * Bends the clip's time: a CSS cubic bezier with every value between 0 and 1,
+   * so it never leaves the clip and always has an inverse. Absent means linear.
+   */
+  ease?: [x1: number, y1: number, x2: number, y2: number]
   /**
    * Default clip timing before Studio edits; used by "Reset to original state".
    */

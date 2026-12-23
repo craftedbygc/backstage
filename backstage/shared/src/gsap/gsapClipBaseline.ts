@@ -4,8 +4,9 @@ import type {
   GsapTimelineChildClip,
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {GsapAnimationRegistryEntry} from './gsapAnimationRegistry'
-import {introspectGsapTimelineChildren} from './introspectGsapTimelineChildren'
-import {readGsapTweenTimelineDuration} from './syncGsapClipProgress'
+import {gsapClipDurationsForResetSpan} from './gsapClipTime'
+import {adapterForEntry} from '@unseenco/backstage-shared/animationLibraries/resolveAdapter'
+import {introspectTimelineChildren} from '@unseenco/backstage-shared/animationLibraries/timelineChildren'
 
 function cloneTimelineChildren(
   children: GsapTimelineChildClip[],
@@ -17,9 +18,11 @@ export function buildGsapClipBaselineTiming(p: {
   duration: number
   timelineSpan?: number
   timelineChildren?: GsapTimelineChildClip[]
+  cycleDuration?: number
 }): GsapClipBaselineTiming {
   const duration = Math.max(p.duration, 0.01)
   const baseline: GsapClipBaselineTiming = {duration}
+  if (p.cycleDuration) baseline.cycleDuration = p.cycleDuration
   if (p.timelineChildren && p.timelineChildren.length > 0) {
     baseline.timelineSpan = p.timelineSpan ?? duration
     baseline.timelineChildren = cloneTimelineChildren(p.timelineChildren)
@@ -40,13 +43,14 @@ function baselineTimingFromRegistryEntry(
     }
   }
   if (!entry.animation) return undefined
+  const adapter = adapterForEntry(entry)
   const duration =
-    entry.defaultDuration ?? readGsapTweenTimelineDuration(entry.animation)
-  const timelineChildren = introspectGsapTimelineChildren(entry.animation)
+    entry.defaultDuration ?? adapter.readDuration(entry.animation)
+  const timelineChildren = introspectTimelineChildren(adapter, entry.animation)
   if (timelineChildren.length > 0) {
     return buildGsapClipBaselineTiming({
       duration,
-      timelineSpan: readGsapTweenTimelineDuration(entry.animation),
+      timelineSpan: adapter.readDuration(entry.animation),
       timelineChildren,
     })
   }
@@ -60,18 +64,26 @@ export function resolveGsapClipBaselineTiming(
   if (track.baselineTiming) {
     return buildGsapClipBaselineTiming(track.baselineTiming)
   }
-  if (entry) {
-    return baselineTimingFromRegistryEntry(entry)
+  const baseline = entry && baselineTimingFromRegistryEntry(entry)
+  if (
+    baseline &&
+    entry?.animation &&
+    adapterForEntry(entry).isInfinite(entry.animation)
+  ) {
+    baseline.cycleDuration = baseline.duration
   }
-  return undefined
+  return baseline
 }
 
-/** Restores sequence clip timing from baseline; does not change {@link GsapClipTrack.start}. */
+/** Restores sequence clip timing from baseline and removes its easing; does not change {@link GsapClipTrack.start}. */
 export function applyGsapClipBaselineToTrack(
   track: GsapClipTrack,
   baseline: GsapClipBaselineTiming,
 ): void {
   track.duration = Math.max(baseline.duration, 0.01)
+  delete track.ease
+  if (baseline.cycleDuration) track.cycleDuration = baseline.cycleDuration
+  else delete track.cycleDuration
   if (baseline.timelineChildren && baseline.timelineChildren.length > 0) {
     track.timelineChildren = cloneTimelineChildren(baseline.timelineChildren)
     track.timelineSpan = Math.max(
@@ -106,12 +118,22 @@ function timelineChildTimingMatches(
   )
 }
 
-/** True when clip duration / timeline span / child local timing differs from baseline. */
+/** True when the clip is eased, or its duration / timeline span / child local timing differs from baseline. */
 export function gsapClipTimingDeviatesFromBaseline(
   track: GsapClipTrack,
   baseline: GsapClipBaselineTiming,
 ): boolean {
+  if (track.ease) return true
+
   if (track.duration !== baselineDurationSeconds(baseline.duration)) {
+    return true
+  }
+
+  // Without a saved cycle, a clip plays one over its length.
+  if (
+    (track.cycleDuration ?? track.duration) !==
+    (baseline.cycleDuration ?? baselineDurationSeconds(baseline.duration))
+  ) {
     return true
   }
 
@@ -164,10 +186,17 @@ export function gsapTimelineChildTimingDeviatesFromBaseline(
   return !timelineChildTimingMatches(trackChild, baselineChild)
 }
 
+/**
+ * Puts a child back to its original timing, and shrinks a clip that was lengthened
+ * for it.
+ *
+ * @param timelineSpan - The length of the timeline with the child reset. Not needed when no other child was changed.
+ */
 export function applyGsapTimelineChildBaselineToTrack(
   track: GsapClipTrack,
   childId: string,
   baseline: GsapClipBaselineTiming,
+  timelineSpan?: number,
 ): boolean {
   const baselineChild = baseline.timelineChildren?.find(
     (c) => c.childId === childId,
@@ -177,5 +206,18 @@ export function applyGsapTimelineChildBaselineToTrack(
   if (!child) return false
   child.localStart = baselineChild.localStart
   child.localDuration = baselineChild.localDuration
+
+  const spanBefore = trackTimelineSpanSeconds(track)
+  const isOriginal = track.timelineChildren.every((c) => {
+    const original = baseline.timelineChildren!.find(
+      ({childId}) => childId === c.childId,
+    )
+    return original !== undefined && timelineChildTimingMatches(c, original)
+  })
+  const span = isOriginal ? baselineTimelineSpanSeconds(baseline) : timelineSpan
+  if (span !== undefined) {
+    track.timelineSpan = span
+    Object.assign(track, gsapClipDurationsForResetSpan(track, spanBefore, span))
+  }
   return true
 }

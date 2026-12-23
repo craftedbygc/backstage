@@ -1,7 +1,10 @@
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import type {SequenceEditorTree_GsapScrollTriggerChild} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import React, {useState} from 'react'
-import {renderGsapListLabel} from '@unseenco/backstage/studio/gsap/GsapKindBadge'
+import {
+  libraryOfSheetObject,
+  renderGsapListLabel,
+} from '@unseenco/backstage/studio/gsap/GsapKindBadge'
 import {useGsapSequencerRowElementHighlight} from '@unseenco/backstage/studio/gsap/useGsapSequencerRowElementHighlight'
 import {LeftRow} from './AnyCompositeRow'
 
@@ -20,8 +23,14 @@ const GsapScrollTriggerChildLeftRow: React.FC<{
       kind="prop"
       mutedLabel
       label={
-        <Tooltip content={leaf.childId}>
-          <span>{renderGsapListLabel('TW', leaf.displayLabel)}</span>
+        <Tooltip content={leaf.displayLabel}>
+          <span>
+            {renderGsapListLabel(
+              'TW',
+              leaf.displayLabel,
+              libraryOfSheetObject(leaf.sheetObject),
+            )}
+          </span>
         </Tooltip>
       }
     />

@@ -13,6 +13,7 @@ import {
   buildGsapClipBaselineTiming,
   resolveGsapClipBaselineTiming,
 } from '@unseenco/backstage-shared/gsap/gsapClipBaseline'
+import {normalizeGsapClipEase} from '@unseenco/backstage-shared/gsap/gsapClipTime'
 import {getAnimationEntryForAddress} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
 import {
   gsapClipEndTime,
@@ -1476,10 +1477,14 @@ namespace stateEditors {
           export function addGsapClipTrack(
             p: WithoutSheetInstance<SheetObjectAddress> & {
               gsapAnimationId: string
+              /** Omit for GSAP. */
+              library?: GsapClipTrack['library']
               start: number
               duration: number
               timelineChildren?: GsapTimelineChildClip[]
               timelineSpan?: number
+              /** For an animation that loops forever. */
+              cycleDuration?: number
               sequenceVariant?: SequenceVariantId
             },
           ): SequenceTrackId {
@@ -1492,8 +1497,10 @@ namespace stateEditors {
               gsapAnimationId: p.gsapAnimationId,
               start,
               duration,
-              __debugName: `gsap:${p.gsapAnimationId}`,
+              __debugName: `${p.library ?? 'gsap'}:${p.gsapAnimationId}`,
             }
+            if (p.library) track.library = p.library
+            if (p.cycleDuration) track.cycleDuration = p.cycleDuration
             if (p.timelineChildren && p.timelineChildren.length > 0) {
               track.timelineChildren = p.timelineChildren.map((c) => ({...c}))
               track.timelineSpan = p.timelineSpan ?? duration
@@ -1502,6 +1509,7 @@ namespace stateEditors {
               duration,
               timelineSpan: track.timelineSpan,
               timelineChildren: track.timelineChildren,
+              cycleDuration: track.cycleDuration,
             })
             tracks.trackData[trackId] = track
             const sheet = _sheetForObjectAddress(p)
@@ -1526,6 +1534,7 @@ namespace stateEditors {
               localDuration?: number
               timelineSpan?: number
               parentDuration?: number
+              parentCycleDuration?: number
               sequenceVariant?: SequenceVariantId
             },
           ) {
@@ -1548,6 +1557,9 @@ namespace stateEditors {
             if (typeof p.parentDuration === 'number') {
               track.duration = Math.max(p.parentDuration, 0.01)
             }
+            if (typeof p.parentCycleDuration === 'number') {
+              track.cycleDuration = Math.max(p.parentCycleDuration, 0.01)
+            }
             _extendSequenceLengthForGsapClipEnd(p, gsapClipEndTime(track))
           }
 
@@ -1556,11 +1568,16 @@ namespace stateEditors {
               trackId: SequenceTrackId
               start?: number
               duration?: number
+              /** Length of one cycle of an animation that loops forever. */
+              cycleDuration?: number
               sequenceVariant?: SequenceVariantId
             },
           ) {
             const track = _getTrack(p)
             if (!track || track.type !== 'GsapClipTrack') return
+            if (typeof p.cycleDuration === 'number') {
+              track.cycleDuration = Math.max(p.cycleDuration, 0.01)
+            }
             if (typeof p.start === 'number') {
               track.start = Math.max(p.start, 0)
             }
@@ -1597,6 +1614,24 @@ namespace stateEditors {
             _extendSequenceLengthForGsapClipEnd(p, gsapClipEndTime(track))
           }
 
+          /** Eases the whole clip. A linear or missing `ease` removes it. */
+          export function setGsapClipTrackEase(
+            p: WithoutSheetInstance<SheetObjectAddress> & {
+              trackId: SequenceTrackId
+              ease: ReadonlyArray<number> | undefined
+              sequenceVariant?: SequenceVariantId
+            },
+          ) {
+            const track = _getTrack(p)
+            if (!track || track.type !== 'GsapClipTrack') return
+            const ease = normalizeGsapClipEase(p.ease)
+            if (!ease) {
+              delete track.ease
+            } else if (ease.some((v, i) => v !== track.ease?.[i])) {
+              track.ease = ease
+            }
+          }
+
           export function deleteGsapClipTrack(
             p: WithoutSheetInstance<SheetObjectAddress> & {
               trackId: SequenceTrackId
@@ -1629,6 +1664,8 @@ namespace stateEditors {
             p: WithoutSheetInstance<SheetObjectAddress> & {
               trackId: SequenceTrackId
               childId: string
+              /** The length of the timeline with the child reset. */
+              timelineSpan?: number
               sequenceVariant?: SequenceVariantId
             },
           ): boolean {
@@ -1639,12 +1676,26 @@ namespace stateEditors {
               getAnimationEntryForAddress(p, track.gsapAnimationId),
             )
             if (!baseline) return false
+            const {duration, cycleDuration} = track
+            const spanBefore = track.timelineSpan ?? duration
             const ok = applyGsapTimelineChildBaselineToTrack(
               track,
               p.childId,
               baseline,
+              p.timelineSpan,
             )
             if (ok) {
+              // On a page a clip's length is how far it scrolls. Only one that is as
+              // long as its timeline can have been lengthened for a child.
+              const sheet = _sheetForObjectAddress(p)
+              if (
+                sheet &&
+                isSheetInPageMode(sheet) &&
+                (cycleDuration ?? duration) > spanBefore
+              ) {
+                track.duration = duration
+                if (cycleDuration) track.cycleDuration = cycleDuration
+              }
               _extendSequenceLengthForGsapClipEnd(p, gsapClipEndTime(track))
             }
             return ok

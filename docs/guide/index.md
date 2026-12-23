@@ -8,7 +8,7 @@ Backstage works with any front-end stack. Pick a tutorial that matches your proj
 
 - [With THREE.js](./getting-started/with-three-js.md) — vanilla Three.js and a bundler
 - [With HTML / SVG](./getting-started/with-html.md) — no bundler; CDN or script modules
-- [With React Three Fiber](./getting-started/with-react-three-fiber.md) — notes for R3F (no official extension in this fork yet)
+- [With React Three Fiber](./getting-started/with-react-three-fiber.md) — hooks and a devtools component for R3F
 
 ## Learn the model
 
@@ -46,6 +46,7 @@ A smaller Backstage.js stack for apps that ship static prop values and sheet-lev
 - [Overview](./extensions/index.md)
 - [Three.js](./extensions/threejs.md) — `@unseenco/backstage/threejs`
 - [GSAP](./extensions/gsap.md) — `@unseenco/backstage/gsap`
+- [Anime.js](./extensions/animejs.md) — `@unseenco/backstage/animejs`
 
 ## Community
 

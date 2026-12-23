@@ -3,8 +3,11 @@ import type {PropPathInput} from './config'
 import {getBackstageThreejsConfig, resolveAutoAddObjectOptions} from './config'
 import {
   buildSheetObjectPathOptions,
-  mergePropPathInputs,
+  mergeTopLevelPropPaths,
 } from './propPathOptions'
+import {createChangeTracker} from './changedValues'
+import {createHelperSheetObject, sheetObjectId} from './registrationGuard'
+import {claimUniforms, releaseUniforms} from './tslUniforms'
 import {createTextureSlotApplier} from './textureUtils'
 import {applyUniforms, buildUniformsConfig} from './uniformProps'
 import type {UniformGuiMap, UniformMap} from './uniformProps'
@@ -99,24 +102,34 @@ export function autoAddUniforms(
   const pathOptions = buildSheetObjectPathOptions(config, {
     transient: [
       ...transientPaths,
-      ...mergePropPathInputs(defaults.transient, options.transient),
+      ...mergeTopLevelPropPaths(defaults.transient, options.transient),
     ],
-    static: mergePropPathInputs(defaults.static, options.static),
+    static: mergeTopLevelPropPaths(defaults.static, options.static),
+    typeLabel: 'Uniforms',
   })
 
-  const sheetObject = sheet.object(
+  const sheetObject = createHelperSheetObject(
+    sheet,
     objectKey,
-    config as Parameters<ISheet['object']>[1],
+    config,
     pathOptions,
   )
 
   const applyTexture = createTextureSlotApplier((asset) =>
     sheet.project.getAssetUrl(asset),
   )
+  const pickChanges = createChangeTracker()
   const unsubscribe = sheetObject.onValuesChange((values) => {
-    applyUniforms(uniforms, values as Record<string, unknown>, applyTexture)
+    const changes = pickChanges(values)
+    if (changes) applyUniforms(uniforms, changes, applyTexture)
   })
-  sheetObject.onDetach(unsubscribe)
+
+  const uniformsOwner = sheetObjectId(sheet, objectKey)
+  claimUniforms(uniforms, uniformsOwner)
+  sheetObject.onDetach(() => {
+    unsubscribe()
+    releaseUniforms(uniformsOwner)
+  })
 
   return sheetObject
 }

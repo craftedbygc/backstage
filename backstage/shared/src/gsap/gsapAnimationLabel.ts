@@ -1,5 +1,5 @@
 import type {GsapTimelineChildClip} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import {introspectGsapTimelineChildren} from './introspectGsapTimelineChildren'
+import type {GsapAnimationRegistryEntry} from './gsapAnimationRegistry'
 
 /** Reads GSAP tween/timeline `vars.id` when present. */
 export function readGsapAnimationVarsId(
@@ -27,17 +27,17 @@ export function resolveGsapAnimationRegistrationLabel(
   return readGsapAnimationVarsId(animation) ?? fallback
 }
 
-/** Sequencer label for a timeline child tween (prefers live `vars.id` from the animation). */
+/**
+ * Sequencer label for a timeline child: the one it was registered with, since the
+ * saved one may be from before the code changed. Not read from the timeline as it is
+ * now, because GSAP reorders children that are moved past each other.
+ */
 export function resolveGsapTimelineChildSequencerLabel(
-  parentAnimation: unknown | undefined,
+  entry: Pick<GsapAnimationRegistryEntry, 'originalTiming'> | undefined,
   childData: Pick<GsapTimelineChildClip, 'childId' | 'label'>,
 ): string {
-  if (parentAnimation) {
-    const freshChildren = introspectGsapTimelineChildren(parentAnimation)
-    const match = freshChildren.find((c) => c.childId === childData.childId)
-    if (match) {
-      return match.label
-    }
-  }
-  return childData.label
+  const registered = entry?.originalTiming?.timelineChildren?.find(
+    ({childId}) => childId === childData.childId,
+  )
+  return registered?.label ?? childData.label
 }

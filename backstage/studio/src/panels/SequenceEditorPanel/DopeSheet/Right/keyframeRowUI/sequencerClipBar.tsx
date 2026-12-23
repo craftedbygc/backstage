@@ -1,3 +1,4 @@
+import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React from 'react'
 import styles from './KeyframeRowUI.module.css'
 
@@ -6,6 +7,7 @@ type SequencerClipBarColorScheme =
   | 'gsap'
   | 'gsapTimeline'
   | 'gsapChild'
+  | 'gsapPart'
   | 'scrollTrigger'
   | 'scrollTriggerChild'
 
@@ -61,6 +63,67 @@ export function SequencerClipBarLabel(props: {
         <span className={styles.barHint}>{props.hint}</span>
       )}
     </span>
+  )
+}
+
+/** Shows that a clip is eased, as its curve. Goes after the label. */
+export function SequencerClipBarEaseMark({
+  ease: [x1, y1, x2, y2],
+}: {
+  ease: readonly [number, number, number, number]
+}) {
+  return (
+    <svg className={styles.barEase} viewBox="0 0 10 8" aria-hidden="true">
+      <path d={`M0 8C${x1 * 10} ${8 - y1 * 8} ${x2 * 10} ${8 - y2 * 8} 10 0`} />
+    </svg>
+  )
+}
+
+/** A line at each place a looping clip starts over, in px from the bar's start. */
+export function SequencerClipBarRepeatMarks({
+  positions,
+}: {
+  positions: number[]
+}) {
+  return positions.map((left, i) => (
+    <span key={i} className={styles.barRepeat} style={{left}} />
+  ))
+}
+
+/**
+ * A label of a timeline clip, in px from the bar's start: a small flag on its top
+ * edge, with its name next to it when there is room and else in a tooltip.
+ */
+export function SequencerClipBarLabelMark({
+  names,
+  left,
+  isNamed,
+  onHoverChange,
+}: {
+  names: string[]
+  left: number
+  isNamed: boolean
+  /** The bar has a tooltip too, which should stay closed meanwhile. */
+  onHoverChange: (isHovered: boolean) => void
+}) {
+  const text = names.join(', ')
+  return (
+    <>
+      {isNamed && (
+        <span className={styles.barMarkName} style={{left}}>
+          {text}
+        </span>
+      )}
+      <Tooltip content={text}>
+        <span
+          className={styles.barMark}
+          style={{left}}
+          data-testid="clip-label-mark"
+          onMouseEnter={() => onHoverChange(true)}
+          onMouseLeave={() => onHoverChange(false)}
+        />
+      </Tooltip>
+    </>
   )
 }
 

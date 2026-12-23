@@ -1,8 +1,14 @@
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {getAnimationEntryForSheetObject} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
 import {
+  ANIMATION_LIBRARY_DISPLAY_NAMES,
+  SCROLL_CONTROLLER_DISPLAY_NAMES,
+} from '@unseenco/backstage-shared/animationLibraries/libraryNames'
+import type {AnimationLibraryId} from '@unseenco/backstage-shared/animationLibraries/types'
+import {
   isGsapScrollTriggerSheetObjectKey,
   isGsapSheetObjectKey,
+  libraryForSheetObjectKey,
 } from '@unseenco/backstage-shared/gsap/gsapSheetObjectKey'
 import React from 'react'
 import styles from './GsapKindBadge.module.css'
@@ -12,7 +18,11 @@ type GsapKindBadgeKind = 'TW' | 'TL' | 'ST'
 const BADGE_WIDTH = 16
 const BADGE_HEIGHT = 14
 
-export const GsapKindBadge: React.FC<{kind: GsapKindBadgeKind}> = ({kind}) => (
+export const GsapKindBadge: React.FC<{
+  kind: GsapKindBadgeKind
+  /** Defaults to GSAP. */
+  library?: AnimationLibraryId
+}> = ({kind, library = 'gsap'}) => (
   <svg
     className={styles.badge}
     width={BADGE_WIDTH}
@@ -20,9 +30,9 @@ export const GsapKindBadge: React.FC<{kind: GsapKindBadgeKind}> = ({kind}) => (
     viewBox={`0 0 ${BADGE_WIDTH} ${BADGE_HEIGHT}`}
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    aria-label={gsapKindBadgeTitle(kind)}
+    aria-label={gsapKindBadgeTitle(kind, library)}
   >
-    <title>{gsapKindBadgeTitle(kind)}</title>
+    <title>{gsapKindBadgeTitle(kind, library)}</title>
     <rect
       x="0.5"
       y="0.5"
@@ -37,20 +47,33 @@ export const GsapKindBadge: React.FC<{kind: GsapKindBadgeKind}> = ({kind}) => (
       textAnchor="middle"
       dominantBaseline="central"
     >
-      {kind}
+      {/* Anime.js calls its scroll controller an observer. */}
+      {kind === 'ST' && library === 'animejs' ? 'SO' : kind}
     </text>
   </svg>
 )
 
-function gsapKindBadgeTitle(kind: GsapKindBadgeKind): string {
+function gsapKindBadgeTitle(
+  kind: GsapKindBadgeKind,
+  library: AnimationLibraryId,
+): string {
+  const name = ANIMATION_LIBRARY_DISPLAY_NAMES[library]
   switch (kind) {
     case 'TW':
-      return 'GSAP tween'
+      // Anime.js has one `animate()`, so "tween" would be a GSAP-ism there.
+      return library === 'gsap' ? `${name} tween` : `${name} animation`
     case 'TL':
-      return 'GSAP timeline'
+      return `${name} timeline`
     case 'ST':
-      return 'GSAP ScrollTrigger'
+      return `${name} ${SCROLL_CONTROLLER_DISPLAY_NAMES[library]}`
   }
+}
+
+/** The library a sheet object's outline proxy belongs to (GSAP when unknown). */
+export function libraryOfSheetObject(
+  sheetObject: SheetObject,
+): AnimationLibraryId {
+  return libraryForSheetObjectKey(sheetObject.address.objectKey) ?? 'gsap'
 }
 
 export function gsapKindBadgeForSheetObject(
@@ -79,11 +102,12 @@ export function gsapKindBadgeForClipHasTimelineChildren(
 export function renderGsapListLabel(
   kind: GsapKindBadgeKind | null,
   text: React.ReactNode,
+  library?: AnimationLibraryId,
 ): React.ReactNode {
   if (!kind) return text
   return (
     <span className={styles.labelRow}>
-      <GsapKindBadge kind={kind} />
+      <GsapKindBadge kind={kind} library={library} />
       <span>{text}</span>
     </span>
   )

@@ -1,8 +1,19 @@
 import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type {Camera, Scene} from 'three'
 import {buildCameraProps} from './buildCameraProps'
-import {attachCameraSelectionHitbox} from './cameraHitbox'
 import {buildTransformProps} from './buildTransformProps'
+import {createChangeTracker} from './changedValues'
+import type {PropPathInput} from './config'
+import {getBackstageThreejsConfig} from './config'
+import {getObjectTypeLabel} from './objectTypes'
+import {
+  buildSheetObjectPathOptions,
+  mergeTopLevelPropPaths,
+} from './propPathOptions'
+import {
+  createHelperSheetObject,
+  findExistingRegistration,
+} from './registrationGuard'
 import {
   getSheetObjectForObject3D,
   registerObjectLink,
@@ -32,6 +43,16 @@ export type AutoAddCameraOptions = {
   scene?: Scene
   /** Sensor height in mm for focal length ↔ FOV conversion. Default: 24. */
   sensorHeight?: number
+  /**
+   * Prop paths excluded from exported project state (merged with
+   * `configureBackstageThreejs` defaults): `'near'`, `'transform.position'`.
+   */
+  transient?: PropPathInput
+  /**
+   * Prop paths saved to state but not sequenced (merged with
+   * `configureBackstageThreejs` defaults).
+   */
+  static?: PropPathInput
 }
 
 const CAMERA_PROP_KEYS = new Set(['focalLength', 'near', 'far', 'zoom'])
@@ -85,11 +106,17 @@ function ensureCameraInScene(camera: Camera, scene?: Scene): void {
 
 /**
  * Registers a Three.js `Camera` on a Backstage sheet with transform and lens props.
+ * Calling it again for the same camera and key returns the existing object.
  *
  * @param camera - Camera to bind
  * @param sheet - Backstage sheet that owns the new object
  * @param options - Object key, scene attachment, excludes, etc.
  * @returns The Backstage sheet object handle
+ *
+ * @example
+ * ```ts
+ * autoAddCamera(camera, sheet, {objectKey: 'Main Camera', exclude: ['zoom']})
+ * ```
  */
 export function autoAddCamera(
   camera: Camera,
@@ -104,10 +131,11 @@ export function autoAddCamera(
     throw new Error('autoAddCamera() requires a Backstage sheet.')
   }
 
-  ensureCameraInScene(camera, options.scene)
-  attachCameraSelectionHitbox(camera)
-
   const objectKey = resolveObjectKey(camera, options)
+  const existing = findExistingRegistration(camera, sheet, objectKey)
+  if (existing) return existing
+
+  ensureCameraInScene(camera, options.scene)
   const resolvedExclude = resolveAutoAddCameraExcludes(options.exclude)
 
   const {config: transformConfig, applier: applyTransform} =
@@ -127,14 +155,26 @@ export function autoAddCamera(
     ...options.additionalConfig,
   }
 
-  const sheetObject = sheet.object(
+  const defaults = getBackstageThreejsConfig().autoAddObject ?? {}
+  const pathOptions = buildSheetObjectPathOptions(config, {
+    transient: mergeTopLevelPropPaths(defaults.transient, options.transient),
+    static: mergeTopLevelPropPaths(defaults.static, options.static),
+    typeLabel: getObjectTypeLabel(camera),
+  })
+
+  const sheetObject = createHelperSheetObject(
+    sheet,
     objectKey,
-    config as Parameters<ISheet['object']>[1],
+    config,
+    pathOptions,
   )
 
+  const pickChanges = createChangeTracker()
   const unsubscribe = sheetObject.onValuesChange((values) => {
-    applyTransform(camera, values as Parameters<typeof applyTransform>[1])
-    applyCamera(camera, values as Parameters<typeof applyCamera>[1])
+    const changes = pickChanges(values)
+    if (!changes) return
+    applyTransform(camera, changes as Parameters<typeof applyTransform>[1])
+    applyCamera(camera, changes as Parameters<typeof applyCamera>[1])
   })
 
   registerObjectLink(camera, sheetObject)

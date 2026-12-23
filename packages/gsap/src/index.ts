@@ -40,3 +40,8 @@ export {
   registerAnimationInRegistry,
 } from './animationRegistry'
 export type {GsapAnimationRegistryEntry} from './animationRegistry'
+export {autoRegisterGsapAnimations} from './autoRegisterGsapAnimations'
+export type {
+  AutoRegisterGsapAnimationsOptions,
+  GsapAutoRegisterLike,
+} from './autoRegisterGsapAnimations'

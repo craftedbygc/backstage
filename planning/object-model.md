@@ -1,9 +1,10 @@
 # Shared objects, objects made in Studio, and sub sequences
 
 Plan for three Claude Backlog tickets, explored 2026-12-23 against `main` at
-111d48f0. **Built so far:** steps 0a and 1 (shared objects), see
-[`shared-objects.md`](../docs/guide/manual/shared-objects.md). I tested the
-risky parts with a throwaway prototype; those results are marked **Tested**.
+111d48f0. **Built so far:** steps 0a, 0b (with the Anime.js work) and 1 (shared
+objects), see [`shared-objects.md`](../docs/guide/manual/shared-objects.md). I
+tested the risky parts with a throwaway prototype; those results are marked
+**Tested**.
 
 ## Short answers
 
@@ -398,7 +399,7 @@ Sizes are rough lines of product code, without tests: S under 150, M 150–500, 
 | Step  | What                                                                                                     | Size | Needs                     |
 | ----- | -------------------------------------------------------------------------------------------------------- | ---- | ------------------------- |
 | 0a ✓  | Keep an override that equals the prop default when the value underneath differs. Fixes variants now.     | S    | –                         |
-| 0b    | Include clip tracks in remote version merges. Fixes GSAP and Anime.js clips now.                         | S–M  | Anime.js branch merged    |
+| 0b ✓  | Include clip tracks in remote version merges. Fixes GSAP and Anime.js clips now.                         | S–M  | Anime.js branch merged    |
 | 1 ✓   | `shared` in core, edit routing, outline badge, prop menu, converting existing objects, agent tools, docs | M    | 0a                        |
 | 2     | Three.js: `shared` option, automatic shared materials across sheets, one object in several scenes        | M    | 1, Three.js branch merged |
 | 3     | Clips in core, schema, merge, sampling. Usable by hand-written state in tests only.                      | M    | 0b                        |
@@ -434,7 +435,7 @@ everything. Lite gets only the shared layer and factories.
 
 ## Bugs found on the way
 
-Found on `main` at 111d48f0. The first is fixed (step 0a); the rest aren't.
+Found on `main` at 111d48f0. 1 and 3 are fixed (steps 0a and 0b), 2 isn't.
 
 1. **Variant values equal to the prop default are lost.** Default variant 5,
    mobile 0, prop default 0: saving removes mobile's 0, so mobile shows 5 after

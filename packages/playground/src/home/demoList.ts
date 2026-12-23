@@ -18,6 +18,7 @@ export const DEMO_GROUPS = [
   'Basics',
   'Studio',
   'GSAP',
+  'Anime.js',
   'Three.js',
   'Lite',
   'Personal',

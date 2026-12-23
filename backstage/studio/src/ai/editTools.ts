@@ -50,6 +50,7 @@ import {
 } from '@unseenco/backstage/studio/utils/sharedProps'
 import {
   currentValue,
+  getClipsOfObject,
   shownVariant,
   getTrackOfProp,
   getTracksOfObject,
@@ -558,7 +559,7 @@ export function planAnimateProp(
 
   const track = getTrackOfProp(obj, path)
   if (track && !track.keyframes) {
-    requireKeyframes(obj, path) // throws the GSAP clip error
+    requireKeyframes(obj, path) // throws the clip error
   }
   const existing = track?.keyframes ?? []
 
@@ -655,13 +656,14 @@ export function planSetEasing(
   studio: Studio,
   args: {
     object: ObjectAddressArg
-    propPath: string
+    propPath?: string
     keyframeIds?: string[]
     range?: number[]
     easing: unknown
   },
 ): PlannedEdit {
   const {obj, sheet} = resolveObject(studio, args.object)
+  if (args.propPath === undefined) return planSetClipEasing(obj, args)
   const a = addrOf(obj)
   const {path, conf} = resolvePropPath(obj, args.propPath)
   requireLeaf(obj, path, conf, true)
@@ -705,6 +707,62 @@ export function planSetEasing(
     apply: (api) => {
       ensureInVariant(api, obj, a)
       writeTrack(api, a, path, conf, list, trackId)
+    },
+  }
+}
+
+/** Easing the whole clip of an object that stands for a GSAP or Anime.js animation. */
+function planSetClipEasing(
+  obj: SheetObject,
+  args: {keyframeIds?: string[]; range?: number[]; easing: unknown},
+): PlannedEdit {
+  const clips = getClipsOfObject(obj)
+  if (clips.length === 0) {
+    throw new AiToolError(
+      'INVALID_ARGS',
+      `"${obj.address.objectKey}" has no GSAP or Anime.js clip on the sequence, so give a propPath`,
+      {path: 'propPath'},
+    )
+  }
+  if (args.keyframeIds || args.range) {
+    throw new AiToolError('INVALID_ARGS', 'A clip has no keyframes to pick', {
+      path: args.keyframeIds ? 'keyframeIds' : 'range',
+      hint: 'Leave it out: the easing applies to the whole clip.',
+    })
+  }
+  const easing = resolveEasing(args.easing, 'easing')
+  if (easing.kind !== 'bezier') {
+    throw new AiToolError('UNSUPPORTED', `A clip can't use "${easing.kind}"`, {
+      path: 'easing',
+      hint: 'Use a preset that is a single curve, or a bezier [x1, y1, x2, y2].',
+    })
+  }
+  const {bezier} = easing
+  if (bezier.some((v) => v < 0 || v > 1)) {
+    throw new AiToolError(
+      'OUT_OF_RANGE',
+      "A clip's easing can't go past its start or end: all four numbers must be between 0 and 1",
+      {path: 'easing', hint: 'The back presets do. Use another one.'},
+    )
+  }
+
+  const a = addrOf(obj)
+  const name =
+    typeof args.easing === 'string' ? args.easing : JSON.stringify(args.easing)
+  return {
+    tool: 'setEasing',
+    args: toJsonSafe(args) ?? null,
+    ...variantField(obj.sheet),
+    summary: `${label(obj)}: ${name} on ${
+      clips.length === 1 ? 'the clip' : plural(clips.length, 'clip')
+    }`,
+    destructive: false,
+    apply: (api) => {
+      for (const {trackId} of clips) {
+        api.stateEditors.coreByProject.historic.sheetsById.sequence.setGsapClipTrackEase(
+          {...a, trackId, ease: bezier},
+        )
+      }
     },
   }
 }

@@ -47,6 +47,7 @@ function buildDocModels() {
     '@unseenco/backstage-threejs',
     '@unseenco/backstage-dataverse',
     '@unseenco/backstage-gsap',
+    '@unseenco/backstage-animejs',
     '@unseenco/backstage-react',
     '@unseenco/backstage-dev-server',
   ]) {

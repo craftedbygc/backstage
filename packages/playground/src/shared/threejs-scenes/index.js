@@ -192,6 +192,8 @@ async function main() {
     renderer,
     scenes: scenes.map(({scene, camera}) => ({scene, camera})),
     studio,
+    // Draw calls, triangles and memory, in the scene inspector.
+    stats: true,
     onSceneSwitch: (_name, scene) => show(scene),
   })
   studio.extend(devtools.extension)
@@ -229,9 +231,11 @@ async function main() {
     frameFreeArea(shell, active.camera, canvas, 1.7)
     pass.scene = active.scene
     bloom.enabled = !active.isDaylight
-    pass.camera = devtools.getCamera()
+    pass.camera = active.camera
     applyLook(active.look, renderer, bloom)
-    composer.render()
+    // In orbit mode the scene's camera stands in for the orbit camera while
+    // this runs, so no pass needs to know about it.
+    devtools.render(() => composer.render())
   })
   show(active.scene)
 }

@@ -27,3 +27,24 @@ export const transformControlsIcon = `<svg fill="none" stroke="currentColor" str
 
 /** Local space icon */
 export const localSpaceIcon = `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 21V3"/><path d="M12 21l-3-3"/><path d="M12 21l3-3"/><path d="M3 12h18"/><path d="M3 12l3-3"/><path d="M3 12l3 3"/></svg>`
+
+/** Frame selected: viewfinder corners around a point */
+export const frameIcon = `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/><circle cx="12" cy="12" r="2"/></svg>`
+
+/** Isolate selected: a cube with the rest of the scene dashed out */
+export const isolateIcon = `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 7l4 2v5l-4 2-4-2V9l4-2z"/><path d="M8 9l4 2 4-2"/><path d="M12 11v5"/><path d="M3 3h2" /><path d="M19 3h2"/><path d="M3 21h2"/><path d="M19 21h2"/></svg>`
+
+/** Scene inspector: a tree of nested rows */
+export const sceneInspectorIcon = `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4 5h6"/><path d="M8 12h6"/><path d="M8 19h12"/><path d="M5 5v14"/><path d="M5 12h3"/><path d="M5 19h3"/></svg>`
+
+/** Visible */
+export const eyeIcon = `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`
+
+/** Hidden */
+export const eyeOffIcon = `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.2 1.6"/><path d="M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.2-1.6"/><path d="M4 4l16 16"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`
+
+/** Disclosure triangle */
+export const chevronIcon = `<svg fill="currentColor" viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><path d="M2 3.2h6L5 7z"/></svg>`
+
+/** Gizmo snapping (magnet) */
+export const snapIcon = `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5 3h4v9a3 3 0 0 0 6 0V3h4v9a7 7 0 0 1-14 0z"/><path d="M5 7h4"/><path d="M15 7h4"/></svg>`

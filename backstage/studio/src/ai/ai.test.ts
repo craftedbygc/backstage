@@ -320,6 +320,37 @@ describe('sequence variants', () => {
     expect(opacityIn('default')).toBe(0.5)
   })
 
+  testFull('easing a clip changes the shown variant only', async () => {
+    const {projectId, sheet, studio, show} = await setupVariants()
+    sheet.publicApi.object('GSAP / Intro', {})
+    const objectKey = 'GSAP / Intro' as $IntentionalAny
+    const {sheetId} = sheet.address
+    studio.transaction(({stateEditors}) => {
+      const {sequence} = stateEditors.coreByProject.historic.sheetsById
+      for (const sequenceVariant of ['default', 'mobile']) {
+        sequence.addGsapClipTrack({
+          projectId,
+          sheetId,
+          objectKey,
+          gsapAnimationId: 'intro',
+          start: 0,
+          duration: 2,
+          sequenceVariant,
+        })
+      }
+    })
+    const object = `${projectId}::Sheet::GSAP / Intro`
+    const easeIn = (variant: string) => {
+      ok(show(variant))
+      return ok(run('describeObject', {object})).clips.map((c: R) => c.ease)
+    }
+    ok(show('mobile'))
+    const res = ok(run('setEasing', {object, easing: 'cubicOut'}))
+    expect(res.variant).toBe('mobile')
+    expect(easeIn('mobile')).toEqual(['cubicOut'])
+    expect(easeIn('default')).toEqual(['linear'])
+  })
+
   testFull('keyframe tools edit the shown variant only', async () => {
     const {projectId, box, show} = await setupVariants()
     const prop = {object: box, propPath: 'opacity'}
@@ -508,6 +539,47 @@ describeFull('edit tools and the preview', () => {
     expect(discarded.discarded).toBe(true)
     expect(snapshot()).toEqual(before)
     expect(getAiPreviewSession(studio).hasPending).toBe(false)
+  })
+
+  testFull('setEasing without a propPath eases a GSAP clip', async () => {
+    const {projectId, sheet, studio, box} = await setup()
+    sheet.publicApi.object('GSAP / Intro', {})
+    studio.transaction(({stateEditors}) => {
+      stateEditors.coreByProject.historic.sheetsById.sequence.addGsapClipTrack({
+        projectId,
+        sheetId: sheet.address.sheetId,
+        objectKey: 'GSAP / Intro' as $IntentionalAny,
+        gsapAnimationId: 'intro',
+        start: 0,
+        duration: 2,
+        cycleDuration: 0.5,
+      })
+    })
+    const object = `${projectId}::Sheet::GSAP / Intro`
+    const clips = () => ok(run('describeObject', {object})).clips
+    expect(clips()).toEqual([
+      {
+        library: 'gsap',
+        start: 0,
+        duration: 2,
+        cycleDuration: 0.5,
+        ease: 'linear',
+      },
+    ])
+
+    const res = ok(run('setEasing', {object, easing: 'cubicOut'}))
+    expect(res.edit).toBe('GSAP / Intro: cubicOut on the clip')
+    expect(clips()[0].ease).toBe('cubicOut')
+
+    expect(err(run('setEasing', {object, easing: 'backOut'})).code).toBe(
+      'OUT_OF_RANGE',
+    )
+    expect(err(run('setEasing', {object, easing: 'bounce'})).code).toBe(
+      'UNSUPPORTED',
+    )
+    expect(
+      err(run('setEasing', {object: box, easing: 'linear'})),
+    ).toMatchObject({code: 'INVALID_ARGS', path: 'propPath'})
   })
 
   test('a later batch joins the preview, keeping keyframe ids', async () => {

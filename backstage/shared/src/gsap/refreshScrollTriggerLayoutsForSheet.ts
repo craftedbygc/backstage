@@ -16,11 +16,14 @@ export function refreshScrollTriggerLayoutsForSheet(
   refreshGsapScrollTriggersFromGlobal()
 
   for (const entry of listScrollTriggerEntriesForSheet(sheetKey)) {
+    entry.remeasure?.()
     const extracted = extractScrollTriggerLayout(entry.scrollTrigger, {
       sequenceLength,
       id: entry.id,
       label: entry.label,
       pageScrollContext,
+      adapter: entry.adapter,
+      scrollObserver: entry.scrollObserver,
     })
     if (!extracted.ok) continue
     updateScrollTriggerLayoutInRegistry(sheetKey, entry.id, {

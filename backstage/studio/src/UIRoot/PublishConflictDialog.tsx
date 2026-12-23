@@ -8,7 +8,8 @@ import {
 
 /**
  * Asks before Publish overwrites a state file that changed on disk since the
- * page loaded it (a git pull, a branch switch, another tab).
+ * page loaded it (a git pull, a branch switch, another tab), or one the page
+ * never loaded.
  */
 const PublishConflictDialog: React.FC = () => {
   const conflicts = useVal(publishConflicts.pointer)
@@ -17,6 +18,8 @@ const PublishConflictDialog: React.FC = () => {
   if (conflicts.length === 0) return null
 
   const ids = conflicts.map((c) => c.projectId)
+  const neverLoaded = conflicts.every((c) => c.neverLoaded)
+  const what = neverLoaded ? 'already exists' : 'changed on disk'
 
   return (
     <AlertDialog
@@ -27,15 +30,25 @@ const PublishConflictDialog: React.FC = () => {
       data-testid="PublishConflictDialog"
       title={
         ids.length === 1
-          ? `${ids[0]}'s state file changed on disk`
-          : 'State files changed on disk'
+          ? `${ids[0]}'s state file ${what}`
+          : neverLoaded
+            ? 'State files already exist'
+            : 'State files changed on disk'
       }
       description={
-        <>
-          The saved state for <strong>{ids.join(', ')}</strong> isn't what this
-          page loaded. It may have come from a git pull, a branch switch or
-          another tab.
-        </>
+        neverLoaded ? (
+          <>
+            This page didn't load the saved state for{' '}
+            <strong>{ids.join(', ')}</strong>. To work from it, cancel and pass
+            the file to <code>getProject()</code> as <code>state</code>.
+          </>
+        ) : (
+          <>
+            The saved state for <strong>{ids.join(', ')}</strong> isn't what
+            this page loaded. It may have come from a git pull, a branch switch
+            or another tab.
+          </>
+        )
       }
       footer={
         <>

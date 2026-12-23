@@ -96,13 +96,15 @@ describe('autoAdd teardown', () => {
     const registryChanges = jest.fn()
     const unsubscribe = onObjectRegistryChange(registryChanges)
     detachAutoAdded(scene)
+    // Registry notifications are coalesced into one microtask.
+    await Promise.resolve()
     unsubscribe()
 
     expect(keys(sheet)).toEqual([])
     for (const object of [group, a, b, camera]) {
       expect(getSheetObjectForObject3D(object)).toBeUndefined()
     }
-    expect(registryChanges).toHaveBeenCalledTimes(4)
+    expect(registryChanges).toHaveBeenCalledTimes(1)
   })
 
   test('auto-split shared material is detached with its last mesh', async () => {

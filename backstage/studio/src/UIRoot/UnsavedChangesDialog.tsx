@@ -10,6 +10,7 @@ import {
   ChangeTree,
   CompareHead,
   CompareValue,
+  FieldCompare,
   KeyframeCompare,
   on,
   useCollapsedGroups,
@@ -37,6 +38,7 @@ import type {UnsavedChange} from '@unseenco/backstage/studio/remoteVersions/unsa
 import {formatChangedValue} from '@unseenco/backstage/studio/remoteVersions/changedProps'
 import {
   colourToHex,
+  compareFields,
   compareKeyframes,
 } from '@unseenco/backstage/studio/remoteVersions/merge/describe'
 import {isColourValue} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
@@ -55,8 +57,14 @@ import ArrowClockwise from '@unseenco/backstage/studio/uiComponents/icons/ArrowC
 
 type Kind = 'all' | 'value' | 'keyframes' | 'agent'
 
+/** GSAP clips are animation, like keyframes. */
 const isOfKind = (c: UnsavedChange, kind: Kind) =>
-  kind === 'all' || (kind === 'agent' ? !!c.byAgent : c.kind === kind)
+  kind === 'all' ||
+  (kind === 'agent'
+    ? !!c.byAgent
+    : kind === 'keyframes'
+      ? c.kind === 'keyframes' || c.kind === 'clip'
+      : c.kind === kind)
 
 const SIDE_DEFAULT = 210
 const SIDE_MIN = 140
@@ -91,6 +99,11 @@ function describeValue(
   side: 'before' | 'after',
 ): {text: string; value?: unknown; none: boolean} {
   const v = change.raw[side]
+  if (change.kind === 'clip') {
+    return v !== undefined
+      ? {text: side === 'before' ? change.from : change.to, none: false}
+      : {text: side === 'before' ? 'no clip' : 'removed', none: true}
+  }
   if (v !== undefined)
     return {text: formatChangedValue(v), value: v, none: false}
   if (change.objectKey === undefined) return {text: 'not set', none: true}
@@ -120,6 +133,12 @@ function kindText(change: UnsavedChange): string {
     return describeTrackChange(
       summarizeTrackChange(change.raw.before, change.raw.after),
     )
+  if (change.kind === 'clip')
+    return change.raw.before === undefined
+      ? 'clip added'
+      : change.raw.after === undefined
+        ? 'clip removed'
+        : 'clip changed'
   if (isSharedSheetId(change.sheetId)) {
     if (change.raw.before === undefined) return 'new shared value'
     return change.raw.after === undefined
@@ -234,6 +253,8 @@ function Detail({
       </div>
       {change.kind === 'keyframes' ? (
         <TrackDetail change={change} />
+      ) : change.kind === 'clip' ? (
+        <ClipDetail change={change} />
       ) : (
         <ValueDetail change={change} />
       )}
@@ -278,6 +299,20 @@ function ValueDetail({change}: {change: UnsavedChange}) {
         </div>
       </div>
       {note && <p className={styles.note}>{note}</p>}
+    </>
+  )
+}
+
+/** A clip's fields, side by side. */
+function ClipDetail({change}: {change: UnsavedChange}) {
+  const {before, after} = change.raw
+  return (
+    <>
+      <p className={styles.note}>{kindText(change)}</p>
+      <FieldCompare
+        rows={compareFields({base: before, theirs: before, mine: after})}
+        sides={SIDES}
+      />
     </>
   )
 }

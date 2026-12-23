@@ -242,6 +242,14 @@ describe('createDevStateHandler', () => {
     expect(res.status).toBe(200)
   })
 
+  it('writes a new file whatever revision is expected', async () => {
+    const handle = createDevStateHandler({cwd: root})
+    const res = await handle(
+      put(state('r1'), {'x-backstage-expect-revision': 'no-file'}),
+    )
+    expect(res.status).toBe(200)
+  })
+
   it('refuses projects that are not configured', async () => {
     const handle = createDevStateHandler({cwd: root})
     const res = await handle(

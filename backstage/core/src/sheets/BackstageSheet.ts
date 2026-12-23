@@ -62,6 +62,16 @@ export type ISheetObjectOptions = {
    */
   outlineOrder?: number
   /**
+   * A short type name shown beside the object in Studio's outline and details
+   * header, e.g. `'InstancedMesh'`. Runtime-only (not persisted).
+   *
+   * @example
+   * ```ts
+   * sheet.object('Crowd', {count: 100}, {typeLabel: 'InstancedMesh'})
+   * ```
+   */
+  typeLabel?: string
+  /**
    * Other sheet objects whose props are shown in this object's Studio details
    * pane. Runtime-only (not persisted). Edits and sequencing still target the
    * source objects. Same-sheet only; cannot include the host object.
@@ -111,7 +121,7 @@ export type ISheetObjectOptions = {
 
 export type ISheetPropsOptions = Omit<
   ISheetObjectOptions,
-  'visible' | 'showPropsOf' | 'shared'
+  'visible' | 'showPropsOf' | 'shared' | 'typeLabel'
 >
 
 /** Public API for a Backstage.js sheet (objects, sequence, and runtime lifecycle). */
@@ -417,6 +427,15 @@ export default class BackstageSheet implements ISheet {
                   ),
                 )
               }
+              if (opts.visible !== undefined) {
+                existingObject.template.setVisibleInOutline(opts.visible)
+              }
+              if (opts.outlineOrder !== undefined) {
+                existingObject.template.setOutlineOrder(opts.outlineOrder)
+              }
+              if (opts.typeLabel !== undefined) {
+                existingObject.template.setTypeLabel(opts.typeLabel)
+              }
               setUnsanitizedObjectProps(existingObject, config)
               return existingObject.publicApi as $IntentionalAny
             } else {
@@ -441,6 +460,10 @@ export default class BackstageSheet implements ISheet {
 
       if (opts?.outlineOrder !== undefined) {
         existingObject.template.setOutlineOrder(opts.outlineOrder)
+      }
+
+      if (opts?.typeLabel !== undefined) {
+        existingObject.template.setTypeLabel(opts.typeLabel)
       }
 
       if (opts?.transient !== undefined) {
@@ -487,6 +510,7 @@ export default class BackstageSheet implements ISheet {
         opts?.static,
         opts?.outlineOrder,
         opts?.shared,
+        opts?.typeLabel,
       )
       if (process.env.NODE_ENV !== 'production') {
         setUnsanitizedObjectProps(object, config)

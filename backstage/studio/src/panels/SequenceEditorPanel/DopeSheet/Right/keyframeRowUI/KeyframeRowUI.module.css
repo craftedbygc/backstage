@@ -24,7 +24,8 @@
   margin-top: -1px;
   border-radius: 1px;
   background: var(--sequencer-kf-span);
-  transition: height var(--studio-t-fast) var(--studio-ease),
+  transition:
+    height var(--studio-t-fast) var(--studio-ease),
     margin-top var(--studio-t-fast) var(--studio-ease),
     background-color var(--studio-t-fast) var(--studio-ease);
   pointer-events: none;
@@ -205,6 +206,22 @@
   color: var(--sequencer-clip-gsap-child-ink);
 }
 
+/* Inner timing of a tween: read-only, so thinner and without a border. */
+.bar[data-scheme='gsapPart'] {
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  min-width: 3px;
+  background: var(--sequencer-clip-gsap-part);
+  /* Keeps the steps of a keyframed property apart. */
+  border-right: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+:global(#pointer-root.normal) .bar[data-scheme='gsapPart'] {
+  pointer-events: none;
+}
+
 /* `.clip.st`: a ScrollTrigger and its tweens. Clicking one selects its
    object; they don't drag. */
 .bar[data-scheme='scrollTrigger'] {
@@ -238,6 +255,80 @@
   font-family: var(--studio-mono);
   font-size: 10px;
   font-weight: 400;
+}
+
+/* An eased clip's curve, after the label. A short bar cuts the label first. */
+.barEase {
+  flex: none;
+  width: 10px;
+  height: 8px;
+  margin: 0 10px 0 -4px;
+  opacity: 0.6;
+  pointer-events: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25px;
+  stroke-linecap: round;
+}
+
+/* Where a looping clip starts over: a notch at the top and bottom, clear of the
+   label. */
+.barRepeat {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(
+    currentColor 4px,
+    transparent 4px calc(100% - 4px),
+    currentColor calc(100% - 4px)
+  );
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* A timeline's label: a flag on the top edge of its clip. The element is a bit
+   larger, to hover it, but leaves the lower half of the resize handles free. */
+.barMark {
+  position: absolute;
+  top: 0;
+  width: 13px;
+  height: 9px;
+  margin-left: -6.5px;
+  z-index: 2;
+}
+
+.barMark::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 7px;
+  height: 4px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  opacity: 0.55;
+  transition: opacity var(--studio-t-fast) var(--studio-ease);
+}
+
+.barMark:hover::before {
+  opacity: 1;
+}
+
+.barMarkName {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding-left: 7px;
+  border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  margin-left: -0.5px;
+  color: var(--studio-text-3);
+  font-size: 10px;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
 }
 
 .barLabel {

@@ -109,8 +109,10 @@ const PACKAGE_INDEX_FILES = new Set([
   'backstage-studio.md',
   'backstage-threejs.md',
   'backstage-gsap.md',
+  'backstage-animejs.md',
   'backstage-react.md',
   'backstage-threejs-extension.md',
+  'backstage-threejs-r3f.md',
   'backstage-core-lite.md',
   'backstage-dev-server.md',
   'backstage-dev-server-vite.md',
@@ -122,6 +124,7 @@ const PACKAGE_INDEX_FILES = new Set([
  */
 const PUBLISHED_SPECIFIERS = {
   'threejs-extension': '@unseenco/backstage/threejs/extension',
+  'threejs-r3f': '@unseenco/backstage/threejs/r3f',
   'core-lite': '@unseenco/backstage/core-lite',
   'dev-server-vite': '@unseenco/backstage/dev-server/vite',
   'dev-server': '@unseenco/backstage/dev-server',
@@ -129,13 +132,14 @@ const PUBLISHED_SPECIFIERS = {
   studio: '@unseenco/backstage/studio',
   threejs: '@unseenco/backstage/threejs',
   gsap: '@unseenco/backstage/gsap',
+  animejs: '@unseenco/backstage/animejs',
   dataverse: '@unseenco/backstage/dataverse',
   react: '@unseenco/backstage/react',
 }
 
 export function usePublishedSpecifiers(content) {
   return content.replace(
-    /@unseenco\/backstage-(threejs-extension|core-lite|core|studio|threejs|gsap|dataverse|react|dev-server-vite|dev-server)\b/g,
+    /@unseenco\/backstage-(threejs-extension|threejs-r3f|core-lite|core|studio|threejs|gsap|animejs|dataverse|react|dev-server-vite|dev-server)\b/g,
     (_match, name) => PUBLISHED_SPECIFIERS[name],
   )
 }

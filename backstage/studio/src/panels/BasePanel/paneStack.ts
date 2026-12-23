@@ -1,18 +1,8 @@
-import {Atom} from '@unseenco/backstage/dataverse'
 import {useVal} from '@unseenco/backstage/react'
 import {useCallback} from 'react'
 import {usePanel} from './BasePanel'
+import {bringPaneToFront, paneStackA} from './paneStackAtom'
 import {studioLayers} from '@unseenco/backstage/studio/styles/layers'
-
-/**
- * Floating panes' stacking: the panel ids pressed so far, last pressed last
- * (on top). Not persisted: after a reload the panes start in their default
- * order.
- *
- * The layer numbers, and where the toolbar (below the panes) and portal
- * layer (above them) sit, are in styles/layers.ts.
- */
-const paneStackA = new Atom<string[]>([])
 
 /** Default order, before any pane is pressed: later ones draw on top. */
 export const floatingPaneBaseZIndex = {
@@ -21,13 +11,6 @@ export const floatingPaneBaseZIndex = {
   outlinePanel: studioLayers.floatingSidePane,
   propsPanel: studioLayers.floatingSidePane,
 } as const
-
-/** Raise a floating pane above the others. */
-function bringPaneToFront(panelId: string) {
-  const stack = paneStackA.get()
-  if (stack[stack.length - 1] === panelId) return
-  paneStackA.set([...stack.filter((id) => id !== panelId), panelId])
-}
 
 /**
  * The current BasePanel's floating layer: its z-index, and a capture-phase

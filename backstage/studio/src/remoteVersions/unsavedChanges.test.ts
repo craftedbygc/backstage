@@ -355,3 +355,62 @@ describe('revertChangesInState', () => {
     expect(listChangedProps(base, draft)).toEqual([])
   })
 })
+
+describe('GSAP clips that no prop path links to', () => {
+  const clip = (start: number) => ({
+    type: 'GsapClipTrack',
+    gsapAnimationId: 'panel',
+    start,
+    duration: 1,
+  })
+  const withClips = (clips: Record<string, unknown>) => ({
+    sheetsById: {
+      S: {
+        sequencesById: {
+          default: {
+            type: 'PositionalSequence',
+            length: 5,
+            subUnitsPerUnit: 30,
+            tracksByObject: {GSAP: {trackIdByPropPath: {}, trackData: clips}},
+          },
+        },
+      },
+    },
+  })
+  const revertAll = (base: unknown, state: any) => {
+    const changes = listUnsavedChanges([
+      {projectId: 'P', baseState: base, state},
+    ])
+    revertChangesInState(state, base as any, changes)
+    return {changes, state}
+  }
+
+  test('moved, added and removed clips are reverted', () => {
+    const base = withClips({c1: clip(0), c2: clip(1)})
+    const draft = withClips({c1: clip(2), c3: clip(3)})
+    const {changes} = revertAll(base, draft)
+    expect(changes.map((c) => c.kind)).toEqual(['clip', 'clip', 'clip'])
+    expect(draft).toEqual(base)
+  })
+
+  test('a clip comes back after its sequence was deleted', () => {
+    const base = withClips({c1: clip(0)})
+    const draft: any = withClips({c1: clip(0)})
+    delete draft.sheetsById.S.sequencesById.default
+    const {state} = revertAll(base, draft)
+    expect(state).toEqual({
+      sheetsById: {
+        S: {
+          sequencesById: {
+            default: {
+              ...(base.sheetsById.S.sequencesById.default as object),
+              tracksByObject: {
+                GSAP: {trackIdByPropPath: {}, trackData: {c1: clip(0)}},
+              },
+            },
+          },
+        },
+      },
+    })
+  })
+})

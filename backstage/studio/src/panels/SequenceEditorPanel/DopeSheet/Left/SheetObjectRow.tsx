@@ -1,4 +1,5 @@
 import type {SequenceEditorTree_SheetObject} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+import {sheetObjectRowFoldsItsClip} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import React from 'react'
@@ -12,6 +13,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {createStudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 import {
   gsapKindBadgeForSheetObject,
+  libraryOfSheetObject,
   renderGsapListLabel,
 } from '@unseenco/backstage/studio/gsap/GsapKindBadge'
 import {
@@ -25,19 +27,18 @@ const LeftSheetObjectRow: React.FC<{
 }> = ({leaf, layoutP}) => {
   const gsapClip = leaf.gsapClip
   const gsapScrollTrigger = leaf.gsapScrollTrigger
-  const hasGsapClipTimelineChildren =
-    (gsapClip?.trackData.timelineChildren?.length ?? 0) > 0
+  const foldsItsClip = sheetObjectRowFoldsItsClip(leaf)
   const hasScrollTriggerTimelineChildren =
     gsapScrollTrigger?.kind === 'timeline' &&
     leaf.children.some((child) => child.type === 'gsapScrollTriggerChild')
-  const isCollapsed = hasGsapClipTimelineChildren
+  const isCollapsed = foldsItsClip
     ? gsapClip!.isCollapsed
     : hasScrollTriggerTimelineChildren
       ? gsapScrollTrigger!.isCollapsed
       : leaf.isCollapsed
 
   const toggleCollapsed = () => {
-    if (hasGsapClipTimelineChildren && gsapClip) {
+    if (foldsItsClip && gsapClip) {
       setCollapsedSheetItem(!gsapClip.isCollapsed, {
         sheetAddress: leaf.sheetObject.address,
         sheetItemKey: createStudioSheetItemKey.forSheetObjectGsapClipTrack(
@@ -79,8 +80,13 @@ const LeftSheetObjectRow: React.FC<{
   return (
     <AnyCompositeRow
       leaf={leaf}
-      label={renderGsapListLabel(gsapKind, rowLabel)}
+      label={renderGsapListLabel(
+        gsapKind,
+        rowLabel,
+        libraryOfSheetObject(leaf.sheetObject),
+      )}
       isCollapsed={isCollapsed}
+      hasFoldedRows={gsapClip?.hasParts}
       isSelected={isSelected}
       toggleSelect={() => {
         // set selection to this sheet object on click

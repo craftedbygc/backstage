@@ -69,6 +69,7 @@ const releaseWorkspaces = [
   '@unseenco/backstage-browser-bundles',
   '@unseenco/backstage-threejs',
   '@unseenco/backstage-gsap',
+  '@unseenco/backstage-animejs',
   '@unseenco/backstage-dev-server',
 ]
 
@@ -113,6 +114,7 @@ prog
       '@unseenco/backstage-browser-bundles',
       '@unseenco/backstage-threejs',
       '@unseenco/backstage-gsap',
+      '@unseenco/backstage-animejs',
       '@unseenco/backstage-dev-server',
       '@unseenco/backstage-server',
       '@unseenco/backstage',
@@ -131,6 +133,7 @@ prog.command('build', 'Builds all the main packages').action(async () => {
     '@unseenco/backstage-browser-bundles',
     '@unseenco/backstage-threejs',
     '@unseenco/backstage-gsap',
+    '@unseenco/backstage-animejs',
     '@unseenco/backstage-dev-server',
     '@unseenco/backstage-server',
   ]
@@ -177,6 +180,7 @@ prog
       'packages/browser-bundles',
       'packages/threejs',
       'packages/gsap',
+      'packages/animejs',
       'packages/dev-server',
       'packages/backstage',
     ]
