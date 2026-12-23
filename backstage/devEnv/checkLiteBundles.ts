@@ -5,6 +5,7 @@
  * does, and fails if a module that is only for sequencing ends up in either.
  * Needs no build first.
  */
+import fs from 'fs'
 import path from 'path'
 import * as esbuild from 'esbuild'
 import {bundleTargets, getBundleConfig} from './bundleConfig'
@@ -85,13 +86,28 @@ export function findSequencingModules(modules: BundledModule[]): string[] {
   return problems
 }
 
-/** Patterns and exceptions that no longer match a file, e.g. after a rename. */
+/** The source files that the rules are about, whether or not Lite imports them. */
+export function listSourceFiles(): string[] {
+  return [
+    'backstage/core/src',
+    'backstage/shared/src',
+    'backstage/studio/src',
+    'packages/animejs/src',
+    'packages/gsap/src',
+  ].flatMap((dir) =>
+    fs
+      .readdirSync(path.join(repoRoot, dir), {recursive: true})
+      .map((file) => `${dir}/${String(file).replaceAll('\\', '/')}`),
+  )
+}
+
+/** Patterns and exceptions that match none of `files`, e.g. after a rename. */
 export function findStaleRules(files: string[]): string[] {
   const known = new Set(files)
   return [
     ...SEQUENCING.filter(
       (pattern) =>
-        pattern.source.startsWith('^backstage') &&
+        !pattern.source.startsWith('^node_modules') &&
         !files.some((file) => pattern.test(file)),
     ).map(String),
     ...Object.keys(ALLOWED).filter((file) => !known.has(file)),
@@ -113,7 +129,6 @@ async function bundle(target: BundleTarget) {
   const output = Object.values(metafile!.outputs).find((o) => o.entryPoint)!
   return {
     bytes: output.bytes,
-    allFiles: Object.keys(metafile!.inputs),
     modules: Object.entries(output.inputs).map(
       ([file, {bytesInOutput}]): BundledModule => ({
         file,
@@ -146,7 +161,7 @@ async function main() {
     )
   })
 
-  const stale = findStaleRules(bundles.flatMap((b) => b.allFiles))
+  const stale = findStaleRules(listSourceFiles())
   if (stale.length > 0) {
     failed = true
     console.error(

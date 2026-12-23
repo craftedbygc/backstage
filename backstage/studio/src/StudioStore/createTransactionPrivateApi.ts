@@ -38,7 +38,8 @@ import {
   sharedAddressOf,
   storedStaticValue,
 } from '@unseenco/backstage/studio/utils/sharedProps'
-import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {isBackstageLiteStudioLocked} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {isReadOnlyInLite} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {
   isDrivenByClip,
@@ -67,16 +68,17 @@ function forEachDeepSimplePropOfCompoundProp(
   }
 }
 
-/** A prop that a clip sets keeps what is saved for it: see `isDrivenByClip`. */
-const isLockedByClip = (obj: SheetObject, path: PathToProp) =>
-  !isBackstageLiteStudio() &&
-  !obj.template.isNonSequencablePropPath(path) &&
-  isDrivenByClip(
-    obj,
-    path,
-    getStudioActiveSequenceVariant(obj.sheet.address),
-    getStudioSequence(obj.sheet).position,
-  )
+/**
+ * A prop that can't be edited keeps what is saved for it: see `isDrivenByClip`
+ * and `isReadOnlyInLite`.
+ */
+const isLocked = (obj: SheetObject, path: PathToProp) => {
+  if (obj.template.isNonSequencablePropPath(path)) return false
+  const variant = getStudioActiveSequenceVariant(obj.sheet.address)
+  return isBackstageLiteStudioLocked()
+    ? isReadOnlyInLite(obj, path, variant)
+    : isDrivenByClip(obj, path, variant, getStudioSequence(obj.sheet).position)
+}
 
 export default function createTransactionPrivateApi(
   ensureRunning: () => void,
@@ -118,12 +120,12 @@ export default function createTransactionPrivateApi(
           if (valueToShow === undefined || valueToShow === null) {
             return
           }
-          if (isUndoable && isLockedByClip(root, path)) return
+          if (isUndoable && isLocked(root, path)) return
           const isTransient = root.template.isTransientPropPath(path)
           const isStatic = root.template.isStaticPropPath(path)
 
           let value: T = valueToShow
-          if (!isBackstageLiteStudio()) {
+          if (!isBackstageLiteStudioLocked()) {
             // An `add` clip goes on top of what is saved here.
             if (!isTransient && !isStatic && isUndoable) {
               value = withoutAddedByClips(
@@ -259,7 +261,7 @@ export default function createTransactionPrivateApi(
             const activeVariant = getStudioActiveSequenceVariant(
               root.sheet.address,
             )
-            if (isBackstageLiteStudio()) {
+            if (isBackstageLiteStudioLocked()) {
               setHistoricStaticOverride(activeVariant)
             } else {
               const sequenceTracksTree = root.template
@@ -356,7 +358,7 @@ export default function createTransactionPrivateApi(
         ) as PropTypeConfig
 
         const unsetStaticOrKeyframeProp = <T>(value: T, path: PathToProp) => {
-          if (isUndoable && isLockedByClip(root, path)) return
+          if (isUndoable && isLocked(root, path)) return
           const propAddress = {...root.address, pathToProp: path}
           const isTransient = root.template.isTransientPropPath(path)
           const isStatic = root.template.isStaticPropPath(path)
@@ -396,7 +398,7 @@ export default function createTransactionPrivateApi(
             const activeVariant = getStudioActiveSequenceVariant(
               root.sheet.address,
             )
-            if (isBackstageLiteStudio()) {
+            if (isBackstageLiteStudioLocked()) {
               if (propConfig !== undefined) {
                 unsetHistoricStaticOverride(activeVariant)
               }

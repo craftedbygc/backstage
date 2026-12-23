@@ -50,6 +50,7 @@
     "./src/index.ts",
     "./src/index-lite.ts",
     "./src/backstageLiteRuntimeFlag.ts",
+    "./src/backstageLiteSourceFlag.ts",
     "./dist/*"
   ],
   "peerDependencies": {

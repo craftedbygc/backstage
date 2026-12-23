@@ -1,4 +1,8 @@
-import {findSequencingModules} from './checkLiteBundles'
+import {
+  findSequencingModules,
+  findStaleRules,
+  listSourceFiles,
+} from './checkLiteBundles'
 import {foldLiteChecks} from './foldLiteChecks'
 
 describe('foldLiteChecks()', () => {
@@ -36,6 +40,21 @@ describe('findSequencingModules()', () => {
     expect(findSequencingModules([{file: variants, bytes: 1500}])).toEqual([])
     expect(findSequencingModules([{file: variants, bytes: 9000}])).toEqual([
       expect.stringContaining(variants),
+    ])
+  })
+})
+
+describe('findStaleRules()', () => {
+  test('every rule matches a file on disk, imported by Lite or not', () => {
+    expect(findStaleRules(listSourceFiles())).toEqual([])
+  })
+
+  test('finds the rules of a file that was renamed', () => {
+    const file = 'backstage/studio/src/ai/easing.ts'
+    const files = listSourceFiles()
+    expect(files).toContain(file)
+    expect(findStaleRules(files.filter((f) => f !== file))).toEqual([
+      expect.stringContaining('easing'),
     ])
   })
 })

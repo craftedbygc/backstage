@@ -36,7 +36,7 @@ import type {
 } from '@unseenco/backstage-shared/utils/types'
 import {cloneDeepSerializableAndPrune} from './cloneDeepSerializableAndPrune'
 import type {IStateEditors} from '@unseenco/backstage/studio/store/stateEditors'
-import {isBackstageLiteStudio} from './backstageLiteMode'
+import {isBackstageLiteStudioLocked} from './backstageLiteMode'
 
 type SheetsById = Partial<Record<string, SheetState_Historic>>
 
@@ -169,7 +169,7 @@ export function sharedValueHasDiverged(
   if (getSharedPropLayer(obj, path, saved, variant) !== 'shared') return false
   const encodedPath = encodePathToProp(path)
   const isAnimatedInSaved =
-    !isBackstageLiteStudio() &&
+    !isBackstageLiteStudioLocked() &&
     [variant, DEFAULT_SEQUENCE_VARIANT].some(
       (v) =>
         getSequenceStateFromSheet(saved?.[obj.address.sheetId], v)
@@ -399,7 +399,7 @@ export function dropValuesOnThisSheet(
       const encodedPath = encodePathToProp(path)
       // Unsetting also lets the default variant's animation back in.
       const wasMadeStatic =
-        !isBackstageLiteStudio() &&
+        !isBackstageLiteStudioLocked() &&
         getSequenceStateFromSheet(sheetState, v)?.tracksByObject[
           objectKey
         ]?.unsequencedPropPaths?.includes(encodedPath)
@@ -407,7 +407,7 @@ export function dropValuesOnThisSheet(
         ...own,
         pathToProp: path,
       })
-      if (!isBackstageLiteStudio() && wasMadeStatic) {
+      if (!isBackstageLiteStudioLocked() && wasMadeStatic) {
         blockInheritedSequencePropOnVariantInSheet(
           sheetState,
           v,
@@ -476,7 +476,7 @@ export function resetPropToDefault(
   const sheets = draftSheets(stateEditors, obj)
   const target = getStaticEditAddress(obj, path, sheets, variant)
   const isAnimated =
-    !isBackstageLiteStudio() &&
+    !isBackstageLiteStudioLocked() &&
     typeof getDeep(
       obj.template.getMapOfValidSequenceTracks_forStudio(variant).getValue(),
       path,
@@ -491,7 +491,7 @@ export function resetPropToDefault(
   }
 
   const editedVariant = editedVariantOf(obj, sheets, variant)
-  if (isBackstageLiteStudio()) {
+  if (isBackstageLiteStudioLocked()) {
     staticEditors(stateEditors).unsetValueOfPrimitiveProp({
       ...ownAddress(obj, editedVariant),
       pathToProp: path,

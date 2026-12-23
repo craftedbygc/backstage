@@ -4,7 +4,7 @@
  */
 // Side-effect import; @unseenco/backstage value imports are forbidden in studio.
 // oxlint-disable-next-line local/no-relative-imports -- must load core flag from source path
-import '../../core/src/backstageLiteRuntimeFlag'
+import '../../core/src/backstageLiteSourceFlag'
 import {setRuntimeStudioMode} from './utils/backstageLiteMode'
 
 setRuntimeStudioMode('lite')

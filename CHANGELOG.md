@@ -17,6 +17,13 @@
   - **Core Lite, Studio Lite:** Setting the value of a prop that was animated in
     full Studio now sets its static value, which is what Lite shows. It used to
     add a keyframe that Lite can't show.
+  - **Studio Lite:** On a page with full core, keyframes play as they do without
+    Studio. Loading Studio Lite used to turn them off, and let you save static
+    values that were hidden behind them once Studio was gone. Props with
+    keyframes are now read-only there and say why.
+  - **Studio:** With full core and Studio in Lite mode, an agent's `setStatic` on
+    a prop with keyframes is refused with a reason. It used to save a value that
+    didn't show.
 
 ## 0.8.1-dev.3
 

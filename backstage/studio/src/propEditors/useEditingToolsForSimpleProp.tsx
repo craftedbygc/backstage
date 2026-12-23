@@ -54,6 +54,10 @@ import {
   getVariantOwnStaticOverridesByObject,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {
+  LITE_READ_ONLY_REASON,
+  isReadOnlyInLite,
+} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 
 interface EditingToolsCommon<T> {
   value: T
@@ -64,10 +68,11 @@ interface EditingToolsCommon<T> {
   /** Set for props of a shared object (`sheet.object(..., {shared})`). */
   valueSource?: PropValueSource
   /**
-   * Set while an animation clip drives the prop, or adds to it. A driven one
-   * (`replace`) can't be edited, and setting it does nothing.
+   * Set while an animation clip drives the prop, or adds to it, and for a prop
+   * with keyframes in Studio Lite on full core. A driven one (`replace`) can't
+   * be edited, and setting it does nothing.
    */
-  clipNote?: PropClipNote
+  clipNote?: Omit<PropClipNote, 'source'>
 
   temporarilySetValue(v: T): void
   discardTemporaryValue(): void
@@ -201,7 +206,18 @@ function createPrism<T extends SerializablePrimitive>(
         [],
       ),
       clipNote: isBackstageLiteStudio()
-        ? undefined
+        ? stableVal(
+            'liteNote',
+            () =>
+              isReadOnlyInLite(
+                obj,
+                pathToProp,
+                getStudioActiveSequenceVariant(obj.sheet.address),
+              )
+                ? {mode: 'replace' as const, label: LITE_READ_ONLY_REASON}
+                : undefined,
+            [],
+          )
         : stableVal(
             'clipNote',
             () =>

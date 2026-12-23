@@ -52,6 +52,7 @@ import type {
 import {isSharedSheetId} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {isReadOnlyInLite} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 
 export type SheetsById = Partial<Record<string, SheetState_Historic>>
 
@@ -288,7 +289,7 @@ export const isDrivenByClip = (
 
 /**
  * The props at and in `path` that can be edited: all but those that a clip
- * drives at the playhead. Reactive.
+ * drives at the playhead, or that Studio Lite can't edit. Reactive.
  */
 export function getEditableLeafPaths(
   obj: SheetObject,
@@ -301,7 +302,8 @@ export function getEditableLeafPaths(
     if (isPropConfigComposite(leaf.conf)) continue
     if (
       obj.template.isNonSequencablePropPath(leaf.path) ||
-      getPropClipNote(obj, leaf.path, variant)?.mode !== 'replace'
+      (!isReadOnlyInLite(obj, leaf.path, variant) &&
+        getPropClipNote(obj, leaf.path, variant)?.mode !== 'replace')
     ) {
       out.push(leaf.path)
     }

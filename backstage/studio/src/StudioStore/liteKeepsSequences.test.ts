@@ -2,7 +2,8 @@
  * @jest-environment jsdom
  */
 // Studio Lite edits static values only. A project animated in full Studio must
-// come out of it with its keyframes as they were.
+// come out of it with its keyframes as they were. `liteOnFullCore.test.ts` has
+// Studio Lite with full core.
 import {setupTestSheet} from '@unseenco/backstage-shared/testUtils'
 import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
@@ -17,7 +18,6 @@ import {
 import {projectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/projectHasDivergedFromSavedState'
 import {privateAPI} from '@unseenco/backstage/privateAPIs'
 import {setStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-import {setRuntimeStudioMode} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {resetPropToDefault} from '@unseenco/backstage/studio/utils/sharedProps'
 import {
   createObject,
@@ -93,8 +93,14 @@ async function setup(variant: 'default' | 'mobile') {
   }
 }
 
-beforeEach(() => setRuntimeStudioMode('lite'))
-afterEach(() => setRuntimeStudioMode('full'))
+// Both packages in Lite, as the `-lite` entries make them when loaded from source.
+const flags = globalThis as {__BACKSTAGE_FORCE_LITE__?: boolean}
+beforeEach(() => {
+  flags.__BACKSTAGE_FORCE_LITE__ = true
+})
+afterEach(() => {
+  delete flags.__BACKSTAGE_FORCE_LITE__
+})
 
 test.each(['default', 'mobile'] as const)(
   'edits to an animated prop set its static value only (%s)',
