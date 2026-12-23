@@ -119,6 +119,13 @@ export type {
   VersionStatus,
 } from './remoteVersions/types'
 
+export type {
+  DetailsButton,
+  DetailsButtonContext,
+  DetailsButtons,
+  SheetDetailsButtonContext,
+} from './panels/DetailPanel/detailsButtons/detailsButtonsRegistry'
+
 export type {IScrub} from './Scrub'
 export type {
   IStudio,

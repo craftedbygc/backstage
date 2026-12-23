@@ -54,6 +54,9 @@ export const tileSvg = (shape: Shape) =>
 export const shuffleIcon =
   '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5h2.2c1 0 1.9.5 2.4 1.3l2.8 4.4c.5.8 1.4 1.3 2.4 1.3H14M2 11.5h2.2c1 0 1.9-.5 2.4-1.3M9.4 5.8c.5-.8 1.4-1.3 2.4-1.3H14M12 2.5l2 2-2 2M12 9.5l2 2-2 2"/></svg>'
 
+export const resizeIcon =
+  '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3H13v3.5M13 3 9 7M6.5 13H3V9.5M3 13l4-4"/></svg>'
+
 export const css = `
 .pg-shell { background: #0a0a0a; }
 .tiles {

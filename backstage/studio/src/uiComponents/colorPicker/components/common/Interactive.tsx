@@ -161,12 +161,23 @@ const InteractiveBase = ({onMove, onKey, ...rest}: Props) => {
       const el = container.current
       const parentWindow = getParentWindow(el)
 
-      // Add or remove additional pointer event listeners
+      // Add or remove additional pointer event listeners. Touch events keep
+      // going to where the touch began, and don't get past Studio's root to
+      // the window.
+      const target: EventTarget | null = touch ? el : parentWindow
       const toggleEvent = state
-        ? parentWindow.addEventListener
-        : parentWindow.removeEventListener
-      toggleEvent(touch ? 'touchmove' : 'mousemove', handleMove)
-      toggleEvent(touch ? 'touchend' : 'mouseup', handleMoveEnd)
+        ? target?.addEventListener
+        : target?.removeEventListener
+      toggleEvent?.call(
+        target,
+        touch ? 'touchmove' : 'mousemove',
+        handleMove as EventListener,
+      )
+      toggleEvent?.call(
+        target,
+        touch ? 'touchend' : 'mouseup',
+        handleMoveEnd as EventListener,
+      )
     }
 
     return [handleMoveStart, handleKeyDown, toggleDocumentEvents]

@@ -192,13 +192,13 @@ export function readApiPackages(apiDir: string): ApiPackagePage[] {
 
 /** Headings that say nothing about a page's content. */
 const genericSections =
-  /^(api|api reference|related|next steps|playground.*|community)$/i
+  /^(api|api reference|related|next steps|playground.*|community|install|set up|prerequisites|peer dependencies)$/i
 
 function pageLine(page: DocPage, link: string | undefined) {
   const sections = page.sections
     .filter((s) => !genericSections.test(s))
     .map((s) => s.replace(/^\d+\.\s*/, ''))
-    .slice(0, 4)
+    .slice(0, 3)
     .join(', ')
   if (link)
     return `- [${page.title}](${link})${sections ? `: ${sections}` : ''}`
@@ -210,6 +210,16 @@ function pageLine(page: DocPage, link: string | undefined) {
 function firstSentence(text: string) {
   const match = /^(.*?[.!?])(\s|$)/.exec(text)
   return match ? match[1] : text
+}
+
+/**
+ * Drops the padding Prettier adds to line up table columns. The index has a
+ * size limit, and agents don't need the columns to line up.
+ */
+function unpadTables(markdown: string): string {
+  return markdown.replace(/^\|.*\|[ \t]*$/gm, (row) =>
+    row.replace(/ {2,}/g, ' ').replace(/-{4,}/g, '---'),
+  )
 }
 
 /**
@@ -231,10 +241,14 @@ export function buildAgentIndex(opts: {
   version?: string
   apiMemberPattern: string
 }): string {
-  const header = rewriteLinks(
-    opts.header.replace(/\{\{version\}\}/g, opts.version ?? 'latest'),
-    'index.md',
-    (docPath, anchor) => opts.link(docPath) + anchor,
+  const header = unpadTables(
+    rewriteLinks(
+      opts.header
+        .replace(/\r\n/g, '\n')
+        .replace(/\{\{version\}\}/g, opts.version ?? 'latest'),
+      'index.md',
+      (docPath, anchor) => opts.link(docPath) + anchor,
+    ),
   ).trim()
   const groups = new Map<string, DocPage[]>()
   for (const page of opts.guidePages) {
@@ -292,8 +306,9 @@ export function buildLlmsFiles(docsRoot: string): {
   )
   // The header is written for the copy inside an installed package; the
   // site's copy is not version-matched, so point readers at that one.
-  const normalized = header.replace(/\r\n/g, '\n')
-  if (!normalized.startsWith(`${llmsTitle}\n\n${llmsIntro}\n`)) {
+  const [title, intro, ...rest] = header.replace(/\r\n/g, '\n').split('\n\n')
+  // Prettier wraps the intro, so compare it without its line breaks.
+  if (title !== llmsTitle || intro?.replace(/\s+/g, ' ') !== llmsIntro) {
     throw new Error(
       'docs/agents/header.md no longer starts with the title and intro buildLlmsFiles() replaces; update both.',
     )
@@ -304,7 +319,8 @@ export function buildLlmsFiles(docsRoot: string): {
     '> Motion design for the web: declare animatable props in code and edit values and keyframes in a visual editor (Studio). A fork of Theatre.js with different imports.',
     '',
     `These are the latest docs. In a project with the package installed, read \`node_modules/@unseenco/backstage/dist/docs/AGENTS.md\` instead: it matches the installed version. All guide and API pages in one file: ${docsSiteUrl}/llms-full.txt`,
-    normalized.slice(`${llmsTitle}\n\n${llmsIntro}\n`.length),
+    '',
+    rest.join('\n\n'),
   ].join('\n')
 
   const guidePages = readGuidePages(docsRoot)

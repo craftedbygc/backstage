@@ -11,6 +11,7 @@ import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
 import {Link} from '@unseenco/backstage/studio/uiComponents/icons'
 import styles from './DetailPanel.module.css'
 import DetailHead, {detailPathOf} from './DetailHead'
+import DetailsButtons from './detailsButtons/DetailsButtons'
 import GsapClipSequenceIndicator from '@unseenco/backstage/studio/gsap/GsapClipSequenceIndicator'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
@@ -76,7 +77,6 @@ const ObjectDetails: React.FC<{
 }> = ({objects}) => {
   const obj = objects[0]
   const config = useVal(obj.template.configPointer)
-  const actions = useVal(obj.template._temp_actionsPointer)
   const showPropsOf = useVal(obj.template.showPropsOfPointer)
   const gsapActions = usePrism(() => {
     if (!isGsapSheetObjectKey(obj.address.objectKey)) return []
@@ -136,22 +136,7 @@ const ObjectDetails: React.FC<{
           ))}
         </div>
       ) : null}
-      {actions && Object.keys(actions).length > 0 ? (
-        <div className={styles.pd}>
-          {Object.entries(actions).map(([actionName, action]) => {
-            return (
-              <Button
-                key={actionName}
-                onClick={() => {
-                  action(obj.publicApi)
-                }}
-              >
-                {actionName}
-              </Button>
-            )
-          })}
-        </div>
-      ) : null}
+      <DetailsButtons sheet={obj.sheet} object={obj} />
     </>
   )
 }

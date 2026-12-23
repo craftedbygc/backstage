@@ -8,10 +8,7 @@ import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import Sheet from './Sheet'
 import type {ObjectNativeObject} from './Sheet'
-import type {
-  SheetObjectActionsConfig,
-  SheetObjectPropTypeConfig,
-} from './BackstageSheet'
+import type {SheetObjectPropTypeConfig} from './BackstageSheet'
 import type {
   ObjectAddressKey,
   SheetId,
@@ -95,7 +92,6 @@ export default class SheetTemplate {
     objectKey: ObjectAddressKey,
     nativeObject: ObjectNativeObject,
     config: SheetObjectPropTypeConfig,
-    actions: SheetObjectActionsConfig,
     transient?: readonly TransientPropPath[],
     staticPropPaths?: readonly StaticPropPath[],
   ): SheetObjectTemplate {
@@ -107,7 +103,6 @@ export default class SheetTemplate {
         objectKey,
         nativeObject,
         config,
-        actions,
         transient,
         staticPropPaths,
       )

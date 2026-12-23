@@ -22,7 +22,9 @@ Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The guide is 
    - Read selection with `studio.selection` and `studio.onSelectionChange(fn)`, which returns an unsubscribe function. Set it with `studio.setSelection([...])`.
    - Change values with `studio.transaction(({set}) => set(obj.props.x, 10))`, which is undoable. For drags, use `studio.scrub()`.
 
-5. **Hot reload.** Re-registering the same `id` throws unless you pass `studio.extend(ext, {reconfigure: true})`.
+5. **Buttons for one object.** `studio.addDetailsButtons(target, buttons)` adds buttons to the Details pane, with no extension needed. The guide is `dist/docs/guide/manual/details-buttons.md`.
+
+6. **Hot reload.** Re-registering the same `id` throws unless you pass `studio.extend(ext, {reconfigure: true})`.
 
 For a complete example, see `@unseenco/backstage/threejs/extension`: viewport toolbars, selection sync and an object registry (`dist/docs/guide/extensions/threejs.md`).
 

@@ -48,6 +48,7 @@ const guideSidebar = [
       {text: 'Sequences', link: '/guide/manual/sequences'},
       {text: 'Assets', link: '/guide/manual/assets'},
       {text: 'Studio', link: '/guide/manual/studio'},
+      {text: 'Details buttons', link: '/guide/manual/details-buttons'},
       {
         text: 'Saving and shipping state',
         link: '/guide/manual/saving-state',

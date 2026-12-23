@@ -99,7 +99,7 @@ describe('buildAgentIndex', () => {
   test('header placeholders, links and file map', () => {
     const index = buildAgentIndex({
       header:
-        '# Backstage {{version}}\n\nRead [projects](guide/manual/projects.md#state).',
+        '# Backstage {{version}}\n\nRead [projects](guide/manual/projects.md#state).\n\n| Theatre.js | Backstage  |\n| ---------- | ---------- |\n| `core`     | `backstage` |',
       guidePages: [
         {
           path: 'guide/manual/projects.md',
@@ -120,6 +120,9 @@ describe('buildAgentIndex', () => {
       apiMemberPattern: 'Members: `api/<package>.<member>.md`.',
     })
     expect(index).toContain('# Backstage 1.2.3')
+    expect(index).toContain(
+      '| Theatre.js | Backstage |\n| --- | --- |\n| `core` | `backstage` |',
+    )
     expect(index).toContain('[projects](./guide/manual/projects.md#state)')
     expect(index).toContain(
       '- [Projects](./guide/manual/projects.md): Creating a project, State',
