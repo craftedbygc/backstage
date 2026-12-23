@@ -43,6 +43,16 @@ Existing props and their saved statics/tracks are preserved.
 
 **`showPropsOf`** embeds other objects’ props in this object’s Details Panel (UI-only). See [Linking props with showPropsOf](./show-props-of.md).
 
+## Type label
+
+Pass **`typeLabel`** to show a short type name beside the object in Studio's outline and at the head of its Details pane, for example `'InstancedMesh'`. It is runtime-only (never saved), and the outline filter matches it too, so typing `light` finds objects labelled `'PointLight'`. Like `visible` and `outlineOrder`, a repeat call that passes it (and a `reconfigure: true` call) updates it live.
+
+```ts
+sheet.object('Crowd', {count: 100}, {typeLabel: 'InstancedMesh'})
+```
+
+With `showPropsOf`, a linked object's label replaces the word "props" in the section heading.
+
 ## Detaching
 
 ```ts

@@ -10,7 +10,7 @@ Backstage is a motion-design library for the web: you declare animatable props i
 | `@theatre/studio` | `@unseenco/backstage/studio` (default export is the `studio` singleton) |
 | `@theatre/dataverse` | `@unseenco/backstage/dataverse` |
 | `@theatre/react` | `@unseenco/backstage/react` (`useVal`, `usePrism`) |
-| `@theatre/r3f` | none: use `autoAddObject` from `@unseenco/backstage/threejs` ([R3F guide](guide/getting-started/with-react-three-fiber.md)) |
+| `@theatre/r3f` | `@unseenco/backstage/threejs/r3f`: `useAutoAdd()`, `<BackstageDevtools />` ([R3F guide](guide/getting-started/with-react-three-fiber.md)) |
 | `@theatre/browser-bundles` | `@unseenco/backstage/browser-bundles/core-and-studio.js` |
 | `theatric` | none |
 
@@ -48,7 +48,7 @@ Without `{state}`, edits live only in the browser's localStorage. Object keys an
 - **Page mode:** `project.sheet('Main', {sequenceMode: 'page'})` drives the sequence from scroll (0–100); `attachBackstagePageScroll`, `createElementScrollDriver`, and `createLenisScrollDriver` from `@unseenco/backstage/lenis`. [Sheet modes](guide/manual/sheet-modes.md)
 - **GSAP bridge:** `@unseenco/backstage/gsap` puts GSAP tweens and ScrollTriggers on the Backstage timeline. [GSAP](guide/extensions/gsap.md)
 - **core-lite / studio-lite:** `@unseenco/backstage/core-lite` and `/studio-lite`, static props and variants only, no sequences. Don't mix core and core-lite in one bundle. [Lite](guide/backstage-lite/index.md)
-- **Three.js:** `autoAddObject(object, sheet, {objectKey})` from `@unseenco/backstage/threejs`; the Studio devtools are `buildExtension` from `@unseenco/backstage/threejs/extension` (no default export), registered with `studio.extend(devtools.extension)`. [Three.js](guide/extensions/threejs.md)
+- **Three.js:** `autoAddObject(object, sheet, {objectKey})` from `@unseenco/backstage/threejs`; Studio devtools are `buildExtension` from `/threejs/extension` (no default export), registered with `studio.extend(devtools.extension)`. [Three.js](guide/extensions/threejs.md)
 - **Dev server:** saves Studio's state straight to your JSON files. Vite: `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`; otherwise `npx backstage dev`. Map project ids to files in `backstage.config.json`: `{"projects": {"Homepage": "src/backstage/homepage.json"}}`. [Dev server](guide/manual/dev-server.md)
 - **Remote versions:** save and restore named versions from deployed sites, `httpVersionsProvider` from `@unseenco/backstage/studio`. Never put access keys in a build. [Remote versions](guide/manual/remote-versions.md)
 

@@ -133,6 +133,7 @@ export default class Sheet {
     transient?: readonly TransientPropPath[],
     staticPropPaths?: readonly StaticPropPath[],
     outlineOrder?: number,
+    typeLabel?: string,
   ): SheetObject {
     const objTemplate = this.template.getObjectTemplate(
       objectKey,
@@ -149,6 +150,10 @@ export default class Sheet {
 
     if (outlineOrder !== undefined) {
       objTemplate.setOutlineOrder(outlineOrder)
+    }
+
+    if (typeLabel !== undefined) {
+      objTemplate.setTypeLabel(typeLabel)
     }
 
     const object = objTemplate.createInstance(this, nativeObject, config)

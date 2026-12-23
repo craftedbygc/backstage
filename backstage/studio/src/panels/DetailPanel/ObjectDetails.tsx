@@ -42,6 +42,7 @@ const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
   source,
 }) => {
   const sourceConfig = useVal(source.template.configPointer)
+  const sourceTypeLabel = useVal(source.template.typeLabelPointer)
 
   // Skip detached sources (still held in the runtime list but no longer on the sheet).
   if (!source.sheet.getObject(source.address.objectKey)) {
@@ -70,7 +71,7 @@ const ShowPropsOfObjectSection: React.FC<{source: SheetObject}> = ({
           </span>
           <span className={styles.shName}>
             <b>{objectLabel}</b>
-            <span>props</span>
+            <span>{sourceTypeLabel ?? 'props'}</span>
           </span>
         </button>
       </Tooltip>
@@ -121,6 +122,7 @@ const ObjectDetails: React.FC<{
         <>
           <DetailHead
             path={detailPathOf(obj)}
+            obj={obj}
             mark={<GsapClipSequenceIndicator sheetObject={obj} />}
           />
           <GsapReadOnlyDetailsPanel sheetObject={obj} />

@@ -1,4 +1,4 @@
-/** Category map of transform, material, and uniform paths to exclude from auto-add helpers. */
+/** Category map of prop paths to exclude from auto-add helpers. */
 export type ExcludeConfig = {
   /** Transform prop keys to exclude from auto-registration. */
   transform?: readonly string[]
@@ -6,9 +6,21 @@ export type ExcludeConfig = {
   material?: readonly string[]
   /** Shader uniform names to exclude from auto-registration. */
   uniforms?: readonly string[]
+  /** Keys of the `light` compound (`intensity`, `shadow`, …). */
+  light?: readonly string[]
+  /** Keys of the `scene` compound (`background`, `fog`, …). */
+  scene?: readonly string[]
+  /** Keys of the `rendering` compound (`castShadow`, `receiveShadow`, `renderOrder`). */
+  rendering?: readonly string[]
+  /** Names of morph targets. */
+  morphs?: readonly string[]
 }
 
-/** A flat list applies to transform, material props, and uniforms. */
+/**
+ * A flat list applies to every category. As an `include` list, a flat list
+ * only filters material props and uniforms: pass `{light: [...]}` to filter one
+ * of the newer categories.
+ */
 export type ExcludeInput = readonly string[] | ExcludeConfig
 
 /** Same shape as {@link ExcludeInput}; paths are expanded when passed to `sheet.object()`. */
@@ -19,6 +31,7 @@ export type AutoAddObjectDefaults = {
   exclude?: ExcludeInput
   include?: ExcludeInput
   trackMaterial?: boolean
+  textureTransforms?: boolean
   transient?: PropPathInput
   static?: PropPathInput
 }
@@ -26,13 +39,40 @@ export type AutoAddObjectDefaults = {
 /** Project-wide defaults for {@link autoAddObject} via {@link configureBackstageThreejs}. */
 export type BackstageThreejsConfig = {
   autoAddObject?: AutoAddObjectDefaults
+  /**
+   * Where a material's props go when {@link autoAddObject} registers a mesh.
+   *
+   * - `'embedded'` (default): on the mesh, until a second mesh uses the same
+   *   material. Then they move to `Shared Materials / <name>`, and values saved
+   *   under the mesh no longer apply.
+   * - `'separate'`: a named material always has its own object there, so using it
+   *   on another mesh later changes nothing. An existing project needs its
+   *   saved values moved once, with `moveMaterialState()`.
+   */
+  materials?: 'embedded' | 'separate'
 }
 
 type ResolvedExcludeConfig = {
   transform: string[]
   material: string[]
   uniforms: string[]
+  light: string[]
+  scene: string[]
+  rendering: string[]
+  morphs: string[]
 }
+
+const CATEGORIES = [
+  'transform',
+  'material',
+  'uniforms',
+  'light',
+  'scene',
+  'rendering',
+  'morphs',
+] as const
+
+type Category = (typeof CATEGORIES)[number]
 
 let activeConfig: BackstageThreejsConfig = {}
 
@@ -40,40 +80,34 @@ function dedupe(values: string[]): string[] {
   return [...new Set(values)]
 }
 
-/**
- * Merges exclude/include inputs into per-category path lists for auto-add helpers.
- *
- * @param inputs - Flat lists and/or category objects; later inputs append to earlier ones
- * @returns Resolved transform, material, and uniform exclusion lists
- */
-export function mergeExcludeInput(
-  ...inputs: (ExcludeInput | undefined)[]
+function mergeInputs(
+  inputs: (ExcludeInput | undefined)[],
+  flatCategories: readonly Category[],
 ): ResolvedExcludeConfig {
   const result: ResolvedExcludeConfig = {
     transform: [],
     material: [],
     uniforms: [],
+    light: [],
+    scene: [],
+    rendering: [],
+    morphs: [],
   }
 
   for (const input of inputs) {
     if (!input) continue
 
     if (Array.isArray(input)) {
-      result.transform.push(...input)
-      result.material.push(...input)
-      result.uniforms.push(...input)
+      for (const category of flatCategories) {
+        result[category].push(...input)
+      }
       continue
     }
 
     const config = input as ExcludeConfig
-    if (config.transform) {
-      result.transform.push(...config.transform)
-    }
-    if (config.material) {
-      result.material.push(...config.material)
-    }
-    if (config.uniforms) {
-      result.uniforms.push(...config.uniforms)
+    for (const category of CATEGORIES) {
+      const list = config[category]
+      if (list) result[category].push(...list)
     }
   }
 
@@ -81,7 +115,33 @@ export function mergeExcludeInput(
     transform: dedupe(result.transform),
     material: dedupe(result.material),
     uniforms: dedupe(result.uniforms),
+    light: dedupe(result.light),
+    scene: dedupe(result.scene),
+    rendering: dedupe(result.rendering),
+    morphs: dedupe(result.morphs),
   }
+}
+
+/**
+ * Merges exclude inputs into per-category path lists for auto-add helpers.
+ *
+ * @param inputs - Flat lists and/or category objects; later inputs append to earlier ones
+ * @returns Resolved exclusion lists for every category
+ */
+export function mergeExcludeInput(
+  ...inputs: (ExcludeInput | undefined)[]
+): ResolvedExcludeConfig {
+  return mergeInputs(inputs, CATEGORIES)
+}
+
+/**
+ * Like {@link mergeExcludeInput}, but a flat list only reaches transform,
+ * material and uniforms.
+ */
+export function mergeIncludeInput(
+  ...inputs: (ExcludeInput | undefined)[]
+): ResolvedExcludeConfig {
+  return mergeInputs(inputs, ['transform', 'material', 'uniforms'])
 }
 
 export function getBackstageThreejsConfig(): BackstageThreejsConfig {
@@ -123,17 +183,21 @@ export function resolveAutoAddObjectOptions(
     exclude?: ExcludeInput
     include?: ExcludeInput
     trackMaterial?: boolean
+    textureTransforms?: boolean
   } = {},
 ): {
   exclude: ResolvedExcludeConfig
   include: ResolvedExcludeConfig
   trackMaterial?: boolean
+  textureTransforms: boolean
 } {
   const defaults = activeConfig.autoAddObject ?? {}
 
   return {
     exclude: mergeExcludeInput(defaults.exclude, options.exclude),
-    include: mergeExcludeInput(defaults.include, options.include),
+    include: mergeIncludeInput(defaults.include, options.include),
     trackMaterial: options.trackMaterial ?? defaults.trackMaterial,
+    textureTransforms:
+      options.textureTransforms ?? defaults.textureTransforms ?? false,
   }
 }

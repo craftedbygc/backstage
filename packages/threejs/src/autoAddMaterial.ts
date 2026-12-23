@@ -1,18 +1,12 @@
 import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type {Material} from 'three'
-import {buildMaterialProps} from './buildMaterialProps'
 import type {UniformGuiMap, UniformMap} from './uniformProps'
 import type {ExcludeInput, PropPathInput} from './config'
-import {getBackstageThreejsConfig, resolveAutoAddObjectOptions} from './config'
+import {getMaterialEntry} from './materialRegistry'
 import {
-  buildSheetObjectPathOptions,
-  mergePropPathInputs,
-} from './propPathOptions'
-import {
-  clearMaterialEntry,
-  getMaterialEntry,
-  setMaterialEntry,
-} from './materialRegistry'
+  createSharedMaterialObject,
+  splitEmbeddedMaterial,
+} from './sharedMaterial'
 
 /** Material prop/uniform keys to exclude when auto-adding a material-only object. */
 export type AutoAddMaterialExcludeConfig = {
@@ -40,6 +34,8 @@ export type AutoAddMaterialOptions = {
   uniforms?: UniformMap
   /** Range/step hints for {@link AutoAddMaterialOptions.uniforms}. */
   uniformsGui?: UniformGuiMap
+  /** Add the repeat and offset of the material's textures. Default `false`. */
+  textureTransforms?: boolean
 }
 
 function toExcludeInput(
@@ -79,7 +75,15 @@ function resolveObjectKey(
  * properties (colors, scalars, vectors, textures, shader uniforms).
  *
  * Use this instead of {@link autoAddObject} when you only want material props
- * and do not need transform binding or Object3D selection sync.
+ * and do not need transform binding or Object3D selection sync. If the material
+ * is already embedded in a mesh's object, its props are moved out into this
+ * object and the mesh links to it.
+ *
+ * @example
+ * ```ts
+ * const material = new MeshStandardMaterial({color: '#ff6600'})
+ * autoAddMaterial(material, sheet, {objectKey: 'Hero / Material'})
+ * ```
  */
 export function autoAddMaterial(
   material: Material | Material[],
@@ -102,74 +106,32 @@ export function autoAddMaterial(
   }
 
   const objectKey = resolveObjectKey(material, options)
-  const pathDefaults = getBackstageThreejsConfig().autoAddObject ?? {}
-  const resolved = resolveAutoAddObjectOptions({
-    exclude: toExcludeInput(options.exclude),
-    include: toExcludeInput(options.include),
-  })
-  const userTransientPaths = mergePropPathInputs(
-    pathDefaults.transient,
-    options.transient,
-  )
-  const userStaticPaths = mergePropPathInputs(
-    pathDefaults.static,
-    options.static,
-  )
 
-  const {
-    config: materialConfig,
-    applier: applyMaterial,
-    transientPaths,
-  } = buildMaterialProps(material, {
-    excludeMaterial: resolved.exclude.material,
-    excludeUniforms: resolved.exclude.uniforms,
-    includeMaterial: resolved.include.material,
-    includeUniforms: resolved.include.uniforms,
-    getAssetUrl: (asset) => sheet.project.getAssetUrl(asset),
-    uniforms: options.uniforms,
-    uniformsGui: options.uniformsGui,
-  })
-
-  if (!materialConfig || !applyMaterial) {
-    throw new Error('autoAddMaterial() could not parse the given material.')
+  if (existing?.mode === 'embedded' && existing.hostSheetObject) {
+    return splitEmbeddedMaterial(material, sheet, existing, {
+      objectKey,
+      autoCreated: false,
+      extra: {
+        uniforms: options.uniforms,
+        uniformsGui: options.uniformsGui,
+        textureTransforms: options.textureTransforms,
+      },
+      additionalConfig: options.additionalConfig,
+    })
   }
 
-  const config: Record<string, unknown> = {
-    ...materialConfig,
-    ...options.additionalConfig,
-  }
-
-  const pathOptions = buildSheetObjectPathOptions(config, {
-    transient: [...transientPaths, ...userTransientPaths],
-    static: userStaticPaths,
-  })
-
-  const sheetObject = sheet.object(
+  return createSharedMaterialObject(material, sheet, {
     objectKey,
-    config as Parameters<ISheet['object']>[1],
-    pathOptions,
-  )
-
-  const unsubscribe = sheetObject.onValuesChange((values) => {
-    applyMaterial(material, values as Record<string, unknown>)
+    options: {
+      exclude: toExcludeInput(options.exclude),
+      include: toExcludeInput(options.include),
+      transient: options.transient,
+      static: options.static,
+      uniforms: options.uniforms,
+      uniformsGui: options.uniformsGui,
+      textureTransforms: options.textureTransforms,
+    },
+    additionalConfig: options.additionalConfig,
+    autoCreated: false,
   })
-
-  setMaterialEntry(material, {
-    sheetObject,
-    mode: 'shared',
-    users: new Set(),
-  })
-
-  sheetObject.onDetach(() => {
-    unsubscribe()
-    const entry = getMaterialEntry(material)
-    if (entry?.sheetObject !== sheetObject) return
-    clearMaterialEntry(material)
-    for (const user of entry.users ?? []) {
-      if (!user.sheet.getObjects().includes(user)) continue
-      user.showPropsOf(user.getShowPropsOf().filter((o) => o !== sheetObject))
-    }
-  })
-
-  return sheetObject
 }

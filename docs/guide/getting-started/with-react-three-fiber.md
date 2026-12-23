@@ -1,8 +1,8 @@
 # With React Three Fiber
 
-The upstream Backstage project shipped **`@backstage/r3f`**, a dedicated React Three Fiber extension. **This fork (`craftedbygc/backstage`) does not publish that package.** You can still use Backstage with R3F by wiring Three.js objects manually or via `@unseenco/backstage/threejs`.
+`@unseenco/backstage/threejs/r3f` connects Backstage to [React Three Fiber](https://r3f.docs.pmnd.rs) 8 or later.
 
-## Recommended approach today
+## Set up
 
 1. Install:
 
@@ -10,55 +10,47 @@ The upstream Backstage project shipped **`@backstage/r3f`**, a dedicated React T
 yarn add @unseenco/backstage three @react-three/fiber react react-dom
 ```
 
-2. Initialize Studio once (development only):
-
-```ts
-import studio from '@unseenco/backstage/studio'
-import {buildExtension} from '@unseenco/backstage/threejs/extension'
-
-if (import.meta.env.DEV) {
-  studio.initialize()
-  // renderer, scene and camera come from your R3F canvas (e.g. useThree())
-  const devtools = buildExtension({renderer, studio, scenes: [{scene, camera}]})
-  studio.extend(devtools.extension)
-  // Each frame: devtools.update(); gl.render(scene, devtools.getCamera())
-}
-```
-
-3. Inside your R3F canvas, get a ref to a `THREE.Object3D` and register it:
+2. Register the objects you want to edit, and add the devtools in development:
 
 ```tsx
 import {useRef} from 'react'
-import {useFrame} from '@react-three/fiber'
+import {Canvas} from '@react-three/fiber'
+import type {Mesh} from 'three'
 import {getProject} from '@unseenco/backstage'
-import {autoAddObject} from '@unseenco/backstage/threejs'
+import {BackstageDevtools, useAutoAdd} from '@unseenco/backstage/threejs/r3f'
 
-const project = getProject('R3F scene')
-const sheet = project.sheet('Main')
+const sheet = getProject('R3F scene').sheet('Main')
 
 function Box() {
-  const ref = useRef<THREE.Mesh>(null)
-  useFrame(() => {
-    if (ref.current && !ref.current.userData.backstageRegistered) {
-      autoAddObject(ref.current, sheet, {objectKey: 'Box'})
-      ref.current.userData.backstageRegistered = true
-    }
-  })
-  return <mesh ref={ref}>...</mesh>
+  const ref = useRef<Mesh>(null)
+  useAutoAdd(ref, sheet, {objectKey: 'Box'})
+  return (
+    <mesh ref={ref}>
+      <boxGeometry />
+      <meshStandardMaterial />
+    </mesh>
+  )
+}
+
+export function App() {
+  return (
+    <Canvas>
+      {import.meta.env.DEV && <BackstageDevtools />}
+      <Box />
+    </Canvas>
+  )
 }
 ```
 
-Prefer registering in `useLayoutEffect` when the object is stable; the pattern above is illustrative.
+For a loaded model, register everything at once with `useAutoAddObjects(gltf.scene, sheet, {namespace: 'Car / '})`.
 
-4. Export project state and pass `{state}` to `getProject` for production, same as the [THREE.js guide](./with-three-js.md).
+3. Export the project state and pass `{state}` to `getProject` for production, as in the [THREE.js guide](./with-three-js.md).
 
-## `@unseenco/backstage/react`
+All the props and options are in the [Three.js extension guide](../extensions/threejs.md#react-three-fiber).
 
-The monorepo includes **`@unseenco/backstage/react`** for binding Backstage to React trees (see package source and API JSON). It is not a drop-in replacement for the old `@backstage/r3f` JSX helpers; check the playground and package exports for current hooks.
+## Coming from `@theatre/r3f`
 
-## If you need the old `@backstage/r3f` API
-
-Track [craftedbygc/backstage issues](https://github.com/craftedbygc/backstage/issues) or port bindings yourself using `sheet.object` / `autoAddObject`. Legacy getting-started copy that referenced `@backstage/r3f@0.5` is **not** ported verbatim.
+There is no `editable` component (`<e.mesh theatreKey="Box">`). Use a normal `<mesh>` with a ref and `useAutoAdd`. `<SheetProvider>` isn't needed either: pass the sheet to the hook, or put it in a context of your own. React bindings that don't depend on three.js, such as `useVal`, are in `@unseenco/backstage/react`.
 
 ## Next steps
 

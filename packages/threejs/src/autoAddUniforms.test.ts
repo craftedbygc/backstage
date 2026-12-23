@@ -13,6 +13,7 @@ import {
   Vector4,
 } from 'three'
 import {texture, uniform} from 'three/tsl'
+import {privateAPI} from '@unseenco/backstage/privateAPIs'
 import {setupTestSheet} from '@unseenco/backstage-shared/testUtils'
 import {
   autoAddMaterial,
@@ -159,5 +160,32 @@ describe('uniforms option on autoAddObject / autoAddMaterial', () => {
     })
     const value = obj.value as Record<string, any>
     expect(value.material.uniforms).toEqual({uA: 1, uB: 2})
+  })
+})
+
+describe('autoAddUniforms labels and paths', () => {
+  test('labels the object Uniforms and honours flat transient keys', async () => {
+    const {sheet} = await setup()
+    const obj = autoAddUniforms(
+      {uProgress: uniform(0.5), uOther: uniform(1)} as unknown as UniformMap,
+      sheet,
+      {transient: ['uProgress']},
+    )
+    const template = privateAPI(obj).template
+    expect(template.getTypeLabel()).toBe('Uniforms')
+    expect(template.isTransientPropPath(['uProgress'])).toBe(true)
+    expect(template.isTransientPropPath(['uOther'])).toBe(false)
+  })
+
+  test('clearing an image on a TSL texture node never sets null', async () => {
+    const {sheet} = await setup()
+    const original = new Texture()
+    const node = texture(original)
+    const obj = autoAddUniforms({uNoise: node} as unknown as UniformMap, sheet)
+    const values: Array<unknown> = []
+    obj.onValuesChange(() => values.push(node.value))
+    obj.initialValue = {uNoise: {type: 'image', id: undefined}} as never
+    expect(node.value).toBe(original)
+    expect(values).not.toContain(null)
   })
 })

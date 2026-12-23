@@ -1,5 +1,9 @@
 import type {Asset} from '@unseenco/backstage-shared/utils/assets'
-import {DataTexture, RepeatWrapping, TextureLoader} from 'three'
+import {
+  EquirectangularReflectionMapping,
+  RepeatWrapping,
+  TextureLoader,
+} from 'three'
 import type {Material, Texture} from 'three'
 import type {UniformWithGui} from './parseUniformGui'
 import {uniformGuiDeclaresTexture} from './parseUniformGui'
@@ -30,7 +34,21 @@ export const MATERIAL_TEXTURE_PROPS = [
   'specularColorMap',
   'specularIntensityMap',
   'anisotropyMap',
+  'gradientMap',
 ] as const
+
+/** Maps that hold colour, so they need sRGB when loaded from an image file. */
+const SRGB_TEXTURE_PROPS = new Set<string>([
+  'map',
+  'emissiveMap',
+  'sheenColorMap',
+  'specularColorMap',
+  'matcap',
+  'envMap',
+])
+
+/** three's `SRGBColorSpace` value; spelled out because r150 has no export of it. */
+const SRGB_COLOR_SPACE = 'srgb'
 
 const MATERIAL_TEXTURE_PROP_SET = new Set<string>(MATERIAL_TEXTURE_PROPS)
 
@@ -104,6 +122,12 @@ export function copyTextureSettings(from: Texture, to: Texture): void {
   to.rotation = from.rotation
   to.matrix.copy(from.matrix)
   to.flipY = from.flipY
+  to.mapping = from.mapping
+  if ('channel' in from && 'channel' in to) {
+    ;(to as Texture & {channel?: number}).channel = (
+      from as Texture & {channel?: number}
+    ).channel
+  }
   to.colorSpace = from.colorSpace
   to.minFilter = from.minFilter
   to.magFilter = from.magFilter
@@ -115,7 +139,43 @@ export function copyTextureSettings(from: Texture, to: Texture): void {
 
 type TextureSlotOwner = object
 
+/** Extra context for a slot, so a freshly loaded image gets sensible settings. */
+export type TextureSlotHints = {
+  /** Material slot name (`map`, `envMap`, …): decides colour space and mapping. */
+  materialKey?: string
+  /** Another texture already on the same material, to copy flipY / wrap / channel from. */
+  getSibling?: () => Texture | null | undefined
+  /**
+   * The slot is a TSL `texture()` node. Its value must never be null (the
+   * renderer crashes), so clearing restores the original texture.
+   */
+  isTextureNode?: boolean
+}
+
+function applyNewTextureDefaults(texture: Texture, hints?: TextureSlotHints) {
+  const key = hints?.materialKey
+  if (key && SRGB_TEXTURE_PROPS.has(key) && 'colorSpace' in texture) {
+    texture.colorSpace = SRGB_COLOR_SPACE
+  }
+  if (key === 'envMap') {
+    texture.mapping = EquirectangularReflectionMapping
+  }
+  const sibling = hints?.getSibling?.()
+  if (sibling && isTexture(sibling)) {
+    texture.flipY = sibling.flipY
+    texture.wrapS = sibling.wrapS
+    texture.wrapT = sibling.wrapT
+    if ('channel' in sibling && 'channel' in texture) {
+      ;(texture as Texture & {channel?: number}).channel = (
+        sibling as Texture & {channel?: number}
+      ).channel
+    }
+  }
+}
+
 type SlotState = {
+  /** The texture in the slot before Backstage first touched it. */
+  originalTexture: Texture | null | undefined
   generation: number
   backstageTexture: Texture | null
   appliedAssetId: string | undefined
@@ -132,7 +192,12 @@ function getSlotState(owner: TextureSlotOwner, key: string): SlotState {
 
   let state = slots.get(key)
   if (!state) {
-    state = {generation: 0, backstageTexture: null, appliedAssetId: undefined}
+    state = {
+      originalTexture: undefined,
+      generation: 0,
+      backstageTexture: null,
+      appliedAssetId: undefined,
+    }
     slots.set(key, state)
   }
 
@@ -158,6 +223,7 @@ export type TextureSlotApplier = (
   getCurrentTexture: () => Texture | null,
   setTexture: (texture: Texture | null) => void,
   onAssigned?: () => void,
+  hints?: TextureSlotHints,
 ) => void
 
 export function createTextureSlotApplier(
@@ -165,9 +231,21 @@ export function createTextureSlotApplier(
 ): TextureSlotApplier {
   const loader = new TextureLoader()
 
-  return (owner, key, asset, getCurrentTexture, setTexture, onAssigned) => {
+  return (
+    owner,
+    key,
+    asset,
+    getCurrentTexture,
+    setTexture,
+    onAssigned,
+    hints,
+  ) => {
     const state = getSlotState(owner, key)
     const assetId = getImageAssetId(asset)
+
+    if (state.originalTexture === undefined) {
+      state.originalTexture = getCurrentTexture()
+    }
 
     // Skip when the image id is unchanged — onValuesChange fires for every
     // prop edit, and reloading an unchanged texture causes needless fetches.
@@ -187,8 +265,15 @@ export function createTextureSlotApplier(
       state.appliedAssetId = ''
 
       if (previouslyHadBackstageAsset) {
-        setTexture(null)
-        onAssigned?.()
+        if (hints?.isTextureNode) {
+          if (state.originalTexture) {
+            setTexture(state.originalTexture)
+            onAssigned?.()
+          }
+        } else {
+          setTexture(null)
+          onAssigned?.()
+        }
       }
       return
     }
@@ -227,6 +312,8 @@ export function createTextureSlotApplier(
         const existingTexture = getCurrentTexture()
         if (existingTexture && isTexture(existingTexture)) {
           copyTextureSettings(existingTexture, loadedTexture)
+        } else {
+          applyNewTextureDefaults(loadedTexture, hints)
         }
 
         disposeBackstageTexture(state)
@@ -248,7 +335,7 @@ export function isUnsupportedUniformValue(value: unknown): boolean {
   if (value === null || value === undefined) return true
   if (Array.isArray(value)) return true
   if (isTexture(value)) return true
-  if (value instanceof DataTexture) return true
+  if ((value as {isDataTexture?: boolean}).isDataTexture === true) return true
   if (
     typeof value === 'object' &&
     value !== null &&

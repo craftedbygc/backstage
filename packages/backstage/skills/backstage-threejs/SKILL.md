@@ -1,6 +1,6 @@
 ---
 name: backstage-threejs
-description: Animate a Three.js scene with @unseenco/backstage - register meshes, materials, uniforms and cameras with autoAddObject/autoAddMaterial/autoAddUniforms/autoAddCamera, add the Three.js Studio extension in development, and clean up on teardown. Use when a project renders with three (including React Three Fiber) and Backstage should drive objects in it.
+description: Animate a Three.js scene with @unseenco/backstage - register objects, lights, materials, uniforms, cameras and the renderer with autoAddObject/autoAddObjects/autoAddMaterial/autoAddUniforms/autoAddCamera/autoAddRenderer, add the Three.js Studio extension in development, and clean up on teardown. Use when a project renders with three (including React Three Fiber) and Backstage should drive objects in it.
 ---
 
 # Animate a Three.js scene with Backstage
@@ -12,12 +12,14 @@ Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The full refe
 1. **Install.** `npm i @unseenco/backstage three`. Runtime helpers come from `@unseenco/backstage/threejs`. The Studio extension comes from `@unseenco/backstage/threejs/extension`: it is a named `buildExtension` export, not a default export.
 
 2. **Register what should be editable** on a sheet, giving each a stable `objectKey`:
-   - meshes and groups: `autoAddObject(mesh, sheet, {objectKey})`, for transform, material, uniform and texture props
+   - a model or whole scene: `autoAddObjects(root, sheet, {namespace, filter, getOptions})`. Keys come from node names, so pass `objectKey` through `getOptions` for objects that matter. It returns `{objects, detach}`.
+   - one object: `autoAddObject(object, sheet, {objectKey})`. It makes `transform`, `rendering` (meshes), `light` (lights) and `scene` (scenes) props, plus material and uniform props. Cameras go to `autoAddCamera`.
    - a material shared between meshes: `autoAddMaterial(material, sheet, {objectKey})`, called before the meshes
-   - TSL or classic uniforms: `autoAddUniforms(uniforms, sheet, {objectKey, gui})`, or `uniforms` on `autoAddObject`
-   - the camera: `autoAddCamera(camera, sheet, {objectKey})`
+   - TSL or classic uniforms: `autoAddUniforms(uniforms, sheet, {objectKey, gui})`, or `uniforms` on `autoAddObject`. TSL uniforms named with `.setName('uGlow')` are found by themselves, except inside an `Fn()`
+   - the camera: `autoAddCamera(camera, sheet, {objectKey})`. To cut between cameras with keyframes: `autoAddCameraSwitcher(sheet, [{name, camera}])`, then render with its `getCamera()`
+   - tone mapping and exposure: `autoAddRenderer(renderer, sheet)`
 
-   Use `exclude`, `transient` and `static` to trim props; `configureBackstageThreejs()` sets defaults. Name materials, or they fall back to UUID keys.
+   Trim props with `exclude`, `include`, `transient` and `static`. A flat list applies to every category; use `{transform, material, uniforms, light, scene, rendering, morphs}` to be specific. A flat `include` only filters material props and uniforms. `configureBackstageThreejs()` sets defaults. In a new project add `materials: 'separate'`, so each named material has its own object; in an existing one, saved material values need `moveMaterialState()` first. Name materials, or they fall back to UUID keys. Don't exclude `matrixAutoUpdate` or `renderOrder` by hand: transforms already work with `matrixAutoUpdate = false`, and `renderOrder` is in `rendering`.
 
 3. **Add the Studio extension in development only**, inside the same dev-only dynamic import as Studio:
    ```ts
@@ -29,14 +31,16 @@ Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The full refe
    const devtools = buildExtension({renderer, studio, scenes: [{name: 'Main', scene, camera}]})
    studio.extend(devtools.extension)
    ```
-   In the render loop, call `devtools.update()` and render with `devtools.getCamera()`, which is the orbit camera while orbit mode is on. In production, render with your own camera and don't touch `devtools`.
+   In the render loop, call `devtools.update()`, then render inside `devtools.render()`: `devtools.render((view) => renderer.render(scene, view))`, or `devtools.render(() => composer.render())` with post-processing. In orbit mode it draws the orbit view. In production, render with your own camera and don't touch `devtools`.
 
-4. **Clean up.** When a scene or route goes away, call `detachAutoAdded(scene)`, or pass one sheet object. See `dist/docs/guide/manual/runtime-lifecycle.md`.
+   Options and API: `cameras` or `cameraSwitcher` per scene (with `switchCamera()`, `getActiveCameraName()`, `onCameraSwitch`), `selectionBox: false`, `snap`, `shortcuts: false`, `stats: true`, `frame()` and `isolate()`, `controlsElement` for a canvas behind HTML, `fitDockedCanvas: false`, and `onViewportResize` to resize post-processing buffers. In docked mode the canvas is fitted to Studio's viewport for you. The toolbar has orbit view tools (Frame, Isolate, a View menu with shaded, wireframe, normals and clay) and a scene inspector pane for the object tree, geometry and material details, compiled shaders, shader errors and texture memory.
 
-5. **React Three Fiber:** there is no `@theatre/r3f` equivalent. Call the same helpers on refs in an effect. See `dist/docs/guide/getting-started/with-react-three-fiber.md`.
+4. **Clean up.** When a scene or route goes away, call `detachAutoAdded(scene)`, or pass one sheet object. For hot reload also call `devtools.dispose()` and `studio.extend(devtools.extension, {reconfigure: true})`. See `dist/docs/guide/manual/runtime-lifecycle.md`.
+
+5. **React Three Fiber:** import from `@unseenco/backstage/threejs/r3f`. Put `{import.meta.env.DEV && <BackstageDevtools />}` in the `<Canvas>` (it loads Studio and the extension itself, so skip step 3), and call `useAutoAdd(ref, sheet, {objectKey})` or `useAutoAddObjects(object, sheet)` in components. They clean up on unmount. See `dist/docs/guide/getting-started/with-react-three-fiber.md`.
 
 ## Check
 
-- Production code imports only `@unseenco/backstage/threejs`, never `/threejs/extension` or `/studio`.
+- Production code imports only `@unseenco/backstage/threejs` (and `/threejs/r3f`), never `/threejs/extension` or `/studio`.
 - Each registered object appears in Studio's outline under the expected key, and edits move it.
 - `npx backstage validate` passes after Publish.

@@ -10,6 +10,7 @@ import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/vari
 import React from 'react'
 import BaseItem, {
   RowOverrideDot,
+  RowTag,
   RowUnsavedDot,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
 import {ObjectIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
@@ -184,6 +185,11 @@ export const ObjectItem: React.FC<{
     return gsapKindBadgeForSheetObject(sheetObject)
   }, [sheetObject])
 
+  const typeLabel = usePrism(
+    () => sheetObject.template.getTypeLabel(),
+    [sheetObject],
+  )
+
   return (
     <>
       {contextMenu}
@@ -200,7 +206,9 @@ export const ObjectItem: React.FC<{
         depth={depth}
         selectionStatus={selectionStatus}
         headerRef={headerRef}
-        tooltip={`Object: ${sheetObject.address.objectKey}`}
+        tooltip={`Object: ${sheetObject.address.objectKey}${
+          typeLabel ? ` · ${typeLabel}` : ''
+        }`}
         icon={
           copyBox ? (
             <CopyCheckbox
@@ -213,8 +221,11 @@ export const ObjectItem: React.FC<{
           )
         }
         end={
-          hasDivergedFromSavedState || variant !== DEFAULT_SEQUENCE_VARIANT ? (
+          typeLabel ||
+          hasDivergedFromSavedState ||
+          variant !== DEFAULT_SEQUENCE_VARIANT ? (
             <>
+              {typeLabel && <RowTag dim>{typeLabel}</RowTag>}
               {variant !== DEFAULT_SEQUENCE_VARIANT && (
                 <RowOverrideDot variant={variant} />
               )}

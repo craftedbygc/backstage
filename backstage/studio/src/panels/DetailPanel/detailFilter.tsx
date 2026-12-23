@@ -16,6 +16,9 @@ export function propSubtreeMatches(
 ): boolean {
   if (matchesOutlineQuery(query, config.label ?? key)) return true
   if (config.type !== 'compound') return false
+  if (config.groups?.some((g) => matchesOutlineQuery(query, g.label))) {
+    return true
+  }
   return Object.entries(config.props).some(([k, c]) =>
     propSubtreeMatches(query, k, c),
   )

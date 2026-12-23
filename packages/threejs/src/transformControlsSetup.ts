@@ -12,6 +12,9 @@ import {
 } from './persistObjectTransform'
 import type {ObjectTransformScrub} from './persistObjectTransform'
 import type {StudioLike} from './persistence'
+import {excludeFromMaterialOverride, markDevtoolsObject} from './debugObjects'
+import {computeSnap} from './viewportTools'
+import type {SnapSteps} from './viewportTools'
 
 export type TransformMode = 'translate' | 'rotate' | 'scale'
 export type TransformSpace = 'world' | 'local'
@@ -19,11 +22,15 @@ export type TransformSpace = 'world' | 'local'
 export type TransformControlsSetupConfig = {
   studio: StudioLike
   renderer: ThreejsRenderer
+  /** Element that receives the gizmo's pointer events (defaults to the canvas). */
+  controlsElement?: HTMLElement
   getActiveScene: () => Scene
   getCamera: () => Camera
   isOrbitMode: () => boolean
   setOrbitControlsEnabled: (enabled: boolean) => void
   onToolbarUpdateNeeded: () => void
+  /** Snap steps (degrees for rotation); snapping starts off. */
+  snapSteps: SnapSteps
 }
 
 export type TransformControlsSetup = {
@@ -33,7 +40,14 @@ export type TransformControlsSetup = {
   setSpace: (space: TransformSpace) => void
   isEnabled: () => boolean
   setEnabled: (enabled: boolean) => void
+  isSnapEnabled: () => boolean
+  /** Snap to the configured steps; holding Shift while dragging inverts this. */
+  setSnapEnabled: (enabled: boolean) => void
   hasSelectedObject: () => boolean
+  /** True between the gizmo's mouseDown and mouseUp (pointerup order: selectionSync fires first). */
+  isGizmoActive: () => boolean
+  /** The Object3D added to the scene for the gizmo. */
+  getHelperObject: () => Object3D
   refresh: () => void
   dispose: () => void
 }
@@ -89,17 +103,21 @@ export function setupTransformControls(
   const {
     studio,
     renderer,
+    controlsElement,
     getActiveScene,
     getCamera,
     isOrbitMode,
     setOrbitControlsEnabled,
     onToolbarUpdateNeeded,
+    snapSteps,
   } = config
 
   let mode: TransformMode = 'translate'
   let space: TransformSpace = 'world'
   let enabled = false
   let hasSelection = false
+  let snapEnabled = false
+  let shiftHeld = false
   let transformControlsScene: Scene | null = null
 
   const transformScrub: ObjectTransformScrub =
@@ -107,11 +125,43 @@ export function setupTransformControls(
 
   const transformControls = new TransformControls(
     getCamera(),
-    renderer.domElement,
+    controlsElement ?? renderer.domElement,
   )
-  const transformControlsHelper = transformControls.getHelper()
+  // `getHelper()` exists from r169; before that the controls are the Object3D.
+  const transformControlsHelper: Object3D =
+    typeof (transformControls as {getHelper?: unknown}).getHelper === 'function'
+      ? transformControls.getHelper()
+      : (transformControls as unknown as Object3D)
+  markDevtoolsObject(transformControlsHelper)
+  excludeFromMaterialOverride(transformControlsHelper)
+  let gizmoActive = false
   transformControls.setMode(mode)
   transformControls.setSpace(space)
+
+  const applySnap = () => {
+    const snap = computeSnap(snapSteps, snapEnabled, shiftHeld)
+    transformControls.setTranslationSnap(snap.translation)
+    transformControls.setRotationSnap(snap.rotation)
+    transformControls.setScaleSnap(snap.scale)
+  }
+  applySnap()
+
+  const onShiftChange = (event: KeyboardEvent | PointerEvent) => {
+    if (event.shiftKey === shiftHeld) return
+    shiftHeld = event.shiftKey
+    applySnap()
+  }
+  const onWindowBlur = () => {
+    if (!shiftHeld) return
+    shiftHeld = false
+    applySnap()
+  }
+  const eventElement = controlsElement ?? renderer.domElement
+  window.addEventListener('keydown', onShiftChange, true)
+  window.addEventListener('keyup', onShiftChange, true)
+  window.addEventListener('blur', onWindowBlur)
+  // Shift may already be down when the drag starts (before any key event reached us).
+  eventElement.addEventListener('pointerdown', onShiftChange, true)
 
   const syncTransformControlsScene = () => {
     const scene = getActiveScene()
@@ -156,8 +206,9 @@ export function setupTransformControls(
   }
 
   const onMouseDown = () => {
+    gizmoActive = true
     setOrbitControlsEnabled(false)
-    transformScrub.begin()
+    transformScrub.begin(transformControls.object)
   }
 
   const onObjectChange = () => {
@@ -165,6 +216,7 @@ export function setupTransformControls(
   }
 
   const onMouseUp = () => {
+    gizmoActive = false
     setOrbitControlsEnabled(true)
     captureAttachedTransform()
     transformScrub.end(true)
@@ -197,12 +249,20 @@ export function setupTransformControls(
       onToolbarUpdateNeeded()
     },
     isEnabled: () => enabled,
+    isSnapEnabled: () => snapEnabled,
+    setSnapEnabled: (nextEnabled) => {
+      snapEnabled = nextEnabled
+      applySnap()
+      onToolbarUpdateNeeded()
+    },
     setEnabled: (nextEnabled) => {
       enabled = nextEnabled
       updateAttachment()
       onToolbarUpdateNeeded()
     },
     hasSelectedObject: () => hasSelection,
+    isGizmoActive: () => gizmoActive,
+    getHelperObject: () => transformControlsHelper,
     refresh: () => {
       updateAttachment()
       onToolbarUpdateNeeded()
@@ -213,6 +273,10 @@ export function setupTransformControls(
       transformControls.removeEventListener('objectChange', onObjectChange)
       transformControls.removeEventListener('mouseUp', onMouseUp)
       unsubscribeFromSelection()
+      window.removeEventListener('keydown', onShiftChange, true)
+      window.removeEventListener('keyup', onShiftChange, true)
+      window.removeEventListener('blur', onWindowBlur)
+      eventElement.removeEventListener('pointerdown', onShiftChange, true)
 
       if (transformControlsScene) {
         transformControlsScene.remove(transformControlsHelper)

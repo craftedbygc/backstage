@@ -62,6 +62,9 @@
       "@unseenco/backstage/threejs/extension": [
         "./packages/threejs/src/extension.ts"
       ],
+      "@unseenco/backstage/threejs/r3f": [
+        "./packages/threejs/src/r3f.ts"
+      ],
       "@unseenco/backstage/gsap": [
         "./packages/gsap/src/index.ts"
       ],

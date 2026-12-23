@@ -1,12 +1,16 @@
 import {types} from '@unseenco/backstage'
-import {OrthographicCamera, PerspectiveCamera} from 'three'
-import type {Camera} from 'three'
+import type {Camera, OrthographicCamera, PerspectiveCamera} from 'three'
 
 type ProjectionCamera = PerspectiveCamera | OrthographicCamera
 
+// Flags, not instanceof: an app may end up with two copies of three.
+const isPerspectiveCamera = (camera: Camera): camera is PerspectiveCamera =>
+  (camera as {isPerspectiveCamera?: boolean}).isPerspectiveCamera === true
+
 function isProjectionCamera(camera: Camera): camera is ProjectionCamera {
   return (
-    camera instanceof PerspectiveCamera || camera instanceof OrthographicCamera
+    isPerspectiveCamera(camera) ||
+    (camera as {isOrthographicCamera?: boolean}).isOrthographicCamera === true
   )
 }
 
@@ -60,7 +64,8 @@ export function buildCameraProps(
   const sensorHeight = options.sensorHeight ?? DEFAULT_SENSOR_HEIGHT_MM
   const projectionCamera = isProjectionCamera(camera) ? camera : null
   const trackFocalLength =
-    projectionCamera instanceof PerspectiveCamera &&
+    projectionCamera !== null &&
+    isPerspectiveCamera(projectionCamera) &&
     !exclude.includes('focalLength')
   const trackNear = projectionCamera !== null && !exclude.includes('near')
   const trackFar = projectionCamera !== null && !exclude.includes('far')
@@ -92,7 +97,11 @@ export function buildCameraProps(
     })
   }
 
-  if (trackFocalLength && projectionCamera instanceof PerspectiveCamera) {
+  if (
+    trackFocalLength &&
+    projectionCamera &&
+    isPerspectiveCamera(projectionCamera)
+  ) {
     config.focalLength = types.number(
       fovToFocalLength(projectionCamera.fov, sensorHeight),
       {
@@ -125,7 +134,7 @@ export function buildCameraProps(
 
     if (
       trackFocalLength &&
-      target instanceof PerspectiveCamera &&
+      isPerspectiveCamera(target) &&
       values.focalLength !== undefined
     ) {
       target.fov = focalLengthToFov(values.focalLength, sensorHeight)

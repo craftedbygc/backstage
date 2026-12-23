@@ -113,6 +113,12 @@ export interface PaneClassDefinition {
   //   paneId: string
   // }>
 
+  /**
+   * Size in pixels of a new pane, which then opens beside the outline. Without
+   * it, a pane covers the middle of the window.
+   */
+  defaultSize?: {width: number; height: number}
+
   /** Mount the pane into a DOM node; return a dispose function when unmounting. */
   mount: (opts: {paneId: string; node: HTMLElement}) => () => void
 }
@@ -149,6 +155,14 @@ export type ToolconfigFlyoutMenuItem = {
   onClick?: () => void
   /** Orange unsaved dot (same as outline toolbar). */
   showUnsavedIndicator?: boolean
+  /**
+   * When defined, the item shows a check column and is announced as a
+   * checkbox (`true` = ticked). If any item in a flyout sets it, give it to
+   * each item you want ticked or unticked; all items align with the column.
+   */
+  checked?: boolean
+  /** Draw a divider above this item. */
+  separatorBefore?: boolean
 }
 
 export type ToolConfigFlyoutMenu = {
@@ -265,6 +279,43 @@ export interface IStudioUI {
    * the viewport is released (e.g. studio hidden while docked).
    */
   onDockedResize(listener: (viewport: IDockedViewport | null) => void): VoidFn
+
+  /**
+   * Keeps a canvas matching the docked viewport, for apps whose canvas is
+   * `position: fixed`, sized with 100vw/100vh, or sized from
+   * `window.innerWidth`. Works with any canvas (OGL, Pixi, raw WebGL, 2D).
+   *
+   * Studio marks the canvas, the overlay and their ancestors, then fires a
+   * window `resize` so apps sized from `innerWidth` lay out again. Once layout
+   * settles it calls `onResize` with the canvas's CSS size. It never touches
+   * `canvas.width` or `canvas.height`: resize your renderer in `onResize`.
+   * Does nothing until Studio docks. Several canvases can be fitted at once.
+   *
+   * @param canvas - The canvas to fit.
+   * @param options - `overlay`: An element over the canvas that receives events;
+   * fitted like the canvas.
+   * `onResize`: Called with the canvas's CSS size when it is
+   * docked, or has just undocked, and the size changed.
+   * @returns Disposer that removes everything it added.
+   *
+   * @example
+   * ```ts
+   * const stop = studio.ui.fitDockedCanvas(canvas, {
+   *   onResize({width, height}) {
+   *     canvas.width = width * devicePixelRatio
+   *     canvas.height = height * devicePixelRatio
+   *     draw()
+   *   },
+   * })
+   * ```
+   */
+  fitDockedCanvas(
+    canvas: HTMLCanvasElement,
+    options?: {
+      overlay?: HTMLElement
+      onResize?: (size: {width: number; height: number}) => void
+    },
+  ): VoidFn
 
   /**
    * Renders an extension toolset into a DOM node.
@@ -680,6 +731,16 @@ export default class BackstageStudio implements IStudio {
 
     onDockedResize(listener: (viewport: IDockedViewport | null) => void) {
       return getStudio().ui.onDockedResize(listener)
+    },
+
+    fitDockedCanvas(
+      canvas: HTMLCanvasElement,
+      options?: {
+        overlay?: HTMLElement
+        onResize?: (size: {width: number; height: number}) => void
+      },
+    ) {
+      return getStudio().ui.fitDockedCanvas(canvas, options)
     },
 
     renderToolset(toolsetId: string, htmlNode: HTMLElement) {

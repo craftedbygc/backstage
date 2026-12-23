@@ -125,6 +125,11 @@
       "import": "./dist/threejs/extension.mjs",
       "require": "./dist/threejs/extension.js"
     },
+    "./threejs/r3f": {
+      "types": "./dist/threejs/r3f.d.ts",
+      "import": "./dist/threejs/r3f.mjs",
+      "require": "./dist/threejs/r3f.js"
+    },
     "./gsap": {
       "types": "./dist/gsap/index.d.ts",
       "import": "./dist/gsap/index.mjs",
@@ -148,6 +153,7 @@
     "lodash-es": "^4.17.21"
   },
   "peerDependencies": {
+    "@react-three/fiber": ">=8.0.0",
     "gsap": ">=3.0.0",
     "lenis": ">=1.0.0",
     "react": ">=16.8.0",
@@ -155,6 +161,9 @@
     "three": ">=0.185.0"
   },
   "peerDependenciesMeta": {
+    "@react-three/fiber": {
+      "optional": true
+    },
     "gsap": {
       "optional": true
     },
