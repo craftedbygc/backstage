@@ -238,6 +238,42 @@ describe('shared objects: edits', () => {
     })
   })
 
+  test('edits in a variant that does not override the object change what it shows', async () => {
+    const {sheetA, carA, carB, objA, set, stored, current, studio} =
+      await setup({
+        $shared: statics({Car: {roughness: 0.2, position: {x: 5}}}),
+        A: statics({Car: {roughness: 0.9}}),
+      })
+    sheetA.declareSequenceVariants(['default', 'mobile'])
+    studio.transaction(({stateEditors}) =>
+      setStudioActiveSequenceVariant(
+        objA.sheet.address,
+        'mobile' as any,
+        stateEditors,
+      ),
+    )
+
+    set(carA.props.position.x, 7)
+    expect(carA.value.position.x).toBe(7)
+    expect(carB.value.position.x).toBe(7)
+
+    set(carA.props.roughness, 0.4)
+    expect(carA.value.roughness).toBe(0.4)
+    expect(stored('A', 'Car')).toEqual({roughness: 0.4})
+    expect(stored('$shared', 'Car')).toEqual({
+      roughness: 0.2,
+      position: {x: 7},
+    })
+
+    // The prop default, not the shared value under the sheet's own.
+    studio.transaction(({stateEditors}) =>
+      resetPropToDefault(stateEditors, objA, ['roughness'], 'mobile' as any),
+    )
+    expect(carA.value.roughness).toBe(0.5)
+    expect(stored('A', 'Car')).toEqual({roughness: 0.5})
+    expect(current().A.staticOverridesByVariant?.mobile).toBeUndefined()
+  })
+
   test('unset removes the layer that shows', async () => {
     const {carB, studio, stored} = await setup({
       $shared: statics({Car: {roughness: 0.2}}),

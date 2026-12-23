@@ -31,7 +31,9 @@ import {
   copyPrimitivePropSequenceFromDefaultToVariantInSheet,
   ensureSequenceStateInSheet,
   ensureVariantStaticOverridesByObjectInSheet,
+  getEditedSequenceVariantForObject,
   getSequenceStateFromSheet,
+  getSequenceVariantOwningTrackInSheetState,
   migrateSheetSequenceState,
   unblockInheritedSequencePropOnVariantInSheet,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
@@ -83,6 +85,7 @@ import sortBy from 'lodash-es/sortBy'
 import {val} from '@unseenco/backstage/dataverse'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import getStudio from '@unseenco/backstage/studio/getStudio'
+import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import {
   clampSequenceEditorPosition,
@@ -983,6 +986,48 @@ namespace stateEditors {
             return s[p.objectKey]!
           }
 
+          /**
+           * The variant an edit to how a prop is sequenced goes to. When that
+           * isn't the variant asked for, because the object isn't overridden in
+           * it, this also drops what it has for the prop (Studio used to write
+           * there), which would hide the edit.
+           */
+          function _editedVariantOfProp(
+            p: WithoutSheetInstance<PropAddress> & {
+              sequenceVariant?: SequenceVariantId
+            },
+          ): {variantId: SequenceVariantId; droppedTrack: boolean} {
+            const shown = effectiveSequenceVariantForObjectKey(
+              p.objectKey,
+              p.sequenceVariant,
+            )
+            const sheetState =
+              stateEditors.coreByProject.historic.sheetsById._ensure(p)
+            const variantId = getEditedSequenceVariantForObject(
+              sheetState,
+              shown,
+              p.objectKey,
+            )
+            if (variantId === shown) return {variantId, droppedTrack: false}
+
+            const encodedPropPath = encodePathToProp(p.pathToProp)
+            unblockInheritedSequencePropOnVariantInSheet(
+              sheetState,
+              shown,
+              p.objectKey,
+              encodedPropPath,
+            )
+            const tracks = getSequenceStateFromSheet(sheetState, shown)
+              ?.tracksByObject[p.objectKey]
+            const trackId = tracks?.trackIdByPropPath[encodedPropPath]
+            if (!tracks || typeof trackId !== 'string') {
+              return {variantId, droppedTrack: false}
+            }
+            delete tracks.trackIdByPropPath[encodedPropPath]
+            delete tracks.trackData[trackId]
+            return {variantId, droppedTrack: true}
+          }
+
           export function setPrimitivePropAsSequenced(
             p: WithoutSheetInstance<PropAddress> & {
               sequenceVariant?: SequenceVariantId
@@ -994,10 +1039,7 @@ namespace stateEditors {
             if (isBackstageLiteStudio()) {
               return
             }
-            const variantId = effectiveSequenceVariantForObjectKey(
-              p.objectKey,
-              p.sequenceVariant,
-            )
+            const {variantId} = _editedVariantOfProp(p)
             const sheetState =
               stateEditors.coreByProject.historic.sheetsById._ensure(p)
             const pathEncoded = encodePathToProp(p.pathToProp)
@@ -1009,7 +1051,10 @@ namespace stateEditors {
               pathEncoded,
             )
 
-            const tracks = _ensureTracksOfObject(p)
+            const tracks = _ensureTracksOfObject({
+              ...p,
+              sequenceVariant: variantId,
+            })
             const possibleTrackId = tracks.trackIdByPropPath[pathEncoded]
             if (typeof possibleTrackId === 'string') return
 
@@ -1031,10 +1076,7 @@ namespace stateEditors {
               sequenceVariant?: SequenceVariantId
             },
           ) {
-            const variantId = effectiveSequenceVariantForObjectKey(
-              p.objectKey,
-              p.sequenceVariant,
-            )
+            const {variantId, droppedTrack} = _editedVariantOfProp(p)
             const sheetState =
               stateEditors.coreByProject.historic.sheetsById._ensure(p)
             const encodedPropPath = encodePathToProp(p.pathToProp)
@@ -1050,7 +1092,7 @@ namespace stateEditors {
             }
 
             if (variantId === DEFAULT_SEQUENCE_VARIANT) {
-              if (typeof variantTrackId !== 'string') return
+              if (typeof variantTrackId !== 'string' && !droppedTrack) return
             } else {
               const defaultTrackId = getSequenceStateFromSheet(
                 sheetState,
@@ -1079,7 +1121,7 @@ namespace stateEditors {
               sequenceVariant?: SequenceVariantId
             },
           ) {
-            const variantId = p.sequenceVariant ?? DEFAULT_SEQUENCE_VARIANT
+            const {variantId} = _editedVariantOfProp(p)
             const sheetState =
               stateEditors.coreByProject.historic.sheetsById._ensure(p)
             const encodedPropPath = encodePathToProp(p.pathToProp)
@@ -1098,7 +1140,10 @@ namespace stateEditors {
               return
             }
 
-            const tracks = _ensureTracksOfObject(p)
+            const tracks = _ensureTracksOfObject({
+              ...p,
+              sequenceVariant: variantId,
+            })
             const variantTrackId = tracks.trackIdByPropPath[encodedPropPath]
             if (typeof variantTrackId === 'string') {
               delete tracks.trackIdByPropPath[encodedPropPath]
@@ -1144,13 +1189,26 @@ namespace stateEditors {
             return template?.getInstance('default' as SheetInstanceId)
           }
 
+          /**
+           * The track, from the variant that has it: the one given (else the one
+           * Studio shows), or the default variant it is inherited from.
+           */
           function _getTrack(
             p: WithoutSheetInstance<SheetObjectAddress> & {
               trackId: SequenceTrackId
               sequenceVariant?: SequenceVariantId
             },
           ) {
-            return _ensureTracksOfObject(p).trackData[p.trackId]
+            const sequenceVariant = getSequenceVariantOwningTrackInSheetState(
+              stateEditors.coreByProject.historic.sheetsById._ensure(p),
+              p.objectKey,
+              p.trackId,
+              p.sequenceVariant ?? getStudioActiveSequenceVariant(p),
+            )
+            if (sequenceVariant === undefined) return undefined
+            return _ensureTracksOfObject({...p, sequenceVariant}).trackData[
+              p.trackId
+            ]
           }
 
           function _getBasicKeyframedTrack(

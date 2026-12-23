@@ -137,7 +137,8 @@ until it fits.
   is fuzzy: the letters must appear in order, so `hdbtn` finds
   `Header / Button`. A matching sheet shows all its objects.
 - **Variants:** each sheet lists its variants; click one to make it active. A
-  non-default variant lists only the objects overridden in it.
+  non-default variant lists only the objects overridden in it. Edits to any
+  other object [go to `default`](./sheet-variants.md#overriding-an-object).
 - **Dots:** a dot on a project, sheet or object means it changed from the saved
   state file.
 

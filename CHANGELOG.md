@@ -262,6 +262,12 @@
   - **Studio:** "Revert to saved value" in a sequence variant removes a value
     the variant never had saved. It stored a copy of the `default` variant's
     value, which then stopped following it.
+  - **Studio:** Edits to an object that isn't overridden in the active sequence
+    variant go to `default`, whose values it shows. They used to be stored in
+    the variant, where nothing read them, so the value sprang back.
+  - **Studio:** In a sequence variant, dragging, deleting or pasting several
+    inherited keyframes at once works, and easing, tween name and graph editor
+    changes to an overridden object no longer change `default`.
   - **Studio:** GSAP clips made in Studio were skipped by remote version merges,
     the unsaved changes dialog and agent previews, so their changes were
     dropped, unlisted or not carried over. They are now merged (one clip added

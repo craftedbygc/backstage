@@ -196,15 +196,6 @@ export default function createTransactionPrivateApi(
             const {byObject} =
               stateEditors.coreByProject.historic.sheetsById.staticOverrides
 
-            if (!root.template.isSharedPropPath(path)) {
-              setStaticOverride(
-                byObject.setValueOfPrimitiveProp,
-                byObject.unsetValueOfPrimitiveProp,
-                {...propAddress, sequenceVariant: activeVariant},
-              )
-              return
-            }
-
             const sheetsById =
               drafts.historic.coreByProject[root.address.projectId]?.sheetsById
             const target = getStaticEditAddress(
@@ -213,6 +204,16 @@ export default function createTransactionPrivateApi(
               sheetsById,
               activeVariant,
             )
+
+            if (!root.template.isSharedPropPath(path)) {
+              setStaticOverride(
+                byObject.setValueOfPrimitiveProp,
+                byObject.unsetValueOfPrimitiveProp,
+                {...propAddress, sequenceVariant: target.sequenceVariant},
+              )
+              return
+            }
+
             // Once there's a value here, it stays, whatever it's set to: on a
             // sheet it's what keeps the sheet from following the shared value,
             // and a shared one can sit on top of different defaults.

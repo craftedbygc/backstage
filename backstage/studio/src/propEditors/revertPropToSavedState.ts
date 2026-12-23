@@ -12,6 +12,7 @@ import {
   DEFAULT_SEQUENCE_VARIANT,
   blockInheritedSequencePropOnVariantInSheet,
   ensureSequenceStateInSheet,
+  getEditedSequenceVariantForObject,
   getSequenceStateFromSheet,
   getVariantOwnStaticOverridesByObject,
   unblockInheritedSequencePropOnVariantInSheet,
@@ -40,6 +41,33 @@ import {
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
 type SheetState = Parameters<typeof getSequenceStateFromSheet>[0]
+
+/**
+ * The variants a prop is reverted in. Both are the one its edits go to, except
+ * that a track the shown variant has of its own is reverted there.
+ */
+function getVariantsToRevert(
+  currentSheetState: SheetState,
+  shownVariant: SequenceVariantId,
+  objectKey: ObjectAddressKey,
+  pathToProp: PathToProp,
+): {staticVariant: SequenceVariantId; trackVariant: SequenceVariantId} {
+  const staticVariant = getEditedSequenceVariantForObject(
+    currentSheetState,
+    shownVariant,
+    objectKey,
+  )
+  const hasOwnTrack = !!getTrackAtPropPath(
+    currentSheetState,
+    shownVariant,
+    objectKey,
+    pathToProp,
+  )
+  return {
+    staticVariant,
+    trackVariant: hasOwnTrack ? shownVariant : staticVariant,
+  }
+}
 
 function getTrackAtPropPath(
   sheetState: SheetState,
@@ -334,19 +362,25 @@ export function propCanRevertToSavedState(
   )?.sheetsById
   const currentSheetState = currentSheetsById?.[sheetId]
   const onDiskSheetState = loadedProjectHistoric.sheetsById[sheetId]
+  const {staticVariant, trackVariant} = getVariantsToRevert(
+    currentSheetState,
+    sequenceVariant,
+    obj.address.objectKey,
+    pathToProp,
+  )
 
   return (
     staticOverrideAtPathDiffers(
       currentSheetState,
       onDiskSheetState,
-      sequenceVariant,
+      staticVariant,
       obj.address.objectKey,
       pathToProp,
     ) ||
     sequenceAtPathDiffers(
       currentSheetState,
       onDiskSheetState,
-      sequenceVariant,
+      trackVariant,
       obj.address.objectKey,
       pathToProp,
     ) ||
@@ -425,17 +459,24 @@ export function revertPropToSavedState(
     loadedProjectHistoric.sheetsById,
   )
 
+  const {staticVariant, trackVariant} = getVariantsToRevert(
+    currentSheetState,
+    sequenceVariant,
+    obj.address.objectKey,
+    pathToProp,
+  )
+
   const staticDiffers = staticOverrideAtPathDiffers(
     currentSheetState,
     onDiskSheetState,
-    sequenceVariant,
+    staticVariant,
     obj.address.objectKey,
     pathToProp,
   )
   const sequenceDiffers = sequenceAtPathDiffers(
     currentSheetState,
     onDiskSheetState,
-    sequenceVariant,
+    trackVariant,
     obj.address.objectKey,
     pathToProp,
   )
@@ -447,7 +488,7 @@ export function revertPropToSavedState(
       stateEditors,
       obj,
       pathToProp,
-      sequenceVariant,
+      staticVariant,
       currentSheetState,
       onDiskSheetState,
     )
@@ -458,7 +499,7 @@ export function revertPropToSavedState(
       stateEditors,
       obj,
       pathToProp,
-      sequenceVariant,
+      trackVariant,
       currentSheetState,
       onDiskSheetState,
       propConfig,

@@ -13,6 +13,7 @@ import {
   blockInheritedSequencePropOnVariantInSheet,
   DEFAULT_SEQUENCE_VARIANT,
   getDefaultStaticOverridesByObject,
+  getEditedSequenceVariantForObject,
   getSequenceStateFromSheet,
   getVariantOwnStaticOverridesByObject,
   isObjectAssignedToSequenceVariant,
@@ -61,6 +62,18 @@ const ownAddress = (
   objectKey: obj.address.objectKey,
   sequenceVariant,
 })
+
+/** The variant whose values the object shows in `variant`: edits go there. */
+const editedVariantOf = (
+  obj: SheetObject,
+  sheetsById: SheetsById | undefined,
+  variant: SequenceVariantId,
+): SequenceVariantId =>
+  getEditedSequenceVariantForObject(
+    sheetsById?.[obj.address.sheetId],
+    variant,
+    obj.address.objectKey,
+  )
 
 /** Where the values this object shares are stored; undefined if it shares none. */
 export function sharedAddressOf(
@@ -130,17 +143,11 @@ export function getStaticEditAddress(
   sheetsById: SheetsById | undefined,
   variant: SequenceVariantId,
 ): StaticValueAddress {
-  const own = ownAddress(obj, variant)
-  if (getSharedPropLayer(obj, path, sheetsById, variant) !== 'shared') {
-    return own
-  }
+  const editedVariant = editedVariantOf(obj, sheetsById, variant)
+  const own = ownAddress(obj, editedVariant)
   if (
-    variant !== DEFAULT_SEQUENCE_VARIANT &&
-    isObjectAssignedToSequenceVariant(
-      sheetsById?.[obj.address.sheetId],
-      variant,
-      obj.address.objectKey,
-    )
+    editedVariant !== DEFAULT_SEQUENCE_VARIANT ||
+    getSharedPropLayer(obj, path, sheetsById, variant) !== 'shared'
   ) {
     return own
   }
@@ -361,16 +368,7 @@ export function overrideOnThisSheet(
   variant: SequenceVariantId,
 ): void {
   const sheets = draftSheets(stateEditors, obj)
-  const target = ownAddress(
-    obj,
-    isObjectAssignedToSequenceVariant(
-      sheets[obj.address.sheetId],
-      variant,
-      obj.address.objectKey,
-    )
-      ? variant
-      : DEFAULT_SEQUENCE_VARIANT,
-  )
+  const target = ownAddress(obj, editedVariantOf(obj, sheets, variant))
   for (const path of paths) {
     if (getSharedPropLayer(obj, path, sheets, variant) !== 'shared') continue
     staticEditors(stateEditors).setValueOfPrimitiveProp({
@@ -493,14 +491,15 @@ export function resetPropToDefault(
 
   // Without its own value the prop would show the shared one, not the default.
   const shared = sharedAddressOf(obj.template)
+  const editedVariant = editedVariantOf(obj, sheets, variant)
   if (
-    variant === DEFAULT_SEQUENCE_VARIANT &&
+    editedVariant === DEFAULT_SEQUENCE_VARIANT &&
     shared &&
     obj.template.isSharedPropPath(path) &&
     storedStaticValue(sheets, shared, path) !== undefined
   ) {
     staticEditors(stateEditors).setValueOfPrimitiveProp({
-      ...ownAddress(obj, variant),
+      ...ownAddress(obj, editedVariant),
       pathToProp: path,
       value: defaultValue(obj.template, path),
     })
