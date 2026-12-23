@@ -217,6 +217,8 @@ describeFull('sequence clips', () => {
       clips: [clip({mode: 'add'})],
     })
     expect(xAt(4)).toEqual([1020])
+    // Before the clip, where it adds nothing to take off the value set.
+    expect(xAt(0)).toEqual([1000])
     studio.transaction(({set}) => set(camera.props.x, 0))
     expect(xAt(4, 6)).toEqual([20, 40])
   })
