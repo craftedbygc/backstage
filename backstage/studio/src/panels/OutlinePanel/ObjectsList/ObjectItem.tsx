@@ -10,6 +10,7 @@ import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/vari
 import React from 'react'
 import BaseItem, {
   RowOverrideDot,
+  RowSharedMark,
   RowUnsavedDot,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
 import {ObjectIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
@@ -21,6 +22,7 @@ import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {objectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/objectHasDivergedFromSavedState'
 import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/savedStateTitles'
 import {getObjectResetMenuItems} from '@unseenco/backstage/studio/propEditors/objectResetMenuItems'
+import {describeSharing} from '@unseenco/backstage/studio/utils/sharedProps'
 import {openInEditorMenuItems} from '@unseenco/backstage/studio/devServer/openInEditor'
 import {
   HighlightedText,
@@ -73,6 +75,11 @@ export const ObjectItem: React.FC<{
 
   const hasDivergedFromSavedState = usePrism(
     () => objectHasDivergedFromSavedState(sheetObject),
+    [sheetObject],
+  )
+
+  const sharedWith = usePrism(
+    () => describeSharing(sheetObject.template),
     [sheetObject],
   )
 
@@ -213,8 +220,11 @@ export const ObjectItem: React.FC<{
           )
         }
         end={
-          hasDivergedFromSavedState || variant !== DEFAULT_SEQUENCE_VARIANT ? (
+          hasDivergedFromSavedState ||
+          sharedWith.length > 0 ||
+          variant !== DEFAULT_SEQUENCE_VARIANT ? (
             <>
+              {sharedWith.length > 0 && <RowSharedMark sheets={sharedWith} />}
               {variant !== DEFAULT_SEQUENCE_VARIANT && (
                 <RowOverrideDot variant={variant} />
               )}

@@ -11,6 +11,8 @@ import type {
 } from '@unseenco/backstage-shared/utils/ids'
 import {validateInstanceId} from '@unseenco/backstage-shared/utils/sanitizers'
 import {validateAndSanitiseSlashedPathOrThrow} from '@unseenco/backstage-shared/utils/slashedPaths'
+import {isSharedSheetId} from '@unseenco/backstage-shared/utils/sharedObjects'
+import {InvalidArgumentError} from '@unseenco/backstage-shared/utils/errors'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import {notify} from '@unseenco/backstage-shared/notify'
 import type {SheetSequenceMode} from '@unseenco/backstage/sheets/sheetSequenceMode'
@@ -203,6 +205,12 @@ export default class BackstageProject implements IProject {
       sheetId,
       'project.sheet',
     )
+
+    if (isSharedSheetId(sanitizedPath)) {
+      throw new InvalidArgumentError(
+        `The sheet id "${sanitizedPath}" is reserved for the values of shared objects. Use another id.`,
+      )
+    }
 
     let instanceId: string = 'default'
     let sheetOpts: ISheetOptions | undefined

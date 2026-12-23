@@ -260,6 +260,14 @@
   background: var(--studio-accent);
 }
 
+/* An object whose values are shared with other sheets. */
+.shr {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--studio-text-3);
+}
+
 /* Matched characters while filtering. */
 .mark {
   color: var(--studio-accent-text);

@@ -142,11 +142,15 @@ export function isPropValueEqualToDefault(
  * `underneath` holds the values the map sits on top of (same shape as `map`).
  * A leaf is only removed when it equals the value there, falling back to the
  * prop default for leaves it has nothing for.
+ *
+ * Leaves for which `keep` returns true are never removed.
  */
 export function stripDefaultPropValuesFromMap(
   map: SerializableMap,
   config: PropTypeConfig,
   underneath?: SerializableMap,
+  keep?: (path: PathToProp) => boolean,
+  path: PathToProp = [],
 ): SerializableMap {
   if (config.type === 'compound') {
     const result: SerializableMap = {}
@@ -164,11 +168,16 @@ export function stripDefaultPropValuesFromMap(
           value as SerializableMap,
           subConfig,
           isPlainObjectValue(subUnderneath) ? subUnderneath : undefined,
+          keep,
+          [...path, key],
         )
         if (Object.keys(stripped).length > 0) {
           result[key] = stripped
         }
-      } else if (!isPropValueEqualToDefault(value, subConfig, subUnderneath)) {
+      } else if (
+        keep?.([...path, key]) ||
+        !isPropValueEqualToDefault(value, subConfig, subUnderneath)
+      ) {
         result[key] = value as SerializableValue
       }
     }

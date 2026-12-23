@@ -45,6 +45,7 @@ import {
   createObjectPropConfigLookup,
   stripDefaultPropValuesFromOnDiskState,
 } from '@unseenco/backstage-shared/utils/defaultPropValues'
+import {createSharedLinkLookup} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {stripSequenceDataFromOnDiskState} from './stripSequenceDataFromOnDiskState'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
@@ -305,6 +306,7 @@ export default class StudioStore {
         createTransientPropPathsLookup(projectId),
       ),
       createObjectPropConfigLookup(projectId),
+      createSharedLinkLookup(projectId),
     )
 
     if (isBackstageLiteStudio()) {

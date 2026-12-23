@@ -23,6 +23,7 @@ import type {
   TransientPropPath,
   StaticPropPath,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
+import type {SharedObjectOption} from '@unseenco/backstage-shared/utils/sharedObjects'
 import type {StrictRecord} from '@unseenco/backstage-shared/utils/types'
 import type {ILogger} from '@unseenco/backstage-shared/logger'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
@@ -133,6 +134,7 @@ export default class Sheet {
     transient?: readonly TransientPropPath[],
     staticPropPaths?: readonly StaticPropPath[],
     outlineOrder?: number,
+    shared?: SharedObjectOption,
   ): SheetObject {
     const objTemplate = this.template.getObjectTemplate(
       objectKey,
@@ -149,6 +151,10 @@ export default class Sheet {
 
     if (outlineOrder !== undefined) {
       objTemplate.setOutlineOrder(outlineOrder)
+    }
+
+    if (shared !== undefined) {
+      objTemplate.setShared(shared, config)
     }
 
     const object = objTemplate.createInstance(this, nativeObject, config)

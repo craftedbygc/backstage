@@ -1,3 +1,4 @@
+import {sheetDisplayName} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import React, {useEffect, useReducer, useRef, useState} from 'react'
 import {aiBridgeState} from '@unseenco/backstage/studio/ai/bridge'
@@ -48,16 +49,17 @@ const SUMMARY_ROWS = 4
 const ChangeList: React.FC<{props: ChangedProp[]}> = ({props}) => {
   const shown = props.slice(0, SUMMARY_ROWS)
   const rest = props.slice(SUMMARY_ROWS)
-  const restSheets = [...new Set(rest.map((p) => p.sheetId))]
+  const restSheets = [...new Set(rest.map((p) => sheetDisplayName(p.sheetId)))]
   return (
     <div className={styles.summaryList}>
       {shown.map((p, i) => {
-        const object = p.objectKey ?? p.sheetId
+        const sheet = sheetDisplayName(p.sheetId)
+        const object = p.objectKey ?? sheet
         return (
           <div
             key={i}
             className={styles.change}
-            title={`${p.sheetId} › ${object} › ${p.path}: ${p.from} → ${p.to}`}
+            title={`${sheet} › ${object} › ${p.path}: ${p.from} → ${p.to}`}
           >
             <span className={styles.object}>{object}</span>
             <span className={styles.prop}>{p.path}</span>

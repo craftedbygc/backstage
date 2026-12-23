@@ -1,3 +1,7 @@
+import {
+  isSharedSheetId,
+  sheetDisplayName,
+} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import React, {useLayoutEffect, useMemo, useRef, useState} from 'react'
 import mg from './MergeDialog.module.css'
@@ -16,6 +20,7 @@ import type {CompareSide} from './changeCompare'
 import {
   closeUnsavedChanges,
   defaultValueOf,
+  sharedValueOf,
   listPendingUnsavedChanges,
   revertUnsavedChanges,
   unsavedChangesDialogOpen,
@@ -78,7 +83,8 @@ const plural = (n: number, one: string, many = `${one}s`) =>
 
 /**
  * A static value as a cell shows it. No value on a side means no override:
- * the prop is at its default (in a variant: at the base value).
+ * the prop is at its shared value or its default (in a variant: at the base
+ * value).
  */
 function describeValue(
   change: UnsavedChange,
@@ -89,6 +95,13 @@ function describeValue(
     return {text: formatChangedValue(v), value: v, none: false}
   if (change.objectKey === undefined) return {text: 'not set', none: true}
   if (change.path.startsWith('[')) return {text: 'no override', none: true}
+  const shared = sharedValueOf(change, side)
+  if (shared !== undefined)
+    return {
+      text: `shared · ${formatChangedValue(shared)}`,
+      value: shared,
+      none: true,
+    }
   const def = defaultValueOf(change)
   return def === undefined
     ? {text: 'default', none: true}
@@ -107,6 +120,12 @@ function kindText(change: UnsavedChange): string {
     return describeTrackChange(
       summarizeTrackChange(change.raw.before, change.raw.after),
     )
+  if (isSharedSheetId(change.sheetId)) {
+    if (change.raw.before === undefined) return 'new shared value'
+    return change.raw.after === undefined
+      ? 'shared value removed'
+      : 'shared value'
+  }
   const sheetLevel = change.objectKey === undefined
   if (change.raw.before === undefined)
     return sheetLevel ? 'added' : 'new override'
@@ -191,7 +210,10 @@ function Detail({
   change: UnsavedChange
   showProject: boolean
 }) {
-  const where = [showProject && change.projectId, change.sheetId]
+  const where = [
+    showProject && change.projectId,
+    sheetDisplayName(change.sheetId),
+  ]
     .filter(Boolean)
     .join(' › ')
   return (

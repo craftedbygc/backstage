@@ -9,6 +9,7 @@ import type {ContextMenuItem} from '@unseenco/backstage/studio/uiComponents/chor
 import {
   Close,
   CrumbChevron,
+  Link,
 } from '@unseenco/backstage/studio/uiComponents/icons'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
@@ -70,8 +71,10 @@ const DetailHead: React.FC<{
   mark?: React.ReactNode
   actions?: ContextMenuItem[]
   title?: string
+  /** The sheets that share the object's values (`describeSharing`). */
+  sharedWith?: string[]
   ref?: React.Ref<HTMLDivElement>
-}> = ({path, mark, actions, title, ref}) => {
+}> = ({path, mark, actions, title, sharedWith = [], ref}) => {
   const {isDocked} = useLayoutMode()
   const pinned = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
   const enabledActions = (actions ?? []).filter((a) => a.enabled !== false)
@@ -101,6 +104,17 @@ const DetailHead: React.FC<{
           })}
         </div>
       </Tooltip>
+      {sharedWith.length > 0 && (
+        <Tooltip content={`Shared: ${sharedWith.join(', ')}`}>
+          <span
+            className={styles.shared}
+            role="img"
+            aria-label={`Shared: ${sharedWith.join(', ')}`}
+          >
+            <Link />
+          </span>
+        </Tooltip>
+      )}
       {enabledActions.length > 0 && (
         <Menu
           tooltip="Object actions"

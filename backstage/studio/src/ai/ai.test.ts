@@ -787,3 +787,49 @@ describeFull('UI tools', () => {
     expect(err(run('scrub', {projectId, time: 1e6})).code).toBe('OUT_OF_RANGE')
   })
 })
+
+describe('shared objects', () => {
+  async function setupShared() {
+    const s = await setup()
+    const {sheet, project, projectId} = s
+    const config = {roughness: t.number(0.5), tint: t.rgba()}
+    const a = sheet.publicApi.object('Car', config, {shared: true})
+    const b = project
+      .sheet('Other')
+      .object('Props / Car', config, {shared: 'Car'})
+    return {...s, a, b, car: `${projectId}::Sheet::Car`}
+  }
+
+  test('setStatic changes the shared value and says where else it shows', async () => {
+    const {a, b, car} = await setupShared()
+    const set = {object: car, propPath: 'roughness', value: 0.2}
+    expect(ok(run('setStatic', set)).edit).toBe(
+      'Car / roughness: set to 0.2 (shared: also changes Other / Props / Car)',
+    )
+    expect([a.value.roughness, b.value.roughness]).toEqual([0.2, 0.2])
+  })
+
+  test('thisSheetOnly keeps the change on the sheet, and later edits too', async () => {
+    const {a, b, car} = await setupShared()
+    const set = {object: car, propPath: 'roughness', value: 0.2}
+    expect(ok(run('setStatic', {...set, thisSheetOnly: true})).edit).toBe(
+      'Car / roughness: set to 0.2',
+    )
+    ok(run('setStatic', {...set, value: 0.3}))
+    expect([a.value.roughness, b.value.roughness]).toEqual([0.3, 0.5])
+
+    const described = ok(run('describeObject', {object: car}))
+    expect(described.sharedWith).toEqual(['Other / Props / Car'])
+    expect(described.props.map((p: R) => [p.path, p.shared])).toEqual([
+      ['roughness', 'overridden'],
+      ['tint', true],
+    ])
+  })
+
+  test('objects that share nothing say nothing about it', async () => {
+    const {box} = await setupShared()
+    const described = ok(run('describeObject', {object: box}))
+    expect(described).not.toHaveProperty('sharedWith')
+    expect(described.props[0]).not.toHaveProperty('shared')
+  })
+})

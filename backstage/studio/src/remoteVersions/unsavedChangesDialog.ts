@@ -1,3 +1,8 @@
+import {
+  getTemplateAt,
+  sharedAddressOf,
+  storedStaticValue,
+} from '@unseenco/backstage/studio/utils/sharedProps'
 import {Atom, val} from '@unseenco/backstage/dataverse'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 import getStudio from '@unseenco/backstage/studio/getStudio'
@@ -45,10 +50,33 @@ export function defaultValueOf(change: UnsavedChange): unknown {
   const propPath = change.raw.propPath
   if (objectKey === undefined || !propPath) return undefined
   const project = val(getStudio().projectsP)[change.projectId as ProjectId]
-  const sheet = project && val(project.sheetTemplatesP[change.sheetId])
-  const object = sheet && val(sheet.objectTemplatesP[objectKey as never])
+  const object = project && getTemplateAt(project, change.sheetId, objectKey)
   if (!object) return undefined
   return getIn(object.getDefaultValues().getValue(), propPath)
+}
+
+/**
+ * The shared value an object's prop follows on one side of a change, when its
+ * sheet has no value of its own there.
+ */
+export function sharedValueOf(
+  change: UnsavedChange,
+  side: 'before' | 'after',
+): unknown {
+  const {objectKey} = change
+  const propPath = change.raw.propPath
+  if (objectKey === undefined || !propPath) return undefined
+  const projectId = change.projectId as ProjectId
+  const project = val(getStudio().projectsP)[projectId]
+  const object = project && getTemplateAt(project, change.sheetId, objectKey)
+  if (!object || object.address.sheetId !== change.sheetId) return undefined
+  const shared = sharedAddressOf(object)
+  if (!shared || !object.isSharedPropPath(propPath)) return undefined
+  const state =
+    side === 'before'
+      ? getSavedProjectState(project)
+      : val(getStudio().atomP.historic.coreByProject[projectId])
+  return storedStaticValue(state?.sheetsById, shared, propPath)
 }
 
 /**

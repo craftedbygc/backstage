@@ -1,8 +1,9 @@
 # Shared objects, objects made in Studio, and sub sequences
 
 Plan for three Claude Backlog tickets, explored 2026-12-23 against `main` at
-111d48f0. Nothing is built. I tested the risky parts with a throwaway prototype;
-those results are marked **Tested**.
+111d48f0. **Built so far:** steps 0a and 1 (shared objects), see
+[`shared-objects.md`](../docs/guide/manual/shared-objects.md). I tested the
+risky parts with a throwaway prototype; those results are marked **Tested**.
 
 ## Short answers
 
@@ -142,9 +143,11 @@ values → **shared** → this sheet → this sheet's variant → keyframes and 
 - **Saving drops values that equal the prop default.** Shared value 5, this
   sheet 0, default 0: the 0 is removed on save and the prop jumps to 5.
   **Tested**, and **variants already have this bug today** (see
-  [Bugs found](#bugs-found-on-the-way)). An override may only be dropped if it
-  equals the value underneath it. `$shared` values should never be dropped,
-  because in Three.js the "default" comes from each scene's own object.
+  [Bugs found](#bugs-found-on-the-way)). `$shared` values should never be
+  dropped, because in Three.js the "default" comes from each scene's own object.
+  **As built:** an override of a shared prop is never dropped either, even when
+  it equals the shared value. "Override on this sheet" starts from that value,
+  so dropping it would undo the override on save.
 - **One JavaScript object used in two scenes.** If both sheets write to the same
   mesh or material, the last write wins. That is harmless while the values are
   the same, but not once one sheet overrides or animates. Three.js needs a rule:
@@ -394,9 +397,9 @@ Sizes are rough lines of product code, without tests: S under 150, M 150–500, 
 
 | Step  | What                                                                                                     | Size | Needs                     |
 | ----- | -------------------------------------------------------------------------------------------------------- | ---- | ------------------------- |
-| 0a    | Keep an override that equals the prop default when the value underneath differs. Fixes variants now.     | S    | –                         |
+| 0a ✓  | Keep an override that equals the prop default when the value underneath differs. Fixes variants now.     | S    | –                         |
 | 0b    | Include clip tracks in remote version merges. Fixes GSAP and Anime.js clips now.                         | S–M  | Anime.js branch merged    |
-| 1     | `shared` in core, edit routing, outline badge, prop menu, converting existing objects, agent tools, docs | M    | 0a                        |
+| 1 ✓   | `shared` in core, edit routing, outline badge, prop menu, converting existing objects, agent tools, docs | M    | 0a                        |
 | 2     | Three.js: `shared` option, automatic shared materials across sheets, one object in several scenes        | M    | 1, Three.js branch merged |
 | 3     | Clips in core, schema, merge, sampling. Usable by hand-written state in tests only.                      | M    | 0b                        |
 | 4     | Clips in Studio: add, move, stretch, trim, loop, mode, broken and driven states, agent tools, docs       | L    | 3                         |
@@ -431,7 +434,7 @@ everything. Lite gets only the shared layer and factories.
 
 ## Bugs found on the way
 
-Not fixed here. All are on `main` today.
+Found on `main` at 111d48f0. The first is fixed (step 0a); the rest aren't.
 
 1. **Variant values equal to the prop default are lost.** Default variant 5,
    mobile 0, prop default 0: saving removes mobile's 0, so mobile shows 5 after

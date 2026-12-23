@@ -292,6 +292,19 @@
   color: var(--studio-text-3);
 }
 
+/* A shared object's prop that has its own value on this sheet. Drawn over the
+   number editor's fill. */
+.chip[data-overridden]::before,
+.mini[data-overridden]::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: 2px;
+  background: var(--studio-accent);
+  pointer-events: none;
+}
+
 /* On a keyframe at the playhead (`.mini.kfd`). */
 .mini[data-kfd] {
   box-shadow: var(--studio-chip-ring), inset 0 -2px 0 var(--studio-key-line);

@@ -41,7 +41,13 @@ import {
   resolveEasing,
 } from './easing'
 import type {Bezier, ResolvedEasing} from './easing'
+import {val} from '@unseenco/backstage/dataverse'
 import {AiToolError} from './errors'
+import {
+  getStaticEditAddress,
+  getTemplatesSharing,
+  isOverriddenElsewhere,
+} from '@unseenco/backstage/studio/utils/sharedProps'
 import {
   currentValue,
   shownVariant,
@@ -411,7 +417,12 @@ function requireLeaf(
 
 export function planSetStatic(
   studio: Studio,
-  args: {object: ObjectAddressArg; propPath: string; value: unknown},
+  args: {
+    object: ObjectAddressArg
+    propPath: string
+    value: unknown
+    thisSheetOnly?: boolean
+  },
 ): PlannedEdit {
   const {obj, sheet} = resolveObject(studio, args.object)
   const a = addrOf(obj)
@@ -475,20 +486,53 @@ export function planSetStatic(
   }
   collect(path, conf, args.value, 'value')
 
+  // As in the details pane: a shared value, unless this sheet overrides it or
+  // the shown variant has its own version of the object.
+  const addressOf = (
+    leafPath: string[],
+    sheetsById: Parameters<typeof getStaticEditAddress>[2],
+  ): ObjAddr =>
+    args.thisSheetOnly || a.sequenceVariant !== DEFAULT_SEQUENCE_VARIANT
+      ? a
+      : getStaticEditAddress(obj, leafPath, sheetsById, a.sequenceVariant)
+
+  const sheetsNow = val(obj.template.project.pointers.historic.sheetsById)
+  const sharedLeaves = leaves.filter(
+    (leaf) => addressOf(leaf.path, sheetsNow).sheetId !== a.sheetId,
+  )
+  const alsoChanges = getTemplatesSharing(obj.template)
+    .filter(
+      (t) =>
+        t !== obj.template &&
+        sharedLeaves.some(
+          (leaf) =>
+            t.isSharedPropPath(leaf.path) &&
+            !isOverriddenElsewhere(t, leaf.path, sheetsNow),
+        ),
+    )
+    .map((t) => `${t.address.sheetId} / ${t.address.objectKey}`)
+
   return {
     tool: 'setStatic',
     args: toJsonSafe(args) ?? null,
     ...variantField(sheet),
     summary: `${label(obj, path)}: set to ${JSON.stringify(
       toJsonSafe(args.value),
-    )}`,
+    )}${
+      sharedLeaves.length > 0
+        ? alsoChanges.length > 0
+          ? ` (shared: also changes ${alsoChanges.join(', ')})`
+          : ' (shared)'
+        : ''
+    }`,
     destructive: false,
     apply: (api) => {
       ensureInVariant(api, obj, a)
+      const {sheetsById} = api.drafts.historic.coreByProject[a.projectId]
       for (const leaf of leaves) {
         api.stateEditors.coreByProject.historic.sheetsById.staticOverrides.byObject.setValueOfPrimitiveProp(
           {
-            ...a,
+            ...addressOf(leaf.path, sheetsById),
             pathToProp: leaf.path,
             value: leaf.value as SerializablePrimitive,
           },

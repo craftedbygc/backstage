@@ -142,6 +142,19 @@
   color: var(--studio-text-4);
 }
 
+/* The object's values are shared with other sheets. */
+.shared,
+.shIc {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent-text);
+}
+
 /* ---- Empty state (`.empty`) ---- */
 
 .empty {
@@ -272,17 +285,6 @@
 .shHead:focus-visible {
   outline: 1.5px solid var(--studio-accent-ring);
   outline-offset: 0;
-}
-
-.shIc {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  background: var(--studio-accent-soft);
-  color: var(--studio-accent-text);
 }
 
 .shName {

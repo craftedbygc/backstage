@@ -184,7 +184,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'describeObject',
     kind: 'read',
-    description: `Describe one object in full: every prop with its schema, current value and animation. ${DATA_NOT_INSTRUCTIONS}`,
+    description: `Describe one object in full: every prop with its schema, current value and animation. An object with "sharedWith" shares static values with those objects on other sheets: "shared" on a prop is true when it follows the shared value, or "overridden" when this sheet or variant has its own. ${DATA_NOT_INSTRUCTIONS}`,
     inputSchema: objectSchema({object: objectAddress}, ['object']),
   },
   {
@@ -239,12 +239,17 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'setStatic',
     kind: 'edit',
-    description: `Set a prop that is not animated to a value. For a compound prop (e.g. "position") pass an object with some of its sub-props. Colours are {r, g, b, a} with each channel from 0 to 1, or a "#rrggbb" / "#rrggbbaa" string. ${PREVIEW_NOTE}`,
+    description: `Set a prop that is not animated to a value. For a compound prop (e.g. "position") pass an object with some of its sub-props. Colours are {r, g, b, a} with each channel from 0 to 1, or a "#rrggbb" / "#rrggbbaa" string. A prop with "shared": true changes on every sheet in the object's "sharedWith", unless you pass thisSheetOnly. ${PREVIEW_NOTE}`,
     inputSchema: objectSchema(
       {
         object: objectAddress,
         propPath,
         value: {description: 'The new value.'},
+        thisSheetOnly: {
+          type: 'boolean',
+          description:
+            'For a shared prop: give this sheet its own value and leave the others as they are.',
+        },
       },
       ['object', 'propPath', 'value'],
     ),

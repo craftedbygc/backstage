@@ -12,6 +12,7 @@ import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {sharedValueHasDiverged} from '@unseenco/backstage/studio/utils/sharedProps'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 
 function staticOverrideAtPathDiffers(
@@ -135,6 +136,18 @@ export function propHasDivergedFromSavedState(
       activeVariant,
       obj.address.objectKey,
       pathToProp,
+    )
+  ) {
+    return true
+  }
+
+  if (
+    sharedValueHasDiverged(
+      obj,
+      pathToProp,
+      currentProjectHistoric?.sheetsById,
+      loadedProjectHistoric.sheetsById,
+      activeVariant,
     )
   ) {
     return true

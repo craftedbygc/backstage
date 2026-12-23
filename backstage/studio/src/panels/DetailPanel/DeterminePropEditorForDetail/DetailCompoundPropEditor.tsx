@@ -33,6 +33,7 @@ import DetailHead, {
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {describeSharing} from '@unseenco/backstage/studio/utils/sharedProps'
 import {
   isSheetPropsObjectKey,
   sheetObjectPropsTooltipNamespace,
@@ -71,6 +72,7 @@ function VectorComponentEditor<TPropTypeConfig extends PropTypeConfig_Number>({
       className={styles.mini}
       data-detail-prop-chip=""
       data-kfd={onKeyframe ? '' : undefined}
+      data-overridden={editingTools.valueSource?.overridden ? '' : undefined}
     >
       <NumberPropEditor
         editingTools={editingTools}
@@ -127,6 +129,10 @@ function DetailCompoundPropEditor<
   const activeVariant = usePrism(
     () => getStudioActiveSequenceVariant(obj.sheet.address),
     [obj.sheet.address],
+  )
+  const sharedWith = usePrism(
+    () => (isRootProps ? describeSharing(obj.template) : []),
+    [obj, isRootProps],
   )
   const label: string = propName || 'Props'
   const rootTitle = isSheetPropsObjectKey(obj.address.objectKey)
@@ -236,6 +242,7 @@ function DetailCompoundPropEditor<
           title={rootTitle}
           mark={tools.controlIndicators}
           actions={tools.contextMenuItems}
+          sharedWith={sharedWith}
           ref={targetRef}
         />
         <div className={styles.filter}>

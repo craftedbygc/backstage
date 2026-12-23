@@ -132,7 +132,7 @@ The mark to the left of each prop says how it's driven:
 
 Hover a static prop's mark and click the diamond to **sequence it**. On a sequenced prop, click the mark to add or remove a keyframe at the playhead, and use the arrows that appear around it to jump to the previous or next keyframe.
 
-Right-click a prop for **Sequence**, **Make static**, **Reset to default** and **Revert to saved value**; groups have the **… all** versions of each.
+Right-click a prop for **Sequence**, **Make static**, **Reset to default** and **Revert to saved value**; groups have the **… all** versions of each. Props of [shared objects](./shared-objects.md#in-studio) also have **Override on this sheet**, **Use shared value** and **Use this value on every sheet**.
 
 ## Sequencer
 
