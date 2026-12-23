@@ -1,6 +1,6 @@
 import {types} from '@unseenco/backstage'
 import type {ISheetObjectOptions} from '@unseenco/backstage'
-import type {ExcludeConfig, PropPathInput} from './config'
+import type {ExcludeConfig, PropPathInput, SharedOption} from './config'
 import {mergeExcludeInput} from './config'
 
 export type {PropPathInput} from './config'
@@ -176,6 +176,7 @@ export function buildSheetObjectPathOptions(
     static?: readonly StaticPropPath[]
     /** Shown next to the object in Studio (`Mesh`, `PointLight`, …). */
     typeLabel?: string
+    shared?: SharedOption
   },
 ): ISheetObjectOptions | undefined {
   const compoundConfig = types.compound(
@@ -194,7 +195,8 @@ export function buildSheetObjectPathOptions(
   if (
     transient.length === 0 &&
     staticPaths.length === 0 &&
-    !options.typeLabel
+    !options.typeLabel &&
+    options.shared === undefined
   ) {
     return undefined
   }
@@ -202,6 +204,18 @@ export function buildSheetObjectPathOptions(
   const result: ISheetObjectOptions = {}
   if (options.typeLabel) {
     result.typeLabel = options.typeLabel
+  }
+  if (options.shared !== undefined) {
+    result.shared =
+      typeof options.shared === 'object'
+        ? {
+            key: options.shared.key,
+            local: filterPropPathsMatchingConfig(
+              mergeTopLevelPropPaths(options.shared.local),
+              compoundConfig,
+            ),
+          }
+        : options.shared
   }
   if (transient.length > 0) {
     result.transient = transient

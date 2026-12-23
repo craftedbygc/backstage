@@ -1,13 +1,13 @@
 import {types} from '@unseenco/backstage'
 import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import {REVISION} from 'three'
-import type {PropPathInput} from './config'
+import type {PropPathInput, SharedOption} from './config'
 import {getBackstageThreejsConfig} from './config'
 import {
   buildSheetObjectPathOptions,
   mergeTopLevelPropPaths,
 } from './propPathOptions'
-import {createChangeTracker} from './changedValues'
+import {buildFromOriginalValues, connectWriter} from './sceneWriters'
 import {createHelperSheetObject} from './registrationGuard'
 
 /**
@@ -29,6 +29,8 @@ export type AutoAddRendererOptions = {
   transient?: PropPathInput
   /** Prop paths saved to state but not sequenced. */
   static?: PropPathInput
+  /** Shares the values with other sheets. See {@link SharedOption}. */
+  shared?: SharedOption
 }
 
 /**
@@ -97,24 +99,27 @@ export function autoAddRenderer(
     Object.keys(toneMappings).map((label) => [label, label]),
   )
 
-  const config: Record<string, unknown> = {
-    toneMapping: types.stringLiteral(
-      labelByValue.get(renderer.toneMapping) ?? 'None',
-      labels,
-      {as: 'menu', label: 'toneMapping'},
-    ),
-    toneMappingExposure: types.number(renderer.toneMappingExposure ?? 1, {
-      range: [0, Infinity],
-      nudgeMultiplier: 0.01,
-    }),
-    ...options.additionalConfig,
-  }
+  const {config} = buildFromOriginalValues(renderer, () => ({
+    config: {
+      toneMapping: types.stringLiteral(
+        labelByValue.get(renderer.toneMapping) ?? 'None',
+        labels,
+        {as: 'menu', label: 'toneMapping'},
+      ),
+      toneMappingExposure: types.number(renderer.toneMappingExposure ?? 1, {
+        range: [0, Infinity],
+        nudgeMultiplier: 0.01,
+      }),
+      ...options.additionalConfig,
+    } as Record<string, unknown>,
+  }))
 
   const defaults = getBackstageThreejsConfig().autoAddObject ?? {}
   const pathOptions = buildSheetObjectPathOptions(config, {
     transient: mergeTopLevelPropPaths(defaults.transient, options.transient),
     static: mergeTopLevelPropPaths(defaults.static, options.static),
     typeLabel: rendererTypeLabel(renderer),
+    shared: options.shared,
   })
 
   const sheetObject = createHelperSheetObject(
@@ -124,21 +129,21 @@ export function autoAddRenderer(
     pathOptions,
   )
 
-  const pickChanges = createChangeTracker()
-  const unsubscribe = sheetObject.onValuesChange((values) => {
-    const {toneMapping, toneMappingExposure} = (pickChanges(values) ?? {}) as {
-      toneMapping?: string
-      toneMappingExposure?: number
-    }
-    if (toneMapping !== undefined && toneMapping in toneMappings) {
-      renderer.toneMapping = toneMappings[toneMapping]
-    }
-    if (typeof toneMappingExposure === 'number') {
-      renderer.toneMappingExposure = toneMappingExposure
-    }
+  connectWriter(renderer, sheetObject, {
+    config,
+    write(changes) {
+      const {toneMapping, toneMappingExposure} = changes as {
+        toneMapping?: string
+        toneMappingExposure?: number
+      }
+      if (toneMapping !== undefined && toneMapping in toneMappings) {
+        renderer.toneMapping = toneMappings[toneMapping]
+      }
+      if (typeof toneMappingExposure === 'number') {
+        renderer.toneMappingExposure = toneMappingExposure
+      }
+    },
   })
-
-  sheetObject.onDetach(unsubscribe)
 
   return sheetObject
 }

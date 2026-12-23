@@ -1,11 +1,12 @@
 import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type {Material} from 'three'
 import type {UniformGuiMap, UniformMap} from './uniformProps'
-import type {ExcludeInput, PropPathInput} from './config'
+import type {ExcludeInput, PropPathInput, SharedOption} from './config'
 import {getMaterialEntry} from './materialRegistry'
 import {
   createSharedMaterialObject,
   splitEmbeddedMaterial,
+  splitOnOtherSheets,
 } from './sharedMaterial'
 
 /** Material prop/uniform keys to exclude when auto-adding a material-only object. */
@@ -36,6 +37,12 @@ export type AutoAddMaterialOptions = {
   uniformsGui?: UniformGuiMap
   /** Add the repeat and offset of the material's textures. Default `false`. */
   textureTransforms?: boolean
+  /**
+   * Shares the values with other sheets. See {@link SharedOption}. A material
+   * used on several sheets is shared between them already, unless this is
+   * `false`.
+   */
+  shared?: SharedOption
 }
 
 function toExcludeInput(
@@ -79,6 +86,9 @@ function resolveObjectKey(
  * is already embedded in a mesh's object, its props are moved out into this
  * object and the mesh links to it.
  *
+ * Call it once per sheet for a material that several scenes use. The sheets
+ * share its values.
+ *
  * @example
  * ```ts
  * const material = new MeshStandardMaterial({color: '#ff6600'})
@@ -98,7 +108,7 @@ export function autoAddMaterial(
     throw new Error('autoAddMaterial() requires a Backstage sheet.')
   }
 
-  const existing = getMaterialEntry(material)
+  const existing = getMaterialEntry(material, sheet)
   if (existing?.mode === 'shared') {
     // An explicit call takes ownership of an auto-split shared material.
     existing.autoCreated = false
@@ -106,6 +116,7 @@ export function autoAddMaterial(
   }
 
   const objectKey = resolveObjectKey(material, options)
+  splitOnOtherSheets(material, sheet)
 
   if (existing?.mode === 'embedded' && existing.hostSheetObject) {
     return splitEmbeddedMaterial(material, sheet, existing, {
@@ -115,6 +126,7 @@ export function autoAddMaterial(
         uniforms: options.uniforms,
         uniformsGui: options.uniformsGui,
         textureTransforms: options.textureTransforms,
+        shared: options.shared,
       },
       additionalConfig: options.additionalConfig,
     })
@@ -130,6 +142,7 @@ export function autoAddMaterial(
       uniforms: options.uniforms,
       uniformsGui: options.uniformsGui,
       textureTransforms: options.textureTransforms,
+      shared: options.shared,
     },
     additionalConfig: options.additionalConfig,
     autoCreated: false,

@@ -2,8 +2,7 @@ import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type {Camera, Scene} from 'three'
 import {buildCameraProps} from './buildCameraProps'
 import {buildTransformProps} from './buildTransformProps'
-import {createChangeTracker} from './changedValues'
-import type {PropPathInput} from './config'
+import type {PropPathInput, SharedOption} from './config'
 import {getBackstageThreejsConfig} from './config'
 import {getObjectTypeLabel} from './objectTypes'
 import {
@@ -14,11 +13,8 @@ import {
   createHelperSheetObject,
   findExistingRegistration,
 } from './registrationGuard'
-import {
-  getSheetObjectForObject3D,
-  registerObjectLink,
-  unregisterObjectLink,
-} from './objectRegistry'
+import {registerObjectLink, unregisterObjectLink} from './objectRegistry'
+import {buildFromOriginalValues, connectWriter} from './sceneWriters'
 
 /** Per-category keys excluded when auto-adding a camera. */
 export type AutoAddCameraExcludeConfig = {
@@ -53,6 +49,8 @@ export type AutoAddCameraOptions = {
    * `configureBackstageThreejs` defaults).
    */
   static?: PropPathInput
+  /** Shares the values with other sheets. See {@link SharedOption}. */
+  shared?: SharedOption
 }
 
 const CAMERA_PROP_KEYS = new Set(['focalLength', 'near', 'far', 'zoom'])
@@ -138,28 +136,35 @@ export function autoAddCamera(
   ensureCameraInScene(camera, options.scene)
   const resolvedExclude = resolveAutoAddCameraExcludes(options.exclude)
 
-  const {config: transformConfig, applier: applyTransform} =
-    buildTransformProps(camera, {exclude: resolvedExclude.transform})
-
-  const {config: cameraConfig, applier: applyCamera} = buildCameraProps(
+  const {config, applyTransform, applyCamera} = buildFromOriginalValues(
     camera,
-    {
-      sensorHeight: options.sensorHeight,
-      exclude: resolvedExclude.camera,
+    () => {
+      const transform = buildTransformProps(camera, {
+        exclude: resolvedExclude.transform,
+      })
+      const lens = buildCameraProps(camera, {
+        sensorHeight: options.sensorHeight,
+        exclude: resolvedExclude.camera,
+      })
+      const props: Record<string, unknown> = {
+        ...transform.config,
+        ...lens.config,
+        ...options.additionalConfig,
+      }
+      return {
+        config: props,
+        applyTransform: transform.applier,
+        applyCamera: lens.applier,
+      }
     },
   )
-
-  const config: Record<string, unknown> = {
-    ...transformConfig,
-    ...cameraConfig,
-    ...options.additionalConfig,
-  }
 
   const defaults = getBackstageThreejsConfig().autoAddObject ?? {}
   const pathOptions = buildSheetObjectPathOptions(config, {
     transient: mergeTopLevelPropPaths(defaults.transient, options.transient),
     static: mergeTopLevelPropPaths(defaults.static, options.static),
     typeLabel: getObjectTypeLabel(camera),
+    shared: options.shared,
   })
 
   const sheetObject = createHelperSheetObject(
@@ -169,22 +174,15 @@ export function autoAddCamera(
     pathOptions,
   )
 
-  const pickChanges = createChangeTracker()
-  const unsubscribe = sheetObject.onValuesChange((values) => {
-    const changes = pickChanges(values)
-    if (!changes) return
-    applyTransform(camera, changes as Parameters<typeof applyTransform>[1])
-    applyCamera(camera, changes as Parameters<typeof applyCamera>[1])
-  })
-
   registerObjectLink(camera, sheetObject)
-
-  sheetObject.onDetach(() => {
-    unsubscribe()
-    if (getSheetObjectForObject3D(camera) === sheetObject) {
-      unregisterObjectLink(camera)
-    }
+  connectWriter(camera, sheetObject, {
+    config,
+    write(changes) {
+      applyTransform(camera, changes as Parameters<typeof applyTransform>[1])
+      applyCamera(camera, changes as Parameters<typeof applyCamera>[1])
+    },
   })
+  sheetObject.onDetach(() => unregisterObjectLink(camera, sheetObject))
 
   return sheetObject
 }

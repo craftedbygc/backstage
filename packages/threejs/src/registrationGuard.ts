@@ -1,6 +1,6 @@
 import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type {Object3D} from 'three'
-import {getObject3DForSheetObject} from './objectRegistry'
+import {getObject3DForSheetObject, sheetKeyOf} from './objectRegistry'
 
 /** Sheet objects made by the `autoAdd*` helpers, so their keys can be reused. */
 const createdByHelpers = new WeakSet<ISheetObject>()
@@ -28,7 +28,7 @@ export function createHelperSheetObject(
     objectKey,
     config as Parameters<ISheet['object']>[1],
     existing && createdByHelpers.has(existing)
-      ? {...options, reconfigure: true}
+      ? {shared: false, ...options, reconfigure: true}
       : options,
   )
   createdByHelpers.add(sheetObject)
@@ -37,8 +37,7 @@ export function createHelperSheetObject(
 
 /** Identifies a sheet object by where it is, whether or not it exists yet. */
 export function sheetObjectId(sheet: ISheet, objectKey: string): string {
-  const {projectId, sheetId, sheetInstanceId} = sheet.address
-  return JSON.stringify([projectId, sheetId, sheetInstanceId, objectKey])
+  return `${sheetKeyOf(sheet)} ${objectKey}`
 }
 
 const warnedKeys = new WeakMap<object, Set<string>>()

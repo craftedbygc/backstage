@@ -19,6 +19,7 @@
     "Sequencing": "src/shared/sequencing/state.json",
     "Shader hero": "src/shared/shader-hero/state.json",
     "Shared props": "src/shared/shared-props/state.json",
+    "Shared objects": "src/shared/shared-objects/state.json",
     "Sheet instances": "src/shared/sheet-instances/state.json",
     "Sheet variants": "src/shared/sheet-variants/state.json",
     "Studio API": "src/shared/studio-api/state.json",

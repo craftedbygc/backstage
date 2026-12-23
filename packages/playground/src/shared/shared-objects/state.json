@@ -1,0 +1,119 @@
+{
+  "sheetsById": {
+    "Day": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 12,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Camera": {
+              "trackData": {
+                "pcoHDkQ0CS": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Camera:[\"angle\"]",
+                  "keyframes": [
+                    {
+                      "id": "P8P8HdLFFn",
+                      "position": 0,
+                      "value": -16,
+                      "handles": [0.5, 1, 0.42, 0],
+                      "connectedRight": true,
+                      "type": "bezier"
+                    },
+                    {
+                      "id": "I3OWMT8bHE",
+                      "position": 6,
+                      "value": 14,
+                      "handles": [0.58, 1, 0.42, 0],
+                      "connectedRight": true,
+                      "type": "bezier"
+                    },
+                    {
+                      "id": "RU1NQj-sYj",
+                      "position": 12,
+                      "value": -16,
+                      "handles": [0.58, 1, 0.5, 0],
+                      "connectedRight": true,
+                      "type": "bezier"
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"angle\"]": "pcoHDkQ0CS"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Night": {
+      "staticOverrides": {
+        "byObject": {
+          "Lamp / Lamp light": {
+            "light": {
+              "intensity": 26
+            }
+          },
+          "Shared Materials / Glass": {
+            "material": {
+              "emissiveIntensity": 2.4
+            }
+          }
+        }
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 12,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Camera": {
+              "trackData": {
+                "ONFnW5hT2b": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Camera:[\"angle\"]",
+                  "keyframes": [
+                    {
+                      "id": "gBt58ueLP1",
+                      "position": 0,
+                      "value": 14,
+                      "handles": [0.5, 1, 0.42, 0],
+                      "connectedRight": true,
+                      "type": "bezier"
+                    },
+                    {
+                      "id": "kqaueLR84V",
+                      "position": 6,
+                      "value": -16,
+                      "handles": [0.58, 1, 0.42, 0],
+                      "connectedRight": true,
+                      "type": "bezier"
+                    },
+                    {
+                      "id": "NrwCy3fX25",
+                      "position": 12,
+                      "value": 14,
+                      "handles": [0.58, 1, 0.5, 0],
+                      "connectedRight": true,
+                      "type": "bezier"
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"angle\"]": "ONFnW5hT2b"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["xYJdW4umMcfa-FS9", "RJdVXVqLFqTTB4YD"]
+}

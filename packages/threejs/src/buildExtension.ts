@@ -47,6 +47,7 @@ import type {
 import {setupSelectionSync} from './selectionSync'
 import type {SelectionSync} from './selectionSync'
 import {setupOutlineSceneVisibility} from './outlineSceneVisibility'
+import {applyValuesOfScene} from './sceneWriters'
 import {sceneHasDivergedFromSavedState} from './sceneSavedStateDivergence'
 import {onObjectRegistryChange} from './objectRegistry'
 import {setupTransformControls} from './transformControlsSetup'
@@ -504,6 +505,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
 
     // Everything below depends on activeSceneIndex as well as the enabled
     // flags, so always refresh after a scene switch even when flags are unchanged.
+    applyValuesOfScene(getActiveScene().scene)
     syncCameraHelpers()
     syncLineHelpers(true)
     syncLightHelpers()

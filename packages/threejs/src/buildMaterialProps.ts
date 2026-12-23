@@ -221,6 +221,8 @@ export type BuildMaterialPropsOptions = {
    * material's graph are claimed for it; without it none are looked for.
    */
   uniformsOwner?: string
+  /** The {@link uniformsOwner} of this material on other sheets. */
+  sameMaterialOwners?: readonly string[]
   /** Add the repeat and offset of the textures it has. */
   textureTransforms?: boolean
 }
@@ -852,7 +854,12 @@ function buildSingleMaterialConfig(
   )
 
   const extraUniforms = options.uniformsOwner
-    ? collectMaterialUniforms(material, givenUniforms, options.uniformsOwner)
+    ? collectMaterialUniforms(
+        material,
+        givenUniforms,
+        options.uniformsOwner,
+        options.sameMaterialOwners,
+      )
     : givenUniforms
   const uniforms = getMaterialUniforms(material, extraUniforms)
   if (uniforms) {

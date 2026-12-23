@@ -87,9 +87,16 @@ function getSelectedTransformableObject(
 
 function getAttachedTransformTarget(
   transformControls: TransformControls,
+  studio: StudioLike,
 ): {object3d: Object3D; sheetObject: ISheetObject} | undefined {
   const attached = transformControls.object
   if (!attached) return undefined
+
+  // On several sheets, the one that is selected.
+  const selected = studio.selection
+    .filter(isSheetObject)
+    .find((item) => getObject3DForSheetObject(item) === attached)
+  if (selected) return {object3d: attached, sheetObject: selected}
 
   const sheetObject = getSheetObjectForObject3D(attached)
   if (!sheetObject) return undefined
@@ -199,7 +206,7 @@ export function setupTransformControls(
   }
 
   const captureAttachedTransform = () => {
-    const target = getAttachedTransformTarget(transformControls)
+    const target = getAttachedTransformTarget(transformControls, studio)
     if (!target) return
 
     transformScrub.capture(target.sheetObject, target.object3d)

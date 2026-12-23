@@ -26,6 +26,17 @@ export type ExcludeInput = readonly string[] | ExcludeConfig
 /** Same shape as {@link ExcludeInput}; paths are expanded when passed to `sheet.object()`. */
 export type PropPathInput = ExcludeInput
 
+/**
+ * Shares an object's values with every object that has the same shared key, on
+ * any sheet: a change to one shows on all of them. `true` shares under the
+ * object's own key, a string under that key. Only static values are shared.
+ *
+ * `local` lists what stays per sheet: `['transform']` for a whole category,
+ * `['position']` or `['material.color']` for one prop.
+ */
+export type SharedOption =
+  boolean | string | {key?: string; local?: PropPathInput}
+
 /** Default options merged into each {@link autoAddObject} call from {@link configureBackstageThreejs}. */
 export type AutoAddObjectDefaults = {
   exclude?: ExcludeInput

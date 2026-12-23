@@ -85,6 +85,15 @@ keyframes, static values and variants. Only the playhead is their own. Use them
 for the same animation in several places, and shared objects for the same thing
 in different animations.
 
+## With Three.js
+
+The
+[`autoAdd*` helpers](../extensions/threejs.md#the-same-object-in-several-scenes)
+take the same option. A material used by meshes in several scenes is shared
+without it, and one `Object3D` can be on several sheets.
+
+See it in the playground: `/shared/shared-objects/` has one lamp in two scenes.
+
 ## State file
 
 Shared values are saved under a reserved sheet id, `$shared`.

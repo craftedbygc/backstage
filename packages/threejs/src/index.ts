@@ -55,6 +55,7 @@ export type {
   ExcludeConfig,
   ExcludeInput,
   PropPathInput,
+  SharedOption,
   BackstageThreejsConfig,
 } from './config'
 

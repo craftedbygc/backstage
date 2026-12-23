@@ -122,7 +122,7 @@ By default it registers meshes, lines, points, sprites, lights, cameras and grou
 - **Keys** are the names of the named ancestors below the root, then the object's own name (or its type), joined with `' / '`, so Studio shows the hierarchy as folders. Repeated keys get ` 2`, ` 3`, … in traversal order. `namespace` is a prefix for all of them.
 - **`filter(object)`**: return `false` to skip an object. Its children are still visited.
 - **`getOptions(object)`**: return [`autoAddObject` options](#autoaddobject) for one object, or `false` to skip it. An `objectKey` you return replaces the generated key.
-- **Result:** `objects` maps each `Object3D` to its sheet object, including ones that were registered already (those are kept as they are). `detach()` detaches only the objects this call created.
+- **Result:** `objects` maps each `Object3D` to its sheet object, including ones that were registered already (those are kept as they are, on another sheet too, unless you set [`shared`](#the-same-object-in-several-scenes)). `detach()` detaches only the objects this call created.
 
 Generated keys follow the node names, so if you rename a node in the model, its saved values stop matching. Give important objects an `objectKey` through `getOptions`.
 
@@ -168,6 +168,43 @@ function loop() {
 ```
 
 If you call [`detachAutoAdded(scene)`](#teardown) and set the scene up again, register the factories again as well. See [Objects made in Studio](../manual/created-objects.md).
+
+## The same object in several scenes
+
+Every `autoAdd*` helper takes the [`shared`](../manual/shared-objects.md) option. Objects with the same shared key show the same static values on every sheet:
+
+```ts
+autoAddObject(car, showroom, {shared: true})
+
+// Placed by the scene, everything else is shared
+autoAddObject(otherCar, street, {
+  objectKey: 'Car',
+  shared: {local: ['position', 'rotation']},
+})
+
+// A whole model, but for its materials
+autoAddObjects(gltf.scene, street, {shared: {local: ['material']}})
+```
+
+- `true` shares under the object's own key, including its `namespace`. Give another key with `shared: 'Car'` or `{key: 'Car'}`.
+- `local` takes the same paths as `static`: a category (`transform`, `material`, `light`), a single prop (`position`), or a full path (`material.color`).
+- A mesh's `shared` covers its material too, also once the material has [an object of its own](#shared-materials).
+- `autoAddObjects()` takes `true` or `{local}`. For other keys, return `shared` from `getOptions`.
+
+The two can be one `Object3D` that moves between the scenes. Register it on both sheets:
+
+```ts
+autoAddObject(car, showroom, {shared: true})
+autoAddObject(car, street, {shared: true})
+```
+
+It then has the values of the scene being rendered, so an override or a keyframe on one sheet doesn't show in the other scene. That also works with both scenes in one frame, and for cameras, materials, uniforms and renderers. Three things to know:
+
+- Backstage tells which scene a sheet belongs to by the objects that only that sheet has. Give each scene at least one. Until it can tell, every sheet writes, and the last change wins.
+- The values change when three.js starts to render the scene. In your render loop before that, the object still has those of the scene rendered last.
+- It uses `Scene.onBeforeRender`. If you set that on a scene yourself, call `Scene.prototype.onBeforeRender` from it.
+
+Playground: **`/shared/shared-objects/`**, one lamp in two scenes.
 
 ## autoAddRenderer
 
@@ -224,6 +261,14 @@ const project = getProject('Shop', {state: moveMaterialState(state, scene)})
 ```
 
 Publish or export from Studio, then remove the call. It reads the material names from the scene, using each mesh's name as its object key. If your keys are different, pass a map instead: `{'Hero mesh': 'Glass'}`. The state you pass in isn't changed.
+
+### One material in several scenes
+
+If meshes on different sheets use the same `Material`, each sheet gets its own `Shared Materials / <name>` object, and they [share their values](../manual/shared-objects.md). You don't need an option for this. A colour changed in one scene changes in all of them, unless you override it on one sheet.
+
+- Name the material. Its name is the shared key.
+- The props move out of the first mesh when a second sheet uses the material. If that scene loads later, call `autoAddMaterial(material, sheet, {shared: true})` for the first one up front, or use `materials: 'separate'` with `shared: true` on the mesh. Otherwise the first scene misses the shared values until the second one loads.
+- `autoAddMaterial(material, sheet, {shared: false})` keeps a sheet's values to itself.
 
 Playground: **`/shared/materials-and-cameras/`** (separate materials, morph targets, an HDR colour, a texture transform and a camera switcher) and **`/shared/threejs-scenes/`** (three scenes, with instancing, a shared material and a shader).
 

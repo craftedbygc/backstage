@@ -1,4 +1,4 @@
-import type {ISheetObject} from '@unseenco/backstage'
+import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type {Object3D} from 'three'
 import {REGISTERED_OBJECT_FLAG} from './constants'
 
@@ -12,8 +12,10 @@ const REGISTRY_LISTENERS_KEY =
   '__unseenco_backstage_threejs_objectRegistryListeners__'
 
 type ObjectRegistryMaps = {
-  objectToSheetObject: WeakMap<Object3D, ISheetObject>
+  /** One per sheet. The last one is the current one. */
+  objectToSheetObjects: WeakMap<Object3D, readonly ISheetObject[]>
   sheetObjectToObject: WeakMap<ISheetObject, Object3D>
+  version: number
 }
 
 type RegistryListener = () => void
@@ -25,8 +27,9 @@ function getMaps(): ObjectRegistryMaps {
   let maps = store[REGISTRY_KEY]
   if (!maps) {
     maps = {
-      objectToSheetObject: new WeakMap(),
+      objectToSheetObjects: new WeakMap(),
       sheetObjectToObject: new WeakMap(),
+      version: 0,
     }
     store[REGISTRY_KEY] = maps
   }
@@ -78,32 +81,83 @@ export function onObjectRegistryChange(listener: RegistryListener): () => void {
   }
 }
 
+/** Goes up whenever a link is added or removed, at once. */
+export const getRegistryVersion = (): number => getMaps().version
+
+/** Tells the sheets of an app apart, instances of one sheet included. */
+export function sheetKeyOf(sheet: ISheet): string {
+  const {projectId, sheetId, sheetInstanceId} = sheet.address
+  return JSON.stringify([projectId, sheetId, sheetInstanceId])
+}
+
 export function registerObjectLink(
   object3d: Object3D,
   sheetObject: ISheetObject,
 ): void {
-  const {objectToSheetObject, sheetObjectToObject} = getMaps()
-  objectToSheetObject.set(object3d, sheetObject)
-  sheetObjectToObject.set(sheetObject, object3d)
+  const maps = getMaps()
+  const others = getSheetObjectsForObject3D(object3d).filter(
+    (other) => other !== sheetObject,
+  )
+  maps.objectToSheetObjects.set(object3d, [...others, sheetObject])
+  maps.sheetObjectToObject.set(sheetObject, object3d)
+  maps.version++
   object3d.userData[REGISTERED_OBJECT_FLAG] = true
   notifyRegistryChange()
 }
 
-export function unregisterObjectLink(object3d: Object3D): void {
-  const {objectToSheetObject, sheetObjectToObject} = getMaps()
-  const sheetObject = objectToSheetObject.get(object3d)
-  if (sheetObject) {
-    sheetObjectToObject.delete(sheetObject)
+export function unregisterObjectLink(
+  object3d: Object3D,
+  sheetObject: ISheetObject,
+): void {
+  const maps = getMaps()
+  // Another object can have taken over its key.
+  if (maps.sheetObjectToObject.get(sheetObject) === object3d) {
+    maps.sheetObjectToObject.delete(sheetObject)
   }
-  objectToSheetObject.delete(object3d)
-  delete object3d.userData[REGISTERED_OBJECT_FLAG]
+  const left = getSheetObjectsForObject3D(object3d).filter(
+    (other) => other !== sheetObject,
+  )
+  if (left.length > 0) {
+    maps.objectToSheetObjects.set(object3d, left)
+  } else {
+    maps.objectToSheetObjects.delete(object3d)
+    delete object3d.userData[REGISTERED_OBJECT_FLAG]
+  }
+  maps.version++
   notifyRegistryChange()
 }
 
+/** Every sheet object an object is registered as, on any sheet. */
+export function getSheetObjectsForObject3D(
+  object3d: Object3D,
+): readonly ISheetObject[] {
+  return getMaps().objectToSheetObjects.get(object3d) ?? []
+}
+
+/**
+ * The sheet object an object is registered as. On several sheets, the one of
+ * the scene that is showing, or else the last one registered.
+ */
 export function getSheetObjectForObject3D(
   object3d: Object3D,
 ): ISheetObject | undefined {
-  return getMaps().objectToSheetObject.get(object3d)
+  const all = getSheetObjectsForObject3D(object3d)
+  return all[all.length - 1]
+}
+
+/** Makes one of `candidates` the current one, unless one already is. */
+export function setCurrentSheetObject(
+  object3d: Object3D,
+  candidates: readonly ISheetObject[],
+): void {
+  const all = getSheetObjectsForObject3D(object3d)
+  if (candidates.includes(all[all.length - 1])) return
+  const next = [...all].reverse().find((o) => candidates.includes(o))
+  if (!next) return
+  getMaps().objectToSheetObjects.set(object3d, [
+    ...all.filter((o) => o !== next),
+    next,
+  ])
 }
 
 export function getObject3DForSheetObject(
@@ -115,10 +169,9 @@ export function getObject3DForSheetObject(
 export function resolveRegisteredAncestor(
   object: Object3D,
 ): {object3d: Object3D; sheetObject: ISheetObject} | undefined {
-  const {objectToSheetObject} = getMaps()
   let current: Object3D | null = object
   while (current) {
-    const sheetObject = objectToSheetObject.get(current)
+    const sheetObject = getSheetObjectForObject3D(current)
     if (sheetObject) {
       return {object3d: current, sheetObject}
     }

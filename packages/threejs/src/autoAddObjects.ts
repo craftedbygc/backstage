@@ -4,7 +4,12 @@ import {autoAddObject} from './autoAddObject'
 import type {AutoAddObjectOptions} from './autoAddObject'
 import {detachSheetObjectIfAttached} from './detachAutoAdded'
 import {isUnderHelperObject} from './debugObjects'
-import {getSheetObjectForObject3D} from './objectRegistry'
+import {
+  getSheetObjectForObject3D,
+  getSheetObjectsForObject3D,
+  sheetKeyOf,
+} from './objectRegistry'
+import type {PropPathInput} from './config'
 
 /** Options for {@link autoAddObjects}. */
 export type AutoAddObjectsOptions = {
@@ -19,6 +24,13 @@ export type AutoAddObjectsOptions = {
   getOptions?: (object: Object3D) => AutoAddObjectOptions | false
   /** Register `root` itself. Default: `false` for a `Scene`, `true` otherwise. */
   includeRoot?: boolean
+  /**
+   * Shares every object's values with the object of the same key on other
+   * sheets, but for the `local` props. This also adds objects that another
+   * sheet has already, for a model that moves between scenes. A `shared` from
+   * `getOptions` wins.
+   */
+  shared?: boolean | {local?: PropPathInput}
 }
 
 /** What {@link autoAddObjects} registered. */
@@ -62,7 +74,8 @@ function segmentOf(object: Object3D): string {
  * names of the named ancestors below the root plus the object's own name (or
  * type), joined with `' / '`, so Studio shows the hierarchy as folders.
  * Repeated keys get ` 2`, ` 3`, … in traversal order. Objects that were
- * registered already are kept as they are.
+ * registered already are kept as they are, on another sheet too unless
+ * `shared` is set.
  *
  * @param root - Scene, model or group to walk
  * @param sheet - Backstage sheet that owns the new objects
@@ -133,7 +146,11 @@ export function autoAddObjects(
     if (flag(object, 'isBone') || lightTargets.has(object)) return
     if (options.filter && !options.filter(object)) return
 
-    const registered = getSheetObjectForObject3D(object)
+    const registered = options.shared
+      ? getSheetObjectsForObject3D(object).find(
+          (o) => sheetKeyOf(o.sheet) === sheetKeyOf(sheet),
+        )
+      : getSheetObjectForObject3D(object)
     if (registered) {
       objects.set(object, registered)
       return
@@ -149,6 +166,7 @@ export function autoAddObjects(
     }
 
     const sheetObject = autoAddObject(object, sheet, {
+      shared: options.shared,
       ...objectOptions,
       namespace: objectOptions.namespace ?? options.namespace,
       objectKey: objectOptions.objectKey ?? uniqueKey(keyFor(object)),

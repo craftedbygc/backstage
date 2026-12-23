@@ -1,8 +1,9 @@
-import type {ISheetObject} from '@unseenco/backstage'
+import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type {Material} from 'three'
 import type {MaterialApplier} from './buildMaterialProps'
-import type {ExcludeInput, PropPathInput} from './config'
+import type {ExcludeInput, PropPathInput, SharedOption} from './config'
 import {detachSheetObjectIfAttached} from './detachAutoAdded'
+import {sheetKeyOf} from './objectRegistry'
 import type {UniformGuiMap, UniformMap} from './uniformProps'
 
 /**
@@ -22,6 +23,8 @@ export type SharedMaterialOptions = {
   uniforms?: UniformMap
   uniformsGui?: UniformGuiMap
   textureTransforms?: boolean
+  /** Undefined: shared with the material's other sheets, once it has any. */
+  shared?: SharedOption
 }
 
 export type MaterialBinding = {
@@ -47,10 +50,13 @@ export type MaterialRegistryEntry = {
    * explicit `autoAddMaterial` call, so it is detached with its last user.
    */
   autoCreated?: boolean
+  /** Shared mode: sets the `shared` option of the material's object. */
+  setShared?: (shared: SharedOption) => void
 }
 
 type MaterialRegistryMaps = {
-  byMaterial: WeakMap<object, MaterialRegistryEntry>
+  /** One entry per sheet that a material is used on, by {@link sheetKeyOf}. */
+  byMaterial: WeakMap<object, Map<string, MaterialRegistryEntry>>
 }
 
 function getMaps(): MaterialRegistryMaps {
@@ -74,21 +80,49 @@ export function getMaterialRegistryKey(
   return material
 }
 
+/** The material's entry on one sheet. */
 export function getMaterialEntry(
   material: Material | Material[],
+  sheet: ISheet,
 ): MaterialRegistryEntry | undefined {
-  return getMaps().byMaterial.get(getMaterialRegistryKey(material))
+  return getMaps()
+    .byMaterial.get(getMaterialRegistryKey(material))
+    ?.get(sheetKeyOf(sheet))
+}
+
+/** The material's entries on every sheet, or on every sheet but one. */
+export function getMaterialEntries(
+  material: Material | Material[],
+  exceptOn?: ISheet,
+): MaterialRegistryEntry[] {
+  const bySheet = getMaps().byMaterial.get(getMaterialRegistryKey(material))
+  const except = exceptOn && sheetKeyOf(exceptOn)
+  return [...(bySheet ?? [])]
+    .filter(([sheetKey]) => sheetKey !== except)
+    .map(([, entry]) => entry)
 }
 
 export function setMaterialEntry(
   material: Material | Material[],
   entry: MaterialRegistryEntry,
 ): void {
-  getMaps().byMaterial.set(getMaterialRegistryKey(material), entry)
+  const {byMaterial} = getMaps()
+  const key = getMaterialRegistryKey(material)
+  let bySheet = byMaterial.get(key)
+  if (!bySheet) {
+    bySheet = new Map()
+    byMaterial.set(key, bySheet)
+  }
+  bySheet.set(sheetKeyOf(entry.sheetObject.sheet), entry)
 }
 
-export function clearMaterialEntry(material: Material | Material[]): void {
-  getMaps().byMaterial.delete(getMaterialRegistryKey(material))
+export function clearMaterialEntry(
+  material: Material | Material[],
+  sheet: ISheet,
+): void {
+  getMaps()
+    .byMaterial.get(getMaterialRegistryKey(material))
+    ?.delete(sheetKeyOf(sheet))
 }
 
 /**
@@ -100,11 +134,11 @@ export function releaseMaterialUser(
   material: Material | Material[],
   user: ISheetObject,
 ): void {
-  const entry = getMaterialEntry(material)
+  const entry = getMaterialEntry(material, user.sheet)
   if (!entry) return
 
   if (entry.mode === 'embedded') {
-    if (entry.hostSheetObject === user) clearMaterialEntry(material)
+    if (entry.hostSheetObject === user) clearMaterialEntry(material, user.sheet)
     return
   }
 
@@ -156,7 +190,11 @@ export function mergeShowPropsOf(
   host: ISheetObject,
   source: ISheetObject,
 ): void {
-  const current = host.getShowPropsOf()
+  // Instances of a sheet have one list, and it can't mix their objects.
+  const sheetKey = sheetKeyOf(source.sheet)
+  const current = host
+    .getShowPropsOf()
+    .filter((o) => sheetKeyOf(o.sheet) === sheetKey)
   if (current.includes(source)) return
   host.showPropsOf([...current, source])
 }

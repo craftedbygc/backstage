@@ -1,17 +1,13 @@
 import type {ISheet, ISheetObject} from '@unseenco/backstage'
 import type {Object3D, Scene} from 'three'
-import {
-  getSheetObjectForObject3D,
-  onObjectRegistryChange,
-} from './objectRegistry'
+import {onObjectRegistryChange} from './objectRegistry'
+import {getSheetObjectsInScene} from './sceneWriters'
 import type {StudioLike} from './persistence'
 
 function collectSheetsInScene(scene: Scene): Map<string, ISheet> {
   const sheets = new Map<string, ISheet>()
   scene.traverse((object: Object3D) => {
-    const sheetObject = getSheetObjectForObject3D(object)
-    if (sheetObject) {
-      const sheet = sheetObject.sheet
+    for (const {sheet} of getSheetObjectsInScene(object, scene)) {
       sheets.set(sheetKey(sheet), sheet)
     }
   })
