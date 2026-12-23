@@ -17,7 +17,8 @@
   - **Three.js:** `Ctrl`/`Cmd` or `Shift` + click in the scene selects several
     objects, with a box around each. The gizmo is on the last one clicked.
   - **Studio:** Clicking a prop in the sequencer shows it in Details: collapsed
-    folders on the way to it open, and Details scrolls to it if it's out of view.
+    folders on the way to it open, and Details scrolls to it if it's out of
+    view.
   - **Dev server:** With MCP on, the dev server offers to add itself to Claude
     Code when it starts, and says nothing once it's there. It tells you when
     Claude Code has an old token or another server's address, and offers to
