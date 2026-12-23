@@ -10,13 +10,3 @@ export function gsapClipBarLayoutInScaledSpace(
 ): {leftPx: number; widthPx: number} {
   return sequencerBarLayoutInScaledSpace(clip, scaledSpace)
 }
-
-/** Playhead X in clipped space when clip left edge aligns with playhead at clip start. */
-export function playheadClippedXWhenAlignedWithClipStart(
-  clipStartInUnitSpace: number,
-  clippedSpace: {
-    fromUnitSpace: (u: number) => number
-  },
-): number {
-  return clippedSpace.fromUnitSpace(clipStartInUnitSpace)
-}

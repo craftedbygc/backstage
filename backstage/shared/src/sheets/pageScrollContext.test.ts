@@ -1,5 +1,6 @@
 import {
   getActivePageScrollContext,
+  isVerticalPageScrollTrigger,
   setActivePageScrollContext,
 } from './pageScrollContext'
 
@@ -18,5 +19,19 @@ describe('pageScrollContext cross-bundle store', () => {
       >
     )['__unseenco_backstage_active_page_scroll_context_v1__']
     expect(store?.context.axis).toBe('horizontal')
+  })
+})
+
+describe('isVerticalPageScrollTrigger', () => {
+  it('accepts a vertical trigger on the default scroller', () => {
+    expect(
+      isVerticalPageScrollTrigger({start: 0, end: 100, horizontal: false}),
+    ).toBe(true)
+  })
+
+  it('rejects a horizontal trigger', () => {
+    expect(
+      isVerticalPageScrollTrigger({start: 0, end: 100, horizontal: true}),
+    ).toBe(false)
   })
 })

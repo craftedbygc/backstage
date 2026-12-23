@@ -1,8 +1,4 @@
 import {readGsapTweenTimelineDuration} from './syncGsapClipProgress'
-import {
-  defaultPageScrollContext,
-  isVerticalPageScrollTrigger,
-} from '@unseenco/backstage-shared/sheets/pageScrollContext'
 
 export type GsapScrollTriggerSurface = {
   start: number
@@ -17,11 +13,6 @@ export type GsapScrollTriggerSurface = {
     horizontal?: boolean
     scroller?: unknown
   }
-}
-
-/** True when ST uses default document vertical scroll (page-mode sync target). */
-export function isDocumentVerticalScrollTrigger(st: unknown): boolean {
-  return isVerticalPageScrollTrigger(st, defaultPageScrollContext)
 }
 
 export function resolveScrollTriggerAnimation(

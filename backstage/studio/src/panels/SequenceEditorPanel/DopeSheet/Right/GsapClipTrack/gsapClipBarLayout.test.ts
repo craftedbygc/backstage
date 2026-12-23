@@ -1,7 +1,4 @@
-import {
-  gsapClipBarLayoutInScaledSpace,
-  playheadClippedXWhenAlignedWithClipStart,
-} from './gsapClipBarLayout'
+import {gsapClipBarLayoutInScaledSpace} from './gsapClipBarLayout'
 
 describe('gsapClipBarLayoutInScaledSpace', () => {
   const leftPadding = 10
@@ -9,31 +6,12 @@ describe('gsapClipBarLayoutInScaledSpace', () => {
 
   const scaledSpace = {fromUnitSpace, leftPadding}
 
-  test('left edge matches playhead at clip start (no scroll)', () => {
-    const start = 1
+  test('left edge is the scaled start plus the left padding', () => {
     const {leftPx} = gsapClipBarLayoutInScaledSpace(
-      {start, duration: 0.35},
+      {start: 1, duration: 0.35},
       scaledSpace,
     )
-    const playheadX = playheadClippedXWhenAlignedWithClipStart(start, {
-      fromUnitSpace: (u) => fromUnitSpace(u - 0) + leftPadding,
-    })
-    expect(leftPx).toBe(playheadX)
-  })
-
-  test('left edge matches playhead when scrolled', () => {
-    const rangeStart = 0.5
-    const clipStart = 1
-    const {leftPx} = gsapClipBarLayoutInScaledSpace(
-      {start: clipStart, duration: 0.35},
-      scaledSpace,
-    )
-    const playheadX = playheadClippedXWhenAlignedWithClipStart(clipStart, {
-      fromUnitSpace: (u) => fromUnitSpace(u - rangeStart) + leftPadding,
-    })
-    // Bar lives in scroll content; viewport X subtracts scroll (= fromUnitSpace(rangeStart)).
-    const barXInViewport = leftPx - fromUnitSpace(rangeStart)
-    expect(barXInViewport).toBe(playheadX)
+    expect(leftPx).toBe(110)
   })
 
   test('width spans duration in scaled space', () => {

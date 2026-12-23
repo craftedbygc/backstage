@@ -9,33 +9,16 @@ import {
 
 describe('gsapClipBaseline', () => {
   it('deep-clones timeline children when building baseline', () => {
+    const timelineChildren = [
+      {childId: 'child_0', label: 'A', localStart: 0, localDuration: 1},
+    ]
     const baseline = buildGsapClipBaselineTiming({
       duration: 2,
       timelineSpan: 3,
-      timelineChildren: [
-        {
-          childId: 'child_0',
-          label: 'A',
-          localStart: 0,
-          localDuration: 1,
-        },
-      ],
+      timelineChildren,
     })
-    baseline.timelineChildren![0].localStart = 99
-    expect(
-      buildGsapClipBaselineTiming({
-        duration: 2,
-        timelineSpan: 3,
-        timelineChildren: [
-          {
-            childId: 'child_0',
-            label: 'A',
-            localStart: 0,
-            localDuration: 1,
-          },
-        ],
-      }).timelineChildren![0].localStart,
-    ).toBe(0)
+    timelineChildren[0].localStart = 99
+    expect(baseline.timelineChildren![0].localStart).toBe(0)
   })
 
   it('reset restores parent clip timing without changing start', () => {

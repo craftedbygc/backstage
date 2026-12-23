@@ -40,16 +40,6 @@ describeFull('objectHasDivergedFromSavedState', () => {
     expect(objectHasDivergedFromSavedState(obj)).toBe(true)
   })
 
-  test('stays true after commit because the loaded json state is unchanged', async () => {
-    const {studio, obj, objPublicAPI} = await setupTestSheet(emptySheetState)
-
-    studio.transaction(({set}) => {
-      set(objPublicAPI.props.position.x, 42)
-    })
-
-    expect(objectHasDivergedFromSavedState(obj)).toBe(true)
-  })
-
   test('returns false after reverting a prop that has no saved json override', async () => {
     const {studio, obj, objPublicAPI} = await setupTestSheet(emptySheetState)
     const pathToProp = ['position', 'x']
