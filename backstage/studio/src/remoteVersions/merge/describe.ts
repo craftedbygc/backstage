@@ -106,13 +106,13 @@ export function summarizeSide(change: MergeChange, side: MergeSideName) {
       const kfs = keyframesOf(v)
       if (kfs) return summarizeKeyframes(kfs)
       const data = isObject(v) && isObject(v.data) ? v.data : v
-      if (isObject(data) && data.type === 'GsapClipTrack')
-        return summarizeGsap(data)
+      if (isObject(data) && nameOfClip(data) !== undefined)
+        return summarizeClip(data)
       return formatValue(v)
     }
     case 'gsapClip': {
       const clip = clipData(v)
-      return isObject(clip) ? summarizeGsap(clip) : formatValue(v)
+      return isObject(clip) ? summarizeClip(clip) : formatValue(v)
     }
     case 'sequenceLength': {
       if (!isObject(v)) return formatValue(v)
@@ -136,38 +136,57 @@ export function clipData(v: unknown): unknown {
     : v
 }
 
+/** The animation a clip plays, or `Sheet / Object` for an animation clip. `undefined` when it isn't a clip. */
+export function nameOfClip(clip: Json): string | undefined {
+  if (typeof clip.gsapAnimationId === 'string') return clip.gsapAnimationId
+  if (!isObject(clip.source)) return undefined
+  return `${clip.source.sheetId} / ${clip.source.objectKey}`
+}
+
 /** Which animation a `gsapClip` change is about, for a label. */
 export function clipName(change: MergeChange): string | undefined {
   for (const side of ['theirs', 'mine', 'base'] as const) {
     const clip = clipData(change[side])
-    if (isObject(clip) && typeof clip.gsapAnimationId === 'string')
-      return clip.gsapAnimationId
+    const name = isObject(clip) ? nameOfClip(clip) : undefined
+    if (name !== undefined) return name
   }
   return undefined
 }
 
-/** Whether a clip value (track data, or a `track` unit's `{trackId, data}`) is an Anime.js clip. */
-function isAnimejsClip(v: unknown): boolean {
-  if (!isObject(v)) return false
-  return (isObject(v.data) ? v.data : v).library === 'animejs'
+/** What kind of clip a value (track data, or a `track` unit's `{trackId, data}`) is. */
+function clipKind(v: unknown): 'gsap' | 'animejs' | 'animation' {
+  const data = isObject(v) && isObject(v.data) ? v.data : v
+  if (!isObject(data)) return 'gsap'
+  if (data.type === 'SequenceClipTrack') return 'animation'
+  return data.library === 'animejs' ? 'animejs' : 'gsap'
 }
 
-/** `GSAP clip` or `Anime.js clip`, from whichever side of a change has the clip. */
-export function gsapClipKindLabel(change: MergeChange): string {
-  const anime = [change.theirs, change.mine, change.base].some(isAnimejsClip)
-  return anime ? 'Anime.js clip' : 'GSAP clip'
+/** `GSAP clip`, `Anime.js clip` or `animation clip`, from whichever side of a change has the clip. */
+export function clipKindLabel(change: MergeChange): string {
+  const kinds = [change.theirs, change.mine, change.base].map(clipKind)
+  if (kinds.includes('animation')) return 'animation clip'
+  return kinds.includes('animejs') ? 'Anime.js clip' : 'GSAP clip'
 }
 
-export function summarizeGsap(v: Json): string {
+export function summarizeClip(v: Json): string {
   const start = typeof v.start === 'number' ? formatTime(v.start) : '?'
   const duration =
     typeof v.duration === 'number' ? formatTime(v.duration) : undefined
-  const noun = isAnimejsClip(v) ? 'Anime.js clip' : 'clip'
+  const noun = clipKind(v) === 'animejs' ? 'Anime.js clip' : 'clip'
   let text = duration
     ? `${noun} at ${start}, ${duration} long`
     : `${noun} at ${start}`
   if (typeof v.cycleDuration === 'number')
     text += ` · repeats every ${formatTime(v.cycleDuration)}`
+  if (v.type === 'SequenceClipTrack') {
+    if (typeof v.sourceStart === 'number' || typeof v.sourceEnd === 'number') {
+      const from = formatNumber((v.sourceStart as number | undefined) ?? 0)
+      const to =
+        typeof v.sourceEnd === 'number' ? formatNumber(v.sourceEnd) : 'end'
+      text += ` · plays ${from} to ${to}`
+    }
+    if (v.mode === 'add') text += ' · added to current values'
+  }
   if (Array.isArray(v.ease)) text += ` · eased ${v.ease.join(', ')}`
   return text
 }

@@ -15,6 +15,7 @@ type ObjectTracks = ValueOf<Sequence['tracksByObject']>
 type Track = ValueOf<ObjectTracks['trackData']>
 type BasicTrack = Extract<Track, {type: 'BasicKeyframedTrack'}>
 type GsapTrack = Extract<Track, {type: 'GsapClipTrack'}>
+type ClipTrack = Extract<Track, {type: 'SequenceClipTrack'}>
 type Keyframe = BasicTrack['keyframes'][number]
 type GsapChild = NonNullable<GsapTrack['timelineChildren']>[number]
 type Baseline = NonNullable<GsapTrack['baselineTiming']>
@@ -38,7 +39,9 @@ const root = projectStateSchema as S
 const sheet = values(child(root, 'sheetsById'))
 const sequence = values(child(sheet, 'sequencesById'))
 const objectTracks = values(child(sequence, 'tracksByObject'))
-const [basicTrack, gsapTrack] = values(child(objectTracks, 'trackData')).oneOf!
+const [basicTrack, gsapTrack, clipTrack] = values(
+  child(objectTracks, 'trackData'),
+).oneOf!
 const keyframe = child(basicTrack, 'keyframes') as {items: S}
 
 describe('projectStateSchema', () => {
@@ -103,6 +106,28 @@ describe('projectStateSchema', () => {
           cycleDuration: true,
           ease: true,
           baselineTiming: true,
+        }),
+      ],
+      [
+        clipTrack,
+        keysOf<ClipTrack>({
+          type: true,
+          __debugName: true,
+          source: true,
+          start: true,
+          duration: true,
+          sourceStart: true,
+          sourceEnd: true,
+          cycleDuration: true,
+          mode: true,
+        }),
+      ],
+      [
+        child(clipTrack, 'source'),
+        keysOf<ClipTrack['source']>({
+          sheetId: true,
+          objectKey: true,
+          variant: true,
         }),
       ],
       [
@@ -249,6 +274,44 @@ describe('validateProjectState', () => {
     ])
   })
 
+  test('animation clips, whose source may be missing', () => {
+    const state: any = validState()
+    const {trackData} =
+      state.sheetsById.Main.sequencesById.default.tracksByObject.Box
+    trackData.clip = {
+      type: 'SequenceClipTrack',
+      source: {sheetId: 'Moves', objectKey: 'Orbit'},
+      start: 0,
+      duration: 1.5,
+    }
+    trackData.full = {
+      ...trackData.clip,
+      source: {sheetId: 'Moves', objectKey: 'Orbit', variant: 'mobile'},
+      sourceStart: 1,
+      sourceEnd: 3,
+      cycleDuration: 0.5,
+      mode: 'add',
+    }
+    expect(validateProjectState(state)).toEqual({
+      ok: true,
+      errors: [],
+      warnings: [],
+    })
+
+    trackData.clip.duration = 0
+    delete trackData.clip.source.objectKey
+    trackData.full.mode = 'multiply'
+    const at =
+      '/sheetsById/Main/sequencesById/default/tracksByObject/Box/trackData'
+    expect(
+      formatStateProblems(validateProjectState(state).errors).split('\n'),
+    ).toEqual([
+      `${at}/clip/source: is missing required property "objectKey"`,
+      `${at}/clip/duration: must be > 0`,
+      `${at}/full/mode: must be one of "replace", "add"`,
+    ])
+  })
+
   test('reports schema errors with JSON pointers', () => {
     const state: any = validState()
     const sequence = state.sheetsById.Main.sequencesById.default
@@ -288,7 +351,8 @@ describe('validateProjectState', () => {
     expect(validateProjectState(state).errors).toEqual([
       expect.objectContaining({
         path: '/sheetsById/Main/sequencesById/default/tracksByObject/Box/trackData/track1/type',
-        message: 'type must be one of "BasicKeyframedTrack", "GsapClipTrack"',
+        message:
+          'type must be one of "BasicKeyframedTrack", "GsapClipTrack", "SequenceClipTrack"',
       }),
     ])
   })

@@ -1,7 +1,12 @@
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isUntouchedDefaultSequence} from '@unseenco/backstage/studio/propEditors/untouchedSequence'
 import {isColourValue, unlinkedClipsOf} from './merge/diff3'
-import {colourToHex, formatNumber, summarizeGsap} from './merge/describe'
+import {
+  colourToHex,
+  formatNumber,
+  nameOfClip,
+  summarizeClip,
+} from './merge/describe'
 
 type StateLike = {sheetsById: Record<string, unknown>}
 type Obj = Record<string, unknown>
@@ -19,7 +24,7 @@ export type ChangedProp = {
   path: string
   /**
    * `value`: a static value. `keyframes`: the prop's sequence track. `clip`: a
-   * GSAP clip that no prop path links to (Studio's own), as one value.
+   * clip that no prop path links to (Studio's own), as one value.
    */
   kind: 'value' | 'keyframes' | 'clip'
   /** The value before and after, formatted for display. */
@@ -45,7 +50,7 @@ export type ChangeLocation =
       propPath: string[]
     }
   | {
-      /** A GSAP clip in `trackData`, linked to no prop: found by its track id. */
+      /** A clip in `trackData`, linked to no prop: found by its track id. */
       type: 'clip'
       sequencePath: string[]
       objectKey: string
@@ -182,10 +187,10 @@ export function tracksByProp(tracks: unknown): Map<string, TrackEntry> {
 
 /** One line for a clip change: "clip at 0.5s, 1s long", `—` for none. */
 const formatClip = (clip: Obj | undefined) =>
-  clip === undefined ? '—' : summarizeGsap(clip)
+  clip === undefined ? '—' : summarizeClip(clip)
 
 /**
- * Changes to the GSAP clips of one object that no prop path links to, matched
+ * Changes to the clips of one object that no prop path links to, matched
  * by track id. Each is one change, the clip as a whole.
  */
 function diffClips(
@@ -202,14 +207,14 @@ function diffClips(
   // added when an object has the same animation more than once.
   const named = new Map<string, Set<string>>()
   for (const [id, data] of [...ca, ...cb]) {
-    const name = String(data.gsapAnimationId)
+    const name = String(nameOfClip(data))
     named.set(name, (named.get(name) ?? new Set()).add(id))
   }
   for (const trackId of new Set([...ca.keys(), ...cb.keys()])) {
     const before = ca.get(trackId)
     const after = cb.get(trackId)
     if (same(before, after)) continue
-    const name = String((after ?? before)!.gsapAnimationId)
+    const name = String(nameOfClip((after ?? before)!))
     const label =
       named.get(name)!.size > 1 ? `clip ${name} (${trackId})` : `clip ${name}`
     push({

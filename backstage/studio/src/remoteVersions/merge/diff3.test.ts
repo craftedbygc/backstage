@@ -391,6 +391,84 @@ test('a GSAP clip linked to a prop path is matched by the path', () => {
   expect(gsapTracks(m).trackIdByPropPath).toEqual({'["panelShow"]': 'clip1'})
 })
 
+describe('animation clips', () => {
+  const clip = (objectKey: string, start: number, extra: Json = {}) => ({
+    type: 'SequenceClipTrack',
+    source: {sheetId: 'Moves', objectKey},
+    start,
+    duration: 2,
+    ...extra,
+  })
+  const titleTracks = (s: Json) =>
+    sheet(s).sequencesById.default.tracksByObject['Hero / Title']
+  const clips = (s: Json) =>
+    Object.values(titleTracks(s).trackData as Json)
+      .filter((t) => t.type === 'SequenceClipTrack')
+      .map((t) => [t.source.objectKey, t.start])
+      .sort()
+
+  test('added, moved and removed clips merge, beside the keyframes', () => {
+    const b = baseState()
+    titleTracks(b).trackData.c1 = clip('Orbit', 0)
+    titleTracks(b).trackData.c2 = clip('Shake', 0)
+    const theirs = clone(b)
+    titleTracks(theirs).trackData.c1.start = 4
+    titleTracks(theirs).trackData.c3 = clip('Dolly', 1)
+    const mine = clone(b)
+    delete titleTracks(mine).trackData.c2
+    const p = plan(b, theirs, mine)
+    expect(p.conflicts).toBe(0)
+    expect(p.changes.map((c) => [c.kind, c.op, c.side, c.path.clipId])).toEqual(
+      [
+        ['gsapClip', 'modify', 'theirs', 'c1'],
+        ['gsapClip', 'remove', 'mine', 'c2'],
+        ['gsapClip', 'add', 'theirs', 'c3'],
+      ],
+    )
+    const m = merged(p, b, theirs, mine)
+    expect(clips(m)).toEqual([
+      ['Dolly', 1],
+      ['Orbit', 4],
+    ])
+    expect(titleTracks(m).trackIdByPropPath).toEqual(
+      titleTracks(b).trackIdByPropPath,
+    )
+  })
+
+  test('changed differently on both sides conflicts', () => {
+    const b = baseState()
+    titleTracks(b).trackData.c1 = clip('Orbit', 0)
+    const theirs = clone(b)
+    titleTracks(theirs).trackData.c1.mode = 'add'
+    const mine = clone(b)
+    titleTracks(mine).trackData.c1.start = 1
+    const p = plan(b, theirs, mine)
+    expect(p.conflicts).toBe(1)
+    expect(clips(merged(pickAll(p, 'mine'), b, theirs, mine))).toEqual([
+      ['Orbit', 1],
+    ])
+  })
+
+  test('both sides add the same source: one clip if identical, else both', () => {
+    const b = baseState()
+    const theirs = clone(b)
+    titleTracks(theirs).trackData.t_new = clip('Orbit', 1)
+    const mine = clone(b)
+    titleTracks(mine).trackData.m_new = clip('Orbit', 1)
+    let p = plan(b, theirs, mine)
+    expect(p.changes.map((c) => c.side)).toEqual(['same'])
+    expect(clips(merged(p, b, theirs, mine))).toEqual([['Orbit', 1]])
+
+    titleTracks(mine).trackData.m_new.start = 5
+    p = plan(b, theirs, mine)
+    expect(p.conflicts).toBe(0)
+    expect(clips(merged(p, b, theirs, mine))).toEqual([
+      ['Orbit', 1],
+      ['Orbit', 5],
+    ])
+  })
+})
+
 describe('GSAP clips that no prop path links to', () => {
   test('moved and resized on one side', () => {
     const b = baseState()
