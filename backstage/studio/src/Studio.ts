@@ -24,7 +24,11 @@ import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type {CoreBits} from '@unseenco/backstage/CoreBundle'
 import SimpleCache from '@unseenco/backstage-shared/utils/SimpleCache'
 import type {IProject, ISheet} from '@unseenco/backstage'
-import {isRemoteEditorWindow} from './remoteEditor'
+import {
+  canSaveStudioState,
+  isPreviewWindow,
+  isRemoteEditorWindow,
+} from './remoteEditor'
 import PaneManager from './PaneManager'
 import type * as _coreExports from '@unseenco/backstage/coreExports'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
@@ -32,6 +36,11 @@ import type {Deferred} from '@unseenco/backstage-shared/utils/defer'
 import {defer} from '@unseenco/backstage-shared/utils/defer'
 import {blobsEqual} from '@unseenco/backstage-shared/utils/blobsEqual'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
+import type {
+  SheetAddress,
+  WithoutSheetInstance,
+} from '@unseenco/backstage-shared/utils/addresses'
 import shallowEqual from 'shallowequal'
 import {createStore, migrateTheatreIdbStoreIfNeeded} from './IDBStorage'
 import {
@@ -44,6 +53,9 @@ import type {RafDriverPrivateAPI} from '@unseenco/backstage/rafDrivers'
 import {
   syncAllStudioPreviewVariants,
   syncStudioPreviewVariant,
+  resyncStudioPreviewVariants,
+  getStudioActiveSequenceVariant,
+  setStudioActiveSequenceVariant,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {val} from '@unseenco/backstage/dataverse'
@@ -242,7 +254,10 @@ export class Studio {
     }
 
     try {
-      await this._store.initialize(storeOpts)
+      await this._store.initialize({
+        ...storeOpts,
+        canSave: canSaveStudioState,
+      })
       if (studioMode === 'lite') {
         this._store
           .tempTransaction(({drafts, stateEditors}) => {
@@ -263,6 +278,11 @@ export class Studio {
     // window loads the same persistence key, so force Studio visible here.
     if (isRemoteEditorWindow()) {
       this.ui.restore()
+    }
+
+    // It loads the editor's saved state, but never shows Studio.
+    if (isPreviewWindow()) {
+      this.ui.hide()
     }
 
     syncAllStudioPreviewVariants(this)
@@ -305,6 +325,30 @@ export class Studio {
    */
   syncPreviewVariant(sheet: Sheet) {
     syncStudioPreviewVariant(this, sheet)
+  }
+
+  /** Saves Studio's state now, for a window that is about to load it. */
+  saveState() {
+    this._store.save()
+  }
+
+  /** Takes over what a remote editor changed about Studio, once it closes. */
+  loadStateOfClosedEditor() {
+    this._store.loadSavedStudioState()
+    syncAllStudioPreviewVariants(this)
+  }
+
+  /** The variant Studio shows for a sheet. */
+  getShownVariant(address: WithoutSheetInstance<SheetAddress>) {
+    return getStudioActiveSequenceVariant(address)
+  }
+
+  /** Shows a variant because another window of the page does. */
+  showVariant(
+    address: WithoutSheetInstance<SheetAddress>,
+    variant: SequenceVariantId,
+  ) {
+    setStudioActiveSequenceVariant(address, variant)
   }
 
   setCoreBits(coreBits: CoreBits) {
@@ -460,10 +504,12 @@ export class Studio {
 
   undo() {
     this._store.undo()
+    resyncStudioPreviewVariants(this)
   }
 
   redo() {
     this._store.redo()
+    resyncStudioPreviewVariants(this)
   }
 
   createContentOfSaveFile(projectId: string): OnDiskState {

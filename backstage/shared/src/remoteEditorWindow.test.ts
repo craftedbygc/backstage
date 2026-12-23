@@ -1,6 +1,8 @@
 import {
+  isPreviewWindow,
   isRemoteEditorWindow,
   LEGACY_REMOTE_EDITOR_HASH,
+  PREVIEW_WINDOW_NAME,
   REMOTE_EDITOR_HASH,
 } from './remoteEditorWindow'
 
@@ -45,5 +47,28 @@ describe('isRemoteEditorWindow', () => {
     expect(isRemoteEditorWindow()).toBe(false)
     withHash('')
     expect(isRemoteEditorWindow()).toBe(false)
+  })
+})
+
+describe('isPreviewWindow', () => {
+  const originalWindow = globalThis.window
+
+  afterEach(() => {
+    globalThis.window = originalWindow
+  })
+
+  function withName(name: string) {
+    Object.defineProperty(globalThis, 'window', {
+      value: {name},
+      configurable: true,
+      writable: true,
+    })
+  }
+
+  test('goes by the name of the window', () => {
+    withName('')
+    expect(isPreviewWindow()).toBe(false)
+    withName(PREVIEW_WINDOW_NAME)
+    expect(isPreviewWindow()).toBe(true)
   })
 })

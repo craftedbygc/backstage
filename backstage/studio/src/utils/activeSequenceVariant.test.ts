@@ -118,3 +118,15 @@ test('choosing a variant while the remembered one is missing replaces it', async
   expect(remembered()).toBe('default')
   expect(shown()).toEqual(['default', 'default'])
 })
+
+test('undo and redo of a variant switch also switch the page', async () => {
+  const {sheet, studio, shown} = await setup()
+  sheet.publicApi.declareSequenceVariants(['default', 'mobile', 'tablet'])
+  setStudioActiveSequenceVariant(sheet.address, 'mobile')
+  setStudioActiveSequenceVariant(sheet.address, 'tablet')
+
+  studio.undo()
+  expect(shown()).toEqual(['mobile', 'mobile'])
+  studio.redo()
+  expect(shown()).toEqual(['tablet', 'tablet'])
+})

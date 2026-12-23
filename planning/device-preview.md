@@ -2,7 +2,7 @@
 
 Ticket: "Resize page with sensible default sizes for mobile + tablet to preview
 without resizing browser". Explored 2026-12-23 on `main` at 111d48f0. Ash
-agreed the recommendation and decisions the same day. Nothing is built.
+agreed the recommendation and decisions the same day. Steps 0–2 are built.
 
 ## Recommendation: ship a smaller version
 
@@ -127,6 +127,23 @@ Studio has no breakpoints to map them to.
 | 5 | Pause or hide the parent's page while the frame is up; expose the role to host code | S |
 | 6 | three.js: scene clicks and the gizmo inside the frame (the extension has remote-editor branches to extend) | M |
 | 7 | Tests and docs | S |
+
+**As built (steps 0–2):**
+
+- The role is the frame's `window.name`, `backstage-preview`, instead of a hash:
+  hash routers never see it, and it survives navigation inside the frame. Step 4
+  only has to render `<iframe name="backstage-preview" src={location.href}>`.
+  See `isPreviewWindow()` in `backstage/shared/src/remoteEditorWindow.ts`.
+- The frame asks the editor for its state (`previewHello`), so either can load
+  first. It never sends project state.
+- The frame reports a variant only for sheets whose page has called
+  `setActiveSequenceVariant()`: on connecting, when the pick changes, and 100ms
+  after a resize. The switch is an undo step in the editor, like a click.
+- The page window takes over the Studio state a remote editor saved once that
+  editor closes, so layout and settings changed there are kept.
+- Not covered: the DOM highlight overlay lives in Studio's UI, so the frame
+  doesn't draw it. Step 6 covers the three.js extension, which doesn't know the
+  role yet.
 
 Steps 1 and 2 also fix the existing remote editor, so they're worth doing even
 if the rest is dropped. **Stop after step 4 and try it on two client sites**

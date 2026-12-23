@@ -1,4 +1,7 @@
-import {formatRemoteEditorHash} from '@unseenco/backstage-shared/remoteEditorWindow'
+import {
+  formatRemoteEditorHash,
+  isPreviewWindow,
+} from '@unseenco/backstage-shared/remoteEditorWindow'
 import {getBackstageWindowTabId} from '@unseenco/backstage-shared/utils/backstageWindowTabId'
 import getStudio from './getStudio'
 import {
@@ -6,7 +9,10 @@ import {
   enableVisibilityToggleKeyboardShortcut,
 } from './UIRoot/useKeyboardShortcuts'
 
-export {isRemoteEditorWindow} from '@unseenco/backstage-shared/remoteEditorWindow'
+export {
+  isPreviewWindow,
+  isRemoteEditorWindow,
+} from '@unseenco/backstage-shared/remoteEditorWindow'
 
 let remoteEditorWindow: Window | null = null
 let pollIntervalId: number | undefined
@@ -29,6 +35,15 @@ export function isRemoteEditorOpen(): boolean {
 }
 
 /**
+ * Whether this window may save Studio's state. Every window of the page shares
+ * one saved copy, so only the one being edited in writes it: not a preview, nor
+ * the page behind an open remote editor.
+ */
+export function canSaveStudioState(): boolean {
+  return !isPreviewWindow() && !isRemoteEditorOpen()
+}
+
+/**
  * Subscribe to changes in {@link isRemoteEditorOpen}. The listener is called
  * immediately with the current value.
  */
@@ -47,6 +62,8 @@ export function openRemoteEditorWindow(): void {
     remoteEditorWindow!.focus()
     return
   }
+
+  getStudio().saveState()
 
   const url = new URL(window.location.href)
   url.hash = formatRemoteEditorHash(getBackstageWindowTabId()).slice(1)
@@ -76,6 +93,7 @@ export function openRemoteEditorWindow(): void {
       pollIntervalId = undefined
       remoteEditorWindow = null
       enableVisibilityToggleKeyboardShortcut()
+      getStudio().loadStateOfClosedEditor()
       getStudio().ui.restore()
       notifyListeners()
     }

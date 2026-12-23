@@ -6,6 +6,7 @@ import {
   onDockedResize,
   onDockedToggle,
 } from './dockedViewport'
+import {isPreviewWindow} from '@unseenco/backstage-shared/remoteEditorWindow'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 
 const NonSSRBitsClass =
@@ -26,7 +27,7 @@ export default class UI {
   constructor(readonly studio: Studio) {}
 
   render() {
-    if (this._rendered) {
+    if (this._rendered || isPreviewWindow()) {
       return
     }
     this._rendered = true
@@ -48,6 +49,7 @@ export default class UI {
   }
 
   restore() {
+    if (isPreviewWindow()) return
     this.render()
     this.studio.transaction(({drafts}) => {
       drafts.ahistoric.visibilityState = 'everythingIsVisible'
@@ -64,6 +66,7 @@ export default class UI {
    * Whether the studio is in docked layout mode.
    */
   get isDocked(): boolean {
+    if (isPreviewWindow()) return false
     return val(getStudio().atomP.historic.dockedMode) ?? false
   }
 

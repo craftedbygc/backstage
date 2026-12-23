@@ -72,6 +72,62 @@ function createTestStore(): TestStore {
   } as unknown as TestStore
 }
 
+describe('persistStateOfStudio canSave', () => {
+  const studioKey = getStudioStorageKey(BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX)
+  const projectKey = getProjectStorageKey(BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX)
+
+  beforeEach(() => {
+    localStorage.clear()
+    jest.useFakeTimers()
+  })
+  afterEach(() => jest.useRealTimers())
+
+  test('writes nothing while another window owns the saved state', () => {
+    let canSave = false
+    const store = createTestStore()
+    persistStateOfStudio(
+      store,
+      () => {},
+      BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX,
+      () => canSave,
+    )
+
+    store.notifySubscribers()
+    jest.advanceTimersByTime(2000)
+    window.dispatchEvent(new Event('beforeunload'))
+    expect(localStorage).toHaveLength(0)
+
+    canSave = true
+    store.notifySubscribers()
+    jest.advanceTimersByTime(2000)
+    expect(localStorage.getItem(studioKey)).not.toBeNull()
+    expect(localStorage.getItem(projectKey)).not.toBeNull()
+  })
+
+  test('still loads the saved state', () => {
+    localStorage.setItem(
+      studioKey,
+      JSON.stringify({ahistoric: {visibilityState: 'everythingIsHidden'}}),
+    )
+    localStorage.setItem(
+      projectKey,
+      JSON.stringify({historic: {}, ahistoric: {coreByProject: {}}}),
+    )
+    const store = createTestStore()
+    persistStateOfStudio(
+      store,
+      () => {},
+      BACKSTAGE_DEFAULT_PERSISTENCE_PREFIX,
+      () => false,
+    )
+    expect(
+      store.dispatched.some((action) =>
+        studioActions.replacePersistentState.is(action),
+      ),
+    ).toBe(true)
+  })
+})
+
 describe('persistStateOfStudio theatre → backstage migration', () => {
   beforeEach(() => {
     localStorage.clear()

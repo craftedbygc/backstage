@@ -173,6 +173,8 @@ With the dev server, Studio notices when a state file changes on disk (a `git pu
 
 **Open in remote mode** opens your page in a second window with Studio in it, and hides Studio in the first, so you can edit on one screen and watch the clean page on another. The window's URL ends in `#backstage-editor` (old `#editor` links still work). Selection, values, playhead, scroll and Studio state stay in sync between the two over `BroadcastChannel`, with no changes to your code. Closing the window brings Studio back in the first one.
 
+To see the page at a phone or tablet size while you edit, open remote mode, then turn on your browser's device emulation in the first window (in Chrome, `F12`, then the **Toggle device toolbar** button). Studio keeps its full size in the second window. If your code calls [`setActiveSequenceVariant()`](./sheet-variants.md), pick the matching variant in Studio too: once a variant has been picked there, the page shows that one, not the one your code picks for that size.
+
 ## Settings
 
 The gear in the toolbar opens Settings where Details and Versions show. Changes apply at once, and a setting you've changed gets a button that puts its default back.

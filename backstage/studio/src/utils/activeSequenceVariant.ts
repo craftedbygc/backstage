@@ -102,7 +102,22 @@ export function syncAllStudioPreviewVariants(studio: Studio): void {
   }
 }
 
-/** Does the same for one sheet, when it is created. */
+/**
+ * Makes the page show the variants Studio shows after undo or redo, which can
+ * switch a sheet's variant or drop Studio's state for the sheet.
+ */
+export function resyncStudioPreviewVariants(studio: Studio): void {
+  for (const project of Object.values(val(studio.projectsP))) {
+    for (const sheet of project?.getSheets() ?? []) {
+      if (!sheet.hasStudioPreviewVariantOverride()) continue
+      sheet.setStudioPreviewVariantOverride(
+        getStudioActiveSequenceVariant(sheet.address),
+      )
+    }
+  }
+}
+
+/** Like `syncAllStudioPreviewVariants`, for one sheet when it is created. */
 export function syncStudioPreviewVariant(studio: Studio, sheet: Sheet): void {
   const {projectId, sheetId, sheetInstanceId} = sheet.address
   // As above: only the default instance, once Studio has state for the sheet.
