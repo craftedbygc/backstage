@@ -476,6 +476,9 @@ const ICON_INK_RULE = `svg{color:rgb(from currentColor ${['r', 'g', 'b']
   .map((c) => `calc(${c}*alpha + var(--studio-panel-${c})*(1 - alpha))`)
   .join(' ')} / 1)}`
 
+/** On a styled shadow host that is itself in Studio, such as in a pane. */
+export const insideStudioAttr = 'data-inside-studio'
+
 /**
  * (Re)register the `:host` token sheet. `:root` covers the faux root used in
  * visual regression tests.
@@ -493,7 +496,8 @@ export function refreshStudioTokenSheet(): void {
       // `!important` because the later reset sheet sets every `:host` property.
       (scale === 1
         ? ''
-        : `:host{--studio-scale:${scale};zoom:${scale}!important;}`) +
+        : // Not inside Studio either: the zoom around it already applies.
+          `:host(:not([${insideStudioAttr}])){--studio-scale:${scale};zoom:${scale}!important;}`) +
       (motionReduced
         ? reducedMotion
         : `@media (prefers-reduced-motion: reduce){${reducedMotion}}`) +

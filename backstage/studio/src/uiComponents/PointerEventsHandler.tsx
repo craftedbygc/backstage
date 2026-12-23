@@ -1,4 +1,3 @@
-import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import React, {
   createContext,
   useContext,
@@ -28,7 +27,9 @@ type Context = {
 
 type Lock = {className: string; cursor?: string}
 
-const context = createContext<Context>({} as $IntentionalAny)
+// The default is for prop rows outside Studio's own UI (`ui.renderProp`), where
+// there's no root to put a cursor on.
+const context = createContext<Context>({getLock: () => () => {}})
 
 const PointerEventsHandler: React.FC<{
   ref?: React.Ref<HTMLElement>

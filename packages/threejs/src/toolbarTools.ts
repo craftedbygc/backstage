@@ -1,4 +1,4 @@
-import type {ToolConfig} from './types'
+import type {ToolConfig} from '@unseenco/backstage/studio'
 import {
   frameIcon,
   isolateIcon,

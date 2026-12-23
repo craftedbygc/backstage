@@ -64,7 +64,7 @@ The main entry points are:
 | `src/objectRegistry.ts` | Object3D ↔ ISheetObject registry (singleton on `globalThis` so runtime + `/extension` bundles share it) |
 | `src/selectionSync.ts` | Bidirectional outline ↔ orbit selection via BoxHelper + raycasting; the inspected object |
 | `src/sceneInspectorData.ts` | Pure readers for the scene inspector: geometry / material / object descriptions, normalised `renderer.info` (WebGL vs WebGPU), tree rows + search, structural signature |
-| `src/sceneInspectorPane.ts` | The `Scene inspector` pane (vanilla DOM, `bs3-` styles): tree, row actions, details, `Objects \| Textures` views. Zero cost unmounted |
+| `src/sceneInspectorPane.ts` | The `Scene inspector` pane (class `threejs-inspector`; vanilla DOM, Studio's `bs-*` controls plus `bs3-` styles; view and search query in `pane.state`): tree, row actions, details, `Objects \| Textures` views. Zero cost unmounted |
 | `src/sceneInspectorStyle.ts` / `Icons` / `Dom` | Pane CSS (tree rules mirror `OutlinePanel.module.css`: change both together), row icons, element helper |
 | `src/sceneInspectorStats.ts` | Stats footer, only with `stats: true`. Otherwise `renderer.info` is never read. Owns `info.autoReset` while mounted |
 | `src/sceneInspectorShaders.ts` / `src/shaderInspection.ts` | Shaders section / compiled source per backend, and the shader error collector (`debug.onShaderError`, WebGL only; restored on dispose) |
@@ -76,7 +76,7 @@ The main entry points are:
 | `src/persistence.ts` | Studio sheet object for persisted devtools state |
 | `src/persistObjectTransform.ts` | Gizmo → sheet writes; only components that changed during the drag |
 | `src/constants.ts` | `EXTENSION_ID`, `DEVTOOLS_SHEET_ID`, registry flags |
-| `src/types.ts` | Local `BackstageExtension` / toolbar types (avoids pulling full Studio types at build time) |
+| `src/types.ts` | Renderer types. Extension, toolbar and pane types are `import type`d from `@unseenco/backstage/studio` |
 | `src/icons.ts` | SVG strings for toolbar Switch options |
 | `src/index.ts` | Public runtime exports (no Studio) |
 | `src/extension.ts` | Public Studio extension exports (`buildExtension`) |
@@ -284,7 +284,7 @@ Studio UI visibility: the main window calls `studio.ui.hide()` when opening remo
 
 ## Toolbar
 
-Order: scene Flyout (several scenes) → `Camera: <name>` Flyout (several cameras in the active scene, `checked` items) → scene/orbit **Switch** (its `value` must stay in sync with local `mode`). Orbit mode adds: camera helper, scene lines, transform controls (+ translate/rotate/scale and world/local switches and a Snap toggle when something is selected), **Frame selected** and **Isolate selected / Show everything** (only while something is inspected or isolated), then the **View** Flyout (Shaded / Wireframe / Normals / Clay, then Selection box and Light helpers). The toolbar refreshes on inspected-object changes. The last item (both camera modes) is the **Scene inspector** button, only when the studio object has `createPane`/`destroyPane`; its `selected` state follows pane mounts (the pane open state is persisted by Studio), not clicks. Studio's historic/ahistoric atoms are only subscribed (for unsaved dots) when there are several scenes.
+Order: scene Flyout (several scenes) → `Camera: <name>` Flyout (several cameras in the active scene, `checked` items) → scene/orbit **Switch** (its `value` must stay in sync with local `mode`). Orbit mode adds: camera helper, scene lines, transform controls (+ translate/rotate/scale and world/local switches and a Snap toggle when something is selected), **Frame selected** and **Isolate selected / Show everything** (only while something is inspected or isolated), then the **View** Flyout (Shaded / Wireframe / Normals / Clay, then Selection box and Light helpers). The toolbar refreshes on inspected-object changes. The last item (both camera modes) is `{type: 'Pane', pane: 'threejs-inspector'}`: Studio draws the pane's icon and title, selects it while open and toggles it. Studio's historic/ahistoric atoms are only subscribed (for unsaved dots) when there are several scenes.
 
 ## Viewport tools
 
@@ -326,5 +326,5 @@ Future features (helpers, grid, etc.) should follow the same patterns:
 
 1. Keep runtime state in the user's Three.js scene; use Studio sheets only for **devtools UI state** that should persist.
 2. Respect main vs remote editor isolation — remote is for editing Backstage objects; the main window keeps rendering the scene.
-3. Add toolbar tools via the `toolbars` extension API; keep types in `src/types.ts` if Studio types are awkward to import.
+3. Add toolbar tools via the `toolbars` extension API; `import type` its types from `@unseenco/backstage/studio`.
 4. Test manually via the playground demo and remote editor flow (open popup, toggle cameras, drag orbit, close, refresh). Test `autoAddObject` selection by toggling orbit mode and clicking meshes.

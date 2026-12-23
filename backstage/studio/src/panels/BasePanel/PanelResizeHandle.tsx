@@ -103,7 +103,7 @@ const PanelResizeHandle: React.FC<{
               newDims.left = left
             } else if (which.endsWith('Right')) {
               newDims.width = Math.max(
-                newDims.width + dx,
+                Math.min(newDims.width + dx, stuffBeforeDrag.maxWidth),
                 Math.max(
                   stuffBeforeDrag.minDims.width,
                   minVisibleSize - dimsBeforeDrag.left,

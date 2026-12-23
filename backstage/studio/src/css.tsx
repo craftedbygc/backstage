@@ -2,7 +2,7 @@ import React, {useLayoutEffect, useState} from 'react'
 import ReactDOM from 'react-dom'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import useRefAndState from './utils/useRefAndState'
-import {refreshStudioTokenSheet} from './styles/tokens'
+import {insideStudioAttr, refreshStudioTokenSheet} from './styles/tokens'
 import {adoptStudioStyles, registerStudioStyles} from './styles/styleRegistry'
 import {ProvideStudioPortalContainer} from './uiComponents/studioPortal'
 import {TooltipProvider} from './primitives/Tooltip/Tooltip'
@@ -46,6 +46,16 @@ export const ProvideStyles: React.FC<{
   return <>{props.children}</>
 }
 
+/** Also in a pane's content that is in the page's DOM (`styles: 'page'`). */
+function isInsideStudio(el: HTMLElement): boolean {
+  const studioRoot = document.getElementById('backstagejs-studio-root')
+  let node: Node | null = el
+  while (node && node !== studioRoot) {
+    node = node instanceof ShadowRoot ? node.host : node.parentNode
+  }
+  return node !== null
+}
+
 export function withStyledShadow<Props extends {}>(
   Comp: React.ComponentType<Props>,
 ): React.ComponentType<Props> {
@@ -67,6 +77,7 @@ const ProvideStyledShadow: React.FC<{
     const parent = template.parentNode as HTMLElement | null
     if (!parent) return
 
+    parent.toggleAttribute(insideStudioAttr, isInsideStudio(parent))
     const shadowRoot = parent.shadowRoot ?? parent.attachShadow({mode: 'open'})
 
     setShadowRoot(shadowRoot)

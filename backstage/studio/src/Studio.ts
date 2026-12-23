@@ -33,6 +33,7 @@ import type {Deferred} from '@unseenco/backstage-shared/utils/defer'
 import {defer} from '@unseenco/backstage-shared/utils/defer'
 import {blobsEqual} from '@unseenco/backstage-shared/utils/blobsEqual'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
+import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
 import shallowEqual from 'shallowequal'
 import {createStore, migrateTheatreIdbStoreIfNeeded} from './IDBStorage'
 import {
@@ -373,7 +374,7 @@ export class Studio {
     return this._coreAtom.pointer.core
   }
 
-  extend(extension: IExtension, opts?: {reconfigure?: boolean}) {
+  extend(extension: IExtension, opts?: {reconfigure?: boolean}): VoidFn {
     if (!extension || typeof extension !== 'object') {
       throw new Error(`Extensions must be JS objects`)
     }
@@ -397,7 +398,7 @@ export class Studio {
         ) {
           // probably running studio.extend() several times because of hot reload.
           // as long as it's the same extension, we can safely ignore.
-          return
+          return () => this._removeExtension(prevExtension)
         }
         throw new Error(
           `Extension id "${extension.id}" is already defined. If you mean to re-configure the extension, do it like this: studio.extend(extension, {reconfigure: true})})`,
@@ -438,7 +439,7 @@ export class Studio {
             )
           } else {
             throw new Error(
-              `Pane class "${classDefinition.class}" already exists and is supplied by extension ${existing}`,
+              `Pane class "${classDefinition.class}" already exists and is supplied by extension "${existing.extensionId}"`,
             )
           }
         }
@@ -448,6 +449,21 @@ export class Studio {
           classDefinition: classDefinition,
         }
       })
+    })
+
+    return () => this._removeExtension(extension)
+  }
+
+  /** Does nothing if the extension was since removed or reconfigured. */
+  private _removeExtension(extension: IExtension) {
+    const {byId} = this._store.getState().ephemeral.extensions
+    if (byId[extension.id] !== extension) return
+    this.transaction(({drafts}) => {
+      const {extensions} = drafts.ephemeral
+      delete extensions.byId[extension.id]
+      for (const {class: paneClass} of extension.panes ?? []) {
+        delete extensions.paneClasses[paneClass]
+      }
     })
   }
 

@@ -32,7 +32,6 @@ function getStudioOnlyHistoricInitialState(): Omit<
       stateByProjectId: {},
     },
     autoKey: true,
-    panelInstanceDesceriptors: {},
   }
 }
 

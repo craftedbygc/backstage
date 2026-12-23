@@ -27,11 +27,3 @@ export type {
 } from './sceneCameras'
 export type {SnapSteps, ViewMode} from './viewportTools'
 export type {DockRect} from './dockedCanvas'
-
-export type {
-  BackstageExtension,
-  ToolConfig,
-  ToolConfigSwitch,
-  ToolconfigFlyoutMenuItem,
-  ToolsetConfig,
-} from './types'

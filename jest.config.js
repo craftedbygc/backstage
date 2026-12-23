@@ -12,8 +12,9 @@ module.exports = {
   ],
   modulePathIgnorePatterns: ['<rootDir>/\\.claude/worktrees/'],
   moduleNameMapper: {
-    ...require('./devEnv/getAliasesFromTsConfig').getAliasesFromTsConfigForJest(),
+    // Before the aliases: the first match wins.
     '\\.(css|svg|png|woff2)$': 'identity-obj-proxy',
+    ...require('./devEnv/getAliasesFromTsConfig').getAliasesFromTsConfigForJest(),
     'lodash-es/(.*)': 'lodash/$1',
     'lodash-es': 'lodash',
     // ES modules that jest can't handle at the moment.
@@ -21,6 +22,9 @@ module.exports = {
     nanoid: '<rootDir>/node_modules/nanoid/index.cjs',
     'nanoid/non-secure': '<rootDir>/node_modules/nanoid/non-secure/index.cjs',
     'react-merge-refs': 'identity-obj-proxy',
+    // Jest doesn't resolve this package import inside Base UI's tabs.
+    '^#prehydration/tabs/indicator$':
+      '<rootDir>/node_modules/@base-ui/react/internals/prehydrationScript.stub.js',
   },
   // `three/tsl` and `three/webgpu` ship ESM only; transform just those builds
   // (and the shared `three.core.js` chunk they import) so TSL tests can run.

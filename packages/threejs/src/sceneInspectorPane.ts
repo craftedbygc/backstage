@@ -1,5 +1,12 @@
+import type {IPane, PaneClassDefinition} from '@unseenco/backstage/studio'
 import type {Camera, Material, Object3D, Scene} from 'three'
-import {eyeIcon, eyeOffIcon, frameIcon, isolateIcon} from './icons'
+import {
+  eyeIcon,
+  eyeOffIcon,
+  frameIcon,
+  isolateIcon,
+  sceneInspectorIcon,
+} from './icons'
 import {getSheetObjectForObject3D} from './objectRegistry'
 import {createDom} from './sceneInspectorDom'
 import {objectIconKind, objectIconSvg, twistIcon} from './sceneInspectorIcons'
@@ -25,7 +32,7 @@ import type {SelectionSync} from './selectionSync'
 import type {StudioLike} from './persistence'
 import type {ThreejsRenderer} from './types'
 
-export const SCENE_INSPECTOR_PANE_CLASS = 'Scene inspector'
+export const SCENE_INSPECTOR_PANE_CLASS = 'threejs-inspector'
 
 const REFRESH_INTERVAL_MS = 500
 const DEFAULT_EXPAND_DEPTH = 2
@@ -43,8 +50,6 @@ export type SceneInspectorDeps = {
   frame: (object: Object3D) => void
   isolate: (object: Object3D | null) => void
   getIsolatedObject: () => Object3D | null
-  /** Called with the ids of the mounted panes whenever they change. */
-  onOpenChange?: (paneIds: ReadonlySet<string>) => void
   /**
    * Show renderer stats (draw calls, triangles…) in the footer. Off by
    * default: apps usually have their own, and reading `renderer.info` means
@@ -53,20 +58,22 @@ export type SceneInspectorDeps = {
   stats?: boolean
 }
 
+type ViewId = 'objects' | 'textures'
+
+/** What the pane remembers when it's closed, docked or hot reloaded. */
+export type SceneInspectorState = {
+  view: ViewId
+  query: string
+}
+
 export type SceneInspectorPane = {
-  definition: {
-    class: string
-    defaultSize: {width: number; height: number}
-    mount: (opts: {paneId: string; node: HTMLElement}) => () => void
-  }
+  definition: PaneClassDefinition<SceneInspectorState>
   /** Call once per frame, before rendering. */
   update(): void
   /** Shader compile and link errors seen so far (WebGLRenderer only). */
   getShaderErrors(): ShaderError[]
   dispose(): void
 }
-
-type ViewId = 'objects' | 'textures'
 
 // ---------------------------------------------------------------------------
 // One mounted pane
@@ -81,6 +88,7 @@ type InstanceContext = {
 function createInstance(
   {deps, stats, errors}: InstanceContext,
   node: HTMLElement,
+  pane: IPane<SceneInspectorState>,
 ): () => void {
   const doc = node.ownerDocument
   const {selection} = deps
@@ -90,12 +98,12 @@ function createInstance(
   // --- state ---------------------------------------------------------------
   let scene: Scene = deps.getScene()
   let expanded = collectExpandedToDepth(scene, DEFAULT_EXPAND_DEPTH)
-  let query = ''
+  let query = pane.state.query
   let rows: TreeRow[] = []
   let signature: number | null = null
   let selected: Object3D | null = selection.getInspectedObject()
   let focusObject: Object3D | null = null
-  let view: ViewId = 'objects'
+  let view = pane.state.view
   let errorKey = ''
   let showErrorList = false
   let errorMaterials = new Set<string>()
@@ -110,7 +118,7 @@ function createInstance(
   const style = el('style', undefined, STYLE)
 
   const views = el('div', 'bs3-views')
-  const seg = el('div', 'bs3-seg')
+  const seg = el('div', 'bs-segmented')
   seg.setAttribute('role', 'group')
   seg.setAttribute('aria-label', 'View')
   const viewButtons = (
@@ -119,7 +127,7 @@ function createInstance(
       ['textures', 'Textures'],
     ] as const
   ).map(([id, label]) => {
-    const b = el('button', undefined, label)
+    const b = el('button', 'bs-segmented-option', label)
     b.type = 'button'
     b.dataset.view = id
     return b
@@ -136,14 +144,13 @@ function createInstance(
   const objectsView = el('div')
   objectsView.style.cssText =
     'flex:1 1 0;min-height:0;display:flex;flex-direction:column'
-  const search = el('div', 'bs3-search')
-  const input = el('input')
+  const input = el('input', 'bs-input bs3-search')
   input.type = 'search'
   input.placeholder = 'Search objects'
   input.setAttribute('aria-label', 'Search objects')
   input.autocomplete = 'off'
   input.spellcheck = false
-  search.append(input)
+  input.value = query
 
   const treeWrap = el('div', 'bs3-pane bs3-treewrap')
   const tree = el('div', 'bs3-tree')
@@ -152,7 +159,7 @@ function createInstance(
   treeWrap.append(tree)
 
   const details = el('div', 'bs3-pane bs3-details')
-  objectsView.append(search, treeWrap, details)
+  objectsView.append(input, treeWrap, details)
 
   const textures = createTexturesView({
     dom,
@@ -206,6 +213,7 @@ function createInstance(
   // --- views and errors ------------------------------------------------------
   const setView = (next: ViewId) => {
     view = next
+    if (pane.state.view !== next) pane.setState({view: next})
     for (const b of viewButtons) {
       b.setAttribute('aria-pressed', String(b.dataset.view === next))
     }
@@ -504,15 +512,17 @@ function createInstance(
     fragment.append(box)
 
     const tools = el('div', 'bs3-tools')
-    const log = el('button', 'bs3-tool', 'Log to console')
+    const log = el('button', 'bs-button bs3-tool', 'Log to console')
     log.type = 'button'
+    log.dataset.variant = 'ghost'
     log.title = 'Logs the object to the console and sets window.$object3d'
     log.addEventListener('click', () => {
       ;(globalThis as {$object3d?: unknown}).$object3d = object
       console.log(object)
     })
-    const copy = el('button', 'bs3-tool', 'Copy uuid')
+    const copy = el('button', 'bs-button bs3-tool', 'Copy uuid')
     copy.type = 'button'
+    copy.dataset.variant = 'ghost'
     copy.title = 'Copy the object’s uuid to the clipboard'
     copy.addEventListener('click', () => void copyUuid(object, copy))
     tools.append(log, copy)
@@ -765,6 +775,7 @@ function createInstance(
   }
   function onInput() {
     query = input.value
+    pane.setState({query})
     renderTree()
   }
 
@@ -840,7 +851,7 @@ function createInstance(
     focusObject = selected
     expandAncestors(selected)
   }
-  setView('objects')
+  setView(view)
   refresh()
   scrollSelectedIntoView()
   updateFooter()
@@ -919,27 +930,26 @@ export function createSceneInspectorPane(
   const unmounts = new Map<string, () => void>()
   let disposed = false
 
-  const notify = () => deps.onOpenChange?.(new Set(unmounts.keys()))
-
   const unmountPane = (paneId: string) => {
     const unmount = unmounts.get(paneId)
     if (!unmount) return
     unmounts.delete(paneId)
     unmount()
     stats?.release()
-    notify()
   }
 
   return {
     definition: {
       class: SCENE_INSPECTOR_PANE_CLASS,
+      title: 'Scene inspector',
+      icon: sceneInspectorIcon,
       defaultSize: {width: 340, height: 560},
-      mount({paneId, node}) {
+      defaultState: {view: 'objects', query: ''},
+      mount({paneId, node, pane}) {
         if (disposed) return () => {}
         unmountPane(paneId)
         stats?.retain()
-        unmounts.set(paneId, createInstance({deps, stats, errors}, node))
-        notify()
+        unmounts.set(paneId, createInstance({deps, stats, errors}, node, pane))
         return () => unmountPane(paneId)
       },
     },

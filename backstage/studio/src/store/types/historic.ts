@@ -15,7 +15,6 @@ import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {
   ObjectAddressKey,
-  PaneInstanceId,
   ProjectId,
   SequenceMarkerId,
   SheetId,
@@ -83,11 +82,6 @@ export type OutlineSelectionState =
 export type OutlineSelectable = Project | Sheet | SheetObject
 export type OutlineSelection = OutlineSelectable[]
 
-type PaneInstanceDescriptor = {
-  instanceId: PaneInstanceId
-  paneClass: string
-}
-
 /**
  * Marker allows you to mark notable positions in your sequence.
  *
@@ -132,6 +126,8 @@ type StudioHistoricStateProject = {
 export type DockedLayoutSizes = {
   outlineWidth?: number
   detailsWidth?: number
+  /** The side column of extension panes. */
+  panesWidth?: number
   sequencerHeight?: number
 }
 
@@ -161,12 +157,6 @@ export type StudioHistoricState = {
   panels?: Panels
   /** Panels can contain panes */
   panelPositions?: {[panelId in UIPanelId]?: PanelPosition}
-  // This is misspelled, but I think some users are dependent on the exact shape of this stored JSON
-  // So, we cannot easily change it without providing backwards compatibility.
-  panelInstanceDesceriptors: StrictRecord<
-    PaneInstanceId,
-    PaneInstanceDescriptor
-  >
   autoKey: boolean
   /** The props an agent set last, among all projects. Not in saved states. */
   agentEdits?: Record<string, StudioHistoricStateAgentEdit>

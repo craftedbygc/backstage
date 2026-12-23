@@ -1,6 +1,7 @@
 import React, {useLayoutEffect, useState} from 'react'
 import {createPortal} from 'react-dom'
 import {adoptStudioStyles} from '@unseenco/backstage/studio/styles/styleRegistry'
+import {registerPaneClasses} from '@unseenco/backstage/studio/styles/paneClasses'
 import {refreshStudioTokenSheet} from '@unseenco/backstage/studio/styles/tokens'
 import {ProvideStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
 import {TooltipProvider} from '@unseenco/backstage/studio/primitives'
@@ -30,6 +31,7 @@ export const GalleryShadow: React.FC<{
     const root = host.shadowRoot ?? host.attachShadow({mode: 'open'})
     setShadow(root)
     refreshStudioTokenSheet()
+    registerPaneClasses()
     return adoptStudioStyles(root)
   }, [host])
 

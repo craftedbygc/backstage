@@ -1,13 +1,31 @@
 import type {ProjectState} from '@unseenco/backstage/projects/store/storeTypes'
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import type {ProjectId, SheetId} from '@unseenco/backstage-shared/utils/ids'
-import type {IRange, StrictRecord} from '@unseenco/backstage-shared/utils/types'
+import type {
+  PaneInstanceId,
+  ProjectId,
+  SheetId,
+} from '@unseenco/backstage-shared/utils/ids'
+import type {
+  IRange,
+  SerializableMap,
+  StrictRecord,
+} from '@unseenco/backstage-shared/utils/types'
 import type {PointableSet} from '@unseenco/backstage-shared/utils/PointableSet'
 import type {StudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 
 export type KeyframeWithPathToPropFromCommonRoot = {
   pathToProp: (string | number)[]
   keyframe: Keyframe
+}
+
+export type OpenPane = {
+  paneClass: string
+  /** Set by the extension; the definition's title otherwise. */
+  title?: string
+  /** Among the open panes of its class, from 1. */
+  number: number
+  /** How many steps it opened away from its default position. */
+  cascade?: number
 }
 
 export type StudioAhistoricState = {
@@ -29,6 +47,23 @@ export type StudioAhistoricState = {
    * undefined means the sequence editor panel is pinned
    */
   pinSequenceEditor?: boolean
+  /**
+   * The open extension panes, by id, in the order they were opened. Docking one
+   * moves it to the end.
+   */
+  panes?: StrictRecord<PaneInstanceId, OpenPane>
+  /**
+   * The panes that float in docked mode too, instead of sitting in the side
+   * column. Kept after closing, as `paneStates` is.
+   */
+  floatingPanes?: StrictRecord<PaneInstanceId, true>
+  /** The pane showing in the side column. Can be one that isn't in it any more. */
+  activeDockedPane?: PaneInstanceId
+  /**
+   * What extension panes saved with `pane.setState()`. Kept after closing,
+   * except for panes that are `multiple`.
+   */
+  paneStates?: StrictRecord<PaneInstanceId, SerializableMap>
   /**
    * What the user changed in the Settings pane, by setting id (see
    * `settings/definitions.ts`). Values are checked when read. Resetting

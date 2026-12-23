@@ -24,10 +24,7 @@ import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import getStudio from './getStudio'
 import {debounce} from 'lodash-es'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
-import type {
-  PaneInstanceId,
-  ProjectId,
-} from '@unseenco/backstage-shared/utils/ids'
+import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 import {
   disablePlayPauseKeyboardShortcut,
   enablePlayPauseKeyboardShortcut,
@@ -100,35 +97,165 @@ export interface ITransactionAPI {
   forgetSheet(sheet: BackstageSheet): void
 }
 /**
- * Definition of a custom Studio pane type registered by an extension.
+ * A type of pane an extension adds to Studio. Wrap it in {@link definePane} to
+ * have `pane.state` typed from `defaultState`.
  */
-export interface PaneClassDefinition {
+export interface PaneClassDefinition<State extends {} = {}> {
   /**
-   * Each pane has a `class`, which is a string.
+   * The pane's permanent id, at least 3 characters. People's saved layouts
+   * refer to it, so don't rename it: change `title` instead.
    */
   class: string
-  // /**
-  //  * A react component that renders the content of the pane. It is given
-  //  * a single prop, `paneId`, which is a unique identifier for the pane.
-  //  *
-  //  * If you wish to store and persist the state of the pane,
-  //  * simply use a sheet and an object.
-  //  */
-  // component: React.ComponentType<{
-  //   /**
-  //    * The unique identifier of the pane
-  //    */
-  //   paneId: string
-  // }>
-
+  /** Shown in the pane's title bar and as its button's tooltip. Default: `class`. */
+  title?: string
+  /** SVG source, for the pane's toolbar button (see {@link ToolConfigPane}). */
+  icon?: string
   /**
-   * Size in pixels of a new pane, which then opens beside the outline. Without
-   * it, a pane covers the middle of the window.
+   * Allow several of this pane at once. By default there is one, and opening
+   * it again brings it to the front.
    */
-  defaultSize?: {width: number; height: number}
+  multiple?: boolean
+  /**
+   * The size of a new pane in pixels. With `height: 'auto'` it is as tall as its
+   * content until someone resizes it. Default: 320 × 400.
+   */
+  defaultSize?: {width: number; height: number | 'auto'}
+  /**
+   * The smallest a floating pane can be. Default: 220 × 120. In docked mode's side
+   * column it can be narrower, down to 220.
+   */
+  minSize?: {width: number; height: number}
+  /**
+   * Where a new pane opens: beside the outline (`'left'`, the default), beside
+   * the details (`'right'`), or in the middle of the window.
+   */
+  defaultPosition?: 'left' | 'right' | 'center'
+  /** What `pane.state` starts as. Must be JSON. */
+  defaultState?: State
+  /**
+   * Whose CSS applies to the content. By default the node is in Studio's shadow
+   * root, where your page's stylesheets can't reach. With `'page'` it's in your
+   * page's own DOM, so Tailwind, CSS modules and CSS-in-JS work, and so do your
+   * page's global rules.
+   */
+  styles?: 'studio' | 'page'
+  /**
+   * Render the pane into `node`, which is new and empty each time. May be async.
+   *
+   * A pane is mounted only while it's on screen: closing it, showing another
+   * docked tab, hiding Studio, switching between docked and floating, and hot
+   * reload all unmount it. Keep what must survive that in `pane.state`.
+   *
+   * @returns Optionally, a function that cleans up on unmount.
+   */
+  mount(
+    context: PaneContext<State>,
+  ): void | (() => void) | Promise<void | (() => void)>
+}
 
-  /** Mount the pane into a DOM node; return a dispose function when unmounting. */
-  mount: (opts: {paneId: string; node: HTMLElement}) => () => void
+/** What a pane's `mount` is given. */
+export interface PaneContext<State extends {} = {}> {
+  /** The same as `pane.id`. */
+  paneId: string
+  /** The element to render into. */
+  node: HTMLElement
+  studio: IStudio
+  /** This pane: its saved state, title, and closing it. */
+  pane: IPane<State>
+  /**
+   * Aborted when the pane unmounts. Pass it to `addEventListener` or `fetch`
+   * and there's nothing to clean up.
+   */
+  signal: AbortSignal
+}
+
+/** An open pane. */
+export interface IPane<State extends {} = {}> {
+  /** Unique among open panes. */
+  readonly id: string
+  /** The `class` of its definition. */
+  readonly class: string
+  /**
+   * The title in its bar. Set it to add, say, a file name. An empty string goes
+   * back to the definition's title, and so does closing the pane.
+   */
+  title: string
+  /**
+   * The pane's saved state, over `defaultState`. Saved in this browser with
+   * Studio's layout, never in the project. The object changes only when the
+   * state does.
+   */
+  readonly state: Readonly<State>
+  /**
+   * Changes some of the state. Not an undo step. Values must be JSON;
+   * `undefined` puts a key back to its default.
+   */
+  setState(partial: Partial<State>): void
+  /** Calls `fn` when the state changes. Returns a function that stops it. */
+  onStateChange(fn: (state: Readonly<State>) => void): VoidFn
+  /**
+   * Brings the pane to the front, or shows its tab in docked mode, and moves
+   * keyboard focus to it.
+   */
+  focus(): void
+  close(): void
+}
+
+/** Opens, closes and lists extension panes: `studio.panes`. */
+export interface IStudioPanes {
+  /**
+   * Opens a pane, on top of the others. If it's already open, and isn't
+   * `multiple`, it's focused instead.
+   *
+   * Studio must be initialized: call it from a toolbar button or another pane, or
+   * after `await studio.initialize()`.
+   *
+   * @param paneClass - The `class` of a pane an extension defines.
+   * @param opts - `state`: Set on the pane, over its saved state.
+   * `title`: The pane's title.
+   */
+  open<State extends {} = {}>(
+    paneClass: string,
+    opts?: {state?: Partial<State>; title?: string},
+  ): IPane<State>
+  /** Closes a pane by its id, or every open pane of a class. */
+  close(paneClassOrId: string): void
+  /** Closes every open pane of the class, or opens one if there are none. */
+  toggle(paneClass: string): void
+  /** The open panes, of one class or all. */
+  list(paneClass?: string): IPane[]
+  /**
+   * Calls `fn` now, and whenever a pane opens or closes.
+   *
+   * @returns A function that stops it.
+   */
+  onChange(fn: (panes: IPane[]) => void): VoidFn
+}
+
+/**
+ * Returns the pane definition it's given. It's for TypeScript, which can then
+ * type `pane.state` from `defaultState`.
+ *
+ * @example
+ * ```ts
+ * studio.extend({
+ *   id: 'my-extension',
+ *   panes: [
+ *     definePane({
+ *       class: 'my-pane',
+ *       defaultState: {query: ''},
+ *       mount({node, pane}) {
+ *         node.textContent = pane.state.query // string
+ *       },
+ *     }),
+ *   ],
+ * })
+ * ```
+ */
+export function definePane<State extends {} = {}>(
+  definition: PaneClassDefinition<State>,
+): PaneClassDefinition<State> {
+  return definition
 }
 
 /** Toolbar icon button configuration for extension toolsets. */
@@ -196,9 +323,19 @@ export type ToolConfigFlyoutMenu = {
   showUnsavedIndicator?: boolean
 }
 
-/** One toolbar control in an extension toolset (icon, switch, or flyout menu). */
+/**
+ * A button that opens and closes a pane. It shows the pane's own `icon` and
+ * `title`, and is selected while the pane is open.
+ */
+export type ToolConfigPane = {
+  type: 'Pane'
+  /** The pane's `class`. */
+  pane: string
+}
+
+/** One toolbar control in an extension toolset. */
 export type ToolConfig =
-  ToolConfigIcon | ToolConfigSwitch | ToolConfigFlyoutMenu
+  ToolConfigIcon | ToolConfigSwitch | ToolConfigFlyoutMenu | ToolConfigPane
 
 /** Ordered list of toolbar controls shown for an extension toolset. */
 export type ToolsetConfig = Array<ToolConfig>
@@ -227,18 +364,10 @@ export interface IExtension {
   }
 
   /**
-   * Introduces new pane types.
-   * @example
-   * TODO
+   * Pane types this extension adds. Open them with a `Pane` toolbar button or
+   * `studio.panes.open()`.
    */
-  panes?: Array<PaneClassDefinition>
-}
-
-/** Handle to a mounted extension pane instance in the Studio. */
-export type PaneInstance<ClassName extends string> = {
-  extensionId: string
-  instanceId: PaneInstanceId
-  definition: PaneClassDefinition
+  panes?: Array<PaneClassDefinition<any>>
 }
 
 /** Screen-space rectangle of the Studio's docked inner viewport (pixels). */
@@ -333,6 +462,27 @@ export interface IStudioUI {
    * @returns Disposer that unmounts the toolset
    */
   renderToolset(toolsetId: string, htmlNode: HTMLElement): () => void
+
+  /**
+   * Renders a prop's row from the details pane into a DOM node: its keyframe
+   * controls, label, editor and right-click menu. Use it in a pane, or anywhere
+   * on the page.
+   *
+   * A pointer to a compound prop renders everything in it, and `obj.props`
+   * renders all the object's props.
+   *
+   * @experimental The rows' look, and what they fit in, may change in any release.
+   *
+   * @example
+   * ```ts
+   * const remove = studio.ui.renderProp(box.props.position, node)
+   * ```
+   *
+   * @param pointer - A pointer to a prop of a sheet object
+   * @param htmlNode - An empty element. It needs its own for each prop.
+   * @returns A function that removes it
+   */
+  renderProp(pointer: Pointer<any>, htmlNode: HTMLElement): VoidFn
 }
 
 /** Options passed to {@link IStudio.initialize}. */
@@ -623,7 +773,10 @@ export interface IStudio {
   readonly selection: Array<ISheetObject<{}> | ISheet>
 
   /**
-   * Registers an extension
+   * Registers an extension.
+   *
+   * @returns A function that removes the extension, its toolbar controls and its
+   * panes. Panes that were open come back if the extension is registered again.
    */
   extend(
     /**
@@ -635,14 +788,12 @@ export interface IStudio {
        * Whether to reconfigure the extension. This is useful if you're
        * hot-reloading the extension.
        *
-       * If the old version of the extension defines a pane,
-       * and the new version doesn't, all instances of that pane will disappear, as expected.
-       * _However_, if you again reconfigure the extension with the old version, the instances
-       * of the pane that pane will re-appear.
+       * Open panes mount again, with their state. If the new version doesn't
+       * define one, it disappears, and comes back once a later version does.
        */
       reconfigure?: boolean
     },
-  ): void
+  ): VoidFn
 
   /**
    * Adds your own buttons to the bottom of the Details pane, e.g. to reset an
@@ -695,13 +846,9 @@ export interface IStudio {
   ): VoidFunction
 
   /**
-   * Creates a new pane
-   *
-   * @param paneClass - The class name of the pane (provided by an extension)
+   * Opens, closes and lists the panes extensions define.
    */
-  createPane<PaneClass extends string>(
-    paneClass: PaneClass,
-  ): PaneInstance<PaneClass>
+  readonly panes: IStudioPanes
 
   /**
    * Returns the Backstage.js project that contains the studio's sheets and objects.
@@ -824,6 +971,10 @@ export default class BackstageStudio implements IStudio {
     renderToolset(toolsetId: string, htmlNode: HTMLElement) {
       return getStudio().ui.renderToolset(toolsetId, htmlNode)
     },
+
+    renderProp(pointer: Pointer<any>, htmlNode: HTMLElement) {
+      return getStudio().ui.renderProp(pointer, htmlNode)
+    },
   }
 
   private readonly _cache = new SimpleCache()
@@ -838,8 +989,12 @@ export default class BackstageStudio implements IStudio {
     return studio.initialize(opts)
   }
 
-  extend(extension: IExtension, opts?: {reconfigure?: boolean}): void {
-    getStudio().extend(extension, opts)
+  extend(extension: IExtension, opts?: {reconfigure?: boolean}): VoidFn {
+    return getStudio().extend(extension, opts)
+  }
+
+  get panes(): IStudioPanes {
+    return getStudio().paneManager.publicApi
   }
 
   transaction(
@@ -970,16 +1125,6 @@ export default class BackstageStudio implements IStudio {
     buttons: DetailsButtons<any>,
   ): VoidFn {
     return addDetailsButtons(target, buttons)
-  }
-
-  createPane<PaneClass extends string>(
-    paneClass: PaneClass,
-  ): PaneInstance<PaneClass> {
-    return getStudio().paneManager.createPane(paneClass)
-  }
-
-  destroyPane(paneId: string): void {
-    return getStudio().paneManager.destroyPane(paneId as PaneInstanceId)
   }
 
   createContentOfSaveFile(projectId: string): Record<string, unknown> {

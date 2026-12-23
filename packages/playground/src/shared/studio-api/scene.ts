@@ -54,6 +54,12 @@ export const tileSvg = (shape: Shape) =>
 export const shuffleIcon =
   '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5h2.2c1 0 1.9.5 2.4 1.3l2.8 4.4c.5.8 1.4 1.3 2.4 1.3H14M2 11.5h2.2c1 0 1.9-.5 2.4-1.3M9.4 5.8c.5-.8 1.4-1.3 2.4-1.3H14M12 2.5l2 2-2 2M12 9.5l2 2-2 2"/></svg>'
 
+export const mapIcon =
+  '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 6h12M2 10h12M6 2v12M10 2v12"/></svg>'
+
+export const paletteIcon =
+  '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="3.2"/><circle cx="5.5" cy="10" r="3.2"/><circle cx="10.5" cy="10" r="3.2"/></svg>'
+
 export const resizeIcon =
   '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3H13v3.5M13 3 9 7M6.5 13H3V9.5M3 13l4-4"/></svg>'
 
@@ -156,6 +162,33 @@ export const css = `
 .call:active { background: #ff4420; color: #131315; }
 .pg-shell .call:active code { color: #131315; }
 .call:focus-visible { outline-offset: -3px; }
+/* The Shuffler pane. It is outside the shell, inside Studio. */
+.shuffler { display: grid; gap: 12px; padding: 14px; }
+.sets { display: grid; gap: 4px; }
+.set {
+  display: flex;
+  height: 34px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 17px;
+  background: none;
+  cursor: pointer;
+}
+.set span { flex: 1; transition: flex 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.set:hover span:first-child { flex: 2.6; }
+.go {
+  padding: 10px;
+  border: 0;
+  border-radius: 20px;
+  background: #ff4420;
+  color: #131315;
+  font: 600 14px/20px var(--pg-font);
+  cursor: pointer;
+}
+.go:hover { background: #ffb4c8; }
+.set:focus-visible, .go:focus-visible { outline: 2px solid #f4f2ee; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .set span { transition: none; } }
 @container stage (width < 720px) and (orientation: portrait) {
   .calls { grid-template-columns: repeat(2, 1fr); }
 }

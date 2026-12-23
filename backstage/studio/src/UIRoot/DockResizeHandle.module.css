@@ -51,6 +51,7 @@
   right: calc(-1 * var(--studio-gap));
 }
 
+.panesLeft,
 .detailsLeft {
   left: calc(-1 * var(--studio-gap));
 }
