@@ -6,7 +6,10 @@ import uniqueKeyForAnyObject from '@unseenco/backstage-shared/utils/uniqueKeyFor
 import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import {selectionMenuItemsD} from '@unseenco/backstage/studio/panels/OutlinePanel/objectMenuItems'
 import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
-import React, {useState} from 'react'
+import {canMultiSelect} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineMultiSelect'
+import {findCommonProps} from '@unseenco/backstage/studio/propEditors/commonProps/findCommonProps'
+import React, {useRef, useState} from 'react'
+import CommonPropsRows from './CommonPropsRows'
 import DetailHead from './DetailHead'
 import styles from './DetailPanel.module.css'
 import {
@@ -53,14 +56,53 @@ const Section: React.FC<{
   </section>
 )
 
-/** Several selected objects: one head and filter, and a section for each. */
-const SelectionDetails: React.FC<{objects: SheetObject[]}> = ({objects}) => {
+/** The same array while it holds the same objects. */
+function useStableList(objects: SheetObject[]): SheetObject[] {
+  const ref = useRef(objects)
+  const isSame =
+    ref.current.length === objects.length &&
+    ref.current.every((obj, i) => obj === objects[i])
+  if (!isSame) ref.current = objects
+  return ref.current
+}
+
+/** In the map of toggled sections, next to the objects. */
+const SHARED = 'shared'
+
+/**
+ * Several selected objects: one head and filter, the props they share, and a
+ * section for each.
+ */
+const SelectionDetails: React.FC<{objects: SheetObject[]}> = (props) => {
+  const objects = useStableList(props.objects)
   const [toggled, setToggled] = useState<ReadonlyMap<unknown, boolean>>(
     new Map(),
   )
   const query = useDetailFilterQuery()
   const filtering = query !== ''
   const menuItems = useVal(selectionMenuItemsD)
+
+  const common = usePrism(() => {
+    const editable = objects.filter(canMultiSelect)
+    const {project} = objects[0].sheet
+    if (
+      editable.length < 2 ||
+      editable.some(({sheet}) => sheet.project !== project)
+    ) {
+      return undefined
+    }
+    return {
+      objects: editable,
+      propConfig: findCommonProps(
+        editable.map(({template}) => val(template.configPointer)),
+      ),
+    }
+  }, [objects])
+  const showsCommon =
+    common &&
+    (filtering
+      ? hasMatchingProps(query, common.propConfig)
+      : Object.keys(common.propConfig.props).length > 0)
 
   const shown = objects.slice(0, MAX_SECTIONS)
   const sections = usePrism(
@@ -86,15 +128,16 @@ const SelectionDetails: React.FC<{objects: SheetObject[]}> = ({objects}) => {
   const isOnSeveralSheets = objects.some(
     ({sheet}) => sheet !== objects[0].sheet,
   )
-  const isOpen = (obj: SheetObject) =>
-    filtering || (toggled.get(obj) ?? shown.indexOf(obj) < OPEN_AT_FIRST)
+  const isOpen = (key: SheetObject | typeof SHARED) =>
+    filtering ||
+    (toggled.get(key) ?? (key === SHARED || shown.indexOf(key) < OPEN_AT_FIRST))
 
-  const toggle = (obj: SheetObject, all: boolean) => {
-    const next = !isOpen(obj)
+  const toggle = (key: SheetObject | typeof SHARED, all: boolean) => {
+    const next = !isOpen(key)
     setToggled(
       new Map([
         ...toggled,
-        ...(all ? shown : [obj]).map((o) => [o, next] as const),
+        ...(all ? [SHARED, ...shown] : [key]).map((k) => [k, next] as const),
       ]),
     )
   }
@@ -107,6 +150,15 @@ const SelectionDetails: React.FC<{objects: SheetObject[]}> = ({objects}) => {
       <div className={rowStyles.filter}>
         <DetailFilterField />
       </div>
+      {showsCommon && (
+        <Section
+          name="Shared props"
+          isOpen={isOpen(SHARED)}
+          onToggle={(e) => toggle(SHARED, e.shiftKey)}
+        >
+          <CommonPropsRows {...common} />
+        </Section>
+      )}
       {sections.map(({obj, typeLabel, nameMatched}) => (
         <Section
           key={uniqueKeyForAnyObject(obj)}
@@ -120,7 +172,7 @@ const SelectionDetails: React.FC<{objects: SheetObject[]}> = ({objects}) => {
           <ObjectDetails obj={obj} inSection nameMatched={nameMatched} />
         </Section>
       ))}
-      {filtering && sections.length === 0 && (
+      {filtering && !showsCommon && sections.length === 0 && (
         <p className={styles.secNote}>No matching properties</p>
       )}
       {hiddenCount > 0 && (

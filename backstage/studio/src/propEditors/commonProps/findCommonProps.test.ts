@@ -1,0 +1,60 @@
+import {types as t} from '@unseenco/backstage/coreExports'
+import type {UnknownShorthandCompoundProps} from '@unseenco/backstage'
+import {findCommonProps} from './findCommonProps'
+
+const common = (...objects: UnknownShorthandCompoundProps[]) =>
+  findCommonProps(objects.map((props) => t.compound(props)))
+
+describe('findCommonProps()', () => {
+  test('takes props with the same path and type', () => {
+    const {props} = common(
+      {x: 0, name: 'a', size: 1, position: {x: 0, y: 0}},
+      {x: 5, name: 3, position: {y: 0, z: 0}, other: true},
+    )
+    expect(Object.keys(props)).toEqual(['x', 'position'])
+    expect(Object.keys((props.position as any).props)).toEqual(['y'])
+  })
+
+  test('leaves out compounds with nothing in common, and inherited names', () => {
+    const {props} = common(
+      {position: {x: 0}, toString: 0},
+      {position: {y: 0}},
+      {position: {x: 0, y: 0}},
+    )
+    expect(props).toEqual({})
+  })
+
+  test('a number is a plain field where the ranges differ', () => {
+    const inRange = (max: number) => ({
+      a: t.number(0, {range: [0, max]}),
+      b: t.number(0, {range: [0, 1]}),
+    })
+    const {props} = common(inRange(1), inRange(2)) as any
+    expect(props.a.range).toBe(undefined)
+    expect(props.b.range).toEqual([0, 1])
+  })
+
+  test('string literals need the same options, in any order', () => {
+    const left = t.stringLiteral('l', {l: 'Left', r: 'Right'})
+    const right = t.stringLiteral('r', {r: 'R', l: 'L'})
+    const other = t.stringLiteral('l', {l: 'Left', c: 'Centre'})
+    expect(Object.keys(common({a: left}, {a: right}).props)).toEqual(['a'])
+    expect(common({a: left}, {a: other}).props).toEqual({})
+  })
+
+  test('keeps the groups of the first that still have props', () => {
+    const {groups} = findCommonProps([
+      t.compound(
+        {a: 0, b: 0, c: 0},
+        {
+          groups: [
+            {label: 'One', props: ['a', 'b']},
+            {label: 'Two', props: ['c']},
+          ],
+        },
+      ),
+      t.compound({b: 0}),
+    ])
+    expect(groups).toEqual([{label: 'One', props: ['b']}])
+  })
+})

@@ -5,21 +5,21 @@ import type {
 } from '@unseenco/backstage/propTypes'
 import {isPropConfigComposite} from '@unseenco/backstage-shared/propTypes/utils'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
-import {Atom, getPointerParts} from '@unseenco/backstage/dataverse'
+import {getPointerParts} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import last from 'lodash-es/last'
-import React, {useMemo} from 'react'
+import React, {useContext, useMemo} from 'react'
 import DeterminePropEditorForDetail from '@unseenco/backstage/studio/panels/DetailPanel/DeterminePropEditorForDetail'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {useEditingToolsForCompoundProp} from '@unseenco/backstage/studio/propEditors/useEditingToolsForCompoundProp'
+import {CommonPropsContext} from '@unseenco/backstage/studio/propEditors/commonProps/CommonPropsContext'
 import {whatPropIsHighlighted} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/whatPropIsHighlighted'
 import NumberPropEditor from '@unseenco/backstage/studio/propEditors/simpleEditors/NumberPropEditor'
 import type {IDetailSimplePropEditorProps} from './DetailSimplePropEditor'
 import {useEditingToolsForSimplePropInDetailsPanel} from '@unseenco/backstage/studio/propEditors/useEditingToolsForSimpleProp'
 import {usePrism, useVal} from '@unseenco/backstage/react'
-import {val} from '@unseenco/backstage/dataverse'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
-import {collapsedMap, getGroupCollapsedAtom} from './collapsedMap'
+import {collapsedInCommon, collapsedInObject} from './collapsedMap'
 import {setAllCompoundsCollapsed} from './collapseAllCompounds'
 import {
   DetailFilterField,
@@ -39,6 +39,10 @@ import {
   isSheetPropsObjectKey,
   sheetObjectPropsTooltipNamespace,
 } from '@unseenco/backstage-shared/utils/sheetProps'
+
+/** Props that several objects have in common collapse apart from their own. */
+const useCollapsedProps = () =>
+  useContext(CommonPropsContext) ? collapsedInCommon : collapsedInObject
 
 const isVectorProp = memoizeFn((propConfig: PropTypeConfig_Compound<any>) => {
   const props = Object.entries(propConfig.props)
@@ -84,6 +88,7 @@ function VectorComponentEditor<TPropTypeConfig extends PropTypeConfig_Number>({
             editingTools={editingTools}
             propConfig={propConfig}
             value={editingTools.value}
+            mixed={editingTools.mixed}
             label={label}
             embedded
           />
@@ -108,14 +113,15 @@ function PropGroupRows({
   heldOpen: boolean
   children: React.ReactNode[]
 }) {
-  const collapsedAtom = getGroupCollapsedAtom(compound, group)
+  const collapsedProps = useCollapsedProps()
+  const collapsedAtom = collapsedProps.ofGroup(compound, group)
   const isCollapsed = useVal(collapsedAtom.pointer) && !heldOpen
   const toggle = (e: React.MouseEvent) => {
     const next = !collapsedAtom.get()
     // Shift: every group of this compound follows.
     if (e.shiftKey) {
       for (const sibling of propConfig.groups ?? []) {
-        getGroupCollapsedAtom(compound, sibling).set(next)
+        collapsedProps.ofGroup(compound, sibling).set(next)
       }
     }
     collapsedAtom.set(next)
@@ -205,16 +211,9 @@ function DetailCompoundPropEditor<
   // isVectorProp is already memoized, so no need to wrap this in `useMemo()`
   const isVector = isVectorProp(propConfig)
 
-  const isCollapsedAtom = useMemo(() => {
-    if (!collapsedMap.has(pointerToProp)) {
-      collapsedMap.set(pointerToProp, new Atom(isVector))
-    }
-    return collapsedMap.get(pointerToProp)!
-  }, [pointerToProp])
-
-  const isCollapsed = usePrism(() => {
-    return isCollapsedAtom ? val(isCollapsedAtom.pointer) : isVector
-  }, [isCollapsedAtom, isVector])
+  const collapsedProps = useCollapsedProps()
+  const isCollapsedAtom = collapsedProps.ofCompound(pointerToProp, isVector)
+  const isCollapsed = useVal(isCollapsedAtom.pointer)
 
   // Root object folder is always open and has no chevron.
   // Flattened roots (showPropsOf) stay expanded so children replace the hidden row.
@@ -233,11 +232,13 @@ function DetailCompoundPropEditor<
     ? visualIndentation
     : visualIndentation + 1
 
+  const commonProps = useContext(CommonPropsContext)
   const propPath = [
-    sheetObjectPropsTooltipNamespace(
-      obj.address.objectKey,
-      obj.sheet.address.sheetId,
-    ),
+    commonProps?.name ??
+      sheetObjectPropsTooltipNamespace(
+        obj.address.objectKey,
+        obj.sheet.address.sheetId,
+      ),
     'props',
     ...getPointerParts(pointerToProp).path,
   ].join('.')
@@ -256,7 +257,12 @@ function DetailCompoundPropEditor<
     const next = !isCollapsedAtom.get()
     // Shift: every compound under this one follows.
     if (e?.shiftKey) {
-      setAllCompoundsCollapsed(pointerToProp as $FixMe, propConfig, next)
+      setAllCompoundsCollapsed(
+        pointerToProp as $FixMe,
+        propConfig,
+        next,
+        collapsedProps,
+      )
     }
     isCollapsedAtom.set(next)
   }

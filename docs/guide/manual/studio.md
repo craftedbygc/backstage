@@ -155,6 +155,19 @@ Right-click an object for:
 
 Right-click a project for **Open state file** (dev server only).
 
+### Select several objects
+
+- `Ctrl`/`Cmd` + click adds an object to the selection or takes it out.
+- `Shift` + click selects every object between the last one you clicked and this
+  one.
+- `Ctrl`/`Cmd` + click a folder to select the objects in it.
+
+The objects can be on different sheets of one project. Details then shows
+[all of them](#several-objects). Right-click any selected object for what works
+on them all: the resets, **Paste all values** (after a copy), variant overrides,
+and **Duplicate** and **Delete** if they were all made in Studio. Right-clicking an object outside
+the selection selects just that one.
+
 ### Copy values between objects
 
 1. Right-click the source object → **Copy all values**.
@@ -182,6 +195,28 @@ project** (dev server) or **Export … to JSON**.
 - **Colours:** type `#rrggbb` (or `#rrggbbaa`) straight into the field, or click
   the swatch for the picker.
 - **⋯ menu:** the object's actions (the same as right-clicking its header).
+
+### Several objects
+
+With [several objects selected](#select-several-objects), Details has a section
+for each, and one on top called **Shared props**: the props they all have, with
+the same name and type. An edit there changes every object, in one undo step.
+
+- A prop whose values differ shows **Mixed**. Drag a number to move each value
+  by the same amount, or type to set them all.
+- As with one object, the edit is a keyframe where the prop is sequenced, and a
+  static value where it isn't.
+- The mark and the right-click menu work on all of them too: sequence, add or
+  remove keyframes, make static, reset.
+- An object whose prop is driven by an [animation clip](./animation-clips.md) is
+  left out. The prop's tooltip says which.
+
+The first three sections start open. `Shift` + click a section's title to open
+or close them all. Details lists up to 20 objects, but **Shared props** always
+edits the whole selection.
+
+**Shared props** has nothing to do with [shared objects](./shared-objects.md),
+which keep the same values on several sheets.
 
 ### Prop marks
 

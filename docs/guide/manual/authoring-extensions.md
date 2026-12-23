@@ -251,7 +251,8 @@ page's own CSS and `studio.ui.renderProp()`.
 - **Global toolbar** — top-left; extension controls sit after Studio's own
   capsule (Outline, Sequencer, Dock panels, Open in remote mode).
 - **Selection** — `studio.selection`, `studio.onSelectionChange(fn)` and
-  `studio.setSelection([...])`, for gizmos tied to sheet objects.
+  `studio.setSelection([...])`, for gizmos tied to sheet objects. People can
+  select several objects; the one they clicked last comes last.
 - **Details buttons** — `studio.addDetailsButtons(target, buttons)` adds buttons
   for the selected object ([guide](./details-buttons.md)).
 - **Edits** — `studio.transaction(({set}) => set(obj.props.x, 10))` (undoable);

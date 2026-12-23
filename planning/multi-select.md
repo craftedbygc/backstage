@@ -3,7 +3,11 @@
 Ticket: "select multiple objects and view them in multiple details panes",
 "maybe through ctrl + click or right click + select multiple". Explored
 2026-12-23 on `main` at 111d48f0. Ash agreed the recommendation and
-decisions the same day. Nothing is built.
+decisions the same day.
+
+**Status: built, both parts, 2026-12-23.** All eight steps are done, on the
+branch `worktree-epic-brahmagupta-945819`. See [As built](#as-built) for what
+differs from the plan and where the code is.
 
 ## Recommendation: ship, in two parts
 
@@ -158,3 +162,41 @@ them, so single-object editing stays as fast as it is.
 Separate panes per object, pinning, box-select in the scene, group transforms,
 selections across projects, saved selections, maths in fields (`+10`), and
 running object actions on several objects.
+
+## As built
+
+Try it in `/shared/prop-types/`: `Ctrl` + click the three cards.
+
+**Where the code is**
+
+- `panels/OutlinePanel/outlineMultiSelect.ts`: what a click selects.
+  `objectMenuItems.ts` has the menu of several objects.
+- `panels/DetailPanel/SelectionDetails.tsx`: the sections.
+- `propEditors/commonProps/`: "Shared props". In code they are *common* props,
+  because `sharedProps.ts` is about shared objects. `findCommonProps` merges the
+  configs, `editEach` writes to every object, and `createCommonProps` makes the
+  tools. The rows are those of the first object inside a `CommonPropsContext`;
+  outside one, a single object's tools are as they were.
+- Editors take `mixed`, and `IEditingTools` has `temporarilyChangeEach()` for
+  changing each value from what it was when the edit started.
+
+**Decided while building**
+
+- An offset starts from the values before the drag, so one that is held at the
+  end of its range returns to its place when you drag back.
+- Objects that share a value (`shared`), and instances of one sheet, are written
+  once. Otherwise a drag would move the value twice.
+- Props that a "replace" clip drives are left out, and the tooltip names their
+  objects. When clips drive all of them, the row is locked as usual.
+- Numbers with different ranges get a plain field, and each value still stays in
+  its own range. String literals need the same options.
+- The arrows to the previous and next keyframe are only there when the sequenced
+  objects are on one sheet, since each sheet has its own playhead.
+- Objects of several projects get sections, but no Shared props.
+- The remote editor and the preview get the selection as one message, so the
+  sync protocol is at version 2.
+
+**Speed.** `/shared/sequencer-stress/?play` (every prop sequenced, development
+build, 120 Hz screen): 100 fps with one object selected, 59 with three and
+Shared props open, 76 with all 24 selected and only Shared props open, and 21
+with 20 sections open. Opening that many takes a deliberate `Shift` + click.

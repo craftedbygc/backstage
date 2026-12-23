@@ -18,6 +18,15 @@
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of
     `configureBackstageGsap()`, which did nothing.
 - New features
+  - **Studio:** Select several objects: `Ctrl`/`Cmd` + click adds one, `Shift` +
+    click selects a range, and `Ctrl`/`Cmd` + click on a folder takes all that's
+    in it. Details shows a section for each, and **Shared props** on top edits
+    the props they have in common, in one undo step: drag a number to move each
+    value by the same amount, or type to set them all. See
+    [Several objects](https://backstage.unseen.co/docs/guide/manual/studio#several-objects).
+    Extensions that read only `studio.selection[0]` now more often miss objects.
+  - **Three.js:** `Ctrl`/`Cmd` or `Shift` + click in the scene selects several
+    objects, with a box around each. The gizmo is on the last one clicked.
   - **Studio:** Phone and tablet preview: **Page size** in the toolbar shows the
     page at 390 × 844 or 820 × 1180 in docked Studio, with rotate. Media queries
     and viewport units are right for the size, and Studio follows the sequence
