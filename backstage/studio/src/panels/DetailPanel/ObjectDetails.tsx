@@ -93,7 +93,6 @@ const ObjectDetails: React.FC<{
 }> = ({objects}) => {
   const obj = objects[0]
   const config = useVal(obj.template.configPointer)
-  const actions = useVal(obj.template._temp_actionsPointer)
   const showPropsOf = useVal(obj.template.showPropsOfPointer)
   const gsapActions = usePrism(() => {
     if (!isGsapSheetObjectKey(obj.address.objectKey)) return []
@@ -150,22 +149,6 @@ const ObjectDetails: React.FC<{
               {item.label}
             </Button>
           ))}
-        </div>
-      ) : null}
-      {actions && Object.keys(actions).length > 0 ? (
-        <div className={styles.pd}>
-          {Object.entries(actions).map(([actionName, action]) => {
-            return (
-              <Button
-                key={actionName}
-                onClick={() => {
-                  action(obj.publicApi)
-                }}
-              >
-                {actionName}
-              </Button>
-            )
-          })}
         </div>
       ) : null}
       <DetailsButtons sheet={obj.sheet} object={obj} />

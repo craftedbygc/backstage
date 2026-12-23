@@ -4,8 +4,9 @@
 
 - New features
   - **Dev server:** `npx backstage resolve` resolves the `revisionHistory` conflict git reports when two branches both saved a state file.
-  - **Studio:** `studio.addDetailsButtons()` adds your own buttons to the Details pane, for one object, a sheet, or every object a function picks. Callbacks get the object, sheet, project and `studio`, and can be async. It replaces the unstable `__actions__…` option of `sheet.object()`, which still works.
+  - **Studio:** `studio.addDetailsButtons()` adds your own buttons to the Details pane, for one object, a sheet, or every object a function picks. Callbacks get the object, sheet, project and `studio`, and can be async.
 - Breaking changes
+  - **Core:** Removed the unstable `__actions__…` option of `sheet.object()` and `sheet.props()`. Use `studio.addDetailsButtons()`.
   - **Core:** Removed audio support: `sequence.attachAudio()` and its docs page are gone. To follow a sound, set `sequence.position` from its current time.
   - **GSAP:** Removed the deprecated `applyScrollTriggerDefaults` option of `configureBackstageGsap()`, which did nothing.
 - Changes

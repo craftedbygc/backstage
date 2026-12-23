@@ -1,10 +1,7 @@
 import type Project from '@unseenco/backstage/projects/Project'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type SheetTemplate from '@unseenco/backstage/sheets/SheetTemplate'
-import type {
-  SheetObjectActionsConfig,
-  SheetObjectPropTypeConfig,
-} from '@unseenco/backstage/sheets/BackstageSheet'
+import type {SheetObjectPropTypeConfig} from '@unseenco/backstage/sheets/BackstageSheet'
 import {emptyArray} from '@unseenco/backstage-shared/utils'
 import type {
   PathToProp,
@@ -106,7 +103,6 @@ export default class SheetObjectTemplate {
   readonly type: 'Backstage_SheetObjectTemplate' =
     'Backstage_SheetObjectTemplate'
   protected _config: Atom<SheetObjectPropTypeConfig>
-  readonly _temp_actions_atom: Atom<SheetObjectActionsConfig>
   /**
    * Runtime-only list of other sheet objects whose props are shown in this
    * object's Studio details pane. Not persisted to project state.
@@ -147,14 +143,6 @@ export default class SheetObjectTemplate {
     return this._config.pointer
   }
 
-  get _temp_actions() {
-    return this._temp_actions_atom.get()
-  }
-
-  get _temp_actionsPointer() {
-    return this._temp_actions_atom.pointer
-  }
-
   get showPropsOf() {
     return this.showPropsOf_atom.get()
   }
@@ -168,7 +156,6 @@ export default class SheetObjectTemplate {
     objectKey: ObjectAddressKey,
     nativeObject: unknown,
     config: SheetObjectPropTypeConfig,
-    _temp_actions: SheetObjectActionsConfig,
     transient?: readonly TransientPropPath[],
     staticPropPaths?: readonly StaticPropPath[],
   ) {
@@ -178,7 +165,6 @@ export default class SheetObjectTemplate {
       sheetTemplate.project,
     )
     this._config = new Atom(configWithPrecisionDefaults)
-    this._temp_actions_atom = new Atom(_temp_actions)
     this.showPropsOf_atom = new Atom<SheetObject[]>([])
     this._transientPropPaths = normalizeTransientPropPaths(
       transient,
@@ -361,13 +347,6 @@ export default class SheetObjectTemplate {
 
   getTransientPropPaths(): ReadonlySet<PathToProp_Encoded> {
     return this._transientPropPaths
-  }
-
-  /**
-   * The `actions` api is temporary until we implement events.
-   */
-  _temp_setActions(actions: SheetObjectActionsConfig) {
-    this._temp_actions_atom.set(actions)
   }
 
   setShowPropsOf(objects: SheetObject[]): void {

@@ -37,10 +37,6 @@ import {
 export type SheetObjectPropTypeConfig =
   PropTypeConfig_Compound<UnknownValidCompoundProps>
 
-export type SheetObjectAction = (object: ISheetObject) => void
-
-export type SheetObjectActionsConfig = Record<string, SheetObjectAction>
-
 /** Options for {@link ISheet.object} beyond prop definitions (visibility, showPropsOf, etc.). */
 export type ISheetObjectOptions = {
   reconfigure?: boolean
@@ -88,11 +84,6 @@ export type ISheetObjectOptions = {
    * A prefix path like `'foo'` marks the entire subtree as static.
    */
   static?: readonly StaticPropPath[]
-  /**
-   * @deprecated Use `studio.addDetailsButtons()`, which doesn't ship to
-   * production.
-   */
-  __actions__THIS_API_IS_UNSTABLE_AND_WILL_CHANGE_IN_THE_NEXT_VERSION?: SheetObjectActionsConfig
 }
 
 export type ISheetPropsOptions = Omit<
@@ -356,9 +347,6 @@ export default class BackstageSheet implements ISheet {
      */
     const nativeObject = null
 
-    const actions =
-      opts?.__actions__THIS_API_IS_UNSTABLE_AND_WILL_CHANGE_IN_THE_NEXT_VERSION
-
     if (existingObject) {
       if (process.env.NODE_ENV !== 'production') {
         const prevConfig = getUnsanitizedObjectProps(existingObject)
@@ -402,10 +390,6 @@ export default class BackstageSheet implements ISheet {
         }
       }
 
-      if (actions) {
-        existingObject.template._temp_setActions(actions)
-      }
-
       if (opts?.visible !== undefined) {
         existingObject.template.setVisibleInOutline(opts.visible)
       }
@@ -445,7 +429,6 @@ export default class BackstageSheet implements ISheet {
         sanitizedPath as ObjectAddressKey,
         nativeObject,
         sanitizedConfig,
-        actions,
         opts?.visible,
         opts?.transient,
         opts?.static,
@@ -476,8 +459,6 @@ export default class BackstageSheet implements ISheet {
     const existingObject = internal.getSheetPropsObject()
 
     const nativeObject = null
-    const actions =
-      opts?.__actions__THIS_API_IS_UNSTABLE_AND_WILL_CHANGE_IN_THE_NEXT_VERSION
 
     if (existingObject) {
       if (process.env.NODE_ENV !== 'production') {
@@ -511,10 +492,6 @@ export default class BackstageSheet implements ISheet {
         }
       }
 
-      if (actions) {
-        existingObject.template._temp_setActions(actions)
-      }
-
       if (opts?.transient !== undefined) {
         existingObject.template.setTransientPropPaths(
           opts.transient,
@@ -537,7 +514,6 @@ export default class BackstageSheet implements ISheet {
       objectKey,
       nativeObject,
       sanitizedConfig,
-      actions,
       false,
       opts?.transient,
       opts?.static,
