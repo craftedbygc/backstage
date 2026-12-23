@@ -36,9 +36,11 @@ objects. Forcing them together would make each one worse. Two things are shared:
 - Tickets 1 and 3 divide the work cleanly: **shared objects reuse values, clips
   reuse animation.**
 
-## Decisions for Ash
+## Decisions
 
-| #   | Question                                             | Recommended                                                                                                  |
+Ash accepted all eight recommendations on 2026-12-23.
+
+| #   | Question                                             | Decided                                                                                                      |
 | --- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | 1   | What does a shared object share?                     | Static values only. Animation is reused with clips.                                                          |
 | 2   | You edit a shared prop in one scene. What changes?   | Every scene, unless that prop is overridden in this scene. "Override on this sheet" is a separate action.    |
