@@ -12,15 +12,21 @@
  */
 import fs from 'fs'
 import path from 'path'
+import {guideSections} from './guideSections'
 
 export const docsSiteUrl = 'https://backstage.unseen.co/docs'
+const demoUrl = 'https://backstage.unseen.co/playground/shared'
 
 export type DocPage = {
-  /** Path relative to the docs root, with `/`, e.g. `guide/manual/projects.md`. */
+  /** Path relative to the docs root, with `/`, e.g. `guide/build/projects.md`. */
   path: string
   title: string
   /** `##` headings, in order. */
   sections: string[]
+  /** Position in its section, from the page's frontmatter. */
+  order?: number
+  /** `hidden: true`: built, but nothing lists or links to it. */
+  hidden?: true
   /** Markdown with VitePress-only syntax removed and links not yet rewritten. */
   markdown: string
 }
@@ -90,8 +96,9 @@ export function rewriteLinks(
 
 /**
  * Strips VitePress-only syntax: frontmatter, `:::` containers (kept as
- * blockquotes), `[[toc]]`, Vue `<script setup>`/`<style>` blocks and
- * capitalised Vue components outside code fences.
+ * blockquotes), `[[toc]]`, Vue `<script setup>`/`<style>` blocks, HTML comments
+ * and capitalised Vue components outside code fences. A `<Demo>` or
+ * `<DemoLink>` becomes a link to the demo.
  */
 export function stripVitePressSyntax(markdown: string): string {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n')
@@ -132,7 +139,15 @@ export function stripVitePressSyntax(markdown: string): string {
       }
       continue
     }
-    const cleaned = line.replace(/<\/?[A-Z][A-Za-z0-9]*(\s[^>]*)?\/?>/g, '')
+    const cleaned = line
+      .replace(/<Demo\s+name="([\w-]+)"[^>]*>/g, `Live demo: ${demoUrl}/$1/`)
+      .replace(
+        /<DemoLink\s+name="([\w-]+)"(?:\s+query="([^"]*)")?\s*\/?>/g,
+        (_, name, query) =>
+          `Demo: ${demoUrl}/${name}/${query ? `?${query}` : ''} `,
+      )
+      .replace(/<!--.*?-->/g, '')
+      .replace(/<\/?[A-Z][A-Za-z0-9]*(\s[^>]*)?\/?>/g, '')
     if (cleaned.trim() === '' && line.trim() !== '') continue
     out.push(containerDepth > 0 ? (cleaned ? `> ${cleaned}` : '>') : cleaned)
   }
@@ -154,21 +169,47 @@ function walkMarkdown(dir: string): string[] {
   return out.sort()
 }
 
-/** Reads `docs/guide/**` as plain Markdown pages (links not rewritten). */
+/** The section a page is in: `studio` for `guide/studio/easing.md`. */
+const sectionOf = (page: Pick<DocPage, 'path'>) =>
+  page.path.split('/').slice(1, -1).join('/')
+
+function sectionIndex(dir: string) {
+  const i = guideSections.findIndex((section) => section.dir === dir)
+  return i === -1 ? guideSections.length : i
+}
+
+/**
+ * Reads `docs/guide/**` as plain Markdown pages (links not rewritten), in the
+ * order of the docs sidebar. Leaves out pages with `hidden: true`.
+ */
 export function readGuidePages(docsRoot: string): DocPage[] {
-  return walkMarkdown(path.join(docsRoot, 'guide')).map((file) => {
-    const markdown = stripVitePressSyntax(fs.readFileSync(file, 'utf8'))
-    const withoutFences = markdown.replace(/```[\s\S]*?```/g, '')
-    return {
-      path: toPosix(path.relative(docsRoot, file)),
-      title:
-        /^#\s+(.+)$/m.exec(withoutFences)?.[1].trim() ?? path.basename(file),
-      sections: [...withoutFences.matchAll(/^##\s+(.+)$/gm)].map((m) =>
-        m[1].trim(),
-      ),
-      markdown,
-    }
-  })
+  return walkMarkdown(path.join(docsRoot, 'guide'))
+    .map((file) => readGuidePage(docsRoot, file))
+    .filter((page) => !page.hidden)
+    .sort(
+      (a, b) =>
+        sectionIndex(sectionOf(a)) - sectionIndex(sectionOf(b)) ||
+        (a.order ?? 100) - (b.order ?? 100) ||
+        a.path.localeCompare(b.path),
+    )
+}
+
+function readGuidePage(docsRoot: string, file: string): DocPage {
+  const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+  const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(source)?.[1] ?? ''
+  const order = /^order: (\d+)$/m.exec(frontmatter)?.[1]
+  const markdown = stripVitePressSyntax(source)
+  const withoutFences = markdown.replace(/```[\s\S]*?```/g, '')
+  return {
+    path: toPosix(path.relative(docsRoot, file)),
+    title: /^#\s+(.+)$/m.exec(withoutFences)?.[1].trim() ?? path.basename(file),
+    sections: [...withoutFences.matchAll(/^##\s+(.+)$/gm)].map((m) =>
+      m[1].trim(),
+    ),
+    ...(order ? {order: Number(order)} : {}),
+    ...(/^hidden: true$/m.test(frontmatter) ? {hidden: true as const} : {}),
+    markdown,
+  }
 }
 
 export type ApiPackagePage = {path: string; specifier: string; summary: string}
@@ -197,7 +238,7 @@ const genericSections =
 /** Keeps the index small: it has a size limit, and every new page adds a line. */
 const maxSectionsLength = 56
 
-function pageLine(page: DocPage, link: string | undefined) {
+function pageLine(page: DocPage, link: string) {
   const sections = page.sections
     .filter((s) => !genericSections.test(s))
     .map((s) => s.replace(/^\d+\.\s*/, ''))
@@ -208,11 +249,7 @@ function pageLine(page: DocPage, link: string | undefined) {
         i === 0 || all.slice(0, i + 1).join(', ').length <= maxSectionsLength,
     )
     .join(', ')
-  if (link)
-    return `- [${page.title}](${link})${sections ? `: ${sections}` : ''}`
-  return `- \`${path.posix.basename(page.path)}\` ${page.title}${
-    sections ? `: ${sections}` : ''
-  }`
+  return `- [${page.title}](${link})${sections ? `: ${sections}` : ''}`
 }
 
 function firstSentence(text: string) {
@@ -242,8 +279,8 @@ export function buildAgentIndex(opts: {
   /** Maps a docs-root-relative `.md` path to the link written in the index. */
   link: (docPath: string) => string
   /**
-   * List pages as plain paths (compact, for an index read from disk) rather
-   * than Markdown links (for llms.txt).
+   * List a section's pages as file names on one line (compact, for an index read
+   * from disk) rather than as Markdown links (for llms.txt).
    */
   plainPaths?: boolean
   version?: string
@@ -260,26 +297,30 @@ export function buildAgentIndex(opts: {
   ).trim()
   const groups = new Map<string, DocPage[]>()
   for (const page of opts.guidePages) {
-    const group = page.path.split('/').slice(1, -1).join('/') || 'overview'
-    groups.set(group, [...(groups.get(group) ?? []), page])
+    const dir = sectionOf(page)
+    groups.set(dir, [...(groups.get(dir) ?? []), page])
   }
-  const order = (g: string) => (g === 'overview' ? '' : g)
   const lines = [header, '', '## File map', '']
   if (opts.plainPaths) {
     lines.push('Paths are relative to this file.', '')
   }
-  for (const group of [...groups.keys()].sort((a, b) =>
-    order(a).localeCompare(order(b)),
-  )) {
-    const folder = group === 'overview' ? 'guide/' : `guide/${group}/`
-    lines.push(opts.plainPaths ? `### \`${folder}\`` : `### ${group}`, '')
-    for (const page of groups.get(group)!) {
+  for (const [dir, pages] of groups) {
+    const section = guideSections[sectionIndex(dir)]
+    if (opts.plainPaths) {
+      // File names say what a page is about, and the index has a size limit.
+      const names = pages.map((p) => path.posix.basename(p.path)).join(', ')
       lines.push(
-        pageLine(page, opts.plainPaths ? undefined : opts.link(page.path)),
+        `- \`guide/${dir ? `${dir}/` : ''}\`${
+          section ? ` (${section.about})` : ''
+        }: ${names}`,
       )
+      continue
     }
+    lines.push(`### ${section?.title ?? (dir || 'Overview')}`, '')
+    for (const page of pages) lines.push(pageLine(page, opts.link(page.path)))
     lines.push('')
   }
+  if (opts.plainPaths) lines.push('')
   if (opts.apiPackages.length > 0) {
     lines.push('### API reference', '')
     for (const pkg of opts.apiPackages) {
@@ -352,11 +393,13 @@ export function buildLlmsFiles(docsRoot: string): {
         .sort()
     : []
   for (const file of apiFiles) {
+    const source = fs.readFileSync(path.join(apiDir, file), 'utf8')
+    if (/^---\nhidden: true\n/.test(source)) continue
     const docPath = `api/${file}`
     sections.push({
       url: absoluteLinkMapper(docPath, ''),
       markdown: rewriteLinks(
-        stripVitePressSyntax(fs.readFileSync(path.join(apiDir, file), 'utf8')),
+        stripVitePressSyntax(source),
         docPath,
         absoluteLinkMapper,
       ),

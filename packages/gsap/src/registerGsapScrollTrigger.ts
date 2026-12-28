@@ -148,7 +148,7 @@ export function registerOneGsapScrollTriggerOnSheet(
  * registerGsapScrollTrigger(st, sheet, {label: 'Hero'})
  * ```
  *
- * See https://backstage.unseen.co/docs/guide/extensions/gsap
+ * See https://backstage.unseen.co/docs/guide/integrations/gsap
  */
 export function registerGsapScrollTrigger(
   scrollTrigger: GsapScrollTriggerLike,

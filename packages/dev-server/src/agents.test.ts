@@ -196,7 +196,7 @@ describe('skills', () => {
   test('write installs the backstage-studio skill for Claude Code', () => {
     const dir = tempProject({
       'node_modules/@unseenco/backstage/skills/backstage-studio/SKILL.md':
-        '---\nname: backstage-studio\n---\nRead `node_modules/@unseenco/backstage/dist/docs/guide/manual/dev-server.md`.\n',
+        '---\nname: backstage-studio\n---\nRead `node_modules/@unseenco/backstage/dist/docs/guide/ship/dev-server.md`.\n',
       'node_modules/@unseenco/backstage/skills/backstage-setup/SKILL.md':
         'setup',
     })
@@ -212,7 +212,7 @@ describe('skills', () => {
       'Installed the backstage-studio skill (Claude editing Studio over MCP) in .claude/skills/backstage-studio/SKILL.md.',
     )
     expect(fs.readFileSync(target, 'utf8')).toContain(
-      '`node_modules/@unseenco/backstage/dist/docs/guide/manual/dev-server.md`',
+      '`node_modules/@unseenco/backstage/dist/docs/guide/ship/dev-server.md`',
     )
     // Only that skill.
     expect(fs.readdirSync(path.join(dir, '.claude/skills'))).toEqual([

@@ -2,106 +2,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {defineConfig} from 'vitepress'
 import {buildLlmsFiles} from '../../devEnv/agentDocs'
-
-const guideSidebar = [
-  {text: 'Overview', link: '/guide/'},
-  {text: 'Concepts', link: '/guide/concepts'},
-  {
-    text: 'Getting started',
-    collapsed: false,
-    items: [
-      {text: 'Overview', link: '/guide/getting-started/'},
-      {text: 'With THREE.js', link: '/guide/getting-started/with-three-js'},
-      {text: 'With HTML / SVG', link: '/guide/getting-started/with-html'},
-      {
-        text: 'With React Three Fiber',
-        link: '/guide/getting-started/with-react-three-fiber',
-      },
-    ],
-  },
-  {
-    text: 'Manual',
-    collapsed: false,
-    items: [
-      {text: 'Overview', link: '/guide/manual/'},
-      {text: 'Projects', link: '/guide/manual/projects'},
-      {text: 'Sheets', link: '/guide/manual/sheets'},
-      {
-        text: 'Sheet sequence variants',
-        link: '/guide/manual/sheet-variants',
-      },
-      {
-        text: 'Sheet sequence modes',
-        link: '/guide/manual/sheet-modes',
-      },
-      {text: 'Sheet objects', link: '/guide/manual/objects'},
-      {text: 'Shared objects', link: '/guide/manual/shared-objects'},
-      {
-        text: 'Objects made in Studio',
-        link: '/guide/manual/created-objects',
-      },
-      {
-        text: 'Linking props (showPropsOf)',
-        link: '/guide/manual/show-props-of',
-      },
-      {text: 'Prop types', link: '/guide/manual/prop-types'},
-      {text: 'Sequences', link: '/guide/manual/sequences'},
-      {text: 'Animation clips', link: '/guide/manual/animation-clips'},
-      {text: 'Camera paths', link: '/guide/manual/camera-paths'},
-      {text: 'Assets', link: '/guide/manual/assets'},
-      {text: 'Studio', link: '/guide/manual/studio'},
-      {text: 'Details buttons', link: '/guide/manual/details-buttons'},
-      {
-        text: 'Saving and shipping state',
-        link: '/guide/manual/saving-state',
-      },
-      {text: 'Dev server', link: '/guide/manual/dev-server'},
-      {text: 'Remote versions', link: '/guide/manual/remote-versions'},
-      {
-        text: 'Keyboard & mouse',
-        link: '/guide/manual/keyboard-shortcuts',
-      },
-      {
-        text: 'Runtime lifecycle',
-        link: '/guide/manual/runtime-lifecycle',
-      },
-      {
-        text: 'Authoring extensions',
-        link: '/guide/manual/authoring-extensions',
-      },
-      {text: 'Coding agents', link: '/guide/manual/coding-agents'},
-      {text: 'Advanced', link: '/guide/manual/advanced'},
-    ],
-  },
-  {
-    text: 'Backstage Lite',
-    collapsed: false,
-    items: [
-      {text: 'Overview', link: '/guide/backstage-lite/'},
-      {
-        text: 'Choosing lite or full',
-        link: '/guide/backstage-lite/choosing-lite-or-full',
-      },
-      {text: 'Getting started', link: '/guide/backstage-lite/getting-started'},
-      {text: 'Variants', link: '/guide/backstage-lite/variants'},
-      {text: 'Three.js', link: '/guide/backstage-lite/three-js'},
-      {
-        text: 'Upgrading to full',
-        link: '/guide/backstage-lite/upgrading-to-full',
-      },
-    ],
-  },
-  {
-    text: 'Extensions',
-    collapsed: false,
-    items: [
-      {text: 'Overview', link: '/guide/extensions/'},
-      {text: 'Three.js', link: '/guide/extensions/threejs'},
-      {text: 'GSAP', link: '/guide/extensions/gsap'},
-      {text: 'Anime.js', link: '/guide/extensions/animejs'},
-    ],
-  },
-]
+import {studioTokensPlugin} from './studioTokensPlugin'
+import {codeTheme} from './theme/codeTheme'
+import {hideUnreleasedChanges} from './hideUnreleased'
+import {guideSidebar} from './sidebar'
 
 export default defineConfig({
   title: 'Backstage.js',
@@ -109,7 +13,24 @@ export default defineConfig({
   /** Production and preview deploys live under /docs/ on the unified Netlify site. */
   base: '/docs/',
   cleanUrls: true,
+  /** Studio's design system is dark only. */
+  appearance: 'force-dark',
+  markdown: {
+    theme: codeTheme,
+    config(md) {
+      // Vue drops a line break between two elements, which joins the words of
+      // `**this:**` at the end of a line to a link at the start of the next.
+      md.renderer.rules.softbreak = () => ' '
+      hideUnreleasedChanges(md)
+    },
+  },
+  vite: {plugins: [studioTokensPlugin()]},
   srcExclude: ['README.md', 'agents/**'],
+  /** Pages with `hidden: true` stay out of search, here and elsewhere. */
+  transformPageData(pageData) {
+    if (!pageData.frontmatter.hidden) return
+    pageData.frontmatter.head = [['meta', {name: 'robots', content: 'noindex'}]]
+  },
   /** llms.txt (agent index, absolute URLs) and llms-full.txt (every page). */
   buildEnd(siteConfig) {
     const {llms, llmsFull} = buildLlmsFiles(siteConfig.srcDir)
@@ -117,13 +38,37 @@ export default defineConfig({
     fs.writeFileSync(path.join(siteConfig.outDir, 'llms-full.txt'), llmsFull)
   },
   themeConfig: {
+    search: {
+      provider: 'local',
+      options: {
+        _render(src, env, md) {
+          const html = md.render(src, env)
+          return env.frontmatter?.hidden ? '' : html
+        },
+        miniSearch: {
+          searchOptions: {
+            // The guide first: the API has a page for every member.
+            boostDocument: (id: string) => (id.includes('/api/') ? 0.4 : 1),
+          },
+        },
+      },
+    },
+    // Demos and GitHub are beside these, in `theme/Layout.vue`.
     nav: [
-      {text: 'Home', link: '/'},
-      {text: 'Guide', link: '/guide/'},
-      {text: 'API reference', link: '/api/'},
+      {
+        text: 'Guide',
+        link: '/guide/start/',
+        // Every guide page but those of the two sections with their own tab.
+        activeMatch: '^/guide/(?!studio/|agents/)',
+      },
+      {text: 'Studio', link: '/guide/studio/', activeMatch: '^/guide/studio/'},
+      {text: 'Agents', link: '/guide/agents/', activeMatch: '^/guide/agents/'},
+      {text: 'API', link: '/api/', activeMatch: '^/api/'},
+      {text: 'Changelog', link: '/changelog'},
     ],
+    outline: [2, 3],
     sidebar: {
-      '/guide/': [{text: 'Guide', items: guideSidebar}],
+      '/guide/': guideSidebar(path.join(__dirname, '..')),
       '/api/': [
         {
           text: 'API reference',
@@ -181,11 +126,5 @@ export default defineConfig({
         },
       ],
     },
-    socialLinks: [
-      {
-        icon: 'github',
-        link: 'https://github.com/craftedbygc/backstage',
-      },
-    ],
   },
 })

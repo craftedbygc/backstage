@@ -47,7 +47,7 @@ function loop() {
 
 The extension adds a toolbar flyout to switch between scenes (when more than one is configured), a toggle between your scene camera and an OrbitControls dev camera, and orbit-mode tools for camera frustum visualization, line overlays, and interactive transform editing. Use `devtools.isOrbitMode()` to read the current mode. Pass `onOrbitModeSwitch` / `onSceneSwitch` in the `buildExtension` config to react to persisted restore during init; the returned `devtools.onOrbitModeSwitch()` / `devtools.onSceneSwitch()` methods also accept late subscribers but only receive subsequent changes. Call `devtools.switchScene(nameOrIndex)` when your app changes scenes outside the toolbar so the extension stays in sync; `devtools.getActiveSceneName()` returns the current scene name.
 
-This README covers the basics. The [guide](https://backstage.unseen.co/docs/guide/extensions/threejs) also covers `autoAddObjects`, the `shared` option for one object in several scenes, objects people add in Studio (`addObjectFactories`), `autoAddRenderer`, `autoAddCameraSwitcher`, lights and scenes, separate materials, several cameras per scene, the orbit view tools, the scene inspector, docked mode and React Three Fiber (`@unseenco/backstage/threejs/r3f`).
+This README covers the basics. The [guide](https://backstage.unseen.co/docs/guide/integrations/three-js) also covers `autoAddObjects`, the `shared` option for one object in several scenes, objects people add in Studio (`addObjectFactories`), `autoAddRenderer`, `autoAddCameraSwitcher`, lights and scenes, separate materials, several cameras per scene, the orbit view tools, the scene inspector, docked mode and React Three Fiber (`@unseenco/backstage/threejs/r3f`).
 
 ## configureBackstageThreejs
 
@@ -184,7 +184,7 @@ For `PerspectiveCamera` instances, camera props include focal length (converted 
 
 ## Orbit-mode devtools
 
-When the orbit camera is active, the toolbar exposes the helpers below, plus Frame, Isolate, Snap and a View menu (see the [guide](https://backstage.unseen.co/docs/guide/extensions/threejs#orbit-mode-tools)).
+When the orbit camera is active, the toolbar exposes the helpers below, plus Frame, Isolate, Snap and a View menu (see the [guide](https://backstage.unseen.co/docs/guide/studio/viewport#orbit-mode-tools)).
 
 ### Camera helper
 

@@ -133,6 +133,26 @@ describe('buildAgentIndex', () => {
   })
 })
 
+test('the compact index lists a section on one line', () => {
+  const page = (path: string) => ({
+    path,
+    title: path,
+    sections: [],
+    markdown: '',
+  })
+  const index = buildAgentIndex({
+    header: '# Backstage',
+    guidePages: [page('guide/studio/index.md'), page('guide/studio/easing.md')],
+    apiPackages: [],
+    link: (docPath) => docPath,
+    plainPaths: true,
+    apiMemberPattern: '',
+  })
+  expect(index).toContain(
+    '- `guide/studio/` (using the editor, no code): index.md, easing.md',
+  )
+})
+
 describe('buildLlmsFiles', () => {
   test('writes the index with absolute URLs and concatenates every page', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'backstage-llms-'))

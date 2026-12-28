@@ -1,0 +1,74 @@
+{
+  "tour": {
+    "width": 1280,
+    "height": 800
+  },
+  "outline": {
+    "width": 224,
+    "height": 569
+  },
+  "details": {
+    "width": 310,
+    "height": 589
+  },
+  "easing": {
+    "width": 296,
+    "height": 485
+  },
+  "graph-editor": {
+    "width": 1270,
+    "height": 456
+  },
+  "camera-path": {
+    "width": 1280,
+    "height": 800
+  },
+  "add-object": {
+    "width": 224,
+    "height": 509
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "page-size": {
+    "width": 1280,
+    "height": 860
+  },
+  "settings": {
+    "width": 310,
+    "height": 649
+  },
+  "publish": {
+    "width": 300,
+    "height": 135
+  },
+  "conflict": {
+    "width": 318,
+    "height": 216
+  },
+  "versions": {
+    "width": 344,
+    "height": 436
+  },
+  "publish-request": {
+    "width": 344,
+    "height": 436
+  },
+  "agent-preview": {
+    "width": 1280,
+    "height": 800
+  },
+  "connect-agent": {
+    "width": 264,
+    "height": 92
+  },
+  "details-buttons": {
+    "width": 310,
+    "height": 509
+  },
+  "custom-pane": {
+    "width": 622,
+    "height": 509
+  }
+}

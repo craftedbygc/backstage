@@ -13,5 +13,5 @@
       "@cspotcode/zx": ["../node_modules/@cspotcode/zx/src/index.d.ts"]
     }
   },
-  "exclude": ["dist", "evals"]
+  "exclude": ["dist", "evals", "docsSync"]
 }

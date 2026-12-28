@@ -29,7 +29,7 @@ const NEW_CHAT_APP_URL = `claude://claude.ai/new?q=${encodeURIComponent(
   'Using Backstage, ',
 )}`
 const GUIDE_URL =
-  'https://backstage.unseen.co/docs/guide/manual/remote-versions#connect-an-ai-agent'
+  'https://backstage.unseen.co/docs/guide/agents/edit-a-live-site#connect-an-ai-agent'
 
 const openTab = (url: string) =>
   window.open(url, '_blank', 'noopener,noreferrer')

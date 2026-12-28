@@ -49,7 +49,7 @@ function buildPageScrollContextFromConfig(): PageScrollContext {
  * configureBackstagePageScroll({scroller: document.querySelector('.scroll-root')})
  * ```
  *
- * See https://backstage.unseen.co/docs/guide/manual/sheet-modes#page-mode
+ * See https://backstage.unseen.co/docs/guide/build/scroll#page-mode
  */
 export function configureBackstagePageScroll(
   config: BackstagePageScrollConfig,
@@ -140,7 +140,7 @@ export type AttachBackstagePageScrollOptions = {
  * const detach = attachBackstagePageScroll(sheet, {driver: createLenisScrollDriver(lenis)})
  * ```
  *
- * See https://backstage.unseen.co/docs/guide/manual/sheet-modes#wiring-scroll-unseencobackstage
+ * See https://backstage.unseen.co/docs/guide/build/scroll#wiring-scroll
  */
 export function attachBackstagePageScroll(
   sheet: ISheet,

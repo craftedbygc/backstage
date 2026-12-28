@@ -31,7 +31,7 @@ const ExportTooltip = (
       assets that you can unpack in your public folder.
     </p>
     <a
-      href="https://backstage.unseen.co/docs/guide/manual/projects#state"
+      href="https://backstage.unseen.co/docs/guide/build/projects#state"
       target="_blank"
     >
       Here is a quick guide on how to export to production.

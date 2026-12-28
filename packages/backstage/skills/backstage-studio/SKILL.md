@@ -1,33 +1,34 @@
 ---
 name: backstage-studio
-description: Edit the animation open in a Backstage Studio tab through the dev server MCP tools (listProjects, describeProject, findProps, animateProp, sampleValues, screenshot and the rest). Use when the user asks Claude to animate, retime, ease or inspect something in Studio, or when the backstage MCP server is connected. Edits land as a preview the person applies or discards in Studio.
+description: Edit the animation open in a Backstage Studio tab through the Backstage MCP tools (listProjects, describeProject, findProps, animateProp, sampleValues, screenshot and the rest). Use when the user asks Claude to animate, retime, ease or inspect something in Studio, or when the backstage-local MCP server is connected. Edits land as a preview the person applies or discards in Studio.
 ---
 
 # Edit Studio over MCP
 
-The `backstage` MCP server is the local dev server (`/__backstage/mcp`). It
-relays each tool call to the open Studio tab, so the page must be open with
-Studio. It is off until the project turns it on (`mcp: true` on the Vite
-plugin, or `backstage dev --mcp`); if the server isn't connected, point the
-person to the setup in
-`node_modules/@unseenco/backstage/dist/docs/guide/manual/dev-server.md`
-(section "Connect Claude Code"), which also describes the preview bar. Prop
-types and sequences are in
-`node_modules/@unseenco/backstage/dist/docs/guide/manual/prop-types.md` and
-`node_modules/@unseenco/backstage/dist/docs/guide/manual/sequences.md`.
+The tools (`backstage-local`) reach an open Studio tab through the project's dev
+server (`/__backstage/mcp`). It is off until the project turns it on
+(`mcp: true` on the Vite plugin, or `backstage dev --mcp`); if it isn't
+connected, point the person to
+`node_modules/@unseenco/backstage/dist/docs/guide/agents/edit-on-your-machine.md`.
+
+The page must be open with Studio. The preview bar is described in
+`node_modules/@unseenco/backstage/dist/docs/guide/agents/what-agents-can-do.md`,
+and prop types and sequences in
+`node_modules/@unseenco/backstage/dist/docs/guide/build/prop-types.md` and
+`node_modules/@unseenco/backstage/dist/docs/guide/studio/sequencer.md`.
 
 ## Order of work
 
 1. **Look before editing.** Call `listProjects`, then `describeProject` for the
    project you need. Use the ids exactly as returned: object ids are
-   `projectId::sheetId::objectKey`. If a call says no tab is connected, ask the person to
-   open the page with Studio and try again. If several tabs are open,
+   `projectId::sheetId::objectKey`. If a call says no tab is connected, ask the
+   person to open the page with Studio and try again. If several tabs are open,
    `listSessions` and `useSession` pick one.
 
 2. **Ask when the target is ambiguous.** If the request matches more than one
    object or prop (two boxes, a title on several sheets, "the color" on an
-   object with several), list the candidates by name and ask which one is
-   meant. Don't pick one yourself. Ask before making any edit for that request.
+   object with several), list the candidates by name and ask which one is meant.
+   Don't pick one yourself. Ask before making any edit for that request.
 
 3. **Find props by meaning.** Use `findProps` (for example "opacity", "x
    position", "color") instead of guessing paths, and `describeObject` or
@@ -37,14 +38,15 @@ types and sequences are in
 4. **Batch edits.** Make all the changes for one request in a row of edit calls
    (`animateProp`, `setEasing`, `shiftKeyframes`, `deleteKeyframes`,
    `setStatic`, `setSequenceLength`, `clearAnimation`, `addClip`, `updateClip`,
-   `removeClip`). They join one preview.
-   Prefer the easing presets the tools list over hand-written béziers.
+   `removeClip`). They join one preview. Prefer the easing presets the tools
+   list over hand-written béziers.
 
 5. **Check the result.** Call `sampleValues` at a few times to confirm the
    motion does what was asked: it is exact and cheap. When the look matters
    (overlaps, framing, colour, a shader), call `screenshot` with the `projectId`
-   and a `time`; one or two well-chosen times are enough. `getPreview` lists what
-   is pending. Fix mistakes with more edits, or `discardPreview` and start again.
+   and a `time`; one or two well-chosen times are enough. `getPreview` lists
+   what is pending. Fix mistakes with more edits, or `discardPreview` and start
+   again.
 
 6. **Hand over.** Nothing is applied until the person clicks **Apply** in
    Studio's preview bar (one undo step) or **Discard**. Tell them what you
@@ -58,17 +60,17 @@ they changed.
 
 ## Screenshots
 
-`screenshot` shows the page with the pending preview, and puts the playhead back.
-You don't need a browser tool for this. Read `notCaptured` and `warnings` before
-you judge the image:
+`screenshot` shows the page with the pending preview, and puts the playhead
+back. You don't need a browser tool for this. Read `notCaptured` and `warnings`
+before you judge the image:
 
-- What `notCaptured` lists is on the page but not in the image. Don't report it as
-  missing or broken; ask the person to look, or check it another way.
+- What `notCaptured` lists is on the page but not in the image. Don't report it
+  as missing or broken; ask the person to look, or check it another way.
 - Canvases are exact. The HTML is redrawn, so don't report small differences in
   text rendering or effects as bugs.
 - `area: "canvas"` returns only the largest canvas, without the HTML over it.
-- With Studio's phone or tablet preview open, the image is still of the full-size
-  page. Don't judge the small layout from it; ask the person to look.
+- With Studio's phone or tablet preview open, the image is still of the
+  full-size page. Don't judge the small layout from it; ask the person to look.
 - `PAGE_NOT_VISIBLE` means the browser isn't drawing the tab: ask the person to
   bring it into view, then try again. Until then, `sampleValues` still works.
 
@@ -81,8 +83,8 @@ other values, and in full Studio another timeline. `listProjects` and
 - Every tool reads and edits the variant Studio shows, given as `variant`. Call
   `showVariant` to show another one; the person sees the switch.
 - `default` is the base. An edit there also shows in each variant that doesn't
-  override that object. The first edit to an object in another variant gives that
-  variant its own version of the object, with a copy of its animations. The
+  override that object. The first edit to an object in another variant gives
+  that variant its own version of the object, with a copy of its animations. The
   person's own edits work differently: they go to `default` until the object is
   overridden. So for a change meant for every variant, call `showVariant` with
   `default` first.
@@ -92,15 +94,15 @@ other values, and in full Studio another timeline. `listProjects` and
 
 ## Shared objects
 
-An object with `sharedWith` in `describeObject` shares its static values with the
-objects listed there, on other sheets.
+An object with `sharedWith` in `describeObject` shares its static values with
+the objects listed there, on other sheets.
 
-- In the `default` variant, `setStatic` on a prop with `"shared": true` changes it
-  on all of them, and the result names them. In another variant the edit stays in
-  that variant. Say so when you hand over. Pass `thisSheetOnly: true` when the
-  person wants it on one sheet only; if that's unclear, ask.
-- A prop with `"shared": "overridden"` has its own value on this sheet or variant,
-  so an edit stays here.
+- In the `default` variant, `setStatic` on a prop with `"shared": true` changes
+  it on all of them, and the result names them. In another variant the edit
+  stays in that variant. Say so when you hand over. Pass `thisSheetOnly: true`
+  when the person wants it on one sheet only; if that's unclear, ask.
+- A prop with `"shared": "overridden"` has its own value on this sheet or
+  variant, so an edit stays here.
 - Animating a prop never affects the other sheets.
 
 ## Animation clips
@@ -149,23 +151,24 @@ It has no keyframes.
   mode, that isn't the scene camera, so ask them to switch to it.
 - Every clip that plays the path changes with it.
 - If there is no path yet, it has to be added in code: a `types.path()` prop
-  (`node_modules/@unseenco/backstage/dist/docs/guide/manual/camera-paths.md`).
+  (`node_modules/@unseenco/backstage/dist/docs/guide/studio/camera-paths.md`).
 
 ## Adding and deleting objects
 
-These tools can't. If a request needs another object, ask the person to add it in
-Studio's outline, then edit it: the plus beside the sheet makes one, and
-right-clicking an object made there has **Duplicate** and **Delete**. A sheet has
-the plus only if the code registers a factory
-(`node_modules/@unseenco/backstage/dist/docs/guide/manual/created-objects.md`).
+These tools can't, and they don't see sheet props. If a request needs another
+object, ask the person to add it in Studio's outline, then edit it: the plus
+beside the sheet makes one, and right-clicking an object made there has
+**Duplicate** and **Delete**. A sheet has the plus only if the code registers a
+factory
+(`node_modules/@unseenco/backstage/dist/docs/guide/build/object-factories.md`).
 
 ## Backstage Lite pages
 
 `listProjects` and `describeProject` return a `lite` field when the page uses
 Backstage Lite, which has static values and no animation. Edit with `setStatic`
-and check with `describeObject` and `screenshot` (without a `time`). The keyframe,
-easing and playback tools return `NOT_AVAILABLE` there. If the person asks for an
-animation, tell them it needs full Backstage.
+and check with `describeObject` and `screenshot` (without a `time`). The
+keyframe, easing and playback tools return `NOT_AVAILABLE` there. If the person
+asks for an animation, tell them it needs full Backstage.
 
 ## Page-mode sheets
 
@@ -175,8 +178,8 @@ don't work.
 
 ## Playhead and selection
 
-`play`, `pause`, `scrub`, `select` and `showVariant` change what Studio shows, so
-the person can see the change; use them sparingly.
+`play`, `pause`, `scrub`, `select` and `showVariant` change what Studio shows,
+so the person can see the change; use them sparingly.
 
 ## Rules
 

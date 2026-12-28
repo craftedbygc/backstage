@@ -1,0 +1,42 @@
+---
+title: 'studio.initialize() options'
+order: 3
+---
+
+# studio.initialize() options
+
+**Studio** (`@unseenco/backstage/studio`) is the visual editor. It appears only
+when you call `studio.initialize()`, so keep that behind a development check, or
+[load it on request](../ship/studio-on-a-live-site.md) on a review site:
+
+```ts
+if (import.meta.env.DEV) {
+  const { default: studio } = await import('@unseenco/backstage/studio')
+  studio.initialize()
+}
+```
+
+Studio bundles its own React 19, separate from your app's, so it works whatever
+React your app uses (or none).
+
+## Options
+
+All are optional.
+
+| Option                   | Type                          | Default             | Does                                                                                                                                                               |
+| ------------------------ | ----------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `accentHex`              | `string`                      | cream               | Studio's accent colour; every other accent colour comes from it. Also a [project setting](./config-file.md#project-settings).                                      |
+| `collapseOutlineFolders` | `boolean`                     | `false`             | Start outline folders collapsed, unless [opened or closed](../build/lifecycle.md#outline-folders). Also a [project setting](./config-file.md#project-settings).    |
+| `easePresets`            | `Record<string, Ease>`        | none                | Your own eases for the easing popover, by name ([Your own presets](../studio/easing.md#your-own-presets)). One here hides one of the same name in the config file. |
+| `devServer`              | `boolean \| { url?, token? }` | look on local pages | Where Publish writes state files ([Dev server](../ship/dev-server.md#studio-options)).                                                                             |
+| `persistenceKey`         | `string`                      | `'backstage-0.4'`   | Prefix of the `localStorage` keys Studio keeps edits under.                                                                                                        |
+| `usePersistentStorage`   | `boolean`                     | `true`              | `false` keeps nothing in `localStorage`, for tests and debugging.                                                                                                  |
+| `rafDriver`              | `IRafDriver`                  | core's              | A driver from `createRafDriver()`, shared with `@unseenco/backstage` ([Advanced](../build/advanced.md)).                                                           |
+| `mode`                   | `'full' \| 'lite'`            | `'full'`            | `'lite'` hides sequencing and can't change sequences. Always on in [`studio-lite`](../lite/index.md).                                                              |
+
+An `Ease` is a bezier `[x1, y1, x2, y2]`, a spring or a bounce, as in
+[`backstage.config.json`](./config-file.md#project-settings).
+
+## API
+
+[Studio API](/api/backstage-studio)

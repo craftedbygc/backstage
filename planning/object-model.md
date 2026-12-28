@@ -4,10 +4,10 @@
 on 2026-12-23.
 
 How they behave and how they're saved:
-[`shared-objects.md`](../docs/guide/manual/shared-objects.md),
-[`created-objects.md`](../docs/guide/manual/created-objects.md),
-[`animation-clips.md`](../docs/guide/manual/animation-clips.md) and
-[`threejs.md`](../docs/guide/extensions/threejs.md#the-same-object-in-several-scenes).
+[`shared-objects.md`](../docs/guide/build/shared-objects.md),
+[`created-objects.md`](../docs/guide/studio/adding-objects.md),
+[`animation-clips.md`](../docs/guide/studio/animation-clips.md) and
+[`threejs.md`](../docs/guide/integrations/three-js.md).
 
 They are three separate mechanisms on purpose: sharing changes where a static
 value comes from, clips change what time a track is read at, and factories

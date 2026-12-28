@@ -19,16 +19,14 @@
     the developers to publish it. They get a notification with **Review** and
     **Dismiss request**, the first answer counts for everyone, and the person
     who asked is told once the version is live. If you host your own versions
-    server, apply its new migration before you deploy it. See
-    [Ask for a version to be published](https://backstage.unseen.co/docs/guide/manual/remote-versions#ask-for-a-version-to-be-published).
+    server, apply its new migration before you deploy it.
   - **Studio, dev server:** **Save version** works with only the dev server
     running. Versions are kept on your computer, out of git: preview them, and
     press **Use this version** to go back to one. With remote versions set up
-    too, choose where to save, and **Share…** moves one to the server. See
-    [Versions on this computer](https://backstage.unseen.co/docs/guide/manual/dev-server#versions-on-this-computer).
+    too, choose where to save, and **Share…** moves one to the server.
   - **Studio:** `Alt`/`Option` + `←` / `→` moves the selected keyframes by a
     frame, with `Shift` by ten. See
-    [Keyboard shortcuts](https://backstage.unseen.co/docs/guide/manual/keyboard-shortcuts).
+    [Keyboard shortcuts](https://backstage.unseen.co/docs/guide/studio/shortcuts).
   - **Studio:** The graph editor's list has a title with a button that closes
     the editor, and each row has a button that removes its curve. Point at or
     focus a row to fade the other curves.
@@ -39,18 +37,18 @@
     at an object you pick in the scene. `pathFromGLB()` starts one from a
     Blender camera or curve, and `samplePath()` plays one from code. Agents can
     change paths and put objects on them over MCP. See
-    [Camera paths](https://backstage.unseen.co/docs/guide/manual/camera-paths).
+    [Camera paths](https://backstage.unseen.co/docs/guide/studio/camera-paths).
   - **Three.js:** The **Camera view** pane shows what the scene camera sees
     while you work in orbit mode, docked or floating. Drag in it to move or aim
     the camera. While it is open, `devtools.render()` can call its callback
     twice in a frame. See
-    [Camera view](https://backstage.unseen.co/docs/guide/extensions/threejs#camera-view).
+    [Camera view](https://backstage.unseen.co/docs/guide/studio/viewport#camera-view).
   - **Studio:** Select several objects: `Ctrl`/`Cmd` + click adds one, `Shift` +
     click selects a range, and `Ctrl`/`Cmd` + click on a folder takes all that's
     in it. Details shows a section for each, and **Shared props** on top edits
     the props they have in common, in one undo step: drag a number to move each
     value by the same amount, or type to set them all. See
-    [Several objects](https://backstage.unseen.co/docs/guide/manual/studio#several-objects).
+    [Several objects](https://backstage.unseen.co/docs/guide/studio/editing-props#several-objects).
     Extensions that read only `studio.selection[0]` now more often miss objects.
   - **Three.js:** `Ctrl`/`Cmd` or `Shift` + click in the scene selects several
     objects, with a box around each. The gizmo is on the last one clicked.
@@ -68,7 +66,7 @@
     Studio, so a site can decide whether to load it. `?backstage` (or a param
     name of your own) turns it on for the browser tab, `?backstage=0` turns it
     off. See
-    [Load Studio from the URL](https://backstage.unseen.co/docs/guide/manual/studio#load-studio-from-the-url).
+    [Load Studio from the URL](https://backstage.unseen.co/docs/guide/ship/studio-on-a-live-site#load-studio-from-the-url).
 - Changes
   - **Studio:** While the sequencer is filtered, `Shift` + `←` / `→` and the
     previous / next keyframe buttons only visit keyframes on the rows it shows.
@@ -123,6 +121,11 @@
   - **Studio:** With full core and Studio in Lite mode, an agent's `setStatic`
     on a prop with keyframes is refused with a reason. It used to save a value
     that didn't show.
+- Docs
+  - The [docs](https://backstage.unseen.co/docs/) are rewritten and reorganised
+    by what you're doing: Studio, building, agents, shipping. They have pictures
+    of Studio, demos that run in the page, and pages on working with an agent.
+    Page addresses have changed.
 
 ## 0.8.1-dev.3
 
@@ -197,13 +200,13 @@ no entries of their own.
     option, and objects with the same shared key show the same static values on
     every sheet. Editing one in Studio changes them all, unless you override a
     prop on one sheet. See
-    [Shared objects](https://backstage.unseen.co/docs/guide/manual/shared-objects).
+    [Shared objects](https://backstage.unseen.co/docs/guide/build/shared-objects).
   - **Three.js:** The `autoAdd*` helpers (except `autoAddCameraSwitcher()`) take
     the `shared` option too, and `autoAddObjects()` shares a whole model. A
     material used by meshes on several sheets is shared between them by itself;
     before, this threw an error. One `Object3D` can be on several sheets, and
     has the values of the scene that is being rendered. See
-    [The same object in several scenes](https://backstage.unseen.co/docs/guide/extensions/threejs#the-same-object-in-several-scenes).
+    [The same object in several scenes](https://backstage.unseen.co/docs/guide/integrations/three-js#the-same-object-in-several-scenes).
   - **Studio:** New `studio.panes` opens, closes, toggles and lists extension
     panes. Panes can set a `title`, `icon`, `minSize`, `defaultPosition` and
     `height: 'auto'`, and a `{type: 'Pane', pane: 'my-pane'}` toolbar item opens
@@ -229,7 +232,7 @@ no entries of their own.
     menu beside the sheet, with **Duplicate** and **Delete** for the objects
     made there. They are saved with the sheet and made on the live site too, and
     merges keep what two people added. See
-    [Objects made in Studio](https://backstage.unseen.co/docs/guide/manual/created-objects).
+    [Objects made in Studio](https://backstage.unseen.co/docs/guide/build/object-factories).
   - **Three.js:** New `addObjectFactories(scene, sheet)` lets people add an
     empty point, a light or a primitive mesh in Studio. `addObjectFactory()`
     does it for objects of your own.
@@ -239,7 +242,7 @@ no entries of their own.
     replaces the object's values or adds to them. Double-click a clip to edit
     its keyframes in place while you scrub the page: every clip that plays them
     changes. Coding agents can add, change and remove clips too. See
-    [Animation clips](https://backstage.unseen.co/docs/guide/manual/animation-clips).
+    [Animation clips](https://backstage.unseen.co/docs/guide/studio/animation-clips).
   - **Dev server:** `npx backstage resolve` resolves the `revisionHistory`
     conflict git reports when two branches both saved a state file.
   - **Three.js:** `autoAddObject()` also creates a `rendering` object
@@ -675,8 +678,8 @@ no entries of their own.
   - **Monorepo layout:** Source tree root `theatre/` **→** `backstage/` (core,
     studio, shared, core-lite, studio-lite). Docs guide
     `docs/guide/theatre-lite/` →
-    **[Backstage Lite](./docs/guide/backstage-lite/)**. Playground demos
-    `/shared/theatre-lite/` and `/shared/theatre-lite-three/` →
+    **[Backstage Lite](https://backstage.unseen.co/docs/guide/lite/)**.
+    Playground demos `/shared/theatre-lite/` and `/shared/theatre-lite-three/` →
     `[/shared/backstage-lite/](./packages/playground/src/shared/backstage-lite/)`
     and
     `[/shared/backstage-lite-three/](./packages/playground/src/shared/backstage-lite-three/)`.
@@ -719,7 +722,7 @@ no entries of their own.
     project JSON from the outline toolbar (`createContentOfSaveFile`). Upgrade
     to `@unseenco/backstage` / `@unseenco/backstage/studio` without rewriting
     addresses or static layers
-    ([guide](./docs/guide/theatre-lite/upgrading-to-full.md)).
+    ([guide](https://backstage.unseen.co/docs/guide/lite/upgrading)).
   - **Core-lite:** `sheet.sequence` is an inert stub (`position` 0, `play()`
     no-op). Sequence interpolation, playback controllers, GSAP bridge, and
     scroll/page-mode drivers are **excluded from the lite import graph**
@@ -747,14 +750,15 @@ no entries of their own.
     consumers. Theatre Lite adds new packages only; full Theatre behavior is
     unchanged.
 - Docs
-  - **Guide:** [Theatre Lite](./docs/guide/theatre-lite/) — overview,
-    [choosing lite or full](./docs/guide/theatre-lite/choosing-lite-or-full.md),
-    [getting started](./docs/guide/theatre-lite/getting-started.md),
-    [variants](./docs/guide/theatre-lite/variants.md),
-    [Three.js](./docs/guide/theatre-lite/three-js.md),
-    [upgrading to full](./docs/guide/theatre-lite/upgrading-to-full.md). Package
-    READMEs under `theatre/core-lite/` and `theatre/studio-lite/` include API
-    quick reference and bundle-size tables.
+  - **Guide:** [Theatre Lite](https://backstage.unseen.co/docs/guide/lite/) —
+    overview,
+    [choosing lite or full](https://backstage.unseen.co/docs/guide/lite/#choosing-lite-or-full),
+    [getting started](https://backstage.unseen.co/docs/guide/lite/setup),
+    [variants](https://backstage.unseen.co/docs/guide/studio/variants),
+    [Three.js](https://backstage.unseen.co/docs/guide/lite/three-js),
+    [upgrading to full](https://backstage.unseen.co/docs/guide/lite/upgrading).
+    Package READMEs under `theatre/core-lite/` and `theatre/studio-lite/`
+    include API quick reference and bundle-size tables.
 - Maintenance
   - **Bundle size (esbuild, dataverse external; reproduce after**
     `yarn workspace theatre build:js`**):** `@unseenco/backstage/core-lite` ~243
@@ -824,10 +828,11 @@ no entries of their own.
     (`@unseenco/backstage-shared/gsap/domElementHighlightTarget`) for lint and
     bundler resolution.
 - Docs
-  - **Guide:** [Sheet sequence modes](./docs/guide/manual/sheet-modes.md) (page
-    mode, scroll drivers, Lenis).
-    [GSAP extension](./docs/guide/extensions/gsap.md) expanded for page mode and
-    ScrollTrigger workflow.
+  - **Guide:**
+    [Sheet sequence modes](https://backstage.unseen.co/docs/guide/build/scroll)
+    (page mode, scroll drivers, Lenis).
+    [GSAP extension](https://backstage.unseen.co/docs/guide/integrations/gsap)
+    expanded for page mode and ScrollTrigger workflow.
   - **Links:** User-facing `theatrejs.com` / `docs.theatrejs.com` URLs point to
     **[https://backstage.unseen.co](https://backstage.unseen.co)** (`/docs/` for
     guides and API; site root for former homepage links) across Studio UI, core
@@ -897,8 +902,9 @@ no entries of their own.
     `theatre-project-state.json` into `getProject()` so unsaved indicators
     compare against saved state.
 - Docs
-  - **Guide:** [GSAP extension](./docs/guide/extensions/gsap.md) under
-    Extensions; cross-links from concepts, extension overview, and Studio
+  - **Guide:**
+    [GSAP extension](https://backstage.unseen.co/docs/guide/integrations/gsap)
+    under Extensions; cross-links from concepts, extension overview, and Studio
     manual.
   - **API reference:** `@unseenco/backstage/gsap` included in
     `yarn workspace @unseenco/theatre-docs run generate:api` and VitePress
@@ -1281,7 +1287,7 @@ no entries of their own.
     scenes: orbit/scene camera toggle, multi-scene toolbar flyout with per-scene
     persisted devtools state, and remote-editor isolation (main window stays on
     scene camera while the popup edits in orbit mode). See the
-    [package README](./packages/threejs/README.md).
+    [package README](https://github.com/craftedbygc/backstage/blob/main/packages/threejs/README.md).
   - **Outline visibility API** — `visible: false` on `project.sheet()` and
     `sheet.object()` keeps extension internals out of the Studio outline.
   - **Studio UI polish** — chordial tooltips and context menus; improved editor
@@ -1351,8 +1357,7 @@ published under the `@unseenco` npm scope.
 - New features
   - `sequence.attachAudio()` now uses an internal
     `[GainNode](https://developer.mozilla.org/en-US/docs/Web/API/GainNode)` that
-    you can customize by connecting it to your own audio graph. Docs
-    [here](https://backstage.unseen.co/docs/guide/manual/audio).
+    you can customize by connecting it to your own audio graph.
 
 ## 0.4.4
 
@@ -1375,8 +1380,7 @@ published under the `@unseenco` npm scope.
 ## 0.4.2
 
 - New features
-  - `sequence.attachAudio` now handles autoplay blocking
-    ([Docs](https://backstage.unseen.co/docs/guide/manual/audio#attachaudio)).
+  - `sequence.attachAudio` now handles autoplay blocking.
   - `studio.selection` and co have a more
     [lax](https://github.com/craftedbygc/theatre/commit/dcf90983a565e585661b631b457a807eb4a4d874)
     type constraint.

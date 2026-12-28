@@ -59,7 +59,7 @@ export function validateAndSanitiseSlashedPathOrThrow(
         'Please replace the path with the sanitized one, otherwise it will likely break in the future.',
       [
         {
-          url: 'https://backstage.unseen.co/docs/guide/manual/objects#creating-objects',
+          url: 'https://backstage.unseen.co/docs/guide/build/objects#creating-objects',
           title: 'Sheet Objects',
         },
         {

@@ -2,7 +2,7 @@
 
 **Status:** built and merged into `main`, including custom sizes. Ash agreed the
 plan on 2026-12-23. How it behaves:
-[Phone and tablet preview](../docs/guide/manual/studio.md#phone-and-tablet-preview).
+[Phone and tablet preview](../docs/guide/studio/page-sizes.md).
 
 ## Decisions
 

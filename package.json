@@ -11,6 +11,8 @@
   "scripts": {
     "cli": "node -r esbuild-register devEnv/cli.ts",
     "docs:dev": "yarn workspace @unseenco/backstage-docs run dev",
+    "docs:sync": "node -r esbuild-register devEnv/docsSync/syncDocs.ts",
+    "docs:screenshots": "node -r esbuild-register devEnv/docsScreenshots/takeScreenshots.ts",
     "docs:build": "yarn workspace @unseenco/backstage-docs run build",
     "build:site": "node -r esbuild-register devEnv/build-site.ts",
     "playground": "yarn workspace playground run serve",

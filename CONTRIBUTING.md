@@ -210,6 +210,10 @@ $ yarn docs:dev    # guides + generated API reference
 $ yarn docs:build  # production build
 ```
 
+When you change the app, change its page. [`docs/README.md`](./docs/README.md)
+says which one, how the lists and pictures are kept up to date, and how to add a
+page.
+
 Published site is built with `yarn build:site` (docs + playground) for Netlify.
 
 ## What to contribute

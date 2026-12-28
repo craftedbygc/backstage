@@ -38,7 +38,7 @@ export type RegisterAllGsapScrollTriggersResult = {
  * const {registered, skipped} = registerAllGsapScrollTriggers(sheet)
  * ```
  *
- * See https://backstage.unseen.co/docs/guide/extensions/gsap
+ * See https://backstage.unseen.co/docs/guide/integrations/gsap
  */
 export function registerAllGsapScrollTriggers(
   sheet: ISheet,

@@ -1,4 +1,5 @@
 import type {RemoteVersionsProvider} from '@unseenco/backstage/studio'
+import {isEmbed, prepareEmbed} from './embed'
 
 /**
  * The access key of the versions server inside `yarn playground`
@@ -53,6 +54,8 @@ export function demoStudio(
     mode = versionsMode(),
   }: {askForKey?: boolean; mode?: 'dev' | 'remote'} = {},
 ) {
+  // No saved versions in a docs page.
+  if (isEmbed) return {persistenceKey: prepareEmbed(projectId)}
   return {
     persistenceKey: `playground/${projectId}`,
     ...(hasVersionsServer && {

@@ -2,7 +2,7 @@
 
 **Status:** built and merged into `main`, including the docked side column. Ash
 accepted the plan on 2026-12-23. The API and how panes behave:
-[Authoring extensions](../docs/guide/manual/authoring-extensions.md).
+[Authoring extensions](../docs/guide/extend/panes.md).
 
 ## Decisions
 

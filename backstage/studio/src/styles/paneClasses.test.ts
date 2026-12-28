@@ -8,7 +8,7 @@ import {
 import {deriveStudioTokens} from './tokens'
 
 const docs = readFileSync(
-  path.join(__dirname, '../../../../docs/guide/manual/authoring-extensions.md'),
+  path.join(__dirname, '../../../../docs/guide/extend/panes.md'),
   'utf8',
 )
 

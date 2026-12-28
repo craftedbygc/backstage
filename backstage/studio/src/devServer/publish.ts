@@ -73,7 +73,7 @@ function download(projectIds: ProjectId[]) {
     [
       {
         title: 'Dev server',
-        url: 'https://backstage.unseen.co/docs/guide/manual/dev-server',
+        url: 'https://backstage.unseen.co/docs/guide/ship/dev-server',
       },
     ],
     true,

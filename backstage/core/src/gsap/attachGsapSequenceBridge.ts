@@ -59,7 +59,7 @@ export function rebindGsapSequenceBridge(sheet: ISheet): void {
  * })
  * ```
  *
- * See https://backstage.unseen.co/docs/guide/extensions/gsap
+ * See https://backstage.unseen.co/docs/guide/integrations/gsap
  */
 export function attachGsapSequenceBridge(sheet: ISheet): () => void {
   const host = privateAPI(sheet)

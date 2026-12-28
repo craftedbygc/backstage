@@ -31,7 +31,7 @@ export type LenisScrollDriverSource = {
  * })
  * ```
  *
- * See https://backstage.unseen.co/docs/guide/manual/sheet-modes#lenis-recommended-helper
+ * See https://backstage.unseen.co/docs/guide/integrations/lenis#lenis-recommended-helper
  */
 export function createLenisScrollDriver(
   lenis: LenisScrollDriverSource,

@@ -117,7 +117,7 @@ const ConflictDialog: React.FC<{conflict: Conflict}> = ({conflict}) => {
         Keep your changes to overwrite the saved state, or use the saved changes
         to discard the changes made in this browser.{' '}
         <a
-          href="https://backstage.unseen.co/docs/guide/manual/projects#state"
+          href="https://backstage.unseen.co/docs/guide/build/projects#state"
           target="_blank"
           rel="noreferrer"
         >

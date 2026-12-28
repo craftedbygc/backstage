@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {fixApiDocumenterMarkdownFiles} from './fix-api-documenter-markdown.mjs'
+import {hideUnreleasedApi} from './hide-unreleased-api.mjs'
 
 const docsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const root = path.resolve(docsDir, '..')
@@ -34,6 +35,7 @@ export function renderApiMarkdown(outputDir) {
   )
   console.log('Post-processing api-documenter Markdown (table + fence fixes)…')
   fixApiDocumenterMarkdownFiles(outputDir)
+  hideUnreleasedApi(outputDir)
 }
 
 function buildDocModels() {

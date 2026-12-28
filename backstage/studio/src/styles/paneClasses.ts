@@ -2,7 +2,7 @@
  * What extension panes may use to look like Studio: a list of supported
  * tokens, and `bs-*` classes for the common controls.
  *
- * Both are public (`docs/guide/manual/authoring-extensions.md`), so don't
+ * Both are public (`docs/guide/extend/panes.md`), so don't
  * rename or remove anything here without a changelog entry.
  *
  * The control classes aren't written out: they are Studio's own primitives'

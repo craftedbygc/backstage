@@ -1,0 +1,669 @@
+diff --git a/docs/guide/agents/edit-a-live-site.md b/docs/guide/agents/edit-a-live-site.md
+--- a/docs/guide/agents/edit-a-live-site.md
++++ b/docs/guide/agents/edit-a-live-site.md
+@@ -2,5 +2,4 @@
+ title: Editing a live site
+ order: 4
+-hidden: true
+ ---
+ 
+diff --git a/docs/guide/agents/edit-on-your-machine.md b/docs/guide/agents/edit-on-your-machine.md
+--- a/docs/guide/agents/edit-on-your-machine.md
++++ b/docs/guide/agents/edit-on-your-machine.md
+@@ -9,5 +9,6 @@
+ your dev server. The [dev server](../ship/dev-server.md) connects the two, over
+ MCP. [What an agent can do](./what-agents-can-do.md) covers the changes
+-themselves.
++themselves; for a deployed site, see
++[Editing a live site](./edit-a-live-site.md).
+ 
+ ## Connect Claude Code
+@@ -101,4 +102,7 @@
+ Studio shows no agent button.
+ 
++A deployed site has no dev server. There, a signed-in person gets **Connect
++Claude** in the toolbar instead ([Editing a live site](./edit-a-live-site.md)).
++
+ ## Troubleshooting
+ 
+@@ -115,2 +119,3 @@
+ | "No Studio tab is connected"                                                              | Open the page with Studio, and check the agent isn't disconnected there. Studio has to have [found the dev server](../ship/dev-server.md#_2-run-the-dev-server). |
+ | "The Studio tab didn't answer within 20 s", or `PAGE_NOT_VISIBLE`                         | Bring the tab into view.                                                                                                                                         |
++| "A saved version of … is being previewed"                                                 | Exit the version preview in Studio.                                                                                                                              |
+diff --git a/docs/guide/agents/index.md b/docs/guide/agents/index.md
+--- a/docs/guide/agents/index.md
++++ b/docs/guide/agents/index.md
+@@ -12,10 +12,11 @@
+ ## Which one do you need?
+ 
+-| You want to                                          | Use                                                  | Works with                                    |
+-| ---------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------- |
+-| Add Backstage to a project, or animate something new | [Writing Backstage code](./writing-code.md)          | Any coding agent                              |
+-| Change motion on a page you're developing            | [Editing on your machine](./edit-on-your-machine.md) | Claude Code, or another agent that speaks MCP |
++| You want to                                          | Use                                                  | Works with                                       |
++| ---------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------ |
++| Add Backstage to a project, or animate something new | [Writing Backstage code](./writing-code.md)          | Any coding agent                                 |
++| Change motion on a page you're developing            | [Editing on your machine](./edit-on-your-machine.md) | Claude Code, or another agent that speaks MCP    |
++| Change motion on a deployed site you're reviewing    | [Editing a live site](./edit-a-live-site.md)         | Claude, or another app that takes MCP connectors |
+ 
+-You can use both together.
++You can use all three together.
+ 
+ ## You stay in charge
+diff --git a/docs/guide/agents/what-agents-can-do.md b/docs/guide/agents/what-agents-can-do.md
+--- a/docs/guide/agents/what-agents-can-do.md
++++ b/docs/guide/agents/what-agents-can-do.md
+@@ -8,6 +8,7 @@
+ An agent connected to Studio can read your animation, change values, keyframes,
+ timing and easing, and check how the result looks. Its changes are a preview
+-until you apply them. To connect one, see
+-[Editing on your machine](./edit-on-your-machine.md).
++until you apply them. This holds for both ways of connecting:
++[on your machine](./edit-on-your-machine.md) and
++[on a live site](./edit-a-live-site.md).
+ 
+ ## Ask for what you want to see
+@@ -96,4 +97,6 @@
+ - **See or change [sheet props](../build/sheets.md#sheet-level-props).**
+ - **Make a new camera path.** A developer has to add it in code first.
++- **Edit a project while you preview a [saved version](../ship/reviewing.md) of
++  it.**
+ - **Change your code.** These tools only reach Studio.
+ 
+diff --git a/docs/guide/build/object-factories.md b/docs/guide/build/object-factories.md
+--- a/docs/guide/build/object-factories.md
++++ b/docs/guide/build/object-factories.md
+@@ -98,5 +98,6 @@
+ without them, and Studio lists them greyed out with **No factory called
+ Sticker**. Right-click one to delete it, or register the factory again to get it
+-back.
++back. The same happens with a [remote version](../ship/versions-setup.md) from a
++build that has a factory yours doesn't.
+ 
+ If your code makes an object with the same key as one made in Studio, the one in
+@@ -108,5 +109,5 @@
+ If two people add different objects, a merge keeps both. If both make one with
+ the same name, or one deletes an object the other changed, you choose which to
+-keep.
++keep. See [Remote versions](../ship/versions-setup.md).
+ 
+ ## State file
+diff --git a/docs/guide/lite/setup.md b/docs/guide/lite/setup.md
+--- a/docs/guide/lite/setup.md
++++ b/docs/guide/lite/setup.md
+@@ -59,6 +59,7 @@
+ Claude can edit an open Studio-lite page as it does in full Studio, with
+ [the dev server](../agents/edit-on-your-machine.md#connect-claude-code) (off
+-until you set `mcp: true`). It can read the project, set static values as a
+-preview you Apply or Discard, select objects, switch
++until you set `mcp: true`) or
++[the hosted connector](../agents/edit-a-live-site.md). It can read the project,
++set static values as a preview you Apply or Discard, select objects, switch
+ [variants](../build/variants.md) and take screenshots. Its keyframe, easing and
+ playback tools don't work here: they say so, and name what to use instead.
+diff --git a/docs/guide/reference/cli.md b/docs/guide/reference/cli.md
+--- a/docs/guide/reference/cli.md
++++ b/docs/guide/reference/cli.md
+@@ -7,5 +7,6 @@
+ 
+ The package installs a `backstage` command: run it with
+-`npx backstage <command>`, from your app's folder. Every flag is listed
++`npx backstage <command>`, from your app's folder. `backstage-versions` runs a
++[versions server](../ship/versions-server.md). Every flag is listed
+ [below](#backstage-help).
+ 
+@@ -162,2 +163,66 @@
+ 
+ <!-- /sync -->
++
++## `backstage-versions --help`
++
++<!-- sync:cli-backstage-versions -->
++
++```text
++backstage-versions: the Backstage versions server
++
++Usage:
++  backstage-versions serve [--data <dir>] [--port <n>] [--host <host>]
++      Serves the API with filesystem storage in <dir> (default ./versions-data).
++      BACKSTAGE_VERSIONS_ROOT_KEY, when set, may create accounts over HTTP.
++      BACKSTAGE_VERSIONS_KEY_SECRET, when set, gives each new site a default
++      key the admin page (at the server's root) can show again.
++
++  backstage-versions account create <id> [--name <name>] [--data <dir>]
++      Creates an account directly in <dir> and prints its first admin key.
++      Use the admin key with the /v1/admin API to create sites and keys.
++
++Against a running server (any deployment, e.g. the Cloudflare Worker):
++  --server <url>  the API base ending in /v1 (or BACKSTAGE_VERSIONS_SERVER)
++
++  backstage-versions account create <id> [--name <name>] --server <url>
++      Creates an account and prints its first admin key. Needs the root key
++      in BACKSTAGE_VERSIONS_ROOT_KEY.
++
++  Needing the root key too (people sign in with Google; an account's members
++  are the people of its Workspace domains, Google's hd claim):
++  backstage-versions account domain add <account> <domain>
++  backstage-versions account domain list <account>
++  backstage-versions account domain remove <account> <domain>
++
++  backstage-versions account member list <account>
++      Who is in the account, with their person ids.
++  backstage-versions account member remove <account> <email|personId>
++      Takes someone out of the account and ends their Studio sessions for its
++      sites; connector tokens stop working for it at once. They can sign in
++      again while their domain is listed. An email shared by several people
++      removes nobody: pick one by person id from `member list`.
++
++  And to let Claude's organisation auto-connect sign those people in (the
++  issuer URL is the one Claude shows when an owner sets it up):
++  backstage-versions account issuer add <account> <issuer>
++  backstage-versions account issuer list <account>
++  backstage-versions account issuer remove <account> <issuer>
++  backstage-versions account issuer reset <account> <email>
++      For an address that changed hands: auto-connect waits until someone
++      signs in to Studio with it again.
++
++  Needing an admin key in BACKSTAGE_VERSIONS_ADMIN_KEY:
++  backstage-versions site list
++  backstage-versions site create <id> [--name <name>] [--origins <a,b>]
++      Prints the site's default key when the server has a key secret.
++  backstage-versions site update <id> [--name <name>] [--origins <a,b|none>]
++      [--agents on|off]  lets AI agents reach the site's open Studio tabs
++  backstage-versions key default <site> [--rotate]
++      Prints the site's default key (--rotate: replace it; the old one stops).
++  backstage-versions key list <site>
++  backstage-versions key create <site> --name <name>
++      Prints the new site key (bs_site_…) once.
++  backstage-versions key revoke <site> <keyId>
++```
++
++<!-- /sync -->
+diff --git a/docs/guide/reference/studio-options.md b/docs/guide/reference/studio-options.md
+--- a/docs/guide/reference/studio-options.md
++++ b/docs/guide/reference/studio-options.md
+@@ -24,14 +24,15 @@
+ All are optional.
+ 
+-| Option                   | Type                          | Default             | Does                                                                                                                                                               |
+-| ------------------------ | ----------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+-| `accentHex`              | `string`                      | cream               | Studio's accent colour; every other accent colour comes from it. Also a [project setting](./config-file.md#project-settings).                                      |
+-| `collapseOutlineFolders` | `boolean`                     | `false`             | Start outline folders collapsed, unless [opened or closed](../build/lifecycle.md#outline-folders). Also a [project setting](./config-file.md#project-settings).    |
+-| `easePresets`            | `Record<string, Ease>`        | none                | Your own eases for the easing popover, by name ([Your own presets](../studio/easing.md#your-own-presets)). One here hides one of the same name in the config file. |
+-| `devServer`              | `boolean \| { url?, token? }` | look on local pages | Where Publish writes state files ([Dev server](../ship/dev-server.md#studio-options)).                                                                             |
+-| `persistenceKey`         | `string`                      | `'backstage-0.4'`   | Prefix of the `localStorage` keys Studio keeps edits under.                                                                                                        |
+-| `usePersistentStorage`   | `boolean`                     | `true`              | `false` keeps nothing in `localStorage`, for tests and debugging.                                                                                                  |
+-| `rafDriver`              | `IRafDriver`                  | core's              | A driver from `createRafDriver()`, shared with `@unseenco/backstage` ([Advanced](../build/advanced.md)).                                                           |
+-| `mode`                   | `'full' \| 'lite'`            | `'full'`            | `'lite'` hides sequencing and can't change sequences. Always on in [`studio-lite`](../lite/index.md).                                                              |
++| Option                   | Type                                    | Default             | Does                                                                                                                                                               |
++| ------------------------ | --------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
++| `accentHex`              | `string`                                | cream               | Studio's accent colour; every other accent colour comes from it. Also a [project setting](./config-file.md#project-settings).                                      |
++| `collapseOutlineFolders` | `boolean`                               | `false`             | Start outline folders collapsed, unless [opened or closed](../build/lifecycle.md#outline-folders). Also a [project setting](./config-file.md#project-settings).    |
++| `easePresets`            | `Record<string, Ease>`                  | none                | Your own eases for the easing popover, by name ([Your own presets](../studio/easing.md#your-own-presets)). One here hides one of the same name in the config file. |
++| `devServer`              | `boolean \| { url?, token? }`           | look on local pages | Where Publish writes state files ([Dev server](../ship/dev-server.md#studio-options)).                                                                             |
++| `remoteVersions`         | `{ mode: 'remote' \| 'dev', provider }` | none                | Keeps versions on a server, for others to see ([Set up versions](../ship/versions-setup.md)).                                                                      |
++| `persistenceKey`         | `string`                                | `'backstage-0.4'`   | Prefix of the `localStorage` keys Studio keeps edits under.                                                                                                        |
++| `usePersistentStorage`   | `boolean`                               | `true`              | `false` keeps nothing in `localStorage`, for tests and debugging.                                                                                                  |
++| `rafDriver`              | `IRafDriver`                            | core's              | A driver from `createRafDriver()`, shared with `@unseenco/backstage` ([Advanced](../build/advanced.md)).                                                           |
++| `mode`                   | `'full' \| 'lite'`                      | `'full'`            | `'lite'` hides sequencing and can't change sequences. Always on in [`studio-lite`](../lite/index.md).                                                              |
+ 
+ An `Ease` is a bezier `[x1, y1, x2, y2]`, a spring or a bounce, as in
+diff --git a/docs/guide/ship/dev-server.md b/docs/guide/ship/dev-server.md
+--- a/docs/guide/ship/dev-server.md
++++ b/docs/guide/ship/dev-server.md
+@@ -8,6 +8,7 @@
+ The dev server lets Studio write state files into your project. With it running,
+ the toolbar's **Publish** button writes each changed project straight into its
+-file, and Project details gets a **Save … to project** button. It also connects
+-[coding agents](../agents/edit-on-your-machine.md) to Studio.
++file, and Project details gets a **Save … to project** button. It also keeps
++[versions on your computer](./merging-versions.md#versions-on-this-computer) and
++connects [coding agents](../agents/edit-on-your-machine.md) to Studio.
+ 
+ It only runs on your machine, while you develop. It is never part of a
+@@ -25,12 +26,14 @@
+ 
+ Studio then makes no requests to `/__backstage` or port 4718, and hides **Save …
+-to project**, **Open state file** and the files-changed-on-disk prompt. On a
+-localhost page **Publish** stays, but downloads the state file. On any other
+-host (staging, production) Publish never shows without a dev server. Export the
+-JSON from Project details and load it with `getProject(id, { state })`. You
+-don't need `backstage.config.json` either.
++to project**, **Open state file**, versions on this computer and the
++files-changed-on-disk prompt. On a localhost page **Publish** stays, but
++downloads the state file. On any other host (staging, production) Publish never
++shows without a dev server. Export the JSON from Project details and load it
++with `getProject(id, { state })`. You don't need `backstage.config.json` either.
+ 
+ Leaving `devServer` out also works: Studio looks for a dev server on local pages
+ and shows nothing when it finds none. `false` just stops it looking.
++[Remote versions](./versions-setup.md) are separate and stay off unless you pass
++`remoteVersions`.
+ 
+ ## 1. Map projects to files
+@@ -320,13 +323,15 @@
+ All routes live under `/__backstage`:
+ 
+-| Route                   | Does                                                                                                                                                                                                                                          |
+-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+-| `GET /health`           | `{ ok, name: 'backstage-dev-server', apiVersion, projects, revisions }`, where `revisions` maps each project to its file's latest revision (`null` if there's no file). Also `files` (each project's path), `settings` and `settingsWritable` |
+-| `GET /state/:projectId` | the project's state file                                                                                                                                                                                                                      |
+-| `PUT /state/:projectId` | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                                                                                  |
+-| `PUT /settings`         | changes the config file's `settings`: send `{ accentHex?, collapseOutlineFolders?, numberPrecision?, previewSizes?, easePresets? }`, with `null` to remove one. `easePresets` merges by name: `{ "Card pop": null }` deletes that preset      |
+-| `POST /open/:projectId` | opens the state file in the developer's editor; send `{ sheetId, objectKey }` to jump to that object                                                                                                                                          |
+-| `POST /mcp`             | with `mcp` on: MCP (streamable HTTP, JSON responses) for an agent; needs `Authorization: Bearer <token>` and no `Origin`                                                                                                                      |
+-| `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                                                                                               |
++| Route                      | Does                                                                                                                                                                                                                                                                                    |
++| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| `GET /health`              | `{ ok, name: 'backstage-dev-server', apiVersion, projects, revisions }`, where `revisions` maps each project to its file's latest revision (`null` if there's no file). Also `files` (each project's path), `settings`, `settingsWritable`, and `versions: true` when it keeps versions |
++| `GET /state/:projectId`    | the project's state file                                                                                                                                                                                                                                                                |
++| `PUT /state/:projectId`    | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                                                                                                                            |
++| `PUT /settings`            | changes the config file's `settings`: send `{ accentHex?, collapseOutlineFolders?, numberPrecision?, previewSizes?, easePresets? }`, with `null` to remove one. `easePresets` merges by name: `{ "Card pop": null }` deletes that preset                                                |
++| `POST /open/:projectId`    | opens the state file in the developer's editor; send `{ sheetId, objectKey }` to jump to that object                                                                                                                                                                                    |
++| `/versions/:projectId`     | versions on this computer: `GET` lists them, newest first; `POST` saves one                                                                                                                                                                                                             |
++| `/versions/:projectId/:id` | `GET` one with its state, `PATCH` its `label`, `note` or `status`, `DELETE` it; `POST` to `…/:id/restore` undoes a delete for 30 days                                                                                                                                                   |
++| `POST /mcp`                | with `mcp` on: MCP (streamable HTTP, JSON responses) for an agent; needs `Authorization: Bearer <token>` and no `Origin`                                                                                                                                                                |
++| `POST /bridge/*`           | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                                                                                                                                         |
+ 
+ ## API reference
+diff --git a/docs/guide/ship/merging-versions.md b/docs/guide/ship/merging-versions.md
+--- a/docs/guide/ship/merging-versions.md
++++ b/docs/guide/ship/merging-versions.md
+@@ -2,5 +2,4 @@
+ title: Merging versions
+ order: 6
+-hidden: true
+ ---
+ 
+diff --git a/docs/guide/ship/reviewing.md b/docs/guide/ship/reviewing.md
+--- a/docs/guide/ship/reviewing.md
++++ b/docs/guide/ship/reviewing.md
+@@ -2,5 +2,4 @@
+ title: Versions for reviewers
+ order: 5
+-hidden: true
+ ---
+ 
+diff --git a/docs/guide/ship/saving.md b/docs/guide/ship/saving.md
+--- a/docs/guide/ship/saving.md
++++ b/docs/guide/ship/saving.md
+@@ -104,4 +104,10 @@
+ for example to post it to your own backend.
+ 
++## Keep a version on this computer
++
++Trying a few ideas? With the dev server running, **Save version** keeps the
++current state under a name, without touching the state file:
++[Versions on this computer](./merging-versions.md#versions-on-this-computer).
++
+ ## When the file changed on disk
+ 
+@@ -158,4 +164,11 @@
+ ([Validate state files](../reference/cli.md#validate-state-files)).
+ 
++## Collect edits from a deployed site
++
++When clients or designers review on staging, turn on
++[remote versions](./versions-setup.md). They press **Save version** on the
++deployed page; you open **Versions** locally, preview a version, merge it into
++your state, then Publish as usual.
++
+ ## Start over
+ 
+diff --git a/docs/guide/ship/studio-on-a-live-site.md b/docs/guide/ship/studio-on-a-live-site.md
+--- a/docs/guide/ship/studio-on-a-live-site.md
++++ b/docs/guide/ship/studio-on-a-live-site.md
+@@ -6,7 +6,8 @@
+ # Studio on a live site
+ 
+-Put Studio on a deployed review site, so clients and designers can try changes
+-to the animation where it runs. In development you load it with a plain
+-`import.meta.env.DEV` check; on a live site you also need to decide who gets it.
++Put Studio on a deployed review site, so clients and designers can tune the
++animation where it runs and [save versions](./versions-setup.md) for you. In
++development you load it with a plain `import.meta.env.DEV` check; on a live site
++you also need to decide who gets it.
+ 
+ ## Load Studio from the URL
+@@ -47,5 +48,7 @@
+ ## Things to know
+ 
+-- **It isn't access control.** Anyone can add the param.
++- **It isn't access control.** Anyone can add the param. What protects
++  [remote versions](./versions-setup.md#_2-access-keys) is the access key or
++  sign-in.
+ - **Load it before `getProject()`**, as above. A project with `{ state }` that
+   gets Studio later has already resolved `ready`.
+@@ -66,6 +69,5 @@
+ 
+ - **Edits stay in that browser.** A live site has no dev server and no Publish.
+-  To get edits back, [export](./saving.md#export) the state there and send the
+-  file.
++  To get edits back, set up [versions](./versions-setup.md).
+ - **Server rendering (Next, Nuxt):** it returns `false` on a server, so call it
+   in the browser (in an effect or a client-only component), not while rendering.
+diff --git a/docs/guide/ship/versions-server.md b/docs/guide/ship/versions-server.md
+--- a/docs/guide/ship/versions-server.md
++++ b/docs/guide/ship/versions-server.md
+@@ -2,5 +2,4 @@
+ title: Running a versions server
+ order: 7
+-hidden: true
+ ---
+ 
+@@ -23,7 +22,7 @@
+ Build the package in a checkout (`yarn cli build`). Its `backstage-versions` bin
+ (`packages/server/dist/cli.js`) is the command used throughout this page
+-([all commands](#backstage-versions-help)). It keeps data as JSON files in a
+-folder, which suits one server process. It has access keys only: no sign-in and
+-no agents.
++([all commands](../reference/cli.md#backstage-versions-help)). It keeps data as
++JSON files in a folder, which suits one server process. It has access keys only:
++no sign-in and no agents.
+ 
+ ```sh
+@@ -251,66 +250,2 @@
+ `RemoteVersionsOption` and friends) are exported from
+ `@unseenco/backstage/studio` ([Studio API](/api/backstage-studio)).
+-
+-## `backstage-versions --help`
+-
+-<!-- sync:cli-backstage-versions -->
+-
+-```text
+-backstage-versions: the Backstage versions server
+-
+-Usage:
+-  backstage-versions serve [--data <dir>] [--port <n>] [--host <host>]
+-      Serves the API with filesystem storage in <dir> (default ./versions-data).
+-      BACKSTAGE_VERSIONS_ROOT_KEY, when set, may create accounts over HTTP.
+-      BACKSTAGE_VERSIONS_KEY_SECRET, when set, gives each new site a default
+-      key the admin page (at the server's root) can show again.
+-
+-  backstage-versions account create <id> [--name <name>] [--data <dir>]
+-      Creates an account directly in <dir> and prints its first admin key.
+-      Use the admin key with the /v1/admin API to create sites and keys.
+-
+-Against a running server (any deployment, e.g. the Cloudflare Worker):
+-  --server <url>  the API base ending in /v1 (or BACKSTAGE_VERSIONS_SERVER)
+-
+-  backstage-versions account create <id> [--name <name>] --server <url>
+-      Creates an account and prints its first admin key. Needs the root key
+-      in BACKSTAGE_VERSIONS_ROOT_KEY.
+-
+-  Needing the root key too (people sign in with Google; an account's members
+-  are the people of its Workspace domains, Google's hd claim):
+-  backstage-versions account domain add <account> <domain>
+-  backstage-versions account domain list <account>
+-  backstage-versions account domain remove <account> <domain>
+-
+-  backstage-versions account member list <account>
+-      Who is in the account, with their person ids.
+-  backstage-versions account member remove <account> <email|personId>
+-      Takes someone out of the account and ends their Studio sessions for its
+-      sites; connector tokens stop working for it at once. They can sign in
+-      again while their domain is listed. An email shared by several people
+-      removes nobody: pick one by person id from `member list`.
+-
+-  And to let Claude's organisation auto-connect sign those people in (the
+-  issuer URL is the one Claude shows when an owner sets it up):
+-  backstage-versions account issuer add <account> <issuer>
+-  backstage-versions account issuer list <account>
+-  backstage-versions account issuer remove <account> <issuer>
+-  backstage-versions account issuer reset <account> <email>
+-      For an address that changed hands: auto-connect waits until someone
+-      signs in to Studio with it again.
+-
+-  Needing an admin key in BACKSTAGE_VERSIONS_ADMIN_KEY:
+-  backstage-versions site list
+-  backstage-versions site create <id> [--name <name>] [--origins <a,b>]
+-      Prints the site's default key when the server has a key secret.
+-  backstage-versions site update <id> [--name <name>] [--origins <a,b|none>]
+-      [--agents on|off]  lets AI agents reach the site's open Studio tabs
+-  backstage-versions key default <site> [--rotate]
+-      Prints the site's default key (--rotate: replace it; the old one stops).
+-  backstage-versions key list <site>
+-  backstage-versions key create <site> --name <name>
+-      Prints the new site key (bs_site_…) once.
+-  backstage-versions key revoke <site> <keyId>
+-```
+-
+-<!-- /sync -->
+diff --git a/docs/guide/ship/versions-setup.md b/docs/guide/ship/versions-setup.md
+--- a/docs/guide/ship/versions-setup.md
++++ b/docs/guide/ship/versions-setup.md
+@@ -2,5 +2,4 @@
+ title: Set up versions
+ order: 4
+-hidden: true
+ ---
+ 
+diff --git a/docs/guide/start/how-it-fits-together.md b/docs/guide/start/how-it-fits-together.md
+--- a/docs/guide/start/how-it-fits-together.md
++++ b/docs/guide/start/how-it-fits-together.md
+@@ -104,9 +104,10 @@
+ ## What ships and what doesn't
+ 
+-| Part                                     | When it runs                                                                       |
+-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+-| `@unseenco/backstage` and the state file | On your live site                                                                  |
+-| `@unseenco/backstage/studio`             | In development, or [when a reviewer asks for it](../ship/studio-on-a-live-site.md) |
+-| The [dev server](../ship/dev-server.md)  | On your computer                                                                   |
++| Part                                           | When it runs                                                                       |
++| ---------------------------------------------- | ---------------------------------------------------------------------------------- |
++| `@unseenco/backstage` and the state file       | On your live site                                                                  |
++| `@unseenco/backstage/studio`                   | In development, or [when a reviewer asks for it](../ship/studio-on-a-live-site.md) |
++| The [dev server](../ship/dev-server.md)        | On your computer                                                                   |
++| A [versions server](../ship/versions-setup.md) | Optional: keeps what reviewers save on a deployed site                             |
+ 
+ ## Extensions
+diff --git a/docs/guide/start/index.md b/docs/guide/start/index.md
+--- a/docs/guide/start/index.md
++++ b/docs/guide/start/index.md
+@@ -51,4 +51,6 @@
+   need no code.
+ - **You work with an AI agent:** [Start with an agent](./with-an-agent.md).
++- **You're reviewing a site someone sent you:**
++  [Review and suggest changes](../ship/reviewing.md).
+ 
+ [All the demos](https://backstage.unseen.co/playground/) open with Studio on
+diff --git a/docs/guide/start/with-an-agent.md b/docs/guide/start/with-an-agent.md
+--- a/docs/guide/start/with-an-agent.md
++++ b/docs/guide/start/with-an-agent.md
+@@ -56,4 +56,4 @@
+ 
+ - [What an agent can do](../agents/what-agents-can-do.md), and what it can't
+-- [Editing on your machine](../agents/edit-on-your-machine.md): connecting other
+-  agents, and troubleshooting
++- [Edit a live site](../agents/edit-a-live-site.md) from Claude, with no code
++  open
+diff --git a/docs/guide/studio/index.md b/docs/guide/studio/index.md
+--- a/docs/guide/studio/index.md
++++ b/docs/guide/studio/index.md
+@@ -34,20 +34,23 @@
+ Hover a button to see its name and shortcut.
+ 
+-| Where  | Button                             | Does                                                                                                                              |
+-| ------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+-| Left   | **Outline**, **Sequencer**         | show or hide those panes                                                                                                          |
+-| Left   | **Float panels** / **Dock panels** | switch between [docked and floating](#docked-and-floating)                                                                        |
+-| Left   | **Open in remote mode**            | move Studio to a [second window](./settings-and-layout.md#remote-editor-window)                                                   |
+-| Left   | **Page size**                      | show the page at a [phone's or tablet's size](./page-sizes.md#phone-and-tablet-preview)                                           |
+-| Left   | project tools                      | added by the project, such as the [3D viewport](./viewport.md) controls                                                           |
+-| Centre | project, sheet and variant         | says what the sequencer is showing                                                                                                |
+-| Right  | **N unsaved changes**              | list what differs from the saved file, and [revert it](../ship/saving.md#unsaved-changes). Only there when something differs      |
+-| Right  | **Reset state**                    | **Reset project state…** removes your browser's copy of the project; **Reset studio state…** puts the layout back. Both ask first |
+-| Right  | **Publish**                        | [save your changes into the project](../ship/saving.md#publish). Only on your own computer or with the dev server connected       |
+-| Right  | agent button                       | see [below](#the-agent-button)                                                                                                    |
+-| Right  | **Notifications**                  | open the [notification list](#notifications)                                                                                      |
+-| Right  | chevron                            | hide or show the right-hand pane                                                                                                  |
+-| Right  | **Settings**                       | open [Settings](./settings-and-layout.md#settings)                                                                                |
+-| Right  | **Hide Studio**                    | hide all of Studio; `Alt`/`Option` + `\` brings it back                                                                           |
++| Where  | Button                             | Does                                                                                                                                                         |
++| ------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
++| Left   | **Outline**, **Sequencer**         | show or hide those panes                                                                                                                                     |
++| Left   | **Float panels** / **Dock panels** | switch between [docked and floating](#docked-and-floating)                                                                                                   |
++| Left   | **Open in remote mode**            | move Studio to a [second window](./settings-and-layout.md#remote-editor-window)                                                                              |
++| Left   | **Page size**                      | show the page at a [phone's or tablet's size](./page-sizes.md#phone-and-tablet-preview)                                                                      |
++| Left   | project tools                      | added by the project, such as the [3D viewport](./viewport.md) controls                                                                                      |
++| Centre | project, sheet and variant         | says what the sequencer is showing                                                                                                                           |
++| Right  | **N unsaved changes**              | list what differs from the saved file, and [revert it](../ship/saving.md#unsaved-changes). Only there when something differs                                 |
++| Right  | **Save version**                   | keep the current state under a name, [on your computer](../ship/merging-versions.md#versions-on-this-computer) or [on the server](../ship/versions-setup.md) |
++| Right  | **Reset state**                    | **Reset project state…** removes your browser's copy of the project; **Reset studio state…** puts the layout back. Both ask first                            |
++| Right  | **Publish**                        | [save your changes into the project](../ship/saving.md#publish). Only on your own computer or with the dev server connected                                  |
++| Right  | agent button                       | see [below](#the-agent-button)                                                                                                                               |
++| Right  | **Notifications**                  | open the [notification list](#notifications)                                                                                                                 |
++| Right  | **Sign in** or your initials       | your account on the [versions server](../ship/versions-setup.md#sign-in-instead-of-a-key), where it has sign-in                                              |
++| Right  | **Details** / **Versions**         | choose the right-hand pane. **Versions** is there when the project keeps versions                                                                            |
++| Right  | chevron                            | hide or show the right-hand pane                                                                                                                             |
++| Right  | **Settings**                       | open [Settings](./settings-and-layout.md#settings)                                                                                                           |
++| Right  | **Hide Studio**                    | hide all of Studio; `Alt`/`Option` + `\` brings it back                                                                                                      |
+ 
+ In a narrow window the toolbar drops button labels until it fits.
+@@ -58,8 +61,9 @@
+ change nothing until you apply them.
+ 
+-| You see                | It means                                                                                                                         | Click it to                                      |
+-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+-| the agent icon         | an agent has used this tab. Its tooltip says **connected**, **reconnecting** or **disconnected**                                 | **Disconnect** it, or **Reconnect**              |
+-| **Agent disconnected** | agents reach this tab through your [dev server](../agents/edit-on-your-machine.md#connect-claude-code), and it stopped answering | **Check again** after restarting it, or **Hide** |
++| You see                                           | It means                                                                                                                         | Click it to                                                                                        |
++| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
++| **Connect Claude**, or **Ask Claude** once set up | you're signed in on a site with agents turned on, and no agent has used this tab yet                                             | see the steps to [connect](../agents/edit-a-live-site.md#connect-an-ai-agent), or start a new chat |
++| the agent icon                                    | an agent has used this tab. Its tooltip says **connected**, **reconnecting** or **disconnected**                                 | **Disconnect** it, or **Reconnect**                                                                |
++| **Agent disconnected**                            | agents reach this tab through your [dev server](../agents/edit-on-your-machine.md#connect-claude-code), and it stopped answering | **Check again** after restarting it, or **Hide**                                                   |
+ 
+ ## Docked and floating
+@@ -81,6 +85,10 @@
+ 5. Press **Publish** and confirm.
+ 
++On a live site there's no **Publish**. Press **Save version**, then
++[ask for it to be published](../ship/reviewing.md#ask-for-a-version-to-be-published).
++
+ Your edits are kept in your browser as you make them, so a reload doesn't lose
+-them. Other people only see them once they're published.
++them. Other people only see them once they're published or saved as a shared
++version.
+ 
+ ## Notifications
+diff --git a/docs/guide/studio/settings-and-layout.md b/docs/guide/studio/settings-and-layout.md
+--- a/docs/guide/studio/settings-and-layout.md
++++ b/docs/guide/studio/settings-and-layout.md
+@@ -29,6 +29,6 @@
+ ## Panes
+ 
+-Show and hide the outline, sequencer and Details with the toolbar or
+-`Alt`/`Option` + `1` to `3`. A pane you close comes back from the same button.
++Show and hide the outline, sequencer, Details and Versions with the toolbar or
++`Alt`/`Option` + `1` to `4`. A pane you close comes back from the same button.
+ 
+ A project can add panes of its own, and so can the
+@@ -44,7 +44,7 @@
+ ## Settings
+ 
+-**Settings** in the toolbar opens in place of Details; **Close settings** brings
+-it back. Changes apply at once, and a setting you've changed gets a button that
+-puts its default back.
++**Settings** in the toolbar opens in place of Details or Versions; **Close
++settings** brings that pane back. Changes apply at once, and a setting you've
++changed gets a button that puts its default back.
+ 
+ <Shot name="settings" alt="The Settings pane on its You tab, with appearance and editing options" />
+diff --git a/docs/guide/studio/shortcuts.md b/docs/guide/studio/shortcuts.md
+--- a/docs/guide/studio/shortcuts.md
++++ b/docs/guide/studio/shortcuts.md
+@@ -16,13 +16,14 @@
+ <!-- sync:shortcuts-global -->
+ 
+-| Action                        | Keys                                                        |
+-| ----------------------------- | ----------------------------------------------------------- |
+-| Undo                          | `Ctrl`/`Cmd` + `Z`                                          |
+-| Redo                          | `Ctrl`/`Cmd` + `Shift` + `Z` or `Ctrl` + `Y` (not on a Mac) |
+-| Hide or show Studio           | `Alt`/`Option` + `\`                                        |
+-| Filter the pane               | `/`                                                         |
+-| Show or hide the outline      | `Alt`/`Option` + `1`                                        |
+-| Show or hide the sequencer    | `Alt`/`Option` + `2`                                        |
+-| Show or hide the details pane | `Alt`/`Option` + `3`                                        |
++| Action                         | Keys                                                        |
++| ------------------------------ | ----------------------------------------------------------- |
++| Undo                           | `Ctrl`/`Cmd` + `Z`                                          |
++| Redo                           | `Ctrl`/`Cmd` + `Shift` + `Z` or `Ctrl` + `Y` (not on a Mac) |
++| Hide or show Studio            | `Alt`/`Option` + `\`                                        |
++| Filter the pane                | `/`                                                         |
++| Show or hide the outline       | `Alt`/`Option` + `1`                                        |
++| Show or hide the sequencer     | `Alt`/`Option` + `2`                                        |
++| Show or hide the details pane  | `Alt`/`Option` + `3`                                        |
++| Show or hide the versions pane | `Alt`/`Option` + `4`                                        |
+ 
+ <!-- /sync -->
+@@ -30,5 +31,7 @@
+ - `/` goes to the filter of the pane under the pointer, or else the first one on
+   screen.
+-- `Alt`/`Option` + `3` shows Details if Settings is in its place.
++- `Alt`/`Option` + `3` shows Details if Versions or Settings is in its place.
++- `Alt`/`Option` + `4` works when the project keeps versions: with the dev
++  server running, or with remote versions.
+ 
+ ## Sequencer
+diff --git a/docs/agents/header.md b/docs/agents/header.md
+--- a/docs/agents/header.md
++++ b/docs/agents/header.md
+@@ -29,17 +29,17 @@
+ 
+ ```ts
+-import { getProject, types } from '@unseenco/backstage'
++import {getProject, types} from '@unseenco/backstage'
+ import state from './backstage/homepage.json' // saved by Studio; omit until the first save
+ 
+ if (import.meta.env.DEV) {
+-  const { default: studio } = await import('@unseenco/backstage/studio')
++  const {default: studio} = await import('@unseenco/backstage/studio')
+   studio.initialize()
+ }
+ 
+-const project = getProject('Homepage', { state })
++const project = getProject('Homepage', {state})
+ const sheet = project.sheet('Main')
+ const box = sheet.object('Box', {
+   x: 0,
+-  opacity: types.number(1, { range: [0, 1] }),
++  opacity: types.number(1, {range: [0, 1]}),
+ })
+ box.onValuesChange((v) => {
+@@ -47,5 +47,5 @@
+   el.style.opacity = String(v.opacity)
+ })
+-project.ready.then(() => sheet.sequence.play({ iterationCount: Infinity }))
++project.ready.then(() => sheet.sequence.play({iterationCount: Infinity}))
+ ```
+ 
+@@ -89,8 +89,10 @@
+   `{"projects": {"Homepage": "src/backstage/homepage.json"}}`.
+   [Guide](guide/ship/dev-server.md)
+-- **Agents in Studio:** `mcp: true` or `--mcp` on the dev server.
+-  [Guide](guide/agents/what-agents-can-do.md)
+-- **Studio on a deployed site:** load it only when `isStudioRequested()` from
+-  `/studio-requested` says so. [Guide](guide/ship/studio-on-a-live-site.md)
++- **Agents in Studio:** `mcp: true` or `--mcp` on the dev server; deployed sites
++  use the hosted connector. [Guide](guide/agents/what-agents-can-do.md)
++- **Remote versions:** save versions from deployed sites with
++  `httpVersionsProvider` (from `/studio`). Never put access keys in a build.
++  Gate Studio there with `/studio-requested`.
++  [Guide](guide/ship/versions-setup.md)
+ 
+ ## Workflow skills
+diff --git a/docs/.vitepress/theme/Home.vue b/docs/.vitepress/theme/Home.vue
+--- a/docs/.vitepress/theme/Home.vue
++++ b/docs/.vitepress/theme/Home.vue
+@@ -25,4 +25,5 @@
+       ['Easing', '/guide/studio/easing'],
+       ['Phones and tablets', '/guide/studio/page-sizes'],
++      ['Review a site', '/guide/ship/reviewing'],
+       ['Keyboard and mouse', '/guide/studio/shortcuts'],
+     ],
+@@ -35,4 +36,5 @@
+       ['Which route is yours', '/guide/agents/'],
+       ['Edit on your machine', '/guide/agents/edit-on-your-machine'],
++      ['Edit a live site', '/guide/agents/edit-a-live-site'],
+       ['What an agent can do', '/guide/agents/what-agents-can-do'],
+     ],

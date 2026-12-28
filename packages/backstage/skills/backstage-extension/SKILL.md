@@ -5,7 +5,7 @@ description: Write a Studio extension for @unseenco/backstage - toolbar buttons,
 
 # Write a Backstage Studio extension
 
-Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The guide is `dist/docs/guide/manual/authoring-extensions.md`. The types are `IExtension`, `IStudio`, `ToolConfig`, `PaneClassDefinition`, `IPane` and `IStudioPanes` in `dist/docs/api/backstage-studio.*.md`, and the source of truth is `dist/studio/index.d.ts`. The extension API is experimental, so check those types for the installed version rather than relying on memory.
+Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The guide is `dist/docs/guide/extend/panes.md`. The types are `IExtension`, `IStudio`, `ToolConfig`, `PaneClassDefinition`, `IPane` and `IStudioPanes` in `dist/docs/api/backstage-studio.*.md`, and the source of truth is `dist/studio/index.d.ts`. The extension API is experimental, so check those types for the installed version rather than relying on memory.
 
 ## Steps
 
@@ -14,7 +14,7 @@ Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The guide is 
 2. **Toolbars.** `toolbars: {global: (set, studio) => { set([...]); return () => {/* cleanup */} }}`. Call `set()` again whenever the items change. The function must return a cleanup function. Items are:
    - `{type: 'Icon', title, svgSource, onClick, selected?}`
    - `{type: 'Switch', value, onChange, options: [{value, label, svgSource}]}`
-   - `{type: 'Flyout', label, items: [{label, onClick}]}`
+   - `{type: 'Flyout', label, items: [{label, onClick, checked?, separatorBefore?}]}`
    - `{type: 'Pane', pane: 'my-pane'}`: opens and closes a pane, with the pane's own icon and title
 
 3. **Panes.** Wrap each in `definePane()`, which types `pane.state` from `defaultState`:
@@ -39,13 +39,13 @@ Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The guide is 
 
 4. **Selection and edits.**
    - Read selection with `studio.selection` and `studio.onSelectionChange(fn)`, which returns an unsubscribe function. Set it with `studio.setSelection([...])`.
-   - Change values with `studio.transaction(({set}) => set(obj.props.x, 10))`, which is undoable. For drags, use `studio.scrub()`.
+   - Change values with `studio.transaction(({set}) => set(obj.props.x, 10))`, which is undoable. For drags, use `studio.scrub()`. Both, and `studio.ui`, are in `dist/docs/guide/extend/scripting.md`.
 
-5. **Buttons for one object.** `studio.addDetailsButtons(target, buttons)` adds buttons to the Details pane, with no extension needed. The guide is `dist/docs/guide/manual/details-buttons.md`.
+5. **Buttons for one object.** `studio.addDetailsButtons(target, buttons)` adds buttons to the Details pane, with no extension needed. The guide is `dist/docs/guide/extend/details-buttons.md`.
 
 6. **Hot reload.** Re-registering the same `id` throws unless you pass `studio.extend(ext, {reconfigure: true})`.
 
-For a complete example, see `@unseenco/backstage/threejs/extension`: viewport toolbars, selection sync and an object registry (`dist/docs/guide/extensions/threejs.md`).
+For a complete example, see `@unseenco/backstage/threejs/extension`: viewport toolbars, selection sync and an object registry (`dist/docs/guide/integrations/three-js.md`).
 
 ## Check
 
