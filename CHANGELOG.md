@@ -48,6 +48,11 @@
     off. See
     [Load Studio from the URL](https://backstage.unseen.co/docs/guide/manual/studio#load-studio-from-the-url).
 - Changes
+  - **Three.js:** The gizmo has new handles to move, rotate and scale: softer
+    colours that stay apart for colour-blind people, an outline that shows on
+    light and dark scenes, arrows on one side only, and a circle in the middle
+    to drag in all directions. The handle under the pointer turns yellow, and
+    the others fade during a drag. The gizmo on camera paths matches.
   - **Three.js:** The orbit camera no longer shows the scene's fog. Turn it on
     with **Fog** in the View menu.
   - **Three.js:** The scene inspector's tabs count objects and textures, with

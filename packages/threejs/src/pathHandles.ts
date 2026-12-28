@@ -1,10 +1,10 @@
 import {Object3D, Plane, Raycaster, Vector2, Vector3} from 'three'
 import type {Camera, Scene} from 'three'
-import {TransformControls} from 'three/examples/jsm/controls/TransformControls.js'
 import type {PathEdit, PathInView, PathTools} from '@unseenco/backstage/studio'
-import {excludeFromMaterialOverride, markDevtoolsObject} from './debugObjects'
+import {markDevtoolsObject} from './debugObjects'
 import {PathOverlay, isPathOfScene, pathToWorld, pickPath} from './pathOverlay'
 import type {PathHit} from './pathOverlay'
+import {createTransformGizmo} from './transformGizmo'
 import {isTypingEvent} from './viewportShortcuts'
 
 type PathValue = PathInView['path']
@@ -85,14 +85,9 @@ export function setupPathHandles(config: PathHandlesConfig): PathHandles {
 
   // --- The gizmo ---------------------------------------------------------
 
-  const gizmo = new TransformControls(getCamera(), element)
+  const transformGizmo = createTransformGizmo(getCamera(), element)
+  const {controls: gizmo, helper: gizmoHelper} = transformGizmo
   gizmo.setSize(0.7)
-  const gizmoHelper: Object3D =
-    typeof (gizmo as {getHelper?: unknown}).getHelper === 'function'
-      ? gizmo.getHelper()
-      : (gizmo as unknown as Object3D)
-  markDevtoolsObject(gizmoHelper)
-  excludeFromMaterialOverride(gizmoHelper)
   const proxy = markDevtoolsObject(new Object3D())
   let gizmoEdit:
     {edit: PathEdit; view: PathInView; hasChanged: boolean} | undefined
@@ -366,10 +361,8 @@ export function setupPathHandles(config: PathHandlesConfig): PathHandles {
       gizmo.removeEventListener('mouseDown', onGizmoDown)
       gizmo.removeEventListener('objectChange', onGizmoChange)
       gizmo.removeEventListener('mouseUp', onGizmoUp)
-      gizmo.detach()
-      gizmoHelper.removeFromParent()
+      transformGizmo.dispose()
       proxy.removeFromParent()
-      gizmo.dispose()
       overlay.dispose()
     },
   }

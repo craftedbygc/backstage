@@ -94,7 +94,8 @@ The main entry points are:
 | `src/colorUtils.ts` | Linear ↔ sRGB color conversion for Backstage rgba props |
 | `src/persistence.ts` | Studio sheet object for persisted devtools state |
 | `src/sceneSavedStateDivergence.ts` | Which scenes have unsaved changes, for the dots in the toolbar |
-| `src/transformControlsSetup.ts` | The gizmo |
+| `src/transformControlsSetup.ts` | The gizmo of the selected object: attaching, modes, snapping, writing values |
+| `src/transformGizmo.ts` | How every gizmo looks and where it can be grabbed (also the one on camera paths). Puts its own handles into the `gizmo` and `picker` groups of three's `TransformControls`, which keeps doing the maths and events and finds handles by axis name. `transformGizmo.test.ts` runs it on the installed three, so an upgrade that changes those groups fails there; without them it falls back to three's handles in our colours |
 | `src/persistObjectTransform.ts` | Gizmo → sheet writes; only components that changed during the drag |
 | `src/constants.ts` | `EXTENSION_ID`, `DEVTOOLS_SHEET_ID`, registry flags |
 | `src/types.ts` | Renderer types. Extension, toolbar and pane types are `import type`d from `@unseenco/backstage/studio` |

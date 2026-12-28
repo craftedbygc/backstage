@@ -27,9 +27,10 @@ module.exports = {
       '<rootDir>/node_modules/@base-ui/react/internals/prehydrationScript.stub.js',
   },
   // `three/tsl` and `three/webgpu` ship ESM only; transform just those builds
-  // (and the shared `three.core.js` chunk they import) so TSL tests can run.
+  // (and the shared `three.core.js` chunk they import) so TSL tests can run,
+  // and `TransformControls`, whose handles the Three.js extension replaces.
   transformIgnorePatterns: [
-    '[\\\\/]node_modules[\\\\/](?!three[\\\\/]build[\\\\/]three\\.(tsl|webgpu|core)\\.js$)',
+    '[\\\\/]node_modules[\\\\/](?!three[\\\\/](build[\\\\/]three\\.(tsl|webgpu|core)|examples[\\\\/]jsm[\\\\/]controls[\\\\/]TransformControls)\\.js$)',
   ],
   setupFiles: ['./backstage/shared/src/setupTestEnv.ts'],
   automock: false,

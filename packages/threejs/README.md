@@ -201,7 +201,7 @@ The extension clones matching geometry into cyan overlay helpers; the original l
 
 ### Transform controls
 
-When enabled and a registered object with transform props is selected in the Backstage outline, Three.js `TransformControls` appear in the viewport. Dragging the gizmo writes position, rotation, and scale back to the Backstage sheet as an undoable scrub. Orbit controls are disabled while dragging.
+When enabled and a registered object with transform props is selected in the Backstage outline, a gizmo appears in the viewport (Three.js `TransformControls` with Studio's own handles). Dragging the gizmo writes position, rotation, and scale back to the Backstage sheet as an undoable scrub. Orbit controls are disabled while dragging.
 
 The toolbar adds translate / rotate / scale and world / local space switches when an object is attached. The selected object must be in the active scene graph — pass `scene` to `autoAddCamera` if your camera is not already parented to a scene.
 
