@@ -1,5 +1,5 @@
 import type {ISheet, ISheetObject} from '@unseenco/backstage'
-import {TransformControls} from 'three/examples/jsm/controls/TransformControls.js'
+import type {TransformControls} from 'three/examples/jsm/controls/TransformControls.js'
 import type {Camera, Object3D, Scene} from 'three'
 import type {ThreejsRenderer} from './types'
 import {
@@ -12,7 +12,7 @@ import {
 } from './persistObjectTransform'
 import type {ObjectTransformScrub} from './persistObjectTransform'
 import type {StudioLike} from './persistence'
-import {excludeFromMaterialOverride, markDevtoolsObject} from './debugObjects'
+import {createTransformGizmo} from './transformGizmo'
 import {computeSnap} from './viewportTools'
 import type {SnapSteps} from './viewportTools'
 
@@ -131,17 +131,11 @@ export function setupTransformControls(
   const transformScrub: ObjectTransformScrub =
     createObjectTransformScrub(studio)
 
-  const transformControls = new TransformControls(
+  const gizmo = createTransformGizmo(
     getCamera(),
     controlsElement ?? renderer.domElement,
   )
-  // `getHelper()` exists from r169; before that the controls are the Object3D.
-  const transformControlsHelper: Object3D =
-    typeof (transformControls as {getHelper?: unknown}).getHelper === 'function'
-      ? transformControls.getHelper()
-      : (transformControls as unknown as Object3D)
-  markDevtoolsObject(transformControlsHelper)
-  excludeFromMaterialOverride(transformControlsHelper)
+  const {controls: transformControls, helper: transformControlsHelper} = gizmo
   let gizmoActive = false
   transformControls.setMode(mode)
   transformControls.setSpace(space)
@@ -286,12 +280,8 @@ export function setupTransformControls(
       window.removeEventListener('blur', onWindowBlur)
       eventElement.removeEventListener('pointerdown', onShiftChange, true)
 
-      if (transformControlsScene) {
-        transformControlsScene.remove(transformControlsHelper)
-        transformControlsScene = null
-      }
-
-      transformControls.dispose()
+      transformControlsScene = null
+      gizmo.dispose()
     },
   }
 }

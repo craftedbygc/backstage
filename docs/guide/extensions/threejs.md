@@ -436,7 +436,7 @@ In orbit mode the toolbar has more tools for looking around:
 - **Isolate** shows only the selected object (and the lights). Click it again to show everything.
 - **View** menu: **Shaded**, **Wireframe**, **Normals** or **Clay** shading, a **Selection box** toggle, and **Light helpers**. Light helpers include the shadow camera of lights that cast shadows. **Fog** is off in the orbit camera's view until you tick it; the scene camera always shows it, and your `scene.fog` is untouched. A custom `scene.fogNode` isn't affected.
 - **Camera helper** shows the frustum of each of the scene's cameras. **Scene lines** shows lines and curves that are otherwise hard to see.
-- **Transform controls** puts a gizmo on the selected object, with move, rotate and scale, in world or local space.
+- **Transform controls** puts a gizmo on the selected object, with move, rotate and scale, in world or local space. Drag an arrow or a ring for one axis, a square for two, or the circle in the middle for all of them. X is red, Y is green and Z is blue; the handle under the pointer turns yellow.
 - **Paths** of the selected object are drawn, with tools to add, smooth and delete points. See [Camera paths](../manual/camera-paths.md#edit-the-line).
 - **Snap** (with the gizmo on) moves in steps. Hold Shift while dragging to switch it for that drag. Set the steps with `snap: {translate: 0.5, rotate: 15, scale: 0.1}`, where `rotate` is in degrees.
 
