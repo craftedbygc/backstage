@@ -28,7 +28,9 @@ import {locateJsonPath} from './jsonLocate'
 import {stringifyProjectState} from './stringifyProjectState'
 import {createEditorLauncher} from './openInEditor'
 import type {LaunchEditor} from './openInEditor'
-import {formatStateProblems, validateProjectState} from './validateState'
+import {writeFileAtomic} from './atomicWrite'
+import {projectStateProblem, readLimitedText} from './requestChecks'
+import {handleVersionsRequest} from './versionRoutes'
 import {BridgeRelay} from './relay'
 import type {RelayTimings} from './relay'
 import {handleMcpRequest} from './mcp'
@@ -82,6 +84,8 @@ export interface DevStateHandlerOptions {
    * whose terminal runs the server, else the first known one on PATH.
    */
   editor?: string
+  /** The clock local versions are dated by, for tests. */
+  now?: () => Date
   /** Replaces how editors are started; `false` turns "Open in editor" off. */
   launchEditor?: LaunchEditor | false
   /**
@@ -182,19 +186,6 @@ function headRevisionOnDisk(file: string): string | null {
   return revision
 }
 
-/** Writes via a temp file and a rename, so a reader never sees half a file. */
-function writeFileAtomic(file: string, contents: string) {
-  fs.mkdirSync(path.dirname(file), {recursive: true})
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`
-  fs.writeFileSync(tmp, contents, 'utf8')
-  try {
-    fs.renameSync(tmp, file)
-  } catch (e) {
-    fs.rmSync(tmp, {force: true})
-    throw e
-  }
-}
-
 /**
  * Creates the dev server's request handler. Mount it at `basePath` on any
  * server; `toNodeMiddleware` adapts it to Connect/Express/Vite.
@@ -205,6 +196,12 @@ function writeFileAtomic(file: string, contents: string) {
  * - `PUT /state/:projectId`: replace the state file
  * - `POST /open/:projectId`: open the state file in the developer's editor
  * - `PUT /settings`: change the `settings` block of the config file
+ * - `GET /versions/:projectId`: the project's local versions, newest first
+ * - `POST /versions/:projectId`: save a local version
+ * - `GET /versions/:projectId/:id`: a version with its state and base state
+ * - `PATCH /versions/:projectId/:id`: rename it, edit its note or status
+ * - `DELETE /versions/:projectId/:id`: delete it, restorably for 30 days
+ * - `POST /versions/:projectId/:id/restore`: undo the delete
  */
 export function createDevStateHandler(
   options: DevStateHandlerOptions = {},
@@ -352,7 +349,8 @@ export function createDevStateHandler(
     if (request.method === 'OPTIONS') {
       const headers: Record<string, string> = {
         ...corsHeaders(),
-        'access-control-allow-methods': 'GET, PUT, POST, OPTIONS',
+        'access-control-allow-methods':
+          'GET, PUT, POST, PATCH, DELETE, OPTIONS',
         'access-control-allow-headers': [
           'content-type',
           DEV_SERVER_REQUEST_HEADER,
@@ -405,6 +403,7 @@ export function createDevStateHandler(
         projects: loaded.ok ? Object.keys(loaded.config.projects) : [],
         ...(loaded.ok ? {revisions} : {configError: loaded.error}),
         ...(relay ? {bridge: true} : {}),
+        ...(loaded.ok ? {versions: true} : {}),
         ...(loaded.ok
           ? {
               files: loaded.config.projects,
@@ -530,8 +529,10 @@ export function createDevStateHandler(
       return fail(404, 'not-found', `No route ${request.method} ${route}.`)
     }
 
-    const stateMatch = /^\/(state|open)\/([^/]+)$/.exec(route)
-    if (!stateMatch) {
+    // Only version routes have anything after the project id.
+    const projectMatch = /^\/(state|open|versions)\/([^/]+)(\/.*)?$/.exec(route)
+    const [, kind, encodedId, rest = ''] = projectMatch ?? []
+    if (!projectMatch || (rest && kind !== 'versions')) {
       return fail(404, 'not-found', `No route ${request.method} ${route}.`)
     }
 
@@ -539,7 +540,7 @@ export function createDevStateHandler(
 
     let projectId: string
     try {
-      projectId = decodeURIComponent(stateMatch[2])
+      projectId = decodeURIComponent(encodedId)
     } catch {
       return fail(400, 'bad-request', 'Malformed project id.')
     }
@@ -569,7 +570,21 @@ export function createDevStateHandler(
       .split(path.sep)
       .join('/')
 
-    if (stateMatch[1] === 'open') {
+    if (kind === 'versions') {
+      return handleVersionsRequest({
+        request,
+        // Next to the config file, with the backups.
+        root: loaded.root,
+        projectId,
+        rest,
+        maxBodyBytes,
+        now: options.now ?? (() => new Date()),
+        json,
+        fail,
+      })
+    }
+
+    if (kind === 'open') {
       if (request.method !== 'POST') {
         return fail(
           405,
@@ -648,16 +663,8 @@ export function createDevStateHandler(
       return fail(405, 'bad-request', `${request.method} isn't supported here.`)
     }
 
-    const declaredLength = Number(request.headers.get('content-length') ?? 0)
-    if (declaredLength > maxBodyBytes) {
-      return fail(
-        413,
-        'too-large',
-        `State is larger than ${maxBodyBytes} bytes.`,
-      )
-    }
-    const text = await request.text()
-    if (Buffer.byteLength(text, 'utf8') > maxBodyBytes) {
+    const text = await readLimitedText(request, maxBodyBytes)
+    if (text === undefined) {
       return fail(
         413,
         'too-large',
@@ -671,18 +678,8 @@ export function createDevStateHandler(
     } catch {
       return fail(400, 'bad-request', 'The body must be JSON.')
     }
-    const validation = validateProjectState(state)
-    if (!validation.ok) {
-      const shown = validation.errors.slice(0, 10)
-      const more = validation.errors.length - shown.length
-      return fail(
-        400,
-        'bad-request',
-        `The body is not a valid Backstage project state:\n${formatStateProblems(
-          shown,
-        )}` + (more > 0 ? `\n…and ${more} more` : ''),
-      )
-    }
+    const problem = projectStateProblem(state, 'The body')
+    if (problem) return fail(400, 'bad-request', problem)
     const {revisionHistory} = state as {revisionHistory: string[]}
 
     const expected = request.headers.get(DEV_SERVER_EXPECT_REVISION_HEADER)

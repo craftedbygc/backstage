@@ -15,6 +15,7 @@ import {
   downloadFile,
   projectStateFileName,
 } from '@unseenco/backstage/studio/utils/downloadFile'
+import {warnNotConfigured} from './notConfigured'
 import {
   checkDevServer,
   devServerStatus,
@@ -177,19 +178,7 @@ export async function publishToProject(
       (id) => status.state === 'connected' && status.projects.includes(id),
     )
     const missing = ids.filter((id) => !configured.includes(id))
-    if (missing.length > 0) {
-      notify.warning(
-        `Not in backstage.config.json: ${missing.join(', ')}`,
-        status.configError ??
-          `Add ${missing
-            .map((id) => `\`"${id}": "path/to/${id}.json"\``)
-            .join(
-              ', ',
-            )} to \`projects\` in \`backstage.config.json\` so the dev server knows where to save it.`,
-        [],
-        true,
-      )
-    }
+    warnNotConfigured(missing, status.configError)
 
     const projects = val(getStudio().projectsP)
     const {paths, conflicts} = await writeAll(

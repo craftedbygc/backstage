@@ -23,8 +23,8 @@ import {
   shortcuts,
 } from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import {
-  remoteVersionsConfig,
   toggleVersionsPanel,
+  versionPlaces,
   versionsPanelOpen,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {
@@ -175,7 +175,7 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
     return true
   },
   toggleDetails: () => {
-    const versionsShown = versionsPanelOpen.get() && remoteVersionsConfig.get()
+    const versionsShown = versionsPanelOpen.get() && versionPlaces().length > 0
     if (versionsShown || settingsPaneOpen.get()) {
       toggleVersionsPanel(false)
       toggleSettingsPane(false)
@@ -186,7 +186,7 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
     return true
   },
   toggleVersions: () => {
-    if (!remoteVersionsConfig.get()) return false
+    if (versionPlaces().length === 0) return false
     if (
       versionsPanelOpen.get() &&
       !settingsPaneOpen.get() &&

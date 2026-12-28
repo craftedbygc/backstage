@@ -54,6 +54,7 @@ import {
 } from '@unseenco/backstage/studio/remoteVersions/mergeSession'
 import type {MergeSession} from '@unseenco/backstage/studio/remoteVersions/mergeSession'
 import type {SegmentedOption} from '@unseenco/backstage/studio/primitives'
+import type {VersionPlace} from '@unseenco/backstage/studio/remoteVersions/types'
 import {relativeTime} from '@unseenco/backstage/studio/remoteVersions/relativeTime'
 import {
   Button,
@@ -187,9 +188,18 @@ const SIDE_CLASS: Record<Side, string> = {
   mine: styles.sideLocal,
 }
 
-const SIDES: CompareSide[] = [
+/**
+ * What the version's own side is called: one kept on this computer isn't
+ * remote, and "Local" already means the working state.
+ */
+const VERSION_SIDE: Record<VersionPlace, string> = {
+  remote: 'Remote',
+  computer: 'Version',
+}
+
+const compareSides = (place: VersionPlace): CompareSide[] => [
   {side: 'base', title: 'Published', className: styles.sidePublished},
-  {side: 'theirs', title: 'Remote', className: styles.sideRemote},
+  {side: 'theirs', title: VERSION_SIDE[place], className: styles.sideRemote},
   {side: 'mine', title: 'Local', className: styles.sideLocal},
 ]
 
@@ -220,6 +230,7 @@ function Value({
 }
 
 function DetailPane({change, session}: {change: MergeChange; session: Ready}) {
+  const sides = compareSides(session.version.place)
   const clip = change.kind === 'gsapClip'
   const values = {
     base: clip ? clipData(change.base) : change.base,
@@ -252,19 +263,21 @@ function DetailPane({change, session}: {change: MergeChange; session: Ready}) {
           <span className={styles.kindTag}>{kindTag(change)}</span>
         </h3>
         {keyframeRows ? (
-          <KeyframeCompare rows={keyframeRows} sides={SIDES} focus={focus} />
+          <KeyframeCompare rows={keyframeRows} sides={sides} focus={focus} />
         ) : (
-          <FieldCompare rows={compareFields(values)} sides={SIDES} />
+          <FieldCompare rows={compareFields(values)} sides={sides} />
         )}
       </section>
     </ScrollArea>
   )
 }
 
-const PICK_OPTIONS: Array<SegmentedOption<MergePick>> = [
+const pickOptions = (
+  place: VersionPlace,
+): Array<SegmentedOption<MergePick>> => [
   {
     value: 'theirs',
-    label: 'Remote',
+    label: VERSION_SIDE[place],
     className: cx(styles.pickOption, styles.sideRemote),
   },
   {
@@ -280,7 +293,13 @@ const PICK_OPTIONS: Array<SegmentedOption<MergePick>> = [
 ]
 
 /** Which side a row takes. A conflict has none until one is picked. */
-function PickControl({change}: {change: MergeChange}) {
+function PickControl({
+  change,
+  place,
+}: {
+  change: MergeChange
+  place: VersionPlace
+}) {
   return (
     // Picking a side doesn't open the row's detail.
     <div role="cell" onClick={(e) => e.stopPropagation()}>
@@ -289,7 +308,7 @@ function PickControl({change}: {change: MergeChange}) {
         size="row"
         value={change.pick}
         onChange={(pick: MergePick) => setMergePick(change.id, pick)}
-        options={PICK_OPTIONS}
+        options={pickOptions(place)}
         aria-label="Use value from"
         className={cx(styles.pick, change.pick === null && styles.need)}
       />
@@ -347,8 +366,7 @@ function MergeReady({session}: {session: Ready}) {
     host = undefined
   }
   const meta = [
-    version.author.name,
-    host,
+    ...(version.place === 'remote' ? [version.author.name, host] : []),
     relativeTime(version.createdAt),
     basedText,
   ].filter(Boolean)
@@ -389,7 +407,9 @@ function MergeReady({session}: {session: Ready}) {
             </div>
           </div>
           <div className={styles.legend} aria-label="Legend">
-            <span className={cx(styles.chip, styles.sideRemote)}>Remote</span>
+            <span className={cx(styles.chip, styles.sideRemote)}>
+              {VERSION_SIDE[version.place]}
+            </span>
             <span className={cx(styles.chip, styles.sideLocal)}>Local</span>
             <span className={cx(styles.chip, styles.sidePublished)}>
               Published
@@ -458,7 +478,9 @@ function MergeReady({session}: {session: Ready}) {
                   disabled={!!applying || bulkState.allTheirs}
                   onClick={() => pickAllChanges('theirs')}
                 >
-                  Accept theirs
+                  {version.place === 'computer'
+                    ? 'Accept version'
+                    : 'Accept theirs'}
                 </Button>
                 <Button
                   tone="local"
@@ -485,7 +507,9 @@ function MergeReady({session}: {session: Ready}) {
                   <div className={cx(styles.grid, styles.headRow)} role="row">
                     <span role="columnheader">Change</span>
                     <span role="columnheader">Published</span>
-                    <span role="columnheader">Remote</span>
+                    <span role="columnheader">
+                      {VERSION_SIDE[version.place]}
+                    </span>
                     <span role="columnheader">Local</span>
                     <span role="columnheader">Use</span>
                   </div>
@@ -544,7 +568,7 @@ function MergeReady({session}: {session: Ready}) {
                           c.side === 'same'
                         }
                       />
-                      <PickControl change={c} />
+                      <PickControl change={c} place={version.place} />
                     </div>
                   ))}
                   {visible.length === 0 && (

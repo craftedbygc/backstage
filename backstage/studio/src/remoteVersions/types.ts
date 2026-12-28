@@ -18,6 +18,15 @@ export type {
   VersionStatus,
 }
 
+/** Where a version is kept: by the dev server, or by the remote provider. */
+export type VersionPlace = 'computer' | 'remote'
+
+/** Enough to find a version. */
+export type VersionRef = {projectId: string; id: string; place: VersionPlace}
+
+/** A version in a list, with where it's kept. */
+export type PlacedVersion = RemoteVersionMeta & {place: VersionPlace}
+
 /** What a provider learns when it checks its access. */
 export type RemoteVersionsAccess = {
   site: {id: string; name: string}

@@ -1,8 +1,9 @@
 # Local versions
 
-**Status:** plan, 2026-12-28. Nothing is built. Ticket: "For when you're
-spinning up something locally without a server yet. Like a designer building
-with Claude then trying different ideas".
+**Status:** built 2026-12-28, all four steps, with every recommendation below.
+Not merged or released yet. Ticket: "For when you're spinning up something
+locally without a server yet. Like a designer building with Claude then trying
+different ideas".
 
 **Goal.** With nothing set up but the [dev server](./dev-server.md), save the
 current state under a name, try something else, and flip between the results.
@@ -110,7 +111,7 @@ New:
 - Dev server routes `GET` and `POST /versions/:projectId`, `GET`, `PATCH` and
   `DELETE /versions/:projectId/:id`, and `POST …/restore`. `PATCH` and `DELETE`
   must be added to its CORS methods. `/health` gets `versions: true`.
-- `devServerVersionsProvider` in Studio, with no `accessKey` or `signIn`.
+- `localVersionsProvider` in Studio, with no `accessKey` or `signIn`.
 - Studio reads a single `remoteVersionsConfig` in about ten places. The panel,
   toolbar and shortcuts move to a new "which places have versions" value. The
   account button, agent relay and connect prompt stay on `remoteVersionsConfig`,
@@ -170,21 +171,36 @@ no deploy, and both change `VersionsPanel.tsx` and `remoteVersions.ts`, so their
 Studio halves shouldn't be built at the same time. The server half of publish
 requests touches none of the same files and can run alongside.
 
-## Decisions for Ash
+## Decisions (Ash, 2026-12-28)
 
-1. **Keep them out of git?** Recommended: yes. The cost is that they don't
-   follow you to another worktree or computer.
-2. **Dev server only, no browser storage?** Recommended: yes. Without a dev
-   server there is no Save version.
-3. **On by default, with no option to set?** Recommended: yes. The designer in
-   the ticket shouldn't have to configure anything.
-4. **With a server set up, can you still save to this computer?** Recommended:
-   yes, starting on Remote as today and remembering your choice.
-5. **Does Share… move the version or copy it?** Recommended: move, so one idea
-   isn't listed twice.
-6. **Hold agent options until this has been used?** Recommended: yes.
+1. **Keep them out of git?** **Yes.** The cost is that they don't follow you to
+   another worktree or computer.
+2. **Dev server only, no browser storage?** **Yes.** Without a dev server there
+   is no Save version.
+3. **On by default, with no option to set?** **Yes.** The designer in the ticket
+   shouldn't have to configure anything.
+4. **With a server set up, can you still save to this computer?** **Yes**,
+   starting on Remote as today and remembering your choice.
+5. **Does Share… move the version or copy it?** **Move**, so one idea isn't
+   listed twice.
+6. **Hold agent options until this has been used?** **Yes.**
 
-## Open question
+## Who it's for
 
-- "Building with Claude then trying different ideas": does that include Claude
-  changing the page's code? This plan covers Studio values and animation only.
+"Building with Claude" means designers using Claude over MCP, not developers
+changing code with it, so versions of the state are enough.
+
+Local versions need a dev server, so they cover a page on your own machine. On a
+deployed site a designer and Claude have remote versions only, which everyone on
+the site sees. Private drafts there would be a separate feature on the versions
+server.
+
+## How it differs from the plan
+
+- The dev server's store is plain functions, not the server's `VersionStore`, so
+  the conformance suite doesn't run against it. Its own tests go through the
+  HTTP handler instead (`packages/dev-server/src/versionFiles.test.ts`).
+- The "places" value is `versionPlaces()`. `localVersions.studio.test.ts` runs
+  Studio's side against the real handler.
+- There are no component tests: Studio has no setup for them. The panel, popover
+  and merge dialog were checked in a browser, floating and docked.

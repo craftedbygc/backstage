@@ -8,10 +8,13 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {
   getAuthorName,
+  getSavePlace,
   pendingProjectChanges,
   saveVersion,
   saveVersionPhase,
+  setSavePlace,
   signedInPerson,
+  versionPlaces,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {
   Popover,
@@ -23,6 +26,9 @@ import {
   TextArea,
   TextInput,
 } from '@unseenco/backstage/studio/primitives/Field/Field'
+import {SegmentedControl} from '@unseenco/backstage/studio/primitives/SegmentedControl/SegmentedControl'
+import type {SegmentedOption} from '@unseenco/backstage/studio/primitives/SegmentedControl/SegmentedControl'
+import type {VersionPlace} from '@unseenco/backstage/studio/remoteVersions/types'
 import type {ChangedProp} from '@unseenco/backstage/studio/remoteVersions/changedProps'
 import styles from './SaveVersionPopover.module.css'
 
@@ -81,6 +87,11 @@ const ChangeList: React.FC<{props: ChangedProp[]}> = ({props}) => {
   )
 }
 
+const PLACE_OPTIONS: SegmentedOption<VersionPlace>[] = [
+  {value: 'remote', label: 'Remote', className: styles.placeOption},
+  {value: 'computer', label: 'This computer', className: styles.placeOption},
+]
+
 const SaveVersionForm: React.FC<{
   onClose: () => void
   labelRef: React.RefObject<HTMLInputElement | null>
@@ -94,7 +105,14 @@ const SaveVersionForm: React.FC<{
   const sheets = new Set(pending.flatMap((p) => p.sheets)).size
   const props = pending.flatMap((p) => p.props)
 
+  const places = usePrism(versionPlaces, [])
+  const [pickedPlace, setPickedPlace] = useState(getSavePlace)
+  const place = places.includes(pickedPlace)
+    ? pickedPlace
+    : (places[0] ?? pickedPlace)
   const person = useVal(signedInPerson.pointer)
+  // Nobody else sees a version on this computer, so it needs no name.
+  const needsName = place === 'remote' && !person
   // An agent's preview isn't part of the saved state, though it shows on the
   // page and in the summary: saving now would quietly leave it out.
   const aiPreview = getAiPreviewSession(getStudio())
@@ -105,7 +123,7 @@ const SaveVersionForm: React.FC<{
   const canSave =
     !saving &&
     !aiPreview.hasPending &&
-    (!!person || authorName.trim() !== '') &&
+    (!needsName || authorName.trim() !== '') &&
     label.trim() !== ''
 
   const submit = async () => {
@@ -113,7 +131,8 @@ const SaveVersionForm: React.FC<{
     const saved = await saveVersion({
       label: label.trim(),
       note: note.trim() || undefined,
-      authorName: person ? undefined : authorName.trim(),
+      authorName: needsName ? authorName.trim() : undefined,
+      place,
     })
     if (saved) {
       onClose()
@@ -142,7 +161,22 @@ const SaveVersionForm: React.FC<{
       }}
     >
       <div className={styles.body}>
-        {person ? (
+        {places.length > 1 && (
+          <div className={styles.field}>
+            <FieldLabel>Save to</FieldLabel>
+            <SegmentedControl
+              aria-label="Save to"
+              className={styles.places}
+              options={PLACE_OPTIONS}
+              value={place}
+              onChange={(p: VersionPlace) => {
+                setPickedPlace(p)
+                setSavePlace(p)
+              }}
+            />
+          </div>
+        )}
+        {place === 'computer' ? null : person ? (
           <span className={styles.help} data-testid="SaveVersionPopover-Author">
             Saving as {person.name}
           </span>
@@ -201,8 +235,9 @@ const SaveVersionForm: React.FC<{
           </p>
         )}
         <p className={styles.note}>
-          Everyone on this site will see it. The live site doesn’t change until
-          a developer merges it.
+          {place === 'computer'
+            ? 'Kept on this computer, not in git. Your state file doesn’t change.'
+            : 'Everyone on this site will see it. The live site doesn’t change until a developer merges it.'}
         </p>
       </div>
       <PopoverFoot>
@@ -218,8 +253,8 @@ const SaveVersionForm: React.FC<{
 }
 
 /**
- * Save version (Tray-Save-Version board): names the current state and
- * uploads it as a version, anchored under its toolbar button.
+ * Save version (Tray-Save-Version board): names the current state and keeps
+ * it as a version, on the versions server or this computer, anchored under its toolbar button.
  */
 const SaveVersionPopover: React.FC<{
   trigger: React.ReactElement

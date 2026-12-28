@@ -94,7 +94,7 @@ studio.initialize({
 | `accentHex`                              | CSS hex for Studio's accent palette; every other accent colour is derived from it. Can also be a [project setting](#project-settings).                                 |
 | `collapseOutlineFolders`                 | Fallback collapsed state for outline folders ([Runtime lifecycle](./runtime-lifecycle.md#outline-folders)). Can also be a [project setting](#project-settings).        |
 | `devServer`                              | Lets **Publish** write state files. Omitted: look on localhost pages only; `true`: always; `false`: never; `{url, token}`: use this one. [Dev server](./dev-server.md) |
-| `remoteVersions`                         | Adds **Save version** and **Versions**. [Remote versions](./remote-versions.md)                                                                                        |
+| `remoteVersions`                         | Keeps versions on a server, for others to see. [Remote versions](./remote-versions.md)                                                                                 |
 | `easePresets`                            | Your own eases for the easing popover, by name ([Your own presets](./sequences.md#your-own-presets)). The project's config file can hold more.                         |
 | `persistenceKey`, `usePersistentStorage` | Where (and whether) Studio keeps edits in the browser.                                                                                                                 |
 | `rafDriver`                              | A driver from `createRafDriver()`, shared with `@unseenco/backstage` ([Advanced](./advanced.md)).                                                                      |
@@ -169,14 +169,14 @@ The [Three.js extension](../extensions/threejs.md) does this for you.
 | Left   | extension controls                 | from [extensions](./authoring-extensions.md)                                                                                                 |
 | Centre | breadcrumb                         | the project, sheet and active variant the sequencer shows                                                                                    |
 | Right  | **N unsaved changes**              | open the [unsaved changes dialog](#unsaved-changes)                                                                                          |
-| Right  | **Save version**                   | with [remote versions](./remote-versions.md) on                                                                                              |
+| Right  | **Save version**                   | keep the state under a name, [on this computer](./dev-server.md#versions-on-this-computer) or as a [remote version](./remote-versions.md)    |
 | Right  | **Reset state**                    | clear the browser's copy of the project or Studio's preferences, after confirming                                                            |
 | Right  | **Publish**                        | write state files (with the [dev server](./dev-server.md)); without one, on a localhost page, download the file. Never shown on other hosts. |
 | Right  | bell                               | [notifications](#notifications)                                                                                                              |
 | Right  | account button                     | sign in to the [versions server](./remote-versions.md#sign-in-instead-of-a-key)                                                              |
 | Right  | agent button                       | once Claude has connected: its status, and **Disconnect** ([Connect Claude Code](./dev-server.md#connect-claude-code))                       |
 | Right  | **Connect Claude**                 | on a remote site you're signed in to, the steps to [connect an agent](./remote-versions.md#connect-an-ai-agent)                              |
-| Right  | **Details** / **Versions**         | which right-hand pane shows (Versions with remote versions on); the chevron hides or shows it                                                |
+| Right  | **Details** / **Versions**         | which right-hand pane shows (Versions with a dev server or remote versions); the chevron hides or shows it                                   |
 | Right  | **Settings**                       | open [Settings](#settings) in the right-hand pane                                                                                            |
 | Right  | **Hide Studio**                    | hide everything; `Alt`/`Option` + `\` brings it back                                                                                         |
 
@@ -229,8 +229,8 @@ Right-click a project for **Open state file** (dev server only).
 The objects can be on different sheets of one project. Details then shows
 [all of them](#several-objects). Right-click any selected object for what works
 on them all: the resets, **Paste all values** (after a copy), variant overrides,
-and **Duplicate** and **Delete** if they were all made in Studio. Right-clicking an object outside
-the selection selects just that one.
+and **Duplicate** and **Delete** if they were all made in Studio. Right-clicking
+an object outside the selection selects just that one.
 
 ### Copy values between objects
 

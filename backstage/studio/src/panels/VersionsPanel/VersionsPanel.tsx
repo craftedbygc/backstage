@@ -1,5 +1,6 @@
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
-import {useVal} from '@unseenco/backstage/react'
+import {val} from '@unseenco/backstage/dataverse'
+import {usePrism, useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {
@@ -45,9 +46,11 @@ import Close from '@unseenco/backstage/studio/uiComponents/icons/Close'
 import DoubleChevronRight from '@unseenco/backstage/studio/uiComponents/icons/DoubleChevronRight'
 import Pencil from '@unseenco/backstage/studio/uiComponents/icons/Pencil'
 import Trash from '@unseenco/backstage/studio/uiComponents/icons/Trash'
+import Publish from '@unseenco/backstage/studio/uiComponents/icons/Publish'
 import Download from '@unseenco/backstage/studio/uiComponents/icons/Download'
 import Eye from '@unseenco/backstage/studio/uiComponents/icons/Eye'
 import {
+  applyVersion,
   notePreviewedVersionListed,
   previewLoading,
   previewState,
@@ -73,6 +76,7 @@ import {
   restoreVersion,
   setVersionStatus,
   toggleVersionsPanel,
+  versionPlaces,
   versionsChanged,
   withAccess,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
@@ -85,88 +89,137 @@ import {
 import type {VersionChangeSummary} from '@unseenco/backstage/studio/remoteVersions/mergeSession'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 import {versionedProjects} from '@unseenco/backstage/studio/remoteVersions/versionedProjects'
+import {RemoteVersionsError} from '@unseenco/backstage/studio/remoteVersions/types'
 import type {
-  RemoteVersionMeta,
+  PlacedVersion,
+  VersionPlace,
   VersionStatus,
 } from '@unseenco/backstage/studio/remoteVersions/types'
+import {devServerStatus} from '@unseenco/backstage/studio/devServer/devServerClient'
+import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
+import ShareCard from './ShareCard'
 import styles from './VersionsPanel.module.css'
 
 const REFRESH_MS = 30_000
 
 type ProjectList =
   | {type: 'loading'}
-  | {type: 'ready'; items: RemoteVersionMeta[]}
+  | {type: 'ready'; items: PlacedVersion[]}
   | {type: 'error'; message: string}
   | {type: 'needsKey'}
+  /** Versions on this computer, for a project the dev server doesn't know. */
+  | {type: 'notConfigured'}
 
 type Lists = Record<string, ProjectList>
 
+const listKey = (place: VersionPlace, projectId: string) =>
+  `${place}/${projectId}`
+
+async function fetchList(
+  place: VersionPlace,
+  projectId: string,
+): Promise<ProjectList> {
+  try {
+    const result = await withAccess('view', (p) => p.list(projectId), place)
+    if (!result) return {type: 'needsKey'}
+    return {type: 'ready', items: result.items.map((v) => ({...v, place}))}
+  } catch (e) {
+    if (
+      place === 'computer' &&
+      e instanceof RemoteVersionsError &&
+      e.code === 'not-found'
+    ) {
+      return {type: 'notConfigured'}
+    }
+    return {type: 'error', message: (e as Error).message}
+  }
+}
+
+/** Background refreshes never open the access key dialog. */
+const canListQuietly = (place: VersionPlace) =>
+  place === 'computer' || hasAccessKey()
+
 /**
- * Lists every project's saved versions: on open, on window focus, and every
- * 30 s while mounted.
+ * Lists every project's saved versions in each place: on open, on window
+ * focus, and every 30 s while mounted.
  */
-function useVersionLists(projectIds: string[]) {
+function useVersionLists(places: VersionPlace[], projectIds: string[]) {
   const [lists, setLists] = useState<Lists>({})
-  const key = projectIds.join('\n')
-  const generation = useRef(0)
+  const placesKey = places.join('\n')
+  const projectsKey = projectIds.join('\n')
+  const generations = useRef<Record<VersionPlace, number>>({
+    computer: 0,
+    remote: 0,
+  })
 
   const refresh = useCallback(
-    async (showLoading: boolean) => {
-      const ids = key ? key.split('\n') : []
-      const gen = ++generation.current
-      if (showLoading) {
-        setLists(Object.fromEntries(ids.map((id) => [id, {type: 'loading'}])))
-      }
+    async (place: VersionPlace, showLoading: boolean) => {
+      const ids = projectsKey ? projectsKey.split('\n') : []
+      const gen = ++generations.current[place]
+      const setAll = (list: ProjectList) =>
+        setLists((l) => ({
+          ...l,
+          ...Object.fromEntries(ids.map((id) => [listKey(place, id), list])),
+        }))
+      if (showLoading) setAll({type: 'loading'})
       // Sequential: a missing key opens one dialog, not one per project.
       for (const id of ids) {
-        let next: ProjectList
-        try {
-          const result = await withAccess('view', (p) => p.list(id))
-          next = result
-            ? {type: 'ready', items: result.items}
-            : {type: 'needsKey'}
-        } catch (e) {
-          next = {type: 'error', message: (e as Error).message}
-        }
-        if (gen !== generation.current) return
-        setLists((l) => ({...l, [id]: next}))
+        const next = await fetchList(place, id)
+        if (gen !== generations.current[place]) return
+        setLists((l) => ({...l, [listKey(place, id)]: next}))
       }
     },
-    [key],
+    [projectsKey],
   )
 
-  useEffect(() => {
-    void refresh(true)
-    // Background refreshes never open the access key dialog.
-    const quiet = () => {
-      if (hasAccessKey()) void refresh(false)
+  const refreshQuietly = useCallback(() => {
+    for (const place of placesKey.split('\n') as VersionPlace[]) {
+      if (canListQuietly(place)) void refresh(place, false)
     }
-    const timer = setInterval(quiet, REFRESH_MS)
-    window.addEventListener('focus', quiet)
+  }, [refresh, placesKey])
+
+  useEffect(() => {
+    const current = generations.current
+    for (const place of placesKey.split('\n') as VersionPlace[]) {
+      void refresh(place, true)
+    }
+    const timer = setInterval(refreshQuietly, REFRESH_MS)
+    window.addEventListener('focus', refreshQuietly)
     return () => {
-      generation.current++
+      current.computer++
+      current.remote++
       clearInterval(timer)
-      window.removeEventListener('focus', quiet)
+      window.removeEventListener('focus', refreshQuietly)
     }
-  }, [refresh])
+  }, [refresh, refreshQuietly, placesKey])
 
-  // A version saved from this page shows up straight away.
+  // A version saved from this page shows up straight away, and the ones on
+  // this computer come and go with the dev server.
   const changed = useVal(versionsChanged.pointer)
-  const firstChange = useRef(changed)
+  const serverState = useVal(devServerStatus.pointer).state
+  const trigger = `${changed} ${serverState}`
+  const lastTrigger = useRef(trigger)
   useEffect(() => {
-    if (changed !== firstChange.current && hasAccessKey()) void refresh(false)
-  }, [changed, refresh])
+    if (trigger === lastTrigger.current) return
+    lastTrigger.current = trigger
+    refreshQuietly()
+  }, [trigger, refreshQuietly])
 
-  const clear = useCallback(() => {
-    generation.current++
-    setLists(
-      Object.fromEntries(
-        (key ? key.split('\n') : []).map((id) => [id, {type: 'needsKey'}]),
+  /** Forgets the remote lists, when the key or sign-in goes. */
+  const clearRemote = useCallback(() => {
+    generations.current.remote++
+    setLists((l) => ({
+      ...l,
+      ...Object.fromEntries(
+        (projectsKey ? projectsKey.split('\n') : []).map((id) => [
+          listKey('remote', id),
+          {type: 'needsKey' as const},
+        ]),
       ),
-    )
-  }, [key])
+    }))
+  }, [projectsKey])
 
-  return {lists, refresh, clear}
+  return {lists, refresh, clearRemote}
 }
 
 const svgProps = {
@@ -297,7 +350,7 @@ const Skeleton: React.FC = () => (
 const stopKeys = (e: React.KeyboardEvent) => e.stopPropagation()
 
 const RenameCard: React.FC<{
-  version: RemoteVersionMeta
+  version: PlacedVersion
   onDone: () => void
 }> = ({version, onDone}) => {
   const [label, setLabel] = useState(version.label)
@@ -313,7 +366,7 @@ const RenameCard: React.FC<{
     if (!clean || saving) return
     if (clean === version.label) return onDone()
     setSaving(true)
-    const ok = await renameVersion(version.projectId, version.id, clean)
+    const ok = await renameVersion(version, clean)
     setSaving(false)
     if (ok) onDone()
   }
@@ -356,7 +409,7 @@ const RenameCard: React.FC<{
 }
 
 const DeleteCard: React.FC<{
-  version: RemoteVersionMeta
+  version: PlacedVersion
   onCancel: () => void
   onDeleted: () => void
 }> = ({version, onCancel, onDeleted}) => {
@@ -385,13 +438,17 @@ const DeleteCard: React.FC<{
         e.preventDefault()
         if (deleting) return
         setDeleting(true)
-        const ok = await deleteVersion(version.projectId, version.id)
+        const ok = await deleteVersion(version)
         if (ok) onDeleted()
         else setDeleting(false)
       }}
     >
       <p className={styles.cardText}>
-        Delete “{version.label}” for everyone on this site?
+        Delete “{version.label}”{' '}
+        {version.place === 'computer'
+          ? 'from this computer'
+          : 'for everyone on this site'}
+        ?
       </p>
       <div className={styles.cardActions}>
         <Button type="button" variant="ghost" onClick={onCancel}>
@@ -411,7 +468,7 @@ const DeleteCard: React.FC<{
 }
 
 const BasedOnLine: React.FC<{
-  version: RemoteVersionMeta
+  version: PlacedVersion
   localRevisions: string[]
 }> = ({version, localRevisions}) => {
   const based = basedOn(version.baseRevision, localRevisions)
@@ -452,7 +509,7 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 /** Dev mode: how the version would merge into the local state. */
-const ChangesLine: React.FC<{version: RemoteVersionMeta}> = ({version}) => {
+const ChangesLine: React.FC<{version: PlacedVersion}> = ({version}) => {
   // Subscribing to the local state recomputes the line after every edit.
   const liveLocal = useVal(
     getStudio().atomP.historic.coreByProject[version.projectId as ProjectId],
@@ -460,21 +517,20 @@ const ChangesLine: React.FC<{version: RemoteVersionMeta}> = ({version}) => {
   // Edits (dragging keyframes, scrubbing values) change the state many times
   // a second: compare once they settle.
   const local = useDebounced(liveLocal, COMPARE_DEBOUNCE_MS)
-  const provider = useVal(remoteVersionsConfig.pointer)?.provider
   const [summary, setSummary] = useState<
     VersionChangeSummary | 'error' | undefined
   >()
   useEffect(() => {
-    if (!provider || !local) return
+    if (!local) return
     let live = true
-    versionChangeSummary(provider, version.projectId, version.id)?.then(
+    versionChangeSummary(version)?.then(
       (s) => live && setSummary(s),
       () => live && setSummary('error'),
     )
     return () => {
       live = false
     }
-  }, [provider, local, version.projectId, version.id, version.updatedAt])
+  }, [local, version.projectId, version.id, version.updatedAt])
 
   return (
     <div className={styles.dev} data-testid="VersionsPanel-Changes">
@@ -498,18 +554,75 @@ const ChangesLine: React.FC<{version: RemoteVersionMeta}> = ({version}) => {
   )
 }
 
+const MergeButton: React.FC<{version: PlacedVersion}> = ({version}) => (
+  <Button
+    className={styles.small}
+    variant="primary"
+    icon={<MergeIcon />}
+    disabled={!!useVal(mergeSession.pointer)}
+    data-testid="VersionsPanel-Merge"
+    onClick={() => void openMerge(version)}
+  >
+    Merge…
+  </Button>
+)
+
+/**
+ * A version on this computer: the person's own earlier state, so it's used
+ * whole. If the project was published since it was saved, that would drop what
+ * was published, so merging comes first.
+ */
+const ComputerVersionActions: React.FC<{
+  version: PlacedVersion
+  publishedSince: boolean
+}> = ({version, publishedSince}) => (
+  <>
+    {publishedSince ? (
+      <>
+        <div className={styles.dev} data-testid="VersionsPanel-PublishedSince">
+          <span>The project was published after this was saved</span>
+        </div>
+        <ChangesLine version={version} />
+      </>
+    ) : null}
+    <div className={styles.btns}>
+      {publishedSince ? <MergeButton version={version} /> : null}
+      <Button
+        className={styles.small}
+        variant={publishedSince ? 'ghost' : 'primary'}
+        data-testid="VersionsPanel-Use"
+        onClick={() => void applyVersion(version)}
+      >
+        Use this version
+      </Button>
+    </div>
+  </>
+)
+
 const VersionRow: React.FC<{
-  version: RemoteVersionMeta
+  version: PlacedVersion
+  /** Remote mode only reads; elsewhere, versions can be merged. */
   devMode: boolean
+  canShare: boolean
   localRevisions: string[]
-  onDeleted: (version: RemoteVersionMeta) => void
-}> = ({version, devMode, localRevisions, onDeleted}) => {
-  const [mode, setMode] = useState<'idle' | 'renaming' | 'deleting'>('idle')
+  /** The revision in the project's state file, if it has one. */
+  savedRevision: string | undefined
+  onDeleted: (version: PlacedVersion) => void
+}> = ({
+  version,
+  devMode,
+  canShare,
+  localRevisions,
+  savedRevision,
+  onDeleted,
+}) => {
+  const [mode, setMode] = useState<
+    'idle' | 'renaming' | 'deleting' | 'sharing'
+  >('idle')
   const preview = useVal(previewState.pointer)
   const loading = useVal(previewLoading.pointer) === version.id
   const previewing =
     preview?.type === 'previewing' && preview.version.id === version.id
-  const merging = useVal(mergeSession.pointer)
   useVal(signedInPerson.pointer) // canChangeVersion() depends on it
   const canChange = canChangeVersion(version)
 
@@ -526,10 +639,15 @@ const VersionRow: React.FC<{
     )
   }
 
-  const merged = version.status === 'merged'
-  const dismissed = version.status === 'dismissed'
+  if (mode === 'sharing') {
+    return <ShareCard version={version} onDone={() => setMode('idle')} />
+  }
+
+  const onComputer = version.place === 'computer'
+  const merged = !onComputer && version.status === 'merged'
+  const dismissed = !onComputer && version.status === 'dismissed'
   const setStatus = (status: VersionStatus) =>
-    void setVersionStatus(version.projectId, version.id, status)
+    void setVersionStatus(version, status)
 
   return (
     <div
@@ -551,9 +669,7 @@ const VersionRow: React.FC<{
               selected={previewing}
               disabled={loading}
               data-testid="VersionsPanel-Preview"
-              onClick={() =>
-                void togglePreview(version.projectId, version.id, version)
-              }
+              onClick={() => void togglePreview(version)}
             >
               <Eye />
             </IconButton>
@@ -590,11 +706,22 @@ const VersionRow: React.FC<{
                 </IconButton>
               }
             >
+              {onComputer && canShare ? (
+                <MenuItem icon={<Publish />} onClick={() => setMode('sharing')}>
+                  Share…
+                </MenuItem>
+              ) : null}
+              {onComputer && savedRevision === version.baseRevision ? (
+                <MenuItem
+                  icon={<MergeIcon />}
+                  onClick={() => void openMerge(version)}
+                >
+                  Merge…
+                </MenuItem>
+              ) : null}
               <MenuItem
                 icon={<Download />}
-                onClick={() =>
-                  void downloadVersionJson(version.projectId, version.id)
-                }
+                onClick={() => void downloadVersionJson(version)}
               >
                 Download JSON
               </MenuItem>
@@ -604,28 +731,25 @@ const VersionRow: React.FC<{
       </div>
       <div className={styles.sub}>
         <span>
-          {version.author.name} · {relativeTime(version.createdAt)} ·{' '}
+          {onComputer ? null : `${version.author.name} · `}
+          {relativeTime(version.createdAt)} ·{' '}
           {plural(version.summary.changed, 'change', 'changes')}
         </span>
       </div>
-      {devMode ? (
+      {onComputer ? (
+        <ComputerVersionActions
+          version={version}
+          publishedSince={
+            !!savedRevision && savedRevision !== version.baseRevision
+          }
+        />
+      ) : devMode ? (
         <>
           <BasedOnLine version={version} localRevisions={localRevisions} />
           {merged ? null : <ChangesLine version={version} />}
           {merged ? null : (
             <div className={styles.btns}>
-              <Button
-                className={styles.small}
-                variant="primary"
-                icon={<MergeIcon />}
-                disabled={!!merging}
-                data-testid="VersionsPanel-Merge"
-                onClick={() =>
-                  void openMerge(version.projectId, version.id, version)
-                }
-              >
-                Merge…
-              </Button>
+              <MergeButton version={version} />
               <Button
                 className={styles.small}
                 variant="ghost"
@@ -644,7 +768,7 @@ const VersionRow: React.FC<{
 const UNDO_MS = 8000
 
 const UndoNotice: React.FC<{
-  version: RemoteVersionMeta
+  version: PlacedVersion
   onClose: () => void
 }> = ({version, onClose}) => {
   useEffect(() => {
@@ -664,7 +788,7 @@ const UndoNotice: React.FC<{
         variant="quiet"
         onClick={async () => {
           onClose()
-          await restoreVersion(version.projectId, version.id)
+          await restoreVersion(version)
         }}
       >
         Undo
@@ -685,84 +809,252 @@ const TAB_NAMES: [VersionStatus, string][] = [
   ['dismissed', 'Dismissed'],
 ]
 
-const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
-  const pinned = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
-  const visible = pinned
-  const projects = versionedProjects(useVal(getStudio().projectsP))
-  const projectIds = Object.keys(projects).sort()
-  const {lists, refresh, clear} = useVersionLists(projectIds)
-  const panel = usePanel()
-  const [headNode, setHeadNode] = useState<HTMLDivElement | null>(null)
-  const isDraggingPane = usePaneDrag(headNode, !docked)
-  const layer = useFloatingPaneLayer(floatingPaneBaseZIndex.propsPanel, !docked)
-  const devMode = useVal(remoteVersionsConfig.pointer)?.mode === 'dev'
-  const person = useVal(signedInPerson.pointer)
-  const ownOnly =
-    !!person && !remoteVersionsConfig.get()?.provider.accessKey?.has()
-  const [tab, setTab] = useState<VersionStatus>('open')
-  const [undo, setUndo] = useState<RemoteVersionMeta | undefined>()
-  const closeUndo = useCallback(() => setUndo(undefined), [])
+type PlaceSectionProps = {
+  place: VersionPlace
+  projectIds: string[]
+  lists: Lists
+  refresh: (place: VersionPlace, showLoading: boolean) => Promise<void>
+}
 
-  // Dev mode compares each version's base revision with the local history.
-  const localRevisions = useMemo(() => {
-    const out: Record<string, string[]> = {}
-    if (!devMode) return out
-    for (const id of projectIds) {
-      // Read-only: createContentOfSaveFile() would add a revision.
-      out[id] = currentProjectState(id)?.revisionHistory ?? []
-    }
-    return out
-  }, [devMode, lists])
+const PLACE_NAMES: Record<VersionPlace, string> = {
+  computer: 'On this computer',
+  remote: 'Remote',
+}
 
-  // A previewed version someone else deleted gets flagged in the preview bar.
-  useEffect(() => {
-    for (const [id, l] of Object.entries(lists)) {
-      if (l?.type === 'ready') {
-        notePreviewedVersionListed(
-          id,
-          l.items.map((v) => v.id),
-        )
-      }
-    }
-  }, [lists])
-
-  const counts: Record<VersionStatus, number> = {
+/** How many of each status a place's lists hold. */
+function countVersions(lists: Array<ProjectList | undefined>) {
+  const byStatus: Record<VersionStatus, number> = {
     open: 0,
     merged: 0,
     dismissed: 0,
   }
   let total = 0
-  let anyReady = false
-  for (const l of Object.values(lists)) {
+  for (const l of lists) {
     if (l?.type !== 'ready') continue
-    anyReady = true
     total += l.items.length
-    for (const v of l.items) counts[v.status]++
+    for (const v of l.items) byStatus[v.status]++
   }
-  const shownCount = devMode ? counts[tab] : total
+  return {total, byStatus}
+}
 
-  const entries = projectIds.map((id) => [id, lists[id]] as const)
+/** Who sees a place's versions. */
+const PlaceIntro: React.FC<{place: VersionPlace}> = ({place}) => {
+  const person = useVal(signedInPerson.pointer)
+  const ownOnly =
+    !!person && !remoteVersionsConfig.get()?.provider.accessKey?.has()
+  return (
+    <p className={styles.intro}>
+      {place === 'computer'
+        ? 'Only you see these. They are files next to your project, kept out of git.'
+        : ownOnly
+          ? 'Everyone who can open this site can see and preview these. You can rename and delete your own.'
+          : 'Everyone who can open this site can see and preview these. With the access key, you can rename and delete any of them.'}
+    </p>
+  )
+}
+
+/**
+ * One place's versions, project by project. With both places in the pane,
+ * each gets a heading (`alone` is false) and they scroll together.
+ */
+const PlaceSection: React.FC<PlaceSectionProps & {alone: boolean}> = ({
+  place,
+  projectIds,
+  lists,
+  refresh,
+  alone,
+}) => {
+  const [tab, setTab] = useState<VersionStatus>('open')
+  const [undo, setUndo] = useState<PlacedVersion | undefined>()
+  const closeUndo = useCallback(() => setUndo(undefined), [])
+  const mode = useVal(remoteVersionsConfig.pointer)?.mode
+  // Versions on this computer only exist where the project can be edited.
+  const devMode = place === 'computer' || mode === 'dev'
+  const tabbed = place === 'remote' && devMode
+
+  // Dev mode compares each version's base revision with the local history.
+  const localRevisions = useMemo(() => {
+    const out: Record<string, string[]> = {}
+    if (!tabbed) return out
+    for (const id of projectIds) {
+      // Read-only: createContentOfSaveFile() would add a revision.
+      out[id] = currentProjectState(id)?.revisionHistory ?? []
+    }
+    return out
+  }, [tabbed, lists])
+  const savedRevisions = usePrism(() => {
+    const out: Record<string, string | undefined> = {}
+    for (const [id, project] of Object.entries(val(getStudio().projectsP))) {
+      out[id] = getSavedProjectState(project)?.revisionHistory[0]
+    }
+    return out
+  }, [])
+
+  const entries = projectIds.map(
+    (id) => [id, lists[listKey(place, id)]] as const,
+  )
+  const {total, byStatus} = countVersions(entries.map(([, l]) => l))
+  const count = tabbed ? byStatus[tab] : total
   const everyoneNeedsKey =
     entries.length > 0 && entries.every(([, l]) => l?.type === 'needsKey')
-
-  const tabOptions: SegmentedOption<VersionStatus>[] = TAB_NAMES.map(
-    ([value, name]) => ({
-      value,
-      label: `${name} · ${counts[value]}`,
-      className: styles.tab,
-    }),
-  )
 
   const needsKey = (
     <PaneState
       icon={<KeyIcon />}
       title="Seeing versions needs this site’s access key."
     >
-      <Button variant="primary" onClick={() => void refresh(true)}>
+      <Button variant="primary" onClick={() => void refresh(place, true)}>
         Enter access key
       </Button>
     </PaneState>
   )
+
+  const tabOptions: SegmentedOption<VersionStatus>[] = TAB_NAMES.map(
+    ([value, name]) => ({
+      value,
+      label: `${name} · ${byStatus[value]}`,
+      className: styles.tab,
+    }),
+  )
+  const tabs = tabbed ? (
+    <div className={styles.tabs}>
+      <SegmentedControl
+        aria-label="Version status"
+        className={styles.seg}
+        options={tabOptions}
+        value={tab}
+        onChange={(t: VersionStatus) => setTab(t)}
+      />
+    </div>
+  ) : null
+
+  const rows = everyoneNeedsKey
+    ? needsKey
+    : entries.map(([id, list]) => (
+        <div key={id} className={styles.project}>
+          {entries.length > 1 ? (
+            <div className={styles.projectName}>{id}</div>
+          ) : null}
+          {undo?.projectId === id ? (
+            <UndoNotice key={undo.id} version={undo} onClose={closeUndo} />
+          ) : null}
+          {!list || list.type === 'loading' ? (
+            <Skeleton />
+          ) : list.type === 'error' ? (
+            <PaneState
+              icon={<ErrorIcon />}
+              danger
+              title="Couldn’t load versions"
+              role="alert"
+            >
+              <p>{list.message}</p>
+              <Button variant="ghost" onClick={() => void refresh(place, true)}>
+                Retry
+              </Button>
+            </PaneState>
+          ) : list.type === 'needsKey' ? (
+            needsKey
+          ) : list.type === 'notConfigured' ? (
+            <PaneState icon={<History />} title="Not set up for versions">
+              <p>
+                Add “{id}” to backstage.config.json to keep its versions on this
+                computer.
+              </p>
+            </PaneState>
+          ) : list.items.length === 0 ? (
+            <PaneState icon={<History />} title="No versions yet">
+              <p>
+                {place === 'computer'
+                  ? 'Save one from the toolbar to come back to it later.'
+                  : devMode
+                    ? 'Versions saved on the remote site show up here.'
+                    : 'Save one from the toolbar. Everyone who can open this site will see it here.'}
+              </p>
+            </PaneState>
+          ) : (
+            (tabbed
+              ? list.items.filter((v) => v.status === tab)
+              : list.items
+            ).map((v) => (
+              <VersionRow
+                key={v.id}
+                version={v}
+                devMode={devMode}
+                canShare={!alone}
+                localRevisions={localRevisions[id] ?? []}
+                savedRevision={savedRevisions[id]}
+                onDeleted={setUndo}
+              />
+            ))
+          )}
+          {tabbed &&
+          list?.type === 'ready' &&
+          list.items.length > 0 &&
+          !list.items.some((v) => v.status === tab) ? (
+            <div className={styles.state}>
+              <p>{EMPTY_TAB_MESSAGE[tab]}</p>
+            </div>
+          ) : null}
+        </div>
+      ))
+
+  if (alone) {
+    return (
+      <>
+        <PlaceIntro place={place} />
+        {tabs}
+        <ScrollArea grow viewportClassName={styles.list}>
+          {rows}
+        </ScrollArea>
+      </>
+    )
+  }
+  return (
+    <section
+      className={styles.place}
+      aria-label={PLACE_NAMES[place]}
+      data-testid={`VersionsPanel-Place-${place}`}
+    >
+      <h3 className={styles.placeName}>
+        {PLACE_NAMES[place]}
+        {count > 0 ? <span className={styles.count}>{count}</span> : null}
+      </h3>
+      <PlaceIntro place={place} />
+      {tabs}
+      {rows}
+    </section>
+  )
+}
+
+const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
+  const pinned = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
+  const visible = pinned
+  const projects = versionedProjects(useVal(getStudio().projectsP))
+  const projectIds = Object.keys(projects).sort()
+  const places = usePrism(versionPlaces, [])
+  const {lists, refresh, clearRemote} = useVersionLists(places, projectIds)
+  const panel = usePanel()
+  const [headNode, setHeadNode] = useState<HTMLDivElement | null>(null)
+  const isDraggingPane = usePaneDrag(headNode, !docked)
+  const layer = useFloatingPaneLayer(floatingPaneBaseZIndex.propsPanel, !docked)
+  const person = useVal(signedInPerson.pointer)
+
+  // A previewed version someone else deleted gets flagged in the preview bar.
+  useEffect(() => {
+    for (const [key, l] of Object.entries(lists)) {
+      if (l?.type !== 'ready') continue
+      const slash = key.indexOf('/')
+      notePreviewedVersionListed(
+        key.slice(0, slash) as VersionPlace,
+        key.slice(slash + 1),
+        l.items.map((v) => v.id),
+      )
+    }
+  }, [lists])
+
+  const alone = places.length === 1
+  // With two places, each heading has its own count.
+  const total = alone ? countVersions(Object.values(lists)).total : 0
 
   return (
     <aside
@@ -791,15 +1083,17 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
         {docked ? null : <PaneGrip />}
         <h2 className={styles.title}>
           Versions
-          {anyReady && shownCount > 0 ? (
-            <span className={styles.count}>{shownCount}</span>
-          ) : null}
+          {total > 0 ? <span className={styles.count}>{total}</span> : null}
         </h2>
         <Tooltip content="Refresh">
           <IconButton
             label="Refresh"
             size="sm"
-            onClick={() => void refresh(!hasAccessKey())}
+            onClick={() => {
+              for (const place of places) {
+                void refresh(place, !canListQuietly(place))
+              }
+            }}
           >
             <ArrowClockwise />
           </IconButton>
@@ -831,100 +1125,48 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
           </Tooltip>
         )}
       </div>
-      <p className={styles.intro}>
-        {ownOnly
-          ? 'Everyone who can open this site can see and preview these. You can rename and delete your own.'
-          : 'Everyone who can open this site can see and preview these. With the access key, you can rename and delete any of them.'}
-      </p>
-      {devMode ? (
-        <div className={styles.tabs}>
-          <SegmentedControl
-            aria-label="Version status"
-            className={styles.seg}
-            options={tabOptions}
-            value={tab}
-            onChange={(t: VersionStatus) => setTab(t)}
-          />
-        </div>
-      ) : null}
-      <ScrollArea grow viewportClassName={styles.list}>
-        {everyoneNeedsKey
-          ? needsKey
-          : entries.map(([id, list]) => (
-              <div key={id} className={styles.project}>
-                {entries.length > 1 ? (
-                  <div className={styles.projectName}>{id}</div>
-                ) : null}
-                {undo?.projectId === id ? (
-                  <UndoNotice
-                    key={undo.id}
-                    version={undo}
-                    onClose={closeUndo}
-                  />
-                ) : null}
-                {!list || list.type === 'loading' ? (
-                  <Skeleton />
-                ) : list.type === 'error' ? (
-                  <PaneState
-                    icon={<ErrorIcon />}
-                    danger
-                    title="Couldn’t load versions"
-                    role="alert"
-                  >
-                    <p>{list.message}</p>
-                    <Button variant="ghost" onClick={() => void refresh(true)}>
-                      Retry
-                    </Button>
-                  </PaneState>
-                ) : list.type === 'needsKey' ? (
-                  needsKey
-                ) : list.items.length === 0 ? (
-                  <PaneState icon={<History />} title="No versions yet">
-                    <p>
-                      {devMode
-                        ? 'Versions saved on the remote site show up here.'
-                        : 'Save one from the toolbar. Everyone who can open this site will see it here.'}
-                    </p>
-                  </PaneState>
-                ) : (
-                  (devMode
-                    ? list.items.filter((v) => v.status === tab)
-                    : list.items
-                  ).map((v) => (
-                    <VersionRow
-                      key={v.id}
-                      version={v}
-                      devMode={devMode}
-                      localRevisions={localRevisions[id] ?? []}
-                      onDeleted={setUndo}
-                    />
-                  ))
-                )}
-                {devMode &&
-                list?.type === 'ready' &&
-                list.items.length > 0 &&
-                !list.items.some((v) => v.status === tab) ? (
-                  <div className={styles.state}>
-                    <p>{EMPTY_TAB_MESSAGE[tab]}</p>
-                  </div>
-                ) : null}
-              </div>
-            ))}
-      </ScrollArea>
+      {alone ? (
+        <PlaceSection
+          key={places[0]}
+          place={places[0]}
+          projectIds={projectIds}
+          lists={lists}
+          refresh={refresh}
+          alone
+        />
+      ) : (
+        <ScrollArea grow viewportClassName={styles.list}>
+          {places.map((place) => (
+            <PlaceSection
+              key={place}
+              place={place}
+              projectIds={projectIds}
+              lists={lists}
+              refresh={refresh}
+              alone={false}
+            />
+          ))}
+        </ScrollArea>
+      )}
       <div className={styles.foot}>
         Project <b>{projectIds.join(', ')}</b> (set in code) · refreshes while
-        open ·{' '}
-        <button
-          type="button"
-          className={styles.link}
-          onClick={() => {
-            if (person) void signOutOfStudio()
-            else forgetAccessKey()
-            clear()
-          }}
-        >
-          {person ? 'Sign out' : 'Forget key'}
-        </button>
+        open
+        {places.includes('remote') ? (
+          <>
+            {' · '}
+            <button
+              type="button"
+              className={styles.link}
+              onClick={() => {
+                if (person) void signOutOfStudio()
+                else forgetAccessKey()
+                clearRemote()
+              }}
+            >
+              {person ? 'Sign out' : 'Forget key'}
+            </button>
+          </>
+        ) : null}
       </div>
     </aside>
   )

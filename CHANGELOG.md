@@ -10,6 +10,11 @@
     Lite used to leave them out, which lost the keyframes of a project animated
     in full Studio.
 - New features
+  - **Studio, dev server:** **Save version** works with only the dev server
+    running. Versions are kept on your computer, out of git: preview them, and
+    press **Use this version** to go back to one. With remote versions set up
+    too, choose where to save, and **Share…** moves one to the server. See
+    [Versions on this computer](https://backstage.unseen.co/docs/guide/manual/dev-server#versions-on-this-computer).
   - **Core, Studio, Three.js:** Camera paths. A `types.path()` prop is a line in
     space that a clip moves a camera, or any object, along. Draw it in orbit
     mode or by dragging the camera's own view, drag dots on the timeline to go
@@ -61,6 +66,10 @@
     `core-lite` no longer listens to scroll and resize for sequences.
   - **Core:** 5 KB smaller too (minified and gzipped).
 - Bug fixes
+  - **Studio:** After **Edit from this version** with a version older than the
+    state file, reloading no longer asks whether to keep the browser's state or
+    the file's. **Undo** after deleting the version you're previewing takes the
+    "deleted" warning away.
   - **Studio:** Pressing a toolbar button again closes the popover it opened:
     agent, account, Publish and Reset state.
   - **Core Lite, Studio Lite:** Setting the value of a prop that was animated in

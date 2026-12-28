@@ -67,10 +67,10 @@ import {
 } from './toolbarCollapse'
 import {openUnsavedChanges} from '@unseenco/backstage/studio/remoteVersions/unsavedChangesDialog'
 import {
-  remoteVersionsConfig,
   saveVersionPhase,
   unsavedPropCount,
   toggleVersionsPanel,
+  versionPlaces,
   versionsPanelOpen,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {useSetting} from '@unseenco/backstage/studio/settings/settings'
@@ -309,7 +309,7 @@ const PublishButton: React.FC = () => {
   )
 }
 
-/** Opens the Save version popover; shown when remote versions are on. */
+/** Opens the Save version popover; shown when versions can be kept. */
 const SaveVersionButton: React.FC = () => {
   const [open, setOpen] = useState(false)
   const phase = useVal(saveVersionPhase.pointer)
@@ -347,19 +347,19 @@ function setRightAreaVisible(visible: boolean) {
 }
 
 /**
- * The right-hand area shows one pane at a time: details or (with remote
- * versions on) versions. Picking a pane shows it, and shows the area if it
+ * The right-hand area shows one pane at a time: details or (with somewhere
+ * to keep them) versions. Picking a pane shows it, and shows the area if it
  * was hidden; the chevron button hides and shows the area. While Settings has
  * the area, neither is picked.
  */
 const RightPaneSwitch: React.FC<{
-  remoteVersionsOn: boolean
+  versionsOn: boolean
   versionsShown: boolean
   settingsShown: boolean
   areaVisible: boolean
-}> = ({remoteVersionsOn, versionsShown, settingsShown, areaVisible}) => {
+}> = ({versionsOn, versionsShown, settingsShown, areaVisible}) => {
   const collapsed = useIsCollapsed('panes')
-  if (!remoteVersionsOn) {
+  if (!versionsOn) {
     return (
       <ToolButton
         label="Details"
@@ -414,9 +414,9 @@ const RightPaneSwitch: React.FC<{
 }
 
 const GlobalToolbar: React.FC = () => {
-  const remoteVersionsOn = useVal(remoteVersionsConfig.pointer) !== undefined
+  const versionsOn = usePrism(() => versionPlaces().length > 0, [])
   const versionsOpen = useVal(versionsPanelOpen.pointer)
-  const versionsShown = versionsOpen && remoteVersionsOn
+  const versionsShown = versionsOpen && versionsOn
   const settingsShown = useVal(settingsPaneOpen.pointer)
   const hasUnsavedChanges = usePrism(
     () => studioHasDivergedFromSavedState(),
@@ -515,8 +515,8 @@ const GlobalToolbar: React.FC = () => {
           {statusOnTray && <UnsavedStatus />}
           <Cap wide={statusInCap}>
             {statusInCap && <UnsavedStatus />}
-            {remoteVersionsOn && <SaveVersionButton />}
-            {(statusInCap || remoteVersionsOn) && (
+            {versionsOn && <SaveVersionButton />}
+            {(statusInCap || versionsOn) && (
               <span
                 className={styles.sep}
                 data-testid="GlobalToolbar-ResetSep"
@@ -559,7 +559,7 @@ const GlobalToolbar: React.FC = () => {
             <AccountButton />
             <span className={styles.sep} />
             <RightPaneSwitch
-              remoteVersionsOn={remoteVersionsOn}
+              versionsOn={versionsOn}
               versionsShown={versionsShown}
               settingsShown={settingsShown}
               areaVisible={detailsPinned}

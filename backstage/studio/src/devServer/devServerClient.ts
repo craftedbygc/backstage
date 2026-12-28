@@ -62,6 +62,12 @@ export type DevServerStatus =
 export const devServerStatus = new Atom<DevServerStatus>({state: 'disabled'})
 
 /**
+ * The dev server that keeps versions on this computer. It stays set when that
+ * server stops answering, so the Versions pane says so rather than vanish.
+ */
+export const localVersionsUrl = new Atom<string | undefined>(undefined)
+
+/**
  * Whether the Publish button exists: with a connected dev server (it writes
  * the state file), or on a local page without one (it downloads the file).
  * Never on a hosted page such as staging or production.
@@ -120,7 +126,8 @@ function requestHeaders(extra: Record<string, string> = {}) {
   return headers
 }
 
-async function fetchWithTimeout(
+/** `fetch` that gives up after `ms`. */
+export async function fetchWithTimeout(
   url: string,
   init: RequestInit,
   ms: number,
@@ -193,6 +200,7 @@ export function checkDevServer(): Promise<DevServerStatus> {
   const urls = candidateUrls()
   if (urls.length === 0) {
     devServerStatus.set({state: 'disabled'})
+    localVersionsUrl.set(undefined)
     return Promise.resolve(devServerStatus.get())
   }
   const wasConnected = devServerStatus.get().state === 'connected'
@@ -212,6 +220,10 @@ export function checkDevServer(): Promise<DevServerStatus> {
           settings: health.settings,
           settingsWritable: health.settingsWritable,
           settingsError: health.settingsError,
+        }
+        const versionsUrl = health.versions ? url : undefined
+        if (localVersionsUrl.get() !== versionsUrl) {
+          localVersionsUrl.set(versionsUrl)
         }
         // Polling mostly finds nothing new; don't wake every subscriber.
         const prev = devServerStatus.get()

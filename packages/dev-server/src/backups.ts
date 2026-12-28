@@ -8,7 +8,7 @@ export const DEV_SERVER_DATA_DIR = '.backstage'
 export const DEFAULT_BACKUP_COUNT = 10
 
 /** Project ids can hold any character; keep folder names portable. */
-function folderNameFor(projectId: string): string {
+export function folderNameFor(projectId: string): string {
   const safe = projectId.replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^\.+/, '_')
   return safe || '_'
 }

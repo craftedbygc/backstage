@@ -2,11 +2,11 @@ import OutlinePanel from '@unseenco/backstage/studio/panels/OutlinePanel/Outline
 import RightPanes from './RightPanes'
 import {
   versionsPanelOpen,
-  remoteVersionsConfig,
+  versionPlaces,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import React from 'react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import {useVal} from '@unseenco/backstage/react'
+import {usePrism, useVal} from '@unseenco/backstage/react'
 import ExtensionPaneWrapper from '@unseenco/backstage/studio/panels/BasePanel/ExtensionPaneWrapper'
 import SequenceEditorPanel from '@unseenco/backstage/studio/panels/SequenceEditorPanel/SequenceEditorPanel'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
@@ -14,8 +14,8 @@ import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageL
 const PanelsRoot: React.FC = () => {
   // Both hooks run on every render (no short-circuit).
   const panelOpen = useVal(versionsPanelOpen.pointer)
-  const remoteOn = useVal(remoteVersionsConfig.pointer) !== undefined
-  const versionsOpen = panelOpen && remoteOn
+  const versionsOn = usePrism(() => versionPlaces().length > 0, [])
+  const versionsOpen = panelOpen && versionsOn
   const panes = useVal(getStudio().paneManager.allPanesD)
   const pinSequenceEditorPinned = useVal(
     getStudio().atomP.ahistoric.pinSequenceEditor,
@@ -34,7 +34,7 @@ const PanelsRoot: React.FC = () => {
     <>
       {paneEls}
       <OutlinePanel />
-      <RightPanes versionsOpen={versionsOpen} remoteOn={remoteOn} />
+      <RightPanes versionsOpen={versionsOpen} versionsOn={versionsOn} />
       {!isBackstageLiteStudio() && pinSequenceEditor && <SequenceEditorPanel />}
     </>
   )

@@ -11,7 +11,7 @@ import {
 import {relativeTime} from '@unseenco/backstage/studio/remoteVersions/relativeTime'
 
 /**
- * Shows while a remote version is previewed, and once after "Edit from this
+ * Shows while a saved version is previewed, and once after "Edit from this
  * version", so it's always clear whose animation is on screen.
  */
 const PreviewBar: React.FC = () => {
@@ -40,11 +40,12 @@ const PreviewBar: React.FC = () => {
     <div className={styles.bar} role="status" data-testid="PreviewBar">
       <span className={styles.dot} />
       <span className={styles.text}>
-        Previewing <strong>{version.label}</strong> · {version.author.name} ·{' '}
+        Previewing <strong>{version.label}</strong> ·{' '}
+        {version.place === 'remote' ? `${version.author.name} · ` : null}
         {relativeTime(version.createdAt)} ·{' '}
         {state.deletedRemotely ? (
           <span className={styles.warning}>
-            deleted on the server, this preview is the last copy
+            deleted, this preview is the last copy
           </span>
         ) : (
           'read-only, your edits are kept'

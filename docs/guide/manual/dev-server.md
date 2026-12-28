@@ -24,13 +24,15 @@ studio.initialize({devServer: false})
 Studio then makes no requests to `/__backstage` or port 4718, and hides **Save …
 to project**, **Open state file** and the files-changed-on-disk prompt. On a
 localhost page **Publish** stays, but downloads the state file instead of
-writing it. On any other host (staging, production) Publish never shows. Export
-the JSON from Project details (or the outline in Backstage Lite) and load it
-with `getProject(id, {state})`. You don't need `backstage.config.json` either.
+writing it. [Versions on this computer](#versions-on-this-computer) go too. On
+any other host (staging, production) Publish never shows. Export the JSON from
+Project details (or the outline in Backstage Lite) and load it with
+`getProject(id, {state})`. You don't need `backstage.config.json` either.
 
 Leaving `devServer` out also works: Studio looks for a dev server on localhost
 pages and shows nothing when it finds none. `false` just stops it looking.
-Remote versions are separate and stay off unless you pass `remoteVersions`.
+[Remote versions](./remote-versions.md) are separate and stay off unless you
+pass `remoteVersions`.
 
 ## 1. Map projects to files
 
@@ -243,6 +245,31 @@ plugin and middleware options); `0` turns backups off.
 
 If the dev server can't be reached when you press Publish, Studio downloads the
 state file instead.
+
+### Versions on this computer
+
+Trying a few ideas? Press **Save version** in the toolbar to keep the current
+state under a name, then carry on. It needs nothing but the dev server: no
+account, no key and no options. Saving a version never changes your state file.
+
+**Versions** in the right-hand pane lists them:
+
+- **Preview** shows a version on the page without touching your edits.
+- **Use this version** makes it your current state, in one step you can undo. If
+  you've published since you saved it, **Merge…** comes first, so you can keep
+  the newer work too.
+- **Rename**, **Delete** (with **Undo**) and **Download JSON**.
+
+A version holds Studio's values and animation, not your code. If the page's code
+has changed since, values for objects that no longer exist do nothing.
+
+Versions are files in `.backstage/versions/`, next to `backstage.config.json`,
+which git ignores. So only you see them, they don't follow you to another clone
+or git worktree, and `git clean -fdx` deletes them. The project has to be in
+`backstage.config.json`. Deleted ones are removed for good after 30 days.
+
+To show versions to other people, add
+[remote versions](./remote-versions.md#versions-on-this-computer).
 
 ### Open in editor
 
@@ -472,15 +499,17 @@ shows no Claude indicator. The `backstage-studio` skill (installed by
 
 All routes live under `/__backstage`:
 
-| Route                   | Does                                                                                                                                                                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`           | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file). Also `files` (each project's path), `settings`, and `settingsWritable` |
-| `GET /state/:projectId` | the project's state file                                                                                                                                                                                                                     |
-| `PUT /state/:projectId` | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                                                                                 |
-| `PUT /settings`         | changes the config file's `settings`: send `{accentHex?, collapseOutlineFolders?, numberPrecision?, previewSizes?, easePresets?}`, with `null` to remove one. `easePresets` merges by name: `{"Card pop": null}` deletes that preset         |
-| `POST /open/:projectId` | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                                                                                           |
-| `POST /mcp`             | with `mcp: true`: MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                                                                                               |
-| `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                                                                                              |
+| Route                      | Does                                                                                                                                                                                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`              | `{ok, name: 'backstage-dev-server', apiVersion, projects, revisions}`, where `revisions` maps each project to its file's latest revision (`null` if there's no file). Also `files` (each project's path), `settings`, `settingsWritable`, and `versions: true` when it keeps versions |
+| `GET /state/:projectId`    | the project's state file                                                                                                                                                                                                                                                              |
+| `PUT /state/:projectId`    | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                                                                                                                          |
+| `PUT /settings`            | changes the config file's `settings`: send `{accentHex?, collapseOutlineFolders?, numberPrecision?, previewSizes?, easePresets?}`, with `null` to remove one. `easePresets` merges by name: `{"Card pop": null}` deletes that preset                                                  |
+| `POST /open/:projectId`    | opens the state file in the developer's editor; send `{sheetId, objectKey}` to jump to that object                                                                                                                                                                                    |
+| `/versions/:projectId`     | versions on this computer: `GET` lists them, newest first; `POST` saves one                                                                                                                                                                                                           |
+| `/versions/:projectId/:id` | `GET` one with its state, `PATCH` its `label`, `note` or `status`, `DELETE` it; `POST` to `…/:id/restore` undoes a delete for 30 days                                                                                                                                                 |
+| `POST /mcp`                | with `mcp: true`: MCP (streamable HTTP, JSON responses) for Claude Code; needs `Authorization: Bearer <token>` and no `Origin`                                                                                                                                                        |
+| `POST /bridge/*`           | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                                                                                                                                       |
 
 ## API reference
 
