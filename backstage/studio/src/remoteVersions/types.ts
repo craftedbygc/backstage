@@ -1,4 +1,5 @@
 import type {
+  PublishRequestInput,
   RemoteVersion,
   RemoteVersionMeta,
   SaveVersionInput,
@@ -11,6 +12,7 @@ import type {StudioSignIn} from './signIn'
 
 export type {StudioSignIn}
 export type {
+  PublishRequestInput,
   RemoteVersion,
   RemoteVersionMeta,
   SaveVersionInput,
@@ -91,6 +93,24 @@ export interface RemoteVersionsProvider {
   /** Soft delete: {@link RemoteVersionsProvider.restore} undoes it. */
   remove(projectId: string, id: string): Promise<void>
   restore(projectId: string, id: string): Promise<RemoteVersionMeta>
+
+  /**
+   * Asking for a version to be published. Leave it out and Studio has no
+   * Request publish button. The answer is the version's `status`.
+   */
+  readonly requests?: {
+    /**
+     * Versions of every project that have a request: those still open, and
+     * recently answered ones. Studio asks once a minute.
+     */
+    list(): Promise<RemoteVersionMeta[]>
+    create(
+      projectId: string,
+      id: string,
+      input: PublishRequestInput,
+    ): Promise<RemoteVersionMeta>
+    withdraw(projectId: string, id: string): Promise<RemoteVersionMeta>
+  }
 }
 
 /**

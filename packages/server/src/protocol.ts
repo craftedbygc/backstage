@@ -51,7 +51,12 @@ export const VERSIONS_LIMITS = {
   listLimit: 200,
   /** Versions a list call returns when it doesn't say. */
   defaultListLimit: 50,
+  /** Most publish requests one call returns, newest first. */
+  requestsLimit: 100,
 }
+
+/** An answered publish request stays in the requests list this many days. */
+export const ANSWERED_REQUEST_DAYS = 30
 
 /**
  * Site and account ids: lowercase letters, digits and dashes, starting with a
@@ -86,6 +91,20 @@ export type VersionSummary = {
   sheets: string[]
 }
 
+/** Someone asked for this version to be published. */
+export type PublishRequest = {
+  at: string
+  /** With their `id` when they are signed in, else self-declared. */
+  by: VersionAuthor
+  note?: string
+}
+
+/** Who merged or dismissed a version. */
+export type VersionResolution = {
+  at: string
+  by: VersionAuthor
+}
+
 export type RemoteVersionMeta = {
   /** ULID: sorts by creation time. */
   id: string
@@ -99,7 +118,7 @@ export type RemoteVersionMeta = {
    */
   author: VersionAuthor
   createdAt: string
-  /** Bumps on rename, note and status changes. */
+  /** Bumps on rename, note, status and publish request changes. */
   updatedAt: string
   source: VersionSource
   /** `state.revisionHistory[0]` */
@@ -109,6 +128,13 @@ export type RemoteVersionMeta = {
   definitionVersion: string
   summary: VersionSummary
   status: VersionStatus
+  /**
+   * Set once someone asks for it to be published. `status` answers it: `open`
+   * is still waiting.
+   */
+  request?: PublishRequest
+  /** Set while `status` is `merged` or `dismissed`. */
+  resolution?: VersionResolution
   /** Only in lists asked for with `deleted=include`: when it was deleted. */
   deletedAt?: string
 }
@@ -136,6 +162,33 @@ export type VersionPatch = {
   label?: string
   note?: string | null
   status?: VersionStatus
+  /**
+   * With `status`: only change it from this one, else answer `conflict`. For
+   * `dismissed` the default is `open`, so it never undoes a merge.
+   */
+  fromStatus?: VersionStatus
+  /** With `status`: who is asking, when a key is used. */
+  by?: VersionAuthor
+}
+
+/**
+ * Body of `POST …/versions/:id/request`: ask for a version to be published.
+ * `DELETE` on the same path withdraws it.
+ */
+export type PublishRequestInput = {
+  note?: string
+  /** Needed with a key; a signed-in person is known. */
+  by?: VersionAuthor
+}
+
+/**
+ * `GET /v1/sites/:siteId/requests`: versions of every project that are waiting
+ * to be published, and those answered in the last
+ * {@link ANSWERED_REQUEST_DAYS} days. Newest request first.
+ */
+export type PublishRequestList = {
+  ok: true
+  items: RemoteVersionMeta[]
 }
 
 export type VersionsHealth = {

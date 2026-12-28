@@ -13,8 +13,13 @@ export type StudioNotification = {
   id: string
   type: NotificationType
   title: string
-  /** Markdown. */
+  /**
+   * Markdown, put on the page as HTML. Set `plainText` when any of it comes
+   * from someone else.
+   */
   message: string
+  /** `message` is shown as it is. The title always is. */
+  plainText?: boolean
   docs: Array<{url: string; title: string}>
   createdAt: number
   /** False until the notifications panel has shown it. */

@@ -273,9 +273,24 @@
   color: var(--studio-ok);
 }
 
+.pill[data-tone='info'] {
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent-text);
+}
+
 .pill[data-tone='warn'] {
   background: var(--studio-unsaved-soft);
   color: var(--studio-unsaved);
+}
+
+/* Someone's own words, so it wraps. */
+.request {
+  margin: 0;
+  color: var(--studio-text-2);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .btns {

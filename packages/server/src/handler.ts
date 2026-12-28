@@ -22,6 +22,7 @@ import {adminAsset} from './adminUi/assets'
 import {isClaudeIssuer} from './connector/claude'
 import {HttpError} from './httpError'
 import {
+  ANSWERED_REQUEST_DAYS,
   ID_PATTERN_SOURCE,
   VERSIONS_API_PREFIX,
   VERSIONS_API_VERSION,
@@ -32,9 +33,11 @@ import {
 } from './protocol'
 import type {
   OnDiskStateLike,
+  PublishRequestList,
   RemoteVersion,
   RemoteVersionMeta,
   SiteInfo,
+  VersionAuthor,
   VersionList,
   VersionSource,
   VersionStatus,
@@ -138,6 +141,7 @@ const badRequest = (message: string) =>
 const notFound = (message = 'Not found.') =>
   new HttpError(404, 'not-found', message)
 const forbidden = (message: string) => new HttpError(403, 'forbidden', message)
+const conflict = (message: string) => new HttpError(409, 'conflict', message)
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -188,6 +192,26 @@ function status(value: unknown): VersionStatus {
       `\`status\` must be one of ${VERSION_STATUSES.join(', ')}.`,
     )
   return value as VersionStatus
+}
+
+/**
+ * Who is behind a request: the signed-in person, whatever the body says, or
+ * the name (and id) given with a key.
+ */
+function who(auth: Auth, value: unknown, field: string): VersionAuthor {
+  if (auth.kind === 'session')
+    return {id: auth.person.id, name: auth.person.name}
+  if (!isRecord(value)) throw badRequest(`\`${field}\` must be \`{name}\`.`)
+  const out: VersionAuthor = {
+    name: text(value.name, `${field}.name`, VERSIONS_LIMITS.authorName),
+  }
+  const authorId = optionalText(
+    value.id,
+    `${field}.id`,
+    VERSIONS_LIMITS.authorId,
+  )
+  if (authorId) out.id = authorId
+  return out
 }
 
 function id(value: unknown, field: string): string {
@@ -546,6 +570,20 @@ export function createVersionsHandler(
       return json(request, 200, {ok: true})
     }
 
+    if (parts[1] === 'requests' && parts.length === 2) {
+      if (method !== 'GET') throw methodNotAllowed()
+      const since = now().getTime() - ANSWERED_REQUEST_DAYS * DAY_MS
+      const items = await versions.listRequests(
+        {accountId: site.accountId, siteId: site.id},
+        {
+          answeredSince: new Date(since).toISOString(),
+          limit: VERSIONS_LIMITS.requestsLimit,
+        },
+      )
+      const body: PublishRequestList = {ok: true, items: items.map(meta)}
+      return json(request, 200, body)
+    }
+
     if (parts[1] !== 'projects' || parts.length < 4 || parts[3] !== 'versions')
       throw notFound()
     const scope: VersionScope = {
@@ -582,10 +620,17 @@ export function createVersionsHandler(
       if (!restored) throw notFound('No such version.')
       return json(request, 200, {ok: true, version: meta(restored)})
     }
-    if (parts.length !== 5) throw notFound()
+    const forRequest = parts.length === 6 && parts[5] === 'request'
+    if (parts.length !== 5 && !forRequest) throw notFound()
 
     const record = await versions.get(scope, versionId)
     if (!record || record.deletedAt) throw notFound('No such version.')
+
+    if (forRequest) {
+      if (method === 'POST') return askToPublish(request, auth, scope, record)
+      if (method === 'DELETE') return withdraw(request, auth, scope, record)
+      throw methodNotAllowed()
+    }
 
     if (method === 'GET') {
       // Splice the stored text in rather than parse and re-serialize the
@@ -620,8 +665,10 @@ export function createVersionsHandler(
       if (body.note !== undefined)
         patch.note =
           optionalText(body.note, 'note', VERSIONS_LIMITS.note) ?? null
-      if (body.status !== undefined) patch.status = status(body.status)
-      const updated = await versions.update(scope, versionId, patch)
+      const updated =
+        body.status === undefined
+          ? await versions.update(scope, versionId, patch)
+          : await changeStatus(auth, scope, versionId, body, patch)
       if (!updated) throw notFound('No such version.')
       return json(request, 200, {ok: true, version: meta(updated)})
     }
@@ -634,6 +681,103 @@ export function createVersionsHandler(
     }
 
     throw methodNotAllowed()
+  }
+
+  /**
+   * A status answers a publish request, and developers may answer at the same
+   * time: the first answer counts. Setting the status a version already has
+   * keeps who set it. Merging also replaces `dismissed`, since the state is in
+   * the project by then.
+   */
+  async function changeStatus(
+    auth: Auth,
+    scope: VersionScope,
+    versionId: string,
+    body: Record<string, unknown>,
+    patch: VersionPatchRecord,
+  ): Promise<VersionRecord | undefined> {
+    const to = status(body.status)
+    const others = VERSION_STATUSES.filter((s) => s !== to)
+    const from =
+      body.fromStatus !== undefined
+        ? [status(body.fromStatus)]
+        : to === 'dismissed'
+          ? (['open'] as const)
+          : others
+    const by =
+      auth.kind === 'session' || body.by !== undefined
+        ? who(auth, body.by, 'by')
+        : {name: 'Someone'}
+    const changed = await versions.update(
+      scope,
+      versionId,
+      {
+        ...patch,
+        status: to,
+        resolution: to === 'open' ? null : {at: patch.updatedAt, by},
+      },
+      from.filter((s) => s !== to),
+    )
+    if (changed) return changed
+    const current = await versions.get(scope, versionId)
+    if (!current || current.deletedAt) return undefined
+    if (current.status !== to)
+      throw conflict(`This version is already ${current.status}.`)
+    const {updatedAt: _at, ...rest} = patch
+    return Object.keys(rest).length > 0
+      ? versions.update(scope, versionId, patch)
+      : current
+  }
+
+  /** `POST …/request`. Asking again for a dismissed version reopens it. */
+  async function askToPublish(
+    request: Request,
+    auth: Auth,
+    scope: VersionScope,
+    record: VersionRecord,
+  ): Promise<Response> {
+    const body = await readBody(request)
+    const by = who(auth, body.by, 'by')
+    const note = optionalText(body.note, 'note', VERSIONS_LIMITS.note)
+    if (record.status === 'open' && record.request)
+      return json(request, 200, {ok: true, version: meta(record)})
+    const at = now().toISOString()
+    const updated = await versions.update(
+      scope,
+      record.id,
+      {
+        status: 'open',
+        resolution: null,
+        request: note ? {at, by, note} : {at, by},
+        updatedAt: at,
+      },
+      ['open', 'dismissed'],
+    )
+    if (!updated) throw conflict('This version is already merged.')
+    return json(request, 200, {ok: true, version: meta(updated)})
+  }
+
+  /** `DELETE …/request`: takes back a request nobody has answered. */
+  async function withdraw(
+    request: Request,
+    auth: Auth,
+    scope: VersionScope,
+    record: VersionRecord,
+  ): Promise<Response> {
+    if (!record.request)
+      return json(request, 200, {ok: true, version: meta(record)})
+    if (auth.kind === 'session' && record.request.by.id !== auth.person.id)
+      throw forbidden(
+        "You can only withdraw requests you made while signed in. The site's access key can withdraw any request.",
+      )
+    const updated = await versions.update(
+      scope,
+      record.id,
+      {request: null, updatedAt: now().toISOString()},
+      ['open'],
+    )
+    if (!updated) throw conflict('This request was already answered.')
+    return json(request, 200, {ok: true, version: meta(updated)})
   }
 
   async function listVersions(
@@ -682,22 +826,7 @@ export function createVersionsHandler(
       throw badRequest('`state` must be a project state (OnDiskState).')
     if (!isOnDiskState(body.baseState, true))
       throw badRequest('`baseState` must be a project state (OnDiskState).')
-    let author: RemoteVersionMeta['author']
-    if (auth.kind === 'session') {
-      // Set here from the sign-in, whatever the request says.
-      author = {id: auth.person.id, name: auth.person.name}
-    } else {
-      if (!isRecord(body.author)) throw badRequest('`author` must be `{name}`.')
-      author = {
-        name: text(body.author.name, 'author.name', VERSIONS_LIMITS.authorName),
-      }
-      const authorId = optionalText(
-        body.author.id,
-        'author.id',
-        VERSIONS_LIMITS.authorId,
-      )
-      if (authorId) author.id = authorId
-    }
+    const author = who(auth, body.author, 'author')
 
     const createdAt = now()
     const record: VersionRecord = {

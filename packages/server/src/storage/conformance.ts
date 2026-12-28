@@ -8,6 +8,7 @@ import type {
   KeyRecord,
   SiteRecord,
   VersionBody,
+  VersionPatchRecord,
   VersionRecord,
   VersionScope,
   VersionsStorage,
@@ -326,6 +327,114 @@ export function describeVersionsStorage(
             updatedAt: later,
           }),
         ).toBeUndefined()
+      })
+
+      test('update: only from the given statuses, and one of two at once wins', async () => {
+        const v = version(scope, 'first')
+        await storage.versions.create(scope, v, body('r1'))
+        const answer = (status: 'merged' | 'dismissed', name: string) =>
+          storage.versions.update(
+            scope,
+            v.id,
+            {status, resolution: {at: T0, by: {name}}, updatedAt: T0},
+            ['open'],
+          )
+        const answers = await Promise.all([
+          answer('merged', 'Sam'),
+          answer('dismissed', 'Maya'),
+          // Other fields aren't lost to an answer at the same moment.
+          storage.versions.update(scope, v.id, {label: 'new', updatedAt: T0}),
+        ])
+        const won = answers.slice(0, 2).filter(Boolean)
+        expect(won).toHaveLength(1)
+        const stored = await storage.versions.get(scope, v.id)
+        expect(stored).toMatchObject({
+          label: 'new',
+          status: won[0]!.status,
+          resolution: won[0]!.resolution,
+        })
+        expect(await answer('merged', 'Late')).toBeUndefined()
+        expect(await storage.versions.get(scope, v.id)).toEqual(stored)
+
+        const reopened = await storage.versions.update(scope, v.id, {
+          status: 'open',
+          resolution: null,
+          updatedAt: T0,
+        })
+        expect(reopened).toEqual({...v, label: 'new'})
+      })
+
+      test('listRequests: waiting and recently answered, across projects', async () => {
+        const other = {...scope, projectId: 'Another'}
+        const at = (day: number) => `2026-12-${day}T10:00:00.000Z`
+        const ask = async (
+          where: VersionScope,
+          label: string,
+          day: number,
+          patch: Partial<VersionPatchRecord> = {},
+        ) => {
+          const v = version(where, label)
+          await storage.versions.create(where, v, body(label))
+          await storage.versions.update(where, v.id, {
+            request: {
+              at: at(day),
+              by: {name: 'Charlie', id: 'p1'},
+              note: 'pls',
+            },
+            updatedAt: at(day),
+            ...patch,
+          })
+          return v
+        }
+        const by = {name: 'Sam'}
+        await storage.versions.create(
+          scope,
+          version(scope, 'never asked'),
+          body('x'),
+        )
+        const waiting = await ask(scope, 'waiting', 11)
+        await ask(other, 'merged', 12, {
+          status: 'merged',
+          resolution: {at: at(20), by},
+        })
+        await ask(scope, 'long ago', 13, {
+          status: 'dismissed',
+          resolution: {at: at(14), by},
+        })
+        await ask(scope, 'deleted', 15, {deletedAt: T0})
+        const elsewhere = {...scope, siteId: 'app'}
+        await ask(elsewhere, 'other site', 16)
+
+        const query = {answeredSince: at(18), limit: 10}
+        const items = await storage.versions.listRequests(scope, query)
+        expect(items.map((v) => v.label)).toEqual(['merged', 'waiting'])
+        expect(items[0]).toMatchObject({
+          projectId: 'Another',
+          resolution: {at: at(20), by},
+        })
+        expect(items[1]).toEqual({
+          ...waiting,
+          updatedAt: at(11),
+          request: {at: at(11), by: {name: 'Charlie', id: 'p1'}, note: 'pls'},
+        })
+        expect(
+          (
+            await storage.versions.listRequests(scope, {...query, limit: 1})
+          ).map((v) => v.label),
+        ).toEqual(['merged'])
+
+        await storage.versions.update(scope, waiting.id, {
+          request: null,
+          updatedAt: T0,
+        })
+        expect(
+          (await storage.versions.get(scope, waiting.id))?.request,
+        ).toBeUndefined()
+        expect(
+          (await storage.versions.listRequests(scope, query)).map(
+            (v) => v.label,
+          ),
+        ).toEqual(['merged'])
       })
 
       test('listProjects: per project counts, by projectId', async () => {

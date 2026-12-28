@@ -44,6 +44,7 @@ import {
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {startAiBridgeWhenConnected} from '@unseenco/backstage/studio/ai/bridge'
 import {startAiRelayWhenSignedIn} from '@unseenco/backstage/studio/ai/relay'
+import {startPublishRequestChecks} from '@unseenco/backstage/studio/remoteVersions/publishRequests'
 
 const INTERNAL_LOGGING = /Playground.+Backstage\.js/.test(
   (typeof document !== 'undefined' ? document?.title : null) ?? '',
@@ -104,6 +105,7 @@ export default function UIRoot(props: {
   useEffect(() => startDevServerDetection(), [])
   useEffect(() => startAiBridgeWhenConnected(), [])
   useEffect(() => startAiRelayWhenSignedIn(), [])
+  useEffect(() => startPublishRequestChecks(), [])
   useUpdateCheck()
   useEffect(
     () => (isBackstageLiteStudio() ? undefined : startClipSourceWarnings()),

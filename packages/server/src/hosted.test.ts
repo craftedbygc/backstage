@@ -276,6 +276,46 @@ describe('Studio sign-in', () => {
         expect(await statuses(key, id)).toEqual(allowed)
   })
 
+  test('publish requests name the signed-in person, who withdraws only their own', async () => {
+    const at = {siteId: 'web', origin: REVIEW}
+    const a = await studioSession(h, {...at, account: alice})
+    const b = await studioSession(h, {...at, account: bob})
+    const base = '/sites/web/projects/Requests/versions'
+    const {version} = await h.api('POST', base, {
+      key: b.token,
+      body: {state: state('r2'), baseState: state('r1'), label: 'v'},
+    })
+    const request = `${base}/${version.id}/request`
+
+    // Anyone may ask for any version; the name in the body is ignored.
+    const asked = await h.api('POST', request, {
+      key: a.token,
+      body: {by: {name: 'Somebody else'}},
+    })
+    expect(asked).toMatchObject({status: 200})
+    expect(asked.version.request.by).toMatchObject({
+      id: expect.any(String),
+      name: expect.stringContaining('Alice'),
+    })
+    expect(
+      (await h.api('GET', '/sites/web/requests', {key: b.token})).items,
+    ).toEqual([asked.version])
+
+    expect(await h.api('DELETE', request, {key: b.token})).toMatchObject({
+      status: 403,
+      message: expect.stringContaining('only withdraw requests you made'),
+    })
+    expect(await h.api('DELETE', request, {key: a.token})).toMatchObject({
+      status: 200,
+    })
+
+    const answered = await h.api('PATCH', `${base}/${version.id}`, {
+      key: b.token,
+      body: {status: 'merged', by: {name: 'Somebody else'}},
+    })
+    expect(answered.version.resolution.by).toEqual(version.author)
+  })
+
   test('a site key cannot sign out and a made-up session is refused', async () => {
     const key = (
       await h.api('POST', '/admin/sites/web/keys', {

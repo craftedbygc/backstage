@@ -183,12 +183,16 @@ export async function applyMergeSession({save}: {save: boolean}) {
   const outcome = await publishToProject([s.projectId as ProjectId])
   mergeSession.set(undefined)
   if (outcome === 'saved' || outcome === 'downloaded') {
-    await setVersionStatus(s.version, 'merged')
+    const marked = await setVersionStatus(s.version, 'merged')
+    const done =
+      outcome === 'saved'
+        ? 'Saved to the project'
+        : 'The project file was downloaded'
     notify.success(
       `Merged “${s.version.label}”`,
-      outcome === 'saved'
-        ? 'Saved to the project and marked merged.'
-        : 'The project file was downloaded and the version marked merged.',
+      marked
+        ? `${done} and the version marked merged.`
+        : `${done}. The version is still listed as open.`,
       [],
       true,
     )

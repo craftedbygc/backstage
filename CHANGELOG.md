@@ -10,6 +10,12 @@
     Lite used to leave them out, which lost the keyframes of a project animated
     in full Studio.
 - New features
+  - **Studio, versions server:** **Request publish** on a remote version asks
+    the developers to publish it. They get a notification with **Review** and
+    **Dismiss request**, the first answer counts for everyone, and the person
+    who asked is told once the version is live. If you host your own versions
+    server, apply its new migration before you deploy it. See
+    [Ask for a version to be published](https://backstage.unseen.co/docs/guide/manual/remote-versions#ask-for-a-version-to-be-published).
   - **Studio, dev server:** **Save version** works with only the dev server
     running. Versions are kept on your computer, out of git: preview them, and
     press **Use this version** to go back to one. With remote versions set up

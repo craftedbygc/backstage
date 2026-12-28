@@ -92,7 +92,7 @@ type RemoteAccess =
   {state: 'unknown'} | {state: 'ok'; access: RemoteVersionsAccess}
 
 /** What the last successful access check said; the panel footer shows it. */
-const remoteAccess = new Atom<RemoteAccess>({state: 'unknown'})
+export const remoteAccess = new Atom<RemoteAccess>({state: 'unknown'})
 
 // ---------------------------------------------------------------------------
 // Enter access key dialog
@@ -321,21 +321,24 @@ export function toggleVersionsPanel(open?: boolean) {
 // ---------------------------------------------------------------------------
 // Row actions
 
-function bumpVersionsChanged() {
+export function bumpVersionsChanged() {
   versionsChanged.set(versionsChanged.get() + 1)
 }
 
-/** Runs a panel action: bumps the lists on success, toasts on failure. */
-async function runVersionAction<T>(
+/** Runs a panel action, and toasts on failure. */
+export async function runVersionAction<T>(
   what: string,
   place: VersionPlace,
   fn: (p: RemoteVersionsProvider) => Promise<T>,
-): Promise<{ok: true; value: T} | {ok: false}> {
+): Promise<{ok: true; value: NonNullable<T>} | {ok: false}> {
   try {
     const value = await withAccess('view', fn, place)
     if (value === undefined) return {ok: false} // cancelled the key dialog
-    return {ok: true, value}
+    return {ok: true, value: value as NonNullable<T>}
   } catch (e) {
+    // Someone else changed it first: show what it is now.
+    if (e instanceof RemoteVersionsError && e.code === 'conflict')
+      bumpVersionsChanged()
     notify.error(`Couldn't ${what}`, (e as Error).message, [], true)
     return {ok: false}
   }
@@ -374,14 +377,35 @@ export async function renameVersion(
   return r.ok
 }
 
+/** Who answers, for servers that only know a key. */
+export function statusAuthor(): {name: string} | undefined {
+  const name = signedInPerson.get()?.name || getAuthorName()
+  return name ? {name} : undefined
+}
+
+/** Versions this page merged or dismissed: no need to say who did. */
+export const answeredHere = new Set<string>()
+
+/** @param from - only change it from this status, if someone else was faster */
 export async function setVersionStatus(
   {projectId, id, place}: VersionRef,
   status: VersionStatus,
+  from?: VersionStatus,
 ): Promise<boolean> {
   const r = await runVersionAction('update the version', place, (p) =>
-    p.update(projectId, id, {status}),
+    p.update(
+      projectId,
+      id,
+      place === 'computer'
+        ? {status}
+        : {status, fromStatus: from, by: statusAuthor()},
+    ),
   )
-  if (r.ok) bumpVersionsChanged()
+  if (r.ok) {
+    if (status === 'open') answeredHere.delete(id)
+    else answeredHere.add(id)
+    bumpVersionsChanged()
+  }
   return r.ok
 }
 

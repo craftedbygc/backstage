@@ -1,6 +1,8 @@
 import type {
   OnDiskStateLike,
+  PublishRequest,
   RemoteVersionMeta,
+  VersionResolution,
   VersionStatus,
 } from '../protocol'
 
@@ -119,6 +121,10 @@ export type VersionPatchRecord = {
   status?: VersionStatus
   /** `null` restores a soft-deleted version. */
   deletedAt?: string | null
+  /** `null` withdraws it. */
+  request?: PublishRequest | null
+  /** `null` clears it, when a version is open again. */
+  resolution?: VersionResolution | null
   updatedAt: string
 }
 
@@ -161,11 +167,25 @@ export interface VersionStore {
     record: VersionRecord,
     body: VersionBody,
   ): Promise<void>
+  /**
+   * Changes only the patch's fields. With `ifStatus`, only while the version
+   * has one of those statuses, checked and changed in one step: of two people
+   * answering at once, one gets `undefined`, as for a missing version.
+   */
   update(
     scope: VersionScope,
     id: string,
     patch: VersionPatchRecord,
+    ifStatus?: readonly VersionStatus[],
   ): Promise<VersionRecord | undefined>
+  /**
+   * A site's versions with a publish request, newest request first, without
+   * deleted ones: those still open, and those answered since `answeredSince`.
+   */
+  listRequests(
+    scope: {accountId: string; siteId: string},
+    query: {answeredSince: string; limit: number},
+  ): Promise<VersionRecord[]>
   /** Deletes for good, blob included. For retention jobs. */
   purge(scope: VersionScope, id: string): Promise<boolean>
 }
@@ -189,7 +209,36 @@ export function applyVersionPatch(
   else if (patch.note !== undefined) next.note = patch.note
   if (patch.deletedAt === null) delete next.deletedAt
   else if (patch.deletedAt !== undefined) next.deletedAt = patch.deletedAt
+  if (patch.request === null) delete next.request
+  else if (patch.request !== undefined) next.request = patch.request
+  if (patch.resolution === null) delete next.resolution
+  else if (patch.resolution !== undefined) next.resolution = patch.resolution
   return next
+}
+
+/** Picks and sorts publish requests the way every backend must. */
+export function pickRequests(
+  records: VersionRecord[],
+  query: {answeredSince: string; limit: number},
+): VersionRecord[] {
+  return records
+    .filter(
+      (v) =>
+        v.request &&
+        !v.deletedAt &&
+        (v.status === 'open' ||
+          (v.resolution && v.resolution.at >= query.answeredSince)),
+    )
+    .sort((a, b) =>
+      a.request!.at === b.request!.at
+        ? a.id < b.id
+          ? 1
+          : -1
+        : a.request!.at < b.request!.at
+          ? 1
+          : -1,
+    )
+    .slice(0, query.limit)
 }
 
 /** Sums up one project's versions the way every backend must. */

@@ -1,10 +1,11 @@
 # Publish requests
 
-**Status:** plan, 2026-12-28. Nothing is built. Ticket: "Add ability to request
-a version to be published from the remote/staging site. Devs receive
-notification locally and is shared for the project so if one dev publishes or
-dismisses it, it is recorded for other devs locally. Then also a notification on
-remote for when a version has been published".
+**Status:** steps 1 to 4 and the docs are built, 2026-12-28. Not deployed: the
+hosted server still needs the migration and a deploy (step 5). Ticket: "Add
+ability to request a version to be published from the remote/staging site. Devs
+receive notification locally and is shared for the project so if one dev
+publishes or dismisses it, it is recorded for other devs locally. Then also a
+notification on remote for when a version has been published".
 
 The ticket's screenshot is the Versions panel on a remote site, signed in: two
 versions by different people, each with only a name, author, age and change
@@ -31,15 +32,15 @@ separate request object, so the two can't disagree.
 
 ```
               Request publish           Apply & save to project
-open ───────────────────▶ requested ───────────────────────▶ merged ──deploy──▶ on this site
+open ───────────────────▶ requested ───────────────────────▶ merged ──deploy──▶ live
   ▲        Withdraw           │  ▲
   └───────────────────────────┤  │ Reopen, or ask again
                               ▼  │
                            dismissed
 ```
 
-"On this site" isn't stored. A merge puts the version's revision into the state
-file's history, so a remote page can tell that its own build has it.
+"Live" isn't stored. A merge puts the version's revision into the state file's
+history, so a remote page can tell that its own build has it.
 
 ## How it behaves
 
@@ -47,12 +48,11 @@ file's history, so a remote page can tell that its own build has it.
 
 - Each open version gets **Request publish**, with an optional note. Anyone with
   access can ask, for any version: a client may pick a designer's.
-- The row then shows **Publish requested**, by whom, and **Withdraw**.
-- The badge follows the outcome: **Merged, waiting for a deploy**, then **On
-  this site**, or **Dismissed** with who and why.
-- The person who asked and the version's author get a notification when it is
-  merged, when it is on the site, and when it is dismissed. Everyone else just
-  sees the badge.
+- The row then shows **Requested**, by whom, and **Withdraw request**.
+- The badge follows the outcome: **Merged** ("Waiting for a deploy"), then
+  **Live**, or **Dismissed** with who.
+- The person who asked and the version's author get one notification, when it is
+  live. Merging and dismissing only change the badge (Ash, 2026-12-28).
 
 ### On a developer's machine
 
@@ -79,14 +79,12 @@ for people who use a key, since a key doesn't say who they are.
 
 ## How each side finds out: polling
 
-**Every 60 seconds while the tab is visible, plus on focus.** One new call,
+**On load, then every 60 seconds while the tab is visible, plus on focus.** The
+same for developers and remote pages (Ash, 2026-12-28). One new call,
 `GET /v1/sites/:site/requests`, returns the requests waiting and those answered
 in the last 30 days, for all the page's projects at once.
 
-- **Developers** (`mode: 'dev'`) poll whenever they have access.
-- **Remote pages** ask once on load, then poll only while a request of yours is
-  waiting.
-- Without a key or sign-in it doesn't poll, and it never opens the key dialog.
+Without a key or sign-in it doesn't poll, and it never opens the key dialog.
 
 Cost, against Cloudflare's Free plan (checked 2026-12-28):
 
@@ -126,7 +124,7 @@ CREATE INDEX versions_requested ON versions (account_id, site_id, requested_at)
 
 **Routes:** `GET /v1/sites/:site/requests`; `POST` and
 `DELETE …/versions/:id/request`; and `PATCH …/versions/:id` with a status also
-takes a note and the status it expects to replace.
+takes the name to record and the status it expects to replace (`fromStatus`).
 
 **Two developers at once.** `update()` reads a version, then writes every field
 back, so one change can silently undo another. It must write only the fields
@@ -173,50 +171,57 @@ are in [ai-support.md](./ai-support.md) ("Hosted server").
 
 ## When things go wrong
 
-| Case                                       | What happens                                                                                             |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| Offline, or the server is down             | Polling fails silently and retries. A click shows an error and changes nothing                           |
-| No dev server                              | The notification still comes. Merging downloads the file and marks it merged, as today                   |
-| Signed out, or no key                      | No notifications. Opening Versions asks for access, as today                                             |
-| File saved, but marking it merged fails    | The request stays. Studio checks its saved state again on the next poll and marks it then                |
-| Merged but never committed                 | Everyone sees "waiting for a deploy". Reopen puts it back                                                |
-| Version deleted while requested            | The request goes with it; restoring brings it back                                                       |
-| The merge skipped some changes             | Still "merged" and later "on this site": the badge means the version was taken, not that every value was |
-| Over 50 revisions between merge and deploy | "On this site" is missed; the badge stays on "waiting for a deploy"                                      |
+| Case                                       | What happens                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Offline, or the server is down             | Polling fails silently and retries. A click shows an error and changes nothing                   |
+| No dev server                              | The notification still comes. Merging downloads the file and marks it merged, as today           |
+| Signed out, or no key                      | No notifications. Opening Versions asks for access, as today                                     |
+| File saved, but marking it merged fails    | The request stays. Studio checks its saved state again on the next poll and marks it then        |
+| Merged but never committed                 | Everyone sees "waiting for a deploy". Reopen puts it back                                        |
+| Version deleted while requested            | The request goes with it; restoring brings it back                                               |
+| The merge skipped some changes             | Still "merged" and later "live": the badge means the version was taken, not that every value was |
+| Over 50 revisions between merge and deploy | "Live" is missed; the badge stays on "waiting for a deploy"                                      |
 
-**Limit:** everyone finds out in Studio. A developer without Studio open doesn't
-hear of a request until they next open it (step 6).
+**Limits:**
+
+- Everyone finds out in Studio. A developer without Studio open doesn't hear of
+  a request until they next open it (step 6).
+- A developer hears only of requests for projects the open page has loaded.
+- The live notification needs a visit within 30 days of the merge. With a key,
+  it also needs the browser that asked or saved.
+- The panel's rows have no component tests; they were checked in a browser.
 
 ## Build steps
 
 **Steps 1 to 4 cover the ticket.** Step 3 is the first point where it is useful:
 requests arrive, answers are shared, and the badge shows the outcome.
 
-| #   | Step                                                                                           | Tests                                                                                                                          | Model                                     |
-| --- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| 1   | Server: migration, storage, routes, expected status                                            | Conformance on all three backends: two answers at once, withdraw, deleted, permissions; a rolled-back Worker on the new tables | Opus                                      |
-| 2   | Plain-text notifications; provider methods; polling                                            | HTML in every field; no key means no calls; hidden tab stops                                                                   | Sonnet                                    |
-| 3   | Request, withdraw and badges in the panel; the developer's notification                        | Two browsers on the playground, one in each mode                                                                               | Sonnet, design check on the current model |
-| 4   | Outcome notifications on remote, "On this site", marking merged after a plain Publish          | Build with and without the revision; merge fails to record                                                                     | Opus                                      |
-| 5   | Guide, changelog, local Worker run, then migrate, deploy and release (Ash's go-ahead)          | A real request on the deployed demo                                                                                            | Sonnet                                    |
-| 6   | Later: a Slack message per request; "Ask to publish" in Save version; a reason when dismissing |                                                                                                                                |                                           |
+| #   | Step                                                                                                      | Tests                                                                                                                          | Model                                     |
+| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| 1   | Server: migration, storage, routes, expected status                                                       | Conformance on all three backends: two answers at once, withdraw, deleted, permissions; a rolled-back Worker on the new tables | Opus                                      |
+| 2   | Plain-text notifications; provider methods; polling                                                       | HTML in every field; no key means no calls; hidden tab stops                                                                   | Sonnet                                    |
+| 3   | Request, withdraw and badges in the panel; the developer's notification                                   | Two browsers on the playground, one in each mode                                                                               | Sonnet, design check on the current model |
+| 4   | Outcome notifications on remote, "Live", marking merged after a plain Publish                             | Build with and without the revision; merge fails to record                                                                     | Opus                                      |
+| 5   | Guide, changelog, local Worker run, then migrate, deploy and release (Ash's go-ahead)                     | A real request on the deployed demo                                                                                            | Sonnet                                    |
+| 6   | Not built. Later: a Slack message per request; "Ask to publish" in Save version; a reason when dismissing |                                                                                                                                |                                           |
 
-The migration already has the column for a dismissal reason, so step 6 needs no
-second one.
+The migration already has the column for a dismissal reason (`resolve_note`,
+unused so far), so step 6 needs no second one.
 
 [Local versions](./local-versions.md) had to come first, since both change the
 same Studio files. They are in main, so nothing blocks this now.
 
-## Decisions for Ash
+## Decisions
+
+Built as recommended, except where Ash changed them.
 
 1. **Reuse merged and dismissed as the answer to a request?** Recommended: yes.
    The catch: turning a request down also moves the version to Dismissed.
 2. **When to tell the remote person: when merged, when it's on the site, or
-   both?** Recommended: both. "Merged" alone sends them to look at a site that
-   hasn't changed.
+   both?** Ash: only when it's live.
 3. **Who gets told?** Recommended: whoever asked and the version's author. The
    alternative is everyone on the site.
 4. **Can anyone request any version?** Recommended: yes, also with a key.
-5. **Polling every minute rather than push?** Recommended: yes.
+5. **Polling every minute rather than push?** Yes. Ash: also once on load.
 6. **Is hearing about it only in Studio enough at first?** Recommended: yes,
    with Slack next if requests get missed.
