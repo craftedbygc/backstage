@@ -102,8 +102,9 @@ isn't a concern.
 
 **Push was considered.** The relay's WebSocket could carry it at almost no
 running cost. But it accepts only signed-in people on sites with agents on,
-refuses keys, and isn't used on a machine whose dev server has MCP on. Opening
-it up is much more work to save a minute's wait. Revisit if the wait annoys.
+refuses keys, and Studio never opens it in dev mode, where requests arrive.
+Opening it up is much more work to save a minute's wait. Revisit if the wait
+annoys.
 
 ## Server changes
 
