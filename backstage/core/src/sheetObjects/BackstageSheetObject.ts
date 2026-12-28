@@ -22,7 +22,10 @@ import type {IRafDriver} from '@unseenco/backstage/rafDrivers'
 import {onChange} from '@unseenco/backstage/coreExportsShared'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {resolveShowPropsOfSources} from './resolveShowPropsOf'
-import {mergeUnsanitizedObjectProps} from './unsanitizedObjectProps'
+import {
+  mergeUnsanitizedObjectProps,
+  setUnsanitizedObjectProps,
+} from './unsanitizedObjectProps'
 import type {
   TransientPropPath,
   StaticPropPath,
@@ -349,6 +352,7 @@ export default class BackstageSheetObject<
     const host = privateAPI(this)
     const sanitizedConfig = compound(config)
     host.template.reconfigure(sanitizedConfig)
+    setUnsanitizedObjectProps(host, config)
     if (opts?.transient !== undefined) {
       host.template.setTransientPropPaths(opts.transient, sanitizedConfig)
     }
@@ -366,9 +370,7 @@ export default class BackstageSheetObject<
   ): void {
     const host = privateAPI(this)
     host.template.addProps(config)
-    if (process.env.NODE_ENV !== 'production') {
-      mergeUnsanitizedObjectProps(host, config)
-    }
+    mergeUnsanitizedObjectProps(host, config)
     const mergedConfig = host.template.staticConfig
     if (opts?.transient !== undefined) {
       host.template.setTransientPropPaths(opts.transient, mergedConfig)
