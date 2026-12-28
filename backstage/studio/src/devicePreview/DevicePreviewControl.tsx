@@ -1,3 +1,4 @@
+import {isDockedMode} from '@unseenco/backstage/studio/UIRoot/isDockedMode'
 import {useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
@@ -25,7 +26,7 @@ const DevicePreviewControl: React.FC = () => {
   const {atomP} = getStudio()
   const device = useVal(atomP.ahistoric.devicePreview)?.device
   // Only docked Studio has a place for the preview.
-  const docked = useVal(atomP.ahistoric.dockedMode) ?? false
+  const docked = isDockedMode(useVal(atomP.ahistoric.dockedMode))
   const options = [
     fullSize,
     ...usePresets().map((preset) => ({

@@ -111,9 +111,16 @@ Studio has three panes around your page, and a toolbar across the top.
 Show and hide each pane from the toolbar or with `Alt`/`Option` + `1`, `2`, `3`
 (and `4` for Versions). See [Keyboard & mouse](./keyboard-shortcuts.md).
 
-### Floating and docked
+### Docked and floating
 
-By default the panes **float** over the page as cards:
+Studio opens **docked**: outline on the left, details on the right, sequencer at
+the bottom, and your page shrunk into the space between them so nothing covers
+it. Drag the gaps between panes to resize them. Panes from extensions share a
+column beside the details, as tabs when there are several; each can also float
+over the page.
+
+**Float panels** in the toolbar switches to **floating** mode, where the panes
+are cards over your full-size page:
 
 - drag a pane by its title bar; it may go partly off-screen, but its bar stays
   reachable;
@@ -121,13 +128,9 @@ By default the panes **float** over the page as cards:
 - press a pane to bring it to the front;
 - close it with the **×** in its bar (the same as the toolbar toggle).
 
-**Dock panels** in the toolbar switches to **docked** mode: outline on the left,
-details on the right, sequencer at the bottom, and your page shrunk into the
-space between them so nothing covers it. Drag the gaps between panes to resize
-them. Panes from extensions share a column beside the details, as tabs when
-there are several; each can also float over the page. **Float panels** switches
-back. Extensions can listen with `studio.ui.onDockedToggle()` and
-`studio.ui.onDockedResize()`.
+**Dock panels** switches back. Studio remembers your choice in this browser,
+until you reset Studio state. Extensions can listen with
+`studio.ui.onDockedToggle()` and `studio.ui.onDockedResize()`.
 
 ### Fitting your canvas to docked mode
 

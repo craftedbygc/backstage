@@ -76,7 +76,8 @@ export type StudioAhistoricState = {
   visibilityState: 'everythingIsHidden' | 'everythingIsVisible'
   /**
    * When true, studio panels are arranged in a fixed dock layout around a
-   * center viewport instead of floating over the page.
+   * center viewport instead of floating over the page. `undefined` until the
+   * user picks a layout, and means true: read it with `isDockedMode()`.
    */
   dockedMode?: boolean
   /** The size docked Studio shows the page at. undefined: the page itself. */
