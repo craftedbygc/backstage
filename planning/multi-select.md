@@ -2,7 +2,7 @@
 
 **Status:** built and merged into `main` (both parts, 2026-12-23). One naming
 question is open. How it behaves:
-[Select several objects](../docs/guide/manual/studio.md#select-several-objects).
+[Select several objects](../docs/guide/studio/outline.md).
 
 ## Decisions (agreed by Ash, 2026-12-23)
 

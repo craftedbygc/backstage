@@ -1,3 +1,4 @@
+import {isEmbed} from './embed'
 import {addCss, demoCss} from './kitCss'
 
 /**
@@ -88,6 +89,7 @@ export function mountDemoShell(opts: DemoShellOptions): DemoShell {
   }
 
   const root = el('div', 'pg-shell', document.body)
+  root.toggleAttribute('data-embed', isEmbed)
   root.style.setProperty('--pg-breakout', String(opts.breakout ?? 0.5))
   const page = el('div', 'pg-page', root)
   if (opts.canvas) page.appendChild(opts.canvas)

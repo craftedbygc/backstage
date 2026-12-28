@@ -4,5 +4,13 @@
   "singleQuote": true,
   "trailingComma": "all",
   "bracketSpacing": false,
-  "proseWrap": "always"
+  "proseWrap": "always",
+  "overrides": [
+    {
+      "files": "docs/**/*.md",
+      "options": {
+        "bracketSpacing": true
+      }
+    }
+  ]
 }

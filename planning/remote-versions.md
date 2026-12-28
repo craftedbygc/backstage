@@ -5,7 +5,7 @@ Free/Paid check and the follow-ups below; publishing the versions server is
 deferred.
 
 How to use and self-host it:
-[docs/guide/manual/remote-versions.md](../docs/guide/manual/remote-versions.md).
+[docs/guide/ship/versions-setup.md](../docs/guide/ship/versions-setup.md).
 Server: `packages/server` (routes in `src/handler.ts`, types and limits in
 `src/protocol.ts`). Studio: `backstage/studio/src/remoteVersions/`. Design: the
 "Backstage remote versions & merge UI" canvas (claude.ai artifact
@@ -105,7 +105,7 @@ Worker (from `packages/server`, Node ≥ 22.19): copy `.dev.vars.example` to
 
 `isStudioRequested()` from `@unseenco/backstage/studio-requested` (built
 2026-12-23; use and host notes:
-[docs/guide/manual/studio.md](../docs/guide/manual/studio.md)).
+[docs/guide/studio/index.md](../docs/guide/studio/index.md)).
 
 - A helper, and the host keeps the `import()` of Studio. A `studio.initialize()`
   option would run only after Studio is downloaded. Rejected: a loader in our

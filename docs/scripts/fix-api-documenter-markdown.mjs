@@ -164,12 +164,16 @@ function fixParameterTableTypeCells(content) {
         heading === '## Parameters'
           ? 2
           : heading === '## Properties'
-          ? 3
-          : undefined
+            ? 3
+            : undefined
       out.push(line)
       continue
     }
-    if (typeColumn !== undefined && line.startsWith('|') && !line.includes('---')) {
+    if (
+      typeColumn !== undefined &&
+      line.startsWith('|') &&
+      !line.includes('---')
+    ) {
       // Split on unescaped pipes only: union types are written `a \| b`.
       const parts = line.split(/(?<!\\)\|/)
       if (parts.length > typeColumn + 1) {
@@ -177,9 +181,14 @@ function fixParameterTableTypeCells(content) {
         if (
           trimmed &&
           !trimmed.startsWith('`') &&
-          /[<>{}]/.test(trimmed)
+          /[<>{}]|&[lg]t;/.test(trimmed)
         ) {
-          parts[typeColumn] = ` \`${trimmed.replace(/`/g, '\\`')}\` `
+          // Entities show as they are inside backticks.
+          const type = trimmed
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/`/g, '\\`')
+          parts[typeColumn] = ` \`${type}\` `
           out.push(parts.join('|'))
           continue
         }
@@ -205,16 +214,66 @@ function fixReturnsTypeLines(content) {
       !line.trim().startsWith('|') &&
       (line.includes('<') || line.includes('&lt;'))
     ) {
-      const decoded = line
-        .trim()
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
+      const decoded = line.trim().replace(/&lt;/g, '<').replace(/&gt;/g, '>')
       out.push(`\`${decoded}\``)
       continue
     }
     out.push(line)
   }
   return out.join('\n')
+}
+
+/**
+ * api-documenter escapes the Markdown people write in TSDoc, so links and bold
+ * text show their marks, and a URL ends in a stray backslash. Code samples are
+ * left alone.
+ */
+export function restoreTsdocMarkdown(content) {
+  return content
+    .split(/(^```[\s\S]*?^```)/m)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part
+            .replace(/\\\*\\\*(.+?)\\\*\\\*/g, '**$1**')
+            .replace(/\\\[([^[\]]+?)\\\](?=\(https?:)/g, '[$1]')
+            .replace(/https?:\/\/[^\s)<|]+/g, (url) =>
+              url.replace(/\\(?=[#_*])/g, ''),
+            ),
+    )
+    .join('')
+}
+
+/**
+ * `{x: 0}` to `{ x: 0 }` in code: the source has no spaces inside braces, the
+ * docs do. Leaves `${x}`, JSX (`a={b}`, `>{c}<`) and braces that open a block.
+ */
+export function spaceObjectBraces(content) {
+  const code = /^```[\s\S]*?^```|<code>[\s\S]*?<\/code>|`[^`\n]+`/gm
+  return content.replace(code, (block) =>
+    block.split('\n').map(spaceBracesInLine).join('\n'),
+  )
+}
+
+function spaceBracesInLine(line) {
+  const insertAt = new Set()
+  const open = []
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '{') {
+      const isObject =
+        !/[$=/>\-\w]/.test(line[i - 1] ?? '') && /[\w'"]/.test(line[i + 1])
+      open.push(isObject ? i : undefined)
+    } else if (line[i] === '}' && open.length) {
+      const start = open.pop()
+      if (start === undefined) continue
+      insertAt.add(start + 1)
+      if (line[i - 1] !== ' ') insertAt.add(i)
+    }
+  }
+  return line
+    .split('')
+    .map((c, i) => (insertAt.has(i) ? ` ${c}` : c))
+    .join('')
 }
 
 export function fixApiDocumenterMarkdownFiles(outputDir) {
@@ -229,7 +288,9 @@ export function fixApiDocumenterMarkdownFiles(outputDir) {
     }
     next = fixParameterTableTypeCells(next)
     next = fixReturnsTypeLines(next)
+    next = restoreTsdocMarkdown(next)
     next = usePublishedSpecifiers(next)
+    next = spaceObjectBraces(next)
 
     if (next !== content) {
       fs.writeFileSync(filePath, next)

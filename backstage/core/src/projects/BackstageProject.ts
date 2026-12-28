@@ -53,7 +53,7 @@ export type ISheetOptions = {
 /** Options passed to {@link getProject} when creating or attaching to a project. */
 export type IProjectConfig = {
   /**
-   * The state of the project, as [exported](https://backstage.unseen.co/docs/guide/manual/projects#state) by the studio.
+   * The state of the project, as [exported](https://backstage.unseen.co/docs/guide/build/projects#state) by the studio.
    */
   state?: $IntentionalAny
   assets?: {
@@ -93,7 +93,7 @@ export interface IProject {
    * If `@unseenco/backstage/studio` is used, this promise would resolve when studio has loaded
    * the state of the project into memory.
    *
-   * If `@unseenco/backstage/studio` is not used, this promise is already resolved.
+   * If `@unseenco/backstage/studio` is not used, this promise resolves right after the project is created.
    */
   readonly ready: Promise<void>
   /**
@@ -109,18 +109,18 @@ export interface IProject {
 
   /**
    * Creates a Sheet under the project
-   * @param sheetId - Sheets are identified by their `sheetId`, which must be a string longer than 3 characters
+   * @param sheetId - Sheets are identified by their `sheetId`, which must be a string of at least 3 characters
    * @param instanceIdOrOpts - Optionally provide an `instanceId`, or pass sheet options (e.g. `{ sequenceMode: 'page', gsap: true }`)
    * @param opts - Sheet options such as `{ visible: false }`, `sequenceMode`, or `gsap`
    * @returns The newly created Sheet
    *
-   * **Docs: https://backstage.unseen.co/docs/guide/manual/sheets**
+   * **Docs: https://backstage.unseen.co/docs/guide/build/sheets**
    */
   sheet(sheetId: string, instanceIdOrOpts?: string | ISheetOptions): ISheet
   /**
    * Creates a Sheet under the project (overload with explicit `instanceId`).
    *
-   * @param sheetId - Sheets are identified by their `sheetId`, which must be a string longer than 3 characters
+   * @param sheetId - Sheets are identified by their `sheetId`, which must be a string of at least 3 characters
    * @param instanceId - Instance id when creating multiple instances of the same sheet
    * @param opts - Sheet options such as `{ visible: false }`, `sequenceMode`, or `gsap`
    * @returns The newly created Sheet

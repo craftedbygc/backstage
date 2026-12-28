@@ -196,7 +196,7 @@ export function createNativeDocumentHorizontalScrollDriver(): ScrollDriver {
  * attachBackstagePageScroll(sheet, {driver: createElementScrollDriver(el)})
  * ```
  *
- * See https://backstage.unseen.co/docs/guide/manual/sheet-modes#overflow-element-scroll-no-lenis
+ * See https://backstage.unseen.co/docs/guide/build/scroll#overflow-element-scroll-no-lenis
  */
 export function createElementScrollDriver(element: HTMLElement): ScrollDriver {
   const getMaxScroll = (): number =>

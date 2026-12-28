@@ -188,7 +188,7 @@ export function compoundFromSanitizedProps<
  * @param props - Child props: plain values (shorthand) or prop type configs; may be nested.
  * @param opts - Options: `label` for Studio, `groups` to show props under collapsible headings.
  *
- * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
+ * See https://backstage.unseen.co/docs/guide/build/prop-types#common-types
  */
 export const compound = <Props extends UnknownShorthandCompoundProps>(
   props: Props,
@@ -247,7 +247,7 @@ const interpolateImage = assetInterpolatorOf<Asset>('image')
  * @param defaultValue - Default file id (the file's name in the project assets).
  * @param opts - Options: `label` for Studio, custom `interpolate`.
  *
- * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
+ * See https://backstage.unseen.co/docs/guide/build/prop-types#common-types
  */
 export const file = (
   // The defaultValue parameter is a string for convenience, but it will be converted to an Asset object
@@ -317,7 +317,7 @@ const _ensureFile = (val: unknown): File | undefined => {
  * @param defaultValue - The points, and optionally their times and the look.
  * @param opts - Options: `label` for Studio.
  *
- * See https://backstage.unseen.co/docs/guide/manual/camera-paths
+ * See https://backstage.unseen.co/docs/guide/studio/camera-paths
  */
 export const path = (
   defaultValue: PathInput,
@@ -359,7 +359,7 @@ export const path = (
  * @param defaultValue - Default image id (the image's name in the project assets).
  * @param opts - Options: `label` for Studio, `persist` (default `true`), custom `interpolate`.
  *
- * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
+ * See https://backstage.unseen.co/docs/guide/build/prop-types#common-types
  */
 export const image = (
   // The defaultValue parameter is a string for convenience, but it will be converted to an Asset object
@@ -425,7 +425,7 @@ const _ensureImage = (val: unknown): Asset | undefined => {
  *   x: types.number(0)
  * })
  *
- * // With a range (note that opts.range is just a visual guide, not a validation rule)
+ * // With a range: Studio shows a slider, and values outside it are clamped
  * const x = types.number(0, {range: [0, 10]}) // limited to 0 and 10
  *
  * // With custom nudging
@@ -439,18 +439,16 @@ const _ensureImage = (val: unknown): Asset | undefined => {
  *
  * // With custom nudging function
  * const x = types.number(0, {
- *   nudgeFn: (
+ *   nudgeFn: ({
  *     // the mouse movement (in pixels)
- *     deltaX: number,
+ *     deltaX,
  *     // the movement as a fraction of the width of the number editor's input
- *     deltaFraction: number,
+ *     deltaFraction,
  *     // A multiplier that's usually 1, but might be another number if user wants to nudge slower/faster
- *     magnitude: number,
- *     // the configuration of the number
- *     config: {nudgeMultiplier?: number; range?: [number, number]},
- *   ): number => {
- *     return deltaX * magnitude
- *   },
+ *     magnitude,
+ *     // the configuration of the number, e.g. its range and nudgeMultiplier
+ *     config,
+ *   }) => deltaX * magnitude,
  * })
  * ```
  *
@@ -458,7 +456,7 @@ const _ensureImage = (val: unknown): Asset | undefined => {
  * @param opts - The options (See usage examples)
  * @returns A number prop config
  *
- * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
+ * See https://backstage.unseen.co/docs/guide/build/prop-types#common-types
  */
 export const number = (
   defaultValue: number,
@@ -603,7 +601,7 @@ const _interpolateNumber = (
  * @param defaultValue - Initial color; defaults to opaque black
  * @param opts - Optional `{ label }` for the Studio
  *
- * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
+ * See https://backstage.unseen.co/docs/guide/build/prop-types#common-types
  */
 export const rgba = (
   defaultValue: Rgba = {r: 0, g: 0, b: 0, a: 1},
@@ -721,7 +719,7 @@ const _interpolateRgba = (
  * @param defaultValue - The default value (must be a boolean)
  * @param opts - Options (See usage examples)
  *
- * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
+ * See https://backstage.unseen.co/docs/guide/build/prop-types#common-types
  */
 export const boolean = (
   defaultValue: boolean,
@@ -782,7 +780,7 @@ function leftInterpolate<T>(left: T): T {
  * @param opts - The options (See usage examples)
  * @returns A string prop type
  *
- * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
+ * See https://backstage.unseen.co/docs/guide/build/prop-types#common-types
  */
 export const string = (
   defaultValue: string,
@@ -836,7 +834,7 @@ function _ensureString(s: unknown): string | undefined {
  *
  * @returns A stringLiteral prop type
  *
- * See https://backstage.unseen.co/docs/guide/manual/prop-types#common-types
+ * See https://backstage.unseen.co/docs/guide/build/prop-types#common-types
  */
 export function stringLiteral<
   ValuesAndLabels extends {[key in string]: string},
@@ -971,7 +969,7 @@ export interface PropTypeConfig_Number extends ISimplePropType<
   'number',
   number
 > {
-  /** Optional min/max shown in the Studio number editor (not a runtime clamp). */
+  /** Optional min/max: saved and keyframe values are clamped to it, and Studio shows a slider. */
   range?: [min: number, max: number]
   /** Custom nudging behavior when dragging the number in the Studio. */
   nudgeFn: NumberNudgeFn

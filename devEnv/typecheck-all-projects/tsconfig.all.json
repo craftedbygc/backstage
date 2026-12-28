@@ -17,6 +17,7 @@
     {"path": "../../packages/server"},
     {"path": "../../compat-tests"},
     {"path": "../../devEnv"},
-    {"path": "../../devEnv/evals"}
+    {"path": "../../devEnv/evals"},
+    {"path": "../../devEnv/docsSync"}
   ]
 }

@@ -50,6 +50,12 @@ export function buildPackageDocs(opts: {
     ],
     {cwd: opts.monorepoRoot, stdio: ['ignore', 'ignore', 'inherit']},
   )
+  for (const file of fs.readdirSync(apiDir)) {
+    const page = path.join(apiDir, file)
+    if (/^---\nhidden: true\n/.test(fs.readFileSync(page, 'utf8'))) {
+      fs.rmSync(page)
+    }
+  }
   const apiPackages = readApiPackages(apiDir)
   if (apiPackages.length === 0) {
     throw new Error(

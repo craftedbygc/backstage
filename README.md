@@ -2,7 +2,7 @@
 
 A fork of [Theatre.js](https://github.com/theatre-js/theatre), maintained internally by Unseen Studio.
 
-Docs: [backstage.unseen.co/docs](https://backstage.unseen.co/docs/guide/). See the [changelog](https://github.com/craftedbygc/backstage/blob/main/CHANGELOG.md) for what's changed.
+Docs: [backstage.unseen.co/docs](https://backstage.unseen.co/docs/guide/start/). See the [changelog](https://github.com/craftedbygc/backstage/blob/main/CHANGELOG.md) for what's changed.
 
 Backstage.js is a motion-design library for the web: you define animations in code and refine them in a visual editor (Studio). This fork publishes under the `@unseenco` npm scope (e.g. `@unseenco/backstage`, `@unseenco/backstage/studio`).
 
@@ -12,14 +12,14 @@ For the original project, docs, and community, see [theatrejs.com](https://www.t
 
 | Package | Description |
 | --- | --- |
-| [`@unseenco/backstage`](https://backstage.unseen.co/docs/guide/manual/) | Runtime animation library (ships in production bundles) |
-| [`@unseenco/backstage/core-lite`](https://backstage.unseen.co/docs/guide/backstage-lite/) | Smaller runtime without sequence playback |
-| [`@unseenco/backstage/studio`](https://backstage.unseen.co/docs/guide/manual/studio) | Visual editor (dev-time only) |
-| [`@unseenco/backstage/studio-lite`](https://backstage.unseen.co/docs/guide/backstage-lite/) | Smaller editor for static values (dev-time only) |
-| [`@unseenco/backstage/threejs`](https://backstage.unseen.co/docs/guide/extensions/threejs) | Three.js helpers (`autoAddObject`); the Studio extension is `/threejs/extension` (dev-time only), and React Three Fiber bindings are `/threejs/r3f` |
-| [`@unseenco/backstage/gsap`](https://backstage.unseen.co/docs/guide/extensions/gsap) | Bridge between GSAP timelines and Backstage sequences |
-| [`@unseenco/backstage/animejs`](https://backstage.unseen.co/docs/guide/extensions/animejs) | Bridge between Anime.js animations and Backstage sequences |
-| [`@unseenco/backstage/dev-server`](https://backstage.unseen.co/docs/guide/manual/dev-server) | Dev server and Vite plugin that save Studio state to disk (`backstage dev`) |
+| [`@unseenco/backstage`](https://backstage.unseen.co/docs/guide/start/) | Runtime animation library (ships in production bundles) |
+| [`@unseenco/backstage/core-lite`](https://backstage.unseen.co/docs/guide/lite/) | Smaller runtime without sequence playback |
+| [`@unseenco/backstage/studio`](https://backstage.unseen.co/docs/guide/reference/studio-options) | Visual editor (dev-time only) |
+| [`@unseenco/backstage/studio-lite`](https://backstage.unseen.co/docs/guide/lite/) | Smaller editor for static values (dev-time only) |
+| [`@unseenco/backstage/threejs`](https://backstage.unseen.co/docs/guide/integrations/three-js) | Three.js helpers (`autoAddObject`); the Studio extension is `/threejs/extension` (dev-time only), and React Three Fiber bindings are `/threejs/r3f` |
+| [`@unseenco/backstage/gsap`](https://backstage.unseen.co/docs/guide/integrations/gsap) | Bridge between GSAP timelines and Backstage sequences |
+| [`@unseenco/backstage/animejs`](https://backstage.unseen.co/docs/guide/integrations/animejs) | Bridge between Anime.js animations and Backstage sequences |
+| [`@unseenco/backstage/dev-server`](https://backstage.unseen.co/docs/guide/ship/dev-server) | Dev server and Vite plugin that save Studio state to disk (`backstage dev`) |
 | [`@unseenco/backstage/dataverse`](https://backstage.unseen.co/docs/api/backstage-dataverse) | Reactive dataflow library used internally |
 | [`@unseenco/backstage/react`](https://github.com/craftedbygc/backstage/blob/main/packages/react/README.md) | React bindings |
 | [`@unseenco/backstage/browser-bundles`](https://github.com/craftedbygc/backstage/blob/main/packages/browser-bundles/README.md) | Pre-built browser bundles |

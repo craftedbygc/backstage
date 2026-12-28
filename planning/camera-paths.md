@@ -1,7 +1,7 @@
 # Camera paths
 
 **Status:** built on 2026-12-23. How to use it is in the
-[guide](../docs/guide/manual/camera-paths.md); this is how it works and why.
+[guide](../docs/guide/studio/camera-paths.md); this is how it works and why.
 Based on a teammate's prototype, the
 [Camera path editor](https://claude.ai/artifact/Y2X4eM9i5MZX3aMSNx6VZS).
 

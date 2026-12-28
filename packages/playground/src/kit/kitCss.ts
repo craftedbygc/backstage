@@ -206,6 +206,9 @@ const shellCss = `
   .pg-btn { flex: none; }
   .pg-btn:first-child { margin-left: auto; }
 }
+/* In a docs page, which has its own caption. */
+.pg-shell[data-embed] { --pg-caption: 0px; }
+.pg-shell[data-embed] .pg-caption { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .pg-shell[data-ready] :is(.pg-stage, .pg-breakout, .pg-caption) { transition: none; }
 }

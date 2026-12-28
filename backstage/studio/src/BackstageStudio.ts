@@ -77,11 +77,11 @@ export interface ITransactionAPI {
    * Usage:
    * ```ts
    * const obj = sheet.object("box", {x: 0, y: 0})
-   * studio.transaction(({set}) => {
+   * studio.transaction(({unset}) => {
    *   // set props.x to its default value
    *   unset(obj.props.x)
    *   // set all props to their default value
-   *   set(obj.props)
+   *   unset(obj.props)
    * })
    * ```
    * @param pointer - A pointer, like object.props

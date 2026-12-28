@@ -41,7 +41,7 @@ Clips are stored as `GsapClipTrack` rows on the outline proxy object (`GSAP/<lab
 
 `autoRegisterGsapAnimations()` (`src/autoRegisterGsapAnimations.ts`) picks up paused animations by itself; naming and release code is shared with Anime.js in `backstage/shared/src/autoRegister/`.
 
-User-facing docs: `docs/guide/extensions/gsap.md`.
+User-facing docs: `docs/guide/integrations/gsap.md`.
 
 The pipeline is shared with `packages/animejs` (`backstage/shared/src/animationLibraries/`): registry entries may carry an `adapter`; no adapter means GSAP. Keep GSAP behaviour unchanged when editing shared code. `registerGsapAnimation({callbacks})` runs the animation's own callbacks during sequence playback (off by default).
 
@@ -57,7 +57,7 @@ Register in root `devEnv/cli.ts`, `tsconfig.base.json`, and `devEnv/typecheck-al
 
 ## v2 notes (partial)
 
-- **Page mode (sequencer):** `project.sheet(id, { sequenceMode: 'page', gsap: true })` — see `docs/guide/extensions/gsap.md`. Playground: `/shared/gsap-page-mode/` (`?scroll=horizontal` or `?scroll=lenis` for the other scrollers).
+- **Page mode (sequencer):** `project.sheet(id, { sequenceMode: 'page', gsap: true })` — see `docs/guide/integrations/gsap.md`. Playground: `/shared/gsap-page-mode/` (`?scroll=horizontal` or `?scroll=lenis` for the other scrollers).
 - **ScrollTrigger (page mode):** `registerGsapScrollTrigger()` / `registerAllGsapScrollTriggers()` — read-only sequencer bars, for triggers on the configured page scroller and axis (`configureBackstageGsap({pageScroll})`; default: document, vertical). Backstage resolves the plugin from `gsap/ScrollTrigger` (or `bindGsapScrollTriggerPlugin()` / `globalThis.ScrollTrigger`).
 - **Page / route modes (later):** multiple sequences per route; variant-aware binding.
 - Time mode playground: `/shared/gsap-tweens/`

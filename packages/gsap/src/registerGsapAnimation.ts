@@ -73,7 +73,7 @@ export type RegisterGsapAnimationResult = {
  * registerGsapAnimation(tween, sheet, {label: 'Box move'})
  * ```
  *
- * See https://backstage.unseen.co/docs/guide/extensions/gsap
+ * See https://backstage.unseen.co/docs/guide/integrations/gsap
  */
 export function registerGsapAnimation(
   animation: GsapTweenLike,

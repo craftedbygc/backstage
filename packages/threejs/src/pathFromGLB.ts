@@ -29,7 +29,7 @@ export type PathFromGLBOptions =
   | {
       /**
        * The name of a curve. Needs the
-       * {@link https://backstage.unseen.co/docs/guide/manual/camera-paths#from-blender | Blender add-on},
+       * {@link https://backstage.unseen.co/docs/guide/build/camera-paths#from-blender | Blender add-on},
        * since a GLB has no curves.
        */
       curve: string
@@ -199,7 +199,7 @@ function pathFromCurve(gltf: GLTFLike, name: string): PathInput {
   const curve = readCurve(object.userData[CURVE_PROPERTY])
   if (!curve) {
     throw new Error(
-      `pathFromGLB(): "${name}" has no curve in it. Turn on the Backstage paths add-on in Blender and export it again: https://backstage.unseen.co/docs/guide/manual/camera-paths#from-blender`,
+      `pathFromGLB(): "${name}" has no curve in it. Turn on the Backstage paths add-on in Blender and export it again: https://backstage.unseen.co/docs/guide/build/camera-paths#from-blender`,
     )
   }
   const matrix = matrixInScene(object, gltf.scene)

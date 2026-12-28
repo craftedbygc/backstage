@@ -10,14 +10,14 @@ but **different imports**. It is one npm package with the subpaths below:
 `npm i @unseenco/backstage`, plus `three`, `gsap`, `animejs`, `lenis` or `react`
 if you use those.
 
-| Theatre.js                 | Backstage                                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `@theatre/core`            | `@unseenco/backstage`                                                                                                                 |
-| `@theatre/studio`          | `@unseenco/backstage/studio` (default export: `studio`)                                                                               |
-| `@theatre/dataverse`       | `@unseenco/backstage/dataverse`                                                                                                       |
-| `@theatre/react`           | `@unseenco/backstage/react` (`useVal`, `usePrism`)                                                                                    |
-| `@theatre/r3f`             | `@unseenco/backstage/threejs/r3f` (`useAutoAdd()`, `<BackstageDevtools />`, [guide](guide/getting-started/with-react-three-fiber.md)) |
-| `@theatre/browser-bundles` | `@unseenco/backstage/browser-bundles/core-and-studio.js`                                                                              |
+| Theatre.js                 | Backstage                                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `@theatre/core`            | `@unseenco/backstage`                                                                                                  |
+| `@theatre/studio`          | `@unseenco/backstage/studio` (default export: `studio`)                                                                |
+| `@theatre/dataverse`       | `@unseenco/backstage/dataverse`                                                                                        |
+| `@theatre/react`           | `@unseenco/backstage/react` (`useVal`, `usePrism`)                                                                     |
+| `@theatre/r3f`             | `@unseenco/backstage/threejs/r3f` (`useAutoAdd()`, `<BackstageDevtools />`, [guide](guide/start/react-three-fiber.md)) |
+| `@theatre/browser-bundles` | `@unseenco/backstage/browser-bundles/core-and-studio.js`                                                               |
 
 Never import from `@theatre/*`. Gone: `sequence.attachAudio()`, `__actions__`
 (use `studio.addDetailsButtons()`) and `studio.createPane()` (use
@@ -28,56 +28,57 @@ Never import from `@theatre/*`. Gone: `sequence.attachAudio()`, `__actions__`
 Studio is AGPL and dev-only. Keep it out of production with a dynamic import:
 
 ```ts
-import {getProject, types} from '@unseenco/backstage'
+import { getProject, types } from '@unseenco/backstage'
 import state from './backstage/homepage.json' // saved by Studio; omit until the first save
 
 if (import.meta.env.DEV) {
-  const {default: studio} = await import('@unseenco/backstage/studio')
+  const { default: studio } = await import('@unseenco/backstage/studio')
   studio.initialize()
 }
 
-const project = getProject('Homepage', {state})
+const project = getProject('Homepage', { state })
 const sheet = project.sheet('Main')
 const box = sheet.object('Box', {
   x: 0,
-  opacity: types.number(1, {range: [0, 1]}),
+  opacity: types.number(1, { range: [0, 1] }),
 })
 box.onValuesChange((v) => {
   el.style.transform = `translateX(${v.x}px)`
   el.style.opacity = String(v.opacity)
 })
-project.ready.then(() => sheet.sequence.play({iterationCount: Infinity}))
+project.ready.then(() => sheet.sequence.play({ iterationCount: Infinity }))
 ```
 
 Without `{state}`, edits live only in localStorage. Saved values are matched by
 sheet id and object key, so don't rename them. See
-[projects](guide/manual/projects.md) and [Studio](guide/manual/studio.md).
+[projects](guide/build/projects.md) and
+[Studio](guide/reference/studio-options.md).
 
 ## Features not in Theatre.js
 
-- **[Shorthand props](guide/manual/prop-types.md):** plain values and nested
+- **[Shorthand props](guide/build/prop-types.md):** plain values and nested
   objects are inferred; use `types.*` for options.
-- **[Shared objects](guide/manual/shared-objects.md):** `{shared: true}` on
+- **[Shared objects](guide/build/shared-objects.md):** `{shared: true}` on
   `sheet.object()` or `autoAddObject()` shares static values across sheets.
-- **[Factories](guide/manual/created-objects.md):**
+- **[Factories](guide/build/object-factories.md):**
   `sheet.factory(name, create)` lets people add objects in Studio.
-- **[Animation clips](guide/manual/animation-clips.md):** play one object's
+- **[Animation clips](guide/studio/animation-clips.md):** play one object's
   keyframes on another, or move a camera along a
-  [path](guide/manual/camera-paths.md) (`types.path()`).
-- **[Sheet variants](guide/manual/sheet-variants.md):** per-breakpoint values
-  and sequences, `sheet.declareSequenceVariants([...])`.
-- **[Page mode](guide/manual/sheet-modes.md):**
+  [path](guide/studio/camera-paths.md) (`types.path()`).
+- **[Sheet variants](guide/build/variants.md):** per-breakpoint values and
+  sequences, `sheet.declareSequenceVariants([...])`.
+- **[Page mode](guide/build/scroll.md):**
   `project.sheet('Main', {sequenceMode: 'page'})` drives the sequence from
   scroll (0–100); `attachBackstagePageScroll`, `createElementScrollDriver`, and
   `createLenisScrollDriver` from `@unseenco/backstage/lenis`.
 - **GSAP / Anime.js:** `@unseenco/backstage/gsap` and `/animejs` put tweens,
   timelines and scroll triggers on the sequence (sheet options `gsap`,
-  `animejs`). [GSAP](guide/extensions/gsap.md),
-  [Anime.js](guide/extensions/animejs.md)
+  `animejs`). [GSAP](guide/integrations/gsap.md),
+  [Anime.js](guide/integrations/animejs.md)
 - **core-lite / studio-lite:** `@unseenco/backstage/core-lite` and
   `/studio-lite`, static props and variants only. Don't mix core and core-lite
-  in one bundle. [Lite](guide/backstage-lite/index.md)
-- **[Three.js](guide/extensions/threejs.md):**
+  in one bundle. [Lite](guide/lite/index.md)
+- **[Three.js](guide/integrations/three-js.md):**
   `autoAddObject(object, sheet, {objectKey})` from
   `@unseenco/backstage/threejs`; Studio devtools: `buildExtension` from
   `/threejs/extension` (no default export), registered with
@@ -86,11 +87,11 @@ sheet id and object key, so don't rename them. See
   `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`; otherwise
   `npx backstage dev`. Map project ids to files in `backstage.config.json`:
   `{"projects": {"Homepage": "src/backstage/homepage.json"}}`.
-  [Guide](guide/manual/dev-server.md)
-- **Remote versions:** save versions from deployed sites with
-  `httpVersionsProvider` (from `/studio`). Never put access keys in a build.
-  Gate Studio there with `/studio-requested`.
-  [Guide](guide/manual/remote-versions.md)
+  [Guide](guide/ship/dev-server.md)
+- **Agents in Studio:** `mcp: true` or `--mcp` on the dev server.
+  [Guide](guide/agents/what-agents-can-do.md)
+- **Studio on a deployed site:** load it only when `isStudioRequested()` from
+  `/studio-requested` says so. [Guide](guide/ship/studio-on-a-live-site.md)
 
 ## Workflow skills
 

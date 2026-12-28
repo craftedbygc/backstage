@@ -3,7 +3,7 @@
 Status: v1 built. Left: the "Later" list.
 
 How to use it:
-[docs/guide/manual/dev-server.md](../docs/guide/manual/dev-server.md). The code
+[docs/guide/ship/dev-server.md](../docs/guide/ship/dev-server.md). The code
 is in `packages/dev-server` and `backstage/studio/src/devServer`. Design sketch:
 the "Backstage remote versions & merge UI" canvas (Local dev server section).
 

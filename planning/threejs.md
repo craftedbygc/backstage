@@ -2,7 +2,7 @@
 
 Read this before working on `packages/threejs` (and its `AGENTS.md`). Two rounds
 of fixes and features are built and on `main`; the user docs are in
-`docs/guide/extensions/threejs.md`.
+`docs/guide/integrations/three-js.md`.
 
 ## Rules
 

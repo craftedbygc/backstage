@@ -4,7 +4,7 @@ A glTF file has no curves: they are exported as empty objects, or as loose edges
 This adds the points and handles of each one to its object, on every export.
 
 Install it with Edit > Preferences > Add-ons > Install from Disk.
-Guide: https://backstage.unseen.co/docs/guide/manual/camera-paths#from-blender
+Guide: https://backstage.unseen.co/docs/guide/build/camera-paths#from-blender
 
 MIT-0: use it as you like.
 """

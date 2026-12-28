@@ -55,7 +55,7 @@ function valueOf(path: PathValue | PathInput): PathValue {
  * Where something is on a path, and which way it is turned. Animation clips do
  * this for you: use it to move something along a path from code.
  *
- * **Docs: https://backstage.unseen.co/docs/guide/manual/camera-paths**
+ * **Docs: https://backstage.unseen.co/docs/guide/build/camera-paths#without-a-clip**
  *
  * @param path - The value of a `types.path()` prop
  * @param time - From 0 (the start) to 1 (the end)

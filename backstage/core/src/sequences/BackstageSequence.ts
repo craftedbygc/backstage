@@ -22,7 +22,7 @@ export interface ISequence {
    * Returns a promise that either resolves to true when the playback completes,
    * or resolves to false if playback gets interrupted (for example by calling sequence.pause())
    *
-   * @returns A promise that resolves when the playback is finished, or rejects if interruped
+   * @returns A promise that resolves to `true` when the playback is finished, or to `false` if it is interrupted
    *
    * @example
    * Usage:
@@ -43,7 +43,7 @@ export interface ISequence {
    * sheet.sequence.play({direction: 'reverse'})
    *
    * // plays the sequence back and forth forever (until interrupted)
-   * sheet.sequence.play({iterationCount: Infinity, direction: 'alternateReverse})
+   * sheet.sequence.play({iterationCount: Infinity, direction: 'alternateReverse'})
    *
    * // plays the sequence and logs "done" once playback is finished
    * sheet.sequence.play().then(() => console.log('done'))
@@ -72,7 +72,7 @@ export interface ISequence {
     /**
      * Optionally provide a rafDriver to use for the playback. It'll default to
      * the core driver if not provided, which is a `requestAnimationFrame()` driver.
-     * Learn how to use `rafDriver`s [from the docs](https://backstage.unseen.co/docs/guide/manual/advanced#rafdrivers).
+     * Learn how to use `rafDriver`s [from the docs](https://backstage.unseen.co/docs/guide/build/advanced#rafdrivers).
      */
     rafDriver?: IRafDriver
   }): Promise<boolean>

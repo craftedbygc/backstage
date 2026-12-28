@@ -147,7 +147,7 @@ export interface ISheet {
   /**
    * Creates a child object for the sheet
    *
-   * **Docs: https://backstage.unseen.co/docs/guide/manual/objects**
+   * **Docs: https://backstage.unseen.co/docs/guide/build/objects**
    *
    * @param key - Each object is identified by a key, which is a non-empty string
    * @param props - The props of the object. See examples
@@ -207,7 +207,7 @@ export interface ISheet {
    * runs for each of them: when the factory is registered, when one is added,
    * and on the live site, where Studio isn't loaded.
    *
-   * **Docs: https://backstage.unseen.co/docs/guide/manual/created-objects**
+   * **Docs: https://backstage.unseen.co/docs/guide/build/object-factories**
    *
    * `create` must be synchronous, make its object with the `key` it's given,
    * and return a function that removes what it added to the page. The object

@@ -28,7 +28,7 @@ The main entry points are:
 - `update()` — call each frame (orbit controls, helpers; with `stats: true` the scene inspector's renderer stats snapshot also runs here, before rendering)
 - `dispose()` — leaves orbit mode, clears the toolbar, removes every helper/gizmo/box it added, restores `overrideMaterial`, pointer-events and docked-canvas marks
 
-`three` and `@unseenco/backstage` (which includes Studio) are **peer dependencies**; `react` and `@react-three/fiber` are optional ones, for `/r3f`. The bundle marks them external in `devEnv/build.ts`. The bundles import full core and Studio, so Backstage Lite apps alias those to `core-lite` and `studio-lite` (`docs/guide/backstage-lite/three-js.md`).
+`three` and `@unseenco/backstage` (which includes Studio) are **peer dependencies**; `react` and `@react-three/fiber` are optional ones, for `/r3f`. The bundle marks them external in `devEnv/build.ts`. The bundles import full core and Studio, so Backstage Lite apps alias those to `core-lite` and `studio-lite` (`docs/guide/lite/three-js.md`).
 
 ## Source layout
 

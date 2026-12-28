@@ -94,7 +94,7 @@ show it.
 ### Props an agent can work with
 
 AI agents edit a demo through its props alone
-([Studio over MCP](../../docs/guide/manual/dev-server.md)). They can't read its
+([Studio over MCP](../../docs/guide/ship/dev-server.md)). They can't read its
 code, so whatever isn't a prop can't change, and the name is all they have to go
 on.
 

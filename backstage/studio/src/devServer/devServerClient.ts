@@ -23,7 +23,7 @@ import type {
  * `studio.initialize({devServer})`:
  * - omitted: look for a dev server only when the page is on localhost
  * - `true`: always look for one
- * - `false`: never (Publish and Save to project stay hidden)
+ * - `false`: never (Publish downloads the state file on local pages)
  * - `{url, token}`: use this dev server (url includes `/__backstage`)
  */
 type DevServerOption = boolean | {url?: string; token?: string}

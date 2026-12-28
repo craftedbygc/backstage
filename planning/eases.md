@@ -1,7 +1,7 @@
 # Springs, bounces and custom ease presets
 
 **Status:** built and merged into `main`, all of the plan Ash approved on
-2026-12-23. Use and presets: [Easing](../docs/guide/manual/sequences.md#easing).
+2026-12-23. Use and presets: [Easing](../docs/guide/studio/easing.md).
 
 ## Decisions
 
