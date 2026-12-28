@@ -7,7 +7,10 @@ import type {BasicNumberInputNudgeFn} from '@unseenco/backstage/studio/uiCompone
 import BasicNumberInput from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import PopoverForm from '@unseenco/backstage/studio/uiComponents/Popover/PopoverForm'
-import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {
+  getStudioActiveSequenceVariant,
+  getStudioSequence,
+} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 
 const greaterThanZero = (v: number) => isFinite(v) && v > 0
@@ -35,6 +38,7 @@ const LengthEditorPopover: React.FC<{
         tempTransaction = getStudio()!.tempTransaction(({stateEditors}) => {
           stateEditors.coreByProject.historic.sheetsById.sequence.setLength({
             ...sheet.address,
+            sequenceVariant: getStudioActiveSequenceVariant(sheet.address),
             length: newLength,
           })
         })
@@ -53,6 +57,7 @@ const LengthEditorPopover: React.FC<{
         getStudio()!.transaction(({stateEditors}) => {
           stateEditors.coreByProject.historic.sheetsById.sequence.setLength({
             ...sheet.address,
+            sequenceVariant: getStudioActiveSequenceVariant(sheet.address),
             length: newLength,
           })
         })
