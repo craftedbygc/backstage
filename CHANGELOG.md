@@ -90,6 +90,16 @@
     `core-lite` no longer listens to scroll and resize for sequences.
   - **Core:** 5 KB smaller too (minified and gzipped).
 - Bug fixes
+  - **Core:** Calling `sheet.object()` or `sheet.props()` again with an equal
+    config no longer throws when its prop types are made inline, such as
+    `types.number(0, {range: [0, 1]})` in a React component. A custom
+    `interpolate` or `nudgeFn` still has to be the same function each time.
+  - **Core:** After `obj.reconfigure()`, calling `sheet.object()` with the new
+    config no longer throws, and the old config is no longer accepted as
+    unchanged.
+  - **Core:** `{reconfigure: true}` in `sheet.object()` and `sheet.props()` now
+    works in production builds. They used to keep the old props there, without
+    saying so.
   - **Studio:** After **Edit from this version** with a version older than the
     state file, reloading no longer asks whether to keep the browser's state or
     the file's. **Undo** after deleting the version you're previewing takes the

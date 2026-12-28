@@ -3,6 +3,7 @@ import type {IProject} from '@unseenco/backstage/projects/BackstageProject'
 import type {ISequence} from '@unseenco/backstage/sequences/BackstageSequence'
 import type {PropTypeConfig_Compound} from '@unseenco/backstage/propTypes'
 import {compound} from '@unseenco/backstage/propTypes'
+import {arePropConfigsEqual} from '@unseenco/backstage/propTypes/arePropConfigsEqual'
 import type {ISheetObject} from '@unseenco/backstage/sheetObjects/BackstageSheetObject'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type {
@@ -16,7 +17,6 @@ import {validateAndSanitiseSlashedPathOrThrow} from '@unseenco/backstage-shared/
 import {parseOutlineNamespacePath} from '@unseenco/backstage-shared/utils/outlineNamespaces'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import userReadableTypeOfValue from '@unseenco/backstage-shared/utils/userReadableTypeOfValue'
-import deepEqual from 'fast-deep-equal'
 import type {
   UnknownShorthandCompoundProps,
   UnknownValidCompoundProps,
@@ -44,6 +44,10 @@ export type SheetObjectPropTypeConfig =
 
 /** Options for {@link ISheet.object} beyond prop definitions (visibility, showPropsOf, etc.). */
 export type ISheetObjectOptions = {
+  /**
+   * On a repeat call with a different config, replaces the object's props, in
+   * development and production. An equal config changes nothing.
+   */
   reconfigure?: boolean
   /**
    * Whether the object appears in the Studio outline panel. Defaults to `true`.
@@ -417,57 +421,20 @@ export default class BackstageSheet implements ISheet {
     const nativeObject = null
 
     if (existingObject) {
-      if (process.env.NODE_ENV !== 'production') {
-        const prevConfig = getUnsanitizedObjectProps(existingObject)
-        if (prevConfig) {
-          if (!deepEqual(config, prevConfig)) {
-            if (opts?.reconfigure === true) {
-              const sanitizedConfig = compound(config)
-              existingObject.template.reconfigure(sanitizedConfig)
-              if (opts.transient !== undefined) {
-                existingObject.template.setTransientPropPaths(
-                  opts.transient,
-                  sanitizedConfig,
-                )
-              }
-              if (opts.static !== undefined) {
-                existingObject.template.setStaticPropPaths(
-                  opts.static,
-                  sanitizedConfig,
-                )
-              }
-              if (opts.shared !== undefined) {
-                existingObject.template.setShared(opts.shared, sanitizedConfig)
-              }
-              if (opts.showPropsOf !== undefined) {
-                existingObject.template.setShowPropsOf(
-                  resolveShowPropsOfSources(
-                    existingObject,
-                    opts.showPropsOf,
-                    `sheet.object(..., {showPropsOf})`,
-                  ),
-                )
-              }
-              if (opts.visible !== undefined) {
-                existingObject.template.setVisibleInOutline(opts.visible)
-              }
-              if (opts.outlineOrder !== undefined) {
-                existingObject.template.setOutlineOrder(opts.outlineOrder)
-              }
-              if (opts.typeLabel !== undefined) {
-                existingObject.template.setTypeLabel(opts.typeLabel)
-              }
-              setUnsanitizedObjectProps(existingObject, config)
-              return existingObject.publicApi as $IntentionalAny
-            } else {
-              throw new Error(
-                `You seem to have called sheet.object("${key}", config) twice, with different values for \`config\`. ` +
-                  `This is disallowed because changing the config of an object on the fly would make it difficult to reason about.\n\n` +
-                  `You can fix this by either re-using the existing object, or calling sheet.object("${key}", config) with the same config.\n\n` +
-                  `If you mean to reconfigure the object's config, set \`{reconfigure: true}\` in sheet.object("${key}", config, {reconfigure: true})`,
-              )
-            }
-          }
+      const prevConfig = getUnsanitizedObjectProps(existingObject)
+      if (opts?.reconfigure === true) {
+        // Often called on every render, so an equal config does nothing.
+        if (!arePropConfigsEqual(config, prevConfig)) {
+          existingObject.publicApi.reconfigure(config)
+        }
+      } else if (process.env.NODE_ENV !== 'production') {
+        if (prevConfig && !arePropConfigsEqual(config, prevConfig)) {
+          throw new Error(
+            `You seem to have called sheet.object("${key}", config) twice, with different values for \`config\`. ` +
+              `This is disallowed because changing the config of an object on the fly would make it difficult to reason about.\n\n` +
+              `You can fix this by either re-using the existing object, or calling sheet.object("${key}", config) with the same config.\n\n` +
+              `If you mean to reconfigure the object's config, set \`{reconfigure: true}\` in sheet.object("${key}", config, {reconfigure: true})`,
+          )
         }
       }
 
@@ -528,9 +495,7 @@ export default class BackstageSheet implements ISheet {
         opts?.shared,
         opts?.typeLabel,
       )
-      if (process.env.NODE_ENV !== 'production') {
-        setUnsanitizedObjectProps(object, config)
-      }
+      setUnsanitizedObjectProps(object, config)
       if (opts?.showPropsOf !== undefined) {
         object.template.setShowPropsOf(
           resolveShowPropsOfSources(
@@ -573,34 +538,18 @@ export default class BackstageSheet implements ISheet {
     const nativeObject = null
 
     if (existingObject) {
-      if (process.env.NODE_ENV !== 'production') {
-        const prevConfig = getUnsanitizedObjectProps(existingObject)
-        if (prevConfig) {
-          if (!deepEqual(config, prevConfig)) {
-            if (opts?.reconfigure === true) {
-              const sanitizedConfig = compound(config)
-              existingObject.template.reconfigure(sanitizedConfig)
-              if (opts.transient !== undefined) {
-                existingObject.template.setTransientPropPaths(
-                  opts.transient,
-                  sanitizedConfig,
-                )
-              }
-              if (opts.static !== undefined) {
-                existingObject.template.setStaticPropPaths(
-                  opts.static,
-                  sanitizedConfig,
-                )
-              }
-              setUnsanitizedObjectProps(existingObject, config)
-              return existingObject.publicApi as $IntentionalAny
-            } else {
-              throw new Error(
-                `You seem to have called sheet.props(config) twice, with different values for \`config\`. ` +
-                  `Use the same config on repeat calls, or pass \`{reconfigure: true}\` to change the schema.`,
-              )
-            }
-          }
+      const prevConfig = getUnsanitizedObjectProps(existingObject)
+      if (opts?.reconfigure === true) {
+        // Often called on every render, so an equal config does nothing.
+        if (!arePropConfigsEqual(config, prevConfig)) {
+          existingObject.publicApi.reconfigure(config)
+        }
+      } else if (process.env.NODE_ENV !== 'production') {
+        if (prevConfig && !arePropConfigsEqual(config, prevConfig)) {
+          throw new Error(
+            `You seem to have called sheet.props(config) twice, with different values for \`config\`. ` +
+              `Use the same config on repeat calls, or pass \`{reconfigure: true}\` to change the schema.`,
+          )
         }
       }
 
@@ -630,9 +579,7 @@ export default class BackstageSheet implements ISheet {
       opts?.transient,
       opts?.static,
     )
-    if (process.env.NODE_ENV !== 'production') {
-      setUnsanitizedObjectProps(object, config)
-    }
+    setUnsanitizedObjectProps(object, config)
     return object.publicApi as $IntentionalAny
   }
 

@@ -64,12 +64,12 @@ export function rgba2hex(
 // Right now, each place that has anything to do with a color is individually
 // responsible for defining a toString() function on the object it returns.
 export function decorateRgba(rgba: Rgba) {
-  return {
-    ...rgba,
-    toString() {
-      return rgba2hex(this, {removeAlphaIfOpaque: true})
-    },
-  }
+  return {...rgba, toString: rgbaToString}
+}
+
+// One function for all colors, so that prop configs can be compared.
+function rgbaToString(this: Rgba) {
+  return rgba2hex(this, {removeAlphaIfOpaque: true})
 }
 
 function clampRgba(rgba: Rgba) {

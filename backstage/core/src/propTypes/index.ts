@@ -206,6 +206,33 @@ export const compound = <Props extends UnknownShorthandCompoundProps>(
 }
 
 /**
+ * Turns an interpolator of ids into one of assets. The same `interpolateId`
+ * always gives the same function, so that configs can be compared.
+ */
+const assetInterpolatorOf = <Value extends File | Asset>(
+  type: Value['type'],
+) => {
+  const cache = new WeakMap<Interpolator<Asset['id']>, Interpolator<Value>>()
+  return (
+    interpolateId: Interpolator<Asset['id']> = leftInterpolate,
+  ): Interpolator<Value> => {
+    let interpolate = cache.get(interpolateId)
+    if (!interpolate) {
+      interpolate = (left, right, progression) =>
+        ({
+          type,
+          id: interpolateId(left.id, right.id, progression),
+        }) as Value
+      cache.set(interpolateId, interpolate)
+    }
+    return interpolate
+  }
+}
+
+const interpolateFile = assetInterpolatorOf<File>('file')
+const interpolateImage = assetInterpolatorOf<Asset>('image')
+
+/**
  * A file prop type: a reference to an uploaded project file by id (for example a `.glb` model).
  *
  * @example
@@ -234,22 +261,13 @@ export const file = (
     validateCommonOpts('t.file(defaultValue, opts)', opts)
   }
 
-  const interpolate: Interpolator<File> = (left, right, progression) => {
-    const stringInterpolate = opts.interpolate ?? leftInterpolate
-
-    return {
-      type: 'file',
-      id: stringInterpolate(left.id, right.id, progression),
-    }
-  }
-
   return {
     type: 'file',
     default: {type: 'file', id: defaultValue},
     valueType: null as $IntentionalAny,
     [propTypeSymbol]: 'BackstagePropType',
     label: opts.label,
-    interpolate,
+    interpolate: interpolateFile(opts.interpolate),
     deserializeAndSanitize: _ensureFile,
   }
 }
@@ -361,15 +379,6 @@ export const image = (
     validateCommonOpts('t.image(defaultValue, opts)', opts)
   }
 
-  const interpolate: Interpolator<Asset> = (left, right, progression) => {
-    const stringInterpolate = opts.interpolate ?? leftInterpolate
-
-    return {
-      type: 'image',
-      id: stringInterpolate(left.id, right.id, progression),
-    }
-  }
-
   return {
     type: 'image',
     default: {type: 'image', id: defaultValue},
@@ -377,7 +386,7 @@ export const image = (
     [propTypeSymbol]: 'BackstagePropType',
     label: opts.label,
     persist: opts.persist !== false,
-    interpolate,
+    interpolate: interpolateImage(opts.interpolate),
     deserializeAndSanitize: _ensureImage,
   }
 }
