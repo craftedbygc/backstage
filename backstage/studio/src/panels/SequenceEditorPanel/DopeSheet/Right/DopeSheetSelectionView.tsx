@@ -2,10 +2,7 @@ import {toStudioPx} from '@unseenco/backstage/studio/styles/studioScale'
 import {matchesShortcut} from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import {getSequenceStateFromSheet} from '@unseenco/backstage/studio/utils/sequenceVariantHelpers'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import {
-  getStudioActiveSequenceVariant,
-  getStudioSequence,
-} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import useDrag from '@unseenco/backstage/studio/uiComponents/useDrag'
 import useKeyDown from '@unseenco/backstage/studio/uiComponents/useKeyDown'
@@ -17,7 +14,16 @@ import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useEffect, useMemo, useRef} from 'react'
-import {isTextEditableTarget} from '@unseenco/backstage/studio/UIRoot/useKeyboardShortcuts'
+import {
+  isStudioOrBodyTarget,
+  isTextEditableTarget,
+  targetOwnsArrowKeys,
+} from '@unseenco/backstage/studio/UIRoot/useKeyboardShortcuts'
+import type {ShortcutId} from '@unseenco/backstage/studio/shortcuts/shortcuts'
+import {
+  nudgeSelectedKeyframes,
+  translateSelectedKeyframes,
+} from './keyframeSelectionMoves'
 import styles from './Track.module.css'
 import type {
   DopeSheetSelection,
@@ -48,6 +54,14 @@ import {useVerticalScrollContainerScrollBy} from '@unseenco/backstage/studio/pan
 
 const HITBOX_SIZE_PX = 5
 
+/** Frames each nudge shortcut moves the selection by. */
+const NUDGES: ReadonlyArray<[ShortcutId, number]> = [
+  ['nudgeKeyframesLeft', -1],
+  ['nudgeKeyframesRight', 1],
+  ['nudgeKeyframesLeft10', -10],
+  ['nudgeKeyframesRight10', 10],
+]
+
 const DopeSheetSelectionView: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
   height: number
@@ -76,6 +90,32 @@ const DopeSheetSelectionView: React.FC<{
       e.stopPropagation()
       selection.delete()
       val(layoutP.selectionAtom).set({current: undefined})
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [layoutP])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return
+      const nudge = NUDGES.find(([id]) => matchesShortcut(e, id))
+      if (!nudge) return
+      const path = e.composedPath()
+      const target = path[0]
+      if (isTextEditableTarget(target ?? null)) return
+      if (!isStudioOrBodyTarget(path) || targetOwnsArrowKeys(target)) return
+      const visibility = val(getStudio().atomP.ahistoric.visibilityState)
+      if (visibility === 'everythingIsHidden') return
+      const selection = getDopeSheetSelectionFromLayoutP(layoutP)
+      if (!selection || !dopeSheetSelectionHasAnyKeyframes(selection)) return
+      // Alt+arrows are the browser's back and forward
+      e.preventDefault()
+      e.stopPropagation()
+      nudgeSelectedKeyframes(
+        val(layoutP.sheet),
+        selection.byObjectKey,
+        nudge[1],
+      )
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -484,29 +524,12 @@ namespace utils {
 
                 tempTransaction = getStudio().tempTransaction(
                   ({stateEditors}) => {
-                    const transformKeyframes =
-                      stateEditors.coreByProject.historic.sheetsById.sequence
-                        .transformKeyframes
-
-                    for (const objectKey of Object.keys(selectionByObjectKey)) {
-                      const {byTrackId} = selectionByObjectKey[objectKey]!
-                      for (const trackId of Object.keys(byTrackId)) {
-                        const {byKeyframeId} = byTrackId[trackId]!
-                        transformKeyframes({
-                          trackId,
-                          keyframeIds: Object.keys(byKeyframeId),
-                          translate: delta,
-                          scale: 1,
-                          origin: 0,
-                          snappingFunction:
-                            getStudioSequence(sheet).closestGridPosition,
-                          objectKey,
-                          projectId: origin.projectId,
-                          sheetId: origin.sheetId,
-                          sequenceVariant: activeVariant,
-                        })
-                      }
-                    }
+                    translateSelectedKeyframes(stateEditors, {
+                      sheet,
+                      byObjectKey: selectionByObjectKey,
+                      translate: delta,
+                      sequenceVariant: activeVariant,
+                    })
                   },
                 )
               },

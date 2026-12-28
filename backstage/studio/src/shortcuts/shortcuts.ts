@@ -123,6 +123,30 @@ export const shortcuts = defineShortcuts([
     keys: [{key: 'ArrowRight', shift: true}],
   },
   {
+    id: 'nudgeKeyframesLeft',
+    label: 'Move selected keyframes back 1 frame',
+    scope: 'sequencer',
+    keys: [{key: 'ArrowLeft', alt: true}],
+  },
+  {
+    id: 'nudgeKeyframesRight',
+    label: 'Move selected keyframes forward 1 frame',
+    scope: 'sequencer',
+    keys: [{key: 'ArrowRight', alt: true}],
+  },
+  {
+    id: 'nudgeKeyframesLeft10',
+    label: 'Move selected keyframes back 10 frames',
+    scope: 'sequencer',
+    keys: [{key: 'ArrowLeft', alt: true, shift: true}],
+  },
+  {
+    id: 'nudgeKeyframesRight10',
+    label: 'Move selected keyframes forward 10 frames',
+    scope: 'sequencer',
+    keys: [{key: 'ArrowRight', alt: true, shift: true}],
+  },
+  {
     id: 'deleteKeyframes',
     label: 'Delete selected keyframes',
     scope: 'sequencer',

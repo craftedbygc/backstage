@@ -88,7 +88,7 @@ const STUDIO_ROOT_IDS = [
  * Whether a key press is Studio's to take: focus is on the page body (nothing
  * focused) or inside Studio. A focused control of the host page keeps its keys.
  */
-function isStudioOrBodyTarget(path: readonly EventTarget[]): boolean {
+export function isStudioOrBodyTarget(path: readonly EventTarget[]): boolean {
   const target = path[0]
   if (!(target instanceof Element)) return true
   if (target === document.body || target === document.documentElement) {
@@ -103,7 +103,7 @@ function isStudioOrBodyTarget(path: readonly EventTarget[]): boolean {
 const OWNS_ARROWS =
   'input,select,textarea,[role=slider],[role=spinbutton],[role=menu],[role=listbox],[role=radiogroup],[role=tablist],[role=grid],[role=tree],[role=combobox]'
 
-function targetOwnsArrowKeys(target: EventTarget | undefined): boolean {
+export function targetOwnsArrowKeys(target: EventTarget | undefined): boolean {
   return target instanceof Element && target.closest(OWNS_ARROWS) !== null
 }
 

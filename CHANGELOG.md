@@ -20,6 +20,12 @@
     press **Use this version** to go back to one. With remote versions set up
     too, choose where to save, and **Share…** moves one to the server. See
     [Versions on this computer](https://backstage.unseen.co/docs/guide/manual/dev-server#versions-on-this-computer).
+  - **Studio:** `Alt`/`Option` + `←` / `→` moves the selected keyframes by a
+    frame, with `Shift` by ten. See
+    [Keyboard shortcuts](https://backstage.unseen.co/docs/guide/manual/keyboard-shortcuts).
+  - **Studio:** The graph editor's list has a title with a button that closes
+    the editor, and each row has a button that removes its curve. Point at or
+    focus a row to fade the other curves.
   - **Core, Studio, Three.js:** Camera paths. A `types.path()` prop is a line in
     space that a clip moves a camera, or any object, along. Draw it in orbit
     mode or by dragging the camera's own view, drag dots on the timeline to go
@@ -58,6 +64,8 @@
     off. See
     [Load Studio from the URL](https://backstage.unseen.co/docs/guide/manual/studio#load-studio-from-the-url).
 - Changes
+  - **Studio:** While the sequencer is filtered, `Shift` + `←` / `→` and the
+    previous / next keyframe buttons only visit keyframes on the rows it shows.
   - **Three.js:** The orbit camera no longer shows the scene's fog. Turn it on
     with **Fog** in the View menu.
   - **Three.js:** The scene inspector's tabs count objects and textures, with

@@ -11,6 +11,7 @@ const filter = createPaneFilter({
 
 export const getSequencerFilterQuery = filter.getQuery
 export const useSequencerFilterQuery = filter.useQuery
+export const setSequencerFilterQuery = filter.setQuery
 
 /** The filter field in the empty strip above the left column. */
 export const SequencerFilterField: React.FC<{leftWidth: number}> = ({
