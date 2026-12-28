@@ -492,10 +492,13 @@ export function cloudflareStorage({
         throw err
       }
     },
-    async update(scope, id, patch, ifStatus) {
+    async update(scope, id, patch, onlyIf) {
       const set = patchColumns(patch)
       const where = [SCOPE_WHERE, 'id = ?']
-      if (ifStatus) where.push(`status IN (${ifStatus.map(() => '?')})`)
+      if (onlyIf?.status)
+        where.push(`status IN (${onlyIf.status.map(() => '?')})`)
+      if (onlyIf?.notWaiting)
+        where.push(`NOT (status = 'open' AND requested_at IS NOT NULL)`)
       // One statement, so nothing can change between the check and the write.
       const row = await db
         .prepare(
@@ -507,7 +510,7 @@ export function cloudflareStorage({
           ...Object.values(set),
           ...scopeValues(scope),
           id,
-          ...(ifStatus ?? []),
+          ...(onlyIf?.status ?? []),
         )
         .first<VersionRow>()
       return row ? versionFromRow(row) : undefined
@@ -518,7 +521,7 @@ export function cloudflareStorage({
           `SELECT * FROM versions
            WHERE account_id = ? AND site_id = ? AND requested_at IS NOT NULL
              AND deleted_at IS NULL AND (status = 'open' OR resolved_at >= ?)
-           ORDER BY requested_at DESC, id DESC LIMIT ?`,
+           ORDER BY status = 'open' DESC, requested_at DESC, id DESC LIMIT ?`,
         )
         .bind(accountId, siteId, answeredSince, limit)
         .all<VersionRow>()

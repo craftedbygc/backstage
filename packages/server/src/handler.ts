@@ -716,7 +716,7 @@ export function createVersionsHandler(
         status: to,
         resolution: to === 'open' ? null : {at: patch.updatedAt, by},
       },
-      from.filter((s) => s !== to),
+      {status: from.filter((s) => s !== to)},
     )
     if (changed) return changed
     const current = await versions.get(scope, versionId)
@@ -739,8 +739,6 @@ export function createVersionsHandler(
     const body = await readBody(request)
     const by = who(auth, body.by, 'by')
     const note = optionalText(body.note, 'note', VERSIONS_LIMITS.note)
-    if (record.status === 'open' && record.request)
-      return json(request, 200, {ok: true, version: meta(record)})
     const at = now().toISOString()
     const updated = await versions.update(
       scope,
@@ -751,10 +749,17 @@ export function createVersionsHandler(
         request: note ? {at, by, note} : {at, by},
         updatedAt: at,
       },
-      ['open', 'dismissed'],
+      {status: ['open', 'dismissed'], notWaiting: true},
     )
-    if (!updated) throw conflict('This version is already merged.')
-    return json(request, 200, {ok: true, version: meta(updated)})
+    if (updated) return json(request, 200, {ok: true, version: meta(updated)})
+    // Someone asked first, maybe just now: their request stands.
+    const current = await versions.get(scope, record.id)
+    if (!current || current.deletedAt) throw notFound('No such version.')
+    if (current.status === 'merged')
+      throw conflict('This version is already merged.')
+    if (current.status !== 'open' || !current.request)
+      throw conflict('Someone else just changed this version. Try again.')
+    return json(request, 200, {ok: true, version: meta(current)})
   }
 
   /** `DELETE …/request`: takes back a request nobody has answered. */
@@ -774,7 +779,7 @@ export function createVersionsHandler(
       scope,
       record.id,
       {request: null, updatedAt: now().toISOString()},
-      ['open'],
+      {status: ['open']},
     )
     if (!updated) throw conflict('This request was already answered.')
     return json(request, 200, {ok: true, version: meta(updated)})

@@ -220,6 +220,22 @@ export function forgetAccessKey() {
 }
 
 /**
+ * The server refused this access: forgets what it refused, the sign-in or
+ * else the key. A key that is also held then takes over from the sign-in.
+ */
+export function dropRefusedAccess(
+  p: RemoteVersionsProvider,
+  signedOutHint: string,
+) {
+  if (p.signIn?.session()) {
+    p.signIn.expire()
+    notify.info('You were signed out', signedOutHint, [], true)
+  } else {
+    forgetAccessKey()
+  }
+}
+
+/**
  * Runs `fn` against the provider, asking for an access key first when there
  * is none, and again (once) when the server rejects the stored one.
  * Resolves `undefined` if the person cancels the dialog. Versions on this
@@ -244,14 +260,7 @@ export async function withAccess<T>(
       e instanceof RemoteVersionsError &&
       (e.code === 'unauthorized' || e.code === 'no-key')
     ) {
-      if (p.signIn?.session()) {
-        // The sign-in ended or was revoked: back to signing in.
-        p.signIn.expire()
-        notify.info('You were signed out', 'Sign in again to go on.', [], true)
-      } else {
-        // Revoked or wrong: forget it and ask again.
-        forgetAccessKey()
-      }
+      dropRefusedAccess(p, 'Sign in again to go on.')
       if (!(await askForAccessKey(reason))) return undefined
       return await fn(p)
     }
@@ -386,12 +395,16 @@ export function statusAuthor(): {name: string} | undefined {
 /** Versions this page merged or dismissed: no need to say who did. */
 export const answeredHere = new Set<string>()
 
+/** Versions whose status this page is changing right now. */
+export const changingStatus = new Set<string>()
+
 /** @param from - only change it from this status, if someone else was faster */
 export async function setVersionStatus(
   {projectId, id, place}: VersionRef,
   status: VersionStatus,
   from?: VersionStatus,
 ): Promise<boolean> {
+  changingStatus.add(id)
   const r = await runVersionAction('update the version', place, (p) =>
     p.update(
       projectId,
@@ -401,6 +414,7 @@ export async function setVersionStatus(
         : {status, fromStatus: from, by: statusAuthor()},
     ),
   )
+  changingStatus.delete(id)
   if (r.ok) {
     if (status === 'open') answeredHere.delete(id)
     else answeredHere.add(id)

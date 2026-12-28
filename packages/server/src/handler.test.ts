@@ -503,6 +503,28 @@ describe('publish requests', () => {
   const charlie = {name: 'Charlie'}
   const sam = {name: 'Sam'}
 
+  test('two people asking at once both see the request that stands', async () => {
+    const {send, list} = await saved()
+    // Both read the version before either writes.
+    const {get} = storage.versions
+    let bothRead!: () => void
+    const waiting = new Promise<void>((resolve) => (bothRead = resolve))
+    let reads = 0
+    storage.versions.get = async (...args) => {
+      const record = await get(...args)
+      if (++reads === 2) bothRead()
+      await waiting
+      return record
+    }
+    const both = await Promise.all([
+      send('POST', '/request', {by: charlie, note: 'Mine'}),
+      send('POST', '/request', {by: sam}),
+    ])
+    expect(both.map((r) => r.status)).toEqual([200, 200])
+    const [stands] = await list()
+    expect(both.map((r) => r.body.version)).toEqual([stands, stands])
+  })
+
   test('ask, and take it back', async () => {
     const {id, send, list} = await saved()
     expect(await list()).toEqual([])

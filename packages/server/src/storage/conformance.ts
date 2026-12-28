@@ -337,7 +337,7 @@ export function describeVersionsStorage(
             scope,
             v.id,
             {status, resolution: {at: T0, by: {name}}, updatedAt: T0},
-            ['open'],
+            {status: ['open']},
           )
         const answers = await Promise.all([
           answer('merged', 'Sam'),
@@ -362,6 +362,38 @@ export function describeVersionsStorage(
           updatedAt: T0,
         })
         expect(reopened).toEqual({...v, label: 'new'})
+      })
+
+      test('update: of two requests at once, the first one stays', async () => {
+        const v = version(scope, 'first')
+        await storage.versions.create(scope, v, body('r1'))
+        const ask = (name: string) =>
+          storage.versions.update(
+            scope,
+            v.id,
+            {
+              status: 'open',
+              resolution: null,
+              request: {at: T0, by: {name}, note: name},
+              updatedAt: T0,
+            },
+            {status: ['open', 'dismissed'], notWaiting: true},
+          )
+        const asked = async () => {
+          const won = (await Promise.all([ask('Maya'), ask('Sam')])).filter(
+            Boolean,
+          )
+          expect(won).toHaveLength(1)
+          expect(await storage.versions.get(scope, v.id)).toEqual(won[0])
+        }
+        await asked()
+        // Once it's dismissed, asking again replaces the old request.
+        await storage.versions.update(scope, v.id, {
+          status: 'dismissed',
+          resolution: {at: T0, by: {name: 'Dev'}},
+          updatedAt: T0,
+        })
+        await asked()
       })
 
       test('listRequests: waiting and recently answered, across projects', async () => {
@@ -407,21 +439,23 @@ export function describeVersionsStorage(
 
         const query = {answeredSince: at(18), limit: 10}
         const items = await storage.versions.listRequests(scope, query)
-        expect(items.map((v) => v.label)).toEqual(['merged', 'waiting'])
-        expect(items[0]).toMatchObject({
+        expect(items.map((v) => v.label)).toEqual(['waiting', 'merged'])
+        expect(items[1]).toMatchObject({
           projectId: 'Another',
           resolution: {at: at(20), by},
         })
-        expect(items[1]).toEqual({
+        expect(items[0]).toEqual({
           ...waiting,
           updatedAt: at(11),
           request: {at: at(11), by: {name: 'Charlie', id: 'p1'}, note: 'pls'},
         })
+        // Waiting ones come first, so a full list keeps them, however old.
+        await ask(scope, 'waiting too', 17)
         expect(
           (
-            await storage.versions.listRequests(scope, {...query, limit: 1})
+            await storage.versions.listRequests(scope, {...query, limit: 2})
           ).map((v) => v.label),
-        ).toEqual(['merged'])
+        ).toEqual(['waiting too', 'waiting'])
 
         await storage.versions.update(scope, waiting.id, {
           request: null,
@@ -434,7 +468,7 @@ export function describeVersionsStorage(
           (await storage.versions.listRequests(scope, query)).map(
             (v) => v.label,
           ),
-        ).toEqual(['merged'])
+        ).toEqual(['waiting too', 'merged'])
       })
 
       test('listProjects: per project counts, by projectId', async () => {

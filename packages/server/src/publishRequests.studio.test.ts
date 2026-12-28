@@ -13,6 +13,10 @@ import {publishToProject} from '@unseenco/backstage/studio/devServer/publish'
 import {notificationsStore} from '@unseenco/backstage/studio/notificationsStore'
 import {setWrittenProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 import {httpVersionsProvider} from '@unseenco/backstage/studio/remoteVersions/httpVersionsProvider'
+import {
+  applyMergeSession,
+  openMerge,
+} from '@unseenco/backstage/studio/remoteVersions/mergeSession'
 import {applyVersion} from '@unseenco/backstage/studio/remoteVersions/preview'
 import {
   CHECK_MS,
@@ -27,7 +31,9 @@ import {
   setRemoteVersionsOption,
   setVersionStatus,
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
+import {RemoteVersionsError} from '@unseenco/backstage/studio/remoteVersions/types'
 import type {PlacedVersion} from '@unseenco/backstage/studio/remoteVersions/types'
+import {STUDIO_SESSION_PREFIX} from '@unseenco/backstage-shared/studioAuthProtocol'
 import {createVersionsHandler} from './handler'
 import {memoryStorage} from './storage/memory'
 
@@ -288,6 +294,135 @@ test('publishing after editing from the version marks it merged, once', async ()
   expect(await publishToProject([t.projectId])).toBe('saved')
   await settle()
   expect((await t.list())[0].status).toBe('open')
+})
+
+/** Sam has the page open, then Charlie asks, then Sam publishes. */
+async function askedWhileOpen() {
+  const t = await setup()
+  await t.open('remote', 'Charlie')
+  t.setX(2)
+  const version = await t.save('rave')
+  t.setX(9)
+  await t.open('dev', 'Sam')
+  await applyVersion(version)
+  await t.provider.requests!.create(t.projectId, version.id, {
+    by: {name: 'Charlie'},
+  })
+  return {...t, version}
+}
+
+test.each(['fails', 'is overtaken'])(
+  'publishing marks it merged when the check after it %s',
+  async (what) => {
+    const t = await askedWhileOpen()
+    let release!: () => void
+    const list = jest.spyOn(t.provider.requests!, 'list')
+    if (what === 'fails') list.mockRejectedValueOnce(new Error('offline'))
+    else
+      list.mockReturnValueOnce(
+        new Promise((resolve) => (release = () => resolve([]))),
+      )
+    expect(await publishToProject([t.projectId])).toBe('saved')
+    everyMinute()
+    release?.()
+    await settle()
+    expect((await t.list())[0].status).toBe('merged')
+  },
+)
+
+test('checks while it is being marked do not mark it again', async () => {
+  const t = await askedWhileOpen()
+  let release!: () => void
+  const update = t.provider.update
+  const held = jest
+    .spyOn(t.provider, 'update')
+    .mockImplementation(async (...args) => {
+      await new Promise<void>((resolve) => (release = resolve))
+      return update(...args)
+    })
+  await publishToProject([t.projectId])
+  await settle()
+  everyMinute()
+  await settle()
+  expect(held).toHaveBeenCalledTimes(1)
+  release()
+  await settle()
+  expect(held).toHaveBeenCalledTimes(1)
+  expect(titles().filter((x) => x.startsWith('Marked'))).toHaveLength(1)
+})
+
+test('the merge dialog marks its own version', async () => {
+  const t = await setup()
+  await t.open('remote', 'Charlie')
+  t.setX(2)
+  const version = await t.save('rave')
+  await requestPublish(version, {})
+  await t.open('dev', 'Sam')
+  await openMerge(version)
+  await applyMergeSession({save: true})
+  await settle()
+  expect((await t.list())[0].status).toBe('merged')
+  expect(titles()).toEqual(['Merged “rave”'])
+})
+
+describe('a sign-in the server no longer accepts', () => {
+  const REQUESTS = 'GET /sites/web/requests'
+  async function signedIn() {
+    localStorage.setItem(
+      `backstage.remoteVersions.session:${ENDPOINT}#web`,
+      JSON.stringify({
+        session: `${STUDIO_SESSION_PREFIX}ended`,
+        expiresAt: '2999-01-01T00:00:00.000Z',
+        person: {id: 'p1', name: 'Charlie', email: 'c@example.com'},
+      }),
+    )
+    const t = await setup()
+    expect(t.provider.signIn!.session()).toBeDefined()
+    return t
+  }
+
+  test('goes on with the key', async () => {
+    const t = await signedIn()
+    await t.open('dev', 'Sam')
+    expect(t.provider.signIn!.session()).toBeUndefined()
+    expect(t.calls).toEqual([REQUESTS, REQUESTS])
+    expect(titles()).toEqual(['You were signed out'])
+    everyMinute()
+    await settle()
+    expect(t.calls).toHaveLength(3)
+    expect(titles()).toHaveLength(1)
+    expect(t.provider.accessKey!.has()).toBe(true)
+  })
+
+  test('stops checking without one, and asks for nothing', async () => {
+    const t = await signedIn()
+    t.provider.accessKey!.set(undefined)
+    await t.open('remote', 'Charlie')
+    everyMinute()
+    await settle()
+    expect(t.calls).toEqual([REQUESTS])
+    expect(titles()).toEqual(['You were signed out'])
+    expect(accessKeyRequest.get()).toBeUndefined()
+  })
+})
+
+test('a provider of your own that refuses is asked once a minute, no more', async () => {
+  const t = await setup()
+  const list = jest
+    .fn()
+    .mockRejectedValue(new RemoteVersionsError('unauthorized', 'No.', 401))
+  setRemoteVersionsOption({
+    mode: 'dev',
+    provider: {
+      ...t.provider,
+      signIn: undefined,
+      accessKey: undefined,
+      requests: {...t.provider.requests!, list},
+    },
+  })
+  stop = startPublishRequestChecks()
+  await settle()
+  expect(list).toHaveBeenCalledTimes(1)
 })
 
 test('tells whoever asked once it is live, not when it is merged', async () => {

@@ -140,6 +140,14 @@ export type ProjectSummary = {
 }
 
 /** Versions and their state blobs, per account → site → project. */
+/** What must still be true of a version for an update to go through. */
+export type VersionCondition = {
+  /** It has one of these statuses. */
+  status?: readonly VersionStatus[]
+  /** Nobody's publish request is waiting for an answer on it. */
+  notWaiting?: true
+}
+
 export interface VersionStore {
   /** Projects with at least one version (deleted ones count), by projectId. */
   listProjects(scope: {
@@ -168,19 +176,20 @@ export interface VersionStore {
     body: VersionBody,
   ): Promise<void>
   /**
-   * Changes only the patch's fields. With `ifStatus`, only while the version
-   * has one of those statuses, checked and changed in one step: of two people
-   * answering at once, one gets `undefined`, as for a missing version.
+   * Changes only the patch's fields. With `onlyIf`, only while the version
+   * meets it, checked and changed in one step: of two people answering at
+   * once, one gets `undefined`, as for a missing version.
    */
   update(
     scope: VersionScope,
     id: string,
     patch: VersionPatchRecord,
-    ifStatus?: readonly VersionStatus[],
+    onlyIf?: VersionCondition,
   ): Promise<VersionRecord | undefined>
   /**
-   * A site's versions with a publish request, newest request first, without
-   * deleted ones: those still open, and those answered since `answeredSince`.
+   * A site's versions with a publish request, without deleted ones: those
+   * still open, then those answered since `answeredSince`. Newest request
+   * first in each, so a full list drops answered ones before waiting ones.
    */
   listRequests(
     scope: {accountId: string; siteId: string},
@@ -216,6 +225,15 @@ export function applyVersionPatch(
   return next
 }
 
+/** Whether a version may be changed, the way every backend must decide. */
+export function meetsCondition(
+  record: VersionRecord,
+  onlyIf: VersionCondition | undefined,
+): boolean {
+  if (onlyIf?.status && !onlyIf.status.includes(record.status)) return false
+  return !(onlyIf?.notWaiting && record.status === 'open' && record.request)
+}
+
 /** Picks and sorts publish requests the way every backend must. */
 export function pickRequests(
   records: VersionRecord[],
@@ -229,15 +247,13 @@ export function pickRequests(
         (v.status === 'open' ||
           (v.resolution && v.resolution.at >= query.answeredSince)),
     )
-    .sort((a, b) =>
-      a.request!.at === b.request!.at
-        ? a.id < b.id
-          ? 1
-          : -1
-        : a.request!.at < b.request!.at
-          ? 1
-          : -1,
-    )
+    .sort((a, b) => {
+      const waiting = Number(b.status === 'open') - Number(a.status === 'open')
+      if (waiting !== 0) return waiting
+      if (a.request!.at !== b.request!.at)
+        return a.request!.at < b.request!.at ? 1 : -1
+      return a.id < b.id ? 1 : -1
+    })
     .slice(0, query.limit)
 }
 

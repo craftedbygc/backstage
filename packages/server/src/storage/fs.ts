@@ -16,6 +16,7 @@ import type {
 import {
   StorageConflictError,
   applyVersionPatch,
+  meetsCondition,
   pageVersions,
   pickRequests,
   summarizeProject,
@@ -296,13 +297,12 @@ export function fileStorage(root: string): VersionsStorage {
         `Version ${record.id}`,
       )
     },
-    async update(scope, id, patch, ifStatus) {
+    async update(scope, id, patch, onlyIf) {
       if (!VERSION_ID.test(id)) return undefined
       const file = metaFile(scope, id)
       return oneByOne(file, async () => {
         const record = await readJson<VersionRecord>(file)
-        if (!record || (ifStatus && !ifStatus.includes(record.status)))
-          return undefined
+        if (!record || !meetsCondition(record, onlyIf)) return undefined
         const next = applyVersionPatch(record, patch)
         await writeJson(file, next)
         return next

@@ -82,7 +82,8 @@ for people who use a key, since a key doesn't say who they are.
 **On load, then every 60 seconds while the tab is visible, plus on focus.** The
 same for developers and remote pages (Ash, 2026-12-28). One new call,
 `GET /v1/sites/:site/requests`, returns the requests waiting and those answered
-in the last 30 days, for all the page's projects at once.
+in the last 30 days, for all the page's projects at once. At most 100, waiting
+ones first.
 
 Without a key or sign-in it doesn't poll, and it never opens the key dialog.
 
@@ -134,6 +135,7 @@ that changed, and check the expected status in the same SQL statement:
   Studio says "Sam merged this 2 minutes ago".
 - Merging also replaces `dismissed`, because the file has already been written.
 - A second merge changes nothing: the first name and date stay.
+- Of two people asking at once, the first request stays.
 
 **Deploy**, each part with Ash's go-ahead: apply the migration, deploy the
 Worker, then release Studio. In that order an older Studio keeps working. Steps
@@ -176,6 +178,7 @@ are in [ai-support.md](./ai-support.md) ("Hosted server").
 | Offline, or the server is down             | Polling fails silently and retries. A click shows an error and changes nothing                   |
 | No dev server                              | The notification still comes. Merging downloads the file and marks it merged, as today           |
 | Signed out, or no key                      | No notifications. Opening Versions asks for access, as today                                     |
+| The sign-in ended while the page is open   | Studio says so once, and goes on with the access key if it has one                               |
 | File saved, but marking it merged fails    | The request stays. Studio checks its saved state again on the next poll and marks it then        |
 | Merged but never committed                 | Everyone sees "waiting for a deploy". Reopen puts it back                                        |
 | Version deleted while requested            | The request goes with it; restoring brings it back                                               |
@@ -189,6 +192,7 @@ are in [ai-support.md](./ai-support.md) ("Hosted server").
 - A developer hears only of requests for projects the open page has loaded.
 - The live notification needs a visit within 30 days of the merge. With a key,
   it also needs the browser that asked or saved.
+- Reopening a version and merging it again doesn't notify a second time.
 - The panel's rows have no component tests; they were checked in a browser.
 
 ## Build steps

@@ -12,6 +12,7 @@ import type {
 import {
   StorageConflictError,
   applyVersionPatch,
+  meetsCondition,
   pageVersions,
   pickRequests,
   summarizeProject,
@@ -140,10 +141,9 @@ export function memoryStorage(): VersionsStorage {
         throw new StorageConflictError(`Version ${record.id} exists`)
       p.set(record.id, {record: clone(record), body: clone(body)})
     },
-    async update(scope, id, patch, ifStatus) {
+    async update(scope, id, patch, onlyIf) {
       const v = project(scope).get(id)
-      if (!v || (ifStatus && !ifStatus.includes(v.record.status)))
-        return undefined
+      if (!v || !meetsCondition(v.record, onlyIf)) return undefined
       v.record = applyVersionPatch(v.record, patch)
       return clone(v.record)
     },
