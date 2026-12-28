@@ -271,6 +271,23 @@ it, who saved it, when, and how many changes it holds. Per row:
 The panel refreshes when it opens, when the window regains focus and every 30
 seconds while open.
 
+### Ask for a version to be published
+
+**Request publish** on a version asks the developers to put it on the site, with
+an optional note. You can ask for anyone's version. The row then shows
+**Requested**, who asked and the note, to everyone with access. **Withdraw
+request** takes it back; signed in without a key, only your own.
+
+The badge says what became of it:
+
+- **Merged**, "Waiting for a deploy": a developer took it into the project.
+- **Live**: the site you're looking at has it.
+- **Dismissed**: turned down. You can ask again.
+
+Studio tells the person who asked, and whoever saved the version, once it's
+live. It shows when you next open the site in the same browser, or in any
+browser if you're signed in. Merging and dismissing only change the badge.
+
 ## 4. What developers see in dev mode
 
 In `'dev'` mode the same panel adds:
@@ -310,6 +327,22 @@ When nothing is unresolved the footer enables:
 - **Download merged JSON** gives you the result as a file.
 
 After saving, review the diff in git, commit and deploy as usual.
+
+### Publish requests
+
+When someone [asks for a version](#ask-for-a-version-to-be-published), every
+developer with that project open gets a notification with the note, **Review**
+(opens the merge dialog) and **Dismiss request**. Studio checks when the page
+loads and then once a minute while the tab is visible. It needs a key or a
+sign-in, and never asks for one by itself.
+
+- The first developer to answer answers for everyone, and the others see who it
+  was.
+- Closing the notification only hides it for you. The version stays first in the
+  panel's **Open** list.
+- Publishing after **Edit from this version** counts too: Studio marks the
+  version merged, with **Reopen** in the notification if it isn't done yet.
+- **Reopen**, in the version's menu, puts back one that was merged or dismissed.
 
 A note on **Accept theirs**: for a change that exists only in your local state,
 it reverts that change to the published value, so use it deliberately.
@@ -376,7 +409,8 @@ only, remove `PUBLIC_ORIGIN`, `GOOGLE_CLIENT_ID`, and the Durable Object,
 from `wrangler kv namespace create` in the KV section, and add the secret with
 `wrangler secret put GOOGLE_CLIENT_SECRET`.
 
-Then, from `packages/server`:
+Then, from `packages/server` (to update a server you already run, only
+`wrangler d1 migrations apply DB --remote`, then `wrangler deploy`):
 
 ```sh
 wrangler d1 create backstage-versions            # paste the database_id into wrangler.toml
@@ -442,7 +476,8 @@ To try the Worker locally, copy `.dev.vars.example` to `.dev.vars`, run
 interface, which Studio uses for everything. To keep versions somewhere else (a
 CMS, Supabase, Firebase), implement it yourself and pass it as `provider`: it
 has `list`, `get`, `save`, `update`, `remove`, `restore` and `checkAccess`, plus
-an optional `accessKey` if it needs a key. (`signIn` is optional too, and only
-the Backstage server provides it.) The types (`RemoteVersionsProvider`,
-`RemoteVersionsOption` and friends) are exported from
+an optional `accessKey` if it needs a key, and an optional `requests` for
+[publish requests](#ask-for-a-version-to-be-published). (`signIn` is optional
+too, and only the Backstage server provides it.) The types
+(`RemoteVersionsProvider`, `RemoteVersionsOption` and friends) are exported from
 `@unseenco/backstage/studio`.

@@ -133,6 +133,7 @@ export type {
   RemoteVersionsErrorCode,
   RemoteVersion,
   RemoteVersionMeta,
+  PublishRequestInput,
   SaveVersionInput,
   VersionPatch,
   VersionStatus,

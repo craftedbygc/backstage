@@ -97,6 +97,12 @@ import type {
 } from '@unseenco/backstage/studio/remoteVersions/types'
 import {devServerStatus} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
+import {
+  canRequestPublish,
+  canWithdrawRequest,
+  withdrawRequest,
+} from '@unseenco/backstage/studio/remoteVersions/publishRequests'
+import RequestCard from './RequestCard'
 import ShareCard from './ShareCard'
 import styles from './VersionsPanel.module.css'
 
@@ -302,7 +308,7 @@ const ErrorIcon = () => (
 
 /** A small status label (tray.css `.pill`). */
 const Pill: React.FC<{
-  tone?: 'ok' | 'warn'
+  tone?: 'ok' | 'warn' | 'info'
   children: React.ReactNode
 }> = ({tone, children}) => (
   <span className={styles.pill} data-tone={tone}>
@@ -599,26 +605,90 @@ const ComputerVersionActions: React.FC<{
   </>
 )
 
+/** Who asked for a version to be published, or who turned it down. */
+const RequestLines: React.FC<{version: PlacedVersion; live: boolean}> = ({
+  version,
+  live,
+}) => {
+  const {request, resolution, status} = version
+  if (!request) return null
+  return (
+    <div data-testid="VersionsPanel-Request">
+      <p className={styles.request}>
+        {status === 'open'
+          ? `${request.by.name} asked to publish this ${relativeTime(request.at)}`
+          : status === 'dismissed'
+            ? `${resolution?.by.name ?? 'Someone'} dismissed the request`
+            : live
+              ? 'Its changes are on this site'
+              : 'Waiting for a deploy'}
+      </p>
+      {status === 'open' && request.note ? (
+        <p className={styles.request}>“{request.note}”</p>
+      ) : null}
+    </div>
+  )
+}
+
+/** Request publish, or Withdraw. Developers merge instead of asking. */
+const RequestActions: React.FC<{
+  version: PlacedVersion
+  onRequest: () => void
+}> = ({version, onRequest}) => {
+  const [withdrawing, setWithdrawing] = useState(false)
+  const waiting = version.status === 'open' && !!version.request
+  if (version.status === 'merged') return null
+  if (waiting && !canWithdrawRequest(version)) return null
+  return (
+    <div className={styles.btns}>
+      {waiting ? (
+        <Button
+          className={styles.small}
+          variant="ghost"
+          disabled={withdrawing}
+          onClick={async () => {
+            setWithdrawing(true)
+            await withdrawRequest(version)
+            setWithdrawing(false)
+          }}
+        >
+          Withdraw request
+        </Button>
+      ) : (
+        <Button
+          className={styles.small}
+          variant="secondary"
+          data-testid="VersionsPanel-Request-Button"
+          onClick={onRequest}
+        >
+          Request publish
+        </Button>
+      )}
+    </div>
+  )
+}
+
 const VersionRow: React.FC<{
   version: PlacedVersion
   /** Remote mode only reads; elsewhere, versions can be merged. */
   devMode: boolean
   canShare: boolean
   localRevisions: string[]
-  /** The revision in the project's state file, if it has one. */
-  savedRevision: string | undefined
+  /** The history in the project's state file, newest first. */
+  savedRevisions: string[]
   onDeleted: (version: PlacedVersion) => void
 }> = ({
   version,
   devMode,
   canShare,
   localRevisions,
-  savedRevision,
+  savedRevisions,
   onDeleted,
 }) => {
   const [mode, setMode] = useState<
-    'idle' | 'renaming' | 'deleting' | 'sharing'
+    'idle' | 'renaming' | 'deleting' | 'sharing' | 'requesting'
   >('idle')
+  const canRequest = usePrism(canRequestPublish, [])
   const preview = useVal(previewState.pointer)
   const loading = useVal(previewLoading.pointer) === version.id
   const previewing =
@@ -642,12 +712,19 @@ const VersionRow: React.FC<{
   if (mode === 'sharing') {
     return <ShareCard version={version} onDone={() => setMode('idle')} />
   }
+  if (mode === 'requesting') {
+    return <RequestCard version={version} onDone={() => setMode('idle')} />
+  }
 
   const onComputer = version.place === 'computer'
   const merged = !onComputer && version.status === 'merged'
   const dismissed = !onComputer && version.status === 'dismissed'
+  const requested = !!version.request && version.status === 'open'
   const setStatus = (status: VersionStatus) =>
-    void setVersionStatus(version, status)
+    void setVersionStatus(version, status, version.status)
+  const [savedRevision] = savedRevisions
+  // On a deployed site: its build has the version.
+  const live = !devMode && merged && savedRevisions.includes(version.revision)
 
   return (
     <div
@@ -659,8 +736,11 @@ const VersionRow: React.FC<{
         <span className={styles.name} title={version.label}>
           {version.label}
         </span>
-        {merged ? <Pill tone="ok">Merged</Pill> : null}
-        {devMode && dismissed ? <Pill>Dismissed</Pill> : null}
+        {merged ? <Pill tone="ok">{live ? 'Live' : 'Merged'}</Pill> : null}
+        {requested ? <Pill tone="info">Requested</Pill> : null}
+        {dismissed && (devMode || version.request) ? (
+          <Pill>Dismissed</Pill>
+        ) : null}
         <span className={styles.acts}>
           <Tooltip content={previewing ? 'Exit preview' : 'Preview'}>
             <IconButton
@@ -719,6 +799,14 @@ const VersionRow: React.FC<{
                   Merge…
                 </MenuItem>
               ) : null}
+              {merged ? (
+                <MenuItem
+                  icon={<ArrowClockwise />}
+                  onClick={() => setStatus('open')}
+                >
+                  Reopen
+                </MenuItem>
+              ) : null}
               <MenuItem
                 icon={<Download />}
                 onClick={() => void downloadVersionJson(version)}
@@ -736,6 +824,7 @@ const VersionRow: React.FC<{
           {plural(version.summary.changed, 'change', 'changes')}
         </span>
       </div>
+      {onComputer ? null : <RequestLines version={version} live={live} />}
       {onComputer ? (
         <ComputerVersionActions
           version={version}
@@ -760,6 +849,11 @@ const VersionRow: React.FC<{
             </div>
           )}
         </>
+      ) : canRequest ? (
+        <RequestActions
+          version={version}
+          onRequest={() => setMode('requesting')}
+        />
       ) : null}
     </div>
   )
@@ -807,6 +901,12 @@ const TAB_NAMES: [VersionStatus, string][] = [
   ['open', 'Open'],
   ['merged', 'Merged'],
   ['dismissed', 'Dismissed'],
+]
+
+/** For developers: what someone is waiting for, then the rest as listed. */
+const requestedFirst = (versions: PlacedVersion[]) => [
+  ...versions.filter((v) => v.request),
+  ...versions.filter((v) => !v.request),
 ]
 
 type PlaceSectionProps = {
@@ -883,9 +983,9 @@ const PlaceSection: React.FC<PlaceSectionProps & {alone: boolean}> = ({
     return out
   }, [tabbed, lists])
   const savedRevisions = usePrism(() => {
-    const out: Record<string, string | undefined> = {}
+    const out: Record<string, string[]> = {}
     for (const [id, project] of Object.entries(val(getStudio().projectsP))) {
-      out[id] = getSavedProjectState(project)?.revisionHistory[0]
+      out[id] = getSavedProjectState(project)?.revisionHistory ?? []
     }
     return out
   }, [])
@@ -973,7 +1073,7 @@ const PlaceSection: React.FC<PlaceSectionProps & {alone: boolean}> = ({
             </PaneState>
           ) : (
             (tabbed
-              ? list.items.filter((v) => v.status === tab)
+              ? requestedFirst(list.items.filter((v) => v.status === tab))
               : list.items
             ).map((v) => (
               <VersionRow
@@ -982,7 +1082,7 @@ const PlaceSection: React.FC<PlaceSectionProps & {alone: boolean}> = ({
                 devMode={devMode}
                 canShare={!alone}
                 localRevisions={localRevisions[id] ?? []}
-                savedRevision={savedRevisions[id]}
+                savedRevisions={savedRevisions[id] ?? []}
                 onDeleted={setUndo}
               />
             ))

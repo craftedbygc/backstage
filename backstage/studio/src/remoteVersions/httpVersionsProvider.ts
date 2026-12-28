@@ -1,4 +1,5 @@
 import type {
+  PublishRequestList,
   RemoteVersion,
   RemoteVersionMeta,
   SiteInfo,
@@ -218,6 +219,30 @@ export function httpVersionsProvider(
         `${project(projectId)}/${encodeURIComponent(id)}/restore`,
       )
       return res.version
+    },
+    requests: {
+      async list() {
+        const res = await request<PublishRequestList>(
+          'GET',
+          `/sites/${encodeURIComponent(site)}/requests`,
+        )
+        return res.items
+      },
+      async create(projectId, id, input) {
+        const res = await request<{version: RemoteVersionMeta}>(
+          'POST',
+          `${project(projectId)}/${encodeURIComponent(id)}/request`,
+          input,
+        )
+        return res.version
+      },
+      async withdraw(projectId, id) {
+        const res = await change<{version: RemoteVersionMeta}>(
+          'DELETE',
+          `${project(projectId)}/${encodeURIComponent(id)}/request`,
+        )
+        return res.version
+      },
     },
   }
 }

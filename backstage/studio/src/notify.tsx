@@ -90,12 +90,26 @@ function formatNotificationAge(createdAt: number, now: number) {
 /** Re-renders every 30s so notification ages stay current. */
 const NowContext = React.createContext<number>(0)
 
+export const NotificationMessage: React.FC<
+  Pick<StudioNotification, 'message' | 'plainText'>
+> = ({message, plainText}) =>
+  plainText ? (
+    <div className={styles.message} data-plain="">
+      {message}
+    </div>
+  ) : (
+    <div
+      className={styles.message}
+      dangerouslySetInnerHTML={{__html: marked.parse(message)}}
+    />
+  )
+
 const NotificationItem: React.FC<{
   notification: StudioNotification
   /** Set on a toast: dismissing it hides the toast, and keeps the notification. */
   onDismiss?: () => void
 }> = ({notification, onDismiss}) => {
-  const {id, type, title, message, docs, createdAt, read, actions} =
+  const {id, type, title, message, plainText, docs, createdAt, read, actions} =
     notification
   const now = React.useContext(NowContext) || Date.now()
   return (
@@ -115,10 +129,7 @@ const NotificationItem: React.FC<{
             {formatNotificationAge(createdAt, now)}
           </span>
         </div>
-        <div
-          className={styles.message}
-          dangerouslySetInnerHTML={{__html: marked.parse(message)}}
-        />
+        <NotificationMessage message={message} plainText={plainText} />
         {docs.length > 0 && (
           <div className={styles.links}>
             {docs.map((doc, i) => (

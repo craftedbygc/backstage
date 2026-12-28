@@ -98,6 +98,23 @@ async function wasEditedByHand(
   )
 }
 
+type WrittenListener = (
+  projectId: ProjectId,
+  written: OnDiskState,
+  /** What was saved before it, if anything. */
+  previous: OnDiskState | undefined,
+) => void
+
+const writtenListeners = new Set<WrittenListener>()
+
+/** Calls back whenever Studio writes a project's state file. */
+export function onProjectWritten(listener: WrittenListener): () => void {
+  writtenListeners.add(listener)
+  return () => {
+    writtenListeners.delete(listener)
+  }
+}
+
 async function writeAll(
   url: string,
   items: Array<{
@@ -123,8 +140,12 @@ async function writeAll(
       expectRevision: neverLoaded ? NO_FILE : saved?.revisionHistory[0],
     })
     if (res.type === 'saved') {
+      const project = val(getStudio().projectsP[projectId])
+      const previous = project && getSavedProjectState(project)
       setWrittenProjectState(projectId, state)
       paths.push(res.result.path)
+      for (const listener of writtenListeners)
+        listener(projectId, state, previous)
     } else if (res.type === 'changedOnDisk') {
       conflicts.push({projectId, state, neverLoaded})
     } else {

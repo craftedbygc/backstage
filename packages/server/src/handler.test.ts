@@ -488,6 +488,135 @@ describe('versions', () => {
   })
 })
 
+describe('publish requests', () => {
+  const REQUESTS = '/v1/sites/web/requests'
+
+  async function saved() {
+    const {siteKey: key} = await setup()
+    const {id} = (await save(key)).body.version
+    const send = (method: string, suffix: string, body?: unknown) =>
+      callJson(method, `${P}/${id}${suffix}`, {key, body})
+    const list = async () =>
+      (await callJson('GET', REQUESTS, {key})).body.items as RemoteVersionMeta[]
+    return {id, key, send, list}
+  }
+  const charlie = {name: 'Charlie'}
+  const sam = {name: 'Sam'}
+
+  test('ask, and take it back', async () => {
+    const {id, send, list} = await saved()
+    expect(await list()).toEqual([])
+    const asked = await send('POST', '/request', {
+      note: ' For Monday ',
+      by: charlie,
+    })
+    expect(asked.status).toBe(200)
+    const request = {at: clock.toISOString(), by: charlie, note: 'For Monday'}
+    expect(asked.body.version).toMatchObject({id, status: 'open', request})
+    expect(await list()).toEqual([asked.body.version])
+
+    // Asking twice keeps the first.
+    clock = new Date('2026-12-19T11:00:00.000Z')
+    const again = await send('POST', '/request', {by: sam})
+    expect(again.body.version.request).toEqual(request)
+
+    const withdrawn = await send('DELETE', '/request')
+    expect(withdrawn.status).toBe(200)
+    expect(withdrawn.body.version.request).toBeUndefined()
+    expect(await list()).toEqual([])
+    expect((await send('DELETE', '/request')).status).toBe(200)
+  })
+
+  test('the first answer counts, but a merge replaces dismissed', async () => {
+    const {send, list} = await saved()
+    await send('POST', '/request', {by: charlie})
+    const dismissed = await send('PATCH', '', {status: 'dismissed', by: sam})
+    const resolution = {at: clock.toISOString(), by: sam}
+    expect(dismissed.body.version).toMatchObject({
+      status: 'dismissed',
+      resolution,
+      request: {by: charlie},
+    })
+    expect(await list()).toHaveLength(1)
+
+    clock = new Date('2026-12-19T11:00:00.000Z')
+    const second = await send('PATCH', '', {status: 'dismissed', by: charlie})
+    expect(second.status).toBe(200)
+    expect(second.body.version.resolution).toEqual(resolution)
+
+    const merged = await send('PATCH', '', {status: 'merged'})
+    expect(merged.body.version).toMatchObject({
+      status: 'merged',
+      resolution: {at: clock.toISOString(), by: {name: 'Someone'}},
+    })
+    for (const [method, suffix, body] of [
+      ['PATCH', '', {status: 'dismissed', by: sam}],
+      ['PATCH', '', {status: 'open', fromStatus: 'dismissed'}],
+      ['POST', '/request', {by: charlie}],
+      ['DELETE', '/request', undefined],
+    ] as const) {
+      expect(await send(method, suffix, body)).toMatchObject({
+        status: 409,
+        body: {error: 'conflict'},
+      })
+    }
+    expect((await list())[0]).toEqual(merged.body.version)
+
+    const reopened = await send('PATCH', '', {
+      status: 'open',
+      fromStatus: 'merged',
+    })
+    expect(reopened.body.version).toMatchObject({
+      status: 'open',
+      request: {by: charlie},
+    })
+    expect(reopened.body.version.resolution).toBeUndefined()
+  })
+
+  test('asking again for a dismissed version reopens it', async () => {
+    const {send} = await saved()
+    await send('POST', '/request', {by: charlie})
+    await send('PATCH', '', {status: 'dismissed', by: sam})
+    clock = new Date('2026-12-19T11:00:00.000Z')
+    const {version} = (await send('POST', '/request', {by: charlie})).body
+    expect(version).toMatchObject({
+      status: 'open',
+      request: {at: clock.toISOString()},
+    })
+    expect(version.resolution).toBeUndefined()
+  })
+
+  test('answered ones leave the list after 30 days, waiting ones stay', async () => {
+    const {key, send, list} = await saved()
+    await send('POST', '/request', {by: charlie})
+    await send('PATCH', '', {status: 'merged', by: sam})
+    const waiting = (await save(key)).body.version.id
+    await callJson('POST', `${P}/${waiting}/request`, {
+      key,
+      body: {by: charlie},
+    })
+    expect(await list()).toHaveLength(2)
+    clock = new Date(clock.getTime() + 31 * 24 * 60 * 60 * 1000)
+    expect((await list()).map((v) => v.id)).toEqual([waiting])
+  })
+
+  test('checks its input, and keeps deleted versions out', async () => {
+    const {send, list} = await saved()
+    expect((await send('POST', '/request', {})).status).toBe(400)
+    expect((await send('GET', '/request')).status).toBe(405)
+    expect(
+      (await send('POST', '/request', {by: charlie, note: 'x'.repeat(2001)}))
+        .status,
+    ).toBe(400)
+    await send('POST', '/request', {by: charlie})
+    await send('DELETE', '')
+    expect(await list()).toEqual([])
+    expect((await send('POST', '/request', {by: charlie})).status).toBe(404)
+    await send('POST', '/restore')
+    expect(await list()).toHaveLength(1)
+  })
+})
+
 describe('admin', () => {
   test('site ids are checked and unique', async () => {
     const {admin} = await setup()

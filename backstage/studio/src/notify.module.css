@@ -9,14 +9,17 @@
   flex-direction: column;
   border-radius: var(--studio-r-menu);
   background: var(--studio-pop);
-  box-shadow: inset 0 0 0 1px var(--studio-pop-line), var(--studio-pop-shadow);
+  box-shadow:
+    inset 0 0 0 1px var(--studio-pop-line),
+    var(--studio-pop-shadow);
   overflow: hidden;
   font-family: var(--studio-font);
   font-size: var(--studio-fs);
   line-height: var(--studio-lh);
   color: var(--studio-text);
   -webkit-font-smoothing: antialiased;
-  transition: opacity var(--studio-t-med) var(--studio-ease),
+  transition:
+    opacity var(--studio-t-med) var(--studio-ease),
     transform var(--studio-t-med) var(--studio-ease);
 
   @starting-style {
@@ -159,6 +162,9 @@
   line-height: 16px;
   overflow-wrap: anywhere;
 }
+.message[data-plain] {
+  white-space: pre-wrap;
+}
 .message p + p,
 .message p + pre,
 .message pre + p {
@@ -244,7 +250,8 @@
   margin: 0;
   border: 0;
   cursor: pointer;
-  transition: background-color var(--studio-t-fast) var(--studio-ease),
+  transition:
+    background-color var(--studio-t-fast) var(--studio-ease),
     color var(--studio-t-fast) var(--studio-ease);
 }
 .clear:focus-visible,
@@ -339,8 +346,11 @@
   overflow: hidden;
   border-radius: var(--studio-r-menu);
   background: var(--studio-pop);
-  box-shadow: inset 0 0 0 1px var(--studio-pop-line), var(--studio-pop-shadow);
-  transition: opacity var(--studio-t-med) var(--studio-ease),
+  box-shadow:
+    inset 0 0 0 1px var(--studio-pop-line),
+    var(--studio-pop-shadow);
+  transition:
+    opacity var(--studio-t-med) var(--studio-ease),
     transform var(--studio-t-med) var(--studio-ease);
 
   @starting-style {

@@ -17,6 +17,7 @@ import {
   StorageConflictError,
   applyVersionPatch,
   pageVersions,
+  pickRequests,
   summarizeProject,
 } from './types'
 
@@ -193,34 +194,63 @@ export function fileStorage(root: string): VersionsStorage {
       `${checked(id, VERSION_ID, 'version id')}.body.json`,
     )
 
+  /** Every version of a site, deleted ones included, by project. */
+  async function siteVersions(accountId: string, siteId: string) {
+    const siteDir = path.join(
+      root,
+      'versions',
+      checked(accountId, ID, 'account id'),
+      checked(siteId, ID, 'site id'),
+    )
+    let dirs: string[]
+    try {
+      dirs = await fs.readdir(siteDir)
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []
+      throw e
+    }
+    const out: {projectId: string; items: VersionRecord[]}[] = []
+    for (const d of dirs) {
+      const project = await readJson<{projectId: string}>(
+        path.join(siteDir, d, 'project.json'),
+      )
+      if (!project) continue
+      const {projectId} = project
+      const {items} = await versions.list(
+        {accountId, siteId, projectId},
+        {limit: Number.MAX_SAFE_INTEGER, includeDeleted: true},
+      )
+      out.push({projectId, items})
+    }
+    return out
+  }
+
+  /** The last update of each file still running, so they run one by one. */
+  const updating = new Map<string, Promise<unknown>>()
+
+  async function oneByOne<T>(file: string, fn: () => Promise<T>): Promise<T> {
+    const run = (updating.get(file) ?? Promise.resolve()).then(fn, fn)
+    updating.set(file, run)
+    try {
+      return await run
+    } finally {
+      if (updating.get(file) === run) updating.delete(file)
+    }
+  }
+
   const versions: VersionStore = {
     async listProjects({accountId, siteId}) {
-      const siteDir = path.join(
-        root,
-        'versions',
-        checked(accountId, ID, 'account id'),
-        checked(siteId, ID, 'site id'),
+      return (await siteVersions(accountId, siteId))
+        .filter(({items}) => items.length > 0)
+        .map(({projectId, items}) => summarizeProject(projectId, items))
+        .sort((x, y) => (x.projectId < y.projectId ? -1 : 1))
+    },
+    async listRequests({accountId, siteId}, query) {
+      const projects = await siteVersions(accountId, siteId)
+      return pickRequests(
+        projects.flatMap(({items}) => items),
+        query,
       )
-      let dirs: string[]
-      try {
-        dirs = await fs.readdir(siteDir)
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []
-        throw e
-      }
-      const out = []
-      for (const d of dirs) {
-        const project = await readJson<{projectId: string}>(
-          path.join(siteDir, d, 'project.json'),
-        )
-        if (!project) continue
-        const {items} = await versions.list(
-          {accountId, siteId, projectId: project.projectId},
-          {limit: Number.MAX_SAFE_INTEGER, includeDeleted: true},
-        )
-        if (items.length) out.push(summarizeProject(project.projectId, items))
-      }
-      return out.sort((x, y) => (x.projectId < y.projectId ? -1 : 1))
     },
     async list(scope, query) {
       const dir = projectDir(scope)
@@ -266,13 +296,17 @@ export function fileStorage(root: string): VersionsStorage {
         `Version ${record.id}`,
       )
     },
-    async update(scope, id, patch) {
+    async update(scope, id, patch, ifStatus) {
       if (!VERSION_ID.test(id)) return undefined
-      const record = await readJson<VersionRecord>(metaFile(scope, id))
-      if (!record) return undefined
-      const next = applyVersionPatch(record, patch)
-      await writeJson(metaFile(scope, id), next)
-      return next
+      const file = metaFile(scope, id)
+      return oneByOne(file, async () => {
+        const record = await readJson<VersionRecord>(file)
+        if (!record || (ifStatus && !ifStatus.includes(record.status)))
+          return undefined
+        const next = applyVersionPatch(record, patch)
+        await writeJson(file, next)
+        return next
+      })
     },
     async purge(scope, id) {
       if (!VERSION_ID.test(id)) return false

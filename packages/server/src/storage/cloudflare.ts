@@ -13,12 +13,13 @@ import type {
   KeyRecord,
   SiteRecord,
   VersionBody,
+  VersionPatchRecord,
   VersionRecord,
   VersionScope,
   VersionStore,
   VersionsStorage,
 } from './types'
-import {StorageConflictError, applyVersionPatch} from './types'
+import {StorageConflictError} from './types'
 
 type D1Value = string | number | null
 
@@ -97,6 +98,13 @@ type VersionRow = {
   definition_version: string
   changed: number
   sheets: string
+  requested_at: string | null
+  requested_by_name: string | null
+  requested_by_id: string | null
+  request_note: string | null
+  resolved_at: string | null
+  resolved_by_name: string | null
+  resolved_by_id: string | null
 }
 
 function siteFromRow(row: SiteRow): SiteRecord {
@@ -148,7 +156,44 @@ function versionFromRow(row: VersionRow): VersionRecord {
   if (row.author_id !== null) v.author.id = row.author_id
   if (row.base_revision !== null) v.baseRevision = row.base_revision
   if (row.deleted_at !== null) v.deletedAt = row.deleted_at
+  if (row.requested_at !== null) {
+    v.request = {
+      at: row.requested_at,
+      by: person(row.requested_by_name, row.requested_by_id),
+    }
+    if (row.request_note !== null) v.request.note = row.request_note
+  }
+  if (row.resolved_at !== null) {
+    v.resolution = {
+      at: row.resolved_at,
+      by: person(row.resolved_by_name, row.resolved_by_id),
+    }
+  }
   return v
+}
+
+const person = (name: string | null, id: string | null) =>
+  id === null ? {name: name ?? ''} : {name: name ?? '', id}
+
+/** The columns a patch changes, and nothing else. */
+function patchColumns(patch: VersionPatchRecord): Record<string, D1Value> {
+  const set: Record<string, D1Value> = {updated_at: patch.updatedAt}
+  if (patch.label !== undefined) set.label = patch.label
+  if (patch.note !== undefined) set.note = patch.note
+  if (patch.status !== undefined) set.status = patch.status
+  if (patch.deletedAt !== undefined) set.deleted_at = patch.deletedAt
+  if (patch.request !== undefined) {
+    set.requested_at = patch.request?.at ?? null
+    set.requested_by_name = patch.request?.by.name ?? null
+    set.requested_by_id = patch.request?.by.id ?? null
+    set.request_note = patch.request?.note ?? null
+  }
+  if (patch.resolution !== undefined) {
+    set.resolved_at = patch.resolution?.at ?? null
+    set.resolved_by_name = patch.resolution?.by.name ?? null
+    set.resolved_by_id = patch.resolution?.by.id ?? null
+  }
+  return set
 }
 
 /** Where a version's body lives in R2. Project ids may hold any character. */
@@ -447,25 +492,37 @@ export function cloudflareStorage({
         throw err
       }
     },
-    async update(scope, id, patch) {
-      const current = await get(scope, id)
-      if (!current) return undefined
-      const next = applyVersionPatch(current, patch)
-      await db
+    async update(scope, id, patch, ifStatus) {
+      const set = patchColumns(patch)
+      const where = [SCOPE_WHERE, 'id = ?']
+      if (ifStatus) where.push(`status IN (${ifStatus.map(() => '?')})`)
+      // One statement, so nothing can change between the check and the write.
+      const row = await db
         .prepare(
-          `UPDATE versions SET label = ?, note = ?, status = ?, deleted_at = ?, updated_at = ? WHERE ${SCOPE_WHERE} AND id = ?`,
+          `UPDATE versions SET ${Object.keys(set)
+            .map((column) => `${column} = ?`)
+            .join(', ')} WHERE ${where.join(' AND ')} RETURNING *`,
         )
         .bind(
-          next.label,
-          next.note ?? null,
-          next.status,
-          next.deletedAt ?? null,
-          next.updatedAt,
+          ...Object.values(set),
           ...scopeValues(scope),
           id,
+          ...(ifStatus ?? []),
         )
-        .run()
-      return next
+        .first<VersionRow>()
+      return row ? versionFromRow(row) : undefined
+    },
+    async listRequests({accountId, siteId}, {answeredSince, limit}) {
+      const {results} = await db
+        .prepare(
+          `SELECT * FROM versions
+           WHERE account_id = ? AND site_id = ? AND requested_at IS NOT NULL
+             AND deleted_at IS NULL AND (status = 'open' OR resolved_at >= ?)
+           ORDER BY requested_at DESC, id DESC LIMIT ?`,
+        )
+        .bind(accountId, siteId, answeredSince, limit)
+        .all<VersionRow>()
+      return results.map(versionFromRow)
     },
     async purge(scope, id) {
       const result = await db
