@@ -1,9 +1,9 @@
 # Local versions
 
 **Status:** built 2026-12-28, all four steps, with every recommendation below.
-Not merged or released yet. Ticket: "For when you're spinning up something
-locally without a server yet. Like a designer building with Claude then trying
-different ideas".
+Merged into main, not released yet. Ticket: "For when you're spinning up
+something locally without a server yet. Like a designer building with Claude
+then trying different ideas".
 
 **Goal.** With nothing set up but the [dev server](./dev-server.md), save the
 current state under a name, try something else, and flip between the results.

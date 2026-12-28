@@ -196,7 +196,7 @@ requests arrive, answers are shared, and the badge shows the outcome.
 | --- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
 | 1   | Server: migration, storage, routes, expected status                                            | Conformance on all three backends: two answers at once, withdraw, deleted, permissions; a rolled-back Worker on the new tables | Opus                                      |
 | 2   | Plain-text notifications; provider methods; polling                                            | HTML in every field; no key means no calls; hidden tab stops                                                                   | Sonnet                                    |
-| 3   | Request, withdraw and badges in the panel; the developer's notification                        | Component tests; two browsers on the playground, one in each mode                                                              | Sonnet, design check on the current model |
+| 3   | Request, withdraw and badges in the panel; the developer's notification                        | Two browsers on the playground, one in each mode                                                                               | Sonnet, design check on the current model |
 | 4   | Outcome notifications on remote, "On this site", marking merged after a plain Publish          | Build with and without the revision; merge fails to record                                                                     | Opus                                      |
 | 5   | Guide, changelog, local Worker run, then migrate, deploy and release (Ash's go-ahead)          | A real request on the deployed demo                                                                                            | Sonnet                                    |
 | 6   | Later: a Slack message per request; "Ask to publish" in Save version; a reason when dismissing |                                                                                                                                |                                           |
@@ -204,8 +204,8 @@ requests arrive, answers are shared, and the badge shows the outcome.
 The migration already has the column for a dismissal reason, so step 6 needs no
 second one.
 
-**Order with [local versions](./local-versions.md):** that first. It needs no
-deploy, and both change the same Studio files. Step 1 here can run alongside it.
+[Local versions](./local-versions.md) had to come first, since both change the
+same Studio files. They are in main, so nothing blocks this now.
 
 ## Decisions for Ash
 
