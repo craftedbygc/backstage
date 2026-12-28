@@ -22,7 +22,10 @@ import {
 } from '@unseenco/backstage/studio/uiComponents/icons'
 import LengthEditorPopover from './LengthEditorPopover'
 import BasicPopover from '@unseenco/backstage/studio/uiComponents/Popover/BasicPopover'
-import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {
+  getStudioActiveSequenceVariant,
+  getStudioSequence,
+} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 
 const coverWidth = 1000
@@ -162,6 +165,9 @@ function useDragBulge(
               stateEditors.coreByProject.historic.sheetsById.sequence.setLength(
                 {
                   ...sheet.address,
+                  sequenceVariant: getStudioActiveSequenceVariant(
+                    sheet.address,
+                  ),
                   length: initialLength + delta,
                 },
               )

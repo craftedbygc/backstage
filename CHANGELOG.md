@@ -100,6 +100,9 @@
   - **Core:** `{reconfigure: true}` in `sheet.object()` and `sheet.props()` now
     works in production builds. They used to keep the old props there, without
     saying so.
+  - **Studio:** With a sequence variant such as `mobile` showing, typing a new
+    sequence length or dragging its end now changes that variant. It used to
+    change `default`'s length.
   - **Studio:** After **Edit from this version** with a version older than the
     state file, reloading no longer asks whether to keep the browser's state or
     the file's. **Undo** after deleting the version you're previewing takes the
