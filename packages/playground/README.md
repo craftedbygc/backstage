@@ -78,8 +78,8 @@ show it.
    Studio, and there are three places for a demo's content:
    - `canvas` or `backdrop`: the whole page. Centre the picture on
      `shell.freeArea()`, which docked mode and a hidden Studio change.
-   - `markup`: the gap between Studio's floating panels, for text that has to
-     stay readable. Size it with `cqw` and `cqh`.
+   - `markup`: the gap between Studio's panels (the whole docked page), for text
+     that has to stay readable. Size it with `cqw` and `cqh`.
    - `shell.addFrame(width, height)`: a box with a fixed design size that scales
      to fit. `breakout` says how far it reaches under the panels, and `portrait`
      gives it another size for phones.

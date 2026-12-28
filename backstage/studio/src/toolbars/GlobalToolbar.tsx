@@ -1,3 +1,4 @@
+import {isDockedMode} from '@unseenco/backstage/studio/UIRoot/isDockedMode'
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import React, {useRef, useState} from 'react'
@@ -428,7 +429,9 @@ const GlobalToolbar: React.FC = () => {
     useVal(getStudio().atomP.ahistoric.pinSequenceEditor) ?? true
   const notificationsPinned =
     useVal(getStudio().atomP.ahistoric.pinNotifications) ?? false
-  const dockedMode = useVal(getStudio().atomP.ahistoric.dockedMode) ?? false
+  const dockedMode = isDockedMode(
+    useVal(getStudio().atomP.ahistoric.dockedMode),
+  )
   const {isDocked} = useLayoutMode()
   const {hasNotifications, hasUnread} = useNotifications()
 
@@ -488,7 +491,7 @@ const GlobalToolbar: React.FC = () => {
               onClick={() => {
                 getStudio().transaction(({stateEditors, drafts}) => {
                   stateEditors.studio.ahistoric.setDockedMode(
-                    !(drafts.ahistoric.dockedMode ?? false),
+                    !isDockedMode(drafts.ahistoric.dockedMode),
                   )
                 })
               }}

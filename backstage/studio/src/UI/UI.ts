@@ -1,3 +1,4 @@
+import {isDockedMode} from '@unseenco/backstage/studio/UIRoot/isDockedMode'
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import {val} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
@@ -74,7 +75,7 @@ export default class UI {
    */
   get isDocked(): boolean {
     if (isPreviewWindow()) return false
-    return val(getStudio().atomP.ahistoric.dockedMode) ?? false
+    return isDockedMode(val(getStudio().atomP.ahistoric.dockedMode))
   }
 
   /**

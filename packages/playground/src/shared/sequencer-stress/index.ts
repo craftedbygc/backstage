@@ -14,7 +14,7 @@
  * - `profile`: count React renders by component (see `reactProfile.ts`).
  *
  * Studio runs without persistent storage, so every load starts from the
- * generated state (floating panels; dock them with the toolbar button).
+ * generated state (docked; the toolbar button floats the panels).
  */
 // Must come first: it installs a DevTools hook before react-dom loads.
 import './reactProfile'

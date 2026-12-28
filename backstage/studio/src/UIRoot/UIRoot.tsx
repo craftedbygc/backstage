@@ -1,3 +1,4 @@
+import {isDockedMode} from '@unseenco/backstage/studio/UIRoot/isDockedMode'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {isRemoteEditorWindow} from '@unseenco/backstage/studio/remoteEditor'
 import {usePrism, useVal} from '@unseenco/backstage/react'
@@ -118,7 +119,7 @@ export default function UIRoot(props: {
       !isRemoteEditorWindow() && visiblityState === 'everythingIsHidden'
 
     const initialised = val(studio.atomP.ephemeral.initialised)
-    const dockedMode = val(studio.atomP.ahistoric.dockedMode) ?? false
+    const dockedMode = isDockedMode(val(studio.atomP.ahistoric.dockedMode))
 
     return !initialised ? null : (
       <ProvideLogger logger={logger}>

@@ -401,7 +401,7 @@ export interface IStudioUI {
   restore(): void
 
   /**
-   * Whether the studio UI is in docked layout mode.
+   * Whether the studio UI is in docked layout mode, which is the default.
    */
   readonly isDocked: boolean
 

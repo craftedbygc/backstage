@@ -3,6 +3,11 @@
 ## Unreleased
 
 - Breaking changes
+  - **Studio:** Change of default: Studio now opens docked, with your page
+    shrunk into the space between the panes, in full and Lite. **Float panels**
+    in the toolbar brings back the floating layout, and Studio remembers it. A
+    canvas sized from the window needs `studio.ui.fitDockedCanvas()` (the
+    Three.js extension already does this).
   - **Studio, versions server:** Links that carry an access key are now
     `#backstage=bs_site_…` instead of `#gui=…`. Studio takes a key from any
     param, so old links still work on sites that load Studio on `gui`.

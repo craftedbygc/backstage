@@ -1,3 +1,4 @@
+import {isDockedMode} from '@unseenco/backstage/studio/UIRoot/isDockedMode'
 import {DEV_SERVER_PROJECT_SETTINGS} from '@unseenco/backstage-shared/devServerProtocol'
 import type {
   PageSize,
@@ -103,7 +104,7 @@ export function setPreviewDevice(id: string | undefined): void {
       delete drafts.ahistoric.devicePreview
       return
     }
-    if (!drafts.ahistoric.dockedMode) {
+    if (!isDockedMode(drafts.ahistoric.dockedMode)) {
       stateEditors.studio.ahistoric.setDockedMode(true)
     }
     // Upright: a laptop's size is on its side already.

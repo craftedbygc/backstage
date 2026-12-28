@@ -1,3 +1,4 @@
+import {isDockedMode} from '@unseenco/backstage/studio/UIRoot/isDockedMode'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {useVal} from '@unseenco/backstage/react'
 import type {DockedLayoutSizes} from '@unseenco/backstage/studio/store/types/historic'
@@ -59,7 +60,9 @@ export const useLayoutMode = () => useContext(LayoutModeContext)
 export const LayoutModeProvider: React.FC<{
   children: React.ReactNode
 }> = ({children}) => {
-  const dockedMode = useVal(getStudio().atomP.ahistoric.dockedMode) ?? false
+  const dockedMode = isDockedMode(
+    useVal(getStudio().atomP.ahistoric.dockedMode),
+  )
   const dockedLayout = useVal(getStudio().atomP.historic.dockedLayout)
   const pinOutline = useVal(getStudio().atomP.ahistoric.pinOutline) ?? true
   const pinDetails = useVal(getStudio().atomP.ahistoric.pinDetails) ?? true
