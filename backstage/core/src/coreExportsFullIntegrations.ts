@@ -47,3 +47,5 @@ export {
   PAGE_MODE_SEQUENCE_LENGTH,
   PAGE_MODE_SUB_UNITS_PER_UNIT,
 } from './sheets/sheetSequenceMode'
+export {samplePath} from './samplePath'
+export type {PathSample, SamplePathOptions} from './samplePath'

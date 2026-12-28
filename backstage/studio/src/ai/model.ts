@@ -190,8 +190,13 @@ export function sampleValue(
   conf: PropTypeConfig,
   time: number,
 ): unknown {
-  if (conf.type === 'compound' || conf.type === 'enum') {
-    return currentValue(obj, path)
+  if (conf.type === 'enum') return currentValue(obj, path)
+  if (conf.type === 'compound') {
+    return Object.fromEntries(
+      Object.entries(conf.props as Record<string, PropTypeConfig>).map(
+        ([key, child]) => [key, sampleValue(obj, [...path, key], child, time)],
+      ),
+    )
   }
   const variant = shownVariant(obj.sheet)
   const pathToProp = [...path]

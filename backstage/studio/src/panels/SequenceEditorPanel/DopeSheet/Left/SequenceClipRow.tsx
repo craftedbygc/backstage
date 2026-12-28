@@ -6,6 +6,12 @@ import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/Sequ
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {getClipProblem} from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {toggleOpenClip} from '@unseenco/backstage/studio/sequenceClips/openClip'
+import {pathRefOfClip} from '@unseenco/backstage/studio/paths/pathLane'
+import pathStyles from '@unseenco/backstage/studio/paths/PathLanes.module.css'
+import {usePathSettingsPopover} from '@unseenco/backstage/studio/paths/usePathSettingsPopover'
+import {Gear} from '@unseenco/backstage/studio/uiComponents/icons'
+import PathLaneLeftRow from '@unseenco/backstage/studio/paths/PathLaneLeftRow'
+import {virtualRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
 import {LeftRow} from './AnyCompositeRow'
 import {InUnfoldedClipContext} from './LeftListContext'
 import {decideRowByPropType} from './PropWithChildrenRow'
@@ -19,8 +25,14 @@ const SequenceClipLeftRow: React.FC<{
     () => getClipProblem(sheetObject, clip),
     [sheetObject, clip],
   )
+  const {source} = clip.clip
+  const pathRef = usePrism(
+    () => pathRefOfClip(sheetObject, source),
+    [sheetObject, source],
+  )
+  const settings = usePathSettingsPopover(pathRef)
   if (!leaf.shouldRender) return null
-  return (
+  const row = (
     <LeftRow
       leaf={leaf}
       kind="prop"
@@ -38,16 +50,46 @@ const SequenceClipLeftRow: React.FC<{
             }
           : undefined
       }
+      acts={
+        pathRef && (
+          <Tooltip content="Path settings">
+            <button
+              type="button"
+              className={pathStyles.add}
+              aria-label="Path settings"
+              aria-expanded={settings.isOpen}
+              onClick={(e) => {
+                e.stopPropagation()
+                settings.toggle(e, e.currentTarget)
+              }}
+            >
+              <Gear />
+            </button>
+          </Tooltip>
+        )
+      }
       onClick={() => selectSheetObjectInOutline(sheetObject)}
     >
       {leaf.children.length > 0 && (
         <InUnfoldedClipContext.Provider value={true}>
           <ul className={styles.children}>
-            {leaf.children.map(decideRowByPropType)}
+            {leaf.children.map((child) =>
+              child.type === 'pathLane'
+                ? virtualRow(child.lane, child, () => (
+                    <PathLaneLeftRow leaf={child} />
+                  ))
+                : decideRowByPropType(child),
+            )}
           </ul>
         </InUnfoldedClipContext.Provider>
       )}
     </LeftRow>
+  )
+  return (
+    <>
+      {row}
+      {settings.node}
+    </>
   )
 }
 

@@ -967,6 +967,214 @@ describeFull('animation clips', () => {
     return {...s, orbit, source, add, clips, sample}
   }
 
+  test('moves an object along a path, which has no keyframes of its own', async () => {
+    const {sheet, projectId} = await setup()
+    sheet.publicApi.object('Camera', {position: {x: 0, y: 0, z: 0}})
+    sheet.publicApi.object('Fly', {
+      path: t.path({
+        points: [
+          [0, 0, 0],
+          [8, 0, 0],
+        ],
+      }),
+    })
+    const camera = `${projectId}::Sheet::Camera`
+    const fly = `${projectId}::Sheet::Fly`
+    const source = {sheetId: 'Sheet', objectKey: 'Fly'}
+    const add = (object: string, path: string) =>
+      run('addClip', {object, source: {...source, path}, start: 1})
+
+    expect(ok(add(camera, 'path')).edit).toMatch(/Fly/)
+    expect(err(add(camera, 'nope')).code).toBe('UNSUPPORTED')
+    expect(
+      ok(
+        run('sampleValues', {
+          object: camera,
+          propPaths: ['position.x'],
+          times: [0, 60],
+        }),
+      ).values['position.x'],
+    ).toEqual([0, 8])
+    expect(
+      ok(
+        run('sampleValues', {
+          object: camera,
+          propPaths: ['position'],
+          times: [0, 60],
+        }),
+      ).values.position,
+    ).toEqual([
+      {x: 0, y: 0, z: 0},
+      {x: 8, y: 0, z: 0},
+    ])
+    expect(
+      ok(run('describeObject', {object: camera})).animationClips[0].source,
+    ).toEqual({...source, path: 'path'})
+    run('scrub', {projectId, sheetId: 'Sheet', time: 2})
+    expect(
+      ok(run('setStatic', {object: camera, propPath: 'position.y', value: 3}))
+        .edit,
+    ).toMatch(/does not show now\. Driven by clip: Sheet \/ Fly/)
+    expect(
+      err(
+        run('animateProp', {
+          object: fly,
+          propPath: 'path',
+          keyframes: [{time: 0, value: 1}],
+        }),
+      ),
+    ).toMatchObject({
+      code: 'NOT_SEQUENCABLE',
+      hint: expect.stringMatching(/addClip/),
+    })
+  })
+
+  test('changes only the fields of a path that it is given', async () => {
+    const {sheet, projectId} = await setup()
+    sheet.publicApi.object('Statue', {position: {x: 0, y: 5, z: 0}})
+    sheet.publicApi.object('Fly', {
+      path: t.path({
+        points: [
+          [0, 0, 0],
+          [4, 0, 0],
+          [8, 0, 0],
+        ],
+        look: [{to: 'ahead'}],
+        easeIn: 0,
+        easeOut: 0,
+      }),
+    })
+    const object = `${projectId}::Sheet::Fly`
+    const set = (value: unknown) =>
+      run('setStatic', {object, propPath: 'path', value})
+    const read = () => ok(run('describeObject', {object})).props[0] as R
+
+    expect(read().pathTimes).toEqual({
+      points: {p1: 0, p2: 0.5, p3: 1},
+      look: {k1: 0},
+    })
+    const {points} = read().value
+    expect(ok(set({lean: 0.3})).edit).toBe(
+      'Fly / path: set to a path of 3 points that looks ahead at 0',
+    )
+    expect(read().value).toMatchObject({lean: 0.3, points})
+
+    const statue = {type: 'object', key: 'Statue'}
+    expect(
+      ok(
+        set({
+          look: [
+            {id: 'k1', after: 'p1', k: 0, to: 'ahead', ease: 'easeOut'},
+            {time: 0.75, to: statue},
+          ],
+        }),
+      ).edit,
+    ).toMatch(
+      'that looks ahead at 0, turns gradually to look at Statue at 0.75',
+    )
+    expect(read().value.look).toEqual([
+      {
+        id: 'k1',
+        after: 'p1',
+        k: 0,
+        to: {type: 'ahead'},
+        ease: [0, 0, 0.58, 1],
+      },
+      {id: 'k2', after: 'p2', k: 0.5, to: statue},
+    ])
+    ok(
+      set({points: [points[0], {...points[1], at: 0.2, hold: 0.4}, points[2]]}),
+    )
+    expect(read().pathTimes).toMatchObject({
+      points: {p2: 0.2},
+      look: {k2: expect.closeTo(0.6)},
+    })
+  })
+
+  test('reads values that come as JSON text', async () => {
+    const {sheet, projectId, box} = await setup()
+    sheet.publicApi.object('Fly', {
+      position: {x: 0, y: 0},
+      title: 'a',
+      path: t.path({
+        points: [
+          [0, 0, 0],
+          [4, 0, 0],
+        ],
+      }),
+    })
+    const object = `${projectId}::Sheet::Fly`
+    const set = (propPath: string, value: string) =>
+      ok(run('setStatic', {object, propPath, value}))
+    set('path', '{"lean": 0.5}')
+    set('position', '{"y": 3}')
+    set('title', '12')
+    const {props} = ok(run('describeObject', {object}))
+    expect(props.map((p: R) => p.value.lean ?? p.value)).toEqual([
+      0,
+      3,
+      '12',
+      0.5,
+    ])
+    expect(
+      err(run('setStatic', {object: box, propPath: 'opacity', value: 'half'}))
+        .message,
+    ).toBe('Expected a finite number')
+  })
+
+  test('says what is wrong with a path, instead of leaving it out', async () => {
+    const {sheet, projectId} = await setup()
+    sheet.publicApi.object('Fly', {
+      path: t.path({
+        points: [
+          [0, 0, 0],
+          [4, 0, 0],
+          [8, 0, 0],
+        ],
+      }),
+    })
+    const object = `${projectId}::Sheet::Fly`
+    const wrong = (value: unknown) => {
+      const {path, hint} = err(
+        run('setStatic', {object, propPath: 'path', value}),
+      )
+      return [path, hint]
+    }
+    const [a, b, c] = [
+      {id: 'p1', pos: [0, 0, 0]},
+      {id: 'p2', pos: [4, 0, 0]},
+      {id: 'p3', pos: [8, 0, 0]},
+    ]
+    const look = (key: R) => wrong({look: [{after: 'p1', k: 0, ...key}]})[0]
+    const all = 'points is replaced whole: give all of them.'
+    expect(wrong(3)[0]).toBe('value')
+    expect(wrong({speed: 2})).toEqual([
+      'value.speed',
+      expect.stringMatching(/easeIn/),
+    ])
+    expect(wrong({points: [a]})).toEqual(['value.points', all])
+    expect(wrong({points: [a, {id: 'p2', x: 3}, c]})[0]).toBe(
+      'value.points.1.x',
+    )
+    expect(wrong({points: [a, b, b]})[0]).toBe('value.points.2.id')
+    expect(wrong({points: [a, {...b, at: 4}, c]})[0]).toBe('value.points.1.at')
+    expect(
+      wrong({points: [a, {...b, at: 0.6}, {...c, at: 0.3}, {pos: [9, 0, 0]}]}),
+    ).toEqual(['value.points.2.at', undefined])
+    expect(wrong({look: [{after: 'p9', k: 0, to: 'ahead'}]})).toEqual([
+      'value.look.0.after',
+      expect.stringMatching(/p1, p2, p3/),
+    ])
+    expect(look({to: {type: 'object', key: 'Flyer'}})).toBe(
+      'value.look.0.to.key',
+    )
+    expect(look({to: {type: 'point'}})).toBe('value.look.0.to.pos')
+    expect(look({to: 'statue'})).toBe('value.look.0.to')
+    expect(look({to: 'ahead', ease: 'wobbly'})).toBe('value.look.0.ease')
+    expect(look({to: 'ahead', time: 0.5})).toBe('value.look.0.time')
+    expect(getAiPreviewSession(getStudio()).hasPending).toBe(false)
+  })
+
   test('adds a clip, describes it and samples it', async () => {
     const {add, clips, sample, orbit, box} = await setupClips()
     const res = ok(add())

@@ -115,7 +115,7 @@ const Content: React.FC<{obj: SheetObject}> = ({obj}) => {
         {options.length === 0 ? (
           <p className={styles.help}>
             No other object has keyframes on a prop that this one has too.
-            Animate one first, on any sheet.
+            Animate one first, on any sheet, or add a camera path.
           </p>
         ) : (
           <>
@@ -149,9 +149,11 @@ const Content: React.FC<{obj: SheetObject}> = ({obj}) => {
                           )}
                         </span>
                         <span className={styles.sourceInfo}>
-                          {`${option.propCount} ${
-                            option.propCount === 1 ? 'prop' : 'props'
-                          } · ${(option.extent.to - option.extent.from).toFixed(2)}${option.unit}`}
+                          {option.pointCount !== undefined
+                            ? `Path · ${option.pointCount} points`
+                            : `${option.propCount} ${
+                                option.propCount === 1 ? 'prop' : 'props'
+                              } · ${(option.extent.to - option.extent.from).toFixed(2)}${option.unit}`}
                         </span>
                       </button>
                     ))}

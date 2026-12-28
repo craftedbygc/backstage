@@ -1,0 +1,37 @@
+/* The settings of a path as a whole, in the details pane and the sequencer. */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.wide {
+  display: flex;
+}
+
+.wide > * {
+  flex: 1;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* A stretched field would be as tall as its label and itself */
+  align-items: start;
+  gap: 10px;
+}
+
+.help {
+  margin: 6px 0 0;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+}

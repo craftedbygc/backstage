@@ -525,3 +525,128 @@ describeFull('sequence clips', () => {
     expect(sheet.sequence.position).toBe(4)
   })
 })
+
+describeFull('clips that move along a path', () => {
+  const vector = {x: 0, y: 0, z: 0}
+  const cameraProps = {
+    fov: 50,
+    transform: {position: vector, rotation: vector},
+  }
+  /** Straight ahead (-z), at an even speed. */
+  const straight = {
+    points: [
+      [0, 0, 0],
+      [0, 0, -10],
+    ] as Array<[number, number, number]>,
+    easeIn: 0,
+    easeOut: 0,
+    look: [{after: 0, k: 0, to: 'ahead' as const}],
+  }
+  const flight = (extra: Json = {}, source: Json = {}) =>
+    clip({
+      source: {
+        sheetId: 'Scene',
+        objectKey: 'Camera path',
+        pathProp: '["path"]',
+        ...source,
+      },
+      ...extra,
+    })
+  const near = (value: unknown) =>
+    JSON.parse(
+      JSON.stringify(value, (_, v) =>
+        typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v,
+      ),
+    )
+
+  test('sets position and rotation, from the default in the code', async () => {
+    const {at, sheet} = await setup({config: cameraProps, clips: [flight()]})
+    // Not there yet
+    expect(at(4).transform.position.z).toBe(0)
+    sheet.object('Camera path', {path: t.path(straight)})
+    expect(near(at(4).transform)).toEqual({
+      position: {x: 0, y: 0, z: -5},
+      rotation: vector,
+    })
+    expect(near(at(9).transform.position.z)).toBe(-10)
+    expect(near(at(3).transform.position.z)).toBe(-2.5)
+  })
+
+  test('something that is no camera faces along it with +z', async () => {
+    const {at, sheet} = await setup({
+      config: {transform: cameraProps.transform},
+      clips: [flight()],
+    })
+    sheet.object('Camera path', {path: t.path(straight)})
+    expect(Math.abs(near(at(4).transform.rotation.y))).toBe(3.142)
+  })
+
+  test('add moves by what the path moves, and leaves the rotation', async () => {
+    const {at, sheet} = await setup({
+      config: cameraProps,
+      statics: {transform: {position: {z: 5}, rotation: {x: 1}}},
+      clips: [flight({mode: 'add', sourceStart: 0.5})],
+    })
+    sheet.object('Camera path', {path: t.path(straight)})
+    expect(near(at(6).transform)).toEqual({
+      position: {x: 0, y: 0, z: 0},
+      rotation: {x: 1, y: 0, z: 0},
+    })
+  })
+
+  test('plays an edited path, and the saved one of an object that is not there', async () => {
+    const saved = t.path({
+      ...straight,
+      points: [
+        [0, 0, 0],
+        [0, 0, -100],
+      ],
+    }).default
+    const {at, sheet} = await setup({
+      config: cameraProps,
+      clips: [flight({}, {sheetId: 'Paths'})],
+      sheets: {
+        Paths: sheetState(
+          {},
+          {staticOverrides: {byObject: {'Camera path': {path: saved}}}},
+        ),
+      },
+    })
+    expect(near(at(4).transform.position.z)).toBe(-50)
+    expect(sheet).toBeDefined()
+  })
+
+  test('looks at an object that moves, even one that looks back', async () => {
+    const moving = {transform: cameraProps.transform}
+    const lookAt = (key: string) => ({
+      ...straight,
+      look: [{after: 0, k: 0, to: {type: 'object' as const, key}}],
+    })
+    const {at, sheet} = await setup({
+      config: cameraProps,
+      clips: [flight()],
+      sheets: {
+        Scene: sheetState({
+          default: sequence({
+            Camera: tracks({}, [flight()]),
+            Box: tracks({}, [flight({}, {objectKey: 'Box path'})]),
+          }),
+        }),
+      },
+    })
+    sheet.object('Camera path', {path: t.path(lookAt('Box'))})
+    sheet.object('Box path', {
+      path: t.path({
+        ...lookAt('Camera'),
+        points: [
+          [0, 0, -5],
+          [10, 0, -5],
+        ],
+      }),
+    })
+    sheet.object('Box', moving)
+    // Halfway the camera is at (0, 0, -5) and the box at (5, 0, -5): to the right
+    expect(near(at(4).transform.rotation.y)).toBe(-1.571)
+    expect(near(at(2).transform.rotation.y)).toBe(0)
+  })
+})

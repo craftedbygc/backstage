@@ -19,7 +19,11 @@ import type {
   SerializableValue,
 } from '@unseenco/backstage-shared/utils/types'
 import {listSequenceClipSourceTracks} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {readPathOfClip} from '@unseenco/backstage-shared/sequence/readPathToPlay'
+import {positionInValues} from '@unseenco/backstage-shared/sequence/pathOnObject'
 import {getSequenceClipsOfObject} from '@unseenco/backstage-shared/sequence/getSequenceClipsOfObject'
+import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
+import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type SheetObject from './SheetObject'
 import createTreeReader from './createTreeReader'
 import type {Reader} from './createTreeReader'
@@ -110,8 +114,17 @@ function getSequencedValues(obj: SheetObject): Prism<SheetObjectPropsValue> {
   })
 }
 
+/** Where an object of the sheet is now, for paths that look at it. */
+function positionOnSheet(sheet: Sheet, objectKey: string) {
+  const object = val(sheet.objectsP[objectKey as ObjectAddressKey])
+  return object && positionInValues(val(val(object.getValues(true))))
+}
+
 /** Reads the values the object's clips give it. `undefined` when it has no clip with a source. */
-function getClipsReader(obj: SheetObject): Prism<IClipsReader | undefined> {
+function getClipsReader(
+  obj: SheetObject,
+  isForPosition: boolean,
+): Prism<IClipsReader | undefined> {
   return prism(() => {
     const clips = val(
       getSequenceClipsOfObject(
@@ -129,14 +142,41 @@ function getClipsReader(obj: SheetObject): Prism<IClipsReader | undefined> {
         clip.source,
       ),
     )
+    const paths = clips.map(({clip}) =>
+      readPathOfClip(
+        obj.template.project,
+        clip.source,
+        obj.address.sheetInstanceId,
+      ),
+    )
     return prism.memo(
       'reader',
-      () => createSequenceClipsReader(obj, config, clips, sources),
+      () =>
+        createSequenceClipsReader(
+          obj,
+          config,
+          clips,
+          sources,
+          paths.map(
+            (found) =>
+              found && {
+                path: found.path,
+                positionOf: (objectKey) =>
+                  isForPosition
+                    ? undefined
+                    : positionOnSheet(
+                        found.object?.sheet ?? obj.sheet,
+                        objectKey,
+                      ),
+              },
+          ),
+        ),
       // Any edit of a source's sheet ends up here, but only its keyframes matter
       [
         config,
         clips,
         ...sources.flat().flatMap((s) => [s.encodedPath, s.track]),
+        ...paths.flatMap((found) => [found?.path, found?.object]),
       ],
     )
   })
@@ -146,12 +186,16 @@ export function mergeSequencedValuesIntoFinal(
   obj: SheetObject,
   base: SheetObjectPropsValue,
   withSeqsCache: WeakMap<object, WeakMap<object, object>>,
+  /** See `SheetObject.getValues()` */
+  isForPosition: boolean,
 ): SheetObjectPropsValue {
   const sequencedValuesD = prism.memo('seq', () => getSequencedValues(obj), [])
   const sequencedValues = val(sequencedValuesD)
   const withSeqs = deepMergeWithCache(base, sequencedValues, withSeqsCache)
 
-  const readClips = val(prism.memo('clips', () => getClipsReader(obj), []))
+  const readClips = val(
+    prism.memo('clips', () => getClipsReader(obj, isForPosition), []),
+  )
   if (!readClips) return withSeqs
 
   const position = val(

@@ -81,9 +81,11 @@ const canJoin = (objects: SheetObject[], {object, variant}: ObjectRow) =>
   )
 
 function setSelection(objects: SheetObject[], shown: ObjectRow) {
-  // Selected here, the source of an unfolded clip shows its own timeline
+  // Selected here, the source of an unfolded clip shows its own timeline. A path
+  // has none
   if (!isBackstageLiteStudio()) {
-    if (objects.some((object) => object === getOpenClip()?.sourceObject)) {
+    const open = getOpenClip()
+    if (open && !open.pathProp && objects.includes(open.sourceObject)) {
       closeOpenClip()
     }
   }

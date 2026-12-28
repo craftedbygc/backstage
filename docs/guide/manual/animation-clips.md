@@ -27,6 +27,9 @@ The source can be any object with keyframes: on the same sheet, on another one,
 or on a sheet you keep for moves. Production reads the source from the state
 file, so its sheet doesn't have to exist on the page.
 
+A clip can also move an object along a line in space. See
+[Camera paths](./camera-paths.md).
+
 ## Add a clip
 
 1. Animate the source.

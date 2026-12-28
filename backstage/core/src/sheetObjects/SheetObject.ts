@@ -95,11 +95,16 @@ export default class SheetObject implements PointerToPrismProvider {
     this.publicApi = new BackstageSheetObject(this)
   }
 
-  getValues(): Prism<Pointer<SheetObjectPropsValue>> {
+  /**
+   * @param isForPosition - Leaves out turning the object to what it looks at.
+   * Use it to read where an object is that another one looks at: the two could
+   * be looking at each other.
+   */
+  getValues(isForPosition = false): Prism<Pointer<SheetObjectPropsValue>> {
     // Cache the prism because only one is needed per SheetObject.
     // Also, if `onValuesChange()` is unsubscribed from, this prism will go cold
     // and free its resources. So it's no problem to still keep it on the cache.
-    return this._cache.get('getValues()', () =>
+    return this._cache.get(`getValues(${isForPosition})`, () =>
       prism(() => {
         /**
          * The final value is a deep-merge of defaults + initial + static + sequenced values.
@@ -130,6 +135,48 @@ export default class SheetObject implements PointerToPrismProvider {
          * to `object.getValues()` that does not layer initialValue (and also skips defaultValue too).
          */
 
+        const withStatics = val(this._getLayersBelowSequences())
+
+        /**
+         * The final values (all layers merged together) will be put inside this variable
+         */
+        let final = withStatics
+
+        if (!isBackstageLiteMode()) {
+          const withSeqsCache = prism.memo(
+            'withSeqsCache',
+            () => new WeakMap(),
+            [],
+          )
+          final = mergeSequencedValuesIntoFinal(
+            this,
+            final,
+            withSeqsCache,
+            isForPosition,
+          )
+        }
+
+        final = this._withOverrides(final)
+
+        // Finally, we wrap the final value in an atom, so we can return a pointer to it.
+        const a = valToAtom<SheetObjectPropsValue>('finalAtom', final)
+
+        // Since we only return a pointer, the value cannot be mutated from outside of this prism.
+        return a.pointer
+      }),
+    )
+  }
+
+  /** The values without any sequence: everything but keyframes and clips. */
+  getUnsequencedValues(): Prism<SheetObjectPropsValue> {
+    return this._cache.get('getUnsequencedValues()', () =>
+      prism(() => this._withOverrides(val(this._getLayersBelowSequences()))),
+    )
+  }
+
+  private _getLayersBelowSequences(): Prism<SheetObjectPropsValue> {
+    return this._cache.get('_getLayersBelowSequences()', () =>
+      prism(() => {
         /**
          * The lowest layer is the default value of the root prop. Since an object's config
          * _could_ change, we read it as a prism. Otherwise, we could have just `getDefaultsOfPropTypeConfig(this.template.staticConfig)`.
@@ -225,55 +272,40 @@ export default class SheetObject implements PointerToPrismProvider {
           withStaticsCache,
         )
 
-        /**
-         * The final values (all layers merged together) will be put inside this variable
-         */
-        let final = withStatics
-
-        if (!isBackstageLiteMode()) {
-          const withSeqsCache = prism.memo(
-            'withSeqsCache',
-            () => new WeakMap(),
-            [],
-          )
-          final = mergeSequencedValuesIntoFinal(this, final, withSeqsCache)
-        }
-
-        const sessionOverrides = val(this._sessionOverrides.pointer)
-        const withSessionOverridesCache = prism.memo(
-          'withSessionOverridesCache',
-          () => new WeakMap(),
-          [],
-        )
-        final = deepMergeWithCache(
-          final,
-          sessionOverrides,
-          withSessionOverridesCache,
-        )
-
-        /**
-         * The highest-priority layer is a remote override, set by `RemoteSync`
-         * when this object's value is being driven by a remote editor window.
-         * It's `{}` (a no-op merge) unless that's actually happening.
-         */
-        const remoteOverride = val(this._remoteOverride.pointer)
-        const withRemoteOverrideCache = prism.memo(
-          'withRemoteOverrideCache',
-          () => new WeakMap(),
-          [],
-        )
-        final = deepMergeWithCache(
-          final,
-          remoteOverride,
-          withRemoteOverrideCache,
-        )
-
-        // Finally, we wrap the final value in an atom, so we can return a pointer to it.
-        const a = valToAtom<SheetObjectPropsValue>('finalAtom', final)
-
-        // Since we only return a pointer, the value cannot be mutated from outside of this prism.
-        return a.pointer
+        return withStatics
       }),
+    )
+  }
+
+  /** The layers that go over the sequenced values. Call it in a prism. */
+  private _withOverrides(values: SheetObjectPropsValue): SheetObjectPropsValue {
+    const sessionOverrides = val(this._sessionOverrides.pointer)
+    const withSessionOverridesCache = prism.memo(
+      'withSessionOverridesCache',
+      () => new WeakMap(),
+      [],
+    )
+    const withSession = deepMergeWithCache(
+      values,
+      sessionOverrides,
+      withSessionOverridesCache,
+    )
+
+    /**
+     * The highest-priority layer is a remote override, set by `RemoteSync`
+     * when this object's value is being driven by a remote editor window.
+     * It's `{}` (a no-op merge) unless that's actually happening.
+     */
+    const remoteOverride = val(this._remoteOverride.pointer)
+    const withRemoteOverrideCache = prism.memo(
+      'withRemoteOverrideCache',
+      () => new WeakMap(),
+      [],
+    )
+    return deepMergeWithCache(
+      withSession,
+      remoteOverride,
+      withRemoteOverrideCache,
     )
   }
 

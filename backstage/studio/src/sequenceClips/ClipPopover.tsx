@@ -71,6 +71,9 @@ const ClipPopover: React.FC<{
 }> = ({sheetObject, clip, onRequestClose, ref, style}) => {
   const {clip: track} = clip
   const {source, start, duration, cycleDuration} = track
+  // A path is played in parts from 0 to 1, shown as percentages
+  const isPath = !!source.pathProp
+  const sourceScale = isPath ? 100 : 1
   const {range, problem, unit, sourceUnit, uses, sheetLength} = usePrism(() => {
     const {project} = sheetObject.template
     const isPageMode = isSheetInPageMode(sheetObject.sheet)
@@ -78,7 +81,8 @@ const ClipPopover: React.FC<{
       range: sequenceClipRange(track, readClipSourceTracks(project, source)),
       problem: getClipProblem(sheetObject, clip),
       unit: isPageMode ? '%' : 's',
-      sourceUnit: isPageModeSheet(sheetObject, source.sheetId) ? '%' : 's',
+      sourceUnit:
+        isPath || isPageModeSheet(sheetObject, source.sheetId) ? '%' : 's',
       uses: getClipsPlayingObject(project, source),
       // Only a page's length is fixed.
       sheetLength: isPageMode
@@ -125,8 +129,12 @@ const ClipPopover: React.FC<{
           />
           <p className={styles.help}>
             {track.mode === 'add'
-              ? 'Adds the move to the values the object has. Numbers only.'
-              : 'The clip sets its props while it plays.'}
+              ? isPath
+                ? 'Moves the object by as much as the path moves. It keeps its own rotation.'
+                : 'Adds the move to the values the object has. Numbers only.'
+              : isPath
+                ? 'The path sets where the object is, and what it looks at.'
+                : 'The clip sets its props while it plays.'}
           </p>
         </div>
         <div className={styles.pair}>
@@ -148,17 +156,22 @@ const ClipPopover: React.FC<{
         <div className={styles.pair}>
           {field(
             'Play from',
-            range.from,
+            range.from * sourceScale,
             sourceUnit,
-            [0, Math.max(0, range.to - MIN)],
-            (from) => withSourceRange(track, range, {...range, from}),
+            [0, Math.max(0, range.to * sourceScale - MIN)],
+            (from) =>
+              withSourceRange(track, range, {
+                ...range,
+                from: from / sourceScale,
+              }),
           )}
           {field(
             'Play to',
-            range.to,
+            range.to * sourceScale,
             sourceUnit,
-            [range.from + MIN, Infinity],
-            (to) => withSourceRange(track, range, {...range, to}),
+            [range.from * sourceScale + MIN, isPath ? 100 : Infinity],
+            (to) =>
+              withSourceRange(track, range, {...range, to: to / sourceScale}),
           )}
         </div>
         <div className={styles.pair}>

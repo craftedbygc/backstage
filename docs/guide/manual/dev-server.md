@@ -453,6 +453,9 @@ over half a second"). Claude's tools run in the Studio tab:
 - Claude can reuse an animation with an [animation clip](./animation-clips.md)
   instead of copying keyframes, and it's told which other objects play an
   animation it edits.
+- Claude can change a [camera path](./camera-paths.md) ("fly higher", "look at
+  the statue from 3 to 6 seconds", "wait at the third point") and put an object
+  on one. A path itself has to be in your code first.
 - Playhead moves, selections, screenshots and errors show briefly in the same
   place.
 

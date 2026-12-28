@@ -128,7 +128,7 @@ Generated keys follow the node names, so if you rename a node in the model, its 
 
 ## Adding objects in Studio
 
-Give people a **New** menu in Studio's outline, with an empty point, a light and a primitive mesh:
+Give people a **New** menu in Studio's outline, with an empty point, a light, a primitive mesh and a path:
 
 ```ts
 import {addObjectFactories, addObjectFactory} from '@unseenco/backstage/threejs'
@@ -139,6 +139,7 @@ const {Point} = addObjectFactories(scene, sheet)
 - **Point** has a position and rotation and draws nothing. Use it to mark a place.
 - **Light** is a `PointLight`.
 - **Mesh** has a `shape` prop (box, sphere, plane, cylinder, cone, torus) and a material of its own.
+- **Path** is a line that a clip moves a camera or object along. See [Camera paths](../manual/camera-paths.md). Backstage Lite can't play one, so leave it out there.
 
 Pass `{include: ['Point', 'Light']}` to leave some out. Add your own kinds with `addObjectFactory()`, which takes a function that returns a new object each time:
 
@@ -436,6 +437,7 @@ In orbit mode the toolbar has more tools for looking around:
 - **View** menu: **Shaded**, **Wireframe**, **Normals** or **Clay** shading, a **Selection box** toggle, and **Light helpers**. Light helpers include the shadow camera of lights that cast shadows. **Fog** is off in the orbit camera's view until you tick it; the scene camera always shows it, and your `scene.fog` is untouched. A custom `scene.fogNode` isn't affected.
 - **Camera helper** shows the frustum of each of the scene's cameras. **Scene lines** shows lines and curves that are otherwise hard to see.
 - **Transform controls** puts a gizmo on the selected object, with move, rotate and scale, in world or local space.
+- **Paths** of the selected object are drawn, with tools to add, smooth and delete points. See [Camera paths](../manual/camera-paths.md#edit-the-line).
 - **Snap** (with the gizmo on) moves in steps. Hold Shift while dragging to switch it for that drag. Set the steps with `snap: {translate: 0.5, rotate: 15, scale: 0.1}`, where `rotate` is in degrees.
 
 While the pointer is over the canvas, these keys work: `F` frames the selection, `W`, `E` and `R` pick move, rotate and scale, and `Escape` leaves isolation, then clears the selection. Turn them off with `shortcuts: false`.
@@ -461,6 +463,22 @@ devtools.render((view) => renderer.render(scene, view))
 ```
 
 `<BackstageDevtools />` does this for you.
+
+### Camera view
+
+The **Camera view** button in the toolbar opens a pane with what the scene camera sees, while you look around in orbit mode. It has no helpers, selection boxes or view modes in it. Dock it with the other panes or let it float, as with any pane. If the scene has several cameras, a menu in the pane chooses one.
+
+**Move** and **Aim** let you drag in the picture to place the camera, in orbit mode and in scene camera mode:
+
+- **Move** moves the camera sideways, up and down, and **Aim** turns it. Scroll to go nearer or further away. `Shift` swaps the two while you drag, and `Escape` cancels.
+- This changes the camera's `position` and `rotation` props, with keyframes if they are sequenced. While a clip has the camera on a [camera path](../manual/camera-paths.md), it changes the path instead: **Move** bends it and **Aim** sets a look key.
+- They are off for a camera that Backstage doesn't have. Add it with [`autoAddCamera()`](#autoaddcamera).
+
+About the picture:
+
+- The pane draws the page once more, up to 30 times a second, so `devtools.render()` can call its callback twice in a frame. While the pane is closed, or shows the same camera as the page, nothing is drawn twice.
+- It shows your post-processing if you render inside `devtools.render()`. If you use `devtools.getCamera()`, or a composer in React Three Fiber, the pane shows the scene without it.
+- It works with `WebGLRenderer` and `WebGPURenderer`.
 
 ### Scene inspector
 
@@ -528,7 +546,7 @@ function render() {
 render()
 ```
 
-In orbit mode your camera looks through the orbit camera while the callback runs, and is put back afterwards. Passes that hold your camera, including TSL's `pass()`, need no changes. Render synchronously inside the callback. In production, call `composer.render()` directly.
+In orbit mode your camera looks through the orbit camera while the callback runs, and is put back afterwards. Passes that hold your camera, including TSL's `pass()`, need no changes. Render synchronously inside the callback, and keep anything that has to happen once per frame outside it: the callback runs twice in some frames while the [Camera view](#camera-view) is open. In production, call `composer.render()` directly.
 
 ### Hot reload
 

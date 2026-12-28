@@ -247,3 +247,11 @@ export {
   getBackstageCoreRafDriver,
   peekBackstageCoreRafDriver,
 } from './privateAPIs'
+export type {
+  PathInput,
+  PathLookEase,
+  PathLookKey,
+  PathLookTarget,
+  PathPoint,
+  PathValue,
+} from '@unseenco/backstage-shared/paths/pathValue'

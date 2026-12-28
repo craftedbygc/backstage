@@ -27,6 +27,8 @@ import {
   jsonEqual,
   unlinkedClipsOf,
 } from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
+import {applyPathChanges} from '@unseenco/backstage-shared/paths/mergePaths'
+import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import {generateKeyframeId} from '@unseenco/backstage-shared/utils/ids'
 
@@ -47,9 +49,13 @@ export type ApplyChangesEnv = {
 
 const EPS = 1e-6
 
-/** A record that merges key by key; colours are single values. */
+/** A record that merges key by key; colours are single values, and paths merge by point. */
 const isRecord = (v: unknown): v is Json =>
-  !!v && typeof v === 'object' && !Array.isArray(v) && !isColourValue(v)
+  !!v &&
+  typeof v === 'object' &&
+  !Array.isArray(v) &&
+  !isColourValue(v) &&
+  !isPathValue(v)
 
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
 
@@ -99,6 +105,9 @@ const mergeValue: Merge = (_key, base, next, onto) => {
       isRecord(onto) ? onto : {},
       mergeValue,
     )
+  }
+  if (isPathValue(base) && isPathValue(next) && isPathValue(onto)) {
+    return applyPathChanges(base, next, onto)
   }
   const [b, o] = [base ?? [], onto ?? []]
   if (isNameList(next) && isNameList(b) && isNameList(o)) {

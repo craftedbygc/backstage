@@ -1,3 +1,4 @@
+import type {KeyframeEase} from '@unseenco/backstage-shared/sequence/keyframeEaseType'
 import type {PathToProp_Encoded} from '@unseenco/backstage-shared/utils/addresses'
 import type {
   KeyframeId,
@@ -118,18 +119,7 @@ export type TrackData = BasicKeyframedTrack | GsapClipTrack | SequenceClipTrack
 
 export type KeyframeType = 'bezier' | 'hold'
 
-/** How a tween moves when a single bezier can't describe it. */
-export type KeyframeEase =
-  /**
-   * Swings past the target and settles by the next keyframe. `bounce` goes from
-   * 0 (no overshoot) to 0.95, and means the same as in an Anime.js spring.
-   */
-  | {type: 'spring'; bounce: number}
-  /**
-   * Hits the target and rebounds `count` times (1 to 8). `height` is how far the
-   * first rebound goes back (0 to 1), and each later one relative to the one before.
-   */
-  | {type: 'bounce'; count: number; height: number}
+export type {KeyframeEase}
 
 export type Keyframe = {
   id: KeyframeId
@@ -244,6 +234,11 @@ export type SequenceClipSource = {
   objectKey: ObjectAddressKey
   /** Sequence variant of the source sheet. Absent means the default one. */
   variant?: string
+  /**
+   * The encoded prop path of a path (`types.path()`) on the object. The clip then
+   * moves its own object along that path instead of playing keyframes.
+   */
+  pathProp?: string
 }
 
 /**
@@ -252,7 +247,8 @@ export type SequenceClipSource = {
  * objects have in common, not one prop.
  *
  * Read by `createSequenceClipsReader`, straight from the state, so the source
- * doesn't have to be on the page.
+ * doesn't have to be on the page. Except for a path, which is read from the live
+ * object when there is one, as its default is in the code.
  */
 export type SequenceClipTrack = TrackDataCommon<'SequenceClipTrack'> & {
   source: SequenceClipSource
@@ -260,9 +256,9 @@ export type SequenceClipTrack = TrackDataCommon<'SequenceClipTrack'> & {
   start: number
   /** Clip length on the sequence. Must be &gt; 0. */
   duration: number
-  /** Where the clip starts in the source's sequence. Absent means 0. */
+  /** Where the clip starts in the source's sequence, or how far along a path (0 to 1). Absent means 0. */
   sourceStart?: number
-  /** Where it ends in the source's sequence. Absent means the source's last keyframe. */
+  /** Where it ends, in the same units. Absent means the source's last keyframe, or the end of a path. */
   sourceEnd?: number
   /**
    * Length of one cycle on the sequence: the clip repeats the source for as long

@@ -86,6 +86,13 @@ export function addObjectFactory<T extends Object3D>(
   })
 }
 
+/** In front of the origin and curved, so that it is easy to see and to pick up. */
+const NEW_PATH: Array<[number, number, number]> = [
+  [-4, 1.5, 4],
+  [0, 2, 6],
+  [4, 1.5, 4],
+]
+
 const SHAPES: Record<string, () => BufferGeometry> = {
   Box: () => new BoxGeometry(1, 1, 1),
   Sphere: () => new SphereGeometry(0.5, 48, 24),
@@ -96,7 +103,7 @@ const SHAPES: Record<string, () => BufferGeometry> = {
 }
 
 /** The kinds {@link addObjectFactories} can register. */
-export type BasicObjectKind = 'Point' | 'Light' | 'Mesh'
+export type BasicObjectKind = 'Point' | 'Light' | 'Mesh' | 'Path'
 
 /** Options for {@link addObjectFactories}. */
 export type AddObjectFactoriesOptions<
@@ -114,6 +121,8 @@ export type AddObjectFactoriesOptions<
  *   nothing; use it to mark a place, such as what a camera looks at.
  * - `Light`: a `PointLight`.
  * - `Mesh`: a mesh with a `shape` prop and a material of its own.
+ * - `Path`: a path (`types.path()`) for an animation clip to move a camera or
+ *   another object along. Backstage Lite can't play one, so leave it out there.
  *
  * For anything else, use {@link addObjectFactory}.
  *
@@ -153,6 +162,10 @@ export function addObjectFactories<
         {onRemove: (light) => light.dispose()},
       ),
     Mesh: () => addMeshFactory(parent, sheet),
+    Path: () =>
+      sheet.factory('Path', ({key, sheet: ownSheet}) => {
+        ownSheet.object(key, {path: types.path({points: NEW_PATH})})
+      }),
   }
   const kinds = options.include ?? (Object.keys(register) as Kind[])
   return Object.fromEntries(

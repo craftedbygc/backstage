@@ -174,6 +174,10 @@ export class SceneLineHelperManager {
     return this.entries.length > 0
   }
 
+  getHelpers(): Object3D[] {
+    return this.entries.map(({helper}) => helper)
+  }
+
   setVisible(visible: boolean): void {
     this.visible = visible
     for (const {helper} of this.entries) {

@@ -9,6 +9,9 @@ import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 import type {PropConfigForType} from '@unseenco/backstage/studio/propEditors/utils/PropConfigForType'
 import ImagePropEditor from './ImagePropEditor'
 import FilePropEditor from './FilePropEditor'
+import PathPropEditor from './PathPropEditor'
+import {PathSummary} from './PathSummary'
+import {isBackstageLiteStudioLocked} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 export const simplePropEditorByPropType: ISimplePropEditorByPropType = {
   number: NumberPropEditor,
@@ -18,6 +21,7 @@ export const simplePropEditorByPropType: ISimplePropEditorByPropType = {
   rgba: RgbaPropEditor,
   image: ImagePropEditor,
   file: FilePropEditor,
+  path: isBackstageLiteStudioLocked() ? PathSummary : PathPropEditor,
 }
 
 type ISimplePropEditorByPropType = {

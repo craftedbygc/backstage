@@ -27,6 +27,7 @@ In-depth topics for day-to-day authoring:
 - [Prop types](./manual/prop-types.md)
 - [Sequences](./manual/sequences.md)
 - [Animation clips](./manual/animation-clips.md) — play one object's keyframes on another
+- [Camera paths](./manual/camera-paths.md) — move a camera along a line, with its own timing and look
 - [Assets](./manual/assets.md)
 - [Sheet sequence variants](./manual/sheet-variants.md) and [sequence modes](./manual/sheet-modes.md) (time or page scroll)
 - [Studio UI](./manual/studio.md)

@@ -54,6 +54,10 @@ import {
   SequencerClipBarRepeatMarks,
   SequencerClipBarTrackContainer,
 } from './keyframeRowUI/sequencerClipBar'
+import {pathRefOfClip} from '@unseenco/backstage/studio/paths/pathLane'
+import PathLaneRow from '@unseenco/backstage/studio/paths/PathLanes'
+import {usePathSettingsPopover} from '@unseenco/backstage/studio/paths/usePathSettingsPopover'
+import {virtualRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
 import {decideRowByPropType} from './PropWithChildrenRow'
 import RightRow from './Row'
 import styles from './Track.module.css'
@@ -77,9 +81,16 @@ const SequenceClipRow: React.FC<RowProps> = ({leaf, layoutP}) => (
     isCollapsed={leaf.isCollapsed}
     node={<SequenceClipBar leaf={leaf} layoutP={layoutP} />}
   >
-    {leaf.children.length > 0 && [
-      <SourceRows key="source" leaf={leaf} layoutP={layoutP} />,
-    ]}
+    {leaf.children.length > 0 &&
+      (leaf.clip.clip.source.pathProp
+        ? leaf.children.map(
+            (child) =>
+              child.type === 'pathLane' &&
+              virtualRow(child.lane, child, () => (
+                <PathLaneRow leaf={child} layoutP={layoutP} />
+              )),
+          )
+        : [<SourceRows key="source" leaf={leaf} layoutP={layoutP} />])}
   </RightRow>
 )
 
@@ -150,7 +161,11 @@ const SourceRows: React.FC<RowProps> = ({leaf, layoutP}) => {
           }}
         />
         <ul className={styles.list}>
-          {children.map((child) => decideRowByPropType(child, sourceLayoutP))}
+          {children.map((child) =>
+            child.type === 'pathLane'
+              ? null
+              : decideRowByPropType(child, sourceLayoutP),
+          )}
         </ul>
       </li>
     </ClipTimeContext.Provider>
@@ -160,6 +175,7 @@ const SourceRows: React.FC<RowProps> = ({leaf, layoutP}) => {
 const SequenceClipBar: React.FC<RowProps> = ({leaf, layoutP}) => {
   const {sheetObject, clip, displayLabel} = leaf
   const {trackId, trackVariant, clip: track} = clip
+  const what = track.source.pathProp ? 'path' : 'keyframes'
 
   const {isSelected, isPageMode, problem, range, extent} = usePrism(() => {
     const tracks = readClipSourceTracks(
@@ -168,7 +184,7 @@ const SequenceClipBar: React.FC<RowProps> = ({leaf, layoutP}) => {
     )
     return {
       range: sequenceClipRange(track, tracks),
-      extent: sequenceClipSourceExtent(tracks),
+      extent: sequenceClipSourceExtent(tracks, track.source),
       isSelected: isSheetObjectSequencerSelected(
         sheetObject,
         getDopeSheetSelectionFromLayoutP(layoutP),
@@ -209,20 +225,22 @@ const SequenceClipBar: React.FC<RowProps> = ({leaf, layoutP}) => {
       clip: track,
       readCycleDuration: () => track.cycleDuration,
       setTiming: (api, change) => editClip(api, address, change),
-      // The ends of a looping clip add and remove cycles. Its popover trims it.
-      trim: track.cycleDuration
-        ? undefined
-        : (api, edge, position, clipAtStart) =>
-            editClip(
-              api,
-              address,
-              trimClip(
-                clipAtStart,
-                range,
-                edge,
-                clampSequenceEditorPosition(position, sheetObject.sheet),
+      // The ends of a looping clip add and remove cycles, and those of a path make
+      // it slower or faster. Their popover trims them.
+      trim:
+        track.cycleDuration || track.source.pathProp
+          ? undefined
+          : (api, edge, position, clipAtStart) =>
+              editClip(
+                api,
+                address,
+                trimClip(
+                  clipAtStart,
+                  range,
+                  edge,
+                  clampSequenceEditorPosition(position, sheetObject.sheet),
+                ),
               ),
-            ),
     },
     {bar, startHandle, endHandle},
   )
@@ -234,7 +252,12 @@ const SequenceClipBar: React.FC<RowProps> = ({leaf, layoutP}) => {
       maxX: screenX + width - POPOVER_MARGIN,
     }
   })
-  // "Edit clip" opens the popover where the bar was right-clicked.
+  const pathRef = usePrism(
+    () => pathRefOfClip(sheetObject, track.source),
+    [sheetObject, track.source],
+  )
+  const pathSettings = usePathSettingsPopover(pathRef)
+  // These open a popover where the bar was right-clicked.
   const menuPoint = useRef({clientX: 0, clientY: 0})
   const [contextMenu] = useContextMenu(bar, {
     displayName: 'Animation clip',
@@ -246,13 +269,22 @@ const SequenceClipBar: React.FC<RowProps> = ({leaf, layoutP}) => {
           if (bar) popover.open(menuPoint.current, bar)
         },
       },
+      ...(pathRef
+        ? [
+            {
+              type: 'normal' as const,
+              label: 'Path settings',
+              callback: () => {
+                if (bar) pathSettings.open(menuPoint.current, bar)
+              },
+            },
+          ]
+        : []),
       ...(leaf.canUnfold
         ? [
             {
               type: 'normal' as const,
-              label: leaf.isCollapsed
-                ? 'Edit keyframes here'
-                : 'Fold keyframes',
+              label: leaf.isCollapsed ? `Edit ${what} here` : `Fold ${what}`,
               callback: () => toggleOpenClip(sheetObject, clip),
             },
           ]
@@ -291,6 +323,7 @@ const SequenceClipBar: React.FC<RowProps> = ({leaf, layoutP}) => {
       ))}
       {contextMenu}
       {popover.node}
+      {pathSettings.node}
       {isTrimmed && trim.before > 0 && (
         <SequencerClipBarGhost
           side="left"
@@ -316,8 +349,8 @@ const SequenceClipBar: React.FC<RowProps> = ({leaf, layoutP}) => {
             !leaf.canUnfold
               ? 'open the source'
               : leaf.isCollapsed
-                ? 'edit its keyframes here'
-                : 'fold its keyframes'
+                ? `edit its ${what} here`
+                : `fold its ${what}`
           }.`
         }
       >

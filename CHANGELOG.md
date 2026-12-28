@@ -10,6 +10,19 @@
     Lite used to leave them out, which lost the keyframes of a project animated
     in full Studio.
 - New features
+  - **Core, Studio, Three.js:** Camera paths. A `types.path()` prop is a line in
+    space that a clip moves a camera, or any object, along. Draw it in orbit
+    mode or by dragging the camera's own view, drag dots on the timeline to go
+    faster or slower or to wait, and blend between looking ahead, at a point and
+    at an object you pick in the scene. `pathFromGLB()` starts one from a
+    Blender camera or curve, and `samplePath()` plays one from code. Agents can
+    change paths and put objects on them over MCP. See
+    [Camera paths](https://backstage.unseen.co/docs/guide/manual/camera-paths).
+  - **Three.js:** The **Camera view** pane shows what the scene camera sees
+    while you work in orbit mode, docked or floating. Drag in it to move or aim
+    the camera. While it is open, `devtools.render()` can call its callback
+    twice in a frame. See
+    [Camera view](https://backstage.unseen.co/docs/guide/extensions/threejs#camera-view).
   - **Studio:** Select several objects: `Ctrl`/`Cmd` + click adds one, `Shift` +
     click selects a range, and `Ctrl`/`Cmd` + click on a folder takes all that's
     in it. Details shows a section for each, and **Shared props** on top edits

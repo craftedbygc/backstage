@@ -1,0 +1,353 @@
+/* The rows of an unfolded path clip: when it is at each point, over a graph of
+   its speed, and what it looks at. Colours come from the track
+   (Track.module.css). */
+
+.lane {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+:global(#pointer-root) .lane {
+  pointer-events: none;
+}
+
+:global(#pointer-root.normal) .lane {
+  pointer-events: auto;
+}
+
+.playedRange {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--studio-kf) 8%, transparent);
+  box-shadow:
+    inset 1px 0 var(--studio-key-line),
+    inset -1px 0 var(--studio-key-line);
+  pointer-events: none;
+}
+
+.speed {
+  position: absolute;
+  inset: 4px 0 0;
+  width: 100%;
+  height: calc(100% - 4px);
+  fill: color-mix(in srgb, var(--sequencer-kf) 16%, transparent);
+  pointer-events: none;
+}
+
+.speed[data-even] {
+  fill: color-mix(in srgb, var(--studio-text-4) 14%, transparent);
+}
+
+/* ---- Points ---- */
+
+.dot,
+.key {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 22px;
+  margin: -11px 0 0 -9px;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  touch-action: none;
+}
+
+.dot > i {
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--sequencer-kf);
+  box-shadow: 0 0 0 2px var(--studio-panel);
+}
+
+/* Its time follows from the distance: nobody set it */
+.dot[data-auto] > i {
+  background: var(--studio-panel);
+  border: 1.5px solid var(--sequencer-kf);
+}
+
+.dot[data-movable],
+.key {
+  cursor: ew-resize;
+}
+
+.dot:hover > i,
+.key:hover > i {
+  scale: 1.25;
+}
+
+.dot[data-sel] > i {
+  background: var(--sequencer-kf-sel);
+  border-color: var(--sequencer-kf-sel);
+  box-shadow: 0 0 0 3px var(--sequencer-kf-sel-ring);
+}
+
+.dot[data-even] > i {
+  background: var(--studio-panel);
+  border: 1.5px solid var(--studio-text-4);
+}
+
+/* A wait at a point: from arriving to leaving. */
+.hold {
+  position: absolute;
+  top: 50%;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 0 5px 5px 0;
+  background: var(--sequencer-kf-span);
+  z-index: 1;
+}
+
+.holdEnd {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  right: -6px;
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.holdEnd::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 1px;
+  background: var(--sequencer-kf);
+}
+
+/* ---- Look ---- */
+
+.key > i {
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
+  border-radius: 1.5px;
+  background: var(--sequencer-kf);
+  box-shadow: 0 0 0 2px var(--studio-panel);
+}
+
+.key[data-sel] > i {
+  background: var(--sequencer-kf-sel);
+  box-shadow: 0 0 0 3px var(--sequencer-kf-sel-ring);
+}
+
+.span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: ew-resize;
+}
+
+/* The way back to the first key has no time of its own */
+.span[data-fixed] {
+  cursor: pointer;
+}
+
+.span::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--sequencer-kf-span);
+}
+
+.span:hover::before,
+.span[data-open]::before {
+  height: 4px;
+  margin-top: -2px;
+  background: var(--sequencer-kf-span-hover);
+}
+
+/* It looks at the same thing all the way */
+.span[data-still]::before {
+  background: repeating-linear-gradient(
+    to right,
+    var(--sequencer-kf-span) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.span > span {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  translate: 0 -50%;
+  max-width: calc(100% - 22px);
+  box-sizing: border-box;
+  padding: 0 4px;
+  overflow: hidden;
+  background: var(--studio-panel);
+  color: var(--studio-text-2);
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* After the last key there is nothing to ease */
+.span[data-last] {
+  cursor: default;
+}
+
+.span[data-last]::before {
+  display: none;
+}
+
+.fastTurn {
+  position: absolute;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 1.5px;
+  background: var(--studio-danger);
+  z-index: 1;
+}
+
+.hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  overflow: hidden;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Out of the way of what they can snap to */
+:global(#pointer-root.draggingPositionInSequenceEditor)
+  :is(.dot, .key, .span, .holdEnd) {
+  pointer-events: none;
+}
+
+.snapTarget {
+  position: absolute;
+  top: 50%;
+}
+
+/* ---- The left column ---- */
+
+.toggle {
+  height: 18px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--studio-r-sm);
+  background: none;
+  color: var(--studio-text-3);
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+
+.toggle[aria-pressed='true'] {
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent-text);
+}
+
+.toggle:focus-visible,
+.add:focus-visible,
+.span:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: -1.5px;
+}
+
+.add {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--studio-r-sm);
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--studio-text-3);
+  cursor: pointer;
+}
+
+.add:hover {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+
+.add[aria-disabled] {
+  background: none;
+  color: var(--studio-text-4);
+  cursor: default;
+}
+
+/* ---- The look key's popover ---- */
+
+.object {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.select {
+  flex: 1;
+  min-width: 0;
+  height: var(--studio-ctl);
+  box-sizing: border-box;
+  padding: 0 8px;
+  border-radius: var(--studio-r-sm);
+  background: var(--studio-field);
+  box-shadow: inset 0 0 0 1px var(--studio-field-line);
+}
+
+/* The value on the left, as in the fields around it */
+.select button {
+  justify-content: space-between;
+}
+
+.popover {
+  width: 264px;
+}
+
+.popoverBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+
+.wide {
+  display: flex;
+}
+
+.wide > * {
+  flex: 1;
+}
+
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* A stretched field would be as tall as its label and itself */
+  align-items: start;
+  gap: 8px;
+}
+
+.help {
+  margin: 0;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+}

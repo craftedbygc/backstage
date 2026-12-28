@@ -95,7 +95,8 @@ const OpenClipPlayheadSync: React.FC<{layoutP: Pointer<{sheet: Sheet}>}> = ({
 }) => {
   const read = (pick: 'host' | 'sourceObject') => () => {
     const open = getOpenClip()
-    return open?.host.sheet === val(layoutP.sheet)
+    // A path has no playhead of its own
+    return open && !open.pathProp && open.host.sheet === val(layoutP.sheet)
       ? getStudioSequence(open[pick].sheet)
       : undefined
   }

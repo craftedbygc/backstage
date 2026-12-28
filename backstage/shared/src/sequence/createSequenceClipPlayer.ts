@@ -12,6 +12,8 @@ import type {
   PropTypeConfig,
   PropTypeConfig_AllSimples,
 } from '@unseenco/backstage/propTypes'
+import {createPathOnObject, listPathLeaves} from './pathOnObject'
+import type {PathToPlay} from './pathOnObject'
 import {sequenceClipRange, sequenceClipSourcePosition} from './sequenceClips'
 import type {
   SequenceClip,
@@ -63,6 +65,8 @@ export type SequenceClipPlayer = {
  *   keep that when they end, until a `replace` clip starts. See
  *   {@link readAddedByClips}.
  *
+ * A clip of a path moves the object along it, and turns it. `add` only moves it.
+ *
  * @returns `undefined` when no clip has a source with a prop the object has too.
  */
 export default function createSequenceClipPlayer(
@@ -73,9 +77,21 @@ export default function createSequenceClipPlayer(
   sources: ReadonlyArray<ReadonlyArray<SequenceClipSourceTrack>>,
   /** Props of the object that can't be sequenced. */
   isSkippedPath: (path: PathToProp) => boolean,
+  /** The paths of the clips that play one. */
+  paths: ReadonlyArray<PathToPlay | undefined>,
 ): SequenceClipPlayer | undefined {
   const states: ClipState[] = []
   const props = new Map<PathToProp_Encoded, PropWithClips>()
+  const propFor = (path: PathToProp, encodedPath: PathToProp_Encoded) => {
+    let prop = props.get(encodedPath)
+    if (!prop) {
+      prop = {path, encodedPath, replace: [], add: []}
+      props.set(encodedPath, prop)
+    }
+    return prop
+  }
+  let playhead = 0
+  const onSeek: Array<() => void> = []
 
   clips.forEach((clip, i) => {
     const range = sequenceClipRange(clip.clip, sources[i])
@@ -88,6 +104,25 @@ export default function createSequenceClipPlayer(
     }
     let isUsed = false
 
+    const pathToPlay = paths[i]
+    if (pathToPlay) {
+      const onObject = createPathOnObject(config, pathToPlay)
+      onSeek.push(onObject.invalidate)
+      const isAdded = clip.clip.mode === 'add'
+      for (const leaf of listPathLeaves(config, isSkippedPath)) {
+        if (isAdded && leaf.of === 'rotation') continue
+        const read = () => onObject.read(leaf, state.sourcePosition, playhead)
+        const prop = propFor(leaf.path, leaf.encodedPath)
+        if (isAdded) {
+          const valueAtStart = onObject.read(leaf, range.from, playhead)
+          prop.add.push({state, read: () => read() - valueAtStart})
+        } else {
+          prop.replace.push({state, read})
+        }
+        isUsed = true
+      }
+    }
+
     for (const {encodedPath, path, track} of sources[i]) {
       const propConfig =
         !isSkippedPath(path) && getConfigOfPropForClip(config, {path, track})
@@ -96,13 +131,7 @@ export default function createSequenceClipPlayer(
       const isAdded = clip.clip.mode === 'add'
       if (isAdded && propConfig.type !== 'number') continue
 
-      let prop = props.get(encodedPath)
-      if (!prop) {
-        props.set(
-          encodedPath,
-          (prop = {path, encodedPath, replace: [], add: []}),
-        )
-      }
+      const prop = propFor(path, encodedPath)
       const readTrack = createKeyframedTrackReader(propConfig)
       if (isAdded) {
         const valueAtStart: number = readTrack(keyframes, range.from)
@@ -126,6 +155,8 @@ export default function createSequenceClipPlayer(
   return {
     props,
     seek(position) {
+      playhead = position
+      for (const fn of onSeek) fn()
       for (const state of states) {
         const {clip} = state.clip
         state.phase =

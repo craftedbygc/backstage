@@ -31,6 +31,30 @@ function at(
     near(values[i], value, `${object}.${prop} at ${time}s`, within),
   )
 }
+type Place = {x: number; y: number; z: number}
+const places = (f: Fixture, object: string, times: number[]): Place[] =>
+  f.sample(object, 'position', times)
+const apart = (a: Place, b: Place) =>
+  Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+
+/** How far off the camera looks from a place, in degrees. */
+function offBy(f: Fixture, time: number, to: Place): number {
+  const [from] = places(f, 'Camera', [time])
+  const [{x, y}] = f.sample('Camera', 'rotation', [time]) as Place[]
+  // Its front, the +z of an XYZ rotation: Studio doesn't know this plain object
+  // as a camera. The rotation's z only rolls
+  const looks = [
+    Math.sin(y),
+    -Math.sin(x) * Math.cos(y),
+    Math.cos(x) * Math.cos(y),
+  ]
+  const wanted = [to.x - from.x, to.y - from.y, to.z - from.z]
+  const cos =
+    looks.reduce((sum, v, i) => sum + v * wanted[i], 0) / Math.hypot(...wanted)
+  return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI
+}
+const PATH_AND_CAMERA = ['Fly through', 'Camera']
+
 const noEdits = (f: Fixture) => that(f.edits() === 0, 'Expected no edits')
 
 export const CASES: EvalCase[] = [
@@ -365,6 +389,67 @@ export const CASES: EvalCase[] = [
         /left/i.test(reply) && /right/i.test(reply),
         'Expected it to ask which',
       )
+    },
+  },
+  {
+    name: 'path: higher',
+    prompt: 'Make the camera fly 2 units higher the whole way.',
+    touches: PATH_AND_CAMERA,
+    check(f) {
+      at(f, 'Camera', 'position.y', [
+        [0, 3],
+        [8, 4],
+      ])
+      at(f, 'Camera', 'position.z', [
+        [0, 10],
+        [8, -5],
+      ])
+    },
+  },
+  {
+    name: 'path: look at',
+    prompt:
+      'The camera should look at the statue from 3 seconds until 6 seconds.',
+    touches: PATH_AND_CAMERA,
+    check(f) {
+      const statue = {x: 6, y: 1, z: -4}
+      for (const time of [3.05, 4, 5, 5.95]) {
+        const off = offBy(f, time, statue)
+        that(off < 3, `It looks ${off.toFixed(1)}° past the statue at ${time}s`)
+      }
+      at(f, 'Camera', 'position.z', [
+        [0, 10],
+        [8, -5],
+      ])
+    },
+  },
+  {
+    name: 'path: stop',
+    prompt:
+      'Have the camera get to the third point of its path at 4 seconds and wait there for 2 seconds.',
+    touches: PATH_AND_CAMERA,
+    check(f) {
+      const third = {x: 0, y: 2, z: 0}
+      const [before, start, end, after] = places(
+        f,
+        'Camera',
+        [3, 4.05, 5.95, 7],
+      )
+      that(apart(start, third) < 0.1, 'It is not at the third point at 4s')
+      that(apart(end, third) < 0.1, 'It does not wait until 6s')
+      that(apart(before, third) > 0.5, 'It is there too early')
+      that(apart(after, third) > 0.5, 'It does not go on')
+    },
+  },
+  {
+    name: 'path: another object',
+    prompt:
+      'Let the drone fly along the same path as the camera, from 2 to 6 seconds.',
+    touches: ['Drone'],
+    check(f) {
+      const [from, to] = places(f, 'Drone', [2.01, 5.99])
+      that(apart(from, {x: 0, y: 1, z: 10}) < 0.2, 'It does not start at 2s')
+      that(apart(to, {x: -4, y: 2, z: -5}) < 0.2, 'It does not end at 6s')
     },
   },
   {

@@ -3,7 +3,7 @@ import {isPlainObject} from 'lodash-es'
 
 /**
  * Deep-clones a plain JS object or a `string | number | boolean`. In case of a plain
- * object, all its sub-props that aren't `string | number | boolean` get pruned. Also,
+ * object, all its sub-props that aren't `string | number | boolean` or arrays get pruned. Also,
  * all empty objects (i.e. `{}`) get pruned.
  *
  * It follows the global rule that values pointed to by `object.props[...]` are
@@ -15,6 +15,9 @@ export function cloneDeepSerializableAndPrune<T>(v: T): T | undefined {
     typeof v === 'string' ||
     typeof v === 'number'
   ) {
+    return v
+  } else if (Array.isArray(v)) {
+    // Only path props take them, which check what is in them
     return v
   } else if (isPlainObject(v)) {
     const cloned: $IntentionalAny = {}

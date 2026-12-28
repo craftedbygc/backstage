@@ -22,6 +22,11 @@ import type {
 import {propTypeSymbol, sanitizeCompoundProps} from './internals'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {Asset, File} from '@unseenco/backstage-shared/utils/assets'
+import {toPathValue} from '@unseenco/backstage-shared/paths/pathValue'
+import type {
+  PathInput,
+  PathValue,
+} from '@unseenco/backstage-shared/paths/pathValue'
 
 // Notes on naming:
 // As of now, prop types are either `simple` or `composite`.
@@ -266,6 +271,59 @@ const _ensureFile = (val: unknown): File | undefined => {
   if (!valid) return undefined
 
   return val as File
+}
+
+/**
+ * A path prop type: a line through points in space for a camera or another object
+ * to move along, with when to be where on it, and where to look on the way. In
+ * Studio, add it to an object's timeline as a clip.
+ *
+ * Its value can't be keyframed. Without the timeline, read it with `samplePath()`.
+ *
+ * @example
+ * ```ts
+ * import {types} from '@unseenco/backstage'
+ *
+ * const fly = sheet.object('Fly through', {
+ *   path: types.path({
+ *     points: [
+ *       [1, 1.7, 21],
+ *       [0, 1.8, 11],
+ *       {pos: [-6.5, 3.2, 4.5], at: 0.7, hold: 0.05},
+ *     ],
+ *     look: [{to: 'ahead'}, {after: 1, to: {type: 'object', key: 'Statue'}}],
+ *   }),
+ * })
+ * ```
+ *
+ * @param defaultValue - The points, and optionally their times and the look.
+ * @param opts - Options: `label` for Studio.
+ *
+ * See https://backstage.unseen.co/docs/guide/manual/camera-paths
+ */
+export const path = (
+  defaultValue: PathInput,
+  opts: {label?: string} = {},
+): PropTypeConfig_Path => {
+  if (process.env.NODE_ENV !== 'production') {
+    validateCommonOpts('t.path(defaultValue, opts)', opts)
+  }
+  const value = toPathValue(defaultValue)
+  if (!value) {
+    throw new Error(
+      `defaultValue in t.path(defaultValue) must have at least two points, such as {points: [[0, 1, 5], [0, 1, 0]]}.`,
+    )
+  }
+
+  return {
+    type: 'path',
+    default: value,
+    valueType: null as $IntentionalAny,
+    [propTypeSymbol]: 'BackstagePropType',
+    label: opts.label,
+    interpolate: leftInterpolate,
+    deserializeAndSanitize: toPathValue,
+  }
 }
 
 /**
@@ -1033,6 +1091,12 @@ export interface PropTypeConfig_Image extends ISimplePropType<'image', Asset> {
 /** File asset prop type configuration. */
 export interface PropTypeConfig_File extends ISimplePropType<'file', File> {}
 
+/** Path prop type configuration. Never keyframed: a clip plays it instead. */
+export interface PropTypeConfig_Path extends ISimplePropType<
+  'path',
+  PathValue
+> {}
+
 type DeepPartialCompound<Props extends UnknownValidCompoundProps> = {
   [K in keyof Props]?: DeepPartial<Props[K]>
 }
@@ -1075,6 +1139,7 @@ export type PropTypeConfig_AllSimples =
   | PropTypeConfig_Rgba
   | PropTypeConfig_Image
   | PropTypeConfig_File
+  | PropTypeConfig_Path
 
 /** Any Backstage prop type configuration (simple, compound, or enum). */
 export type PropTypeConfig =

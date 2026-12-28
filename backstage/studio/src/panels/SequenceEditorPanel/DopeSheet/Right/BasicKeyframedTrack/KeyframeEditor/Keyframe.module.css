@@ -66,6 +66,7 @@
 .kf[data-sel],
 .hit[data-active] + .kf {
   background: var(--sequencer-kf-sel);
-  box-shadow: 0 0 0 2px var(--studio-panel),
+  box-shadow:
+    0 0 0 2px var(--studio-panel),
     0 0 0 3.5px var(--sequencer-kf-sel-ring);
 }

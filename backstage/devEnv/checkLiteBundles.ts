@@ -19,9 +19,9 @@ const SEQUENCING = [
   /^backstage\/core\/src\/(internal\/RemoteSequenceSync|lenis)\.ts$/,
   /^backstage\/core\/src\/sheets\/(attachSheetScrollDriver|backstagePageScroll|sheetGetSequenceFull|sheetPageScrollAndGsapFull)\.ts$/,
   /^backstage\/core\/src\/sheetObjects\/(sheetObjectSequencedFull|validSequenceTracks)\.ts$/,
-  /^backstage\/shared\/src\/(animationLibraries|gsap|sequence)\//,
+  /^backstage\/shared\/src\/(animationLibraries|gsap|paths|sequence)\//,
   /^backstage\/shared\/src\/sheets\/(pageScrollContext|remotePageScrollMetrics)\.ts$/,
-  /^backstage\/studio\/src\/(easing|gsap|sequenceClips)\//,
+  /^backstage\/studio\/src\/(easing|gsap|paths|sequenceClips)\//,
   /^backstage\/studio\/src\/ai\/easing\.ts$/,
   /^backstage\/studio\/src\/panels\/SequenceEditorPanel\//,
   /^backstage\/studio\/src\/propEditors\/(getNearbyKeyframesOfTrack|NextPrevKeyframeCursors|propEdits)\.tsx?$/,
@@ -57,6 +57,14 @@ const ALLOWED: {[file: string]: {maxBytes: number; why: string}} = {
   'backstage/shared/src/gsap/gsapSheetObjectKey.ts': {
     maxBytes: 750,
     why: 'names the clips in saved versions',
+  },
+  'backstage/shared/src/paths/mergePaths.ts': {
+    maxBytes: 900,
+    why: 'merges the paths of two saved versions',
+  },
+  'backstage/shared/src/paths/pathValue.ts': {
+    maxBytes: 2500,
+    why: 'reads the value of a path prop, which Lite saves but does not play',
   },
   'backstage/studio/src/sequenceClips/clipModel.ts': {
     maxBytes: 400,

@@ -111,12 +111,13 @@ export type SequenceClipSourceTrack = {
 /**
  * The keyframed tracks a clip plays: the ones its source has in the clip's
  * variant, with those it inherits from the default one. Clips on the source are
- * left out, so clips never nest. Empty when the source is missing.
+ * left out, so clips never nest. Empty when the source is missing, or a path.
  */
 export function listSequenceClipSourceTracks(
   sheetState: SheetState_Historic | undefined,
-  source: Pick<SequenceClipSource, 'objectKey' | 'variant'>,
+  source: Pick<SequenceClipSource, 'objectKey' | 'variant' | 'pathProp'>,
 ): SequenceClipSourceTrack[] {
+  if (source.pathProp) return []
   const variant = source.variant ?? DEFAULT_SEQUENCE_VARIANT
   const own = tracksOf(sheetState, variant, source.objectKey)
   const inherited =
@@ -158,10 +159,12 @@ export function listSequenceClipSourceTracks(
 /** The part of the source's sequence a clip plays, in the source's units. */
 export type SequenceClipRange = {from: number; to: number}
 
-/** Where the first and last keyframes of a source are. */
+/** Where the first and last keyframes of a source are. A path goes from 0 to 1. */
 export function sequenceClipSourceExtent(
   tracks: ReadonlyArray<Pick<SequenceClipSourceTrack, 'track'>>,
+  source: Pick<SequenceClipSource, 'pathProp'>,
 ): SequenceClipRange {
+  if (source.pathProp) return {from: 0, to: 1}
   let from = Infinity
   let to = -Infinity
   for (const {track} of tracks) {
@@ -173,12 +176,12 @@ export function sequenceClipSourceExtent(
 }
 
 export function sequenceClipRange(
-  clip: Pick<SequenceClipTrack, 'sourceStart' | 'sourceEnd'>,
+  clip: Pick<SequenceClipTrack, 'source' | 'sourceStart' | 'sourceEnd'>,
   tracks: ReadonlyArray<Pick<SequenceClipSourceTrack, 'track'>>,
 ): SequenceClipRange {
   return {
     from: clip.sourceStart ?? 0,
-    to: clip.sourceEnd ?? sequenceClipSourceExtent(tracks).to,
+    to: clip.sourceEnd ?? sequenceClipSourceExtent(tracks, clip.source).to,
   }
 }
 

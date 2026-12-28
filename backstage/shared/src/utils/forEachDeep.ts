@@ -2,6 +2,7 @@ import type {
   PropTypeConfig_AllSimples,
   PropTypeConfig_Compound,
 } from '@unseenco/backstage/propTypes'
+import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import type {PathToProp} from './addresses'
 import type {$IntentionalAny} from './types'
 
@@ -41,7 +42,7 @@ export default function forEachPropDeep<
   startingPath: PathToProp = [],
 ): void {
   if (typeof m === 'object' && m) {
-    if (isImage(m) || isRGBA(m)) {
+    if (isImage(m) || isRGBA(m) || isPathValue(m)) {
       fn(m as $IntentionalAny as Primitive, startingPath)
       return
     }

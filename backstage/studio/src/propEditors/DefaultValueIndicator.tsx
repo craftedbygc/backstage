@@ -1,5 +1,10 @@
 import React from 'react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
+import {
+  isPropConfSequencable,
+  isPropConfigComposite,
+  iteratePropType,
+} from '@unseenco/backstage-shared/propTypes/utils'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
@@ -28,6 +33,17 @@ function sequenceProp(
   })
 }
 
+const hasSequencableProp = (
+  obj: SheetObject,
+  propConfig: PropTypeConfig,
+  pathToProp: PathToProp,
+) =>
+  [...iteratePropType(propConfig, pathToProp)].some(
+    ({conf, path}) =>
+      !isPropConfigComposite(conf) &&
+      !obj.template.isNonSequencablePropPath(path),
+  )
+
 /**
  * The mark of a prop that isn't sequenced: nothing at its default or saved
  * value, a yellow dot once changed, an outline when set by code. Hovering the
@@ -55,7 +71,13 @@ const DefaultOrStaticValueIndicator: React.FC<{
     isLocked,
   } = props
 
-  const canSequence = !isStatic && !isTransient && !isLocked
+  const canSequence =
+    !isStatic &&
+    !isTransient &&
+    !isLocked &&
+    (isPropConfigComposite(propConfig)
+      ? hasSequencableProp(obj, propConfig, pathToProp)
+      : isPropConfSequencable(propConfig))
 
   return !isBackstageLiteStudio() && canSequence ? (
     <PropStateMark

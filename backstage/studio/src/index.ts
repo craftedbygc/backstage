@@ -72,6 +72,9 @@ function registerStudioBundle() {
 // export {default as ToolbarSwitchSelect} from './uiComponents/toolbar/ToolbarSwitchSelect'
 // export {default as ToolbarIconButton} from './uiComponents/toolbar/ToolbarIconButton'
 
+import {createPathTools} from '@unseenco/backstage/studio/paths/pathTools'
+import type {PathTools} from '@unseenco/backstage/studio/paths/pathTools'
+import {isBackstageLiteStudioLocked} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {notify} from '@unseenco/backstage/studio/notify'
 
 if (typeof window !== 'undefined') {
@@ -99,6 +102,22 @@ export {
   objectHasDivergedFromSavedState,
   sheetObjectDivergesFromSavedState,
 } from './propEditors/objectHasDivergedFromSavedState'
+
+/**
+ * For extensions that draw and edit the paths of `types.path()` in a viewport.
+ * `undefined` in Lite, which can't play them.
+ */
+export const pathTools: PathTools | undefined = isBackstageLiteStudioLocked()
+  ? undefined
+  : createPathTools()
+export type {
+  ObjectPicker,
+  PathEdit,
+  PathInView,
+  PathPart,
+  PathTools,
+  PathUnderObject,
+} from './paths/pathTools'
 
 /** Remote versions: see `studio.initialize({remoteVersions})`. */
 export {

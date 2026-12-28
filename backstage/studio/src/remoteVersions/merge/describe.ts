@@ -4,6 +4,8 @@
  * pane. Pure functions, unit-tested.
  */
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
+import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
+import type {PathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import type {ObjectInSheetState} from '@unseenco/backstage-shared/utils/objectInSheetState'
 import type {MergeChange, MergePath} from './diff3'
 import {isColourValue, jsonEqual, normalizeState} from './diff3'
@@ -38,6 +40,15 @@ export function colourToHex(c: {
   return `#${to(c.r, unit)}${to(c.g, unit)}${to(c.b, unit)}${alpha}`
 }
 
+/** `5 points`, or `5 points, 2 look keys`. */
+export function describePath({points, look}: PathValue): string {
+  const keys = look.length
+  return (
+    `${points.length} points` +
+    (keys ? `, ${keys} look ${keys === 1 ? 'key' : 'keys'}` : '')
+  )
+}
+
 /** A short text for any value; colours as hex. */
 export function formatValue(v: unknown): string {
   if (v === undefined) return '—'
@@ -46,6 +57,7 @@ export function formatValue(v: unknown): string {
   if (typeof v === 'string') return JSON.stringify(v)
   if (typeof v === 'boolean') return String(v)
   if (isColourValue(v)) return colourToHex(v)
+  if (isPathValue(v)) return describePath(v)
   if (Array.isArray(v)) return `${v.length} items`
   if (isObject(v)) return `${Object.keys(v).length} fields`
   return String(v)

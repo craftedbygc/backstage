@@ -14,6 +14,7 @@ import {menuClassNames} from '@unseenco/backstage/studio/primitives/Menu/Menu'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import {ChevronUpDown} from '@unseenco/backstage/studio/uiComponents/icons'
 import {useStudioPortalContainer} from '@unseenco/backstage/studio/uiComponents/studioPortal'
+import {useKeepParentPopoverOpen} from '@unseenco/backstage/studio/uiComponents/Popover/usePopover'
 
 const MENU_ATTR = 'data-basic-select-menu'
 
@@ -111,6 +112,8 @@ function BasicSelect<TLiteralOptions extends string>({
   // Ignore the click that follows a menu selection (it can land on the trigger).
   const suppressTriggerClickRef = useRef(false)
   const portalLayer = useStudioPortalContainer()
+  // The menu is outside the popover it may be in
+  useKeepParentPopoverOpen(open)
 
   const syncMenuPosition = useCallback(() => {
     const el = triggerRef.current
@@ -306,6 +309,8 @@ function BasicSelect<TLiteralOptions extends string>({
                 type="button"
                 role="option"
                 className={menuClassNames.item}
+                // A long list scrolls instead of squeezing them
+                style={{flex: 'none'}}
                 aria-selected={value === key}
                 data-basic-select-option={key}
                 data-selected={value === key ? '' : undefined}

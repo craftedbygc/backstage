@@ -1,0 +1,30 @@
+/* A path in the details pane: a summary that opens its settings. */
+
+.summary {
+  max-width: 100%;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--studio-r-sm);
+  overflow: hidden;
+  background: none;
+  color: var(--studio-text);
+  font-family: inherit;
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.summary:hover,
+.summary[data-popup-open] {
+  background: var(--studio-hover);
+}
+
+.summary:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+}
+
+.mixed {
+  color: var(--studio-text-3);
+}

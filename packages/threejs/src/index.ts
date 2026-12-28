@@ -22,6 +22,7 @@ export {
   mergeExcludeInput,
   resetBackstageThreejsConfig,
 } from './config'
+export {pathFromGLB} from './pathFromGLB'
 export {parseUniformGui} from './parseUniformGui'
 export {EXTENSION_ID} from './constants'
 
@@ -30,6 +31,7 @@ export type {
   AddObjectFactoryOptions,
   BasicObjectKind,
 } from './addObjectFactories'
+export type {GLTFLike, PathFromGLBOptions} from './pathFromGLB'
 export type {AutoAddObjectOptions} from './autoAddObject'
 export type {
   AutoAddObjectsOptions,
