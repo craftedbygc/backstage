@@ -313,6 +313,7 @@ export function createDevStateHandler(
         403,
         'forbidden',
         'Host not allowed. Add it to allowedHosts if you reach the dev server by another name.',
+        {refused: 'host'},
       )
     }
 
@@ -342,7 +343,8 @@ export function createDevStateHandler(
       return fail(
         403,
         'forbidden',
-        `Origin ${origin} is not allowed. Add it to allowedOrigins.`,
+        `Origin ${origin} is not allowed. Add it to allowedOrigins (backstage dev --origin).`,
+        {refused: 'origin'},
       )
     }
 
@@ -377,7 +379,9 @@ export function createDevStateHandler(
     if (options.token !== undefined) {
       const sent = request.headers.get(DEV_SERVER_TOKEN_HEADER) ?? ''
       if (!safeEqual(sent, options.token)) {
-        return fail(403, 'forbidden', 'Missing or wrong dev server token.')
+        return fail(403, 'forbidden', 'Missing or wrong dev server token.', {
+          refused: 'token',
+        })
       }
     }
 

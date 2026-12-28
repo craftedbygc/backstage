@@ -103,6 +103,10 @@
   - **Studio:** With a sequence variant such as `mobile` showing, typing a new
     sequence length or dragging its end now changes that variant. It used to
     change `default`'s length.
+  - **Studio, dev server:** On a `*.local` page, or any other address the dev
+    server doesn't accept, the browser console now says why Studio isn't
+    connected and how to allow the address (`allowedHosts`, or
+    `backstage dev --origin`). It used to say nothing, or ask for a token.
   - **Studio:** After **Edit from this version** with a version older than the
     state file, reloading no longer asks whether to keep the browser's state or
     the file's. **Undo** after deleting the version you're previewing takes the

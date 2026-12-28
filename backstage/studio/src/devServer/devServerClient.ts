@@ -79,7 +79,8 @@ export function canPublish(
   return status.state === 'connected' || localPage
 }
 
-function isLocalPage(): boolean {
+/** A page on an address the dev server always accepts. */
+function isLoopbackPage(): boolean {
   if (typeof location === 'undefined') return false
   const h = location.hostname.toLowerCase()
   return (
@@ -87,9 +88,17 @@ function isLocalPage(): boolean {
     h === '127.0.0.1' ||
     h === '[::1]' ||
     h === '::1' ||
-    h.endsWith('.localhost') ||
-    h.endsWith('.local')
+    h.endsWith('.localhost')
   )
+}
+
+/**
+ * A page served for development. A `*.local` name can belong to another machine,
+ * so the dev server refuses it until it is allowed.
+ */
+function isLocalPage(): boolean {
+  if (typeof location === 'undefined') return false
+  return isLoopbackPage() || location.hostname.toLowerCase().endsWith('.local')
 }
 
 function candidateUrls(): string[] {
@@ -141,22 +150,63 @@ export async function fetchWithTimeout(
   }
 }
 
-const warnedForbidden = new Set<string>()
+const warnedRefused = new Set<string>()
 
-/** A dev server that wants a token Studio doesn't have would otherwise look absent. */
+function warnRefused(url: string, why: string) {
+  if (warnedRefused.has(url)) return
+  warnedRefused.add(url)
+  console.warn(`Backstage: ${why}`)
+}
+
+/** A dev server that answers 403 would otherwise look absent. */
 function warnForbidden(url: string, res: Response) {
-  if (warnedForbidden.has(url)) return
+  if (warnedRefused.has(url)) return
   void res
     .clone()
     .json()
     .then((body: Partial<DevServerError>) => {
-      if (body?.error !== 'forbidden' || warnedForbidden.has(url)) return
-      warnedForbidden.add(url)
-      console.warn(
-        `Backstage: the dev server at ${url} wants a token and Studio sent none or the wrong one. Pass it with studio.initialize({devServer: {token}}), e.g. token: import.meta.env.VITE_BACKSTAGE_DEV_TOKEN after \`backstage dev --token\`.`,
-      )
+      if (body?.error !== 'forbidden') return
+      if (body.refused === 'host') {
+        const {hostname} = new URL(url, location.href)
+        warnRefused(
+          url,
+          `the dev server at ${url} doesn't accept the host name ${hostname}. If this page's address is one you trust, add it to the server's options, e.g. backstageDevServer({allowedHosts: ['${hostname}']}).`,
+        )
+      } else if (body.refused === 'token') {
+        warnRefused(
+          url,
+          `the dev server at ${url} wants a token and Studio sent none or the wrong one. Pass it with studio.initialize({devServer: {token}}), e.g. token: import.meta.env.VITE_BACKSTAGE_DEV_TOKEN after \`backstage dev --token\`.`,
+        )
+      }
     })
     .catch(() => {})
+}
+
+/**
+ * A server that refuses this page's origin answers the preflight without CORS
+ * headers, so the browser hides it from {@link probe}. A `no-cors` request still
+ * succeeds when something is listening there.
+ */
+async function warnIfListening(url: string): Promise<void> {
+  // The server accepts every loopback page, so there is nothing to explain.
+  if (warnedRefused.has(url) || isLoopbackPage()) return
+  if (typeof location === 'undefined') return
+  const {origin, protocol} = location
+  if (!/^https?:$/.test(protocol)) return
+  if (new URL(url, location.href).origin === origin) return
+  try {
+    await fetchWithTimeout(
+      `${url}/health`,
+      {mode: 'no-cors', cache: 'no-store'},
+      1500,
+    )
+  } catch {
+    return
+  }
+  warnRefused(
+    url,
+    `something is listening at ${url}, but this page may not read its answer. If it is the Backstage dev server, it doesn't accept ${origin}: if you trust that address, restart it with \`backstage dev --origin ${origin}\` (or add it to allowedOrigins).`,
+  )
 }
 
 async function probe(url: string): Promise<DevServerHealth | undefined> {
@@ -178,7 +228,9 @@ async function probe(url: string): Promise<DevServerHealth | undefined> {
       return undefined
     }
     return body as DevServerHealth
-  } catch {
+  } catch (e) {
+    // A timeout is a slow server, not a refusal.
+    if ((e as Error).name !== 'AbortError') await warnIfListening(url)
     return undefined
   }
 }
