@@ -8,6 +8,8 @@ import {
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import type {Prism} from '@unseenco/backstage/dataverse'
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
+import {getSequencerFilterQuery} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/sequencerFilter'
+import {getFilteredKeyframePositions} from './filteredKeyframePositions'
 import {getSequenceStateFromSheet} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import memoizeFn from '@unseenco/backstage-shared/utils/memoizeFn'
 import type {
@@ -173,8 +175,14 @@ export function stepFrame(
   syncPageScrollAfterTransportSeek(sequence)
 }
 
-/** Sorted positions of every keyframe in the sequence (basic tracks only). */
+/**
+ * Sorted positions of the sequence's keyframes (basic tracks only): every one,
+ * or while the sequencer is filtered, those on the rows the filter shows.
+ */
 function getKeyframePositions(sequence: Sequence): number[] {
+  if (getSequencerFilterQuery() !== '') {
+    return getFilteredKeyframePositions(sequence._sheet)
+  }
   const sheetState = val(
     sequence._project.pointers.historic.sheetsById[
       sequence._sheet.address.sheetId

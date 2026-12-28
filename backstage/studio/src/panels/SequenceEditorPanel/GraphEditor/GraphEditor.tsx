@@ -11,6 +11,8 @@ import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/
 import {contentWidth} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Right'
 import HorizontallyScrollableArea from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/HorizontallyScrollableArea'
 import PrimitivePropGraph from './PrimitivePropGraph'
+import {GraphLegend} from './GraphLegend'
+import type {GraphLegendItem} from './GraphLegend'
 import FrameGrid from '@unseenco/backstage/studio/panels/SequenceEditorPanel/FrameGrid/FrameGrid'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/graphEditorColors'
@@ -26,6 +28,8 @@ const GraphEditor: React.FC<{
 }> = ({layoutP}) => {
   // The first track reports its values, for the axis.
   const [axis, setAxis] = useState<GraphAxis | null>(null)
+  // The legend row under the pointer or with focus.
+  const [highlighted, setHighlighted] = useState<string | null>(null)
 
   return usePrism(() => {
     const sheet = val(layoutP.sheet)
@@ -43,8 +47,8 @@ const GraphEditor: React.FC<{
       layoutP.scaledSpace.fromUnitSpace,
     )(1)
 
-    const graphs: Array<React.ReactElement> = []
-    const legend: Array<{key: string; label: string; color: string}> = []
+    const graphs: Array<{key: string; graph: React.ReactElement}> = []
+    const legend: GraphLegendItem[] = []
 
     if (selectedPropsByObject) {
       for (const [objectKey, props] of Object.entries(selectedPropsByObject)) {
@@ -66,27 +70,34 @@ const GraphEditor: React.FC<{
           if (!possibleSequenceTrackId) continue
 
           const isFirst = graphs.length === 0
+          const key = `${objectKey}-${encodedPathToProp}`
           legend.push({
-            key: `${objectKey}-${encodedPathToProp}`,
+            key,
+            address: {...sheetObject.address, pathToProp},
             label: `${sheetObjectDisplayName(
               sheetObject.address.objectKey,
             )} / ${pathToProp.join('.')}`,
             color: graphEditorColors[graphEditorColor!].iconColor,
           })
-          graphs.push(
-            <PrimitivePropGraph
-              key={`graph-${objectKey}-${encodedPathToProp}`}
-              sheetObject={sheetObject}
-              pathToProp={pathToProp}
-              layoutP={layoutP}
-              trackId={possibleSequenceTrackId}
-              color={graphEditorColor!}
-              onAxis={isFirst ? setAxis : undefined}
-            />,
-          )
+          graphs.push({
+            key,
+            graph: (
+              <PrimitivePropGraph
+                sheetObject={sheetObject}
+                pathToProp={pathToProp}
+                layoutP={layoutP}
+                trackId={possibleSequenceTrackId}
+                color={graphEditorColor!}
+                onAxis={isFirst ? setAxis : undefined}
+              />
+            ),
+          })
         }
       }
     }
+
+    // A removed row mustn't leave the others dimmed
+    const lit = legend.some((l) => l.key === highlighted) ? highlighted : null
 
     const width = val(layoutP.rightDims.width)
     const leftWidth = val(layoutP.leftDims.width)
@@ -94,26 +105,11 @@ const GraphEditor: React.FC<{
     const space = val(layoutP.graphEditorVerticalSpace.space)
     return (
       <>
-        <div
-          className={styles.legendColumn}
+        <GraphLegend
+          items={legend}
+          onHighlight={setHighlighted}
           style={{width: leftWidth + 'px', height: height + 'px'}}
-        >
-          {legend.length === 0 ? (
-            <p className={styles.legendHint}>
-              Pick a property's graph dot in the rows above to plot its curve
-              here.
-            </p>
-          ) : (
-            <ul className={styles.legendList}>
-              {legend.map((l) => (
-                <li key={l.key} title={l.label}>
-                  <i style={{background: l.color}} />
-                  <span>{l.label}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        />
         <div
           className={styles.editor}
           onPointerLeave={clearGraphSegmentHover}
@@ -152,7 +148,15 @@ const GraphEditor: React.FC<{
                   )}px, ${val(layoutP.graphEditorDims.padding.top)}px)`,
                 }}
               >
-                {graphs}
+                {graphs.map(({key, graph}) => (
+                  <g
+                    key={key}
+                    className={styles.graph}
+                    data-dimmed={lit !== null && lit !== key ? '' : undefined}
+                  >
+                    {graph}
+                  </g>
+                ))}
               </g>
             </svg>
           </HorizontallyScrollableArea>
@@ -178,7 +182,7 @@ const GraphEditor: React.FC<{
         </div>
       </>
     )
-  }, [layoutP, axis])
+  }, [layoutP, axis, highlighted])
 }
 
 export default GraphEditor

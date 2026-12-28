@@ -229,8 +229,8 @@ Right-click a project for **Open state file** (dev server only).
 The objects can be on different sheets of one project. Details then shows
 [all of them](#several-objects). Right-click any selected object for what works
 on them all: the resets, **Paste all values** (after a copy), variant overrides,
-and **Duplicate** and **Delete** if they were all made in Studio. Right-clicking an object outside
-the selection selects just that one.
+and **Duplicate** and **Delete** if they were all made in Studio. Right-clicking
+an object outside the selection selects just that one.
 
 ### Copy values between objects
 
@@ -331,7 +331,9 @@ sheet**, **Use shared value** and **Use this value on every sheet**.
   ([Animation clips](./animation-clips.md)).
 - **Graph editor:** click a prop row's coloured dot to plot its curve, then drag
   keyframes and handles in value and time. `Alt` + drag keeps the neighbouring
-  handles' speeds.
+  handles' speeds. The list beside the graph names each curve: point at or `Tab`
+  to a row to fade the other curves, or remove its curve with the × on the row.
+  The × beside **Graph Editor** closes the editor.
 - **Ruler:** drag the playhead to scrub, click it to type a time, right-click it
   to **Place marker**. `Shift` + drag in the ruler makes a **focus range**,
   which limits playback and jump to start/end.
