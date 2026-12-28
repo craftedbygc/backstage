@@ -205,13 +205,13 @@ function isPlainObjectValue(v: unknown): v is SerializableMap {
 }
 
 /**
- * Returns true if the prop can be sequenced according to its config. This basically returns false for composite props,
- * and true for everything else.
+ * Returns true if the prop can be sequenced according to its config. This basically returns false for composite props
+ * and paths, and true for everything else.
  */
 export function isPropConfSequencable(
   conf: PropTypeConfig,
 ): conf is Extract<PropTypeConfig, {interpolate: any}> {
-  return !isPropConfigComposite(conf) // now all non-compounds are sequencable
+  return !isPropConfigComposite(conf) && conf.type !== 'path'
 }
 
 /**

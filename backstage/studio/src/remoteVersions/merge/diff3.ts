@@ -7,7 +7,8 @@
  * - mine: the local state
  *
  * States are split into small units that merge on their own:
- * - `static`: one leaf value of a static override, per object, per variant
+ * - `static`: one leaf value of a static override, per object, per variant. Of a
+ *   path (`types.path`) that every side has, each point, look key and setting
  * - `keyframe`: one keyframe, matched by id, when every side has the same
  *   track for that prop
  * - `track`: a whole track, when the sides disagree on which track (or
@@ -38,6 +39,9 @@ import {
   writeObjectInSheetState,
 } from '@unseenco/backstage-shared/utils/objectInSheetState'
 import type {ObjectInSheetState} from '@unseenco/backstage-shared/utils/objectInSheetState'
+import {placeLike} from '@unseenco/backstage-shared/paths/mergePaths'
+import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
+import type {PathValue} from '@unseenco/backstage-shared/paths/pathValue'
 
 type MergeKind =
   | 'static'
@@ -158,6 +162,15 @@ type UnitAddress =
       objectKey: string
       leaf: string[]
     }
+  | {
+      /** A point, look key or setting of a path that every side has. */
+      kind: 'pathPart'
+      sheetId: string
+      variant?: string
+      objectKey: string
+      leaf: string[]
+      part: PathPart
+    }
   | {kind: 'sequenceLength'; sheetId: string; seqId: string}
   | {
       kind: 'track' | 'gsapClip'
@@ -199,6 +212,14 @@ type UnitAddress =
 
 type Unit = {address: UnitAddress; value: unknown}
 
+type PathPart = {
+  list: 'points' | 'look' | 'settings'
+  /** The point's or key's id, or the setting's name. */
+  id: string
+  /** Its place in the list. Only for the label. */
+  index: number
+}
+
 const KNOWN_SHEET_FIELDS = new Set([
   'staticOverrides',
   'staticOverridesByVariant',
@@ -217,6 +238,16 @@ function unitId(a: UnitAddress): string {
         a.variant ?? null,
         a.objectKey,
         a.leaf,
+      ])
+    case 'pathPart':
+      return JSON.stringify([
+        'p',
+        a.sheetId,
+        a.variant ?? null,
+        a.objectKey,
+        a.leaf,
+        a.part.list,
+        a.part.id,
       ])
     case 'sequenceLength':
       return JSON.stringify(['L', a.sheetId, a.seqId])
@@ -280,7 +311,7 @@ function collectStatic(
   if (!isObject(byObject)) return
   for (const [objectKey, props] of Object.entries(byObject)) {
     const walk = (value: unknown, leaf: string[]) => {
-      if (isObject(value) && !isColourValue(value)) {
+      if (isObject(value) && !isColourValue(value) && !isPathValue(value)) {
         for (const [k, v] of Object.entries(value)) walk(v, [...leaf, k])
         return
       }
@@ -295,6 +326,45 @@ function collectStatic(
       units.set(unitId(address), {address, value})
     }
     walk(props, [])
+  }
+}
+
+/** The points, look keys and settings of a path, each a unit. */
+function unitsOfPath(
+  address: Extract<UnitAddress, {kind: 'static'}>,
+  {type: _type, points, look, ...settings}: PathValue,
+): Unit[] {
+  const listed = (list: 'points' | 'look', items: Array<{id: string}>) =>
+    items.map((value, index) => ({list, id: value.id, index, value}))
+  return [
+    ...listed('points', points),
+    ...listed('look', look),
+    ...Object.entries(settings).map(([id, value], index) => ({
+      list: 'settings' as const,
+      id,
+      index,
+      value: value as unknown,
+    })),
+  ].map(({value, ...part}) => ({
+    address: {...address, kind: 'pathPart', part},
+    value,
+  }))
+}
+
+/** Splits up the paths that all sides have. One that some don't have is one value. */
+function splitPaths(all: Map<string, Sides<Unit>>) {
+  for (const [id, units] of [...all]) {
+    const sides = ['base', 'theirs', 'mine'] as const
+    const paths = sides.map((side) => units[side]?.value)
+    const address = units.base?.address
+    if (address?.kind !== 'static' || !paths.every(isPathValue)) continue
+    all.delete(id)
+    paths.forEach((path, i) => {
+      for (const unit of unitsOfPath(address, path)) {
+        const partId = unitId(unit.address)
+        all.set(partId, {...all.get(partId), [sides[i]]: unit})
+      }
+    })
   }
 }
 
@@ -631,6 +701,7 @@ function collectUnits(states: Sides<OnDiskState>): Map<string, Sides<Unit>> {
       }
     }
   }
+  splitPaths(all)
   return all
 }
 
@@ -642,6 +713,20 @@ function mergePath(a: UnitAddress): MergePath {
         variant: a.variant ?? DEFAULT,
         objectKey: a.objectKey,
         prop: a.leaf,
+      }
+    case 'pathPart':
+      return {
+        sheetId: a.sheetId,
+        variant: a.variant ?? DEFAULT,
+        objectKey: a.objectKey,
+        prop: [
+          ...a.leaf,
+          a.part.list === 'points'
+            ? `point ${a.part.index + 1}`
+            : a.part.list === 'look'
+              ? `look key ${a.part.index + 1}`
+              : a.part.id,
+        ],
       }
     case 'sequenceLength':
       return {sheetId: a.sheetId, variant: a.seqId}
@@ -731,7 +816,9 @@ export function diff3(
         ? 'track'
         : address.kind === 'clip'
           ? 'gsapClip'
-          : address.kind
+          : address.kind === 'pathPart'
+            ? 'static'
+            : address.kind
     if (address.kind === 'gsapClip' || address.kind === 'track') {
       const kinds = [u.base, u.theirs, u.mine]
         .filter(Boolean)
@@ -890,6 +977,55 @@ function sequenceOf(
   return isObject(seq) ? seq : undefined
 }
 
+const keysOfStatic = ({
+  sheetId,
+  variant,
+  objectKey,
+  leaf,
+}: {
+  sheetId: string
+  variant?: string
+  objectKey: string
+  leaf: string[]
+}) => [
+  'sheetsById',
+  sheetId,
+  ...(variant ? ['staticOverridesByVariant', variant] : ['staticOverrides']),
+  'byObject',
+  objectKey,
+  ...leaf,
+]
+
+/** Writes one point, look key or setting into the path that `result` has. */
+function writePathPart(
+  result: Json,
+  address: Extract<UnitAddress, {kind: 'pathPart'}>,
+  value: unknown,
+  source: OnDiskState,
+) {
+  const pathIn = (state: unknown) =>
+    keysOfStatic(address).reduce<unknown>(
+      (v, key) => (isObject(v) ? v[key] : undefined),
+      state,
+    ) as (PathValue & Json) | undefined
+  const path = pathIn(result)
+  if (!path) return
+  const {list: name, id} = address.part
+  if (name === 'settings') {
+    path[id] = clone(value)
+    return
+  }
+  const list = path[name] as Array<{id: string}>
+  ;(path as Json)[name] =
+    value === undefined
+      ? list.filter((item) => item.id !== id)
+      : placeLike(
+          list,
+          clone(value) as {id: string},
+          (pathIn(source)?.[name] ?? []) as Array<{id: string}>,
+        )
+}
+
 function writeUnit(
   result: Json,
   address: UnitAddress,
@@ -899,22 +1035,17 @@ function writeUnit(
   const exists = value !== undefined
   switch (address.kind) {
     case 'static': {
-      const prefix = address.variant
-        ? [
-            'sheetsById',
-            address.sheetId,
-            'staticOverridesByVariant',
-            address.variant,
-            'byObject',
-          ]
-        : ['sheetsById', address.sheetId, 'staticOverrides', 'byObject']
-      const keys = [...prefix, address.objectKey, ...address.leaf]
+      const keys = keysOfStatic(address)
       // setIn turns a plain value on the way into an object, when one side
       // made a leaf into a compound value.
       if (exists) setIn(result, keys, value)
-      else deleteIn(result, keys, prefix.length)
+      // Not further up than the objects
+      else deleteIn(result, keys, keys.length - address.leaf.length - 1)
       return
     }
+    case 'pathPart':
+      writePathPart(result, address, value, source)
+      return
     case 'sequenceLength': {
       if (exists) {
         const seq = ensureSequence(

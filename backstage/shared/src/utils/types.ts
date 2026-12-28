@@ -1,3 +1,4 @@
+import type {PathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import type {Asset} from './assets'
 
 export type ReduxReducer<State extends {}> = (
@@ -49,6 +50,7 @@ export type SerializablePrimitive =
   | boolean
   | {r: number; g: number; b: number; a: number}
   | Asset
+  | PathValue
 
 /**
  * This type represents all values that can be safely serialized.

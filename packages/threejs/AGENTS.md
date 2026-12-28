@@ -16,7 +16,7 @@ The main entry points are:
 
 - `extension` — pass to `studio.extend()`
 - `getCamera()` — active camera for `renderer.render(scene, camera)` (active scene camera or internal OrbitControls camera)
-- `render(callback)` — runs `callback(camera)`; in orbit mode the scene camera takes the orbit camera's pose and projection for the length of the call (`renderWithCamera.ts`), so composers and TSL `pass()` need no changes. Synchronous only
+- `render(callback)` — runs `callback(camera)`; in orbit mode the scene camera takes the orbit camera's pose and projection for the length of the call (`renderWithCamera.ts`), so composers and TSL `pass()` need no changes. Synchronous only. Runs the callback a second time in some frames while the Camera view pane is open
 - `isOrbitMode()` — whether the OrbitControls camera is currently active
 - `onSceneSwitch(callback)` / config `onSceneSwitch` — subscribe to scene changes; callback receives `(name, scene)` with the original `Scene` reference from init. Pass via `buildExtension({ onSceneSwitch })` to receive persisted restore during init; the returned `onSceneSwitch()` only gets later changes.
 - `switchScene(nameOrIndex)` — programmatically switch the active scene by configured name or index (same path as the toolbar flyout: persist, side effects, notify). No-op if already active, out of range, non-integer or unknown.
@@ -62,7 +62,7 @@ The main entry points are:
 | `src/registrationGuard.ts` | What happens when a key is already taken on the sheet |
 | `src/propPathOptions.ts` | Turns `transient`, `static` and `shared.local` paths into Backstage prop paths |
 | `src/objectTypes.ts` | Type labels for objects and materials |
-| `src/addObjectFactories.ts` | Factories for Studio's New menu (`sheet.factory()` + `autoAddObject()`): point, light, mesh, and `addObjectFactory()` for any object |
+| `src/addObjectFactories.ts` | Factories for Studio's New menu (`sheet.factory()` + `autoAddObject()`): point, light, mesh, path, and `addObjectFactory()` for any object |
 | `src/autoAddMaterial.ts` | Register Three.js materials on Backstage sheets (material props only) |
 | `src/autoAddUniforms.ts` | Register a map of TSL / classic uniforms on a sheet |
 | `src/uniformProps.ts` | Shared uniform prop config + applier (classic and TSL, duck-typed) |
@@ -74,6 +74,7 @@ The main entry points are:
 | `src/textureUtils.ts` | Texture slot detection, settings copy, async loading |
 | `src/objectRegistry.ts` | Object3D ↔ ISheetObject registry, one link per sheet (singleton on `globalThis` so runtime + `/extension` bundles share it) |
 | `src/selectionSync.ts` | Bidirectional outline ↔ orbit selection via BoxHelper + raycasting; the inspected object |
+| `src/cameraViewPane.ts` | The `Camera view` pane (class `threejs-camera-view`): has the page draw a frame with the scene camera, helpers hidden (`asVisitorsSeeIt` in `buildExtension.ts`), and copies the canvas. Draws the scene itself in `update()` for pages that don't use `render()`. After its draw it advances `WebGPURenderer`'s node frame, or TSL's `pass()` would show the page the pane's picture. Zero cost unmounted |
 | `src/sceneInspectorData.ts` | Pure readers for the scene inspector: geometry / material / object descriptions, normalised `renderer.info` (WebGL vs WebGPU), tree rows + search, structural signature |
 | `src/sceneInspectorPane.ts` | The `Scene inspector` pane (class `threejs-inspector`; vanilla DOM, Studio's `bs-*` controls plus `bs3-` styles; view and search query in `pane.state`): tree, row actions, details, `Objects \| Textures` views. Zero cost unmounted |
 | `src/sceneInspectorResize.ts` | The details area's drag handle (height in `pane.state.detailsHeight`) |
@@ -82,6 +83,11 @@ The main entry points are:
 | `src/sceneInspectorStats.ts` | Stats footer, only with `stats: true`. Otherwise `renderer.info` is never read. Owns `info.autoReset` while mounted |
 | `src/sceneInspectorShaders.ts` / `src/shaderInspection.ts` | Shaders section / compiled source per backend, and the shader error collector (`debug.onShaderError`, WebGL only; restored on dispose) |
 | `src/sceneInspectorTextures.ts` / `src/sceneInspectorTexturePreview.ts` / `src/textureInspection.ts` | Texture list and viewer / render and readback of one texture, saving and restoring renderer state / texture collection and memory estimates |
+| `src/pathEditing.ts` | Editing `types.path()` props: toolbar tools and wiring. Paths and all their maths come from Studio's `pathTools` (undefined in Lite), so `/extension` has no copy |
+| `src/pathOverlay.ts` / `src/pathShapes.ts` / `src/pathHandles.ts` | What orbit mode draws for a path (lines as strips of triangles, since `Line2` differs between the two renderers), and `pickPath` / dragging points, handles, look targets and the line |
+| `src/cameraDrag.ts` / `src/cameraEdit.ts` | Moving or aiming a camera by dragging what it sees, on the page's canvas or in the `Camera view` / what that changes: the path it is on (`pathTools.pathUnder()`), or its own transform props |
+| `src/objectPicker.ts` | Finds and highlights the object under the pointer for Studio's eyedropper (`pathTools.addObjectPicker`) |
+| `src/pathFromGLB.ts` | Runtime: a path from an animated camera or object (`fitPath`), or from a curve that `docs/public/backstage_paths.py` exported |
 | `src/lineHelpers.ts` | "Scene lines" helper: copies of lines/curves, skipping helpers and `userData.backstageIgnore` |
 | `src/outlineSceneVisibility.ts` | Multi-scene: hide inactive scenes' sheets from the Studio outline |
 | `src/config.ts` | Project-wide `configureBackstageThreejs()` defaults |
@@ -142,7 +148,7 @@ function loop() {
 }
 ```
 
-`buildExtension` needs the **renderer** and at least one **scene/camera pair** from the user's app. Scene switching in the render loop is user-driven via `onSceneSwitch` — the extension does not call `renderer.render()` itself. It cannot discover scenes automatically because `studio.extend()` only accepts a static extension config object. Call `devtools.switchScene(nameOrIndex)` when the app changes scenes outside the toolbar so persistence, orbit/helpers, and listeners stay in sync.
+`buildExtension` needs the **renderer** and at least one **scene/camera pair** from the user's app. Scene switching in the render loop is user-driven via `onSceneSwitch` — the extension does not call `renderer.render()` itself, except for the Camera view pane of a page that doesn't use `render()`. It cannot discover scenes automatically because `studio.extend()` only accepts a static extension config object. Call `devtools.switchScene(nameOrIndex)` when the app changes scenes outside the toolbar so persistence, orbit/helpers, and listeners stay in sync.
 
 ## configureBackstageThreejs
 
@@ -319,7 +325,7 @@ The page underneath is covered: `studio.ui.isPageCovered` is true, and its loop 
 
 ## Toolbar
 
-Order: scene Flyout (several scenes) → `Camera: <name>` Flyout (several cameras in the active scene, `checked` items) → scene/orbit **Switch** (its `value` must stay in sync with local `mode`). Orbit mode adds: camera helper, scene lines, transform controls (+ translate/rotate/scale and world/local switches and a Snap toggle when something is selected), **Frame selected** and **Isolate selected / Show everything** (only while something is inspected or isolated), then the **View** Flyout (Shaded / Wireframe / Normals / Clay, then Selection box and Light helpers). The toolbar refreshes on inspected-object changes. The last item (both camera modes) is `{type: 'Pane', pane: 'threejs-inspector'}`: Studio draws the pane's icon and title, selects it while open and toggles it. Studio's historic/ahistoric atoms are only subscribed (for unsaved dots) when there are several scenes.
+Order: scene Flyout (several scenes) → `Camera: <name>` Flyout (several cameras in the active scene, `checked` items) → scene/orbit **Switch** (its `value` must stay in sync with local `mode`). Orbit mode adds: camera helper, scene lines, transform controls (+ translate/rotate/scale and world/local switches and a Snap toggle when something is selected), **Frame selected** and **Isolate selected / Show everything** (only while something is inspected or isolated), then the **View** Flyout (Shaded / Wireframe / Normals / Clay, then Selection box and Light helpers). The toolbar refreshes on inspected-object changes. The last items (both camera modes) are `{type: 'Pane', pane: 'threejs-camera-view'}` and `'threejs-inspector'`: Studio draws the pane's icon and title, selects it while open and toggles it. Studio's historic/ahistoric atoms are only subscribed (for unsaved dots) when there are several scenes.
 
 ## Viewport tools
 

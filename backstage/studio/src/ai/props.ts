@@ -4,6 +4,7 @@ import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
 import type {SerializableValue} from '@unseenco/backstage-shared/utils/types'
 import {AiToolError, didYouMean} from './errors'
+import {PATH_FORMAT} from './pathProps'
 
 export type Json =
   null | boolean | number | string | Json[] | {[key: string]: Json}
@@ -94,6 +95,10 @@ export function propSchema(conf: PropTypeConfig): {[key: string]: Json} {
       out.default = toJsonSafe(conf.default) ?? null
       out.format = '{r, g, b, a}, each from 0 to 1'
       break
+    case 'path':
+      out.default = toJsonSafe(conf.default) ?? null
+      out.format = PATH_FORMAT
+      break
     case 'image':
     case 'file':
       out.editable = false
@@ -158,14 +163,29 @@ function parseHexColor(
 }
 
 /**
+ * Some agents send objects and numbers as JSON text. That can only mean the
+ * value itself, unless the prop holds text.
+ */
+export function readJsonText(conf: PropTypeConfig, value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  if (conf.type === 'string' || conf.type === 'stringLiteral') return value
+  try {
+    return JSON.parse(value)
+  } catch {
+    return value
+  }
+}
+
+/**
  * Checks a value against a simple prop's schema and returns what to store.
  * Throws an AiToolError the model can correct from.
  */
 export function validateLeafValue(
   conf: PropTypeConfig,
-  value: unknown,
+  arg: unknown,
   argPath: string,
 ): SerializableValue {
+  const value = readJsonText(conf, arg)
   const invalid = (message: string, hint?: string) =>
     new AiToolError('INVALID_VALUE', message, {path: argPath, hint})
 
@@ -239,6 +259,8 @@ export function validateLeafValue(
       }
       return out
     }
+    // `readPathArg()` reads these: it needs the rest of the path
+    case 'path':
     case 'image':
     case 'file':
     case 'compound':

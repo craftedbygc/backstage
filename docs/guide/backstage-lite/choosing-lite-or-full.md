@@ -9,6 +9,7 @@ Pick the stack that matches how you ship animation—not just how you author dur
 | Timelines & keyframes on props | Yes | No |
 | `sheet.sequence.play()` / scrubbing in production | Yes | No (stub only) |
 | [Animation clips](../manual/animation-clips.md) | Yes | No |
+| [Camera paths](../manual/camera-paths.md) | Yes | No |
 | GSAP and Anime.js clips | Yes | No |
 | Page scroll or other [sequence modes](../manual/sheet-modes.md) | Yes | No |
 | Static prop values + export JSON | Yes | Yes (primary workflow) |

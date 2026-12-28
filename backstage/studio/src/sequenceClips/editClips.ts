@@ -88,22 +88,26 @@ export function isPageModeSheet(obj: SheetObject, sheetId: string): boolean {
 /**
  * How long a new clip is: as long as its source, so it plays at the same speed.
  * Between seconds and page percentages that means nothing, so there it is a
- * quarter of the sequence.
+ * quarter of the sequence. A path takes the rest of the sequence, or a quarter
+ * when there's less left.
  */
 export function defaultClipTiming(
   sheet: Sheet,
   extent: SequenceClipRange,
   start: number,
-  isSameUnit: boolean,
+  /** Whether the source's positions are what the sheet's are. A path has none. */
+  units: 'same' | 'other' | 'path',
 ): {start: number; duration: number} {
   const {length} = getStudioSequence(sheet)
   const natural = extent.to - extent.from
   const duration =
-    isSameUnit && natural > 0
-      ? natural
-      : isSameUnit
-        ? Math.min(1, length)
-        : length / 4
+    units === 'path'
+      ? Math.max(length - start, length / 4)
+      : units === 'other'
+        ? length / 4
+        : natural > 0
+          ? natural
+          : Math.min(1, length)
   // A page can't get longer. A timeline does, to fit the clip.
   if (!isSheetInPageMode(sheet)) return {start, duration}
   const fitting = Math.min(duration, length)
@@ -113,6 +117,17 @@ export function defaultClipTiming(
   }
 }
 
+/** How the positions of a source compare to those of the sheet an object is on. */
+export const unitsOfClipSource = (
+  obj: SheetObject,
+  source: SequenceClipSource,
+): 'same' | 'other' | 'path' =>
+  source.pathProp
+    ? 'path'
+    : isPageModeSheet(obj, source.sheetId) === isSheetInPageMode(obj.sheet)
+      ? 'same'
+      : 'other'
+
 /** A clip of the whole source, for the state editors. */
 export function planClip(
   obj: SheetObject,
@@ -121,14 +136,18 @@ export function planClip(
 ): Omit<SequenceClipTrack, 'type'> {
   const extent = sequenceClipSourceExtent(
     readClipSourceTracks(obj.template.project, source),
+    source,
   )
-  const isSameUnit =
-    isPageModeSheet(obj, source.sheetId) === isSheetInPageMode(obj.sheet)
   return {
     source,
-    ...defaultClipTiming(obj.sheet, extent, opts.start, isSameUnit),
-    sourceStart: extent.from,
-    sourceEnd: extent.to,
+    ...defaultClipTiming(
+      obj.sheet,
+      extent,
+      opts.start,
+      unitsOfClipSource(obj, source),
+    ),
+    // A path is always whole, whatever its points
+    ...(!source.pathProp && {sourceStart: extent.from, sourceEnd: extent.to}),
     mode: opts.mode,
   }
 }
@@ -261,11 +280,13 @@ export function openClipSource(
   }
   closeOpenClip()
   getStudio().transaction(({stateEditors}) => {
-    setStudioActiveSequenceVariant(
-      sourceObject.sheet.address,
-      source.variant ?? DEFAULT_SEQUENCE_VARIANT,
-      stateEditors,
-    )
+    if (!source.pathProp) {
+      setStudioActiveSequenceVariant(
+        sourceObject.sheet.address,
+        source.variant ?? DEFAULT_SEQUENCE_VARIANT,
+        stateEditors,
+      )
+    }
     stateEditors.studio.historic.panels.outline.selection.set([sourceObject])
   })
 }

@@ -202,11 +202,23 @@ export type SequenceEditorTree_SequenceClip =
     /** Whether its source's rows can show under it. See `openClip.ts`. */
     canUnfold: boolean
     isCollapsed: boolean
-    /** The source's, on its own sheet. Only made when unfolded. */
+    /** The source's, on its own sheet, or the lanes of a path. Only made when unfolded. */
     children: Array<
-      SequenceEditorTree_PropWithChildren | SequenceEditorTree_PrimitiveProp
+      | SequenceEditorTree_PropWithChildren
+      | SequenceEditorTree_PrimitiveProp
+      | SequenceEditorTree_PathLane
     >
   }
+
+/** Under a clip that moves its object along a path: when it is where, or its look. */
+export type SequenceEditorTree_PathLane = SequenceEditorTree_Row<'pathLane'> & {
+  /** The object the clip is on. */
+  sheetObject: SheetObject
+  clip: SequenceClip
+  lane: 'points' | 'look'
+  pathObject: SheetObject
+  pathProp: PathToProp
+}
 
 export type SequenceEditorTree_GsapClipTrack =
   SequenceEditorTree_Row<'gsapClipTrack'> & {
@@ -279,6 +291,7 @@ export type SequenceEditorTree_AllRowTypes =
   | SequenceEditorTree_PropWithChildren
   | SequenceEditorTree_PrimitiveProp
   | SequenceEditorTree_SequenceClip
+  | SequenceEditorTree_PathLane
   | SequenceEditorTree_GsapClipTrack
   | SequenceEditorTree_GsapChildClip
   | SequenceEditorTree_GsapPart
@@ -302,12 +315,17 @@ export function collectSheetObjectsFromSheetChildren(
 
 /** A track row (`--studio-track-row` on the boards). */
 const HEIGHT_OF_ANY_TITLE = 26
+/** Room for the graph of a path's speed. */
+const HEIGHT_OF_PATH_POINTS = 40
 
 /** The parts of a stagger can run into the hundreds. */
 const MAX_PART_ROWS = 20
 
 /** A list of rows that a `Row` can be added to, whatever else it holds. */
 type RowsOf<Row> = {push: (row: Row) => unknown}
+type PropRows = RowsOf<
+  SequenceEditorTree_PropWithChildren | SequenceEditorTree_PrimitiveProp
+>
 
 /** Whether a proxy object's chevron folds the clip on its row, not the object. */
 export function sheetObjectRowFoldsItsClip({
@@ -983,11 +1001,12 @@ export const calculateSequenceEditorTree = (
     shouldRender: boolean,
   ) {
     for (const clip of sequenceClipsForTreeRow(sheetObject)) {
-      const open = getOpenClip()
-      const sourceObject =
-        open?.host === sheetObject && open.clip.trackId === clip.trackId
-          ? open.sourceObject
+      const openNow = getOpenClip()
+      const open =
+        openNow?.host === sheetObject && openNow.clip.trackId === clip.trackId
+          ? openNow
           : undefined
+      const sourceObject = open?.sourceObject
       const row: SequenceEditorTree_SequenceClip = {
         type: 'sequenceClip',
         depth: level,
@@ -1012,7 +1031,34 @@ export const calculateSequenceEditorTree = (
         nSoFar += 1
         topSoFar += row.nodeHeight
       }
-      if (sourceObject) {
+      if (open?.pathProp) {
+        for (const lane of ['points', 'look'] as const) {
+          const height =
+            lane === 'points' ? HEIGHT_OF_PATH_POINTS : HEIGHT_OF_ANY_TITLE
+          row.children.push({
+            type: 'pathLane',
+            depth: level + 1,
+            sheetItemKey: createStudioSheetItemKey.forSheetObjectSequenceClip(
+              sheetObject,
+              `${clip.trackId} ${lane}` as SequenceTrackId,
+            ),
+            sheetObject,
+            clip,
+            lane,
+            pathObject: open.sourceObject,
+            pathProp: open.pathProp,
+            shouldRender,
+            top: topSoFar,
+            nodeHeight: shouldRender ? height : 0,
+            heightIncludingChildren: shouldRender ? height : 0,
+            n: nSoFar,
+          })
+          if (shouldRender) {
+            nSoFar += 1
+            topSoFar += height
+          }
+        }
+      } else if (sourceObject) {
         addProps(
           sourceObject,
           val(
@@ -1095,7 +1141,7 @@ export const calculateSequenceEditorTree = (
     trackSetups: IPropPathToTrackIdTree,
     pathSoFar: PathToProp,
     parentPropConfig: PropTypeConfig_Compound<$IntentionalAny>,
-    arrayOfChildren: SequenceEditorTree_SheetObject['children'],
+    arrayOfChildren: PropRows,
     level: number,
     shouldRender: boolean,
   ) {
@@ -1118,7 +1164,7 @@ export const calculateSequenceEditorTree = (
     trackIdOrMapping: SequenceTrackId | IPropPathToTrackIdTree,
     pathToProp: PathToProp,
     conf: PropTypeConfig,
-    arrayOfChildren: SequenceEditorTree_SheetObject['children'],
+    arrayOfChildren: PropRows,
     level: number,
     shouldRender: boolean,
   ) {
@@ -1162,7 +1208,7 @@ export const calculateSequenceEditorTree = (
     propConf: PropTypeConfig_Compound<UnknownValidCompoundProps>,
     pathToProp: PathToProp,
     conf: PropTypeConfig_Compound<$FixMe>,
-    arrayOfChildren: SequenceEditorTree_SheetObject['children'],
+    arrayOfChildren: PropRows,
     level: number,
     shouldRender: boolean,
   ) {
@@ -1220,7 +1266,7 @@ export const calculateSequenceEditorTree = (
     trackId: SequenceTrackId,
     pathToProp: PathToProp,
     propConf: PropTypeConfig_AllSimples,
-    arrayOfChildren: SequenceEditorTree_SheetObject['children'],
+    arrayOfChildren: PropRows,
     level: number,
     shouldRender: boolean,
   ) {

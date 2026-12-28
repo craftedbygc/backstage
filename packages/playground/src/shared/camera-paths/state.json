@@ -1,0 +1,38 @@
+{
+  "sheetsById": {
+    "Court": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 10,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Camera": {
+              "trackData": {
+                "41pX41EFQn": {
+                  "type": "SequenceClipTrack",
+                  "source": {
+                    "sheetId": "Court",
+                    "objectKey": "Fly through",
+                    "pathProp": "[\"path\"]"
+                  },
+                  "start": 0,
+                  "duration": 10
+                }
+              },
+              "trackIdByPropPath": {}
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "q9GIbC2P2yd73a7v",
+    "Vq2nT7wLx0aRk9Ce"
+  ]
+}

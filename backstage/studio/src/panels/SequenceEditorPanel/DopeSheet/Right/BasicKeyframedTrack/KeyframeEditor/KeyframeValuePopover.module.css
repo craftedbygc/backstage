@@ -92,7 +92,8 @@
   border-radius: var(--studio-radius);
   background: var(--studio-chip);
   box-shadow: var(--studio-chip-ring);
-  transition: background-color var(--studio-t-fast) var(--studio-ease),
+  transition:
+    background-color var(--studio-t-fast) var(--studio-ease),
     box-shadow var(--studio-t-fast) var(--studio-ease);
 }
 

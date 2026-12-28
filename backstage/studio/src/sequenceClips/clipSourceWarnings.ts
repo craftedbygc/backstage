@@ -51,8 +51,8 @@ export function findCutClipSources(
     )
     if (lostProp) return [{label, kind: 'cut', uses}]
 
-    const from = sequenceClipSourceExtent(before)
-    const to = sequenceClipSourceExtent(after)
+    const from = sequenceClipSourceExtent(before, source)
+    const to = sequenceClipSourceExtent(after, source)
     const cut = uses.filter(({clip}) => {
       const range = sequenceClipRange(clip, before)
       return (

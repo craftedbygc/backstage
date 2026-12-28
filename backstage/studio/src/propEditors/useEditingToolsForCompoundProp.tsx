@@ -223,7 +223,11 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
         return {
           isLocked: leaves.length === 0,
           canMakeStatic: leaves.some(isSequenced),
-          canSequence: leaves.some((path) => !isSequenced(path)),
+          canSequence: leaves.some(
+            (path) =>
+              !isSequenced(path) &&
+              !obj.template.isNonSequencablePropPath(path),
+          ),
         }
       },
       [activeVariant, propConfig, possibleSequenceTrackIds],

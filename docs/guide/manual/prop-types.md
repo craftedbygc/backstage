@@ -48,6 +48,7 @@ See [Projects](./projects.md) for where project config lives.
 | `types.string(default, opts?)` | Text; optional custom `interpolate` |
 | `types.stringLiteral(default, labels, opts?)` | Enum / radio / switch UI |
 | `types.rgba(default?)` | Colors |
+| `types.path({points}, opts?)` | A line to move a camera or object along (see [Camera paths](./camera-paths.md)) |
 | `types.image(default, opts?)` | Image assets (see [Assets](./assets.md)) |
 | `types.file(default, opts?)` | Other files, such as a `.glb` model |
 

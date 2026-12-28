@@ -44,6 +44,7 @@ export function makePropSequenced(
   variant: SequenceVariantId,
   propConfig: PropTypeConfig,
 ): void {
+  if (obj.template.isNonSequencablePropPath(path)) return
   stateEditors.coreByProject.historic.sheetsById.sequence.setPrimitivePropAsSequenced(
     {...obj.address, pathToProp: path, sequenceVariant: variant},
     propConfig,

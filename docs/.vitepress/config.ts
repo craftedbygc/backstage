@@ -47,6 +47,7 @@ const guideSidebar = [
       {text: 'Prop types', link: '/guide/manual/prop-types'},
       {text: 'Sequences', link: '/guide/manual/sequences'},
       {text: 'Animation clips', link: '/guide/manual/animation-clips'},
+      {text: 'Camera paths', link: '/guide/manual/camera-paths'},
       {text: 'Assets', link: '/guide/manual/assets'},
       {text: 'Studio', link: '/guide/manual/studio'},
       {text: 'Details buttons', link: '/guide/manual/details-buttons'},

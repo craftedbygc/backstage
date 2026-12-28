@@ -227,6 +227,8 @@ export type ViewModeManager = {
   setMode(mode: ViewMode): void
   /** Apply the mode to `scene`, or restore the app's own material when null. */
   sync(scene: Scene | null): void
+  /** Shows the app's own materials until the returned function is called. */
+  suspend(): () => void
   dispose(): void
 }
 
@@ -302,6 +304,15 @@ export function createViewModeManager(): ViewModeManager {
       mode = next
     },
     sync,
+    suspend() {
+      const scene = appliedScene
+      if (!scene) return () => {}
+      const override = scene.overrideMaterial
+      scene.overrideMaterial = savedOverride
+      return () => {
+        scene.overrideMaterial = override
+      }
+    },
     dispose() {
       restore()
       for (const material of Object.values(materials)) material?.dispose()

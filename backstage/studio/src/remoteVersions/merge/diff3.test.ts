@@ -917,3 +917,82 @@ describe('objects made in Studio', () => {
     }
   })
 })
+
+describe('paths', () => {
+  const pathState = (change: (path: Json) => void = () => {}): OnDiskState => {
+    const state = baseState()
+    const path: Json = {
+      type: 'path',
+      closed: false,
+      timing: 'points',
+      easeIn: 0.25,
+      easeOut: 0.25,
+      lean: 0,
+      points: [
+        {id: 'a', pos: [0, 0, 0]},
+        {id: 'b', pos: [1, 0, 0]},
+        {id: 'c', pos: [2, 0, 0]},
+      ],
+      look: [{id: 'k', after: 'a', k: 0, to: {type: 'ahead'}}],
+    }
+    change(path)
+    state.sheetsById.Home.staticOverrides.byObject.Fly = {path}
+    return state as unknown as OnDiskState
+  }
+  const pathIn = (state: OnDiskState): Json =>
+    (state as unknown as Json).sheetsById.Home.staticOverrides.byObject.Fly.path
+
+  it('merges different points, look keys and settings', () => {
+    const base = pathState()
+    const theirs = pathState((p) => {
+      p.points[1].pos = [1, 5, 0]
+      p.points.splice(
+        2,
+        0,
+        {id: 'n', pos: [1.5, 0, 0]},
+        {id: 'm', pos: [1.7, 0, 0]},
+      )
+      p.lean = 0.5
+    })
+    const mine = pathState((p) => {
+      p.points[2].at = 0.9
+      p.points.shift()
+      p.look.push({id: 'l', after: 'b', k: 0, to: {type: 'ahead'}})
+    })
+    const plan = diff3(base, theirs, mine)
+    expect(plan.conflicts).toBe(0)
+    expect(plan.changes.map((c) => c.path.prop!.join('.'))).toContain(
+      'path.point 2',
+    )
+    const merged = pathIn(applyMerge(plan, base, theirs, mine, 'r_new'))
+    expect(merged.points).toEqual([
+      {id: 'b', pos: [1, 5, 0]},
+      {id: 'n', pos: [1.5, 0, 0]},
+      {id: 'm', pos: [1.7, 0, 0]},
+      {id: 'c', pos: [2, 0, 0], at: 0.9},
+    ])
+    expect(merged.look).toHaveLength(2)
+    expect(merged.lean).toBe(0.5)
+  })
+
+  it('asks about a point that both sides changed', () => {
+    const base = pathState()
+    const theirs = pathState((p) => (p.points[1].pos = [1, 5, 0]))
+    const mine = pathState((p) => (p.points[1].pos = [1, 7, 0]))
+    const plan = diff3(base, theirs, mine)
+    expect(plan.conflicts).toBe(1)
+    const picked = setPick(plan, plan.changes[0].id, 'theirs')
+    const merged = pathIn(applyMerge(picked, base, theirs, mine, 'r_new'))
+    expect(merged.points[1].pos).toEqual([1, 5, 0])
+  })
+
+  it('keeps a path that only one side has whole', () => {
+    const base = baseState() as unknown as OnDiskState
+    const theirs = pathState()
+    const plan = diff3(base, theirs, base)
+    expect(plan.changes).toHaveLength(1)
+    expect(pathIn(applyMerge(plan, base, theirs, base, 'r_new'))).toEqual(
+      pathIn(theirs),
+    )
+  })
+})

@@ -29,7 +29,7 @@ const _cameraPosition = new Vector3()
  * degenerate (invisible) wireframe. Use a cube at the object's world position,
  * sized relative to its distance from the camera so it reads at any scale.
  */
-function applyEmptyObjectBox(
+export function applyEmptyObjectBox(
   boxHelper: BoxHelper,
   object3d: Object3D,
   camera: Camera,

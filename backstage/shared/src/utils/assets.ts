@@ -1,6 +1,7 @@
 import type Project from '@unseenco/backstage/projects/Project'
 import {val} from '@unseenco/backstage/dataverse'
 import forEachPropDeep from './forEachDeep'
+import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import removePathFromObject from './removePathFromObject'
 import type {$IntentionalAny, SerializableMap} from './types'
 import {cloneDeep} from 'lodash-es'
@@ -12,7 +13,8 @@ function collectAssetIdsFromValues(values: unknown[], type?: string): string[] {
         (value as Asset | undefined)?.type &&
         (type
           ? (value as Asset | undefined)?.type == type
-          : typeof (value as Asset | undefined)?.type === 'string')
+          : typeof (value as Asset | undefined)?.type === 'string') &&
+        !isPathValue(value)
       )
     })
     .map((value) => (value as Asset).id)

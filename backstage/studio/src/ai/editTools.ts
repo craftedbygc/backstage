@@ -14,6 +14,7 @@ import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequence
 import type {Studio} from '@unseenco/backstage/studio/Studio'
 import {isAnimatedInLite} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 import type {ITransactionPrivateApi} from '@unseenco/backstage/studio/StudioStore/StudioStore'
+import type {PathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import type {
   ObjectAddressKey,
@@ -49,6 +50,7 @@ import {
   canPlayClipSource,
   describeClipUses,
   getClipProblem,
+  getPropClipNote,
   getClipsOfObject as getAnimationClips,
   getClipsPlayingObject,
   labelOfClipSource,
@@ -60,7 +62,7 @@ import {
   addClipInTransaction,
   defaultClipTiming,
   editClip,
-  isPageModeSheet,
+  unitsOfClipSource,
 } from '@unseenco/backstage/studio/sequenceClips/editClips'
 import {resolveEasing} from './easing'
 import type {ResolvedEasing} from './easing'
@@ -82,11 +84,13 @@ import {
   sequenceInfo,
   variantsOf,
 } from './model'
+import {describePath, readPathArg} from './pathProps'
 import type {Json} from './props'
 import {
   dotted,
   isLeafProp,
   parseDottedPath,
+  readJsonText,
   resolvePropPath,
   toJsonSafe,
   validateLeafValue,
@@ -395,6 +399,16 @@ function requireLeaf(
       {path: 'propPath'},
     )
   }
+  if (forAnimation && conf.type === 'path') {
+    throw new AiToolError(
+      'NOT_SEQUENCABLE',
+      `"${dotted(path)}" is a path, which has times of its own instead of keyframes`,
+      {
+        path: 'propPath',
+        hint: 'Use addClip on the object that should move along it, and setStatic to change the path.',
+      },
+    )
+  }
   if (forAnimation && obj.template.isNonSequencablePropPath(path)) {
     throw new AiToolError(
       'NOT_SEQUENCABLE',
@@ -481,9 +495,15 @@ export function planSetStatic(
         hint: 'A static value would not show, and Backstage Lite cannot edit keyframes. The person can change it in full Studio.',
       })
     }
-    leaves.push({path: p, value: validateLeafValue(c, v, argPath)})
+    leaves.push({
+      path: p,
+      value:
+        c.type === 'path'
+          ? readPathArg(obj, v, currentValue(obj, p), argPath)
+          : validateLeafValue(c, v, argPath),
+    })
   }
-  collect(path, conf, args.value, 'value')
+  collect(path, conf, readJsonText(conf, args.value), 'value')
 
   // As in the details pane: a shared value, unless this sheet overrides it or
   // the shown variant has its own version of the object.
@@ -511,19 +531,25 @@ export function planSetStatic(
     )
     .map((t) => `${t.address.sheetId} / ${t.address.objectKey}`)
 
+  const drivenBy = leaves
+    .map((leaf) => getPropClipNote(obj, leaf.path, a.sequenceVariant))
+    .find((note) => note?.mode === 'replace')?.label
+
   return {
     tool: 'setStatic',
     args: toJsonSafe(args) ?? null,
     ...variantField(sheet),
-    summary: `${label(obj, path)}: set to ${JSON.stringify(
-      toJsonSafe(args.value),
-    )}${
+    summary: `${label(obj, path)}: set to ${
+      conf.type === 'path'
+        ? describePath(leaves[0].value as PathValue)
+        : JSON.stringify(toJsonSafe(args.value))
+    }${
       sharedLeaves.length > 0
         ? alsoChanges.length > 0
           ? ` (shared: also changes ${alsoChanges.join(', ')})`
           : ' (shared)'
         : ''
-    }`,
+    }${drivenBy ? ` (does not show now. ${drivenBy})` : ''}`,
     destructive: false,
     apply: (api) => {
       ensureInVariant(api, obj, a)
@@ -1105,17 +1131,26 @@ export function planAddClip(
   studio: Studio,
   args: ClipFields & {
     object: ObjectAddressArg
-    source: {sheetId: string; objectKey: string; variant?: string}
+    source: {
+      sheetId: string
+      objectKey: string
+      variant?: string
+      path?: string
+    }
     start: number
   },
 ): PlannedEdit {
   const {obj, sheet} = resolveObject(studio, args.object)
   const a = addrOf(obj)
-  const {sheetId, objectKey, variant} = args.source
+  const {sheetId, objectKey, variant, path} = args.source
   const source = {
     sheetId,
     objectKey,
-    ...(variant && variant !== DEFAULT_SEQUENCE_VARIANT ? {variant} : {}),
+    ...(path
+      ? {pathProp: encodePathToProp(path.split('.'))}
+      : variant && variant !== DEFAULT_SEQUENCE_VARIANT
+        ? {variant}
+        : {}),
   } as SequenceClipSource
 
   if (!canPlayClipSource(obj, source)) {
@@ -1123,10 +1158,12 @@ export function planAddClip(
     const hasTracks =
       readClipSourceTracks(obj.template.project, source).length > 0
     throw new AiToolError(
-      hasTracks ? 'UNSUPPORTED' : 'NOT_ANIMATED',
-      hasTracks
-        ? `"${labelOfClipSource(source)}" animates no prop that this object has`
-        : `"${labelOfClipSource(source)}" has no keyframes`,
+      hasTracks || path ? 'UNSUPPORTED' : 'NOT_ANIMATED',
+      path
+        ? `"${labelOfClipSource(source)}" is no path, or this object has no position to move along it`
+        : hasTracks
+          ? `"${labelOfClipSource(source)}" animates no prop that this object has`
+          : `"${labelOfClipSource(source)}" has no keyframes`,
       {
         path: 'source',
         hint:
@@ -1139,6 +1176,7 @@ export function planAddClip(
 
   const extent = sequenceClipSourceExtent(
     readClipSourceTracks(obj.template.project, source),
+    source,
   )
   const from = args.sourceStart ?? extent.from
   const to = args.sourceEnd ?? extent.to
@@ -1147,7 +1185,7 @@ export function planAddClip(
     sheet,
     {from, to},
     args.start,
-    isPageModeSheet(obj, sheetId) === isSheetInPageMode(sheet),
+    unitsOfClipSource(obj, source),
   )
   const clip: Omit<SequenceClipTrack, 'type'> = {
     source,

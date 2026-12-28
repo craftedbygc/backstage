@@ -1,8 +1,10 @@
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isUntouchedDefaultSequence} from '@unseenco/backstage/studio/propEditors/untouchedSequence'
+import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import {isColourValue, unlinkedClipsOf} from './merge/diff3'
 import {
   colourToHex,
+  describePath,
   formatNumber,
   nameOfClip,
   summarizeClip,
@@ -82,9 +84,13 @@ export type ChangedPropRaw = {
 
 type Push = (p: Omit<ChangedProp, 'sheetId'> & {raw: ChangedPropRaw}) => void
 
-/** A plain object that isn't a colour (colours are one value, not four). */
+/** A plain object that isn't one value, as colours and paths are. */
 const isObject = (v: unknown): v is Obj =>
-  !!v && typeof v === 'object' && !Array.isArray(v) && !isColourValue(v)
+  !!v &&
+  typeof v === 'object' &&
+  !Array.isArray(v) &&
+  !isColourValue(v) &&
+  !isPathValue(v)
 
 const keysOf = (a: unknown, b: unknown) =>
   new Set([
@@ -103,6 +109,7 @@ export function formatChangedValue(v: unknown): string {
   if (v === undefined || v === null) return '—'
   if (typeof v === 'number') return formatNumber(v).replace(/^-0$/, '0')
   if (isColourValue(v)) return colourToHex(v)
+  if (isPathValue(v)) return describePath(v)
   if (typeof v === 'string') return v
   if (typeof v === 'boolean') return v ? 'true' : 'false'
   const json = JSON.stringify(v)

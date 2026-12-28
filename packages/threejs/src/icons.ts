@@ -48,3 +48,41 @@ export const chevronIcon = `<svg fill="currentColor" viewBox="0 0 10 10" xmlns="
 
 /** Gizmo snapping (magnet) */
 export const snapIcon = `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5 3h4v9a3 3 0 0 0 6 0V3h4v9a7 7 0 0 1-14 0z"/><path d="M5 7h4"/><path d="M15 7h4"/></svg>`
+
+const stroked = (content: string) =>
+  `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">${content}</svg>`
+
+/** A point on a path, with a plus */
+export const addPointIcon = stroked(
+  '<path d="M3 19c4 0 5-3 6.5-5.5"/><path d="M14 9.5C16 6 18 5 21 5"/><circle cx="11.8" cy="11.5" r="2.5"/><path d="M18 14v6"/><path d="M15 17h6"/>',
+)
+
+/** A path that goes on after its end */
+export const extendPathIcon = stroked(
+  '<path d="M3 18c4 0 5-6 9-6"/><circle cx="14" cy="12" r="2"/><path d="M18.5 12h.01"/><path d="M22 12h.01"/>',
+)
+
+/** A curve through a point */
+export const smoothPointIcon = stroked(
+  '<path d="M3 18C6 6 18 6 21 18"/><circle cx="12" cy="9" r="2.2" fill="currentColor"/>',
+)
+
+/** A point on a path, crossed out */
+export const removePointIcon = stroked(
+  '<path d="M3 19c4 0 5-3 6.5-5.5"/><path d="M14 9.5C16 6 18 5 21 5"/><circle cx="11.8" cy="11.5" r="2.5"/><path d="M15 17h6"/>',
+)
+
+/** A picture in a picture */
+export const cameraViewIcon = stroked(
+  '<path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><rect x="12" y="12.5" width="9.5" height="7.5" rx="1.2" fill="currentColor"/>',
+)
+
+/** A view with arrows to its sides */
+export const moveViewIcon = stroked(
+  '<rect x="7" y="8" width="10" height="8" rx="1"/><path d="M12 2v3M12 19v3M2 12h2M20 12h2"/>',
+)
+
+/** A view with something in its middle */
+export const aimViewIcon = stroked(
+  '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><circle cx="12" cy="12" r="3"/>',
+)

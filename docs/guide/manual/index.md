@@ -13,6 +13,7 @@ Reference-style guides for authoring with Backstage Studio and `@unseenco/backst
 - [Prop types](./prop-types.md)
 - [Sequences](./sequences.md)
 - [Animation clips](./animation-clips.md)
+- [Camera paths](./camera-paths.md)
 - [Assets](./assets.md)
 - [Studio](./studio.md)
 - [Saving and shipping state](./saving-state.md)

@@ -23,6 +23,7 @@ import {
   getSharedPropLayer,
   getTemplatesSharing,
 } from '@unseenco/backstage/studio/utils/sharedProps'
+import {pathPropOf} from '@unseenco/backstage-shared/sequence/readPathToPlay'
 import {sequenceClipRange} from '@unseenco/backstage-shared/sequence/sequenceClips'
 import {
   getClipProblem,
@@ -46,6 +47,7 @@ import {
 import {easePresets} from '@unseenco/backstage/studio/easing/easePresets'
 import {isAnimatedInLite} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {pathTimes} from './pathProps'
 import type {Json} from './props'
 import {
   dotted,
@@ -105,6 +107,8 @@ function describeProps(obj: SheetObject): Json[] {
       ...propSchema(conf),
       value: toJsonSafe(currentValue(obj, path)) ?? null,
     }
+    const times = pathTimes(currentValue(obj, path))
+    if (times) entry.pathTimes = times
     if (obj.template.isNonSequencablePropPath(path)) entry.animatable = false
     const clipNote = getPropClipNote(obj, path, variant)
     if (clipNote) entry.atPlayhead = clipNote.label
@@ -175,6 +179,8 @@ function describeAnimationClips(obj: SheetObject): {
     ...(clips.length > 0 && {
       animationClips: clips.map((clip): Json => {
         const {source, start, duration, mode, cycleDuration} = clip.clip
+        const {pathProp: _, ...from} = source
+        const path = pathPropOf(source)
         const range = sequenceClipRange(
           clip.clip,
           readClipSourceTracks(obj.template.project, source),
@@ -182,7 +188,11 @@ function describeAnimationClips(obj: SheetObject): {
         const problem = getClipProblem(obj, clip)
         return {
           clipId: clip.trackId as string,
-          source: {...source} as Json,
+          // As addClip takes it
+          source: {
+            ...from,
+            ...(path && {path: dotted(path)}),
+          } as Json,
           start: round(start),
           duration: round(duration),
           mode: mode ?? 'replace',

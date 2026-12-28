@@ -11,11 +11,18 @@ import type Project from '@unseenco/backstage/projects/Project'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import {
+  getPropConfigByPath,
   isPropConfigComposite,
   iteratePropType,
 } from '@unseenco/backstage-shared/propTypes/utils'
 import type {Prism} from '@unseenco/backstage/dataverse'
 import {prism, val} from '@unseenco/backstage/dataverse'
+import createKeyframedTrackReader from '@unseenco/backstage-shared/sequence/readKeyframedTrack'
+import {
+  listPathLeaves,
+  positionInValues,
+} from '@unseenco/backstage-shared/sequence/pathOnObject'
+import type {Vec3} from '@unseenco/backstage-shared/paths/pathValue'
 import createSequenceClipPlayer, {
   getConfigOfPropForClip,
   getReplacingClip,
@@ -52,6 +59,7 @@ import type {
 import {isSharedSheetId} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {getPathOfClip, listPathSources, nameOfPathProp} from './pathSources'
 import {isReadOnlyInLite} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 
 export type SheetsById = Partial<Record<string, SheetState_Historic>>
@@ -59,11 +67,13 @@ export type SheetsById = Partial<Record<string, SheetState_Historic>>
 const sheetsByIdOf = (project: Project): SheetsById =>
   (val(project.pointers.historic.sheetsById) ?? {}) as SheetsById
 
-/** `Camera moves / Orbit`, with the variant when it isn't the default one. */
+/** `Camera moves / Orbit`, with the variant when it isn't the default one, or the path's prop. */
 export function labelOfClipSource(source: SequenceClipSource): string {
   const {sheetId, objectKey, variant} = source
+  const pathProp = source.pathProp && nameOfPathProp(source)
   return (
     `${sheetId} / ${sheetObjectDisplayName(objectKey)}` +
+    (pathProp ? ` · ${pathProp}` : '') +
     (variant && variant !== DEFAULT_SEQUENCE_VARIANT ? ` (${variant})` : '')
   )
 }
@@ -102,6 +112,12 @@ function matchingTracks(
   })
 }
 
+/** The numbers of an object that moving it along a path sets. */
+const pathLeavesOf = (obj: SheetObject) =>
+  listPathLeaves(val(obj.template.configPointer), (path) =>
+    obj.template.isNonSequencablePropPath(path),
+  )
+
 /** Why a clip does nothing, in words for the person. `undefined` when it plays. */
 export function getClipProblem(
   obj: SheetObject,
@@ -109,6 +125,14 @@ export function getClipProblem(
 ): string | undefined {
   const tracks = readClipSourceTracks(obj.template.project, clip.source)
   const label = labelOfClipSource(clip.source)
+  if (clip.source.pathProp) {
+    if (!getPathOfClip(obj, clip.source)) {
+      return `There is no path at “${label}”, so this clip does nothing.`
+    }
+    return pathLeavesOf(obj).length === 0
+      ? 'This object has no position (x, y, z) to move along a path.'
+      : undefined
+  }
   if (tracks.length === 0) {
     return `“${label}” has no keyframes any more, so this clip does nothing.`
   }
@@ -122,8 +146,33 @@ export function getClipProblem(
   return undefined
 }
 
-const playersByTemplate = new WeakMap<
-  SheetObject['template'],
+/** Where an object is at a position of its sheet's sequence. */
+function positionOfObjectAt(
+  obj: SheetObject,
+  variant: SequenceVariantId,
+  position: number,
+): Vec3 | undefined {
+  const values = val(obj.getUnsequencedValues())
+  const at = positionInValues(values)
+  if (!at) return undefined
+  const config = val(obj.template.configPointer)
+  for (const {path, of, axis} of pathLeavesOf(obj)) {
+    if (of !== 'position') continue
+    at[axis] = readValueWithClips(obj, path, variant, position, () => {
+      const keyframes = ownKeyframesOf(obj, path, variant)
+      return keyframes
+        ? createKeyframedTrackReader(getPropConfigByPath(config, path)!)(
+            keyframes,
+            position,
+          )
+        : getDeep(values, path)
+    }) as number
+  }
+  return at
+}
+
+const playersByObject = new WeakMap<
+  SheetObject,
   Map<SequenceVariantId, Prism<SequenceClipPlayer | undefined>>
 >()
 
@@ -134,8 +183,8 @@ function getClipPlayer(
   // Most objects have no clips. Don't set anything up for them.
   if (getClipsOfObject(obj, variant).length === 0) return undefined
   const {template} = obj
-  let byVariant = playersByTemplate.get(template)
-  if (!byVariant) playersByTemplate.set(template, (byVariant = new Map()))
+  let byVariant = playersByObject.get(obj)
+  if (!byVariant) playersByObject.set(obj, (byVariant = new Map()))
   let playerD = byVariant.get(variant)
   if (!playerD) {
     playerD = prism(() => {
@@ -147,6 +196,21 @@ function getClipPlayer(
           readClipSourceTracks(template.project, clip.source),
         ),
         (path) => template.isNonSequencablePropPath(path),
+        clips.map(({clip}) => {
+          const found = getPathOfClip(obj, clip.source)
+          if (!found) return undefined
+          const sheet = found.object?.sheet ?? obj.sheet
+          return {
+            path: found.path,
+            positionOf: (objectKey, position) => {
+              const target = val(sheet.objectsP[objectKey as ObjectAddressKey])
+              if (!target) return undefined
+              return sheet === obj.sheet
+                ? positionOfObjectAt(target, variant, position)
+                : positionInValues(val(val(target.getValues(true))))
+            },
+          }
+        }),
       )
     })
     byVariant.set(variant, playerD)
@@ -348,6 +412,8 @@ export type ClipSourceOption = {
   isSelf: boolean
   /** How many of its props the object has too. */
   propCount: number
+  /** Of a path: how many points it has. */
+  pointCount?: number
   /** Whether any of them is a number, which is all that `add` works with. */
   canAdd: boolean
   extent: SequenceClipRange
@@ -359,7 +425,8 @@ const isInternalSheetId = (sheetId: string) =>
 
 /**
  * The animations in the project that an object can play: every object with
- * keyframes on a prop that this one has too, on the page or not.
+ * keyframes on a prop that this one has too, on the page or not. And every path,
+ * for an object with a position.
  */
 export function listClipSourceOptions(obj: SheetObject): ClipSourceOption[] {
   const options: ClipSourceOption[] = []
@@ -396,9 +463,26 @@ export function listClipSourceOptions(obj: SheetObject): ClipSourceOption[] {
             objectKey === obj.address.objectKey,
           propCount: matching.length,
           canAdd: matching.some((t) => t.conf.type === 'number'),
-          extent: sequenceClipSourceExtent(tracks),
+          extent: sequenceClipSourceExtent(tracks, source),
         })
       }
+    }
+  }
+  const pathLeaves = pathLeavesOf(obj)
+  if (pathLeaves.length > 0) {
+    for (const {source, path} of listPathSources(obj.template.project)) {
+      if (isInternalSheetId(source.sheetId)) continue
+      options.push({
+        source,
+        label: labelOfClipSource(source),
+        isSelf:
+          source.sheetId === obj.address.sheetId &&
+          source.objectKey === obj.address.objectKey,
+        propCount: pathLeaves.length,
+        pointCount: path.points.length,
+        canAdd: true,
+        extent: sequenceClipSourceExtent([], source),
+      })
     }
   }
   return options.sort(
@@ -407,13 +491,15 @@ export function listClipSourceOptions(obj: SheetObject): ClipSourceOption[] {
   )
 }
 
-/** Whether an object has a prop that a source animates. */
+/** Whether an object has a prop that a source animates, or a path moves. */
 export const canPlayClipSource = (
   obj: SheetObject,
   source: SequenceClipSource,
 ): boolean =>
-  matchingTracks(obj, readClipSourceTracks(obj.template.project, source))
-    .length > 0
+  source.pathProp
+    ? pathLeavesOf(obj).length > 0 && !!getPathOfClip(obj, source)
+    : matchingTracks(obj, readClipSourceTracks(obj.template.project, source))
+        .length > 0
 
 // --- Uses ------------------------------------------------------------------
 
@@ -467,7 +553,7 @@ export function listClipUses(sheetsById: SheetsById): ClipUse[] {
   )
 }
 
-/** The clips that play an object's keyframes, in any of its variants. */
+/** The clips that play an object's keyframes or path, in any of its variants. */
 export function getClipsPlayingObject(
   project: Project,
   {sheetId, objectKey}: {sheetId: string; objectKey: string},

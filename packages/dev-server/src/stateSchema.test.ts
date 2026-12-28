@@ -133,6 +133,7 @@ describe('projectStateSchema', () => {
           sheetId: true,
           objectKey: true,
           variant: true,
+          pathProp: true,
         }),
       ],
       [

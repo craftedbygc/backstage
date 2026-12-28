@@ -55,22 +55,21 @@ sheet id and object key, so don't rename them. See
 
 ## Features not in Theatre.js
 
-- **Shorthand props:** plain values and nested objects are inferred; use
-  `types.*` for options. [Prop types](guide/manual/prop-types.md)
-- **Shared objects:** `{shared: true}` on `sheet.object()` or `autoAddObject()`
-  shares static values across sheets.
-  [Shared objects](guide/manual/shared-objects.md)
-- **Factories:** `sheet.factory(name, create)` lets people add objects in
-  Studio. [Objects made in Studio](guide/manual/created-objects.md)
-- **Animation clips:** play one object's keyframes on another.
-  [Animation clips](guide/manual/animation-clips.md)
-- **Sheet variants:** per-breakpoint values and sequences,
-  `sheet.declareSequenceVariants([...])`.
-  [Variants](guide/manual/sheet-variants.md)
-- **Page mode:** `project.sheet('Main', {sequenceMode: 'page'})` drives the
-  sequence from scroll (0–100); `attachBackstagePageScroll`,
-  `createElementScrollDriver`, and `createLenisScrollDriver` from
-  `@unseenco/backstage/lenis`. [Sheet modes](guide/manual/sheet-modes.md)
+- **[Shorthand props](guide/manual/prop-types.md):** plain values and nested
+  objects are inferred; use `types.*` for options.
+- **[Shared objects](guide/manual/shared-objects.md):** `{shared: true}` on
+  `sheet.object()` or `autoAddObject()` shares static values across sheets.
+- **[Factories](guide/manual/created-objects.md):**
+  `sheet.factory(name, create)` lets people add objects in Studio.
+- **[Animation clips](guide/manual/animation-clips.md):** play one object's
+  keyframes on another, or move a camera along a
+  [path](guide/manual/camera-paths.md) (`types.path()`).
+- **[Sheet variants](guide/manual/sheet-variants.md):** per-breakpoint values
+  and sequences, `sheet.declareSequenceVariants([...])`.
+- **[Page mode](guide/manual/sheet-modes.md):**
+  `project.sheet('Main', {sequenceMode: 'page'})` drives the sequence from
+  scroll (0–100); `attachBackstagePageScroll`, `createElementScrollDriver`, and
+  `createLenisScrollDriver` from `@unseenco/backstage/lenis`.
 - **GSAP / Anime.js:** `@unseenco/backstage/gsap` and `/animejs` put tweens,
   timelines and scroll triggers on the sequence (sheet options `gsap`,
   `animejs`). [GSAP](guide/extensions/gsap.md),
@@ -78,19 +77,20 @@ sheet id and object key, so don't rename them. See
 - **core-lite / studio-lite:** `@unseenco/backstage/core-lite` and
   `/studio-lite`, static props and variants only. Don't mix core and core-lite
   in one bundle. [Lite](guide/backstage-lite/index.md)
-- **Three.js:** `autoAddObject(object, sheet, {objectKey})` from
+- **[Three.js](guide/extensions/threejs.md):**
+  `autoAddObject(object, sheet, {objectKey})` from
   `@unseenco/backstage/threejs`; Studio devtools: `buildExtension` from
   `/threejs/extension` (no default export), registered with
-  `studio.extend(devtools.extension)`. [Three.js](guide/extensions/threejs.md)
+  `studio.extend(devtools.extension)`.
 - **Dev server:** saves Studio's state to your JSON files. Vite:
   `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`; otherwise
   `npx backstage dev`. Map project ids to files in `backstage.config.json`:
   `{"projects": {"Homepage": "src/backstage/homepage.json"}}`.
-  [Dev server](guide/manual/dev-server.md)
+  [Guide](guide/manual/dev-server.md)
 - **Remote versions:** save versions from deployed sites with
   `httpVersionsProvider` (from `/studio`). Never put access keys in a build.
   Gate Studio there with `/studio-requested`.
-  [Remote versions](guide/manual/remote-versions.md)
+  [Guide](guide/manual/remote-versions.md)
 
 ## Workflow skills
 

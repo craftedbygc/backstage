@@ -67,5 +67,7 @@
 
 /* Playback stays inside the focus range. */
 .playhead[data-attached] .head {
-  box-shadow: 0 0 0 1px var(--studio-panel), 0 0 0 2px var(--studio-kf);
+  box-shadow:
+    0 0 0 1px var(--studio-panel),
+    0 0 0 2px var(--studio-kf);
 }

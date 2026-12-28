@@ -223,6 +223,26 @@ describe('createViewModeManager', () => {
   })
 })
 
+describe('suspending the view mode', () => {
+  it("shows the app's own material until it is resumed", () => {
+    const scene = new Scene()
+    const own = new MeshBasicMaterial()
+    scene.overrideMaterial = own
+    const manager = createViewModeManager()
+    expect(manager.suspend()).not.toThrow()
+
+    manager.setMode('clay')
+    manager.sync(scene)
+    const clay = scene.overrideMaterial
+    const resume = manager.suspend()
+    expect(scene.overrideMaterial).toBe(own)
+    resume()
+    expect(scene.overrideMaterial).toBe(clay)
+    manager.dispose()
+    expect(scene.overrideMaterial).toBe(own)
+  })
+})
+
 describe('gizmo snapping', () => {
   it('defaults and sanitises steps', () => {
     expect(resolveSnapSteps()).toEqual({translate: 0.5, rotate: 15, scale: 0.1})

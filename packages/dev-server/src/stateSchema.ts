@@ -161,12 +161,17 @@ const sequenceClipTrack: Schema = {
     source: {
       type: 'object',
       description:
-        'The object whose keyframes the clip plays. It may be missing from the state: the clip then does nothing.',
+        'The object whose keyframes, or path, the clip plays. It may be missing from the state: the clip then does nothing.',
       required: ['sheetId', 'objectKey'],
       properties: {
         sheetId: nonEmptyString,
         objectKey: nonEmptyString,
         variant: {...nonEmptyString, description: 'Absent means default.'},
+        pathProp: {
+          ...nonEmptyString,
+          description:
+            'The encoded prop path (JSON array string) of the path (`types.path`) that the clip moves its object along. Absent means the clip plays keyframes.',
+        },
       },
       additionalProperties: false,
     },
@@ -174,12 +179,13 @@ const sequenceClipTrack: Schema = {
     duration: {type: 'number', exclusiveMinimum: 0},
     sourceStart: {
       type: 'number',
-      description: "Start of the trim, in the source sequence's units.",
+      description:
+        "Start of the trim, in the source sequence's units, or from 0 to 1 for a path.",
     },
     sourceEnd: {
       type: 'number',
       description:
-        "End of the trim, in the source sequence's units. Absent means the source's last keyframe.",
+        "End of the trim, in the source sequence's units, or from 0 to 1 for a path. Absent means the source's last keyframe, or 1.",
     },
     cycleDuration: {
       type: 'number',

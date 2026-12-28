@@ -120,6 +120,37 @@ instead of writing the keyframes again.
   changes those too, and the result says so. Say it when you hand over; if the
   person wants only one place changed, ask.
 
+## Camera paths
+
+A prop of type `path` holds a line in space, with its own timing and look keys.
+It has no keyframes.
+
+- To move a camera or object along it, use `addClip` with `source.path` set to
+  the prop's path, such as `"path"`. `findProps` with type `path` finds every
+  one. How long the move takes is the clip's `duration` (`updateClip`).
+- An object with such a clip in its `animationClips` gets its position and
+  rotation from the path while the clip plays. So for "fly higher" or "look at
+  the statue", change the path. Setting the camera's own position does nothing
+  then.
+- To change it, read it with `describeObject`: `format` explains every field and
+  `pathTimes` says when it gets to each point and look key. Then call
+  `setStatic` with only the fields that change, such as `{"lean": 0.3}`.
+  `points` and `look` are replaced whole: give every item, with the `id` it has.
+- Times in a path go from 0 to 1 over the clip. For a moment in seconds, use
+  `(seconds - start) / duration` of the clip.
+- To slow down or stop somewhere, give that point an `at` and a `hold`, not the
+  clip.
+- At a look key the object looks exactly at its target, and from one key to the
+  next it turns gradually. To keep looking at something from 4s to 8s, put a key
+  with the same `to` at both times, and one for what comes before and after. A
+  key takes `time` instead of `after` and `k`.
+- Check with `sampleValues` on the moving object, not on the path. `screenshot`
+  shows the camera that the page shows: if the person is in the Three.js orbit
+  mode, that isn't the scene camera, so ask them to switch to it.
+- Every clip that plays the path changes with it.
+- If there is no path yet, it has to be added in code: a `types.path()` prop
+  (`node_modules/@unseenco/backstage/dist/docs/guide/manual/camera-paths.md`).
+
 ## Adding and deleting objects
 
 These tools can't. If a request needs another object, ask the person to add it in

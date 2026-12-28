@@ -11,6 +11,7 @@ import type {
   SerializableMap,
   SerializableValue,
 } from '@unseenco/backstage-shared/utils/types'
+import type {PathToPlay} from '@unseenco/backstage-shared/sequence/pathOnObject'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import type SheetObject from './SheetObject'
 import createTreeReader from './createTreeReader'
@@ -34,9 +35,14 @@ export default function createSequenceClipsReader(
   config: PropTypeConfig,
   clips: ReadonlyArray<SequenceClip>,
   sources: ReadonlyArray<ReadonlyArray<SequenceClipSourceTrack>>,
+  paths: ReadonlyArray<PathToPlay | undefined>,
 ): IClipsReader | undefined {
-  const player = createSequenceClipPlayer(config, clips, sources, (path) =>
-    obj.template.isNonSequencablePropPath(path),
+  const player = createSequenceClipPlayer(
+    config,
+    clips,
+    sources,
+    (path) => obj.template.isNonSequencablePropPath(path),
+    paths,
   )
   if (!player) return undefined
 

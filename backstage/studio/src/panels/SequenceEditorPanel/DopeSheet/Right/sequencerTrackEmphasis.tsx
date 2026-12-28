@@ -162,8 +162,9 @@ export function SequencerTrackEmphasisProvider(props: {
   const ownEmphasis = useSequencerTrackEmphasisForRow(props.leaf, props.layoutP)
   // An unfolded clip, and what it plays, was opened to be edited
   const isUnfolded =
-    props.leaf.type === 'sequenceClip' &&
-    !(props.leaf as SequenceEditorTree_SequenceClip).isCollapsed
+    props.leaf.type === 'pathLane' ||
+    (props.leaf.type === 'sequenceClip' &&
+      !(props.leaf as SequenceEditorTree_SequenceClip).isCollapsed)
   const isInUnfoldedClip = useContext(ClipTimeContext) !== null
   const emphasis = isUnfolded || isInUnfoldedClip ? 'emphasized' : ownEmphasis
   return (

@@ -102,6 +102,12 @@ const objectAddress: JsonSchema = {
   ],
 }
 
+/** Without its types, models send objects and numbers as text. */
+const propValue = (description: string): JsonSchema => ({
+  type: ['object', 'number', 'string', 'boolean'],
+  description,
+})
+
 const propPath: JsonSchema = {
   type: 'string',
   minLength: 1,
@@ -257,6 +263,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
             'rgba',
             'image',
             'file',
+            'path',
           ],
           description: 'Only props of this type.',
         },
@@ -292,12 +299,12 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'setStatic',
     kind: 'edit',
-    description: `Set a prop that is not animated to a value. For a compound prop (e.g. "position") pass an object with some of its sub-props. Colours are {r, g, b, a} with each channel from 0 to 1, or a "#rrggbb" / "#rrggbbaa" string. In the default variant, a prop with "shared": true changes on every sheet in the object's "sharedWith", unless you pass thisSheetOnly; in another variant the edit stays in that variant. ${PREVIEW_NOTE}`,
+    description: `Set a prop that is not animated to a value. For a compound prop (e.g. "position") pass an object with some of its sub-props. Colours are {r, g, b, a} with each channel from 0 to 1, or a "#rrggbb" / "#rrggbbaa" string. For a camera path (type "path") pass only the fields that change; its "format" in describeObject says how. In the default variant, a prop with "shared": true changes on every sheet in the object's "sharedWith", unless you pass thisSheetOnly; in another variant the edit stays in that variant. ${PREVIEW_NOTE}`,
     inputSchema: objectSchema(
       {
         object: objectAddress,
         propPath,
-        value: {description: 'The new value.'},
+        value: propValue('The new value.'),
         thisSheetOnly: {
           type: 'boolean',
           description:
@@ -322,7 +329,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
           items: objectSchema(
             {
               time,
-              value: {description: 'Value at this time.'},
+              value: propValue('Value at this time.'),
               easing,
             },
             ['time', 'value'],
@@ -393,14 +400,14 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
     kind: 'edit',
     description: `Remove a prop's animation and make it static again, at the given value or at its value at the playhead. Destructive: the keyframes are removed. ${PREVIEW_NOTE}`,
     inputSchema: objectSchema(
-      {object: objectAddress, propPath, value: {description: 'Optional.'}},
+      {object: objectAddress, propPath, value: propValue('Optional.')},
       ['object', 'propPath'],
     ),
   },
   {
     name: 'addClip',
     kind: 'edit',
-    description: `Reuse an animation: play the keyframes of another object, on any sheet, on this object, as a clip on its timeline. Props are matched by name. The clip follows its source: editing the source's keyframes changes every clip that plays it. By default it plays the whole source at the speed it has there. ${PREVIEW_NOTE}`,
+    description: `Reuse an animation: play the keyframes of another object, on any sheet, on this object, as a clip on its timeline. Props are matched by name. Or move this object, such as a camera, along a path (a prop of type "path", on any object): it sets position and rotation, over their own values. To change that move later, change the path. The clip follows its source: editing the source's keyframes changes every clip that plays it. By default it plays the whole source at the speed it has there. ${PREVIEW_NOTE}`,
     inputSchema: objectSchema(
       {
         object: objectAddress,
@@ -410,11 +417,12 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
               sheetId: {type: 'string', minLength: 1},
               objectKey: {type: 'string', minLength: 1},
               variant: {type: 'string', minLength: 1},
+              path: {type: 'string', minLength: 1},
             },
             ['sheetId', 'objectKey'],
           ),
           description:
-            'The animated object to play, in the same project. variant: which of its variants, if not the default one.',
+            'The animated object to play, in the same project. variant: which of its variants, if not the default one. path: the dotted path of its prop of type "path", to follow that instead of playing keyframes; sourceStart and sourceEnd then go from 0 to 1.',
         },
         ...clipFields,
       },

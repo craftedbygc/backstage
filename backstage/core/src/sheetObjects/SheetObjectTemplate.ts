@@ -353,7 +353,9 @@ export default class SheetObjectTemplate {
     }
 
     const propConfig = getPropConfigByPath(this.staticConfig, path)
-    return propConfig ? !propTypeConfigPersists(propConfig) : false
+    return propConfig
+      ? propConfig.type === 'path' || !propTypeConfigPersists(propConfig)
+      : false
   }
 
   getStaticPropPaths(): ReadonlySet<PathToProp_Encoded> {
