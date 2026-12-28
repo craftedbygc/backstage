@@ -295,6 +295,8 @@ export type DevServerError = {
     | 'write-failed'
     | 'no-editor'
   message: string
+  /** For `forbidden`: which check refused a Studio request. */
+  refused?: 'host' | 'origin' | 'token'
   /** For `changed-on-disk`: the latest revision in the file. */
   revision?: string
 }
