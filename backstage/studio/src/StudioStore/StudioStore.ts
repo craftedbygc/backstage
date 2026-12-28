@@ -333,18 +333,11 @@ export default class StudioStore {
       })
     }).commit()
 
-    const projectHistoricState =
+    const onDisk = this._stripForDisk(
+      projectId,
       this._reduxStore.getState().$persistent.historic.innerState.coreByProject[
         projectId
-      ]
-
-    const onDisk = stripDefaultPropValuesFromOnDiskState(
-      stripTransientPropsFromOnDiskState(
-        projectHistoricState,
-        createTransientPropPathsLookup(projectId),
-      ),
-      createObjectPropConfigLookup(projectId),
-      createSharedLinkLookup(projectId),
+      ],
     )
 
     this.tempTransaction(({drafts}) => {
@@ -358,5 +351,40 @@ export default class StudioStore {
     }).commit()
 
     return onDisk
+  }
+
+  /**
+   * What `createContentOfSaveFile()` returns, without adding the new revision
+   * to the working state. That state keeps only its latest 50 revisions, so
+   * many saves in a row would push out the one its file has, and Studio would
+   * then ask which of the two to keep.
+   */
+  createSnapshot(projectId: ProjectId): OnDiskState {
+    const projectState =
+      this._reduxStore.getState().$persistent.historic.innerState.coreByProject[
+        projectId
+      ]
+    if (!projectState) {
+      throw new Error(`Project ${projectId} has not been initialized.`)
+    }
+    return this._stripForDisk(projectId, {
+      ...projectState,
+      revisionHistory: [
+        generateDiskStateRevision(),
+        ...projectState.revisionHistory,
+      ].slice(0, 50),
+    })
+  }
+
+  /** Leaves out what never goes in a state file: transient props, defaults. */
+  private _stripForDisk(projectId: ProjectId, state: OnDiskState): OnDiskState {
+    return stripDefaultPropValuesFromOnDiskState(
+      stripTransientPropsFromOnDiskState(
+        state,
+        createTransientPropPathsLookup(projectId),
+      ),
+      createObjectPropConfigLookup(projectId),
+      createSharedLinkLookup(projectId),
+    )
   }
 }

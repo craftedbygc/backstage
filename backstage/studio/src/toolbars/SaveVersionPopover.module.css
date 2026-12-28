@@ -12,6 +12,11 @@
   flex-direction: column;
 }
 
+/* Both halves the same width. */
+.places > .placeOption.placeOption {
+  flex: 1;
+}
+
 .help {
   margin-top: 5px;
   color: var(--studio-text-3);

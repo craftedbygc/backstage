@@ -127,6 +127,37 @@
   display: none;
 }
 
+/* One place's versions, when the pane shows two. */
+.place {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.place + .place {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--studio-line-soft);
+}
+
+.placeName {
+  margin: 0;
+  padding: 6px 10px 2px;
+  display: flex;
+  gap: 8px;
+  font-size: var(--studio-fs);
+  font-weight: 600;
+}
+
+/* The list already insets its rows by 6px. */
+.place > .intro {
+  padding: 0 10px 8px;
+}
+
+.place > .tabs {
+  padding: 0 4px 6px;
+}
+
 .project {
   display: flex;
   flex-direction: column;

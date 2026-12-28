@@ -13,8 +13,10 @@ never changes until you merge a version, commit and deploy.
 
 ## 1. Set it up in code
 
-Add the `remoteVersions` option to `studio.initialize()`. Without it, none of
-the UI shows.
+Add the `remoteVersions` option to `studio.initialize()`. Without it, Studio
+only keeps versions
+[on your own computer](./dev-server.md#versions-on-this-computer), and none of
+the remote UI shows.
 
 ```ts
 import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
@@ -311,6 +313,20 @@ After saving, review the diff in git, commit and deploy as usual.
 
 A note on **Accept theirs**: for a change that exists only in your local state,
 it reverts that change to the published value, so use it deliberately.
+
+### Versions on this computer
+
+With the dev server running you can also keep versions
+[on this computer](./dev-server.md#versions-on-this-computer), where only you
+see them. In dev mode the panel then has two groups, **On this computer** and
+**Remote**, and **Save version** asks where to save. It starts on **Remote** and
+remembers your last choice.
+
+**Share…**, in the menu of a version on this computer, moves it to the versions
+server, where everyone on the site can see it. If the upload fails, yours stays
+where it is.
+
+On the deployed site versions only go to the versions server.
 
 ## Run the versions server
 

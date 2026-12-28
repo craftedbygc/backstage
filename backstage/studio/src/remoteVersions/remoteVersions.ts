@@ -5,19 +5,28 @@ import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {downloadFile} from '@unseenco/backstage/studio/utils/downloadFile'
 import {notify} from '@unseenco/backstage/studio/notify'
+import {
+  devServerStatus,
+  localVersionsUrl,
+} from '@unseenco/backstage/studio/devServer/devServerClient'
+import {warnNotConfigured} from '@unseenco/backstage/studio/devServer/notConfigured'
 import {getSavedProjectState} from '@unseenco/backstage/studio/propEditors/savedProjectState'
 import type {StudioPerson} from '@unseenco/backstage-shared/studioAuthProtocol'
 import {takeKeyFromUrl} from './accessKey'
 import {summarizeChangedProps} from './summarizeChanges'
 import {listChangedProps} from './changedProps'
 import {versionedProjects} from './versionedProjects'
+import {localVersionsProvider} from './localVersionsProvider'
 import type {ChangedProp} from './changedProps'
 import type {
+  PlacedVersion,
   RemoteVersion,
   RemoteVersionMeta,
   RemoteVersionsAccess,
   RemoteVersionsOption,
   RemoteVersionsProvider,
+  VersionPlace,
+  VersionRef,
   VersionStatus,
 } from './types'
 import {RemoteVersionsError} from './types'
@@ -55,6 +64,28 @@ function provider(): RemoteVersionsProvider {
   const config = remoteVersionsConfig.get()
   if (!config) throw new Error('Remote versions are not configured.')
   return config.provider
+}
+
+/**
+ * Where this page can keep versions, this computer first. Reactive: read it
+ * inside a prism. A deployed site only has its versions server, even when a
+ * dev server is around.
+ */
+export function versionPlaces(): VersionPlace[] {
+  const config = val(remoteVersionsConfig.pointer)
+  const places: VersionPlace[] = []
+  if (val(localVersionsUrl.pointer) && config?.mode !== 'remote') {
+    places.push('computer')
+  }
+  if (config) places.push('remote')
+  return places
+}
+
+/** The provider for a place. Throws when remote versions aren't configured. */
+export function versionsProviderFor(
+  place: VersionPlace,
+): RemoteVersionsProvider {
+  return place === 'computer' ? localVersionsProvider : provider()
 }
 
 type RemoteAccess =
@@ -191,13 +222,15 @@ export function forgetAccessKey() {
 /**
  * Runs `fn` against the provider, asking for an access key first when there
  * is none, and again (once) when the server rejects the stored one.
- * Resolves `undefined` if the person cancels the dialog.
+ * Resolves `undefined` if the person cancels the dialog. Versions on this
+ * computer need no access, so there it just runs `fn`.
  */
 export async function withAccess<T>(
   reason: AccessKeyReason,
   fn: (p: RemoteVersionsProvider) => Promise<T>,
+  place: VersionPlace = 'remote',
 ): Promise<T | undefined> {
-  const p = provider()
+  const p = versionsProviderFor(place)
   const hasAccess = () =>
     !!p.signIn?.session() || !p.accessKey || p.accessKey.has()
   if (!hasAccess()) {
@@ -226,6 +259,9 @@ export async function withAccess<T>(
   }
 }
 
+/** A version with its states, and where it's kept. */
+export type FullVersion = RemoteVersion & PlacedVersion
+
 /**
  * Fetched versions. A version's states never change (only its label and
  * status do), so the row summary, preview, merge and download share one
@@ -236,10 +272,9 @@ const versionCache = new Map<string, Promise<RemoteVersion>>()
 /** Fetches a version once; later calls reuse it. Doesn't ask for a key. */
 export function fetchVersionOnce(
   p: RemoteVersionsProvider,
-  projectId: string,
-  id: string,
+  {projectId, id, place}: VersionRef,
 ): Promise<RemoteVersion> {
-  const key = `${projectId}/${id}`
+  const key = `${place}/${projectId}/${id}`
   let version = versionCache.get(key)
   if (!version) {
     version = p.get(projectId, id)
@@ -251,18 +286,17 @@ export function fetchVersionOnce(
 
 /**
  * A version's full record, fetched once (asking for a key if needed). Pass
- * the row's `latest` metadata so a rename or status change since the fetch
- * shows.
+ * the row's metadata so a rename or status change since the fetch shows.
  */
 export async function getVersion(
-  projectId: string,
-  id: string,
-  latest?: RemoteVersionMeta,
-): Promise<RemoteVersion | undefined> {
-  const version = await withAccess('view', (p) =>
-    fetchVersionOnce(p, projectId, id),
+  ref: VersionRef | PlacedVersion,
+): Promise<FullVersion | undefined> {
+  const version = await withAccess(
+    'view',
+    (p) => fetchVersionOnce(p, ref),
+    ref.place,
   )
-  return version && latest ? {...version, ...latest} : version
+  return version && {...version, ...ref}
 }
 
 /** False when the provider needs a key and has none (refreshes then wait). */
@@ -294,10 +328,11 @@ function bumpVersionsChanged() {
 /** Runs a panel action: bumps the lists on success, toasts on failure. */
 async function runVersionAction<T>(
   what: string,
+  place: VersionPlace,
   fn: (p: RemoteVersionsProvider) => Promise<T>,
 ): Promise<{ok: true; value: T} | {ok: false}> {
   try {
-    const value = await withAccess('view', fn)
+    const value = await withAccess('view', fn, place)
     if (value === undefined) return {ok: false} // cancelled the key dialog
     return {ok: true, value}
   } catch (e) {
@@ -310,7 +345,8 @@ async function runVersionAction<T>(
  * Whether to offer Rename and Delete on a version. Someone who is only signed
  * in may change their own; a key may change any. The server decides for real.
  */
-export function canChangeVersion(version: RemoteVersionMeta): boolean {
+export function canChangeVersion(version: PlacedVersion): boolean {
+  if (version.place === 'computer') return true
   const p = remoteVersionsConfig.get()?.provider
   const person = p?.signIn?.person()
   return !person || !!p?.accessKey?.has() || version.author.id === person.id
@@ -326,13 +362,12 @@ export function cleanVersionLabel(label: string): string | undefined {
 }
 
 export async function renameVersion(
-  projectId: string,
-  id: string,
+  {projectId, id, place}: VersionRef,
   label: string,
 ): Promise<boolean> {
   const clean = cleanVersionLabel(label)
   if (!clean) return false
-  const r = await runVersionAction('rename the version', (p) =>
+  const r = await runVersionAction('rename the version', place, (p) =>
     p.update(projectId, id, {label: clean}),
   )
   if (r.ok) bumpVersionsChanged()
@@ -340,22 +375,22 @@ export async function renameVersion(
 }
 
 export async function setVersionStatus(
-  projectId: string,
-  id: string,
+  {projectId, id, place}: VersionRef,
   status: VersionStatus,
 ): Promise<boolean> {
-  const r = await runVersionAction('update the version', (p) =>
+  const r = await runVersionAction('update the version', place, (p) =>
     p.update(projectId, id, {status}),
   )
   if (r.ok) bumpVersionsChanged()
   return r.ok
 }
 
-export async function deleteVersion(
-  projectId: string,
-  id: string,
-): Promise<boolean> {
-  const r = await runVersionAction('delete the version', async (p) => {
+export async function deleteVersion({
+  projectId,
+  id,
+  place,
+}: VersionRef): Promise<boolean> {
+  const r = await runVersionAction('delete the version', place, async (p) => {
     await p.remove(projectId, id)
     return true
   })
@@ -363,11 +398,12 @@ export async function deleteVersion(
   return r.ok
 }
 
-export async function restoreVersion(
-  projectId: string,
-  id: string,
-): Promise<boolean> {
-  const r = await runVersionAction('restore the version', (p) =>
+export async function restoreVersion({
+  projectId,
+  id,
+  place,
+}: VersionRef): Promise<boolean> {
+  const r = await runVersionAction('restore the version', place, (p) =>
     p.restore(projectId, id),
   )
   if (r.ok) bumpVersionsChanged()
@@ -375,12 +411,10 @@ export async function restoreVersion(
 }
 
 /** Dev mode's JSON button: downloads the version's saved state. */
-export async function downloadVersionJson(
-  projectId: string,
-  id: string,
-): Promise<void> {
-  const r = await runVersionAction('download the version', (p) =>
-    fetchVersionOnce(p, projectId, id),
+export async function downloadVersionJson(ref: VersionRef): Promise<void> {
+  const {projectId, id, place} = ref
+  const r = await runVersionAction('download the version', place, (p) =>
+    fetchVersionOnce(p, ref),
   )
   if (!r.ok) return
   const {label, state} = r.value
@@ -407,6 +441,29 @@ export function setAuthorName(name: string) {
     localStorage.setItem(AUTHOR_STORAGE_KEY, name.trim())
   } catch {
     // Blocked storage: asked again next time.
+  }
+}
+
+const SAVE_PLACE_STORAGE_KEY = 'backstage.versions.savePlace'
+
+/** Where Save version saves: the last choice, else the versions server. */
+export function getSavePlace(): VersionPlace {
+  const places = versionPlaces()
+  if (places.length < 2) return places[0] ?? 'remote'
+  try {
+    return localStorage.getItem(SAVE_PLACE_STORAGE_KEY) === 'computer'
+      ? 'computer'
+      : 'remote'
+  } catch {
+    return 'remote'
+  }
+}
+
+export function setSavePlace(place: VersionPlace) {
+  try {
+    localStorage.setItem(SAVE_PLACE_STORAGE_KEY, place)
+  } catch {
+    // Blocked storage: starts on the versions server again next time.
   }
 }
 
@@ -465,20 +522,23 @@ export function ownProjectState(projectId: string): OnDiskState | undefined {
 /**
  * Each project's state against what this build shipped, changed ones first.
  *
- * @param forSave - build the states with `createContentOfSaveFile()` (adds a
+ * @param forSave - build the states to save there (for `remote`, that adds a
  * revision; call once, when saving). Default: read-only, for display.
  */
 export function pendingProjectChanges({
-  forSave = false,
-}: {forSave?: boolean} = {}): PendingProjectChange[] {
+  forSave,
+}: {forSave?: VersionPlace} = {}): PendingProjectChange[] {
   const projects = versionedProjects(val(getStudio().projectsP))
   const out: PendingProjectChange[] = []
   for (const project of Object.values(projects)) {
     if (!project) continue
     const projectId = project.address.projectId as ProjectId
-    const state = forSave
-      ? getStudio().createContentOfSaveFile(projectId)
-      : currentProjectState(projectId)
+    const state =
+      forSave === 'remote'
+        ? getStudio().createContentOfSaveFile(projectId)
+        : forSave === 'computer'
+          ? getStudio().createSnapshot(projectId)
+          : currentProjectState(projectId)
     if (!state) continue
     const saved = getSavedProjectState(project)
     const baseState = saved ?? EMPTY_BASE(state.definitionVersion)
@@ -511,6 +571,20 @@ export function unsavedPropCount(): number {
 
 let savedTimer: ReturnType<typeof setTimeout> | undefined
 
+/** Drops the projects the dev server has no config for, and says which. */
+function configuredOnly(changes: PendingProjectChange[]) {
+  const status = devServerStatus.get()
+  // Not connected: let the save itself report that.
+  if (status.state !== 'connected') return changes
+  const known = (c: PendingProjectChange) =>
+    status.projects.includes(c.projectId)
+  warnNotConfigured(
+    changes.filter((c) => !known(c)).map((c) => c.projectId),
+    status.configError,
+  )
+  return changes.filter(known)
+}
+
 /**
  * Saves one version per project that differs from the build (or the only
  * project, when nothing differs: saving a checkpoint is still useful).
@@ -521,14 +595,17 @@ export async function saveVersion(input: {
   note?: string
   /** Not needed while signed in: the signed-in person is the author. */
   authorName?: string
+  /** Default: the versions server. */
+  place?: VersionPlace
 }): Promise<RemoteVersionMeta[] | undefined> {
   if (saveVersionPhase.get().type === 'saving') return undefined
+  const place = input.place ?? 'remote'
   const config = remoteVersionsConfig.get()
-  if (!config) return undefined
+  if (place === 'remote' && !config) return undefined
   if (input.authorName) setAuthorName(input.authorName)
 
-  const pending = pendingProjectChanges({forSave: true})
-  const toSave = pending.filter((p) => p.changed > 0)
+  const pending = pendingProjectChanges({forSave: place})
+  let toSave = pending.filter((p) => p.changed > 0)
   if (toSave.length === 0 && pending.length === 1) toSave.push(pending[0])
   if (toSave.length === 0) {
     notify.info(
@@ -540,9 +617,14 @@ export async function saveVersion(input: {
     return undefined
   }
 
+  if (place === 'computer') {
+    toSave = configuredOnly(toSave)
+    if (toSave.length === 0) return undefined
+  }
+
   saveVersionPhase.set({type: 'saving'})
   try {
-    const saved = await withAccess('save', async (p) => {
+    const save = async (p: RemoteVersionsProvider) => {
       const out: RemoteVersionMeta[] = []
       for (const change of toSave) {
         out.push(
@@ -556,10 +638,10 @@ export async function saveVersion(input: {
               name:
                 p.signIn?.person()?.name ||
                 input.authorName?.trim() ||
-                'Unknown',
+                (place === 'computer' ? 'You' : 'Unknown'),
             },
             source: {
-              env: config.mode,
+              env: config?.mode ?? 'dev',
               url: typeof location === 'undefined' ? undefined : location.href,
             },
             summary: {changed: change.changed, sheets: change.sheets},
@@ -567,7 +649,8 @@ export async function saveVersion(input: {
         )
       }
       return out
-    })
+    }
+    const saved = await withAccess('save', save, place)
     if (!saved) {
       saveVersionPhase.set({type: 'idle'})
       return undefined

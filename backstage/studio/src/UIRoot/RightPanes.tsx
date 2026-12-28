@@ -9,12 +9,12 @@ import {settingsPaneOpen} from '@unseenco/backstage/studio/settings/settingsStor
  * Details and Versions share the right area. Both stay mounted under
  * `<Activity>` once shown, so switching keeps each one's scroll, collapsed
  * groups and fields. Versions mounts the first time it opens, and only while
- * remote versions are configured. Settings covers whichever of the two is
+ * there is somewhere to keep versions. Settings covers whichever of the two is
  * open, and closing it brings that one back.
  */
-const RightPanes: React.FC<{versionsOpen: boolean; remoteOn: boolean}> = ({
+const RightPanes: React.FC<{versionsOpen: boolean; versionsOn: boolean}> = ({
   versionsOpen,
-  remoteOn,
+  versionsOn,
 }) => {
   const [versionsMounted, setVersionsMounted] = useState(versionsOpen)
   if (versionsOpen && !versionsMounted) setVersionsMounted(true)
@@ -25,7 +25,7 @@ const RightPanes: React.FC<{versionsOpen: boolean; remoteOn: boolean}> = ({
       <Activity mode={versionsOpen || settingsOpen ? 'hidden' : 'visible'}>
         <DetailPanel />
       </Activity>
-      {versionsMounted && remoteOn && (
+      {versionsMounted && versionsOn && (
         <Activity mode={versionsOpen && !settingsOpen ? 'visible' : 'hidden'}>
           <VersionsPanel />
         </Activity>

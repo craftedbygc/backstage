@@ -22,23 +22,21 @@ import {
   fetchVersionOnce,
   getVersion,
   setVersionStatus,
+  versionsProviderFor,
 } from './remoteVersions'
-import type {
-  RemoteVersion,
-  RemoteVersionMeta,
-  RemoteVersionsProvider,
-} from './types'
+import type {FullVersion} from './remoteVersions'
+import type {PlacedVersion, VersionRef} from './types'
 
 /**
- * The merge dialog's state: a remote version (theirs) merged into the local
- * state (mine), from the state the remote build shipped (base).
+ * The merge dialog's state: a saved version (theirs) merged into the local
+ * state (mine), from the state it was saved against (base).
  */
 export type MergeSession =
   | {type: 'loading'; projectId: string; versionId: string}
   | {
       type: 'ready'
       projectId: string
-      version: RemoteVersion
+      version: FullVersion
       base: OnDiskState
       theirs: OnDiskState
       mine: OnDiskState
@@ -52,11 +50,8 @@ export const mergeSession = new Atom<MergeSession | undefined>(undefined)
 const asState = (v: unknown) => v as OnDiskState
 
 /** Opens the merge dialog for a version. */
-export async function openMerge(
-  projectId: string,
-  versionId: string,
-  latest?: RemoteVersionMeta,
-) {
+export async function openMerge(ref: VersionRef | PlacedVersion) {
+  const {projectId, id: versionId} = ref
   if (mergeSession.get()) return
   // Merge into the person's own state, not a previewed version or an agent's
   // pending edits: what is merged is written there.
@@ -73,7 +68,7 @@ export async function openMerge(
   }
   mergeSession.set({type: 'loading', projectId, versionId})
   try {
-    const version = await getVersion(projectId, versionId, latest)
+    const version = await getVersion(ref)
     if (!version) {
       mergeSession.set(undefined)
       return
@@ -188,7 +183,7 @@ export async function applyMergeSession({save}: {save: boolean}) {
   const outcome = await publishToProject([s.projectId as ProjectId])
   mergeSession.set(undefined)
   if (outcome === 'saved' || outcome === 'downloaded') {
-    await setVersionStatus(s.projectId, s.version.id, 'merged')
+    await setVersionStatus(s.version, 'merged')
     notify.success(
       `Merged “${s.version.label}”`,
       outcome === 'saved'
@@ -228,19 +223,18 @@ const summaryCache = new WeakMap<
  * rows once it has one.
  */
 export function versionChangeSummary(
-  provider: RemoteVersionsProvider,
-  projectId: string,
-  versionId: string,
+  ref: VersionRef,
 ): Promise<VersionChangeSummary> | undefined {
+  const {projectId, id, place} = ref
   const mine = ownProjectState(projectId)
   if (!mine) return undefined
   let byVersion = summaryCache.get(mine)
   if (!byVersion) summaryCache.set(mine, (byVersion = new Map()))
   const cache = byVersion
-  const key = `${projectId}/${versionId}`
+  const key = `${projectId}/${id}`
   let summary = cache.get(key)
   if (!summary) {
-    summary = fetchVersionOnce(provider, projectId, versionId).then(
+    summary = fetchVersionOnce(versionsProviderFor(place), ref).then(
       (version) => {
         const plan = diff3(
           asState(version.baseState),

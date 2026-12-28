@@ -3,7 +3,7 @@
  */
 import {httpVersionsProvider} from './httpVersionsProvider'
 import {canChangeVersion, setRemoteVersionsOption} from './remoteVersions'
-import type {RemoteVersionMeta} from './types'
+import type {PlacedVersion} from './types'
 
 const reply = (body: unknown) =>
   ({ok: true, status: 200, json: async () => body}) as unknown as Response
@@ -83,7 +83,7 @@ describe('changing versions while signed in', () => {
   }
 
   const by = (id?: string) =>
-    ({author: {name: 'Ada', id}}) as unknown as RemoteVersionMeta
+    ({author: {name: 'Ada', id}, place: 'remote'}) as unknown as PlacedVersion
 
   afterEach(() => {
     setRemoteVersionsOption(undefined)

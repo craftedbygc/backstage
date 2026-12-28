@@ -553,6 +553,11 @@ export class Studio {
     resyncStudioPreviewVariants(this)
   }
 
+  /** {@link StudioStore.createSnapshot} */
+  createSnapshot(projectId: string): OnDiskState {
+    return this._store.createSnapshot(projectId as ProjectId)
+  }
+
   createContentOfSaveFile(projectId: string): OnDiskState {
     return this._store.createContentOfSaveFile(projectId as ProjectId)
   }

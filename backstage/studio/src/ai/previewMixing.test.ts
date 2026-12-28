@@ -574,7 +574,7 @@ describeFull('editing while an agent preview is pending', () => {
       remoteVersionsConfig.set({
         provider: {site: 'test', get: async () => version},
       } as never)
-      await openMerge(s.projectId, 'v')
+      await openMerge({projectId: s.projectId, id: 'v', place: 'remote'})
       return {...s, own}
     }
     afterEach(() => {

@@ -50,6 +50,8 @@ export type DevServerHealth = {
   revisions?: Record<string, string | null>
   /** Set when the server relays Claude's MCP calls to Studio tabs. */
   bridge?: boolean
+  /** Set when the server keeps local versions, under `/versions`. */
+  versions?: boolean
   /** Each configured project's state file, relative to the config file's folder. */
   files?: Record<string, string>
   /** The config's `settings` block. Missing from servers without settings. */
