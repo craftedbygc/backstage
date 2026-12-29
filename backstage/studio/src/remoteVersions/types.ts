@@ -55,6 +55,13 @@ export interface RemoteVersionsProvider {
   readonly site: string
 
   /**
+   * Set when versions stay in this browser, so nobody else sees them: Studio
+   * words the panel and Save version that way, and asks for no name. It takes
+   * the place of the dev server's "On this computer" versions.
+   */
+  readonly inBrowser?: boolean
+
+  /**
    * Present when the provider needs a site access key (`bs_site_…`). Studio
    * asks for one with the Enter access key dialog, and hands over keys from
    * `?backstage=bs_site_…`.

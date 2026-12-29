@@ -14,7 +14,8 @@ Developers: set this up with [Set up versions](./versions-setup.md), and take
 versions in with [Merging versions](./merging-versions.md).
 
 <DemoLink name="remote-versions" query="mode=remote">
-  Practise on a launch page: move something and save it as a version.
+  Practise on a launch page: try the sample versions, or move something and
+  save your own. In the demo they stay in your browser.
 </DemoLink>
 
 ## Before you start

@@ -10,6 +10,7 @@ import {
   getAuthorName,
   getSavePlace,
   pendingProjectChanges,
+  remoteVersionsConfig,
   saveVersion,
   saveVersionPhase,
   setSavePlace,
@@ -111,8 +112,11 @@ const SaveVersionForm: React.FC<{
     ? pickedPlace
     : (places[0] ?? pickedPlace)
   const person = useVal(signedInPerson.pointer)
-  // Nobody else sees a version on this computer, so it needs no name.
-  const needsName = place === 'remote' && !person
+  const inBrowser = !!useVal(remoteVersionsConfig.pointer)?.provider.inBrowser
+  // Nobody else sees a version on this computer or in this browser, so it
+  // needs no name.
+  const isPrivate = place === 'computer' || inBrowser
+  const needsName = !isPrivate && !person
   // An agent's preview isn't part of the saved state, though it shows on the
   // page and in the summary: saving now would quietly leave it out.
   const aiPreview = getAiPreviewSession(getStudio())
@@ -176,7 +180,7 @@ const SaveVersionForm: React.FC<{
             />
           </div>
         )}
-        {place === 'computer' ? null : person ? (
+        {isPrivate ? null : person ? (
           <span className={styles.help} data-testid="SaveVersionPopover-Author">
             Saving as {person.name}
           </span>
@@ -237,7 +241,9 @@ const SaveVersionForm: React.FC<{
         <p className={styles.note}>
           {place === 'computer'
             ? 'Kept on this computer, not in git. Your state file doesn’t change.'
-            : 'Everyone on this site will see it. The live site doesn’t change until a developer merges it.'}
+            : inBrowser
+              ? 'Kept in this browser. Only you see it, and the site doesn’t change.'
+              : 'Everyone on this site will see it. The live site doesn’t change until a developer merges it.'}
         </p>
       </div>
       <PopoverFoot>

@@ -74,7 +74,11 @@ function provider(): RemoteVersionsProvider {
 export function versionPlaces(): VersionPlace[] {
   const config = val(remoteVersionsConfig.pointer)
   const places: VersionPlace[] = []
-  if (val(localVersionsUrl.pointer) && config?.mode !== 'remote') {
+  if (
+    val(localVersionsUrl.pointer) &&
+    config?.mode !== 'remote' &&
+    !config?.provider.inBrowser
+  ) {
     places.push('computer')
   }
   if (config) places.push('remote')
@@ -676,7 +680,7 @@ export async function saveVersion(input: {
               name:
                 p.signIn?.person()?.name ||
                 input.authorName?.trim() ||
-                (place === 'computer' ? 'You' : 'Unknown'),
+                (place === 'computer' || p.inBrowser ? 'You' : 'Unknown'),
             },
             source: {
               env: config?.mode ?? 'dev',

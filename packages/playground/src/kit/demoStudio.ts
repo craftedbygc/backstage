@@ -67,24 +67,30 @@ export function demoStudio(
   {
     askForKey = false,
     mode = versionsMode(),
-  }: {askForKey?: boolean; mode?: 'dev' | 'remote'} = {},
+    instead,
+  }: {
+    askForKey?: boolean
+    mode?: 'dev' | 'remote'
+    /** Keeps versions here, with no versions server. */
+    instead?: RemoteVersionsProvider
+  } = {},
 ) {
   // No saved versions in a docs page.
   if (isEmbed) {
     return {persistenceKey: prepareEmbed(projectId), ...themeFromUrl()}
   }
-  return {
-    ...themeFromUrl(),
-    persistenceKey: `playground/${projectId}`,
-    ...(hasVersionsServer && {
-      remoteVersions: {
-        mode,
-        provider: httpVersionsProvider({
+  const provider =
+    instead ??
+    (hasVersionsServer
+      ? httpVersionsProvider({
           endpoint: versionsEndpoint,
           site: versionsSite,
           ...(!hostedEndpoint && !askForKey && {devKey: LOCAL_VERSIONS_KEY}),
-        }),
-      },
-    }),
+        })
+      : undefined)
+  return {
+    ...themeFromUrl(),
+    persistenceKey: `playground/${projectId}`,
+    ...(provider && {remoteVersions: {mode, provider}}),
   }
 }

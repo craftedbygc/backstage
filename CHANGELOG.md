@@ -65,6 +65,10 @@
     over MCP. If your code also plays the other sheet, the one that moved last
     leads. See
     [Whole sheets](https://backstage.unseen.co/docs/guide/studio/animation-clips#whole-sheets).
+  - **Studio, versions:** A custom `RemoteVersionsProvider` can set `inBrowser`
+    for versions that only this browser sees. Studio then says so in the
+    Versions panel and Save version, and asks for no name.
+
 - Changes
   - **Studio:** A short hex colour doubles each digit, as in CSS: `#f80` is
     `#ff8800`. It was read as `#f80f80`.

@@ -389,7 +389,7 @@ export const shots: Record<string, Shot> = {
     },
   },
   versions: {
-    demo: 'remote-versions/?mode=remote',
+    demo: 'remote-versions/?mode=remote&server',
     async scene(page) {
       await select(page, 'Badge')
       await setNumber(page, 'x', '700')
@@ -400,7 +400,7 @@ export const shots: Record<string, Shot> = {
     },
   },
   'publish-request': {
-    demo: 'remote-versions/?mode=remote',
+    demo: 'remote-versions/?mode=remote&server',
     async scene(page) {
       await select(page, 'Badge')
       await setNumber(page, 'rotation', '-8')

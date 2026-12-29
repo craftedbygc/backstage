@@ -231,6 +231,8 @@ has:
   [publish requests](./reviewing.md#ask-for-a-version-to-be-published). Without
   it there's no **Request publish** button.
 - An optional `signIn`, which only the Backstage server provides.
+- An optional `inBrowser`, for versions only this browser sees: Studio words the
+  panel that way and asks for no name.
 
 Report failures by throwing `RemoteVersionsError(code, message, status?)`, so
 Studio can react:
