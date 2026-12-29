@@ -422,6 +422,18 @@ body {
     left: calc(50% + 688px / 2 + 32px);
     width: 176px;
     padding: 0;
+    /*
+     * `.content` comes later and, as a size container, paints over it. Only the
+     * links take the mouse, so wide demos under the column keep theirs.
+     */
+    z-index: 1;
+    pointer-events: none;
+  }
+  .VPDoc.has-sidebar .VPDocAsideOutline {
+    pointer-events: auto;
+  }
+  .VPDoc.has-sidebar .VPDocAsideOutline[data-covered] {
+    pointer-events: none;
   }
   .VPDoc.has-sidebar .aside-container {
     width: 176px;

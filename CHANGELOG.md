@@ -1,5 +1,10 @@
 # Backstage.js changelog
 
+## Unreleased
+
+- Docs
+  - The **On this page** links can be clicked again on wide screens.
+
 ## 0.8.1-dev.4
 
 - Breaking changes
