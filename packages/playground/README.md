@@ -72,7 +72,9 @@ show it.
    it the id you pass to `getProject()`: the demo's title. Every demo is its own
    project, with its own saved versions and its own edits in the browser, and
    the test checks that no two share an id. If the demo has a `state.json`, add
-   it to `backstage.config.json` so Publish can write it.
+   it to `backstage.config.json` so Publish can write it. `remote-versions`
+   keeps its versions in the browser (`src/kit/browserVersions.ts`), so visitors
+   need no account; `?server` uses the versions server instead.
 3. Call `mountDemoShell()` from `src/kit/demoShell.ts`. It takes `studio` as an
    option, so it works with `studio-lite` too. The page fills the window behind
    Studio, and there are three places for a demo's content:

@@ -10,7 +10,8 @@ Take a version someone saved, on the live site or on your own computer, into
 your project. Reviewers' side: [Versions for reviewers](./reviewing.md).
 
 <DemoLink name="remote-versions" query="mode=dev">
-  The developer's side: preview saved versions and merge one.
+  The developer's side: preview the sample versions and merge one. In the demo
+  they stay in your browser.
 </DemoLink>
 
 ## Review a version

@@ -54,6 +54,7 @@ import {
 } from '@unseenco/backstage/studio/remoteVersions/mergeSession'
 import type {MergeSession} from '@unseenco/backstage/studio/remoteVersions/mergeSession'
 import type {SegmentedOption} from '@unseenco/backstage/studio/primitives'
+import {remoteVersionsConfig} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import type {VersionPlace} from '@unseenco/backstage/studio/remoteVersions/types'
 import {relativeTime} from '@unseenco/backstage/studio/remoteVersions/relativeTime'
 import {
@@ -188,18 +189,20 @@ const SIDE_CLASS: Record<Side, string> = {
   mine: styles.sideLocal,
 }
 
+/** Whether a version was saved by someone else, on a versions server. */
+const isShared = (place: VersionPlace) =>
+  place === 'remote' && !remoteVersionsConfig.get()?.provider.inBrowser
+
 /**
- * What the version's own side is called: one kept on this computer isn't
- * remote, and "Local" already means the working state.
+ * What the version's own side is called: one kept on this computer or in this
+ * browser isn't remote, and "Local" already means the working state.
  */
-const VERSION_SIDE: Record<VersionPlace, string> = {
-  remote: 'Remote',
-  computer: 'Version',
-}
+const versionSide = (place: VersionPlace) =>
+  isShared(place) ? 'Remote' : 'Version'
 
 const compareSides = (place: VersionPlace): CompareSide[] => [
   {side: 'base', title: 'Published', className: styles.sidePublished},
-  {side: 'theirs', title: VERSION_SIDE[place], className: styles.sideRemote},
+  {side: 'theirs', title: versionSide(place), className: styles.sideRemote},
   {side: 'mine', title: 'Local', className: styles.sideLocal},
 ]
 
@@ -277,7 +280,7 @@ const pickOptions = (
 ): Array<SegmentedOption<MergePick>> => [
   {
     value: 'theirs',
-    label: VERSION_SIDE[place],
+    label: versionSide(place),
     className: cx(styles.pickOption, styles.sideRemote),
   },
   {
@@ -408,7 +411,7 @@ function MergeReady({session}: {session: Ready}) {
           </div>
           <div className={styles.legend} aria-label="Legend">
             <span className={cx(styles.chip, styles.sideRemote)}>
-              {VERSION_SIDE[version.place]}
+              {versionSide(version.place)}
             </span>
             <span className={cx(styles.chip, styles.sideLocal)}>Local</span>
             <span className={cx(styles.chip, styles.sidePublished)}>
@@ -478,9 +481,7 @@ function MergeReady({session}: {session: Ready}) {
                   disabled={!!applying || bulkState.allTheirs}
                   onClick={() => pickAllChanges('theirs')}
                 >
-                  {version.place === 'computer'
-                    ? 'Accept version'
-                    : 'Accept theirs'}
+                  {isShared(version.place) ? 'Accept theirs' : 'Accept version'}
                 </Button>
                 <Button
                   tone="local"
@@ -508,7 +509,7 @@ function MergeReady({session}: {session: Ready}) {
                     <span role="columnheader">Change</span>
                     <span role="columnheader">Published</span>
                     <span role="columnheader">
-                      {VERSION_SIDE[version.place]}
+                      {versionSide(version.place)}
                     </span>
                     <span role="columnheader">Local</span>
                     <span role="columnheader">Use</span>

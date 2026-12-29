@@ -1,6 +1,7 @@
 import {getProject, types} from '@unseenco/backstage'
 import type {ISheetObject} from '@unseenco/backstage'
 import studio, {httpVersionsProvider} from '@unseenco/backstage/studio'
+import {browserVersionsProvider} from '../../kit/browserVersions'
 import {
   demoStudio,
   hasVersionsServer,
@@ -22,6 +23,7 @@ import {
   textProps,
 } from '../../kit/props'
 import {addBottleParts} from './props'
+import {samples} from './samples'
 import {backdrop, css, FRAME, markup, page} from './scene'
 import state from './state.json'
 
@@ -29,9 +31,13 @@ import state from './state.json'
  * Remote versions as a client sees them: a launch page to rearrange, versions
  * to save, and a developer who merges them.
  *
- * Every demo can save versions; this one also shows the sign-in. Studio asks
- * for the site's access key the first time. `?backstage=<key>` passes it in the URL,
- * and Studio stores it and strips it from the address bar.
+ * Anyone can try it: versions are kept in the visitor's browser, a few samples
+ * among them, and no versions server or account is involved.
+ *
+ * `?server` uses a real versions server instead, with its sign-in and publish
+ * requests. Studio asks for the site's access key the first time.
+ * `?backstage=<key>` passes it in the URL (and implies `?server`); Studio
+ * stores it and strips it from the address bar.
  *
  * `?mode=dev` is the developer's side, which adds Merge…. "Apply & save to
  * project" there writes `./state.json` through the dev server (revert it with
@@ -42,18 +48,47 @@ import state from './state.json'
  * http://127.0.0.1:8787/v1.
  */
 const mode = versionsMode('remote')
+
+// Studio strips the key from the address, so `server` has to say it for the
+// next reload.
+const params = new URLSearchParams(location.search)
+const onServer =
+  hasVersionsServer &&
+  (params.has('server') ||
+    params.has('backstage') ||
+    new URLSearchParams(location.hash.slice(1)).has('backstage'))
+if (onServer && !params.has('server')) {
+  params.set('server', '')
+  history.replaceState(history.state, '', `?${params}${location.hash}`)
+}
+
 studio.initialize(
-  demoStudio('Remote versions', httpVersionsProvider, {askForKey: true, mode}),
+  demoStudio('Remote versions', httpVersionsProvider, {
+    askForKey: true,
+    mode,
+    instead: onServer
+      ? undefined
+      : browserVersionsProvider({
+          key: 'playground/versions/Remote versions',
+          projectId: 'Remote versions',
+          baseState: state,
+          samples,
+        }),
+  }),
 )
+
+const temporary = onServer
+  ? ''
+  : ' Versions here are temporary and private to this browser.'
 
 const shell = mountDemoShell({
   studio,
   title: 'Remote versions',
-  description: !hasVersionsServer
-    ? 'This one needs a versions server, so run it locally with <code>yarn playground</code>.'
-    : mode === 'dev'
-      ? 'The developer’s side. Open <strong>Versions</strong> to preview what reviewers saved, or merge it into your state.'
-      : 'The reviewer’s side. Drag anything on the page, then press <strong>Save version</strong> in the toolbar.',
+  description:
+    (mode === 'dev'
+      ? 'The developer’s side. Open <strong>Versions</strong> to preview saved versions, or merge one into your state.'
+      : 'The reviewer’s side. Open <strong>Versions</strong> to try the saved ones, or drag anything and press <strong>Save version</strong>.') +
+    temporary,
   backdrop,
   markup,
   css,
@@ -324,14 +359,15 @@ for (const [label, value] of [
   ['Reviewer', 'remote'],
   ['Developer', 'dev'],
 ] as const) {
-  if (!hasVersionsServer) break
   const element = shell.addAction(label, () => {
-    location.search = `mode=${value}`
+    const search = new URLSearchParams(location.search)
+    search.set('mode', value)
+    location.search = String(search)
   })
   element.setAttribute('aria-pressed', String(mode === value))
 }
 
-if (!hasVersionsServer) {
+if (!onServer) {
   $('.key').remove()
 } else if (hostedEndpoint) {
   $('.key span').textContent = 'Sign in with the key for site'

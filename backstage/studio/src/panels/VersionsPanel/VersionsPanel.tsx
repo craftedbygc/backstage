@@ -946,9 +946,11 @@ const PlaceIntro: React.FC<{place: VersionPlace}> = ({place}) => {
     <p className={styles.intro}>
       {place === 'computer'
         ? 'Only you see these. They are files next to your project, kept out of git.'
-        : ownOnly
-          ? 'Everyone who can open this site can see and preview these. You can rename and delete your own.'
-          : 'Everyone who can open this site can see and preview these. With the access key, you can rename and delete any of them.'}
+        : remoteVersionsConfig.get()?.provider.inBrowser
+          ? 'Only you see these. They are kept in this browser.'
+          : ownOnly
+            ? 'Everyone who can open this site can see and preview these. You can rename and delete your own.'
+            : 'Everyone who can open this site can see and preview these. With the access key, you can rename and delete any of them.'}
     </p>
   )
 }
@@ -1064,7 +1066,8 @@ const PlaceSection: React.FC<PlaceSectionProps & {alone: boolean}> = ({
           ) : list.items.length === 0 ? (
             <PaneState icon={<History />} title="No versions yet">
               <p>
-                {place === 'computer'
+                {place === 'computer' ||
+                remoteVersionsConfig.get()?.provider.inBrowser
                   ? 'Save one from the toolbar to come back to it later.'
                   : devMode
                     ? 'Versions saved on the remote site show up here.'
@@ -1138,6 +1141,9 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const isDraggingPane = usePaneDrag(headNode, !docked)
   const layer = useFloatingPaneLayer(floatingPaneBaseZIndex.propsPanel, !docked)
   const person = useVal(signedInPerson.pointer)
+  const provider = useVal(remoteVersionsConfig.pointer)?.provider
+  const hasKey = !!provider?.accessKey
+  const hasSignIn = !!provider?.signIn
 
   // A previewed version someone else deleted gets flagged in the preview bar.
   useEffect(() => {
@@ -1251,7 +1257,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
       <div className={styles.foot}>
         Project <b>{projectIds.join(', ')}</b> (set in code) · refreshes while
         open
-        {places.includes('remote') ? (
+        {places.includes('remote') && (hasKey || hasSignIn) ? (
           <>
             {' · '}
             <button

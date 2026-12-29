@@ -1,5 +1,12 @@
 # Backstage.js changelog
 
+## Unreleased
+
+- New features
+  - **Studio, versions:** A custom `RemoteVersionsProvider` can set `inBrowser`
+    for versions that only this browser sees. Studio then says so in the
+    Versions panel and Save version, and asks for no name.
+
 ## 0.8.1-dev.4
 
 - Breaking changes
