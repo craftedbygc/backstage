@@ -199,11 +199,23 @@ function isShiftTyped(key: string): boolean {
   return key.length === 1 && /[^a-z0-9\\ ]/i.test(key) && key !== '\\'
 }
 
+let enabled = true
+/** `studio.enableKeyboardShortcuts()` and `disableKeyboardShortcuts()`. */
+export function setKeyboardShortcutsEnabled(value: boolean): void {
+  enabled = value
+}
+
+export function areKeyboardShortcutsEnabled(): boolean {
+  return enabled
+}
+
+/** False for every shortcut while they're turned off. */
 export function matchesShortcut(
   e: KeyEventLike,
   id: ShortcutId,
   mac: boolean = isMac,
 ): boolean {
+  if (!enabled) return false
   return getShortcut(id).keys.some((k) => matchesKeys(e, k, mac))
 }
 

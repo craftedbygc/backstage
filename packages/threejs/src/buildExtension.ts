@@ -1218,6 +1218,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   const viewportShortcuts = shortcutsEnabled
     ? setupViewportShortcuts({
         target: controlsElement,
+        isEnabled: () => studio.keyboardShortcutsEnabled !== false,
         isOrbitMode: () => mode === 'orbit',
         isGizmoActive,
         onFrame: () => {

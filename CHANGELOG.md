@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New features
+  - **Studio:** `studio.disableKeyboardShortcuts()` turns off all of Studio's
+    keyboard shortcuts, the Three.js 3D view's included, and
+    `studio.enableKeyboardShortcuts()` turns them back on.
 - Changes
   - **Studio:** Clicking an object in the outline or the sequencer while the
     Versions pane is open switches back to Details.

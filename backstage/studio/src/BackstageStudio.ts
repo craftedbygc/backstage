@@ -36,6 +36,10 @@ import {
   disablePlayPauseKeyboardShortcut,
   enablePlayPauseKeyboardShortcut,
 } from './UIRoot/useKeyboardShortcuts'
+import {
+  areKeyboardShortcutsEnabled,
+  setKeyboardShortcutsEnabled,
+} from './shortcuts/shortcuts'
 import type BackstageSheetObject from '@unseenco/backstage/sheetObjects/BackstageSheetObject'
 import type BackstageSheet from '@unseenco/backstage/sheets/BackstageSheet'
 import type {__UNSTABLE_Project_OnDiskState} from '@unseenco/backstage'
@@ -927,6 +931,26 @@ export interface IStudio {
   clearProjectState(persistenceKey?: string): Promise<void>
 
   /**
+   * Turns off all of Studio's keyboard shortcuts, including the sequencer's and
+   * those of extensions that follow `keyboardShortcutsEnabled`, so your page
+   * gets the keys. `Escape` still cancels and closes things in Studio.
+   * Also see `enableKeyboardShortcuts()`.
+   */
+  disableKeyboardShortcuts(): void
+
+  /**
+   * Turns Studio's keyboard shortcuts back on. Play/pause stays off if
+   * `disablePlayPauseKeyboardShortcut()` turned it off.
+   */
+  enableKeyboardShortcuts(): void
+
+  /**
+   * False after `disableKeyboardShortcuts()`. For extensions with keys of their
+   * own to check.
+   */
+  readonly keyboardShortcutsEnabled: boolean
+
+  /**
    * Disables the play/pause keyboard shortcut (spacebar).
    * Also see `enablePlayPauseKeyboardShortcut()` to re-enable it.
    */
@@ -1178,6 +1202,18 @@ export default class BackstageStudio implements IStudio {
     return getStudio().createContentOfSaveFile(
       projectId as ProjectId,
     ) as $IntentionalAny
+  }
+
+  disableKeyboardShortcuts(): void {
+    setKeyboardShortcutsEnabled(false)
+  }
+
+  enableKeyboardShortcuts(): void {
+    setKeyboardShortcutsEnabled(true)
+  }
+
+  get keyboardShortcutsEnabled(): boolean {
+    return areKeyboardShortcutsEnabled()
   }
 
   disablePlayPauseKeyboardShortcut(): void {

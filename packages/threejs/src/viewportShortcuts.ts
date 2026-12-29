@@ -1,6 +1,8 @@
 import type {TransformMode} from './transformControlsSetup'
 
 export type ViewportShortcutsConfig = {
+  /** False while `studio.disableKeyboardShortcuts()` is in effect. */
+  isEnabled?: () => boolean
   /** The element that receives orbit input: shortcuts only fire while the pointer is over it. */
   target: HTMLElement
   isOrbitMode: () => boolean
@@ -67,6 +69,7 @@ export function setupViewportShortcuts(
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (!pointerOver || !config.isOrbitMode()) return
+    if (config.isEnabled?.() === false) return
     if (event.defaultPrevented || event.repeat || event.isComposing) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
     if (config.isGizmoActive()) return

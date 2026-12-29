@@ -20,6 +20,7 @@ export type PathHandlesConfig = {
   getSceneCamera: () => Camera
   isOrbitMode: () => boolean
   setOrbitControlsEnabled: (enabled: boolean) => void
+  studio?: {readonly keyboardShortcutsEnabled?: boolean}
 }
 
 export type PathHandles = {
@@ -310,6 +311,7 @@ export function setupPathHandles(config: PathHandlesConfig): PathHandles {
       drag.end(false)
     } else {
       if (!isPointerOver || !isOrbitMode() || drag || gizmoEdit) return
+      if (config.studio?.keyboardShortcutsEnabled === false) return
       const selected = selectedHandle()
       if (!selected) return
       const {view, handle} = selected

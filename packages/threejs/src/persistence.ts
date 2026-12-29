@@ -50,6 +50,7 @@ export interface StudioScrubLike {
 }
 
 export interface StudioLike {
+  readonly keyboardShortcutsEnabled?: boolean
   getStudioProject(): {
     sheet(
       sheetId: string,
