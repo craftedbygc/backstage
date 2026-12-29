@@ -75,6 +75,8 @@ and **Reset state** leaves them alone.
 
 Studio is light or dark to match your computer, and changes with it while it's
 open. Pick **Light** or **Dark** to keep it that way. Your page isn't affected.
+The setting is missing when the project has a [theme](../extend/themes.md) for
+one mode only.
 
 ### Project settings
 
@@ -95,8 +97,9 @@ can commit them:
 <!-- /sync -->
 
 A value set in the project's [code](../reference/studio-options.md) wins, and
-its row then says **Set in your code.** Without a dev server, and on deployed
-sites, these settings are read-only and come from the code.
+its row then says **Set in your code.** An accent colour from the project's
+[theme](../extend/themes.md) says **Set by the theme.** Without a dev server,
+and on deployed sites, these settings are read-only and come from the code.
 
 The tab also shows which dev server Studio is connected to and the state file of
 each project on the page.

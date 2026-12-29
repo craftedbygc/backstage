@@ -67,6 +67,10 @@
     "width": 310,
     "height": 509
   },
+  "theme": {
+    "width": 1280,
+    "height": 800
+  },
   "custom-pane": {
     "width": 622,
     "height": 509

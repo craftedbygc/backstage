@@ -61,7 +61,7 @@ export function skillsDir(docsIndex: string) {
 /** How to install the other workflow skills. */
 export function skillsHint(docsIndex: string) {
   const dir = skillsDir(docsIndex)
-  return `Workflow skills (backstage-setup, backstage-threejs, backstage-extension, backstage-studio) ship in ${dir}/. The block above points agents at them. To install all of them into your agent, run \`npx @tanstack/intent@latest install\` or \`npx skills add ./${dir}\`.`
+  return `Workflow skills (backstage-setup, backstage-threejs, backstage-extension, backstage-theme, backstage-studio) ship in ${dir}/. The block above points agents at them. To install all of them into your agent, run \`npx @tanstack/intent@latest install\` or \`npx skills add ./${dir}\`.`
 }
 
 /** The skill `backstage agents` installs for Claude Code: editing Studio over MCP. */

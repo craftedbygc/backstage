@@ -5,12 +5,24 @@
 - New features
   - **Studio, Studio Lite:** Light mode. Studio follows your computer's light or
     dark setting, live, so it opens light if that's what your system is set to.
-    **Colour mode** in **Settings** → **You** picks one instead. An accent colour
-    that is too pale to read on white is darkened there, except on buttons. See
+    **Colour mode** in **Settings** → **You** picks one instead. An accent
+    colour that is too pale to read on white is darkened there, except on
+    buttons. See
     [Colour mode](https://backstage.unseen.co/docs/guide/studio/settings-and-layout#colour-mode).
     Extension panes switch too if they use Studio's classes and `--studio-*`
     properties; one with its own light text needs to change to them.
+  - **Studio, Studio Lite, dev server:** Themes. `studio.initialize({theme})`,
+    or `settings.theme` in `backstage.config.json`, sets Studio's colours for
+    dark and light, corners, fonts, text size and row heights. Setting `panel`
+    moves the other backgrounds with it, a theme for one colour mode keeps
+    Studio in that mode, and on a local page Studio warns about text that is
+    hard to read. `accentHex` still works, as short for `theme: {accent}`. There
+    is a `backstage-theme` skill for coding agents. See
+    [Themes](https://backstage.unseen.co/docs/guide/extend/themes).
 - Changes
+  - **Studio:** Text on a button in a custom accent colour is black or white,
+    whichever reads better. On dark it was white for more mid-tones, some of
+    them hard to read.
   - **Studio:** Some small, faint text is a little stronger on dark, so it meets
     WCAG AA: bar labels and lengths in the sequencer, frame numbers between
     seconds, a keyframe popover's prop path, shortcuts on a highlighted menu

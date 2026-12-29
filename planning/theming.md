@@ -1,7 +1,8 @@
 # Theming
 
-Status: a plan for Ash to discuss. Nothing here is built. Todo-board ticket
-`n004`.
+Status: Ash accepted the recommendations below on 2026-12-29. Step 1 of the
+build order, Studio themes, is built (see `docs/guide/extend/themes.md`). Next
+is step 2, the core APIs for visitors' controls. Todo-board ticket `n004`.
 
 **In short.** "Theming" covers two different jobs, and they need different
 answers:
@@ -180,7 +181,25 @@ to Studio's store, and AGPL.
 5. **A custom editor:** `ui: false`, `undo`, `publish`. Only when a project
    wants it.
 
-## Decisions for Ash
+### Step 1 as built
+
+- 17 values. Colours can differ between modes; sizes and fonts can't, because
+  the sequencer lays out its rows in code.
+- `tray`, `control`, `field` and `popover` keep their distance from `panel` when
+  only `panel` is set, and `radius`, `textSize` and `rowHeight` move what goes
+  with them. So a theme of two or three values already looks finished.
+- The values and their ranges are in `devServerProtocol.ts`, since the dev
+  server checks them too. `styles/theme.ts` turns them into knobs.
+- A theme in code replaces the config file's instead of merging with it.
+- Left for step 4 with the rest of the layout: `toolbarHeight`, `paneGap` and
+  the starting widths.
+- No eval yet: `devEnv/evals` gives an agent Studio's MCP tools and nothing
+  else, and a theme is a change to code. It needs a harness that hands over a
+  small project.
+
+## Decisions
+
+Accepted as recommended.
 
 1. **Are visitors' panels separate from Studio, or a themed Studio Lite?**
    Recommend separate, on core, for the licence and size. This decides most of

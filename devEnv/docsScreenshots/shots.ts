@@ -106,12 +106,15 @@ export async function cutOut(
     document
       .querySelector('#backstagejs-studio-root')!
       .shadowRoot!.append(inStudio)
+    const corner = getComputedStyle(
+      document.querySelector('#backstagejs-studio-root')!,
+    ).getPropertyValue('--studio-pane-r')
     const inPage = document.createElement('style')
     // The gradient keeps the body's own background from filling the window.
     inPage.textContent = `html {background: linear-gradient(#0000, #0000) !important}
       ${
         all
-          ? 'body {border-radius: 12px} .pg-shell {clip-path: inset(0 round 12px)}'
+          ? `body {border-radius: ${corner}} .pg-shell {clip-path: inset(0 round ${corner})}`
           : // Not what Studio holds: an extension's pane is a child of its root.
             'body, body :not(#backstagejs-studio-root, #backstagejs-studio-root *) {visibility: hidden !important}'
       }`
@@ -421,6 +424,21 @@ export const shots: Record<string, Shot> = {
       await select(page, 'B1')
       await testId(page, 'DetailPanel-Buttons').waitFor()
       return [detailsPane(page)]
+    },
+  },
+  theme: {
+    demo: `sequencing/?embed=outline,details,sequencer&select=Ident::Weight&theme=${encodeURIComponent(
+      // The first example on the page.
+      JSON.stringify({
+        accent: '#5b6cff',
+        radius: 4,
+        rowHeight: 28,
+        dark: {panel: '#10131c'},
+        light: {panel: '#fbfaf7'},
+      }),
+    )}`,
+    async scene(page) {
+      await seek(page, 2)
     },
   },
   'custom-pane': {

@@ -1,3 +1,4 @@
+import type {StudioTheme} from '@unseenco/backstage-shared/devServerProtocol'
 import type {
   IProject,
   IRafDriver,
@@ -536,6 +537,7 @@ export interface _StudioInitializeOpts {
   /**
    * Source hex for Studio’s accent palette (selection, outline, keyframes,
    * playhead, etc.). All other accent colors are derived from this value.
+   * Short for `theme: {accent}`, and an accent in `theme` wins over it.
    *
    * Default: Studio's own cream accent.
    *
@@ -545,6 +547,31 @@ export interface _StudioInitializeOpts {
    * ```
    */
   accentHex?: string
+
+  /**
+   * How Studio looks: colours for dark and light, corners, fonts and sizes.
+   * Replaces the one in the project's config file (`settings.theme`). People
+   * keep their own colour mode, UI scale and motion settings, but a theme with
+   * only `dark` or only `light` colours keeps Studio in that mode.
+   *
+   * On a local page, Studio warns in the console about values it can't use and
+   * text that's hard to read.
+   *
+   * Default: Studio's own look
+   *
+   * @example
+   * ```ts
+   * studio.initialize({
+   *   theme: {
+   *     accent: '#5b6cff',
+   *     radius: 4,
+   *     dark: {panel: '#10131c'},
+   *     light: {panel: '#fbfaf7'},
+   *   },
+   * })
+   * ```
+   */
+  theme?: StudioTheme
 
   /**
    * Collapse every folder in the Studio outline panel by default. Folders the

@@ -96,7 +96,7 @@ function isLoopbackPage(): boolean {
  * A page served for development. A `*.local` name can belong to another machine,
  * so the dev server refuses it until it is allowed.
  */
-function isLocalPage(): boolean {
+export function isLocalPage(): boolean {
   if (typeof location === 'undefined') return false
   return isLoopbackPage() || location.hostname.toLowerCase().endsWith('.local')
 }
