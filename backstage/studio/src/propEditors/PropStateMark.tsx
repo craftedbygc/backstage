@@ -126,6 +126,22 @@ const PILL_W = 40
 const PILL_H = 22
 
 /**
+ * The sequencer's version: the arrows are always beside the mark, with no pill
+ * and no hover needed.
+ */
+export const KeyframeNavInline: React.FC<{
+  prev: React.ReactNode
+  mark: React.ReactNode
+  next: React.ReactNode
+}> = ({prev, mark, next}) => (
+  <span className={styles.navInline}>
+    {prev}
+    {mark}
+    {next}
+  </span>
+)
+
+/**
  * The gutter slot for a sequenced prop. Resting, it's the mark alone. While
  * the mark is hovered (or the mark has keyboard focus) a single pill with the
  * previous/next arrows is portalled into Studio's overlay layer, centred on

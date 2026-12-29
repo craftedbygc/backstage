@@ -5,6 +5,7 @@ import {
   formatKeys,
   matchesKeys,
   matchesShortcut,
+  setKeyboardShortcutsEnabled,
   shortcutLabel,
   shortcuts,
 } from './shortcuts'
@@ -129,4 +130,19 @@ describe('pickFilterField', () => {
     expect(pickFilterField(path('a1'), fields)).toBe(q('fa'))
     expect(pickFilterField([q('root')], fields)).toBeUndefined()
   })
+})
+
+test('turning the shortcuts off stops every one from matching', () => {
+  const space = {
+    key: ' ',
+    code: 'Space',
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    altKey: false,
+  }
+  setKeyboardShortcutsEnabled(false)
+  expect(matchesShortcut(space, 'playPause')).toBe(false)
+  setKeyboardShortcutsEnabled(true)
+  expect(matchesShortcut(space, 'playPause')).toBe(true)
 })

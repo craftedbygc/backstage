@@ -64,8 +64,8 @@ Frame and keyframe stepping act on the selected sheet's sequence. In
 [page mode](../build/scroll.md#page-mode) the arrows belong to the page's own
 scrolling.
 
-A developer can leave `Space` to the page with
-`studio.disablePlayPauseKeyboardShortcut()`.
+A developer can leave `Space`, or every shortcut, to the page:
+[Keyboard](../extend/scripting.md#keyboard).
 
 ## Dope sheet
 

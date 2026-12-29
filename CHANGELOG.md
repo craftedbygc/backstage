@@ -68,7 +68,9 @@
   - **Studio, versions:** A custom `RemoteVersionsProvider` can set `inBrowser`
     for versions that only this browser sees. Studio then says so in the
     Versions panel and Save version, and asks for no name.
-
+  - **Studio:** `studio.disableKeyboardShortcuts()` turns off all of Studio's
+    keyboard shortcuts, the Three.js 3D view's included, and
+    `studio.enableKeyboardShortcuts()` turns them back on.
 - Changes
   - **Studio:** A short hex colour doubles each digit, as in CSS: `#f80` is
     `#ff8800`. It was read as `#f80f80`.
@@ -79,12 +81,18 @@
     WCAG AA: bar labels and lengths in the sequencer, frame numbers between
     seconds, a keyframe popover's prop path, shortcuts on a highlighted menu
     item, and the merge dialog's scale and empty values.
+  - **Studio:** The sequencer's previous and next keyframe arrows are always
+    shown beside the diamond, and are a little larger.
+  - **Studio:** Clicking an object in the outline or the sequencer while the
+    Versions pane is open switches back to Details.
 - Bug fixes
   - **Studio:** Files picked for a `types.file()` prop, and images and files in
     keyframes, no longer disappear when the page reloads, and are in the
     exported zip.
   - **Studio:** Replacing the file of an image or file prop is one undo step. It
     used to be two, the first of which left the prop empty.
+- Docs
+  - The **On this page** links can be clicked again on wide screens.
 
 ## 0.8.1-dev.4
 

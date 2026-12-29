@@ -151,8 +151,20 @@ takes the `persistenceKey` you passed to `initialize()`, if any.
 
 ## Keyboard
 
-If your page uses Space, turn off Studio's play and pause shortcut, and back on
-when you're done:
+If your page takes the keyboard, such as a game, turn off all of Studio's
+shortcuts, and back on when you're done:
+
+```ts
+studio.disableKeyboardShortcuts()
+studio.enableKeyboardShortcuts()
+```
+
+That includes the sequencer's and the
+[3D view's](../studio/shortcuts.md#_3d-view). `Escape` still cancels and closes
+things in Studio. An extension with keys of its own can check
+`studio.keyboardShortcutsEnabled`.
+
+If your page only uses Space, turn off just play and pause:
 
 ```ts
 studio.disablePlayPauseKeyboardShortcut()

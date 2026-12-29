@@ -4,6 +4,7 @@ import {isSheetObject} from '@unseenco/backstage-shared/instanceTypes'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
+import {toggleVersionsPanel} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getOutlineSelection} from '@unseenco/backstage/studio/selectors'
 import {
@@ -146,6 +147,8 @@ function getRange(row: ObjectRow): SheetObject[] | undefined {
 
 /** What a click on an object's row does. The object clicked last comes last. */
 export function clickObjectRow(row: ObjectRow, intent: ClickIntent): void {
+  // Versions has the Details pane's slot: show what was clicked
+  toggleVersionsPanel(false)
   if (intent !== 'replace' && canMultiSelect(row.object)) {
     if (intent === 'toggle') {
       toggleObjectRows([row])

@@ -11,6 +11,10 @@ import {
   getStudioActiveSequenceVariant,
   setStudioActiveSequenceVariant,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {
+  toggleVersionsPanel,
+  versionsPanelOpen,
+} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/variantObjectOverrides'
 import {selectionMenuItemsD} from './objectMenuItems'
 import {
@@ -60,6 +64,16 @@ describe('selecting several objects in the outline', () => {
       )
     return {sheet, project, studio, make, selected}
   }
+
+  test('a click on a row gives Details its slot back from Versions', async () => {
+    const {make} = await setup()
+    const a = addRow(make('a'))
+    clickObjectRow(a, 'replace')
+    toggleVersionsPanel(true)
+    // Already selected: the click still shows it
+    clickObjectRow(a, 'replace')
+    expect(versionsPanelOpen.get()).toBe(false)
+  })
 
   test('ctrl adds and removes, a plain click replaces', async () => {
     const {make, selected, studio, sheet} = await setup()

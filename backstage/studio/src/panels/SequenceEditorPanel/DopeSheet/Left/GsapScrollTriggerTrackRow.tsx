@@ -2,10 +2,10 @@ import type {
   SequenceEditorTree_GsapScrollTriggerChild,
   SequenceEditorTree_GsapScrollTriggerTrack,
 } from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import React from 'react'
 import AnyCompositeRow from './AnyCompositeRow'
 import {setCollapsedSheetItem} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/setCollapsedSheetObjectOrCompoundProp'
-import getStudio from '@unseenco/backstage/studio/getStudio'
 import {
   libraryOfSheetObject,
   renderGsapListLabel,
@@ -30,11 +30,7 @@ const GsapScrollTriggerTrackLeftRow: React.FC<{
         label={stLabel}
         isCollapsed={false}
         toggleSelect={() => {
-          getStudio().transaction(({stateEditors}) => {
-            stateEditors.studio.historic.panels.outline.selection.set([
-              leaf.sheetObject,
-            ])
-          })
+          selectSheetObjectInOutline(leaf.sheetObject)
         }}
         toggleCollapsed={() => {}}
       />
@@ -47,11 +43,7 @@ const GsapScrollTriggerTrackLeftRow: React.FC<{
       label={stLabel}
       isCollapsed={leaf.isCollapsed}
       toggleSelect={() => {
-        getStudio().transaction(({stateEditors}) => {
-          stateEditors.studio.historic.panels.outline.selection.set([
-            leaf.sheetObject,
-          ])
-        })
+        selectSheetObjectInOutline(leaf.sheetObject)
       }}
       toggleCollapsed={() =>
         setCollapsedSheetItem(!leaf.isCollapsed, {

@@ -1,3 +1,4 @@
+import {toggleVersionsPanel} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getOutlineSelection} from '@unseenco/backstage/studio/selectors'
 import {isWholeSheetKey} from '@unseenco/backstage-shared/utils/wholeSheet'
@@ -10,7 +11,9 @@ const selectableOf = (sheetObject: SheetObject) =>
     ? sheetObject.sheet
     : sheetObject
 
+/** A click on an object in the sequencer: also brings Details back. */
 export function selectSheetObjectInOutline(sheetObject: SheetObject) {
+  toggleVersionsPanel(false)
   getStudio().transaction(({stateEditors}) => {
     stateEditors.studio.historic.panels.outline.selection.set([
       selectableOf(sheetObject),
@@ -20,7 +23,10 @@ export function selectSheetObjectInOutline(sheetObject: SheetObject) {
 
 /** Leaves a selection that has it as it is. */
 export function selectSheetObjectUnlessSelected(sheetObject: SheetObject) {
-  if (getOutlineSelection().includes(selectableOf(sheetObject))) return
+  if (getOutlineSelection().includes(selectableOf(sheetObject))) {
+    toggleVersionsPanel(false)
+    return
+  }
   selectSheetObjectInOutline(sheetObject)
 }
 

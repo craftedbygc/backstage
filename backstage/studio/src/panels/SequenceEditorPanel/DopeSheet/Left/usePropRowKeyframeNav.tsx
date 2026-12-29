@@ -125,6 +125,7 @@ export function usePropRowKeyframeNav(
             }
             return (
               <NextPrevKeyframeCursors
+                inline
                 cur={
                   cur
                     ? {type: 'on', itemKey: cur.itemKey, toggle}

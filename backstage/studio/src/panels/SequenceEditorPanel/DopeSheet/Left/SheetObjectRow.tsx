@@ -1,4 +1,5 @@
 import type {SequenceEditorTree_SheetObject} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {sheetObjectRowFoldsItsClip} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {Pointer} from '@unseenco/backstage/dataverse'
@@ -9,7 +10,6 @@ import {decideSheetObjectChildRow} from './PropWithChildrenRow'
 import GsapChildClipLeftRow from './GsapChildClipRow'
 import GsapScrollTriggerChildLeftRow from './GsapScrollTriggerChildRow'
 import {setCollapsedSheetItem} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/setCollapsedSheetObjectOrCompoundProp'
-import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {createStudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 import {
   gsapKindBadgeForSheetObject,
