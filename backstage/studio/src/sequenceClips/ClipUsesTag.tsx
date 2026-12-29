@@ -3,9 +3,13 @@ import {usePrism} from '@unseenco/backstage/react'
 import {Menu, MenuItem} from '@unseenco/backstage/studio/primitives'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import {stableVal} from '@unseenco/backstage/studio/utils/stableVal'
-import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import React from 'react'
-import {describeClipUses, getClipsPlayingObject, pluralClips} from './clipModel'
+import {
+  describeClipUses,
+  getClipsPlayingObject,
+  labelOfAddress,
+  pluralClips,
+} from './clipModel'
 import {findObjectOfClipUse, showClipUse} from './openClip'
 import styles from './SequenceClips.module.css'
 
@@ -48,7 +52,7 @@ const ClipUsesTag: React.FC<{sheetObject: SheetObject}> = ({sheetObject}) => {
               disabled={!host}
               onClick={() => host && showClipUse(host, use)}
             >
-              {`${use.sheetId} / ${sheetObjectDisplayName(use.objectKey)} at ${use.clip.start.toFixed(2)}${
+              {`${labelOfAddress(use)} at ${use.clip.start.toFixed(2)}${
                 host && isSheetInPageMode(host.sheet) ? '%' : 's'
               }`}
             </MenuItem>

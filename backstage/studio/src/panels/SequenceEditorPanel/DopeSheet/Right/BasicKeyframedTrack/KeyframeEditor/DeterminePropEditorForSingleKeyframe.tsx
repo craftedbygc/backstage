@@ -3,8 +3,7 @@ import React, {useRef} from 'react'
 import styles from './KeyframeValuePopover.module.css'
 
 import type {PropTypeConfig_AllSimples} from '@unseenco/backstage/propTypes'
-import type {ISimplePropEditorReactProps} from '@unseenco/backstage/studio/propEditors/simpleEditors/ISimplePropEditorReactProps'
-import {simplePropEditorByPropType} from '@unseenco/backstage/studio/propEditors/simpleEditors/simplePropEditorByPropType'
+import {useSimplePropEditor} from '@unseenco/backstage/studio/propEditors/simpleEditors/useSimplePropEditor'
 import type {
   EditingOptionsTree,
   PrimitivePropEditingOptions,
@@ -48,19 +47,6 @@ function HierarchySectionLabel({
         <ChevronDown width={12} height={12} />
       </span>
     </div>
-  )
-}
-
-function editorOwnsLabel(propType: string): boolean {
-  return propType === 'number'
-}
-
-function chipHostClickable(propType: string): boolean {
-  return (
-    propType === 'boolean' ||
-    propType === 'string' ||
-    propType === 'rgba' ||
-    propType === 'image'
   )
 }
 
@@ -122,22 +108,27 @@ export function DeterminePropEditorForKeyframeTree(
 function PrimitivePropEditor(
   p: PrimitivePropEditingOptions & {autoFocusInput?: boolean; indent: number},
 ) {
+  if (p.propConfig.type === 'enum') {
+    // notice: enums are not implemented, yet.
+    return <></>
+  }
+  return <SimplePropEditor {...p} propConfig={p.propConfig} />
+}
+
+function SimplePropEditor(
+  p: PrimitivePropEditingOptions & {
+    propConfig: PropTypeConfig_AllSimples
+    autoFocusInput?: boolean
+    indent: number
+  },
+) {
   const label = p.propConfig.label ?? last(p.pathToProp)
   const editingTools = useEditingToolsForKeyframeEditorPopover(p)
   const labelText = typeof label === 'string' ? label : String(label ?? '')
   const hostClickRef = useRef<((e: React.MouseEvent) => void) | null>(null)
 
-  if (p.propConfig.type === 'enum') {
-    // notice: enums are not implemented, yet.
-    return <></>
-  }
-
-  const PropEditor = simplePropEditorByPropType[p.propConfig.type] as React.FC<
-    ISimplePropEditorReactProps<PropTypeConfig_AllSimples>
-  >
-
-  const ownsLabel = editorOwnsLabel(p.propConfig.type)
-  const interactive = chipHostClickable(p.propConfig.type)
+  const editor = useSimplePropEditor(p.propConfig, labelText)
+  const {ownsLabel, clickable: interactive} = editor
   const rowPaddingLeftPx = propRowPaddingLeft(p.indent)
 
   return (
@@ -146,6 +137,7 @@ function PrimitivePropEditor(
         className={styles.chip}
         data-detail-prop-chip=""
         data-interactive={interactive || undefined}
+        data-layout={editor.layout}
         style={
           ownsLabel ? undefined : {padding: `0 10px 0 ${rowPaddingLeftPx}px`}
         }
@@ -162,20 +154,18 @@ function PrimitivePropEditor(
           className={styles.inputSlot}
           data-full-bleed={ownsLabel || undefined}
         >
-          <PropEditor
-            editingTools={editingTools}
-            propConfig={p.propConfig}
-            value={valueInProp(p.keyframe.value, p.propConfig)}
-            autoFocus={p.autoFocusInput}
-            {...(ownsLabel
-              ? {
-                  label: labelText,
-                  embedded: true,
-                  contentPadding: `0 10px 0 ${rowPaddingLeftPx}px`,
-                }
-              : {})}
-            {...(interactive ? {hostClickRef} : {})}
-          />
+          {editor.render({
+            editingTools,
+            propConfig: p.propConfig,
+            value: valueInProp(p.keyframe.value, p.propConfig),
+            autoFocus: p.autoFocusInput,
+            ...(ownsLabel && {
+              label: labelText,
+              embedded: true,
+              contentPadding: `0 10px 0 ${rowPaddingLeftPx}px`,
+            }),
+            ...(interactive && {hostClickRef}),
+          })}
         </div>
       </div>
     </div>

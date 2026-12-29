@@ -29,6 +29,7 @@ import SheetObject from './SheetObject'
 import isObjectEmpty from './isObjectEmpty'
 import {
   getPropConfigByPath,
+  isPropConfigComposite,
   propTypeConfigPersists,
   stripNonPersistingPropValuesFromMap,
 } from '@unseenco/backstage-shared/propTypes/utils'
@@ -354,7 +355,10 @@ export default class SheetObjectTemplate {
 
     const propConfig = getPropConfigByPath(this.staticConfig, path)
     return propConfig
-      ? propConfig.type === 'path' || !propTypeConfigPersists(propConfig)
+      ? propConfig.type === 'path' ||
+          (!isPropConfigComposite(propConfig) &&
+            propConfig.custom?.keyframes === false) ||
+          !propTypeConfigPersists(propConfig)
       : false
   }
 

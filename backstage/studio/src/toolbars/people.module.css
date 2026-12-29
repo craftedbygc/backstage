@@ -7,7 +7,11 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--studio-seg-on) 88%, white);
+  background: color-mix(
+    in srgb,
+    var(--studio-chip-press) 88%,
+    var(--studio-contrast)
+  );
   color: var(--studio-text);
   font-size: 9.5px;
   line-height: 1;

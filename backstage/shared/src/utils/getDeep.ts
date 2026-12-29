@@ -1,6 +1,5 @@
-import lodashGet from 'lodash-es/get'
 import type {PathToProp} from './addresses'
-import type {SerializableValue} from './types'
+import type {$IntentionalAny, SerializableValue} from './types'
 
 /**
  * Returns the value at `path` of `v`.
@@ -18,6 +17,8 @@ export default function getDeep(
   v: SerializableValue,
   path: PathToProp,
 ): unknown {
-  if (path.length === 0) return v
-  return lodashGet(v, path)
+  // Not lodash's get(): `controls` uses this, and visitors download it.
+  let value = v as $IntentionalAny
+  for (const key of path) value = value?.[key]
+  return value
 }

@@ -23,7 +23,8 @@ import {
   useFloatingPaneLayer,
 } from '@unseenco/backstage/studio/panels/BasePanel/paneStack'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
-import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
+import {detailPanelId} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
+import CombinePanesButton from '@unseenco/backstage/studio/panels/BasePanel/CombinePanesButton'
 import {
   defaultPosition,
   minDims,
@@ -1168,6 +1169,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
       aria-label="Versions"
       data-testid="VersionsPanel"
       data-docked={docked ? '' : undefined}
+      data-pane-card={docked ? undefined : ''}
       data-hidden={visible ? undefined : ''}
       style={{
         ...(docked
@@ -1214,6 +1216,7 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
             <DoubleChevronRight />
           </IconButton>
         </Tooltip>
+        <CombinePanesButton />
         {docked ? null : (
           <Tooltip content="Close versions">
             <IconButton
@@ -1283,13 +1286,13 @@ const VersionsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
  * page never resizes.
  */
 const VersionsPanel: React.FC = () => {
-  const {isDocked, detailsWidth, viewportHeight} = useLayoutMode()
+  const {fillsSlot: isDocked, detailsWidth, viewportHeight} = useLayoutMode()
   const overrideDims = isDocked
     ? {width: detailsWidth, height: viewportHeight, left: 0, top: 0}
     : undefined
   return (
     <BasePanel
-      panelId={'detailPanel' as UIPanelId}
+      panelId={detailPanelId}
       defaultPosition={defaultPosition}
       minDims={minDims}
       overrideDims={overrideDims}

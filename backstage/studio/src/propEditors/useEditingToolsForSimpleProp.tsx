@@ -303,6 +303,7 @@ function createPrism<T extends SerializablePrimitive>(
           contextMenuItems.push({
             type: 'normal',
             label: 'Revert to saved value',
+            forVisitors: true,
             callback: () => {
               getStudio()!.transaction(({stateEditors}) => {
                 revertPropToSavedState(
@@ -502,6 +503,7 @@ function createPrism<T extends SerializablePrimitive>(
       contextMenuItems.push({
         type: 'normal',
         label: 'Reset to default',
+        forVisitors: true,
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
             resetPropToDefault(stateEditors, obj, pathToProp, activeVariant)
@@ -514,6 +516,7 @@ function createPrism<T extends SerializablePrimitive>(
       contextMenuItems.push({
         type: 'normal',
         label: 'Revert to saved value',
+        forVisitors: true,
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
             revertPropToSavedState(stateEditors, obj, pathToProp, propConfig, {

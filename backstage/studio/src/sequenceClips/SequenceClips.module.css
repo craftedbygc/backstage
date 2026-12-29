@@ -98,7 +98,12 @@
   cursor: pointer;
 }
 
-.source:hover {
+.source:disabled {
+  color: var(--studio-text-3);
+  cursor: default;
+}
+
+.source:hover:not(:disabled) {
   background: var(--studio-hover);
 }
 

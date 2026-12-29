@@ -12,7 +12,9 @@ import {
   writeObjectInSheetState,
 } from '@unseenco/backstage-shared/utils/objectInSheetState'
 import {sheetDisplayName} from '@unseenco/backstage-shared/utils/sharedObjects'
+import {isWholeSheetKey} from '@unseenco/backstage-shared/utils/wholeSheet'
 import {
+  SHEET_CLIPS_LABEL,
   SHEET_SETTINGS_LABEL,
   buildChangeTreeFrom,
   flattenTree,
@@ -154,7 +156,11 @@ export function describeTrackChange(s: TrackChangeSummary): string {
 
 /** The label of a change's object row: its full key. */
 export const objectLabel = (c: Pick<ChangedProp, 'objectKey'>) =>
-  c.objectKey ?? SHEET_SETTINGS_LABEL
+  c.objectKey === undefined
+    ? SHEET_SETTINGS_LABEL
+    : isWholeSheetKey(c.objectKey)
+      ? SHEET_CLIPS_LABEL
+      : c.objectKey
 
 /** The groups a change is in, shallow to deep: project, sheet, folders, object. */
 export function changeSteps(

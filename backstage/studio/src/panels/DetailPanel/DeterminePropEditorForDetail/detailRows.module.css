@@ -62,6 +62,16 @@
   pointer-events: auto;
 }
 
+/* A site's visitors get no marks (`layout: 'details-only'`). */
+:global([data-for-visitors]) .list {
+  --gut-x: 0px;
+  --gut-w: 0px;
+}
+
+:global([data-for-visitors]) .gut {
+  display: none;
+}
+
 /* ---- Row ---- */
 
 .row {
@@ -168,6 +178,35 @@
 
 .chip[data-owns-label] > .slot {
   justify-content: stretch;
+}
+
+/* An extension's editor under its label, at its own height. */
+.row[data-layout='block'] {
+  align-items: flex-start;
+}
+
+.row[data-layout='block'] > .chip {
+  height: auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding-bottom: var(--studio-chip-pad-x);
+}
+
+.row[data-layout='block'] .lbl {
+  line-height: var(--studio-row);
+}
+
+/* The slot clips what doesn't fit. An extension's editor can have rings and
+   outlines on controls at its edges: this gives them room, and moves nothing. */
+.slot:has(> [data-custom-editor]) {
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+
+.row[data-layout='block'] > .chip > .slot {
+  margin-block: -6px;
+  padding-block: 6px;
 }
 
 /* Changed rows lift their label; transient values are italic. */

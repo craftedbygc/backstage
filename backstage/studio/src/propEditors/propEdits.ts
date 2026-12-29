@@ -35,6 +35,7 @@ export function makePropStatic(
       ) as SerializablePrimitive,
     },
   )
+  obj.unsetVisitorValue(path)
 }
 
 export function makePropSequenced(
@@ -49,4 +50,5 @@ export function makePropSequenced(
     {...obj.address, pathToProp: path, sequenceVariant: variant},
     propConfig,
   )
+  obj.unsetVisitorValue(path)
 }

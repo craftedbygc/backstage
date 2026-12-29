@@ -37,11 +37,14 @@ import AiBar from './AiBar'
 import MergeDialog from './MergeDialog'
 import UnsavedChangesDialog from './UnsavedChangesDialog'
 import AddClipDialog from '@unseenco/backstage/studio/sequenceClips/AddClipDialog'
+import AddSheetClipDialog from '@unseenco/backstage/studio/sequenceClips/AddSheetClipDialog'
 import {startClipSourceWarnings} from '@unseenco/backstage/studio/sequenceClips/clipSourceWarnings'
 import {
   isBackstageLiteStudio,
   isBackstageLiteStudioLocked,
 } from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {isDetailsOnly} from '@unseenco/backstage/studio/utils/studioLayout'
+import SinglePane from '@unseenco/backstage/studio/panels/SinglePane/SinglePane'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {startAiBridgeWhenConnected} from '@unseenco/backstage/studio/ai/bridge'
 import {startAiRelayWhenSignedIn} from '@unseenco/backstage/studio/ai/relay'
@@ -55,6 +58,11 @@ const INTERNAL_LOGGING = /Playground.+Backstage\.js/.test(
 const HighlightProvider = isBackstageLiteStudioLocked()
   ? React.Fragment
   : DomElementHighlightProvider
+
+/** Runs while Studio is mounted, unless it's only there for a site's visitors. */
+function useDeveloperEffect(start: () => void | (() => void)) {
+  useEffect(() => (isDetailsOnly() ? undefined : start()), [])
+}
 
 function useUIRootLogger() {
   return useMemo(() => {
@@ -103,10 +111,10 @@ export default function UIRoot(props: {
   }, [props.containerShadow])
 
   // Look for a local Backstage dev server (Publish, Save to project).
-  useEffect(() => startDevServerDetection(), [])
-  useEffect(() => startAiBridgeWhenConnected(), [])
-  useEffect(() => startAiRelayWhenSignedIn(), [])
-  useEffect(() => startPublishRequestChecks(), [])
+  useDeveloperEffect(startDevServerDetection)
+  useDeveloperEffect(startAiBridgeWhenConnected)
+  useDeveloperEffect(startAiRelayWhenSignedIn)
+  useDeveloperEffect(startPublishRequestChecks)
   useUpdateCheck()
   useEffect(
     () => (isBackstageLiteStudio() ? undefined : startClipSourceWarnings()),
@@ -151,7 +159,9 @@ export default function UIRoot(props: {
                       <PortalLayer ref={portalLayerRef} />
                       <ChordialOverlay />
                       <LayoutModeProvider>
-                        {dockedMode ? (
+                        {isDetailsOnly() ? (
+                          <SinglePane />
+                        ) : dockedMode ? (
                           <DockedPanelsRoot />
                         ) : (
                           <>
@@ -162,14 +172,19 @@ export default function UIRoot(props: {
                         <Notifier />
                       </LayoutModeProvider>
                       <StateConflictDialog />
-                      <PublishConflictDialog />
-                      <DiskChangeDialog />
-                      <AccessKeyDialog />
-                      <PreviewBar />
-                      <AiBar />
-                      <MergeDialog />
-                      <UnsavedChangesDialog />
+                      {!isDetailsOnly() && (
+                        <>
+                          <PublishConflictDialog />
+                          <DiskChangeDialog />
+                          <AccessKeyDialog />
+                          <PreviewBar />
+                          <AiBar />
+                          <MergeDialog />
+                          <UnsavedChangesDialog />
+                        </>
+                      )}
                       {!isBackstageLiteStudio() && <AddClipDialog />}
+                      {!isBackstageLiteStudio() && <AddSheetClipDialog />}
                     </PointerEventsHandler>
                   )}
                 </HighlightProvider>

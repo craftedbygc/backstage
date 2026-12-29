@@ -190,6 +190,10 @@ const shellCss = `
   color: var(--pg-text);
   font-weight: 500;
 }
+.pg-caption a {
+  color: var(--pg-text);
+  text-underline-offset: 2px;
+}
 .pg-actions {
   display: flex;
   flex: none;

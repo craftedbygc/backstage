@@ -30,7 +30,8 @@
   font: inherit;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color var(--studio-t-fast) var(--studio-ease),
+  transition:
+    background-color var(--studio-t-fast) var(--studio-ease),
     color var(--studio-t-fast) var(--studio-ease);
 }
 
@@ -94,6 +95,10 @@
 }
 .root[data-size='bare'] > .option {
   height: var(--studio-cap-ctl);
+}
+/* No trough for the option to be raised from. */
+.root[data-size='bare'] > .option.option[data-pressed] {
+  background: var(--studio-chip-press);
 }
 
 /* Inside Studio, no clicks while the pointer is dragging something (see

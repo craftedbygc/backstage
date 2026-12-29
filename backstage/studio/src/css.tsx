@@ -11,7 +11,7 @@ import {studioLayers} from './styles/layers'
 /** The shadow root's base: no inherited page styles, and a box-model reset. */
 registerStudioStyles(
   'studio-base',
-  `:host{all:initial;color:white;font-family:var(--studio-font);font-size:13px;font-weight:400;line-height:1.3}` +
+  `:host{all:initial;color:var(--studio-contrast);font-family:var(--studio-font);font-size:13px;font-weight:400;line-height:1.3}` +
     `*{padding:0;margin:0;font-size:100%;font:inherit;vertical-align:baseline;list-style:none;box-sizing:border-box}`,
 )
 

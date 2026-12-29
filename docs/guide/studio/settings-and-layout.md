@@ -21,10 +21,34 @@ are cards over your full-size page:
   reachable;
 - resize from any edge or corner;
 - press a pane to bring it to the front;
-- close it with the **×** in its bar.
+- close it with the **×** in its bar;
+- [merge panes](#merge-floating-panes) into one with tabs.
 
 **Dock panels** switches back. Studio remembers your choice and the layout in
 this browser. **Reset state** → **Reset studio state…** puts the layout back.
+
+### Merge floating panes
+
+Drag a pane onto another's title bar. The bar says **Merge with** and that
+pane's name: let go, and they share one card, with a tab each. **Combine all
+panes** in a pane's bar does it for every open pane at once.
+
+<Shot name="merged-panes" alt="Outline, Details and two panes of the project merged into one floating pane with tabs" />
+
+Tabs work as in the [docked column](#panes), and you can drag them:
+
+- along the bar, to put them in another order;
+- off the bar, to take a pane out. An outline shows where it will float. Let go
+  on another pane's title bar to merge it with that one instead.
+
+**Pane options** (**⋯**) in the bar takes panes apart too:
+
+- **Float this pane** takes out the open tab;
+- **Split all panes** puts each one back where it was.
+
+The toolbar's buttons and shortcuts still show and hide each pane. For one
+that's behind another tab, they bring its tab to the front. The sequencer needs
+more room, so the card is wider while its tab is open.
 
 ## Panes
 
@@ -59,6 +83,7 @@ and **Reset state** leaves them alone.
 
 | Setting                       | Choices                          | Default      | What it does                                                                               |
 | ----------------------------- | -------------------------------- | ------------ | ------------------------------------------------------------------------------------------ |
+| **Colour mode**               | System, Light, Dark              | System       | System follows your computer’s light or dark mode.                                         |
 | **UI scale**                  | 80%, 90%, 100%, 110%, 125%, 150% | 100%         | The size of everything in Studio. Your page is unchanged.                                  |
 | **Motion**                    | System, Reduced                  | System       | Reduced keeps Studio’s menus and panels from moving.                                       |
 | **Tooltips**                  | On, off                          | On           | Names and shortcuts when you hover a control.                                              |
@@ -69,6 +94,13 @@ and **Reset state** leaves them alone.
 | **New version notices**       | On, off                          | On           | Asks npm once a day for a newer Backstage.js.                                              |
 
 <!-- /sync -->
+
+#### Colour mode
+
+Studio is light or dark to match your computer, and changes with it while it's
+open. Pick **Light** or **Dark** to keep it that way. Your page isn't affected.
+The setting is missing when the project has a [theme](../extend/themes.md) for
+one mode only.
 
 ### Project settings
 
@@ -89,8 +121,9 @@ can commit them:
 <!-- /sync -->
 
 A value set in the project's [code](../reference/studio-options.md) wins, and
-its row then says **Set in your code.** Without a dev server, and on deployed
-sites, these settings are read-only and come from the code.
+its row then says **Set in your code.** An accent colour from the project's
+[theme](../extend/themes.md) says **Set by the theme.** Without a dev server,
+and on deployed sites, these settings are read-only and come from the code.
 
 The tab also shows which dev server Studio is connected to and the state file of
 each project on the page.

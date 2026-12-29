@@ -1,4 +1,7 @@
-import type {RemoteVersionsProvider} from '@unseenco/backstage/studio'
+import type {
+  RemoteVersionsProvider,
+  StudioTheme,
+} from '@unseenco/backstage/studio'
 import {isEmbed, prepareEmbed} from './embed'
 
 /**
@@ -27,6 +30,18 @@ export function versionsMode(
 ) {
   const mode = new URLSearchParams(location.search).get('mode')
   return mode === 'dev' || mode === 'remote' ? mode : fallback
+}
+
+/** `?theme={"accent":"#5b6cff"}` shows a demo with a Studio theme. */
+function themeFromUrl(): {theme?: StudioTheme} {
+  const theme = new URLSearchParams(location.search).get('theme')
+  if (!theme) return {}
+  try {
+    return {theme: JSON.parse(theme)}
+  } catch {
+    console.warn('?theme= isn’t valid JSON, so it was ignored.')
+    return {}
+  }
 }
 
 type CreateProvider = (opts: {
@@ -61,7 +76,9 @@ export function demoStudio(
   } = {},
 ) {
   // No saved versions in a docs page.
-  if (isEmbed) return {persistenceKey: prepareEmbed(projectId)}
+  if (isEmbed) {
+    return {persistenceKey: prepareEmbed(projectId), ...themeFromUrl()}
+  }
   const provider =
     instead ??
     (hasVersionsServer
@@ -72,6 +89,7 @@ export function demoStudio(
         })
       : undefined)
   return {
+    ...themeFromUrl(),
     persistenceKey: `playground/${projectId}`,
     ...(provider && {remoteVersions: {mode, provider}}),
   }

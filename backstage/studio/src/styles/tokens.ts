@@ -12,6 +12,11 @@
  * text, soft and line colours from one hex each; `studio.initialize({accentHex})`
  * sets the action, selection and keyframe roles together.
  *
+ * There are two sets of knobs, one per colour scheme: dark (C · Tray) and
+ * light. What a scheme needs beyond its knobs (which way surfaces lift, shadows,
+ * curve colours) is in `schemes`. A theme supplies its own knobs over them
+ * (`theme.ts`).
+ *
  * {@link refreshStudioTokenSheet} registers them for every Studio root.
  */
 
@@ -19,10 +24,19 @@ import {
   getStudioScale,
   storeStudioScale,
 } from '@unseenco/backstage/studio/styles/studioScale'
+import {storeColorSchemeSetting} from '@unseenco/backstage/studio/styles/studioColorScheme'
 import userReadableTypeOfValue from '@unseenco/backstage-shared/utils/userReadableTypeOfValue'
 import {registerStudioStyles} from '@unseenco/backstage/studio/styles/styleRegistry'
 
+export type StudioColorScheme = 'dark' | 'light'
+
+/** The user's choice: a scheme, or whatever the system is set to. */
+export type StudioColorSchemeSetting = StudioColorScheme | 'system'
+
 export type StudioTokenKnobs = {
+  /** Picks the defaults for the other knobs, and how colours derive from them. */
+  scheme: StudioColorScheme
+
   /** Publish, Play, primary buttons, status dot. */
   action: string
   /** Selected object, playhead, focus, active toggles. */
@@ -46,7 +60,7 @@ export type StudioTokenKnobs = {
   popoverBg: string
   viewportBg: string
 
-  /** White opacities. */
+  /** Opacities of the scheme's ink: white on dark, near-black on light. */
   textPrimary: number
   textSecondary: number
   textTertiary: number
@@ -83,6 +97,8 @@ export type StudioTokenKnobs = {
 
 /** C · Tray's values, as signed off on 2026-12-19. */
 export const studioTokenDefaults: Readonly<StudioTokenKnobs> = Object.freeze({
+  scheme: 'dark',
+
   action: '#eaddcd',
   selection: '#eaddcd',
   keyframe: '#eaddcd',
@@ -130,14 +146,50 @@ export const studioTokenDefaults: Readonly<StudioTokenKnobs> = Object.freeze({
   durationScale: 1,
 })
 
+/** The light scheme: white cards on a grey tray, with the cream as an umber. */
+export const studioLightTokenDefaults: Readonly<StudioTokenKnobs> =
+  Object.freeze({
+    ...studioTokenDefaults,
+    scheme: 'light',
+
+    action: '#6b533a',
+    selection: '#6b533a',
+    keyframe: '#6b533a',
+    unsaved: '#8a5e00',
+    danger: '#a3231e',
+    ok: '#1c713a',
+    sideRemote: '#b04329',
+    sideLocal: '#146a91',
+    sidePublished: '#626268',
+
+    trayBg: '#e2e2e6',
+    panelBg: '#ffffff',
+    controlBg: '#f1f1f3',
+    fieldBg: '#ececef',
+    popoverBg: '#ffffff',
+    viewportBg: '#ffffff',
+
+    textPrimary: 0.94,
+    textSecondary: 0.78,
+    textTertiary: 0.67,
+    textDisabled: 0.38,
+    line: 0.12,
+    hover: 0.05,
+    edge: 0.9,
+    edgeStrong: 0.2,
+  })
+
+const defaultsOf = (scheme: StudioColorScheme) =>
+  scheme === 'light' ? studioLightTokenDefaults : studioTokenDefaults
+
 /** `--studio-<name>` → value. */
 export type StudioTokens = Record<`--studio-${string}`, string>
 
-type Rgb = [number, number, number]
+export type Rgb = [number, number, number]
 
 const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
 
-function parseHex(value: string): Rgb | undefined {
+export function parseHex(value: string): Rgb | undefined {
   const m = HEX_RE.exec(String(value).trim())
   if (!m) return undefined
   let x = m[1]
@@ -149,16 +201,103 @@ function parseHex(value: string): Rgb | undefined {
   ]
 }
 
-const hexOf = (c: Rgb) =>
+export const hexOf = (c: Rgb) =>
   '#' + c.map((u) => ('0' + u.toString(16)).slice(-2)).join('')
 
 /** Rounds to 3 decimals and clamps at 0, like the canvas. */
 const f3 = (x: number) => String(Math.round(Math.max(0, x) * 1000) / 1000)
 
-const white = (alpha: number) => `rgba(255,255,255,${f3(alpha)})`
+const WHITE: Rgb = [255, 255, 255]
+const BLACK: Rgb = [0, 0, 0]
 
-const lift = (c: Rgb, t: number) =>
-  `rgb(${c.map((u) => Math.round(u + (255 - u) * t)).join(',')})`
+const mix = (c: Rgb, to: Rgb, t: number) =>
+  c.map((u, i) => Math.round(u + (to[i] - u) * t)) as Rgb
+
+const rgb = (c: Rgb) => `rgb(${c.join(',')})`
+
+/**
+ * What a colour scheme needs beyond its knobs. `ink` is what text, lines and
+ * hover states are drawn in, at the knobs' opacities.
+ */
+const schemes: Record<
+  StudioColorScheme,
+  {
+    ink: Rgb
+    /** The strongest ink, for mixing a colour towards the text. */
+    contrast: string
+    /** Fixed token values. */
+    tokens: Record<string, string>
+  }
+> = {
+  dark: {
+    ink: WHITE,
+    contrast: '#ffffff',
+    tokens: {
+      'kf-sel': '#ffffff',
+      'kf-sel-span': 'rgba(255,255,255,.5)',
+      'line-strong': 'rgba(255,255,255,.18)',
+      'chip-ring': 'inset 0 1px 0 rgba(255,255,255,.035)',
+      'chip-ring-hover': 'inset 0 0 0 1px rgba(255,255,255,.11)',
+      'chip-shadow': '0 4px 12px rgba(0,0,0,.35)',
+      'pop-shadow': '0 18px 44px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.4)',
+      // Floating surfaces only (panes, toolbar capsules): one soft layer.
+      'pane-shadow': '0 4px 8px rgb(0 0 0 / 24%)',
+      'float-shadow': '0 24px 60px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35)',
+      backdrop: 'rgba(0,0,0,.5)',
+      tip: '#f4f4f5',
+      'tip-line': 'rgba(0,0,0,.2)',
+      'tip-shadow': '0 6px 18px rgba(0,0,0,.4)',
+      'on-accent-line': 'rgba(0,0,0,.18)',
+      grid: 'rgba(255,255,255,.04)',
+      'grid-row': 'rgba(255,255,255,.05)',
+      'track-bg': 'rgba(255,255,255,.03)',
+      'past-end': 'rgba(0,0,0,.3)',
+      'curve-a': '#e8846f',
+      'curve-b': '#6fc3e8',
+      'curve-c': '#8fcf7e',
+      'curve-d': '#c597e8',
+      'curve-e': '#e8c46f',
+      'curve-f': '#e86fa4',
+      checker:
+        'linear-gradient(45deg,#555 25%,transparent 25%,transparent 75%,#555 75%),linear-gradient(45deg,#555 25%,#888 25%,#888 75%,#555 75%)',
+    },
+  },
+  light: {
+    ink: [23, 23, 26],
+    contrast: '#000000',
+    tokens: {
+      'kf-sel': '#17171a',
+      'kf-sel-span': 'rgba(23,23,26,.6)',
+      'line-strong': 'rgba(23,23,26,.24)',
+      'chip-ring': 'inset 0 0 0 1px rgba(23,23,26,.05)',
+      'chip-ring-hover': 'inset 0 0 0 1px rgba(23,23,26,.16)',
+      'chip-shadow': '0 4px 12px rgba(23,23,26,.16)',
+      'pop-shadow': '0 18px 44px rgba(23,23,26,.2),0 2px 8px rgba(23,23,26,.1)',
+      // With a hairline, so white panes stand out from a white page.
+      'pane-shadow':
+        '0 0 0 1px rgba(23,23,26,.08),0 4px 12px rgba(23,23,26,.12)',
+      'float-shadow':
+        '0 24px 60px rgba(23,23,26,.22),0 2px 10px rgba(23,23,26,.12)',
+      backdrop: 'rgba(23,23,26,.32)',
+      tip: '#26262a',
+      'tip-line': 'rgba(255,255,255,.28)',
+      'tip-shadow': '0 6px 18px rgba(23,23,26,.24)',
+      'on-accent-line': 'rgba(255,255,255,.35)',
+      grid: 'rgba(23,23,26,.09)',
+      'grid-row': 'rgba(23,23,26,.07)',
+      'track-bg': 'rgba(23,23,26,.03)',
+      'past-end': 'rgba(23,23,26,.08)',
+      'curve-a': '#c64f36',
+      'curve-b': '#1b7fae',
+      'curve-c': '#3f8a2c',
+      'curve-d': '#8a50bb',
+      'curve-e': '#97700f',
+      'curve-f': '#c23a74',
+      checker:
+        'linear-gradient(45deg,#c4c4c8 25%,transparent 25%,transparent 75%,#c4c4c8 75%),linear-gradient(45deg,#c4c4c8 25%,#fff 25%,#fff 75%,#c4c4c8 75%)',
+    },
+  },
+}
 
 function relativeLuminance([r, g, b]: Rgb) {
   const lin = (u: number) => {
@@ -168,25 +307,49 @@ function relativeLuminance([r, g, b]: Rgb) {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
 
+/** WCAG contrast between two opaque colours, 1 to 21. */
+export function contrastRatio(a: Rgb, b: Rgb) {
+  const [low, high] = [relativeLuminance(a), relativeLuminance(b)].sort(
+    (x, y) => x - y,
+  )
+  return (high + 0.05) / (low + 0.05)
+}
+
+/** `c`, darkened until it can be read as text on `bg` (WCAG AA). */
+function readableOn(c: Rgb, bg: Rgb): Rgb {
+  let out = c
+  for (let t = 0.04; contrastRatio(out, bg) < 4.5 && t <= 1; t += 0.04) {
+    out = mix(c, BLACK, t)
+  }
+  return out
+}
+
 /**
  * A colour role derived from one hex:
- * - `ink`: text on a fill of the role (dark for light roles, white otherwise)
- * - `text`: the role as text on dark panels (halfway to white)
+ * - `ink`: text on a fill of the role, dark or white, whichever reads better
+ * - `text`: the role as text on panels (towards white on dark, black on light)
  * - `alpha(x)`: the role at an opacity (soft fills ≈ .13, lines .55, rings .75)
+ *
+ * On light, a pale role would vanish against the panels. With `panel`, the role
+ * is darkened until it reads on that colour.
  */
-export function deriveStudioRole(hex: string) {
-  const c = parseHex(hex)
-  if (!c) throw new Error(`Not a hex colour: ${hex}`)
+export function deriveStudioRole(
+  hex: string,
+  scheme: StudioColorScheme = 'dark',
+  panel?: string,
+) {
+  const given = parseHex(hex)
+  if (!given) throw new Error(`Not a hex colour: ${hex}`)
+  const onLight = scheme === 'light'
+  const c =
+    onLight && panel ? readableOn(given, parseHex(panel) ?? WHITE) : given
   const [r, g, b] = c
-  const light = relativeLuminance(c) > 0.25
+  const darkInk = mix(c, BLACK, 0.86)
+  const takesDarkInk = contrastRatio(c, darkInk) > contrastRatio(c, WHITE)
   return {
     base: hexOf(c),
-    ink: light
-      ? `rgb(${Math.round(r * 0.14)},${Math.round(g * 0.14)},${Math.round(
-          b * 0.14,
-        )})`
-      : '#ffffff',
-    text: lift(c, 0.5),
+    ink: takesDarkInk ? rgb(darkInk) : '#ffffff',
+    text: rgb(onLight ? mix(c, BLACK, 0.2) : mix(c, WHITE, 0.5)),
     alpha: (x: number) => `rgba(${r},${g},${b},${x})`,
   }
 }
@@ -211,12 +374,14 @@ const colourKnobs = [
 
 /** Knobs with defaults filled in; bad colours and numbers fall back to the defaults. */
 function resolveKnobs(overrides: Partial<StudioTokenKnobs>): StudioTokenKnobs {
-  const k: StudioTokenKnobs = {...studioTokenDefaults}
+  const defaults = defaultsOf(overrides.scheme === 'light' ? 'light' : 'dark')
+  const k: StudioTokenKnobs = {...defaults}
   for (const [key, value] of Object.entries(overrides) as Array<
     [keyof StudioTokenKnobs, unknown]
   >) {
+    if (key === 'scheme') continue
     if (value === undefined || value === null || value === '') continue
-    const def = studioTokenDefaults[key]
+    const def = defaults[key]
     if ((colourKnobs as readonly string[]).includes(key)) {
       if (parseHex(String(value))) (k as any)[key] = String(value)
     } else if (typeof def === 'number') {
@@ -237,12 +402,16 @@ export function deriveStudioTokens(
   overrides: Partial<StudioTokenKnobs> = {},
 ): StudioTokens {
   const k = resolveKnobs(overrides)
-  const s: Record<string, string> = {}
+  const onLight = k.scheme === 'light'
+  const scheme = schemes[k.scheme]
+  const s: Record<string, string> = {...scheme.tokens}
+  const role = (hex: string) => deriveStudioRole(hex, k.scheme, k.panelBg)
+  const ink = (alpha: number) => `rgba(${scheme.ink.join(',')},${f3(alpha)})`
 
   // colour roles
-  const act = deriveStudioRole(k.action)
-  const sel = deriveStudioRole(k.selection)
-  const key = deriveStudioRole(k.keyframe)
+  const act = deriveStudioRole(k.action, k.scheme)
+  const sel = role(k.selection)
+  const key = role(k.keyframe)
   s['act'] = act.base
   s['act-ink'] = act.ink
   s['accent'] = sel.base
@@ -259,9 +428,7 @@ export function deriveStudioTokens(
   s['key-soft'] = key.alpha(0.14)
   s['key-line'] = key.alpha(0.55)
   s['fill'] = key.alpha(0.14)
-  s['kf-sel'] = '#ffffff'
   s['kf-sel-ring'] = key.alpha(0.75)
-  s['kf-sel-span'] = 'rgba(255,255,255,.5)'
 
   // backgrounds; hover and selected states come from the control background
   const ctl = parseHex(k.controlBg)!
@@ -273,69 +440,60 @@ export function deriveStudioTokens(
   s['panel-g'] = String(panelRgb[1])
   s['panel-b'] = String(panelRgb[2])
   s['chip'] = hexOf(ctl)
-  s['chip-hover'] = lift(ctl, 0.03)
-  s['seg-on'] = lift(ctl, 0.06)
+  s['chip-hover'] = rgb(onLight ? mix(ctl, BLACK, 0.04) : mix(ctl, WHITE, 0.03))
+  s['chip-press'] = rgb(onLight ? mix(ctl, BLACK, 0.08) : mix(ctl, WHITE, 0.06))
+  // The raised option of a segmented control: a white one on light.
+  s['seg-on'] = onLight ? s['panel'] : s['chip-press']
   s['field'] = hexOf(parseHex(k.fieldBg)!)
   s['seg-bg'] = hexOf(parseHex(k.fieldBg)!)
   s['pop'] = hexOf(parseHex(k.popoverBg)!)
   s['vp-bg'] = hexOf(parseHex(k.viewportBg)!)
 
   // text
-  s['text'] = white(k.textPrimary)
-  s['text-2'] = white(k.textSecondary)
-  s['text-3'] = white(k.textTertiary)
-  s['text-4'] = white(k.textDisabled)
+  s['contrast'] = scheme.contrast
+  s['text'] = ink(k.textPrimary)
+  s['text-2'] = ink(k.textSecondary)
+  s['text-3'] = ink(k.textTertiary)
+  s['text-4'] = ink(k.textDisabled)
 
   // lines, edges, overlays
-  s['line'] = white(k.line)
-  s['line-soft'] = white(k.line - 0.03)
-  s['line-strong'] = 'rgba(255,255,255,.18)'
-  s['field-line'] = white(k.line - 0.01)
-  s['field-line-hover'] = white(k.line + 0.05)
-  s['hover'] = white(k.hover)
-  s['press'] = white(k.hover + 0.025)
-  s['chip-ring'] = 'inset 0 1px 0 rgba(255,255,255,.035)'
-  s['chip-ring-hover'] = 'inset 0 0 0 1px rgba(255,255,255,.11)'
-  s['chip-shadow'] = '0 4px 12px rgba(0,0,0,.35)'
-  s['edge'] = `inset 0 1px 0 ${white(k.edge)}`
-  s['edge-strong'] = `inset 0 1px 0 ${white(k.edgeStrong)}`
-  s['pop-line'] = white(k.line + 0.01)
-  s['pop-shadow'] = '0 18px 44px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.4)'
-  s['menu-hl'] = white(k.hover + 0.015)
-  // Floating surfaces only (panes, toolbar capsules): one soft layer.
-  s['pane-shadow'] = '0 4px 8px rgb(0 0 0 / 24%)'
-  s['float-shadow'] = '0 24px 60px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35)'
-  s['tip'] = '#f4f4f5'
-  s['tip-ink'] = s['bg']
-  s['grid'] = 'rgba(255,255,255,.04)'
-  s['grid-row'] = 'rgba(255,255,255,.05)'
-  s['track-bg'] = 'rgba(255,255,255,.03)'
-  s['past-end'] = 'rgba(0,0,0,.3)'
+  s['line'] = ink(k.line)
+  s['line-soft'] = ink(k.line - 0.03)
+  s['field-line'] = ink(k.line - 0.01)
+  s['field-line-hover'] = ink(k.line + 0.05)
+  s['hover'] = ink(k.hover)
+  s['press'] = ink(k.hover + 0.025)
+  s['edge'] = `inset 0 1px 0 rgba(255,255,255,${f3(k.edge)})`
+  s['edge-strong'] = `inset 0 1px 0 rgba(255,255,255,${f3(k.edgeStrong)})`
+  s['pop-line'] = ink(k.line + 0.01)
+  s['menu-hl'] = ink(k.hover + 0.015)
+  s['tip-ink'] = onLight ? '#ffffff' : s['bg']
 
   // status
-  const unsaved = deriveStudioRole(k.unsaved)
-  const danger = deriveStudioRole(k.danger)
-  const ok = deriveStudioRole(k.ok)
+  const unsaved = role(k.unsaved)
+  const danger = role(k.danger)
+  const ok = role(k.ok)
   s['unsaved'] = unsaved.base
   s['unsaved-soft'] = unsaved.alpha(0.13)
   s['danger'] = danger.base
   s['danger-soft'] = danger.alpha(0.13)
+  s['danger-line'] = danger.alpha(0.6)
   s['ok'] = ok.base
   s['ok-soft'] = ok.alpha(0.13)
 
   // version sides
-  s['side-remote'] = deriveStudioRole(k.sideRemote).base
-  s['side-local'] = deriveStudioRole(k.sideLocal).base
-  s['side-published'] = deriveStudioRole(k.sidePublished).base
+  s['side-remote'] = role(k.sideRemote).base
+  s['side-local'] = role(k.sideLocal).base
+  s['side-published'] = role(k.sidePublished).base
 
-  // graph editor and colour picker
-  s['curve-a'] = '#e8846f'
-  s['curve-b'] = '#6fc3e8'
+  // over the page or a colour, so the same on dark and light
+  s['page-hl'] = 'rgba(0,180,255,.95)'
+  s['page-hl-line'] = 'rgba(0,180,255,.5)'
+  s['page-hl-soft'] = 'rgba(0,180,255,.1)'
+  s['page-hl-shadow'] = '0 0 6px rgba(0,0,0,.85)'
   s['handle-ring'] = '0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.4)'
-  s['checker'] =
-    'linear-gradient(45deg,#555 25%,transparent 25%,transparent 75%,#555 75%),linear-gradient(45deg,#555 25%,#888 25%,#888 75%,#555 75%)'
   s['cp-sv-bg'] =
-    'linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(218 100% 50%))'
+    'linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent)'
   s['cp-hue-bg'] = 'linear-gradient(to right,red,#ff0,lime,cyan,blue,#f0f,red)'
 
   // corner radius
@@ -422,6 +580,10 @@ const ACCENT_HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 
 let currentStudioAccentHex = studioAccentHex
 let motionReduced = false
+let colorScheme: StudioColorSchemeSetting = 'system'
+
+type ThemeKnobs = Record<StudioColorScheme, Partial<StudioTokenKnobs>>
+let themeKnobs: ThemeKnobs = {dark: {}, light: {}}
 
 export function getStudioAccentHex(): string {
   return currentStudioAccentHex
@@ -457,18 +619,50 @@ export function setStudioMotionReduced(reduced: boolean): void {
   refreshStudioTokenSheet()
 }
 
-/** The design tokens for the current accent. */
-export function getStudioDesignTokens(): StudioTokens {
+/** Dark, light, or in step with the system. */
+export function setStudioColorScheme(setting: StudioColorSchemeSetting): void {
+  if (setting === colorScheme) return
+  colorScheme = setting
+  refreshStudioTokenSheet()
+  // After the sheet, so what redraws on this reads the new tokens.
+  storeColorSchemeSetting(setting)
+}
+
+/** A theme's knobs, which win over the accent. For `applyStudioTheme`. */
+export function setStudioThemeKnobs(knobs: ThemeKnobs): void {
+  themeKnobs = knobs
+  refreshStudioTokenSheet()
+}
+
+/** The design tokens for the current accent and theme. */
+export function getStudioDesignTokens(
+  scheme: StudioColorScheme = 'dark',
+): StudioTokens {
   const hex = getStudioAccentHex()
-  return deriveStudioTokens(
-    hex === studioAccentHex ? {} : {action: hex, selection: hex, keyframe: hex},
+  return deriveStudioTokens({
+    scheme,
+    ...(hex !== studioAccentHex && {
+      action: hex,
+      selection: hex,
+      keyframe: hex,
+    }),
+    ...themeKnobs[scheme],
+  })
+}
+
+/** The light tokens that aren't the same on dark. */
+function lightOnlyTokens(dark: StudioTokens): StudioTokens {
+  return Object.fromEntries(
+    Object.entries(getStudioDesignTokens('light')).filter(
+      ([name, value]) => dark[name as keyof StudioTokens] !== value,
+    ),
   )
 }
 
 /**
- * Icons draw with `currentColor`, which is a translucent white. Where two
+ * Icons draw with `currentColor`, which is a translucent ink. Where two
  * strokes of an icon meet or cross, the translucent colour is painted twice,
- * leaving a brighter joint. Flatten the SVG's colour onto the panel colour
+ * leaving a stronger joint. Flatten the SVG's colour onto the panel colour
  * so it's opaque and looks the same as the translucent one over the panel.
  * Opaque colours (alpha 1) pass through unchanged.
  */
@@ -485,6 +679,10 @@ export const insideStudioAttr = 'data-inside-studio'
  */
 export function refreshStudioTokenSheet(): void {
   const tokens = getStudioDesignTokens()
+  // Native controls too. `!important` for the reset, as with `zoom` below.
+  const light = `:host,:root{${studioTokensToCss(
+    lightOnlyTokens(tokens),
+  )}}:host{color-scheme:light!important;}`
   const scale = getStudioScale()
   const reducedMotion = `:host,:root{${studioTokensToCss(
     studioReducedMotionTokens(tokens),
@@ -492,6 +690,11 @@ export function refreshStudioTokenSheet(): void {
   registerStudioStyles(
     'studio-tokens',
     `:host,:root{${studioTokensToCss(tokens)}}` +
+      (colorScheme === 'dark'
+        ? ''
+        : colorScheme === 'light'
+          ? light
+          : `@media (prefers-color-scheme: light){${light}}`) +
       // Not on `:root`: that would scale a page.
       // `!important` because the later reset sheet sets every `:host` property.
       (scale === 1

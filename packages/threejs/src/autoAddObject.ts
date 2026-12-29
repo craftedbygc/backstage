@@ -241,6 +241,7 @@ export function autoAddObject<T extends Object3D>(
       scene: buildSceneProps(object, {
         exclude: resolved.exclude.scene,
         include: resolved.include.scene,
+        project: sheet.project,
       }),
       morphs: buildMorphProps(object, {
         exclude: resolved.exclude.morphs,

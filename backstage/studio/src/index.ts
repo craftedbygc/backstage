@@ -146,8 +146,19 @@ export type {
   SheetDetailsButtonContext,
 } from './panels/DetailPanel/detailsButtons/detailsButtonsRegistry'
 
+export type {
+  StudioTheme,
+  StudioThemeColors,
+} from '@unseenco/backstage-shared/devServerProtocol'
 export type {IScrub} from './Scrub'
 export {definePane} from './BackstageStudio'
+export {definePropEditor} from './propEditors/custom/propEditorDefinition'
+export type {
+  EditedPropValue,
+  IEditedProp,
+  PropEditorContext,
+  PropEditorDefinition,
+} from './propEditors/custom/propEditorDefinition'
 export type {Ease, EasePresetsOption} from './easing/easePresets'
 export type {
   IStudio,

@@ -3,6 +3,85 @@
 ## Unreleased
 
 - New features
+  - **Studio:** Merge floating panes into one with tabs: drag a pane onto
+    another's title bar, or press **Combine all panes** in a pane's bar. It
+    works for Outline, Details, the sequencer and extension panes. Drag a tab
+    along the bar to reorder it, or off the bar to take its pane out again. See
+    [Merge floating panes](https://backstage.unseen.co/docs/guide/studio/settings-and-layout#merge-floating-panes).
+  - **Studio, Studio Lite:** `studio.initialize({layout: 'single-pane'})` shows
+    one floating pane instead of Outline and Details: every object is a folder
+    with its props in it. `paneAnchor` sets where it starts. With
+    `layout: 'details-only'` that pane is all there is, for a site's visitors.
+    See
+    [One pane instead of many](https://backstage.unseen.co/docs/guide/lite/single-pane).
+  - **Studio, Studio Lite:** Light mode. Studio follows your computer's light or
+    dark setting, live, so it opens light if that's what your system is set to.
+    **Colour mode** in **Settings** → **You** picks one instead. An accent
+    colour that is too pale to read on white is darkened there, except on
+    buttons. See
+    [Colour mode](https://backstage.unseen.co/docs/guide/studio/settings-and-layout#colour-mode).
+    Extension panes switch too if they use Studio's classes and `--studio-*`
+    properties; one with its own light text needs to change to them.
+  - **Studio, Studio Lite, dev server:** Themes. `studio.initialize({theme})`,
+    or `settings.theme` in `backstage.config.json`, sets Studio's colours for
+    dark and light, corners, fonts, text size and row heights. Setting `panel`
+    moves the other backgrounds with it, a theme for one colour mode keeps
+    Studio in that mode, and on a local page Studio warns about text that is
+    hard to read. `accentHex` still works, as short for `theme: {accent}`. There
+    is a `backstage-theme` skill for coding agents. See
+    [Themes](https://backstage.unseen.co/docs/guide/extend/themes).
+  - **Core, Core Lite:** Visitor controls. `controls([orb.props.size])` from the
+    new entry point `@unseenco/backstage/controls` lets a page's visitors change
+    the props you list, with inputs you make yourself and no Studio. Their
+    values go on top of saved ones and keyframes, are never written to the
+    state, and can be reset, kept in `localStorage` or put in a link.
+    `describeProps()` gives a prop's type, label, range, step and options. See
+    [Visitor controls](https://backstage.unseen.co/docs/guide/build/visitor-controls).
+  - **Core, Core Lite:** A ready-made panel for visitors. `<bs-panel>` from
+    `@unseenco/backstage/controls/elements` makes a slider, colour picker,
+    switch, menu or text field for each prop you give `controls()`, in any
+    framework and without Studio. It takes a theme like Studio's, or CSS
+    variables and `::part()`. `createControl()` makes one control for a layout
+    of your own. See
+    [Visitor panel](https://backstage.unseen.co/docs/guide/build/visitor-panel).
+  - **Core, Studio:** Custom prop types. `types.custom()` gives a built-in type
+    its own control, or makes a new kind of value that saves, animates and
+    undoes like the rest. The control is plain DOM or any framework: register it
+    with `studio.extend({propEditors: [definePropEditor({…})]})`. Agents can
+    read and set these props too. See
+    [Custom prop types](https://backstage.unseen.co/docs/guide/extend/custom-props).
+  - **Three.js:** Scenes registered with `autoAddObject()` have an `environment`
+    prop: drop an `.hdr` file on it in Studio to light the scene, with a preview
+    of the file. `hdrFile()` and `loadHdr()` do the same for a prop of your own.
+    See
+    [Environment maps](https://backstage.unseen.co/docs/guide/integrations/three-js#environment-maps).
+  - **Core, Studio:** `types.file()` takes `accept: ['.glb']`, the file
+    extensions people can pick or drop.
+  - **Core, Studio:** Play a whole sheet on another sheet's timeline, such as a
+    background that several pages share. Click **+** in the sequencer, or
+    right-click the sheet in the outline and choose **Add sheet to sequence…**,
+    then move, stretch, trim or loop it like any animation clip. **−** on its
+    row removes it. It plays without Studio too, and agents can add these clips
+    over MCP. If your code also plays the other sheet, the one that moved last
+    leads. See
+    [Whole sheets](https://backstage.unseen.co/docs/guide/studio/animation-clips#whole-sheets).
+- Changes
+  - **Studio:** A short hex colour doubles each digit, as in CSS: `#f80` is
+    `#ff8800`. It was read as `#f80f80`.
+  - **Studio:** Text on a button in a custom accent colour is black or white,
+    whichever reads better. On dark it was white for more mid-tones, some of
+    them hard to read.
+  - **Studio:** Some small, faint text is a little stronger on dark, so it meets
+    WCAG AA: bar labels and lengths in the sequencer, frame numbers between
+    seconds, a keyframe popover's prop path, shortcuts on a highlighted menu
+    item, and the merge dialog's scale and empty values.
+- Bug fixes
+  - **Studio:** Files picked for a `types.file()` prop, and images and files in
+    keyframes, no longer disappear when the page reloads, and are in the
+    exported zip.
+  - **Studio:** Replacing the file of an image or file prop is one undo step. It
+    used to be two, the first of which left the prop empty.
+
   - **Studio, versions:** A custom `RemoteVersionsProvider` can set `inBrowser`
     for versions that only this browser sees. Studio then says so in the
     Versions panel and Save version, and asks for no name.

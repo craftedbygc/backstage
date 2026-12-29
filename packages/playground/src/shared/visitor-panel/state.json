@@ -1,0 +1,72 @@
+{
+  "sheetsById": {
+    "Studio": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 4,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Poster": {
+              "trackData": {
+                "t-ridges-height": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Poster:[\"ridges\",\"height\"]",
+                  "keyframes": [
+                    {
+                      "id": "gAH262Rz4E",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "ANfvtzZAww",
+                      "position": 3.6,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 250
+                    }
+                  ]
+                },
+                "t-sun-rise": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Poster:[\"sun\",\"rise\"]",
+                  "keyframes": [
+                    {
+                      "id": "SvLMHtfEgP",
+                      "position": 0.4,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "o3OfohrCVw",
+                      "position": 4,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 0.62
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"ridges\",\"height\"]": "t-ridges-height",
+                "[\"sun\",\"rise\"]": "t-sun-rise"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["P8diAu8hVv-GP-Hz"]
+}

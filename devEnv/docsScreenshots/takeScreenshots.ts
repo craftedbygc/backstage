@@ -57,6 +57,7 @@ async function take(browser: Browser, name: string, shot: Shot) {
     viewport,
     deviceScaleFactor: 2,
     reducedMotion: 'reduce',
+    // Studio follows the system; the docs, and their pictures, are dark.
     colorScheme: 'dark',
   })
   try {

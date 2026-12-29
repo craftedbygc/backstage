@@ -22,6 +22,8 @@ import {getGsapStudioOutlineMenuItems} from '@unseenco/backstage/studio/gsap/gsa
 import GsapReadOnlyDetailsPanel from '@unseenco/backstage/studio/gsap/details/GsapReadOnlyDetailsPanel'
 import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap/gsapStudioRegistryRevision'
 import {val} from '@unseenco/backstage/dataverse'
+import {isSheetObjectVisibleInOutline} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
+import {isSinglePane} from '@unseenco/backstage/studio/utils/studioLayout'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 /** Props shown from another object (`showPropsOf`), e.g. a shared material. */
@@ -111,7 +113,14 @@ const ObjectDetails: React.FC<{
   nameMatched?: boolean
 }> = ({obj, inSection, nameMatched}) => {
   const config = useVal(obj.template.configPointer)
-  const showPropsOf = useVal(obj.template.showPropsOfPointer)
+  const showPropsOf = usePrism(
+    () =>
+      val(obj.template.showPropsOfPointer).filter(
+        // The single pane has a folder for each object.
+        (source) => !isSinglePane() || !isSheetObjectVisibleInOutline(source),
+      ),
+    [obj],
+  )
 
   const objectKey = obj.address.objectKey
   const isGsapProxy = isGsapSheetObjectKey(objectKey)

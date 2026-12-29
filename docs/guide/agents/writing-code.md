@@ -52,7 +52,7 @@ unlike what an agent remembers or finds on the web.
 
 ## Skills
 
-Four skills ship in `node_modules/@unseenco/backstage/skills/`. Each walks an
+Five skills ship in `node_modules/@unseenco/backstage/skills/`. Each walks an
 agent through one task and links to the docs above:
 
 | Skill                 | For                                                                                                                         |
@@ -60,6 +60,7 @@ agent through one task and links to the docs above:
 | `backstage-setup`     | adding Backstage to a project: install, Studio in development only, the [dev server](../ship/dev-server.md), a first object |
 | `backstage-threejs`   | driving a [Three.js](../integrations/three-js.md) scene: the `autoAdd*` helpers, the Studio extension, teardown             |
 | `backstage-extension` | writing a [Studio extension](../extend/panes.md): toolbar controls, panes, selection                                        |
+| `backstage-theme`     | giving Studio a brand's colours, corners and fonts with a [theme](../extend/themes.md)                                      |
 | `backstage-studio`    | editing Studio over MCP: finding props, animating them, checking the preview                                                |
 
 The `AGENTS.md` block already points agents at them. To add all of them to an

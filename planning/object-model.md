@@ -23,6 +23,7 @@ create objects. **Shared objects reuse values, clips reuse animation.**
 4. Transforms are shared too, with a `local` list for props that belong to the
    scene.
 5. Clips on an object first. Whole-sheet clips wait until a project needs them.
+   (One did: see [Whole-sheet clips](#whole-sheet-clips).)
 6. While a clip is playing it wins over the object's own keyframes on that prop.
 7. Factories come with built-in Three.js ones, so they're useful without writing
    code.
@@ -45,8 +46,8 @@ create objects. **Shared objects reuse values, clips reuse animation.**
   the state schema, or the dev server rejects it, and in the remote version
   merge, per item, or changes are lost or unrelated additions conflict.
 - A clip is only a calculation from the playhead, with nothing to start or keep
-  in sync. It reads the source's keyframes, not its clips, so there are no
-  cycles.
+  in sync. An object clip reads the source's keyframes, not its clips, so there
+  are no cycles. Sheet clips do nest, and check for them.
 - Lite has the shared layer and factories, and no clips.
 
 ## As built, where it isn't in the guide
@@ -69,6 +70,62 @@ create objects. **Shared objects reuse values, clips reuse animation.**
 - GSAP, Anime.js and animation clips share their drag code (`useClipBarDrag`).
 - Clips cost no more than keyframes in the `sequencer-stress` demo.
 
+## Whole-sheet clips
+
+Added on 2026-12-29, for a shared background that several pages animate. A sheet
+clip puts another sheet's sequence on this sheet's timeline: while the parent's
+playhead is in the clip, it places the child's playhead.
+
+**Saving.** The same `SequenceClipTrack` as an object clip, under a reserved
+object key, `WHOLE_SHEET_KEY` (`wholeSheet.ts`), for both what the clip is on
+and its source. Undo, variants, the state schema, the version merge and the
+sequencer row then work as they do for objects. `sheet.getWholeSheetObject()`
+makes the object that this needs; it is never on the sheet, so nothing lists it.
+The agent tools never show the key: `addClip`, `updateClip` and `removeClip`
+take a sheet as `object`, and a source with only a `sheetId`.
+
+**Who moves the child.** Whatever was set in motion last: `play()`, setting
+`position`, a scrub or a scroll, on the child itself or on a parent.
+
+- A parent only counts from the start of its first clip of the child. Before
+  that it leaves the child alone. In a gap and after the last clip it holds the
+  end of the clip before.
+- So `child.sequence.play()` takes over from a parent, and the parent takes over
+  again when it is played or moved. Opening the child in Studio and moving its
+  playhead is the "solo" state; it needs no switch.
+- Two parents: the one moved last. If nothing has moved yet, a parent at its
+  clip wins over the child, and parents go by sheet name.
+- Taking over starts from the position that shows, so nothing jumps. When a
+  parent is unloaded, the child stays where that parent had it.
+
+This is worked out when the position is read (`sheetClipPlayback.ts`), not
+pushed, so there is no order of events to get wrong. Everything that reads the
+child's position follows, including its GSAP and Anime.js clips. `playing` stays
+the child's own.
+
+**Which instance.** The child's instance with the parent's instance name, or
+else its default one, or else its first, as for paths. No choice is saved.
+
+**Timing.** Start, length, trim, speed and loop are those of object clips. There
+is no `add`, because a playhead can't be added to.
+
+- Studio saves the trim, so a child that gets longer keeps its speed in clips
+  that already play it, and shows as trimmed. If it gets shorter, the clip holds
+  its last frame.
+- The child shows the variant it is set to; a clip doesn't pick one. The clip
+  plays the same times of each variant, and holds the end of a shorter one. The
+  parent can have other clips in each of its own variants.
+
+**No loops.** Studio and the agent tools refuse a sheet that contains the
+parent, directly or through others. A merge can still make a loop, so core
+ignores every clip that is part of one. Both go by sheet, whatever the variant
+or instance.
+
+**Not on the page.** The clip does nothing until the child is made, then it
+applies at once. Studio offers saved sheets that aren't on the page too.
+
+**Lite** has none of it.
+
 ## Known gap
 
 - `studio-lite`, or `mode: 'lite'` on full core: a prop driven only by a clip
@@ -76,12 +133,6 @@ create objects. **Shared objects reuse values, clips reuse animation.**
 
 ## Not built, could come later
 
-- Whole-sheet clips (a parent timeline moving another sheet's playhead). The
-  core change is easy; the rules aren't: what `child.sequence.play()` does, a
-  "solo" state for editing the child, and blocking cycles both when adding and
-  at runtime (a merge can create one; A driving B driving A overflows the
-  stack). A code `onChange` on the parent's position does the simple case. If
-  built, reuse the clip's timing fields and timeline row.
 - Linking objects in Studio.
 - Template sheets (`project.sheet('B', {extends: 'A'})`): point the shared layer
   at another sheet instead of `$shared`. Animation would still need inheriting,

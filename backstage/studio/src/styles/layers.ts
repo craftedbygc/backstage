@@ -21,6 +21,8 @@ export const studioLayers = {
   floatingPaneRaised: 20,
   /** …up to here. */
   floatingPaneMax: 89,
+  /** Where a dragged pane would merge: above the pane itself. */
+  paneDropHint: 90,
   /**
    * The notifications panel: above every pane. It ties with docked panes'
    * `.wrapper` (1000) and wins by coming later in the DOM.

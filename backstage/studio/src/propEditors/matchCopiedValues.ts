@@ -14,6 +14,10 @@ export interface CopiedValue {
   value: unknown
 }
 
+/** What must be the same for a value to go from one prop to another. */
+const kindOf = (conf: PropTypeConfig): string =>
+  conf.type === 'custom' ? `custom:${conf.custom.name}` : conf.type
+
 /**
  * Every simple prop of `config` with the value `getValue` gives for it.
  * Props with no value are left out.
@@ -27,7 +31,7 @@ export function collectValues(
     if (isPropConfigComposite(conf)) continue
     const value = getValue(path)
     if (value === undefined || value === null) continue
-    out.push({path, type: conf.type, value})
+    out.push({path, type: kindOf(conf), value})
   }
   return out
 }
@@ -55,7 +59,7 @@ export function planPaste(
     if (
       !conf ||
       isPropConfigComposite(conf) ||
-      conf.type !== type ||
+      kindOf(conf) !== type ||
       isSequenced(path)
     ) {
       skipped++

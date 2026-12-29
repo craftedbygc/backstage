@@ -36,6 +36,8 @@
   "sideEffects": [
     "./dist/core/index.js",
     "./dist/core/index.mjs",
+    "./dist/core/controls-elements.js",
+    "./dist/core/controls-elements.mjs",
     "./dist/core-lite/index.js",
     "./dist/core-lite/index.mjs"
   ],
@@ -54,6 +56,16 @@
       "types": "./dist/core/lenis.d.ts",
       "import": "./dist/core/lenis.mjs",
       "require": "./dist/core/lenis.js"
+    },
+    "./controls": {
+      "types": "./dist/core/controls.d.ts",
+      "import": "./dist/core/controls.mjs",
+      "require": "./dist/core/controls.js"
+    },
+    "./controls/elements": {
+      "types": "./dist/core/controls-elements.d.ts",
+      "import": "./dist/core/controls-elements.mjs",
+      "require": "./dist/core/controls-elements.js"
     },
     "./studio-requested": {
       "types": "./dist/core/studio-requested.d.ts",

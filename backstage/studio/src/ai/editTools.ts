@@ -32,19 +32,18 @@ import type {
 } from '@unseenco/backstage-shared/utils/types'
 import {
   getUserObjects,
+  resolveClipHost,
   resolveObject,
   resolveProject,
   resolveSheet,
 } from './addresses'
-import type {ObjectAddressArg} from './addresses'
+import type {ClipHostArg, ObjectAddressArg} from './addresses'
 import type {
   SequenceClipSource,
   SequenceClipTrack,
 } from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import {
-  sequenceClipRange,
-  sequenceClipSourceExtent,
-} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {isSheetClip} from '@unseenco/backstage-shared/sequence/sheetClips'
+import {isWholeSheetKey} from '@unseenco/backstage-shared/utils/wholeSheet'
 import type {SequenceClip} from '@unseenco/backstage-shared/sequence/sequenceClips'
 import {
   canPlayClipSource,
@@ -55,7 +54,10 @@ import {
   getClipsPlayingObject,
   labelOfClipSource,
   listClipSourceOptions,
+  listSheetClipOptions,
   pluralClips,
+  readClipRange,
+  readClipSourceExtent,
   readClipSourceTracks,
 } from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {
@@ -135,10 +137,10 @@ function roundTime(t: number): number {
 
 function label(obj: SheetObject, path?: ReadonlyArray<string>): string {
   const variant = shownVariant(obj.sheet)
+  const {sheetId, objectKey} = obj.address
+  const name = String(isWholeSheetKey(objectKey) ? sheetId : objectKey)
   return (
-    (path && path.length > 0
-      ? `${obj.address.objectKey} / ${dotted(path)}`
-      : String(obj.address.objectKey)) +
+    (path && path.length > 0 ? `${name} / ${dotted(path)}` : name) +
     (variant === DEFAULT_SEQUENCE_VARIANT ? '' : ` (${variant})`)
   )
 }
@@ -1127,33 +1129,103 @@ function assertClipWorks(
   if (problem) throw new AiToolError('UNSUPPORTED', problem, {path})
 }
 
+function assertSheetClipMode(clip: Pick<SequenceClipTrack, 'mode'>) {
+  if (clip.mode !== 'add') return
+  throw new AiToolError(
+    'UNSUPPORTED',
+    'A clip of a whole sheet plays it as it is: it has no mode',
+    {path: 'mode'},
+  )
+}
+
+/** The source of a new clip of a whole sheet, when it can be on this one. */
+function requireSheetSource(
+  obj: SheetObject,
+  source: {sheetId: string; variant?: string; path?: string},
+): SequenceClipSource {
+  if (!isWholeSheetKey(obj.address.objectKey)) {
+    throw new AiToolError(
+      'INVALID_ARGS',
+      'An object plays another object: give source.objectKey',
+      {
+        path: 'source',
+        hint: 'To play a whole sheet, give the sheet it should play on as object: {projectId, sheetId}.',
+      },
+    )
+  }
+  const wrong = source.variant ? 'variant' : source.path ? 'path' : undefined
+  if (wrong) {
+    throw new AiToolError(
+      'INVALID_ARGS',
+      `A clip of a whole sheet has no ${wrong}`,
+      {
+        path: `source.${wrong}`,
+        hint:
+          wrong === 'variant' ? 'It plays the one the sheet shows.' : undefined,
+      },
+    )
+  }
+  const options = listSheetClipOptions(obj.sheet.project, obj.address.sheetId)
+  const option = options.find((o) => o.sheetId === source.sheetId)
+  if (option && !option.isLoop) return option.source
+  const isLoop = option || source.sheetId === obj.address.sheetId
+  throw new AiToolError(
+    isLoop ? 'UNSUPPORTED' : 'SHEET_NOT_FOUND',
+    isLoop
+      ? `"${source.sheetId}" would play itself, as it plays or is "${obj.address.sheetId}"`
+      : `No sheet "${source.sheetId}" to play`,
+    {
+      path: 'source.sheetId',
+      hint: `Sheets it can play: ${
+        options
+          .filter((o) => !o.isLoop)
+          .map((o) => JSON.stringify(o.sheetId))
+          .join(', ') || 'none'
+      }`,
+    },
+  )
+}
+
 export function planAddClip(
   studio: Studio,
   args: ClipFields & {
-    object: ObjectAddressArg
+    object: ClipHostArg
     source: {
       sheetId: string
-      objectKey: string
+      /** None: the whole sheet. */
+      objectKey?: string
       variant?: string
       path?: string
     }
     start: number
   },
 ): PlannedEdit {
-  const {obj, sheet} = resolveObject(studio, args.object)
+  const {obj, sheet} = resolveClipHost(studio, args.object)
   const a = addrOf(obj)
   const {sheetId, objectKey, variant, path} = args.source
-  const source = {
-    sheetId,
-    objectKey,
-    ...(path
-      ? {pathProp: encodePathToProp(path.split('.'))}
-      : variant && variant !== DEFAULT_SEQUENCE_VARIANT
-        ? {variant}
-        : {}),
-  } as SequenceClipSource
+  if (objectKey !== undefined && isWholeSheetKey(obj.address.objectKey)) {
+    throw new AiToolError(
+      'INVALID_ARGS',
+      'A sheet plays whole sheets: leave source.objectKey out, or give an object of the sheet to play it on',
+      {path: 'source.objectKey'},
+    )
+  }
+  const source =
+    objectKey === undefined
+      ? requireSheetSource(obj, args.source)
+      : ({
+          sheetId,
+          objectKey,
+          ...(path
+            ? {pathProp: encodePathToProp(path.split('.'))}
+            : variant && variant !== DEFAULT_SEQUENCE_VARIANT
+              ? {variant}
+              : {}),
+        } as SequenceClipSource)
 
-  if (!canPlayClipSource(obj, source)) {
+  if (objectKey === undefined) {
+    assertSheetClipMode(args)
+  } else if (!canPlayClipSource(obj, source)) {
     const options = listClipSourceOptions(obj).map((o) => o.label)
     const hasTracks =
       readClipSourceTracks(obj.template.project, source).length > 0
@@ -1174,10 +1246,7 @@ export function planAddClip(
     )
   }
 
-  const extent = sequenceClipSourceExtent(
-    readClipSourceTracks(obj.template.project, source),
-    source,
-  )
+  const extent = readClipSourceExtent(obj.template.project, source)
   const from = args.sourceStart ?? extent.from
   const to = args.sourceEnd ?? extent.to
   assertSourceRange(from, to, args)
@@ -1196,7 +1265,8 @@ export function planAddClip(
     mode: args.mode,
     cycleDuration: args.cycleDuration ?? undefined,
   }
-  assertClipWorks(obj, clip, 'mode')
+  // A sheet that isn't on this page can be on another one that has this sheet
+  if (!isSheetClip(clip)) assertClipWorks(obj, clip, 'mode')
   // Fails when a page can't get longer. Adding the clip makes the sequence longer.
   lengthNeeded(sheet, clip.start + clip.duration, 'duration')
 
@@ -1238,9 +1308,9 @@ export function planUpdateClip(
     object,
     clipId,
     ...fields
-  }: ClipFields & {object: ObjectAddressArg; clipId: string},
+  }: ClipFields & {object: ClipHostArg; clipId: string},
 ): PlannedEdit {
-  const {obj, sheet} = resolveObject(studio, object)
+  const {obj, sheet} = resolveClipHost(studio, object)
   const a = addrOf(obj)
   const {clip} = requireClip(obj, clipId)
   if (Object.keys(fields).length === 0) {
@@ -1259,12 +1329,10 @@ export function planUpdateClip(
     patch.cycleDuration = fields.cycleDuration ?? undefined
   }
   const next = {...clip, ...patch}
-  const {from, to} = sequenceClipRange(
-    next,
-    readClipSourceTracks(obj.template.project, clip.source),
-  )
+  const {from, to} = readClipRange(obj.template.project, next)
   assertSourceRange(from, to, fields)
-  if (fields.mode !== undefined) assertClipWorks(obj, next, 'mode')
+  if (isSheetClip(clip)) assertSheetClipMode(fields)
+  else if (fields.mode !== undefined) assertClipWorks(obj, next, 'mode')
   lengthNeeded(
     sheet,
     next.start + next.duration,
@@ -1291,9 +1359,9 @@ export function planUpdateClip(
 
 export function planRemoveClip(
   studio: Studio,
-  args: {object: ObjectAddressArg; clipId: string},
+  args: {object: ClipHostArg; clipId: string},
 ): PlannedEdit {
-  const {obj, sheet} = resolveObject(studio, args.object)
+  const {obj, sheet} = resolveClipHost(studio, args.object)
   const a = addrOf(obj)
   const {clip} = requireClip(obj, args.clipId)
   return {

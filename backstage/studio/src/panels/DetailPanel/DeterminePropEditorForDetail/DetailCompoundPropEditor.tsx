@@ -28,6 +28,7 @@ import {
   useDetailFilterQuery,
 } from '@unseenco/backstage/studio/panels/DetailPanel/detailFilter'
 import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
+import {isDetailsOnly} from '@unseenco/backstage/studio/utils/studioLayout'
 import styles from './detailRows.module.css'
 import DetailHead, {
   detailPathOf,
@@ -225,7 +226,11 @@ function DetailCompoundPropEditor<
     'props',
     ...getPointerParts(pointerToProp).path,
   ].join('.')
-  const propTitle = isTransient ? `${propPath} (transient)` : propPath
+  const propTitle = isDetailsOnly()
+    ? label
+    : isTransient
+      ? `${propPath} (transient)`
+      : propPath
 
   const {targetRef} = useChordial(() => {
     return {
@@ -343,7 +348,7 @@ function DetailCompoundPropEditor<
   )
 
   const name = (
-    <Tooltip content={propTitle}>
+    <Tooltip content={propTitle} disabled={isDetailsOnly()}>
       <span
         className={styles.name}
         data-highlighted={isHighlighted || undefined}

@@ -10,9 +10,12 @@ import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import BaseItem from '@unseenco/backstage/studio/panels/OutlinePanel/BaseItem'
 import {FolderIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineIcons'
 import {
-  ensureNamespacePath,
+  buildObjectTree,
+  listObjectsIn,
+  sortNamespaceEntries,
+} from '@unseenco/backstage/studio/panels/OutlinePanel/objectTree'
+import {
   isSheetObjectVisibleInOutline,
-  parseOutlineNamespacePath,
   useCollapseStateInOutlinePanel,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import type {NamespacedObjects} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
@@ -25,16 +28,11 @@ import {
   useFactoryNames,
   useNewObject,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/NewObject'
-import getStudio from '@unseenco/backstage/studio/getStudio'
 import {
   getOutlineSearchQuery,
   useOutlineSearchQuery,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
 import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
-import {
-  compareOutlineEntries,
-  minOutlineOrder,
-} from '@unseenco/backstage-shared/utils/outlineNamespaces'
 import {toggleObjectRows} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineMultiSelect'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {isObjectOverriddenInVariant} from '@unseenco/backstage/studio/utils/variantObjectOverrides'
@@ -81,30 +79,12 @@ const ObjectsList: React.FC<{
       ({objectKey}) => !filterObjects || matchesOutlineQuery(query, objectKey),
     )
 
-    const rootObject: NamespacedObjects = new Map()
-    objects.forEach((object) => {
-      addToNamespace(rootObject, {object}, getObjectNamespacePath(object))
-    })
-    missingObjects.forEach((missing) => {
-      addToNamespace(rootObject, {missing}, splitObjectKey(missing.objectKey))
-    })
-
-    const outlineNamespaces = val(
-      getStudio().atomP.ahistoric.coreByProject[sheet.address.projectId]
-        .sheetsById[sheet.address.sheetId].outlineNamespaces,
+    const rootObject = buildObjectTree(
+      sheet,
+      objects,
+      missingObjects,
+      !filterObjects,
     )
-
-    if (outlineNamespaces && !filterObjects) {
-      Object.keys(outlineNamespaces).forEach((namespacePathKey) => {
-        ensureNamespacePath(
-          rootObject,
-          parseOutlineNamespacePath(
-            namespacePathKey,
-            'sheet.declareOutlineNamespace',
-          ),
-        )
-      })
-    }
 
     return (
       <NamespaceTree
@@ -264,85 +244,3 @@ const FolderItem: React.FC<{
 }
 
 export default ObjectsList
-
-function getNamespaceOrder(entry: {
-  object?: SheetObject
-  nested?: NamespacedObjects
-}): number | undefined {
-  let order = entry.object?.template.getOutlineOrder()
-  if (entry.nested) {
-    for (const child of entry.nested.values()) {
-      order = minOutlineOrder(order, getNamespaceOrder(child))
-    }
-  }
-  return order
-}
-
-/** Every object in a folder and the folders in it, in the order of their rows. */
-const listObjectsIn = (namespace: NamespacedObjects): SheetObject[] =>
-  sortNamespaceEntries(namespace).flatMap(([, {object, nested}]) => [
-    ...(object ? [object] : []),
-    ...(nested ? listObjectsIn(nested) : []),
-  ])
-
-/** Alphabetical (natural, case-insensitive), with `outlineOrder` priority first. */
-function sortNamespaceEntries(namespace: NamespacedObjects) {
-  return [...namespace.entries()]
-    .map(([label, entry]) => ({
-      label,
-      entry,
-      order: getNamespaceOrder(entry),
-    }))
-    .sort(compareOutlineEntries)
-    .map(({label, entry}) => [label, entry] as const)
-}
-
-function addToNamespace(
-  mutObjects: NamespacedObjects,
-  item: {object: SheetObject} | {missing: MissingObject},
-  path: string[],
-) {
-  const [next, ...rest] = path
-  let existing = mutObjects.get(next)
-  if (!existing) {
-    existing = {
-      nested: undefined,
-      object: undefined,
-      path: [...path],
-    }
-    mutObjects.set(next, existing)
-  }
-
-  if (rest.length === 0) {
-    console.assert(
-      !existing.object,
-      'expect not to have existing object with same name',
-      {existing, item},
-    )
-    Object.assign(existing, item)
-  } else {
-    if (!existing.nested) {
-      existing.nested = new Map()
-    }
-
-    addToNamespace(existing.nested, item, rest)
-  }
-}
-
-function getObjectNamespacePath(object: SheetObject): string[] {
-  let existing = OBJECT_SPLITS_MEMO.get(object)
-  if (!existing) {
-    existing = splitObjectKey(object.address.objectKey)
-    console.assert(existing.length > 0, 'expected not empty')
-    OBJECT_SPLITS_MEMO.set(object, existing)
-  }
-  return existing
-}
-/**
- * Relying on the fact we try to "sanitize paths" earlier.
- * Go look for `sanifySlashedPath` in a `utils/slashedPaths.ts`.
- */
-const RE_SPLIT_BY_SLASH_WITHOUT_WHITESPACE = /\s*\/\s*/g
-const splitObjectKey = (key: string) =>
-  key.split(RE_SPLIT_BY_SLASH_WITHOUT_WHITESPACE)
-const OBJECT_SPLITS_MEMO = new WeakMap<SheetObject, string[]>()
