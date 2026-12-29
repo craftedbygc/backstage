@@ -27,7 +27,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--studio-text-4);
+  color: var(--studio-text-3);
 }
 
 .body {

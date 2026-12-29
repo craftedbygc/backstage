@@ -9,6 +9,5 @@ import {Gallery} from './Gallery'
  * page's own stylesheets.
  */
 document.body.style.margin = '0'
-document.body.style.background = '#09090a'
 
 createRoot(document.getElementById('root')!).render(<Gallery />)

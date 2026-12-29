@@ -4,12 +4,15 @@ import {
   getStudioAccentHex,
   getStudioDesignTokens,
   setStudioAccentHex,
+  setStudioColorScheme,
   setStudioMotionReduced,
   setStudioScale,
   studioAccentHex,
+  studioLightTokenDefaults,
   studioReducedMotionTokens,
   studioTokensToCss,
 } from './tokens'
+import type {StudioColorScheme} from './tokens'
 import {getStudioStyles} from './styleRegistry'
 
 describe('studio design tokens', () => {
@@ -116,12 +119,141 @@ describe('accentHex and the design tokens', () => {
   })
 })
 
+type Rgba = [number, number, number, number]
+
+const parse = (value: string): Rgba => {
+  if (value.startsWith('#')) {
+    const n = parseInt(value.slice(1), 16)
+    return [n >> 16, (n >> 8) & 255, n & 255, 1]
+  }
+  const [r, g, b, a = 1] = value.match(/[\d.]+/g)!.map(Number)
+  return [r, g, b, a]
+}
+const over = ([r, g, b, a]: Rgba, bg: Rgba): Rgba => [
+  r * a + bg[0] * (1 - a),
+  g * a + bg[1] * (1 - a),
+  b * a + bg[2] * (1 - a),
+  1,
+]
+const luminance = ([r, g, b]: Rgba) => {
+  const [R, G, B] = [r, g, b].map((u) =>
+    u / 255 <= 0.03928 ? u / 255 / 12.92 : ((u / 255 + 0.055) / 1.055) ** 2.4,
+  )
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B
+}
+const contrast = (a: Rgba, b: Rgba) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}
+
+describe.each<StudioColorScheme>(['dark', 'light'])('%s contrast', (scheme) => {
+  const t = deriveStudioTokens({scheme})
+  const colour = (name: string) => parse(t[`--studio-${name}`])
+  /** Text on a surface, which may itself be translucent over the panel. */
+  const ratio = (text: string, ...surfaces: string[]) => {
+    const bg = surfaces.reduce(
+      (under, name) => over(colour(name), under),
+      colour('panel'),
+    )
+    return contrast(over(colour(text), bg), bg)
+  }
+
+  // `text-4` is for disabled controls and marks, which AA leaves out.
+  test.each([
+    ...['text', 'text-2', 'text-3'].flatMap((text) =>
+      ['bg', 'panel', 'chip', 'field', 'pop'].map((surface) => [text, surface]),
+    ),
+    // `text-3` misses on these by a little on dark (4.49 and 4.32).
+    ['text-2', 'chip-hover'],
+    ['text-2', 'seg-on'],
+    ['text-2', 'chip-press'],
+    ['text-2', 'pop', 'menu-hl'],
+    ['accent-text', 'accent-soft'],
+    ['accent-text', 'chip', 'accent-soft'],
+    ['danger', 'danger-soft'],
+    ['danger', 'pop'],
+    ['ok', 'ok-soft'],
+    ['unsaved', 'unsaved-soft'],
+    ['side-remote', 'panel'],
+    ['side-local', 'panel'],
+    ['side-published', 'panel'],
+    ['act-ink', 'act'],
+    ['accent-ink', 'accent'],
+    ['playhead-ink', 'playhead'],
+    ['tip-ink', 'tip'],
+  ])('%s on %s %s is AA', (text, ...surfaces) => {
+    expect(ratio(text, ...surfaces)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  // Marks that carry meaning need 3:1.
+  test.each([
+    'kf',
+    'kf-sel',
+    'unsaved',
+    ...['a', 'b', 'c', 'd', 'e', 'f'].map((c) => `curve-${c}`),
+  ])('%s shows on the panel', (mark) => {
+    expect(ratio(mark, 'panel')).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('light', () => {
+  test('has every token dark has', () => {
+    expect(Object.keys(deriveStudioTokens({scheme: 'light'})).sort()).toEqual(
+      Object.keys(deriveStudioTokens()).sort(),
+    )
+  })
+
+  test('starts from its own knobs, which can be overridden', () => {
+    const t = deriveStudioTokens({scheme: 'light', panelBg: '#fafafa'})
+    expect(t['--studio-panel']).toBe('#fafafa')
+    expect(t['--studio-bg']).toBe(studioLightTokenDefaults.trayBg)
+    expect(t['--studio-text']).toBe('rgba(23,23,26,0.94)')
+  })
+
+  test('a pale accent is darkened where it would vanish, not on buttons', () => {
+    const pale = '#f5d36b'
+    const t = deriveStudioTokens({
+      scheme: 'light',
+      action: pale,
+      selection: pale,
+      keyframe: pale,
+    })
+    const panel = parse(t['--studio-panel'])
+    for (const name of ['kf', 'accent', 'accent-text'] as const) {
+      expect(
+        contrast(parse(t[`--studio-${name}`]), panel),
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(t['--studio-act']).toBe(pale)
+    expect(
+      contrast(parse(t['--studio-act-ink']), parse(pale)),
+    ).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 describe('user settings in the token sheet', () => {
   const sheet = () => getStudioStyles('studio-tokens')!
 
   afterEach(() => {
     setStudioScale(1)
     setStudioMotionReduced(false)
+    setStudioColorScheme('system')
+  })
+
+  test('the colour mode follows the system until one is picked', () => {
+    const query = '@media (prefers-color-scheme: light)'
+    expect(sheet()).toContain('--studio-panel:#161618')
+    expect(sheet()).toContain(query)
+
+    setStudioColorScheme('light')
+    expect(sheet()).not.toContain(query)
+    expect(sheet().lastIndexOf('--studio-panel:#ffffff')).toBeGreaterThan(
+      sheet().lastIndexOf('--studio-panel:#161618'),
+    )
+
+    setStudioColorScheme('dark')
+    expect(sheet()).not.toContain(query)
+    expect(sheet()).not.toContain('--studio-panel:#ffffff')
   })
 
   test('the UI scale zooms the host, and only when it isn’t 100%', () => {

@@ -2,9 +2,11 @@ import React, {useEffect, useState} from 'react'
 import {
   Button,
   FieldLabel,
+  SegmentedControl,
   TextInput,
 } from '@unseenco/backstage/studio/primitives'
 import type {
+  StudioColorScheme,
   StudioTokenKnobs,
   StudioTokens,
 } from '@unseenco/backstage/studio/styles/tokens'
@@ -201,9 +203,11 @@ export const TokenPanel: React.FC<{
   knobs: StudioTokenKnobs
   onChange(key: Knob, value: string | number): void
   onReset(): void
+  /** Starts again from the scheme's own knobs. */
+  onScheme(scheme: StudioColorScheme): void
   changedKnobs: Array<[Knob, string | number]>
   changedVars: StudioTokens
-}> = ({knobs, onChange, onReset, changedKnobs, changedVars}) => {
+}> = ({knobs, onChange, onReset, onScheme, changedKnobs, changedVars}) => {
   const [copied, setCopied] = useState(false)
 
   const varLines = Object.entries(changedVars).map(
@@ -214,7 +218,7 @@ export const TokenPanel: React.FC<{
     ? `/* knobs */\n${knobLines.join('\n')}\n\n/* variables */\n${varLines.join(
         '\n',
       )}`
-    : 'No changes from C.'
+    : 'No changes.'
 
   const copy = async () => {
     try {
@@ -231,10 +235,19 @@ export const TokenPanel: React.FC<{
       <div className="g-card">
         <h1>Studio gallery</h1>
         <p className="g-note">
-          Token knobs for C · Tray. Saved in localStorage.
+          Token knobs for each colour mode. Saved in localStorage.
         </p>
         <div className="g-actions">
-          <Button onClick={onReset}>Reset to C</Button>
+          <SegmentedControl
+            aria-label="Colour mode"
+            value={knobs.scheme}
+            onChange={onScheme}
+            options={[
+              {value: 'dark', label: 'Dark'},
+              {value: 'light', label: 'Light'},
+            ]}
+          />
+          <Button onClick={onReset}>Reset</Button>
         </div>
       </div>
       {groups.map((group) => (
@@ -288,8 +301,8 @@ export const TokenPanel: React.FC<{
         </div>
       ))}
       <div className="g-card">
-        <h3>Changed from C</h3>
-        <pre className="g-pre" aria-label="Changed from C">
+        <h3>Changed</h3>
+        <pre className="g-pre" aria-label="Changed">
           {changedText}
         </pre>
         <Button onClick={copy} disabled={!changedKnobs.length}>
