@@ -291,6 +291,10 @@ export async function createBundles(watch: boolean) {
     const smallEntries: Parameters<typeof esbuild.build>[0] = {
       entryPoints: {
         controls: path.join(corePackage, 'src/controls.ts'),
+        'controls-elements': path.join(
+          corePackage,
+          'src/controlsElements/index.ts',
+        ),
         'lenis-entry': path.join(corePackage, 'src/lenis.ts'),
         'studio-requested': path.join(corePackage, 'src/studio-requested.ts'),
       },

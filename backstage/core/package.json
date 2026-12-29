@@ -44,6 +44,11 @@
       "import": "./dist/controls.mjs",
       "require": "./dist/controls.js"
     },
+    "./controls/elements": {
+      "types": "./dist/controls-elements.d.ts",
+      "import": "./dist/controls-elements.mjs",
+      "require": "./dist/controls-elements.js"
+    },
     "./studio-requested": {
       "types": "./dist/studio-requested.d.ts",
       "import": "./dist/studio-requested.mjs",
@@ -59,6 +64,7 @@
   "sideEffects": [
     "./src/index.ts",
     "./src/index-lite.ts",
+    "./src/controlsElements/index.ts",
     "./src/backstageLiteRuntimeFlag.ts",
     "./src/backstageLiteSourceFlag.ts",
     "./dist/*"

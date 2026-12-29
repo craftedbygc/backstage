@@ -1,5 +1,3 @@
-import {clamp} from 'lodash-es'
-
 /**
  * Robust check for a valid hex value (without the "#") in a string
  *
@@ -72,9 +70,12 @@ function rgbaToString(this: Rgba) {
   return rgba2hex(this, {removeAlphaIfOpaque: true})
 }
 
+// Not lodash's: the controls for visitors use this file, and have to stay small.
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
+
 function clampRgba(rgba: Rgba) {
   return Object.fromEntries(
-    Object.entries(rgba).map(([key, value]) => [key, clamp(value, 0, 1)]),
+    Object.entries(rgba).map(([key, value]) => [key, clamp01(value)]),
   ) as Rgba
 }
 
@@ -178,7 +179,7 @@ export function rgb2hex(rgba: Rgba): string {
 
 /** Alpha as a whole percentage, 0–100. */
 export function alphaToPercent(a: number): number {
-  return Math.round(clamp(a, 0, 1) * 100)
+  return Math.round(clamp01(a) * 100)
 }
 
 /** The dim alpha shown next to a hex (`80%`), or `null` when opaque. */

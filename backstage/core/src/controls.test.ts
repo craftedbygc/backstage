@@ -257,8 +257,17 @@ describe('controls()', () => {
     sheet.sequence.position = 10
     expect(size.value).toBe(1)
 
+    const seen: unknown[] = []
+    const stop = size.onChange((value) => seen.push([value, size.isSet]))
+
     // Holds it there, though it's the value the keyframes have right now.
     size.set(1)
+    getCoreTicker().tick()
+    stop()
+    expect(seen).toEqual([
+      [1, false],
+      [1, true],
+    ])
     sheet.sequence.position = 5
     expect([size.value, size.isSet]).toEqual([1, true])
 

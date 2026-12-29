@@ -6,8 +6,10 @@ order: 15
 # Visitor controls
 
 Let the people who visit your page play with it: sliders, colour pickers and
-switches that you make yourself, on any props you choose. It needs no Studio, so
-it's fine to ship.
+switches, on any props you choose. It needs no Studio, so it's fine to ship.
+
+This page is about inputs you make yourself. For a finished panel, use the
+[ready-made one](./visitor-panel.md): it takes what `controls()` returns.
 
 <DemoLink name="visitor-controls">
   Grow a flower with a panel made from plain inputs, then copy a link to it.
@@ -34,7 +36,7 @@ reach your page the way every value does, through
 page: nothing here can write to your state file, and props you don't list can't
 be changed.
 
-`controls` works with core and [core-lite](../lite/index.md), and adds about 6
+`controls` works with core and [core-lite](../lite/index.md), and adds about 3
 KB.
 
 ## Make the inputs
