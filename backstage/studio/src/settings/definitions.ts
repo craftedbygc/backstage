@@ -52,6 +52,19 @@ const precisionOptions = Array.from(
 )
 
 export const settingDefs = defineSettings({
+  colorScheme: {
+    scope: 'user',
+    group: 'Appearance',
+    label: 'Colour mode',
+    hint: 'System follows your computer’s light or dark mode.',
+    type: 'choice',
+    options: [
+      {value: 'system', label: 'System'},
+      {value: 'light', label: 'Light'},
+      {value: 'dark', label: 'Dark'},
+    ],
+    default: 'system' as 'system' | 'light' | 'dark',
+  },
   uiScale: {
     scope: 'user',
     group: 'Appearance',

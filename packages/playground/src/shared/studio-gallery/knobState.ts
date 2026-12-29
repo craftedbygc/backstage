@@ -1,70 +1,103 @@
+import {STUDIO_THEME_RULES} from '@unseenco/backstage-shared/devServerProtocol'
+import type {
+  StudioTheme,
+  StudioThemeColors,
+} from '@unseenco/backstage-shared/devServerProtocol'
+import {studioThemeKnobs} from '@unseenco/backstage/studio/styles/theme'
 import {
   deriveStudioTokens,
+  studioLightTokenDefaults,
   studioTokenDefaults,
 } from '@unseenco/backstage/studio/styles/tokens'
 import type {
+  StudioColorScheme,
   StudioTokenKnobs,
   StudioTokens,
 } from '@unseenco/backstage/studio/styles/tokens'
 
-export const storageKey = 'studio-gallery-knobs'
+const storageKey = 'studio-gallery'
 
-const defaults: StudioTokenKnobs = {...studioTokenDefaults}
-const knobKeys = Object.keys(defaults) as Array<keyof StudioTokenKnobs>
-const hex6 = /^#[0-9a-f]{6}$/i
+export type ThemeColor = keyof StudioThemeColors
+/** What a theme sets for both colour modes. */
+export type ThemeShape = Exclude<
+  keyof StudioTheme,
+  ThemeColor | StudioColorScheme
+>
 
-/** The knobs saved in localStorage over C's defaults; bad entries are ignored. */
-export function loadKnobs(): StudioTokenKnobs {
-  const knobs: Record<string, string | number> = {...defaults}
+export type GalleryState = {
+  scheme: StudioColorScheme
+  /** The theme being made. Its colours are kept per colour mode. */
+  theme: StudioTheme
+  /** Changes to the knobs a theme can't reach, for working on Studio itself. */
+  knobs: Partial<StudioTokenKnobs>
+}
+
+const emptyState = (scheme: StudioColorScheme): GalleryState => ({
+  scheme,
+  theme: {},
+  knobs: {},
+})
+
+export function loadState(): GalleryState {
+  const system = matchMedia('(prefers-color-scheme: light)').matches
+    ? 'light'
+    : 'dark'
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
-    for (const key of knobKeys) {
-      const value = saved?.[key]
-      const def = defaults[key]
-      if (typeof def === 'number') {
-        if (typeof value === 'number' && Number.isFinite(value))
-          knobs[key] = value
-      } else if (typeof value === 'string') {
-        const isColour = hex6.test(def)
-        if (!isColour || hex6.test(value)) knobs[key] = value
-      }
-    }
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+    if (saved) return {...emptyState(system), ...saved}
   } catch {
-    // unreadable storage: use the defaults
+    // unreadable storage: start again
   }
-  return knobs as StudioTokenKnobs
+  return emptyState(system)
 }
 
-export function saveKnobs(knobs: StudioTokenKnobs) {
+export function saveState(state: GalleryState) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(knobs))
+    localStorage.setItem(storageKey, JSON.stringify(state))
   } catch {
-    // storage full or blocked: the knobs just don't persist
+    // storage full or blocked: it just doesn't persist
   }
 }
 
-export function getDefaultKnobs(): StudioTokenKnobs {
-  return {...defaults}
+const defaultsOf = (scheme: StudioColorScheme) =>
+  scheme === 'light' ? studioLightTokenDefaults : studioTokenDefaults
+
+export function knobsOf({
+  scheme,
+  theme,
+  knobs,
+}: GalleryState): StudioTokenKnobs {
+  return {
+    ...defaultsOf(scheme),
+    ...studioThemeKnobs(theme, scheme),
+    ...knobs,
+  }
 }
 
-/** Knobs that differ from C, as `[name, value]`. */
-export function diffKnobs(
-  knobs: StudioTokenKnobs,
-): Array<[keyof StudioTokenKnobs, string | number]> {
-  return knobKeys
-    .filter((key) => String(knobs[key]).toLowerCase() !== String(defaults[key]))
-    .map((key) => [key, knobs[key]])
+/** Derived `--studio-*` variables that differ from the scheme's own. */
+export function changedTokens(state: GalleryState): StudioTokens {
+  const defaults = deriveStudioTokens({scheme: state.scheme})
+  return Object.fromEntries(
+    Object.entries(deriveStudioTokens(knobsOf(state))).filter(
+      ([name, value]) => defaults[name as keyof StudioTokens] !== value,
+    ),
+  )
 }
 
-const defaultTokens = deriveStudioTokens()
-
-/** Derived `--studio-*` variables that differ from C's. */
-export function diffTokens(knobs: StudioTokenKnobs): StudioTokens {
-  const tokens = deriveStudioTokens(knobs)
-  const out: StudioTokens = {}
-  for (const [name, value] of Object.entries(tokens)) {
-    const key = name as `--studio-${string}`
-    if (defaultTokens[key] !== value) out[key] = value
+/** The theme to copy: a colour that is the same in both modes is set once. */
+export function themeToExport({dark, light, ...both}: StudioTheme) {
+  const out: StudioTheme = {...both}
+  const modes = {dark: {...dark}, light: {...light}}
+  for (const color of STUDIO_THEME_RULES.colors) {
+    const value = modes.dark[color]
+    if (value === undefined || value !== modes.light[color]) continue
+    out[color] = value
+    delete modes.dark[color]
+    delete modes.light[color]
+  }
+  // Both or neither: with one, Studio would only have that mode.
+  if (Object.keys({...modes.dark, ...modes.light}).length > 0) {
+    Object.assign(out, modes)
   }
   return out
 }

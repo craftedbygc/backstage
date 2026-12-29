@@ -62,18 +62,20 @@ textarea.input {
 
 .field:focus-within,
 .field[data-pin='focus'] {
-  box-shadow: inset 0 0 0 1px var(--studio-accent-line),
+  box-shadow:
+    inset 0 0 0 1px var(--studio-accent-line),
     0 0 0 3px var(--studio-accent-soft);
   outline: none;
 }
 
 /* error (doubled class so it beats hover) */
 .field.field[data-error] {
-  box-shadow: inset 0 0 0 1px rgba(255, 143, 134, 0.6);
+  box-shadow: inset 0 0 0 1px var(--studio-danger-line);
 }
 .field.field[data-error]:focus-within,
 .field.field[data-error][data-pin='focus'] {
-  box-shadow: inset 0 0 0 1px rgba(255, 143, 134, 0.6),
+  box-shadow:
+    inset 0 0 0 1px var(--studio-danger-line),
     0 0 0 3px var(--studio-accent-soft);
 }
 
@@ -117,7 +119,8 @@ textarea.input {
 
 .search:focus-within,
 .search[data-pin='focus'] {
-  box-shadow: inset 0 0 0 1px var(--studio-accent-line),
+  box-shadow:
+    inset 0 0 0 1px var(--studio-accent-line),
     0 0 0 3px var(--studio-accent-soft);
 }
 

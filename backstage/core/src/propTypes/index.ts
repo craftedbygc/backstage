@@ -19,9 +19,14 @@ import type {
   UnknownValidCompoundProps,
   ShorthandCompoundPropsToLonghandCompoundProps,
 } from './internals'
-import {propTypeSymbol, sanitizeCompoundProps} from './internals'
+import {
+  isLonghandPropType,
+  propTypeSymbol,
+  sanitizeCompoundProps,
+} from './internals'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {Asset, File} from '@unseenco/backstage-shared/utils/assets'
+import {markWholeValue} from '@unseenco/backstage-shared/utils/wholeValues'
 import {toPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import type {
   PathInput,
@@ -240,12 +245,12 @@ const interpolateImage = assetInterpolatorOf<Asset>('image')
  * import {types} from '@unseenco/backstage'
  *
  * const obj = sheet.object('key', {
- *   model: types.file('My file.glb', {label: 'Model'}),
+ *   model: types.file('My file.glb', {label: 'Model', accept: ['.glb']}),
  * })
  * ```
  *
  * @param defaultValue - Default file id (the file's name in the project assets).
- * @param opts - Options: `label` for Studio, custom `interpolate`.
+ * @param opts - Options: `label` for Studio, `accept` to limit what can be picked, custom `interpolate`.
  *
  * See https://backstage.unseen.co/docs/guide/build/prop-types#common-types
  */
@@ -255,10 +260,27 @@ export const file = (
   opts: {
     label?: string
     interpolate?: Interpolator<File['id']>
+    /**
+     * The file extensions Studio lets people pick or drop, such as
+     * `['.glb', '.gltf']`. Default: any file.
+     */
+    accept?: string[]
   } = {},
 ): PropTypeConfig_File => {
   if (process.env.NODE_ENV !== 'production') {
     validateCommonOpts('t.file(defaultValue, opts)', opts)
+    const {accept} = opts
+    if (
+      accept !== undefined &&
+      !(
+        Array.isArray(accept) &&
+        accept.every((ext) => typeof ext === 'string' && /^\.\w/.test(ext))
+      )
+    ) {
+      throw new Error(
+        `opts.accept in t.file(defaultValue, opts) must be an array of file extensions with their dot, such as ['.glb'].`,
+      )
+    }
   }
 
   return {
@@ -267,6 +289,7 @@ export const file = (
     valueType: null as $IntentionalAny,
     [propTypeSymbol]: 'BackstagePropType',
     label: opts.label,
+    ...(opts.accept && {accept: opts.accept}),
     interpolate: interpolateFile(opts.interpolate),
     deserializeAndSanitize: _ensureFile,
   }
@@ -880,6 +903,217 @@ export function stringLiteral<
   }
 }
 
+/** The options that both forms of {@link custom} take. */
+export type CustomPropCommonOptions = {
+  /** The name Studio shows in place of the prop's. */
+  label?: string
+  /** Settings for the prop's editor in Studio, which gets them as `options`. JSON. */
+  editorOptions?: Record<string, unknown>
+  /**
+   * What a value looks like, in a few words, for coding agents that edit the
+   * prop: `'[x1, y1, x2, y2], x from 0 to 1'`.
+   */
+  format?: string
+  /** `false`: the prop can't have keyframes. Default `true`. */
+  keyframes?: boolean
+}
+
+/** The options of {@link custom} for a new kind of value. */
+export type CustomPropOptions<Value> = CustomPropCommonOptions & {
+  /** The default value: any JSON. */
+  default: Value
+  /**
+   * Checks a saved value, which can be anything, and returns it. `undefined`
+   * means that it isn't valid: the prop then has its default value.
+   */
+  sanitize: (json: unknown) => Value | undefined
+  /** The value between two keyframes. Without it, a keyframe holds its value until the next one. */
+  interpolate?: Interpolator<Value>
+}
+
+/** The options of {@link custom} for a control of its own on an existing type. */
+export type ExtendedPropOptions<Base extends PropTypeConfig_AllSimples> =
+  CustomPropCommonOptions & {
+    /** The type to extend, such as `types.number(0)`. Not a compound. */
+    extends: Base
+    /** A further check on values that the type itself accepts. */
+    sanitize?: (value: Base['valueType']) => Base['valueType'] | undefined
+    /** Replaces how the type interpolates between two keyframes. */
+    interpolate?: Interpolator<Base['valueType']>
+  }
+
+/**
+ * A prop type of your own: a new kind of value, or an existing type with its own
+ * control in Studio. Studio finds the control by `name`: register it with
+ * `studio.extend({id, propEditors: [definePropEditor({type: name, ...})]})`.
+ * Production needs only this half.
+ *
+ * @example
+ * ```ts
+ * import {types} from '@unseenco/backstage'
+ *
+ * // A number with its own control. It stays a number in every other way
+ * const dial = (value: number) =>
+ *   types.custom('acme/dial', {extends: types.number(value, {range: [0, 360]})})
+ *
+ * // A new kind of value
+ * type Point = {x: number; y: number}
+ * const focalPoint = (value: Point) =>
+ *   types.custom('acme/focal-point', {
+ *     default: value,
+ *     sanitize: (json: any): Point | undefined =>
+ *       typeof json?.x === 'number' && typeof json?.y === 'number'
+ *         ? {x: json.x, y: json.y}
+ *         : undefined,
+ *     interpolate: (a, b, t) => ({
+ *       x: a.x + (b.x - a.x) * t,
+ *       y: a.y + (b.y - a.y) * t,
+ *     }),
+ *   })
+ *
+ * sheet.object('Hero', {turn: dial(90), focus: focalPoint({x: 0.5, y: 0.5})})
+ * ```
+ *
+ * @param name - The type's name. Start it with your own prefix: `'acme/dial'`.
+ * @param options - `extends`, or `default` and `sanitize`; see the examples.
+ *
+ * See https://backstage.unseen.co/docs/guide/extend/custom-props
+ */
+export function custom<Base extends PropTypeConfig_AllSimples>(
+  name: string,
+  options: ExtendedPropOptions<Base>,
+): Base
+export function custom<Value>(
+  name: string,
+  options: CustomPropOptions<Value>,
+): PropTypeConfig_Custom<Value>
+export function custom(
+  name: string,
+  options:
+    ExtendedPropOptions<PropTypeConfig_AllSimples> | CustomPropOptions<unknown>,
+): PropTypeConfig_AllSimples {
+  if (process.env.NODE_ENV !== 'production') validateCustom(name, options)
+
+  const base = 'extends' in options ? options.extends : undefined
+  const {editorOptions, format = base?.custom?.format} = options
+  const info: CustomPropInfo = {
+    name,
+    ...(editorOptions && {editorOptions}),
+    ...(format !== undefined && {format}),
+    ...((options.keyframes ?? base?.custom?.keyframes) === false && {
+      keyframes: false,
+    }),
+  }
+
+  if (base) {
+    const {sanitize, interpolate} =
+      options as ExtendedPropOptions<PropTypeConfig_AllSimples>
+    const sanitizeBase = base.deserializeAndSanitize as Sanitize
+    return {
+      ...base,
+      label: options.label ?? base.label,
+      custom: info,
+      ...(interpolate && {interpolate}),
+      ...(sanitize && {
+        deserializeAndSanitize: oncePerObject((json) => {
+          const value = sanitizeBase(json)
+          if (value === undefined) return undefined
+          const checked = sanitize(value as $IntentionalAny)
+          // Again, so that what it returns is a value of the base type
+          return checked === undefined ? undefined : sanitizeBase(checked)
+        }),
+      }),
+    } as $IntentionalAny
+  }
+
+  const {
+    default: defaultValue,
+    sanitize,
+    interpolate,
+  } = options as CustomPropOptions<unknown>
+  const sanitizeWhole = oncePerObject((json) => markWholeValue(sanitize(json)))
+  return {
+    type: 'custom',
+    default: sanitizeWhole(defaultValue),
+    valueType: null as $IntentionalAny,
+    [propTypeSymbol]: 'BackstagePropType',
+    label: options.label,
+    custom: info,
+    interpolate: interpolate
+      ? (left, right, progression) =>
+          markWholeValue(interpolate(left, right, progression))
+      : leftInterpolate,
+    deserializeAndSanitize: sanitizeWhole,
+  }
+}
+
+type Sanitize = (json: unknown) => unknown
+
+/**
+ * Saved values never change in place, so the same one gives the same result.
+ * Without this, a change to one prop would give the others a new object too.
+ */
+const oncePerObject = (sanitize: Sanitize): Sanitize => {
+  const cache = new WeakMap<object, unknown>()
+  return (json) => {
+    if (typeof json !== 'object' || json === null) return sanitize(json)
+    if (!cache.has(json)) cache.set(json, sanitize(json))
+    return cache.get(json)
+  }
+}
+
+const validateCustom = (
+  name: string,
+  options:
+    ExtendedPropOptions<PropTypeConfig_AllSimples> | CustomPropOptions<unknown>,
+) => {
+  const call = `t.custom(${JSON.stringify(name)}, options)`
+  if (typeof name !== 'string' || name.trim() !== name || name.length < 3) {
+    throw new Error(
+      `name in t.custom(name, options) must be a string of 3 or more characters, such as "acme/dial". ${userReadableTypeOfValue(
+        name,
+      )} given.`,
+    )
+  }
+  validateCommonOpts(call, options)
+  if ('extends' in options) {
+    const {type} = (options.extends ?? {}) as Partial<PropTypeConfig>
+    if (!isLonghandPropType(options.extends)) {
+      throw new Error(
+        `options.extends in ${call} must be a prop type, such as types.number(0). ${userReadableTypeOfValue(
+          options.extends,
+        )} given.`,
+      )
+    }
+    if (type === 'compound' || type === 'enum') {
+      throw new Error(
+        `options.extends in ${call} can't be a compound, because each of its props has its own keyframes. Extend one of its props, or make a new kind of value with "default" and "sanitize".`,
+      )
+    }
+    if (options.sanitize) {
+      const {default: value} = options.extends
+      if (options.sanitize(value as $IntentionalAny) === undefined) {
+        throw new Error(
+          `options.sanitize in ${call} doesn't accept the default value of the type it extends, ${JSON.stringify(value)}.`,
+        )
+      }
+    }
+    return
+  }
+  if (typeof options.sanitize !== 'function') {
+    throw new Error(
+      `${call} needs either "extends", or "default" and a "sanitize" function.`,
+    )
+  }
+  if (options.default == null || options.sanitize(options.default) == null) {
+    throw new Error(
+      `options.default in ${call} must be a value that options.sanitize accepts. ${JSON.stringify(
+        options.default,
+      )} given.`,
+    )
+  }
+}
+
 /**
  * A linear interpolator for a certain value type.
  *
@@ -962,6 +1196,18 @@ interface ISimplePropType<
   ValueType,
 > extends IBasePropType<LiteralIdentifier, ValueType, ValueType> {
   interpolate: Interpolator<ValueType>
+  /** Set when the type was made with {@link custom}. */
+  custom?: CustomPropInfo
+}
+
+/** What Studio and coding agents need to know about a custom type. */
+export type CustomPropInfo = {
+  /** The name its editor is registered under. */
+  name: string
+  editorOptions?: Record<string, unknown>
+  format?: string
+  /** Only set when it can't have keyframes. */
+  keyframes?: false
 }
 
 /** Number prop type configuration. */
@@ -1096,13 +1342,24 @@ export interface PropTypeConfig_Image extends ISimplePropType<'image', Asset> {
   persist: boolean
 }
 /** File asset prop type configuration. */
-export interface PropTypeConfig_File extends ISimplePropType<'file', File> {}
+export interface PropTypeConfig_File extends ISimplePropType<'file', File> {
+  /** The file extensions Studio lets people pick or drop. */
+  accept?: string[]
+}
 
 /** Path prop type configuration. Never keyframed: a clip plays it instead. */
 export interface PropTypeConfig_Path extends ISimplePropType<
   'path',
   PathValue
 > {}
+
+/** A new kind of value, made with {@link custom}. */
+export interface PropTypeConfig_Custom<Value> extends ISimplePropType<
+  'custom',
+  Value
+> {
+  custom: CustomPropInfo
+}
 
 type DeepPartialCompound<Props extends UnknownValidCompoundProps> = {
   [K in keyof Props]?: DeepPartial<Props[K]>
@@ -1147,6 +1404,7 @@ export type PropTypeConfig_AllSimples =
   | PropTypeConfig_Image
   | PropTypeConfig_File
   | PropTypeConfig_Path
+  | PropTypeConfig_Custom<$IntentionalAny>
 
 /** Any Backstage prop type configuration (simple, compound, or enum). */
 export type PropTypeConfig =

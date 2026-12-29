@@ -88,7 +88,7 @@ export const STYLE = `
 .bs3-code{max-height:260px;overflow:auto;border-radius:var(--studio-r-sm);background:var(--studio-field);box-shadow:inset 0 0 0 1px var(--studio-line);font-family:var(--studio-mono);font-size:var(--studio-fs-mono,11px);line-height:1.5;scrollbar-width:thin;user-select:text}
 .bs3-code-inner{display:table;min-width:100%;padding:4px 0}
 .bs3-ln{display:table-row;white-space:pre}
-.bs3-ln>b{display:table-cell;padding:0 8px;text-align:right;color:var(--studio-text-4);font-weight:400;user-select:none;position:sticky;left:0;background:var(--studio-field)}
+.bs3-ln>b{display:table-cell;padding:0 8px;text-align:right;color:var(--studio-text-3);font-weight:400;user-select:none;position:sticky;left:0;background:var(--studio-field)}
 .bs3-ln>span{display:table-cell;padding-right:12px;color:var(--studio-text-2)}
 .bs3-ln[data-error]{background:var(--studio-danger-soft)}
 .bs3-ln[data-error]>b{color:var(--studio-danger);background:var(--studio-danger-soft)}

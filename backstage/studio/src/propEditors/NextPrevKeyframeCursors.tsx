@@ -25,14 +25,6 @@ export type NearbyKeyframesControls = {
   }
 }
 
-/** Legacy keyframe colours, still used by the sequencer's left column (phase 5). */
-export const nextPrevCursorsTheme = {
-  offColor: '#555',
-  offDiamondColor: '#8a8a8a',
-  offDiamondHoverColor: '#b0b0b0',
-  onColor: '#e0c917',
-}
-
 /**
  * A sequenced prop's mark: the diamond (toggles a keyframe at the playhead),
  * with previous/next keyframe arrows that show while the row is hovered.

@@ -38,7 +38,11 @@ Optional. Change them in Studio's
 {
   "projects": { "Homepage": "src/backstage/homepage.json" },
   "settings": {
-    "accentHex": "#c026d3",
+    "theme": {
+      "accent": "#c026d3",
+      "dark": { "panel": "#1a141c" },
+      "light": {}
+    },
     "collapseOutlineFolders": true,
     "numberPrecision": 2,
     "previewSizes": {
@@ -56,7 +60,8 @@ Optional. Change them in Studio's
 
 | Setting                  | Value                                                                                                                                                                               |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `accentHex`              | Studio's accent colour, as `#rgb` or `#rrggbb`. Default: cream.                                                                                                                     |
+| `accentHex`              | Studio's accent colour, as `#rgb` or `#rrggbb`. Default: cream. An accent in `theme` wins over it.                                                                                  |
+| `theme`                  | How Studio looks: colours for dark and light, corners, fonts and sizes ([Themes](../extend/themes.md)).                                                                             |
 | `collapseOutlineFolders` | `true` starts outline folders you haven't opened collapsed. Default: `false`.                                                                                                       |
 | `numberPrecision`        | Decimal places Studio shows, 0 to 10, unless a project or prop sets [its own](../build/prop-types.md#number-precision). Default: 3.                                                 |
 | `previewSizes`           | Sizes for the [phone and tablet preview](../studio/page-sizes.md#phone-and-tablet-preview), by name. Up to 30; names up to 40 characters; sides are whole numbers from 200 to 4000. |
@@ -79,14 +84,17 @@ saving state files still works.
 ## Where settings apply
 
 Studio reads this file only through the dev server. On a deployed site, pass
-what you need to `studio.initialize()`. It takes `accentHex`,
+what you need to `studio.initialize()`. It takes `accentHex`, `theme`,
 `collapseOutlineFolders` and `easePresets`, and a value passed there wins over
 the one in this file:
 
 ```ts
 import config from '../backstage.config.json'
 
-studio.initialize({ easePresets: config.settings.easePresets })
+studio.initialize({
+  theme: config.settings.theme,
+  easePresets: config.settings.easePresets,
+})
 ```
 
 When you change a setting in Studio, the dev server only touches the `settings`

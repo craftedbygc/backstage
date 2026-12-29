@@ -54,6 +54,12 @@ import {
   settingSource,
   toggleSettingsPane,
 } from '@unseenco/backstage/studio/settings/settingsStore'
+import {
+  lockedColorScheme,
+  studioTheme,
+} from '@unseenco/backstage/studio/settings/studioTheme'
+import {useStudioColorScheme} from '@unseenco/backstage/studio/styles/studioColorScheme'
+import {themeAccent} from '@unseenco/backstage/studio/styles/theme'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {detailPanelId} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
 import CombinePanesButton from '@unseenco/backstage/studio/panels/BasePanel/CombinePanesButton'
@@ -103,12 +109,16 @@ const SettingRow: React.FC<{id: SettingId; editable: boolean}> = ({
   const source = usePrism(() => settingSource(id), [id])
   const setting = useSetting(id)
   const precisionFromCode = useNumberPrecisionFromCode()
+  const theme = useVal(studioTheme)
+  const colorScheme = useStudioColorScheme()
   const fromCode =
     id === 'numberPrecision' && precisionFromCode !== undefined
       ? precisionFromCode
       : source === 'code'
         ? setting
-        : undefined
+        : source === 'theme'
+          ? (themeAccent(theme, colorScheme) ?? setting)
+          : undefined
   const canEdit = editable && fromCode === undefined
   const projectSizes = useSetting('previewSizes')
   const isList = def.type === 'previewSizes'
@@ -136,7 +146,11 @@ const SettingRow: React.FC<{id: SettingId; editable: boolean}> = ({
           )}
         </span>
         <span className={styles.hint}>
-          {fromCode === undefined ? def.hint : 'Set in your code.'}
+          {fromCode === undefined
+            ? def.hint
+            : source === 'theme'
+              ? 'Set by the theme.'
+              : 'Set in your code.'}
         </span>
       </div>
       {isList ? (
@@ -269,20 +283,26 @@ const ProjectTab: React.FC = () => {
   )
 }
 
-const UserTab: React.FC = () => (
-  <>
-    <p className={styles.note}>
-      Only for you: saved in this browser, for this address.
-    </p>
-    {groupsOf('user').map(([name, ids]) => (
-      <Group key={name} name={name}>
-        {ids.map((id) => (
-          <SettingRow key={id} id={id} editable />
-        ))}
-      </Group>
-    ))}
-  </>
-)
+const UserTab: React.FC = () => {
+  // A theme for one colour mode leaves nothing to pick.
+  const modeIsLocked = useVal(lockedColorScheme) !== undefined
+  return (
+    <>
+      <p className={styles.note}>
+        Only for you: saved in this browser, for this address.
+      </p>
+      {groupsOf('user').map(([name, ids]) => (
+        <Group key={name} name={name}>
+          {ids.map((id) =>
+            id === 'colorScheme' && modeIsLocked ? null : (
+              <SettingRow key={id} id={id} editable />
+            ),
+          )}
+        </Group>
+      ))}
+    </>
+  )
+}
 
 const SettingsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
   const visible = useVal(getStudio().atomP.ahistoric.pinDetails) !== false

@@ -1,5 +1,6 @@
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
+import {isWholeValue} from './wholeValues'
 import type {DeepPartialOfSerializableValue, SerializableMap} from './types'
 
 /**
@@ -39,7 +40,7 @@ import type {DeepPartialOfSerializableValue, SerializableMap} from './types'
  * ```
  *
  * 4. Both `base` and `override` must be plain JSON values and *NO* arrays, so: `boolean, string, number, undefined, {}`.
- * The exception is the value of a path prop, which replaces the one underneath whole.
+ * The exceptions are the values of path props and of `types.custom()`, which replace the one underneath whole.
  *
  * Rationale: This is used in {@link SheetObject.getValues} to deep-merge static and sequenced
  * and other types of overrides. If we were to do a deep-merge without a cache, we'd be creating and discarding
@@ -75,7 +76,10 @@ export default function deepMergeWithCache<T extends SerializableMap>(
     merged[key] =
       typeof valueInOverride === 'object' &&
       typeof valueInBase === 'object' &&
-      !isPathValue(valueInOverride)
+      !isPathValue(valueInOverride) &&
+      // Either: one from another window isn't marked, but the default is
+      !isWholeValue(valueInOverride) &&
+      !isWholeValue(valueInBase)
         ? deepMergeWithCache(
             valueInBase as SerializableMap,
             valueInOverride,

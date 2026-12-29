@@ -83,6 +83,7 @@ and **Reset state** leaves them alone.
 
 | Setting                       | Choices                          | Default      | What it does                                                                               |
 | ----------------------------- | -------------------------------- | ------------ | ------------------------------------------------------------------------------------------ |
+| **Colour mode**               | System, Light, Dark              | System       | System follows your computer’s light or dark mode.                                         |
 | **UI scale**                  | 80%, 90%, 100%, 110%, 125%, 150% | 100%         | The size of everything in Studio. Your page is unchanged.                                  |
 | **Motion**                    | System, Reduced                  | System       | Reduced keeps Studio’s menus and panels from moving.                                       |
 | **Tooltips**                  | On, off                          | On           | Names and shortcuts when you hover a control.                                              |
@@ -93,6 +94,13 @@ and **Reset state** leaves them alone.
 | **New version notices**       | On, off                          | On           | Asks npm once a day for a newer Backstage.js.                                              |
 
 <!-- /sync -->
+
+#### Colour mode
+
+Studio is light or dark to match your computer, and changes with it while it's
+open. Pick **Light** or **Dark** to keep it that way. Your page isn't affected.
+The setting is missing when the project has a [theme](../extend/themes.md) for
+one mode only.
 
 ### Project settings
 
@@ -113,8 +121,9 @@ can commit them:
 <!-- /sync -->
 
 A value set in the project's [code](../reference/studio-options.md) wins, and
-its row then says **Set in your code.** Without a dev server, and on deployed
-sites, these settings are read-only and come from the code.
+its row then says **Set in your code.** An accent colour from the project's
+[theme](../extend/themes.md) says **Set by the theme.** Without a dev server,
+and on deployed sites, these settings are read-only and come from the code.
 
 The tab also shows which dev server Studio is connected to and the state file of
 each project on the page.

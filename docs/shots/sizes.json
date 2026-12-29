@@ -75,6 +75,14 @@
     "width": 310,
     "height": 509
   },
+  "theme": {
+    "width": 1280,
+    "height": 800
+  },
+  "custom-props": {
+    "width": 310,
+    "height": 349
+  },
   "custom-pane": {
     "width": 622,
     "height": 509

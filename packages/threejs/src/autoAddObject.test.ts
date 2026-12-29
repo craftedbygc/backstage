@@ -381,6 +381,7 @@ describe('autoAddObject by object type', () => {
         'backgroundBlurriness',
         'backgroundIntensity',
         'backgroundRotation',
+        'environment',
         'environmentIntensity',
         'environmentRotation',
         'fog',

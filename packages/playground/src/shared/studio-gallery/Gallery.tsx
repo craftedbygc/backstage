@@ -1,14 +1,9 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react'
-import type {StudioTokenKnobs} from '@unseenco/backstage/studio/styles/tokens'
+import React, {useEffect, useLayoutEffect, useMemo, useState} from 'react'
+import {setStudioColorScheme} from '@unseenco/backstage/studio/styles/tokens'
 import {GalleryShadow} from './GalleryShadow'
 import {galleryCss} from './galleryCss'
-import {
-  diffKnobs,
-  diffTokens,
-  getDefaultKnobs,
-  loadKnobs,
-  saveKnobs,
-} from './knobState'
+import {changedTokens, loadState, saveState} from './knobState'
+import type {GalleryState} from './knobState'
 import {TokenPanel} from './TokenPanel'
 import {
   ButtonsSection,
@@ -30,31 +25,18 @@ import {
 } from './Sections'
 
 export const Gallery: React.FC = () => {
-  const [knobs, setKnobs] = useState<StudioTokenKnobs>(loadKnobs)
+  const [state, setState] = useState<GalleryState>(loadState)
 
-  useEffect(() => saveKnobs(knobs), [knobs])
-
-  const onChange = useCallback(
-    (key: keyof StudioTokenKnobs, value: string | number) =>
-      setKnobs((k) => ({...k, [key]: value})),
-    [],
-  )
-  const onReset = useCallback(() => setKnobs(getDefaultKnobs()), [])
+  useEffect(() => saveState(state), [state])
+  useLayoutEffect(() => setStudioColorScheme(state.scheme), [state.scheme])
 
   // Only the variables that differ from the defaults go on the wrapper, so the
   // adopted token sheet stays in charge of everything else.
-  const changedVars = useMemo(() => diffTokens(knobs), [knobs])
-  const changedKnobs = useMemo(() => diffKnobs(knobs), [knobs])
+  const changedVars = useMemo(() => changedTokens(state), [state])
 
   return (
     <GalleryShadow tokens={changedVars} css={galleryCss}>
-      <TokenPanel
-        knobs={knobs}
-        onChange={onChange}
-        onReset={onReset}
-        changedKnobs={changedKnobs}
-        changedVars={changedVars}
-      />
+      <TokenPanel state={state} setState={setState} changedVars={changedVars} />
       <main className="g-specimens">
         <ButtonsSection />
         <IconButtonsSection />

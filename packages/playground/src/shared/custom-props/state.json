@@ -1,0 +1,54 @@
+{
+  "sheetsById": {
+    "Campaign": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 10,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Photo": {
+              "trackData": {
+                "1sQE_SfdUG": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Photo:[\"focus\"]",
+                  "keyframes": [
+                    {"id":"PrzEMv9Cyt","position":0,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":{"x":0.6637931034482759,"y":0.2771095929952853}},
+                    {"id":"SolWREzh_9","position":5.017,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":{"x":0.27276400862068967,"y":0.6308091984989898}},
+                    {"id":"9LP9WuMJYK","position":10,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":{"x":0.66,"y":0.28}}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"focus\"]": "1sQE_SfdUG"
+              }
+            },
+            "Light": {
+              "trackData": {
+                "OZ5zkhZDnp": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Light:[\"colours\"]",
+                  "keyframes": [
+                    {"id":"xtBINGxS0i","position":0,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":[{"color":"#5a4dff","at":0},{"color":"#ff4f7b","at":0.45},{"color":"#ffb36b","at":1}]},
+                    {"id":"G1ErUCCbDR","position":5.017,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":[{"color":"#0a6b5c","at":0},{"color":"#19c8ff","at":0.72},{"color":"#ffb36b","at":1}]},
+                    {"id":"8f6OYXAsJ_","position":10,"connectedRight":true,"handles":[0.5,1,0.5,0],"type":"bezier","value":[{"color":"#5a4dff","at":0},{"color":"#ff4f7b","at":0.45},{"color":"#ffb36b","at":1}]}
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"colours\"]": "OZ5zkhZDnp"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": [
+    "L4vkoWsdE7crDoOL"
+  ]
+}

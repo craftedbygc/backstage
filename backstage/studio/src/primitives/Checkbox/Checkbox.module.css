@@ -16,7 +16,8 @@
   box-shadow: inset 0 0 0 1px var(--studio-text-4);
   color: var(--studio-accent-ink);
   cursor: pointer;
-  transition: background var(--studio-t-fast) var(--studio-ease),
+  transition:
+    background var(--studio-t-fast) var(--studio-ease),
     box-shadow var(--studio-t-fast) var(--studio-ease);
 }
 
@@ -41,7 +42,7 @@
 .box[data-indeterminate]:hover,
 .box[data-checked][data-pin='hover'],
 .box[data-indeterminate][data-pin='hover'] {
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 18%);
+  box-shadow: inset 0 0 0 1px var(--studio-on-accent-line);
 }
 
 .box[data-disabled] {

@@ -19,8 +19,7 @@
   position: relative;
   height: 150px;
   border-radius: var(--studio-r-sm);
-  background-image: linear-gradient(to top, #000, transparent),
-    linear-gradient(to right, #fff, transparent);
+  background-image: var(--studio-cp-sv-bg);
 }
 
 .bar {
@@ -37,7 +36,9 @@
 .alpha {
   background-image: var(--studio-checker);
   background-size: 8px 8px;
-  background-position: 0 0, 4px 4px;
+  background-position:
+    0 0,
+    4px 4px;
 }
 
 .alphaGradient {
@@ -85,7 +86,9 @@
 .knobAlpha {
   background-image: var(--studio-checker);
   background-size: 8px 8px;
-  background-position: 0 0, 4px 4px;
+  background-position:
+    0 0,
+    4px 4px;
 }
 
 .knobFill {

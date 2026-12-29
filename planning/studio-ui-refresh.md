@@ -63,6 +63,19 @@ finished and on `main`; this holds its rules, structure and known issues.
   Reduced motion caps durations at 100ms and sets `--studio-rise: none`. It
   applies with the system setting or Studio's own Motion setting, so use the
   tokens rather than a `prefers-reduced-motion` query.
+- **Colour modes:** the knobs come in two sets, `studioTokenDefaults` (dark, C ·
+  Tray) and `studioLightTokenDefaults`. `schemes` in `tokens.ts` holds what
+  isn't a knob: the ink, shadows, curve colours. The sheet emits dark, then the
+  light differences under `prefers-color-scheme` (or always, when the user
+  picks Light), so nothing re-renders. Only drawing that CSS can't recolour,
+  such as the frame grid's canvas, uses `useStudioColorScheme()`. Rules:
+  - No colour outside `tokens.ts`. Mix towards `--studio-contrast`, not `white`.
+  - `--studio-seg-on` is only for the raised option in a segmented control's
+    trough: it's white on light. A pressed or selected fill on a panel is
+    `--studio-chip-press`.
+  - `--studio-text-4` is for disabled controls and marks, never for text people
+    need. `--studio-text-3` is too weak on tinted bars.
+  - `tokens.test.ts` checks both modes against WCAG AA.
 - **Settings:** `settings/definitions.ts` lists every setting in the Settings
   pane (id, label, type, default, and whether it's the user's or the
   project's). A new user setting is one entry there plus `useSetting('id')`
@@ -135,7 +148,7 @@ finished and on `main`; this holds its rules, structure and known issues.
   Sequencer popovers go through `usePopover` + `BasicPopover` / `PopoverForm`.
 - **Gallery:** `/shared/studio-gallery/` in the playground shows every
   primitive and state in its own shadow root, with the Tray-Tokens knobs
-  driving `deriveStudioTokens()`. Build new parts there first and compare
+  for each colour mode driving `deriveStudioTokens()`. Build new parts there first and compare
   them with the matching board.
 - **React:** Studio, browser-bundles, the playground and Jest run React 19;
   Studio's dist bundles its own React, so host apps keep theirs (the

@@ -45,6 +45,9 @@ for a colour. Prop names may contain letters, digits and `_`.
 | `types.file(default, opts?)`                  | `{ type: 'file', id }`   | a file upload                  |
 | `types.path(default, opts?)`                  | a path                   | points you edit in the 3D view |
 
+To give a type a control of your own in Studio, or to make a new kind of value,
+use `types.custom()`: see [Custom prop types](../extend/custom-props.md).
+
 Every type takes a **`label`** option, the name Studio shows in place of the
 prop name. It can't be empty or start or end with a space.
 
@@ -191,13 +194,14 @@ can regroup props that already have saved values. Props in no group come first.
 
 ```ts
 types.image('', { label: 'Texture' })
-types.file('', { label: 'Model' }) // a .glb, say
+types.file('', { label: 'Model', accept: ['.glb', '.gltf'] })
 ```
 
 | Option        | For            | What it does                                                                                                          |
 | ------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `label`       | image and file | The name in Studio.                                                                                                   |
 | `interpolate` | image and file | How the asset **id** changes between keyframes.                                                                       |
+| `accept`      | file           | The file extensions people can pick or drop. Default: any file.                                                       |
 | `persist`     | image          | `false` keeps what's picked in Studio for this page load only: it isn't saved and can't be sequenced. Default `true`. |
 
 The value is a reference, not a URL: see [Assets](./assets.md).

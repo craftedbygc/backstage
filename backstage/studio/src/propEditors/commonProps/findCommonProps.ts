@@ -3,6 +3,7 @@ import type {
   PropTypeConfig_AllSimples,
   PropTypeConfig_Compound,
   PropTypeConfig_Number,
+  PropTypeConfig_StringLiteral,
 } from '@unseenco/backstage/propTypes'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import {getSetting} from '@unseenco/backstage/studio/settings/settings'
@@ -48,15 +49,28 @@ function inCommon(
     const common = findCommonProps([first, ...(same as Compound[])])
     return Object.keys(common.props).length > 0 ? common : undefined
   }
+  return simpleInCommon(first, same as PropTypeConfig_AllSimples[])
+}
+
+function simpleInCommon(
+  conf: PropTypeConfig_AllSimples,
+  same: PropTypeConfig_AllSimples[],
+): PropTypeConfig | undefined {
+  let first = conf
+  if (!same.every(({custom}) => custom?.name === conf.custom?.name)) {
+    // Of one base type, but with different controls: the base type's own fits all
+    if (conf.type === 'custom') return undefined
+    first = {...conf, custom: undefined}
+  }
   if (first.type === 'number') {
     return withCommonDisplay(first, same as PropTypeConfig_Number[])
   }
   if (first.type === 'stringLiteral') {
-    const options = (conf: PropTypeConfig_AllSimples) =>
-      Object.keys((conf as typeof first).valuesAndLabels).sort()
-    return (same as PropTypeConfig_AllSimples[]).every((other) =>
-      deepEqual(options(other), options(first)),
-    )
+    const options = (other: PropTypeConfig_AllSimples) =>
+      Object.keys(
+        (other as PropTypeConfig_StringLiteral<string>).valuesAndLabels,
+      ).sort()
+    return same.every((other) => deepEqual(options(other), options(first)))
       ? first
       : undefined
   }

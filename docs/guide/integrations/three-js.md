@@ -114,7 +114,7 @@ type:
 | Mesh, line, points, sprite | `rendering` (`castShadow`, `receiveShadow`, `renderOrder`), plus the material props below                                                                                                                                                                 |
 | Mesh with morph targets    | `morphs`: one 0–1 slider per target, by name                                                                                                                                                                                                              |
 | Light                      | `light`: `color`, `intensity`, and whichever of `groundColor`, `distance`, `angle`, `penumbra`, `decay`, `width`, `height`, `target` and `castShadow` the light has. `shadow` (`intensity`, `bias`, `normalBias`, `radius`) when the light casts shadows. |
-| Scene                      | `scene`: `background`, `backgroundIntensity`, `backgroundBlurriness`, `environmentIntensity`, `backgroundRotation`, `environmentRotation` and `fog`, for whichever of them the scene has                                                                  |
+| Scene                      | `scene`: `background`, `backgroundIntensity`, `backgroundBlurriness`, `environment` (an [`.hdr` file](#environment-maps)), `environmentIntensity`, `backgroundRotation`, `environmentRotation` and `fog`, for whichever of them the scene has             |
 | Camera                     | Use [`autoAddCamera`](./three-js-cameras.md#autoaddcamera). `autoAddObject` passes cameras on to it.                                                                                                                                                      |
 
 Props that do nothing are left out. Directional, spot, point and hemisphere
@@ -199,6 +199,52 @@ autoAddObject(light, sheet, { include: { light: ['color', 'intensity'] } })
 
 `include` is a whitelist. A flat `include` list filters only material props and
 uniforms. To filter `light`, `scene`, `rendering` or `morphs`, use the map form.
+
+## Environment maps
+
+A scene registered with `autoAddObject()` has an `environment` prop. Drop an
+`.hdr` file on it in Studio, or click to pick one, and it lights the scene.
+There is nothing to wire up:
+
+```ts
+import { getProject } from '@unseenco/backstage'
+import { autoAddObject } from '@unseenco/backstage/threejs'
+import state from './state.json'
+
+const project = getProject('My Project', {
+  state,
+  assets: { baseUrl: '/backstage-assets' }, // where production finds the file
+})
+autoAddObject(scene, project.sheet('Scene'))
+```
+
+With no file, or after removing it, the scene has the environment your code gave
+it. The file is an [asset](../build/assets.md), so it reaches production the
+same way as any other. Three's `HDRLoader` is only fetched once there is a file.
+Set how bright it is with `environmentIntensity`, and turn it with
+`environmentRotation`.
+
+For an `.hdr` file elsewhere, `hdrFile()` is the prop and `loadHdr()` the
+loader:
+
+```ts
+import { hdrFile, loadHdr } from '@unseenco/backstage/threejs'
+
+const look = sheet.object('Look', { sky: hdrFile() })
+await project.ready
+look.onValuesChange(async ({ sky }) => {
+  const url = project.getAssetUrl(sky)
+  scene.background = url ? await loadHdr(url) : null
+})
+```
+
+`hdrFile('studio.hdr', { label: 'Sky' })` starts with a file. Its preview in
+Studio comes with the [extension](#studio-development). It can't have keyframes,
+because a file takes time to load.
+
+<DemoLink name="materials-and-cameras">
+  A vase lit by an .hdr file. Drop another on the environment of Room.
+</DemoLink>
 
 ## autoAddObjects
 

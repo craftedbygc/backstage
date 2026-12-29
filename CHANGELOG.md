@@ -14,6 +14,58 @@
     `layout: 'details-only'` that pane is all there is, for a site's visitors.
     See
     [One pane instead of many](https://backstage.unseen.co/docs/guide/lite/single-pane).
+  - **Studio, Studio Lite:** Light mode. Studio follows your computer's light or
+    dark setting, live, so it opens light if that's what your system is set to.
+    **Colour mode** in **Settings** → **You** picks one instead. An accent
+    colour that is too pale to read on white is darkened there, except on
+    buttons. See
+    [Colour mode](https://backstage.unseen.co/docs/guide/studio/settings-and-layout#colour-mode).
+    Extension panes switch too if they use Studio's classes and `--studio-*`
+    properties; one with its own light text needs to change to them.
+  - **Studio, Studio Lite, dev server:** Themes. `studio.initialize({theme})`,
+    or `settings.theme` in `backstage.config.json`, sets Studio's colours for
+    dark and light, corners, fonts, text size and row heights. Setting `panel`
+    moves the other backgrounds with it, a theme for one colour mode keeps
+    Studio in that mode, and on a local page Studio warns about text that is
+    hard to read. `accentHex` still works, as short for `theme: {accent}`. There
+    is a `backstage-theme` skill for coding agents. See
+    [Themes](https://backstage.unseen.co/docs/guide/extend/themes).
+  - **Core, Core Lite:** Visitor controls. `controls([orb.props.size])` from the
+    new entry point `@unseenco/backstage/controls` lets a page's visitors change
+    the props you list, with inputs you make yourself and no Studio. Their
+    values go on top of saved ones and keyframes, are never written to the
+    state, and can be reset, kept in `localStorage` or put in a link.
+    `describeProps()` gives a prop's type, label, range, step and options. See
+    [Visitor controls](https://backstage.unseen.co/docs/guide/build/visitor-controls).
+  - **Core, Studio:** Custom prop types. `types.custom()` gives a built-in type
+    its own control, or makes a new kind of value that saves, animates and
+    undoes like the rest. The control is plain DOM or any framework: register it
+    with `studio.extend({propEditors: [definePropEditor({…})]})`. Agents can
+    read and set these props too. See
+    [Custom prop types](https://backstage.unseen.co/docs/guide/extend/custom-props).
+  - **Three.js:** Scenes registered with `autoAddObject()` have an `environment`
+    prop: drop an `.hdr` file on it in Studio to light the scene, with a preview
+    of the file. `hdrFile()` and `loadHdr()` do the same for a prop of your own.
+    See
+    [Environment maps](https://backstage.unseen.co/docs/guide/integrations/three-js#environment-maps).
+  - **Core, Studio:** `types.file()` takes `accept: ['.glb']`, the file
+    extensions people can pick or drop.
+- Changes
+  - **Studio:** A short hex colour doubles each digit, as in CSS: `#f80` is
+    `#ff8800`. It was read as `#f80f80`.
+  - **Studio:** Text on a button in a custom accent colour is black or white,
+    whichever reads better. On dark it was white for more mid-tones, some of
+    them hard to read.
+  - **Studio:** Some small, faint text is a little stronger on dark, so it meets
+    WCAG AA: bar labels and lengths in the sequencer, frame numbers between
+    seconds, a keyframe popover's prop path, shortcuts on a highlighted menu
+    item, and the merge dialog's scale and empty values.
+- Bug fixes
+  - **Studio:** Files picked for a `types.file()` prop, and images and files in
+    keyframes, no longer disappear when the page reloads, and are in the
+    exported zip.
+  - **Studio:** Replacing the file of an image or file prop is one undo step. It
+    used to be two, the first of which left the prop empty.
 
 ## 0.8.1-dev.4
 

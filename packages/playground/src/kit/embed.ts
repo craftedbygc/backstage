@@ -51,7 +51,12 @@ export function prepareEmbed(projectId: string): string {
         pinOutline: shown.has('outline'),
         pinDetails: shown.has('details'),
         pinSequenceEditor: shown.has('sequencer'),
-        userSettings: {uiScale: 90, updateNotifications: false},
+        // The docs are dark whatever the reader's system is set to.
+        userSettings: {
+          colorScheme: 'dark',
+          uiScale: 90,
+          updateNotifications: false,
+        },
         theTrigger: {
           position: {
             closestCorner: 'bottomLeft',

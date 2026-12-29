@@ -75,6 +75,9 @@ sheet id and object key, so don't rename them. See
   timelines and scroll triggers on the sequence (sheet options `gsap`,
   `animejs`). [GSAP](guide/integrations/gsap.md),
   [Anime.js](guide/integrations/animejs.md)
+- **[Visitor controls](guide/build/visitor-controls.md):** `controls([props])`
+  from `/controls` lets visitors change props, with inputs you write and no
+  Studio. `describeProps()` gives types, ranges and options.
 - **core-lite / studio-lite:** `@unseenco/backstage/core-lite` and
   `/studio-lite`, static props and variants only. Don't mix core and core-lite
   in one bundle. [Lite](guide/lite/index.md)
@@ -83,6 +86,8 @@ sheet id and object key, so don't rename them. See
   `@unseenco/backstage/threejs`; Studio devtools: `buildExtension` from
   `/threejs/extension` (no default export), registered with
   `studio.extend(devtools.extension)`.
+- **[Studio themes](guide/extend/themes.md):** `studio.initialize({theme})` sets
+  colours for dark and light, corners, fonts and sizes.
 - **Dev server:** saves Studio's state to your JSON files. Vite:
   `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`; otherwise
   `npx backstage dev`. Map project ids to files in `backstage.config.json`:
@@ -95,9 +100,10 @@ sheet id and object key, so don't rename them. See
 
 ## Workflow skills
 
-Before setup, Three.js or Studio-extension work, or editing Studio over MCP,
-read `skills/<name>/SKILL.md` (next to `dist/`): `backstage-setup`,
-`backstage-threejs`, `backstage-extension`, `backstage-studio`.
+Before setup, Three.js or Studio-extension work, theming Studio, or editing it
+over MCP, read `skills/<name>/SKILL.md` (next to `dist/`): `backstage-setup`,
+`backstage-threejs`, `backstage-extension`, `backstage-theme`,
+`backstage-studio`.
 
 ## State file rules
 

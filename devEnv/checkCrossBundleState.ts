@@ -1,8 +1,13 @@
 /**
- * CI guard: published core and gsap bundles must share `backstage/shared` mutable state.
+ * CI guard for state that published bundles share: `backstage/shared`'s mutable
+ * state between core and gsap, and objects between core (or core-lite) and
+ * controls. Also keeps controls small, since visitors download it.
  * Run after `yarn cli build` from the repo root.
  */
+import fs from 'fs'
 import path from 'path'
+import {gzipSync} from 'zlib'
+import * as esbuild from 'esbuild'
 
 const repoRoot = path.join(__dirname, '..')
 const coreEntry = path.join(repoRoot, 'packages/backstage/dist/core/index.js')
@@ -25,7 +30,49 @@ function readRegistryRevision(): number {
   return atom.get()
 }
 
+const CONTROLS_MAX_KIB = 8
+
+function checkControls(): void {
+  const dist = path.join(repoRoot, 'packages/backstage/dist')
+  const file = path.join(dist, 'core/controls.js')
+  const {controls} = require(file) as {
+    controls: (props: unknown[]) => {
+      set(prop: unknown, value: unknown): void
+    }
+  }
+  for (const name of ['core', 'core-lite']) {
+    const {getProject} = require(path.join(dist, name, 'index.js')) as {
+      getProject: (id: string) => {
+        sheet(id: string): {
+          object(
+            key: string,
+            props: {size: number},
+          ): {props: {size: unknown}; value: {size: number}}
+        }
+      }
+    }
+    const orb = getProject('Controls check').sheet('A').object('Orb', {size: 1})
+    controls([orb.props.size]).set(orb.props.size, 2)
+    if (orb.value.size !== 2) {
+      throw new Error(`controls() doesn't change objects of ${name}`)
+    }
+  }
+
+  const {code} = esbuild.transformSync(fs.readFileSync(file, 'utf8'), {
+    minify: true,
+  })
+  const kib = gzipSync(code).byteLength / 1024
+  if (kib > CONTROLS_MAX_KIB) {
+    throw new Error(
+      `controls is ${kib.toFixed(1)} KiB gzipped, over ${CONTROLS_MAX_KIB}. Does it import core?`,
+    )
+  }
+  console.log(`controls: ok (${kib.toFixed(1)} KiB gzipped)`)
+}
+
 function main(): void {
+  checkControls()
+
   const core = require(coreEntry) as {
     getActivePageScrollContext: () => {axis?: string}
   }

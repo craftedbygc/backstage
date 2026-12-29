@@ -3,6 +3,7 @@ import {
   formatAlphaSuffix,
   parseHexKeepingAlpha,
   rgb2hex,
+  rgba2hex,
 } from './color'
 
 describe('hex + alpha helpers', () => {
@@ -32,6 +33,12 @@ describe('hex + alpha helpers', () => {
   it('takes alpha from rgba hex', () => {
     expect(parseHexKeepingAlpha('#ff000000', 1)?.a).toBe(0)
     expect(parseHexKeepingAlpha('#f00f', 0.2)?.a).toBe(1)
+  })
+
+  it('doubles each digit of the short forms', () => {
+    const parse = (hex: string) => rgba2hex(parseHexKeepingAlpha(hex, 1)!)
+    expect(parse('#f80')).toBe('#ff8800ff')
+    expect(parse('#f80c')).toBe('#ff8800cc')
   })
 
   it('rejects invalid input', () => {

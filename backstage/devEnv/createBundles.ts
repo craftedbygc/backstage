@@ -290,6 +290,7 @@ export async function createBundles(watch: boolean) {
     // Small entry points of their own, outside the core bundle.
     const smallEntries: Parameters<typeof esbuild.build>[0] = {
       entryPoints: {
+        controls: path.join(corePackage, 'src/controls.ts'),
         'lenis-entry': path.join(corePackage, 'src/lenis.ts'),
         'studio-requested': path.join(corePackage, 'src/studio-requested.ts'),
       },
