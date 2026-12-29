@@ -52,6 +52,7 @@ import type {
 } from '@unseenco/backstage-shared/utils/addresses'
 import shallowEqual from 'shallowequal'
 import {createStore, migrateTheatreIdbStoreIfNeeded} from './IDBStorage'
+import {validatePropEditors} from './propEditors/custom/propEditorRegistry'
 import {
   getAllPossibleAssetIDs,
   isDirectAssetUrl,
@@ -472,6 +473,11 @@ export class Studio {
         )
       }
     }
+
+    validatePropEditors(
+      extension,
+      this._store.getState().ephemeral.extensions.byId,
+    )
 
     this.transaction(({drafts}) => {
       drafts.ephemeral.extensions.byId[extension.id] = extension

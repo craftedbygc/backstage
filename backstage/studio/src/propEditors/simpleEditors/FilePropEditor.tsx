@@ -5,13 +5,18 @@ import {Package, Trash} from '@unseenco/backstage/studio/uiComponents/icons'
 import React, {useCallback, useLayoutEffect, useRef, useState} from 'react'
 import styles from './AssetPropEditor.module.css'
 import {MIXED} from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
+import {uploadAsset} from './uploadAsset'
 import {useAssetDrop} from './useAssetDrop'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 
-const acceptsAnyFile = () => true
+/** Whether a file has one of the extensions, or there are none to have. */
+const isAccepted = (file: File, accept: string[] | undefined): boolean =>
+  !accept ||
+  accept.some((ext) => file.name.toLowerCase().endsWith(ext.toLowerCase()))
 
 function FilePropEditor({
+  propConfig: {accept},
   editingTools,
   value,
   mixed,
@@ -34,36 +39,26 @@ function FilePropEditor({
   }, [hostClickRef, openFileDialog])
 
   const upload = useCallback(
-    async (file: File) => {
-      // Mixed ones have no single value to go back to
-      if (!mixed) {
-        editingTools.permanentlySetValue({type: 'file', id: undefined})
-      }
-      const fileId = await editingTools.createAsset(file)
-
-      if (!fileId) {
-        if (!mixed) editingTools.permanentlySetValue(value)
-      } else {
-        editingTools.permanentlySetValue({
-          type: 'file',
-          id: fileId,
-        })
-      }
-    },
-    [editingTools, value, mixed],
+    (file: File) => uploadAsset(editingTools, 'file', file, mixed),
+    [editingTools, mixed],
   )
 
   const onChange = useCallback(
     async (event: React.ChangeEvent<$FixMe>) => {
       const file = event.target.files[0]
       // a cancelled dialog has no file
-      if (file) await upload(file)
+      // `accept` is only a filter in the dialog, which people can turn off
+      if (file && isAccepted(file, accept)) await upload(file)
       event.target.value = null
     },
-    [upload],
+    [upload, accept],
   )
 
-  const dropping = useAssetDrop(root, acceptsAnyFile, upload)
+  const dropping = useAssetDrop(
+    root,
+    (file) => isAccepted(file, accept),
+    upload,
+  )
 
   const empty = !mixed && !value?.id
   const name = mixed ? MIXED : value?.id
@@ -82,6 +77,7 @@ function FilePropEditor({
         ref={inputRef}
         className={styles.input}
         type="file"
+        accept={accept?.join(',')}
         onChange={onChange}
         onClick={(e) => e.stopPropagation()}
         autoFocus={autoFocus}

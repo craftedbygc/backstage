@@ -27,8 +27,8 @@ const card = project.sheet('Scene').object('Card', {
 
 The value is `{ type: 'image', id }` or `{ type: 'file', id }`, where the id is
 the file's name. An image prop takes images (and `.hdr`); a file prop takes
-anything. See [Images and files](./prop-types.md#images-and-files) for their
-options.
+anything, unless it has an `accept` list. See
+[Images and files](./prop-types.md#images-and-files) for their options.
 
 ## Base URL
 

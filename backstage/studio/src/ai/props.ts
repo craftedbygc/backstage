@@ -1,8 +1,12 @@
 import {getSetting} from '@unseenco/backstage/studio/settings/settings'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
-import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
+import {
+  getPropConfigByPath,
+  isPropConfigComposite,
+} from '@unseenco/backstage-shared/propTypes/utils'
 import type {SerializableValue} from '@unseenco/backstage-shared/utils/types'
+import {cloneDeepSerializableAndPrune} from '@unseenco/backstage/studio/utils/cloneDeepSerializableAndPrune'
 import {AiToolError, didYouMean} from './errors'
 import {PATH_FORMAT} from './pathProps'
 
@@ -73,6 +77,10 @@ export function toJsonSafe(value: unknown, depth = 0): Json | undefined {
 export function propSchema(conf: PropTypeConfig): {[key: string]: Json} {
   const out: {[key: string]: Json} = {type: conf.type}
   if (conf.label) out.label = conf.label
+  if (!isPropConfigComposite(conf) && conf.custom) {
+    out.custom = conf.custom.name
+    if (conf.custom.format) out.format = conf.custom.format
+  }
   switch (conf.type) {
     case 'number':
       out.default = toJsonSafe(conf.default) ?? null
@@ -98,6 +106,9 @@ export function propSchema(conf: PropTypeConfig): {[key: string]: Json} {
     case 'path':
       out.default = toJsonSafe(conf.default) ?? null
       out.format = PATH_FORMAT
+      break
+    case 'custom':
+      out.default = toJsonSafe(conf.default) ?? null
       break
     case 'image':
     case 'file':
@@ -185,6 +196,34 @@ export function validateLeafValue(
   arg: unknown,
   argPath: string,
 ): SerializableValue {
+  if (isPropConfigComposite(conf) || !conf.custom) {
+    return validateValueOfType(conf, arg, argPath)
+  }
+  const {name, format} = conf.custom
+  // Text that looks like JSON can also be the value itself, if it is a string
+  const candidates =
+    conf.type === 'custom'
+      ? [readJsonText(conf, arg), arg]
+      : [validateValueOfType(conf, arg, argPath)]
+  for (const value of candidates) {
+    const sanitized = conf.deserializeAndSanitize(value)
+    if (sanitized !== undefined) {
+      return cloneDeepSerializableAndPrune(sanitized) as SerializableValue
+    }
+  }
+  throw new AiToolError('INVALID_VALUE', `Not a valid "${name}" value`, {
+    path: argPath,
+    hint: format
+      ? `Format: ${format}`
+      : `Its default is ${JSON.stringify(conf.default)}`,
+  })
+}
+
+function validateValueOfType(
+  conf: PropTypeConfig,
+  arg: unknown,
+  argPath: string,
+): SerializableValue {
   const value = readJsonText(conf, arg)
   const invalid = (message: string, hint?: string) =>
     new AiToolError('INVALID_VALUE', message, {path: argPath, hint})
@@ -263,6 +302,7 @@ export function validateLeafValue(
     case 'path':
     case 'image':
     case 'file':
+    case 'custom':
     case 'compound':
     case 'enum':
       throw new AiToolError(
