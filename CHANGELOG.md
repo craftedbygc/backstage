@@ -1,6 +1,6 @@
 # Backstage.js changelog
 
-## Unreleased
+## 0.8.1-dev.4
 
 - Breaking changes
   - **Studio:** Change of default: Studio now opens docked, with your page
