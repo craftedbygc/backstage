@@ -499,6 +499,33 @@ describe('project settings', () => {
     expect(JSON.parse(readConfig()).settings).toEqual({previewSizes})
   })
 
+  it('reads a theme, leaving out and reporting what is wrong in it', async () => {
+    writeConfig(
+      JSON.stringify({
+        projects: {home: 'home.json'},
+        settings: {
+          theme: {
+            accent: '#5b6cff',
+            radius: 99,
+            colour: 'blue',
+            dark: {panel: '#10131c', tray: 'black', rowHeight: 28},
+          },
+        },
+      }),
+    )
+    const handle = createDevStateHandler({cwd: root})
+    const body = await (await handle(req('/health'))).json()
+    expect(body.settings).toEqual({
+      theme: {accent: '#5b6cff', dark: {panel: '#10131c'}},
+    })
+    expect(body.settingsError.split(/(?<=\.) /)).toEqual([
+      'settings.theme.radius must be a number from 0 to 16.',
+      "settings.theme.colour isn't part of a theme.",
+      'settings.theme.dark.tray must be a hex colour such as #617a8d.',
+      "settings.theme.dark.rowHeight can't differ between colour modes: set theme.rowHeight.",
+    ])
+  })
+
   it('keeps the settings it wasn’t asked to change', async () => {
     const handle = createDevStateHandler({cwd: root})
     await handle(putSettings({numberPrecision: 2}))

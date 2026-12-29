@@ -376,7 +376,7 @@
   padding: 0 10px;
   font-size: var(--studio-fs-sm);
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

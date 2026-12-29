@@ -319,15 +319,15 @@ own token.
 
 All routes live under `/__backstage`:
 
-| Route                   | Does                                                                                                                                                                                                                                          |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`           | `{ ok, name: 'backstage-dev-server', apiVersion, projects, revisions }`, where `revisions` maps each project to its file's latest revision (`null` if there's no file). Also `files` (each project's path), `settings` and `settingsWritable` |
-| `GET /state/:projectId` | the project's state file                                                                                                                                                                                                                      |
-| `PUT /state/:projectId` | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                                                                                  |
-| `PUT /settings`         | changes the config file's `settings`: send `{ accentHex?, collapseOutlineFolders?, numberPrecision?, previewSizes?, easePresets? }`, with `null` to remove one. `easePresets` merges by name: `{ "Card pop": null }` deletes that preset      |
-| `POST /open/:projectId` | opens the state file in the developer's editor; send `{ sheetId, objectKey }` to jump to that object                                                                                                                                          |
-| `POST /mcp`             | with `mcp` on: MCP (streamable HTTP, JSON responses) for an agent; needs `Authorization: Bearer <token>` and no `Origin`                                                                                                                      |
-| `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                                                                                               |
+| Route                   | Does                                                                                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /health`           | `{ ok, name: 'backstage-dev-server', apiVersion, projects, revisions }`, where `revisions` maps each project to its file's latest revision (`null` if there's no file). Also `files` (each project's path), `settings` and `settingsWritable`    |
+| `GET /state/:projectId` | the project's state file                                                                                                                                                                                                                         |
+| `PUT /state/:projectId` | writes the body (one keyframe per line) to the project's file; send `x-backstage-expect-revision` to get a `409` if the file changed on disk                                                                                                     |
+| `PUT /settings`         | changes the config file's `settings`: send `{ accentHex?, collapseOutlineFolders?, numberPrecision?, previewSizes?, easePresets?, theme? }`, with `null` to remove one. `easePresets` merges by name: `{ "Card pop": null }` deletes that preset |
+| `POST /open/:projectId` | opens the state file in the developer's editor; send `{ sheetId, objectKey }` to jump to that object                                                                                                                                             |
+| `POST /mcp`             | with `mcp` on: MCP (streamable HTTP, JSON responses) for an agent; needs `Authorization: Bearer <token>` and no `Origin`                                                                                                                         |
+| `POST /bridge/*`        | Studio's side of the MCP relay: `poll` (long-poll for calls), `result`, `event`                                                                                                                                                                  |
 
 ## API reference
 

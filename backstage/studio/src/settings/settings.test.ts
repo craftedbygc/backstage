@@ -8,8 +8,11 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import {devServerStatus} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {resetStudioFieldsInPersistentState} from '@unseenco/backstage/studio/StudioStore/resetPersistentState'
 import {getStudioScale} from '@unseenco/backstage/studio/styles/studioScale'
+import {getStudioColorScheme} from '@unseenco/backstage/studio/styles/studioColorScheme'
+import {trackRowHeight} from '@unseenco/backstage/studio/styles/theme'
 import {
   getStudioAccentHex,
+  getStudioDesignTokens,
   studioAccentHex,
 } from '@unseenco/backstage/studio/styles/tokens'
 import {
@@ -23,6 +26,7 @@ import type {SettingDef} from './definitions'
 import {listPresets} from '@unseenco/backstage/studio/devicePreview/previewDevices'
 import {resizePreset} from '@unseenco/backstage/studio/devicePreview/usePreviewSizes'
 import {getSetting, resolveSettings} from './settings'
+import {lockedColorScheme, setCodeTheme} from './studioTheme'
 import {
   easePresets,
   setCodeEasePresets,
@@ -45,9 +49,9 @@ describe('setting definitions', () => {
   })
 
   test('the dev server knows every project setting, and no others', () => {
-    // Ease presets are edited where eases are picked, not in the Settings pane.
+    // Ease presets are edited where eases are picked, and a theme in the file.
     expect(
-      [...settingIds.filter(isProjectSetting), 'easePresets'].sort(),
+      [...settingIds.filter(isProjectSetting), 'easePresets', 'theme'].sort(),
     ).toEqual(Object.keys(DEV_SERVER_PROJECT_SETTINGS).sort())
   })
 
@@ -239,6 +243,66 @@ describe('storing settings', () => {
     connect({numberPrecision: defaultSettingValues.numberPrecision})
     expect(settingSource('numberPrecision')).toBe('default')
     connect({})
+  })
+
+  describe('themes', () => {
+    const token = (name: string, scheme?: 'light') =>
+      getStudioDesignTokens(scheme)[`--studio-${name}`]
+
+    beforeEach(() => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+    })
+    afterEach(() => {
+      connect({})
+      setCodeTheme(undefined)
+    })
+
+    test('the config file’s theme applies, and says it sets the accent', () => {
+      connect({accentHex: '#112233', theme: {rowHeight: 28}})
+      expect(token('kf')).toBe('#112233')
+      expect(trackRowHeight.get()).toBe(22)
+      expect(settingSource('accentHex')).toBe('stored')
+
+      connect({
+        accentHex: '#112233',
+        theme: {dark: {accent: '#5b6cff'}, light: {}},
+      })
+      expect(token('kf')).toBe('#5b6cff')
+      expect(token('kf', 'light')).toBe('#112233')
+      expect(trackRowHeight.get()).toBe(26)
+      expect(settingSource('accentHex')).toBe('theme')
+    })
+
+    test('a theme for one colour mode wins over the setting, and gives it back', async () => {
+      await saveSetting('colorScheme', 'light')
+      connect({theme: {dark: {panel: '#10131c'}}})
+      expect(getStudioColorScheme()).toBe('dark')
+      expect(lockedColorScheme.getValue()).toBe('dark')
+      expect(getSetting('colorScheme')).toBe('light')
+
+      connect({theme: {dark: {panel: '#10131c'}, light: {}}})
+      expect(getStudioColorScheme()).toBe('light')
+    })
+
+    test('a theme from code replaces the file’s, and reports what is wrong', () => {
+      connect({theme: {radius: 2, accent: '#112233'}})
+      setCodeTheme({accent: '#5b6cff', radius: 99})
+      expect(token('kf')).toBe('#5b6cff')
+      expect(token('radius')).toBe('8px')
+      expect(console.warn).toHaveBeenCalledWith(
+        expect.stringContaining('theme.radius must be a number from 0 to 16.'),
+      )
+    })
+
+    test('warns once about text that is hard to read', () => {
+      connect({theme: {panel: '#777777'}})
+      connect({theme: {panel: '#777777'}, numberPrecision: 4})
+      const warnings = jest
+        .mocked(console.warn)
+        .mock.calls.filter(([m]) => String(m).includes('hard to read'))
+      expect(warnings).toHaveLength(1)
+      expect(warnings[0][0]).toContain('Small text on `panel` is')
+    })
   })
 
   test('a failed save goes back to the old value', async () => {

@@ -61,6 +61,8 @@ export const galleryCss = `
   color: var(--studio-text-3);
   font-size: var(--studio-fs-sm);
 }
+.g-problem { margin: 8px 0 0; color: var(--studio-danger); }
+.g-internal { margin: 8px 14px 0; }
 .g-section h2 + .g-gridwrap, .g-section h2 + .g-stage { margin-top: 12px; }
 .g-gridwrap { overflow-x: auto; padding-bottom: 4px; }
 .g-grid {

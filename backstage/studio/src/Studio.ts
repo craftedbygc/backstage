@@ -70,6 +70,7 @@ import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/panels/OutlinePanel/
 import {val} from '@unseenco/backstage/dataverse'
 import {resolveSequenceEditorSheet} from '@unseenco/backstage/studio/selectors'
 import {setStudioAccentHex} from '@unseenco/backstage/studio/styles/tokens'
+import {setCodeTheme} from '@unseenco/backstage/studio/settings/studioTheme'
 import {
   isBackstageLiteStudioLocked,
   setRuntimeStudioMode,
@@ -201,6 +202,8 @@ export class Studio {
       setStudioAccentHex(opts.accentHex)
       setCodeSetting('accentHex', opts.accentHex)
     }
+
+    if (opts?.theme !== undefined) setCodeTheme(opts.theme)
 
     if (opts?.collapseOutlineFolders !== undefined) {
       setCodeSetting('collapseOutlineFolders', opts.collapseOutlineFolders)

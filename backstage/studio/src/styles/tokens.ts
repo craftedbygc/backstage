@@ -14,8 +14,8 @@
  *
  * There are two sets of knobs, one per colour scheme: dark (C · Tray) and
  * light. What a scheme needs beyond its knobs (which way surfaces lift, shadows,
- * curve colours) is in `schemes`. Anything else that wants its own look, such
- * as a theme, only has to supply knobs.
+ * curve colours) is in `schemes`. A theme supplies its own knobs over them
+ * (`theme.ts`).
  *
  * {@link refreshStudioTokenSheet} registers them for every Studio root.
  */
@@ -185,11 +185,11 @@ const defaultsOf = (scheme: StudioColorScheme) =>
 /** `--studio-<name>` → value. */
 export type StudioTokens = Record<`--studio-${string}`, string>
 
-type Rgb = [number, number, number]
+export type Rgb = [number, number, number]
 
 const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
 
-function parseHex(value: string): Rgb | undefined {
+export function parseHex(value: string): Rgb | undefined {
   const m = HEX_RE.exec(String(value).trim())
   if (!m) return undefined
   let x = m[1]
@@ -201,7 +201,7 @@ function parseHex(value: string): Rgb | undefined {
   ]
 }
 
-const hexOf = (c: Rgb) =>
+export const hexOf = (c: Rgb) =>
   '#' + c.map((u) => ('0' + u.toString(16)).slice(-2)).join('')
 
 /** Rounds to 3 decimals and clamps at 0, like the canvas. */
@@ -308,7 +308,7 @@ function relativeLuminance([r, g, b]: Rgb) {
 }
 
 /** WCAG contrast between two opaque colours, 1 to 21. */
-function contrastRatio(a: Rgb, b: Rgb) {
+export function contrastRatio(a: Rgb, b: Rgb) {
   const [low, high] = [relativeLuminance(a), relativeLuminance(b)].sort(
     (x, y) => x - y,
   )
@@ -326,7 +326,7 @@ function readableOn(c: Rgb, bg: Rgb): Rgb {
 
 /**
  * A colour role derived from one hex:
- * - `ink`: text on a fill of the role (dark for light roles, white otherwise)
+ * - `ink`: text on a fill of the role, dark or white, whichever reads better
  * - `text`: the role as text on panels (towards white on dark, black on light)
  * - `alpha(x)`: the role at an opacity (soft fills ≈ .13, lines .55, rings .75)
  *
@@ -345,9 +345,7 @@ export function deriveStudioRole(
     onLight && panel ? readableOn(given, parseHex(panel) ?? WHITE) : given
   const [r, g, b] = c
   const darkInk = mix(c, BLACK, 0.86)
-  const takesDarkInk = onLight
-    ? contrastRatio(c, darkInk) > contrastRatio(c, WHITE)
-    : relativeLuminance(c) > 0.25
+  const takesDarkInk = contrastRatio(c, darkInk) > contrastRatio(c, WHITE)
   return {
     base: hexOf(c),
     ink: takesDarkInk ? rgb(darkInk) : '#ffffff',
@@ -584,6 +582,9 @@ let currentStudioAccentHex = studioAccentHex
 let motionReduced = false
 let colorScheme: StudioColorSchemeSetting = 'system'
 
+type ThemeKnobs = Record<StudioColorScheme, Partial<StudioTokenKnobs>>
+let themeKnobs: ThemeKnobs = {dark: {}, light: {}}
+
 export function getStudioAccentHex(): string {
   return currentStudioAccentHex
 }
@@ -627,7 +628,13 @@ export function setStudioColorScheme(setting: StudioColorSchemeSetting): void {
   storeColorSchemeSetting(setting)
 }
 
-/** The design tokens for the current accent. */
+/** A theme's knobs, which win over the accent. For `applyStudioTheme`. */
+export function setStudioThemeKnobs(knobs: ThemeKnobs): void {
+  themeKnobs = knobs
+  refreshStudioTokenSheet()
+}
+
+/** The design tokens for the current accent and theme. */
 export function getStudioDesignTokens(
   scheme: StudioColorScheme = 'dark',
 ): StudioTokens {
@@ -639,6 +646,7 @@ export function getStudioDesignTokens(
       selection: hex,
       keyframe: hex,
     }),
+    ...themeKnobs[scheme],
   })
 }
 

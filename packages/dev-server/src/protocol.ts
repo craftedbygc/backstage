@@ -84,6 +84,73 @@ export type DevServerProjectSettings = {
   previewSizes?: PreviewSizes
   /** Custom eases in Studio's ease selector, by name. */
   easePresets?: Record<string, DevServerEase>
+  /** How Studio looks. */
+  theme?: StudioTheme
+}
+
+/**
+ * Colours of a Studio theme, `#rgb` or `#rrggbb`. Studio works out hover states,
+ * soft fills and lines from them.
+ */
+export type StudioThemeColors = {
+  /** Buttons, selection, the playhead and focus. Also `keyframe`, unless that's set. */
+  accent?: string
+  /** Keyframes, curves and the fill of number fields. */
+  keyframe?: string
+  /** The mark on a value that differs from the saved one. */
+  unsaved?: string
+  /** Errors, and actions that delete something. */
+  danger?: string
+  /** Something that worked, such as a connected dev server. */
+  success?: string
+  /**
+   * Behind the panes. This, `control`, `field` and `popover` follow `panel`
+   * unless they're set.
+   */
+  tray?: string
+  /** The panes themselves. */
+  panel?: string
+  /** Buttons and number fields on a pane. */
+  control?: string
+  /** Text fields and the troughs of switches. */
+  field?: string
+  /** Menus, popovers and dialogs. */
+  popover?: string
+}
+
+/**
+ * How Studio looks: colours, corners, fonts and sizes. Only say what differs
+ * from Studio's own look.
+ *
+ * Colours here are for both colour modes. `dark` and `light` set them for one,
+ * and win. A theme with only one of the two keeps Studio in that mode; add the
+ * other, even empty, to keep both.
+ */
+export type StudioTheme = StudioThemeColors & {
+  /** Colours in dark mode only. */
+  dark?: StudioThemeColors
+  /** Colours in light mode only. */
+  light?: StudioThemeColors
+  /** Corners of buttons and fields in px, 0 to 16. Panes and menus follow. Default: 8. */
+  radius?: number
+  /**
+   * A font the page has loaded, or `'System UI'`. Default: Geist, which Studio
+   * brings itself.
+   */
+  uiFont?: string
+  /** As `uiFont`, for numbers and code, or `'System mono'`. Default: Geist Mono. */
+  monoFont?: string
+  /** In px, 11 to 14. Default: 12. */
+  textSize?: number
+  /**
+   * Rows in Details in px, 26 to 40. Rows in the outline (4px less) and the
+   * sequencer (6px less) follow. Default: 32.
+   */
+  rowHeight?: number
+  /** Buttons and fields in px, 22 to 36, at most a row. Default: 4px less than a row. */
+  controlHeight?: number
+  /** How long Studio's animations take, 0 to 3 times the usual. Default: 1. */
+  durationScale?: number
 }
 
 /**
@@ -161,6 +228,87 @@ function isValidEasePresets(value: unknown): boolean {
   )
 }
 
+/** What a theme's values can be. Both sides read a theme by it. */
+export const STUDIO_THEME_RULES = {
+  colors: [
+    'accent',
+    'keyframe',
+    'unsaved',
+    'danger',
+    'success',
+    'tray',
+    'panel',
+    'control',
+    'field',
+    'popover',
+  ],
+  fonts: ['uiFont', 'monoFont'],
+  numbers: {
+    radius: [0, 16],
+    textSize: [11, 14],
+    rowHeight: [26, 40],
+    controlHeight: [22, 36],
+    durationScale: [0, 3],
+  },
+} as const
+
+/** The valid part of a theme, and what's wrong with the rest. */
+export function readStudioTheme(value: unknown): {
+  theme: StudioTheme
+  problems: string[]
+} {
+  const theme: Record<string, unknown> = {}
+  const problems: string[] = []
+  const {colors, fonts, numbers} = STUDIO_THEME_RULES
+  const isObject = (v: unknown): v is Record<string, unknown> =>
+    !!v && typeof v === 'object' && !Array.isArray(v)
+
+  const readInto = (
+    to: Record<string, unknown>,
+    from: Record<string, unknown>,
+    path: string,
+  ) => {
+    for (const [key, v] of Object.entries(from)) {
+      const name = `${path}.${key}`
+      const inMode = path !== 'theme'
+      const range = Object.prototype.hasOwnProperty.call(numbers, key)
+        ? numbers[key as keyof typeof numbers]
+        : undefined
+      if (v === undefined) continue
+      if ((colors as readonly string[]).includes(key)) {
+        if (
+          typeof v === 'string' &&
+          /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v)
+        ) {
+          to[key] = v
+        } else problems.push(`${name} must be a hex colour such as #617a8d.`)
+      } else if (!inMode && (key === 'dark' || key === 'light')) {
+        if (isObject(v)) readInto((to[key] = {}), v, name)
+        else problems.push(`${name} must be an object of colours.`)
+      } else if (!range && !(fonts as readonly string[]).includes(key)) {
+        problems.push(`${name} isn't part of a theme.`)
+      } else if (inMode) {
+        problems.push(
+          `${name} can't differ between colour modes: set theme.${key}.`,
+        )
+      } else if (range) {
+        if (isFiniteNumber(v) && v >= range[0] && v <= range[1]) to[key] = v
+        else {
+          problems.push(
+            `${name} must be a number from ${range[0]} to ${range[1]}.`,
+          )
+        }
+      } else if (typeof v === 'string' && /^[^"'\\;{}<>\r\n]{1,60}$/.test(v)) {
+        to[key] = v
+      } else problems.push(`${name} must be the name of one font.`)
+    }
+  }
+
+  if (isObject(value)) readInto(theme, value, 'theme')
+  else problems.push('theme must be an object.')
+  return {theme: theme as StudioTheme, problems}
+}
+
 export type DevServerProjectSettingKey = keyof DevServerProjectSettings
 
 /** What each project setting accepts. Both sides check values against it. */
@@ -182,6 +330,7 @@ export const DEV_SERVER_PROJECT_SETTINGS = {
   easePresets: {
     expected: `an object of named eases (names up to ${EASE_PRESET_NAME_MAX} characters): [x1, y1, x2, y2] with x1 and x2 from 0 to 1, {"type": "spring", "bounce": 0 to 0.95} or {"type": "bounce", "count": 1 to 8, "height": above 0 and up to 0.95}`,
   },
+  theme: {expected: 'an object with a Studio theme'},
 } as const
 
 /** Whether `value` can be the width or height of a preview. */
@@ -234,6 +383,8 @@ export function isValidProjectSetting(key: string, value: unknown): boolean {
       return isValidPreviewSizes(value)
     case 'easePresets':
       return isValidEasePresets(value)
+    case 'theme':
+      return readStudioTheme(value).problems.length === 0
     default:
       return false
   }

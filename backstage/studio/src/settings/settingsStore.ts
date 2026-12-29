@@ -1,6 +1,9 @@
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
-import type {DevServerProjectSettings} from '@unseenco/backstage-shared/devServerProtocol'
+import type {
+  DevServerProjectSettings,
+  StudioTheme,
+} from '@unseenco/backstage-shared/devServerProtocol'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {notify} from '@unseenco/backstage/studio/notify'
 import {
@@ -23,6 +26,12 @@ import type {
   SettingValues,
 } from './definitions'
 import {getSetting, resolveSettings, setSettingValues} from './settings'
+import {
+  codeTheme,
+  lockedColorScheme,
+  showTheme,
+  studioTheme,
+} from './studioTheme'
 
 /** Values the app passed to `studio.initialize`. They win over stored ones. */
 const codeSettings = new Atom<Partial<SettingValues>>({})
@@ -54,9 +63,29 @@ const storedSettings = prism((): Record<string, unknown> => ({
   ...val(previewSettings.pointer),
 }))
 
+/**
+ * The theme from code, or else the config file's. An accent from code wins over
+ * the ones in a theme from the file.
+ */
+const themeD = prism((): StudioTheme => {
+  const fromCode = codeTheme.getValue()
+  if (fromCode) return fromCode
+  const fromFile = val(projectSettings.pointer.theme) ?? {}
+  if (val(codeSettings.pointer.accentHex) === undefined) return fromFile
+  const {accent, dark, light, ...rest} = fromFile
+  return {
+    ...rest,
+    ...(dark && {dark: {...dark, accent: undefined}}),
+    ...(light && {light: {...light, accent: undefined}}),
+  }
+})
+
 /** Settings that act on Studio as a whole rather than where they're read. */
 function applySettings(): void {
-  setStudioColorScheme(getSetting('colorScheme'))
+  showTheme(themeD.getValue())
+  setStudioColorScheme(
+    lockedColorScheme.getValue() ?? getSetting('colorScheme'),
+  )
   setStudioScale(getSetting('uiScale') / 100)
   setStudioMotionReduced(getSetting('motion') === 'reduced')
   const accentHex = getSetting('accentHex')
@@ -86,19 +115,27 @@ export function startSettings(): VoidFn {
     applySettings()
   }
 
-  const stops = [statusD.onStale(readProjectSettings), valuesD.onStale(update)]
+  const stops = [
+    statusD.onStale(readProjectSettings),
+    valuesD.onStale(update),
+    themeD.onStale(applySettings),
+  ]
   readProjectSettings()
   update()
   return () => stops.forEach((stop) => stop())
 }
 
-export type SettingSource = 'code' | 'stored' | 'default'
+export type SettingSource = 'code' | 'theme' | 'stored' | 'default'
 
 /**
  * Where a setting's value comes from. A stored value that matches the default
  * counts as the default. Reactive in a prism.
  */
 export function settingSource(id: SettingId): SettingSource {
+  if (id === 'accentHex') {
+    const {accent, dark, light} = studioTheme.getValue()
+    if (accent ?? dark?.accent ?? light?.accent) return 'theme'
+  }
   if (val(codeSettings.pointer)[id] !== undefined) return 'code'
   const stored = val(storedSettings)[id]
   return stored === undefined || isEqual(stored, defaultSettingValues[id])
