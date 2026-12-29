@@ -133,6 +133,23 @@ button.mark {
   flex: none;
 }
 
+/* The sequencer: arrows beside the mark at all times, a little larger than the
+   pill's. */
+.navInline {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.navInline > .navBtn {
+  width: 16px;
+}
+
+.navInline > .navBtn > svg {
+  width: 13px;
+  height: 13px;
+}
+
 /* The pill is portalled into Studio's overlay layer (see KeyframeNav), placed
    from the mark's rect so its diamond sits over the resting one. */
 .nav {

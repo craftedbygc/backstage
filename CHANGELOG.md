@@ -7,6 +7,8 @@
     keyboard shortcuts, the Three.js 3D view's included, and
     `studio.enableKeyboardShortcuts()` turns them back on.
 - Changes
+  - **Studio:** The sequencer's previous and next keyframe arrows are always
+    shown beside the diamond, and are a little larger.
   - **Studio:** Clicking an object in the outline or the sequencer while the
     Versions pane is open switches back to Details.
 - Docs

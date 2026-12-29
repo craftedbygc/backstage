@@ -8,6 +8,7 @@ import {
   DIVERGED_FROM_SAVED_STATE_TITLE,
   KeyframeNav,
   KeyframeNavButton,
+  KeyframeNavInline,
   PropStateMark,
 } from './PropStateMark'
 
@@ -35,13 +36,15 @@ export const nextPrevCursorsTheme = {
 
 /**
  * A sequenced prop's mark: the diamond (toggles a keyframe at the playhead),
- * with previous/next keyframe arrows that show while the row is hovered.
+ * with previous/next keyframe arrows. In Details they show while the mark is
+ * hovered; `inline` keeps them beside it.
  */
 const NextPrevKeyframeCursors: React.FC<
   NearbyKeyframesControls & {
     hasDivergedFromSavedState?: boolean
     /** A clip drives the prop, so its own keyframes can't be set here. */
     isLocked?: boolean
+    inline?: boolean
   }
 > = (props) => {
   const prevPresence = usePresence(props.prev?.itemKey)
@@ -51,8 +54,10 @@ const NextPrevKeyframeCursors: React.FC<
   const nextPresence = usePresence(props.next?.itemKey)
   const isOn = props.cur.type === 'on'
 
+  const Nav = props.inline ? KeyframeNavInline : KeyframeNav
+
   return (
-    <KeyframeNav
+    <Nav
       prev={
         <KeyframeNavButton
           dir="prev"
