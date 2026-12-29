@@ -8,6 +8,7 @@ import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import useChordial from '@unseenco/backstage/studio/uiComponents/chordial/useChodrial'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import {useShownPropRef} from '@unseenco/backstage/studio/panels/DetailPanel/shownProps'
+import {isDetailsOnly} from '@unseenco/backstage/studio/utils/studioLayout'
 import styles from './detailRows.module.css'
 
 type ISingleRowPropEditorProps<T> = {
@@ -50,7 +51,11 @@ export function SingleRowPropEditor<T>({
     'props',
     ...getPointerParts(pointerToProp).path,
   ].join('.')
-  const chordialTitle = isTransient ? `${title} (transient)` : title
+  const chordialTitle = isDetailsOnly()
+    ? label
+    : isTransient
+      ? `${title} (transient)`
+      : title
 
   const isHighlighted = useVal(isPropHighlightedD)
 
@@ -82,6 +87,7 @@ export function SingleRowPropEditor<T>({
     >
       <span className={styles.gut}>{editingTools.controlIndicators}</span>
       <Tooltip
+        disabled={isDetailsOnly()}
         content={
           <>
             {chordialTitle}

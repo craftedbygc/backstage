@@ -38,6 +38,10 @@ import {
 } from './remoteEditor'
 import PaneManager from './PaneManager'
 import PreviewConnection from './devicePreview/PreviewConnection'
+import {
+  isDetailsOnly,
+  setStudioLayout,
+} from '@unseenco/backstage/studio/utils/studioLayout'
 import {hidePageScrollbar} from './devicePreview/hidePageScrollbar'
 import type * as _coreExports from '@unseenco/backstage/coreExports'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
@@ -228,8 +232,14 @@ export class Studio {
       )
     }
 
+    setStudioLayout(opts?.layout, opts?.paneAnchor)
     const studioMode =
-      isBackstageLiteStudioLocked() || opts?.mode === 'lite' ? 'lite' : 'full'
+      isBackstageLiteStudioLocked() ||
+      opts?.mode === 'lite' ||
+      // Its visitors can't make keyframes.
+      isDetailsOnly()
+        ? 'lite'
+        : 'full'
     setRuntimeStudioMode(studioMode)
 
     this._initializeFnCalled = true

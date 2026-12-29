@@ -1,5 +1,6 @@
-/* The side column of extension panes in docked mode (Tray-Docked-Panes board,
-   `.sp` / `.sp-bar` / `.ptab`). DockedLayout draws its card. */
+/* Panes as tabs: the side column of docked mode (Tray-Docked-Panes board,
+   `.sp` / `.sp-bar` / `.ptab`), whose card DockedLayout draws, and merged
+   floating panes. */
 
 .root,
 .panel {
@@ -83,6 +84,14 @@
   gap: 2px;
 }
 
+.draggableTabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .tab {
   position: relative;
   min-width: 0;
@@ -130,6 +139,19 @@
 .closeTab:focus-visible {
   outline: 1.5px solid var(--studio-accent-ring);
   outline-offset: 1px;
+}
+
+/* Follows the pointer over the other tabs, so it can't be see-through. */
+.tab[data-dragging] {
+  z-index: 1;
+  background:
+    linear-gradient(var(--studio-seg-on), var(--studio-seg-on)),
+    var(--studio-panel);
+}
+
+/* Its pane is shown where it would land instead. */
+.tab[data-dragging='out'] {
+  opacity: 0.4;
 }
 
 /* Shows on the open tab, and on hover, where it covers the end of the name so

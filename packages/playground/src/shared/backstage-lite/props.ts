@@ -201,21 +201,5 @@ export function addPageProps(
     tracking: -0.015,
     leading: 1,
   })
-  sheet
-    .object('Page / State file', {
-      visible: types.boolean(true),
-      opacity: num(1, 0, 1),
-      x: num(0, -600, 600),
-      y: num(0, -600, 400),
-    })
-    .onValuesChange((v) => {
-      const file = $('.file')
-      file.style.display = v.visible ? '' : 'none'
-      setVars(file, {
-        '--file-opacity': v.opacity,
-        '--file-x': px(v.x),
-        '--file-y': px(v.y),
-      })
-    })
   addGrade(shell, sheet)
 }

@@ -31,7 +31,7 @@ import BasePanel, {
   usePanel,
 } from '@unseenco/backstage/studio/panels/BasePanel/BasePanel'
 import PanelResizers from '@unseenco/backstage/studio/panels/BasePanel/PanelResizers'
-import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
+import {detailPanelId} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import {studioTokenDefaults} from '@unseenco/backstage/studio/styles/tokens'
@@ -73,7 +73,7 @@ export const contextMenuShownContext = createContext<
 
 const DetailPanelContent: React.FC<{}> = () => {
   const panel = usePanel()
-  const {isDocked, detailsWidth, viewportHeight} = useLayoutMode()
+  const {fillsSlot: isDocked, detailsWidth, viewportHeight} = useLayoutMode()
   const pin = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
 
   const [isContextMenuShown] = useContext(contextMenuShownContext)
@@ -143,6 +143,7 @@ const DetailPanelContent: React.FC<{}> = () => {
         aria-label="Details"
         data-testid={testId}
         data-docked={isDocked ? '' : undefined}
+        data-pane-card={isDocked ? undefined : ''}
         data-hidden={showDetailsPanel ? undefined : ''}
         ref={setContainerElt}
         style={{
@@ -175,7 +176,7 @@ const DetailPanelContent: React.FC<{}> = () => {
 
 export default () => {
   const lockSet = useLockSet()
-  const {isDocked, detailsWidth, viewportHeight} = useLayoutMode()
+  const {fillsSlot: isDocked, detailsWidth, viewportHeight} = useLayoutMode()
 
   const overrideDims = isDocked
     ? {
@@ -189,7 +190,7 @@ export default () => {
   return (
     <contextMenuShownContext.Provider value={lockSet}>
       <BasePanel
-        panelId={'detailPanel' as UIPanelId}
+        panelId={detailPanelId}
         defaultPosition={defaultPosition}
         minDims={minDims}
         overrideDims={overrideDims}

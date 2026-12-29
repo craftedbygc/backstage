@@ -1,5 +1,5 @@
 /** The page is laid out in these pixels, then scaled to fit. */
-export const PAGE = {width: 1440, height: 1000}
+export const PAGE = {width: 1080, height: 1000}
 
 /** How thick the steel is, drawn as stacked layers a pixel apart. */
 const EDGE = 9
@@ -36,7 +36,6 @@ export const markup = `
     <div class="rim"></div>
   </div>
 </div>
-<div class="file"><header><b>state.json</b><span></span></header><pre tabindex="0"></pre></div>
 `
 
 export const css = `
@@ -176,37 +175,4 @@ export const css = `
 .chip { left: var(--chip-x, 50px); top: var(--chip-y, 208px); width: var(--chip-w, 118px); stroke-width: var(--chip-line, 2.4); }
 .engraved .chip rect { fill: rgb(var(--chip) / 0.92); }
 .waves { left: var(--waves-x, 196px); top: var(--waves-y, 224px); width: var(--waves-w, 44px); stroke-width: var(--waves-line, 4.5); stroke-linecap: round; }
-.file {
-  position: absolute;
-  left: calc(988px + var(--file-x, 0px));
-  top: calc(560px + var(--file-y, 0px));
-  width: 560px;
-  height: 420px;
-  opacity: var(--file-opacity, 1);
-  display: flex;
-  flex-direction: column;
-}
-.file header {
-  display: flex;
-  justify-content: space-between;
-  padding-bottom: 12px;
-  border-bottom: 2px solid currentColor;
-  font: 500 18px/1.2 var(--pg-font);
-}
-.file b { font-weight: 700; }
-.file pre {
-  flex: 1;
-  margin: 0;
-  padding-top: 14px;
-  overflow: auto;
-  font: 400 14px/20.5px var(--pg-mono);
-  letter-spacing: -0.05em;
-  mask: linear-gradient(#000 calc(100% - 50px), transparent);
-  scrollbar-width: none;
-}
-/* On a wide page it may run past the frame, over the free space there. */
-@container breakout (aspect-ratio < 1.5) {
-  .file { width: 432px; }
-  .file pre { mask-image: linear-gradient(#000 calc(100% - 50px), transparent), linear-gradient(90deg, #000 calc(100% - 60px), transparent); mask-composite: intersect; }
-}
 `

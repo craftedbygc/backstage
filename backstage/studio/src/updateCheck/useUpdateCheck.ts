@@ -5,6 +5,7 @@ import {
   devServerStatus,
 } from '@unseenco/backstage/studio/devServer/devServerClient'
 import {useSetting} from '@unseenco/backstage/studio/settings/settings'
+import {isDetailsOnly} from '@unseenco/backstage/studio/utils/studioLayout'
 import {startUpdateCheck} from './updateCheck'
 
 /**
@@ -12,7 +13,8 @@ import {startUpdateCheck} from './updateCheck'
  * on a hosted page can't update the package.
  */
 export function useUpdateCheck(): void {
-  const developing = canPublish(useVal(devServerStatus.pointer))
+  const developing =
+    canPublish(useVal(devServerStatus.pointer)) && !isDetailsOnly()
   const enabled = useSetting('updateNotifications')
   useEffect(() => {
     const current = process.env.BACKSTAGE_VERSION

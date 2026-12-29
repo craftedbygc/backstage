@@ -20,6 +20,11 @@ import {
   focusPaneOnMount,
 } from './panels/BasePanel/mountedPanes'
 import {bringPaneToFront} from './panels/BasePanel/paneStackAtom'
+import {
+  mergedIdOf,
+  showTab,
+  splitOff,
+} from './panels/BasePanel/mergedPanesState'
 import type {Studio} from './Studio'
 import type {IPane, IStudioPanes, PaneClassDefinition} from './BackstageStudio'
 
@@ -156,13 +161,24 @@ export default class PaneManager {
     focusPaneOnMount(id)
   }
 
-  /** On top of the other floating panes, or the column's open tab. */
+  /**
+   * On top of the other floating panes, and the open tab of the column or of
+   * the pane it was merged into.
+   */
   bringToFront(id: PaneInstanceId) {
-    bringPaneToFront(panelIdOfPane(id))
-    const {floatingPanes, activeDockedPane} = val(this._studio.atomP.ahistoric)
-    if (floatingPanes?.[id] || activeDockedPane === id) return
+    const panelId = panelIdOfPane(id)
+    bringPaneToFront(panelId)
+    const {floatingPanes, activeDockedPane, mergedPanes} = val(
+      this._studio.atomP.ahistoric,
+    )
+    const mergedId = mergedIdOf(mergedPanes, panelId)
+    if (mergedId) bringPaneToFront(mergedId)
+    const isShown = !mergedId || mergedPanes![mergedId]!.active === panelId
+    const isInFront = floatingPanes?.[id] || activeDockedPane === id
+    if (isShown && isInFront) return
     this._studio.transaction(({drafts}) => {
-      drafts.ahistoric.activeDockedPane = id
+      if (!isShown) showTab(drafts.ahistoric, panelId)
+      if (!isInFront) drafts.ahistoric.activeDockedPane = id
     })
   }
 
@@ -284,6 +300,7 @@ export default class PaneManager {
         if (val(this._definitionOf(paneClass))?.multiple) {
           delete paneStates?.[id]
           delete floatingPanes?.[id]
+          splitOff(drafts.ahistoric, panelIdOfPane(id))
         }
       }
     })

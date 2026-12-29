@@ -13,6 +13,7 @@ import getStudio from '@unseenco/backstage/studio/getStudio'
 import PanelDragZone, {
   PaneGrip,
 } from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
+import CombinePanesButton from '@unseenco/backstage/studio/panels/BasePanel/CombinePanesButton'
 import CrumbChevron from '@unseenco/backstage/studio/uiComponents/icons/CrumbChevron'
 import Play from '@unseenco/backstage/studio/uiComponents/icons/Play'
 import Pause from '@unseenco/backstage/studio/uiComponents/icons/Pause'
@@ -329,6 +330,7 @@ const Tools: React.FC<{layoutP: Pointer<SequenceEditorPanelLayout>}> = ({
             <GraphCurve />
           </BarButton>
         )}
+        <CombinePanesButton />
         <BarButton title="Close sequencer" onClick={closeSequenceEditor}>
           <CloseIcon />
         </BarButton>

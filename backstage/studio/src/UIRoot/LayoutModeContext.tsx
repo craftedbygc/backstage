@@ -28,6 +28,13 @@ type ViewportInsets = {
 type LayoutModeContextValue = {
   mode: 'floating' | 'docked'
   isDocked: boolean
+  /**
+   * What's around a pane draws its card and title bar: a docked slot, or a
+   * merged pane, whose tabs hold it.
+   */
+  fillsSlot: boolean
+  /** In a merged pane: where its content is, in the window. */
+  slotDims?: {left: number; top: number; width: number; height: number}
   toolbarHeight: number
   viewportInsets: ViewportInsets
   outlineWidth: number
@@ -44,6 +51,7 @@ type LayoutModeContextValue = {
 const LayoutModeContext = React.createContext<LayoutModeContextValue>({
   mode: 'floating',
   isDocked: false,
+  fillsSlot: false,
   toolbarHeight: DOCKED_TOOLBAR_HEIGHT,
   viewportInsets: {top: 0, left: 0, right: 0, bottom: 0},
   outlineWidth: 0,
@@ -56,6 +64,23 @@ const LayoutModeContext = React.createContext<LayoutModeContextValue>({
 })
 
 export const useLayoutMode = () => useContext(LayoutModeContext)
+
+/** For the panes in a merged pane's tabs. */
+export const PaneSlotProvider: React.FC<{
+  dims: NonNullable<LayoutModeContextValue['slotDims']>
+  children: React.ReactNode
+}> = ({dims, children}) => {
+  const layout = useLayoutMode()
+  const value = useMemo(
+    () => ({...layout, fillsSlot: true, slotDims: dims}),
+    [layout, dims],
+  )
+  return (
+    <LayoutModeContext.Provider value={value}>
+      {children}
+    </LayoutModeContext.Provider>
+  )
+}
 
 export const LayoutModeProvider: React.FC<{
   children: React.ReactNode
@@ -121,6 +146,7 @@ export const LayoutModeProvider: React.FC<{
     return {
       mode: dockedMode ? 'docked' : 'floating',
       isDocked: dockedMode,
+      fillsSlot: dockedMode,
       toolbarHeight,
       viewportInsets,
       outlineWidth,

@@ -11,6 +11,7 @@ import useLockSet from '@unseenco/backstage/studio/uiComponents/useLockSet'
 import React, {useContext} from 'react'
 import useWindowSize from '@unseenco/backstage/studio/utils/useWindowSize'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
+import {mergedIdOf} from './mergedPanesState'
 import {
   clampFloatingPanePosition,
   floatingPaneBarHeight,
@@ -18,8 +19,12 @@ import {
   panelPositionToEdges,
 } from './common'
 
-type PanelStuff = {
+export type PanelStuff = {
   panelId: UIPanelId
+  /** What its position is stored under: another id once it's been merged. */
+  positionId: UIPanelId
+  /** A card over the page, not one filling a slot. */
+  isFloating: boolean
   dims: {
     width: number
     height: number
@@ -48,6 +53,8 @@ type PanelStuff = {
     top: number
     left: number
   }
+  /** Its width without what `minDims` adds (see `MergedPane`). */
+  storedWidth: number
   boundsHighlighted: boolean
   addBoundsHighlightLock: () => VoidFn
 }
@@ -186,7 +193,10 @@ const BasePanel: React.FC<{
       const stuff: PanelStuff = {
         dims: overrideDims,
         storedDims: overrideDims,
+        storedWidth: overrideDims.width,
         panelId,
+        positionId: panelId,
+        isFloating: false,
         minDims,
         positionUnit,
         autoHeight: false,
@@ -198,20 +208,28 @@ const BasePanel: React.FC<{
       return {stuff}
     }
 
+    const {atomP} = getStudio()
+    // The one pane of a merged one that's still open sits where that was.
+    const mergedPanes = val(atomP.ahistoric.mergedPanes)
+    const mergedId = mergedIdOf(mergedPanes, panelId)
+    const positionId = mergedId ?? panelId
     const position =
-      val(getStudio()!.atomP.historic.panelPositions[panelId]) ??
-      defaultPosition
-    const {left, right, top, bottom} = panelPositionToEdges(
-      position,
-      windowSize,
-    )
+      val(atomP.historic.panelPositions[positionId]) ??
+      (mergedId ? mergedPanes![mergedId]!.origin : defaultPosition)
+    const edges = panelPositionToEdges(position, windowSize)
+    const {right, top, bottom} = edges
     // A px pane is content-sized until its height is resized. One stored
     // before px positions was content-sized too.
     const autoHeight =
       positionUnit === 'px' &&
       (position.unit !== 'px' || position.autoHeight === true)
 
-    const width = Math.max(right - left, minDims.width)
+    const width = Math.max(right - edges.left, minDims.width)
+    // A merged pane is wider while a tab needs it: keep that in the window.
+    const isWidened = positionUnit === 'px' && width > right - edges.left
+    const left = isWidened
+      ? Math.min(edges.left, Math.max(windowSize.width - width, 0))
+      : edges.left
     const height = Math.max(bottom - top, minDims.height)
 
     // memo-ing dims so its ref can be used as a cache key
@@ -262,7 +280,10 @@ const BasePanel: React.FC<{
     const stuff: PanelStuff = {
       dims,
       storedDims,
+      storedWidth: isWidened ? right - edges.left : storedDims.width,
       panelId,
+      positionId,
+      isFloating: true,
       minDims,
       positionUnit,
       autoHeight,

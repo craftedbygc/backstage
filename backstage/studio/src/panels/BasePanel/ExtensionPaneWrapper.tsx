@@ -3,6 +3,7 @@ import type {PaneInstance} from '@unseenco/backstage/studio/PaneManager'
 import {panelIdOfPane} from '@unseenco/backstage/studio/PaneManager'
 import React, {useMemo} from 'react'
 import styles from './BasePanel.module.css'
+import CombinePanesButton from './CombinePanesButton'
 import PaneBar from './PaneBar'
 import BasePanel, {usePanel} from './BasePanel'
 import PanelWrapper from './PanelWrapper'
@@ -57,6 +58,7 @@ const FloatingPane: React.FC<{paneInstance: PaneInstance}> = ({
       data-testid={`backstage-pane-wrapper-${instanceId}`}
     >
       <PaneBar title={title}>
+        <CombinePanesButton />
         {isDocked && (
           <Tooltip content="Dock beside Details">
             <IconButton

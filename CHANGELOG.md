@@ -3,6 +3,17 @@
 ## Unreleased
 
 - New features
+  - **Studio:** Merge floating panes into one with tabs: drag a pane onto
+    another's title bar, or press **Combine all panes** in a pane's bar. It
+    works for Outline, Details, the sequencer and extension panes. Drag a tab
+    along the bar to reorder it, or off the bar to take its pane out again. See
+    [Merge floating panes](https://backstage.unseen.co/docs/guide/studio/settings-and-layout#merge-floating-panes).
+  - **Studio, Studio Lite:** `studio.initialize({layout: 'single-pane'})` shows
+    one floating pane instead of Outline and Details: every object is a folder
+    with its props in it. `paneAnchor` sets where it starts. With
+    `layout: 'details-only'` that pane is all there is, for a site's visitors.
+    See
+    [One pane instead of many](https://backstage.unseen.co/docs/guide/lite/single-pane).
   - **Studio, Studio Lite:** Light mode. Studio follows your computer's light or
     dark setting, live, so it opens light if that's what your system is set to.
     **Colour mode** in **Settings** → **You** picks one instead. An accent
