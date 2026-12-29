@@ -3,7 +3,6 @@ import type {SequenceClipTrack} from '@unseenco/backstage/projects/store/types/S
 import type {CommitOrDiscard} from '@unseenco/backstage/studio/StudioStore/StudioStore'
 import {val} from '@unseenco/backstage/dataverse'
 import {usePrism} from '@unseenco/backstage/react'
-import {sequenceClipRange} from '@unseenco/backstage-shared/sequence/sequenceClips'
 import type {SequenceClip} from '@unseenco/backstage-shared/sequence/sequenceClips'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {
@@ -21,6 +20,7 @@ import usePopover from '@unseenco/backstage/studio/uiComponents/Popover/usePopov
 import BasicNumberInput from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
 import type {BasicNumberInputNudgeFn} from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {isSheetClip} from '@unseenco/backstage-shared/sequence/sheetClips'
 import React, {useId, useMemo, useRef} from 'react'
 import {
   describeClipUses,
@@ -28,7 +28,8 @@ import {
   getClipsPlayingObject,
   labelOfClipSource,
   pluralClips,
-  readClipSourceTracks,
+  readClipRange,
+  readClipSourceExtent,
 } from './clipModel'
 import {
   addressOfClip,
@@ -73,23 +74,31 @@ const ClipPopover: React.FC<{
   const {source, start, duration, cycleDuration} = track
   // A path is played in parts from 0 to 1, shown as percentages
   const isPath = !!source.pathProp
+  const isSheet = isSheetClip(track)
   const sourceScale = isPath ? 100 : 1
-  const {range, problem, unit, sourceUnit, uses, sheetLength} = usePrism(() => {
-    const {project} = sheetObject.template
-    const isPageMode = isSheetInPageMode(sheetObject.sheet)
-    return {
-      range: sequenceClipRange(track, readClipSourceTracks(project, source)),
-      problem: getClipProblem(sheetObject, clip),
-      unit: isPageMode ? '%' : 's',
-      sourceUnit:
-        isPath || isPageModeSheet(sheetObject, source.sheetId) ? '%' : 's',
-      uses: getClipsPlayingObject(project, source),
-      // Only a page's length is fixed.
-      sheetLength: isPageMode
-        ? val(getStudioSequence(sheetObject.sheet).pointer.length)
-        : Infinity,
-    }
-  }, [sheetObject, clip])
+  const {range, sourceEnd, problem, unit, sourceUnit, uses, sheetLength} =
+    usePrism(() => {
+      const {project} = sheetObject.template
+      const isPageMode = isSheetInPageMode(sheetObject.sheet)
+      return {
+        range: readClipRange(project, track),
+        // An object holds its last keyframe. A sheet has nothing after its end.
+        sourceEnd: isPath
+          ? 1
+          : isSheet
+            ? readClipSourceExtent(project, source).to
+            : Infinity,
+        problem: getClipProblem(sheetObject, clip),
+        unit: isPageMode ? '%' : 's',
+        sourceUnit:
+          isPath || isPageModeSheet(sheetObject, source.sheetId) ? '%' : 's',
+        uses: getClipsPlayingObject(project, source),
+        // Only a page's length is fixed.
+        sheetLength: isPageMode
+          ? val(getStudioSequence(sheetObject.sheet).pointer.length)
+          : Infinity,
+      }
+    }, [sheetObject, clip])
 
   const set = (patch: ClipPatch) =>
     getStudio().transaction((api) =>
@@ -116,27 +125,29 @@ const ClipPopover: React.FC<{
       <PopoverHead>{labelOfClipSource(source)}</PopoverHead>
       <div className={styles.popoverBody} data-testid="sequence-clip-popover">
         {problem && <p className={styles.problem}>{problem}</p>}
-        <div>
-          <SegmentedControl
-            aria-label="How the clip applies"
-            className={styles.modes}
-            value={track.mode ?? 'replace'}
-            onChange={(mode) => set({mode})}
-            options={[
-              {value: 'replace', label: 'Replace values'},
-              {value: 'add', label: 'Add to values'},
-            ]}
-          />
-          <p className={styles.help}>
-            {track.mode === 'add'
-              ? isPath
-                ? 'Moves the object by as much as the path moves. It keeps its own rotation.'
-                : 'Adds the move to the values the object has. Numbers only.'
-              : isPath
-                ? 'The path sets where the object is, and what it looks at.'
-                : 'The clip sets its props while it plays.'}
-          </p>
-        </div>
+        {!isSheet && (
+          <div>
+            <SegmentedControl
+              aria-label="How the clip applies"
+              className={styles.modes}
+              value={track.mode ?? 'replace'}
+              onChange={(mode) => set({mode})}
+              options={[
+                {value: 'replace', label: 'Replace values'},
+                {value: 'add', label: 'Add to values'},
+              ]}
+            />
+            <p className={styles.help}>
+              {track.mode === 'add'
+                ? isPath
+                  ? 'Moves the object by as much as the path moves. It keeps its own rotation.'
+                  : 'Adds the move to the values the object has. Numbers only.'
+                : isPath
+                  ? 'The path sets where the object is, and what it looks at.'
+                  : 'The clip sets its props while it plays.'}
+            </p>
+          </div>
+        )}
         <div className={styles.pair}>
           {field(
             'Start',
@@ -169,7 +180,11 @@ const ClipPopover: React.FC<{
             'Play to',
             range.to * sourceScale,
             sourceUnit,
-            [range.from * sourceScale + MIN, isPath ? 100 : Infinity],
+            [
+              range.from * sourceScale + MIN,
+              // A clip saved when the sheet was longer still plays past its end
+              Math.max(sourceEnd, range.to) * sourceScale,
+            ],
             (to) =>
               withSourceRange(track, range, {...range, to: to / sourceScale}),
           )}

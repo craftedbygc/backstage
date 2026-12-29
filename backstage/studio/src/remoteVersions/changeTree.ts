@@ -3,6 +3,7 @@
  * changes: sheets, the object namespaces (folders) the outline shows, objects
  * and, for the merge, props. Pure.
  */
+import {isWholeSheetKey} from '@unseenco/backstage-shared/utils/wholeSheet'
 import {splitObjectKeyNamespacePath} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/sequenceEditorObjectNamespaces'
 
 type ChangeTreeLevel = 'project' | 'sheet' | 'folder' | 'object' | 'prop'
@@ -25,6 +26,9 @@ export type ChangeTreeNode = ChangeTreeStep & {
 /** The object row for sheet-level values (sequence length…). */
 export const SHEET_SETTINGS_LABEL = 'Sheet settings'
 
+/** The object row for clips of other sheets, as in the sequencer. */
+export const SHEET_CLIPS_LABEL = 'Sheets'
+
 /**
  * The folder and object steps of an object key, as the outline nests it
  * (`Hero / Title` is `Title` in folder `Hero`). Keys start with `prefix`
@@ -42,7 +46,9 @@ export function objectSteps(
         level: 'object',
       },
     ]
-  const parts = splitObjectKeyNamespacePath(objectKey)
+  const parts = isWholeSheetKey(objectKey)
+    ? [SHEET_CLIPS_LABEL]
+    : splitObjectKeyNamespacePath(objectKey)
   const steps: ChangeTreeStep[] = parts.slice(0, -1).map((label, i) => ({
     key: JSON.stringify([...prefix, 1, ...parts.slice(0, i + 1)]),
     label,

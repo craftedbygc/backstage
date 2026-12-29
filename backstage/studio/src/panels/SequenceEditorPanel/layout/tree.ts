@@ -72,6 +72,7 @@ import {
   canUnfoldClip,
   getOpenClip,
 } from '@unseenco/backstage/studio/sequenceClips/openClip'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {buildSequenceEditorNamespaceMap} from './sequenceEditorObjectNamespaces'
 
 /**
@@ -416,6 +417,24 @@ export const calculateSequenceEditorTree = (
       treeChildrenShouldRender,
       {displayLabel: SHEET_PROPS_DISPLAY_LABEL},
     )
+  }
+
+  if (!isBackstageLiteStudio()) {
+    // The clips of other sheets, which no object has
+    const host = sheet.getWholeSheetObject()
+    const clips = host ? sequenceClipsForTreeRow(host) : []
+    if (
+      host &&
+      clips.length > 0 &&
+      (!filtering ||
+        clips.some(({clip}) =>
+          matchesOutlineQuery(filterQuery, labelOfClipSource(clip.source)),
+        ))
+    ) {
+      addObject(host, tree.children, treeChildDepth, treeChildrenShouldRender, {
+        displayLabel: 'Sheets',
+      })
+    }
   }
 
   appendNamespacedObjectsToTree(

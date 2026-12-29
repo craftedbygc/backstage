@@ -2,6 +2,11 @@ import Sequence from '@unseenco/backstage/sequences/Sequence'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {getSequenceStateFromSheet} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type Sheet from './Sheet'
+import {holdSheetsPlayedBy} from '@unseenco/backstage/sequences/sheetClipPlayback'
+import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
+import SheetObjectTemplate from '@unseenco/backstage/sheetObjects/SheetObjectTemplate'
+import {compound} from '@unseenco/backstage/propTypes'
+import {WHOLE_SHEET_KEY} from '@unseenco/backstage-shared/utils/wholeSheet'
 import {prism, val} from '@unseenco/backstage/dataverse'
 import {isInteger} from 'lodash-es'
 import {
@@ -58,4 +63,32 @@ export function getOrCreateFullSequence(
     )
   }
   return sequences[variantId]!
+}
+
+const wholeSheetObjects = new WeakMap<Sheet, SheetObject>()
+
+/** See `Sheet.getWholeSheetObject`. */
+export function getOrCreateWholeSheetObject(sheet: Sheet): SheetObject {
+  let object = wholeSheetObjects.get(sheet)
+  if (!object) {
+    const config = compound({})
+    // Not `sheet.template.getObjectTemplate`, which would list it
+    object = new SheetObjectTemplate(
+      sheet.template,
+      WHOLE_SHEET_KEY,
+      null,
+      config,
+    ).createInstance(sheet, null, config)
+    wholeSheetObjects.set(sheet, object)
+  }
+  return object
+}
+
+/** Stops a sheet's sequences, for when it is unloaded. */
+export function stopFullSequences(
+  sheet: Sheet,
+  sequences: Record<string, Sequence>,
+): void {
+  for (const sequence of Object.values(sequences)) sequence.pause()
+  holdSheetsPlayedBy(sheet)
 }

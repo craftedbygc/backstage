@@ -7,7 +7,6 @@ import type {SequenceClipSource} from '@unseenco/backstage/projects/store/types/
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
 import {
-  sequenceClipRange,
   sequenceClipTimeMap,
   sourceToClipTime,
 } from '@unseenco/backstage-shared/sequence/sequenceClips'
@@ -31,7 +30,7 @@ import {
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {syncPageScrollToSequencePosition} from '@unseenco/backstage/studio/sheets/syncPageScrollToSequencePosition'
 import {clamp} from 'lodash-es'
-import {getClipsOfObject, readClipSourceTracks} from './clipModel'
+import {getClipsOfObject, readClipRange} from './clipModel'
 import type {ClipUse} from './clipModel'
 
 type OpenClip = {
@@ -144,10 +143,7 @@ export function getClipTimeMap(
 ): SequenceClipTimeMap {
   return sequenceClipTimeMap(
     clip,
-    sequenceClipRange(
-      clip,
-      readClipSourceTracks(host.template.project, clip.source),
-    ),
+    readClipRange(host.template.project, clip),
     // Only a looping clip depends on the playhead
     clip.cycleDuration
       ? val(getStudioSequence(host.sheet).positionPrism)

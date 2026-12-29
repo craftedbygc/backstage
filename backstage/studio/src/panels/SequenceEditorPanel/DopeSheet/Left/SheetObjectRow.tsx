@@ -9,7 +9,7 @@ import {decideSheetObjectChildRow} from './PropWithChildrenRow'
 import GsapChildClipLeftRow from './GsapChildClipRow'
 import GsapScrollTriggerChildLeftRow from './GsapScrollTriggerChildRow'
 import {setCollapsedSheetItem} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/setCollapsedSheetObjectOrCompoundProp'
-import getStudio from '@unseenco/backstage/studio/getStudio'
+import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {createStudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 import {
   gsapKindBadgeForSheetObject,
@@ -91,14 +91,7 @@ const LeftSheetObjectRow: React.FC<{
       hasFoldedRows={gsapClip?.hasParts}
       acts={<ClipUsesTag sheetObject={leaf.sheetObject} />}
       isSelected={isSelected}
-      toggleSelect={() => {
-        // set selection to this sheet object on click
-        getStudio().transaction(({stateEditors}) => {
-          stateEditors.studio.historic.panels.outline.selection.set([
-            leaf.sheetObject,
-          ])
-        })
-      }}
+      toggleSelect={() => selectSheetObjectInOutline(leaf.sheetObject)}
       toggleCollapsed={toggleCollapsed}
     >
       {leaf.children.map((child) => {

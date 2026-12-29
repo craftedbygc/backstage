@@ -25,7 +25,8 @@ on another one, or on a sheet you keep for moves. That sheet doesn't have to be
 on the page for the clips to play.
 
 A clip can also move an object along a line in space. See
-[Camera paths](./camera-paths.md).
+[Camera paths](./camera-paths.md). And it can play everything on another sheet:
+see [Whole sheets](#whole-sheets).
 
 ## Add a clip
 
@@ -111,6 +112,40 @@ When there is more than one thing on a prop:
 
 Props the object doesn't have, or has with another type, are skipped.
 
+## Whole sheets
+
+A sheet's timeline can play another sheet's. Say several pages share a
+background that has a sheet of its own: add that sheet to each page's timeline,
+and the background plays its part whenever the page does.
+
+<DemoLink name="shared-background">Three pages play the same background, each a
+different part of it.</DemoLink>
+
+1. Open the timeline of the sheet that should play the other one.
+2. Put the playhead where the other sheet should start.
+3. Click **+** next to **Filter objects**, or right-click the sheet in the
+   outline and choose **Add sheet to sequence…**
+4. Pick the sheet and click **Add clip**.
+
+The clip is under **Sheets** at the top of the timeline. Move, stretch, trim,
+loop and remove it [like any clip](#edit-a-clip). It can't be unfolded:
+double-click it to open the other sheet's own timeline.
+
+- **In a gap and after the clip**, the other sheet stays where the clip left it.
+  Before the first clip, the timeline leaves it alone.
+- **Whichever moved last leads.** Open the other sheet and scrub it to work on
+  it by itself. The clip leads again as soon as you play or scrub the sheet it
+  is on. The same goes for two sheets that play the same one.
+- **Variants:** the other sheet shows the variant it is set to. The clip only
+  sets the time.
+- **Sheet instances:** the clip plays the instance with the same name as the one
+  it is on. If there is none, it plays the default one.
+- **Loops:** a sheet can't play itself, directly or through other sheets. The
+  list says which ones it can't play and why.
+
+To play or stop the other sheet from code as well, see
+[Sheets played by another sheet](../build/playback.md#sheets-played-by-another-sheet).
+
 ## See what drives a prop
 
 In the Details pane, a prop that a clip sets has a dashed outline and can't be
@@ -143,11 +178,13 @@ keyframes it had.
 - A clip plays the source's keyframes, not the clips on the source. To combine
   moves, put several clips on the object.
 - A clip has no easing of its own. Ease the source.
-- A clip plays one object, not a whole sheet.
+- A sheet played by a clip has to be on the page. The clip starts to play it as
+  soon as it is.
+- A clip of a whole sheet has no **Add to values**.
 
 ## Clips, shared objects or sheet instances?
 
-- **Clips** reuse animation.
+- **Clips** reuse animation: one object's, or a whole sheet's.
 - **[Shared objects](../build/shared-objects.md)** reuse static values.
 - **[Instances of one sheet](../build/sheets.md#sheet-instances)** reuse
   everything, and only the playhead is their own.

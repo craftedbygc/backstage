@@ -11,11 +11,13 @@ import type {
   PointerToPrismProvider,
 } from '@unseenco/backstage/dataverse'
 import {getPointerParts} from '@unseenco/backstage/dataverse'
-import {pointer} from '@unseenco/backstage/dataverse'
+import {Atom, pointer} from '@unseenco/backstage/dataverse'
 import {pointerToPrism, prism, val} from '@unseenco/backstage/dataverse'
 import {padStart} from 'lodash-es'
 import PlaybackController from './PlaybackController'
 import BackstageSequence from './BackstageSequence'
+import {getDrivenPlayhead} from './sheetClipPlayback'
+import type {DrivenPlayhead} from './sheetClipPlayback'
 
 import type {
   GsapClipTrack,
@@ -52,11 +54,20 @@ const possibleDirections = [
   'alternateReverse',
 ]
 
+/** Counts the times a sequence was set in motion, to tell which was last. */
+let moveCount = 0
+
 export default class Sequence implements PointerToPrismProvider {
   public readonly address: SequenceAddress
   publicApi: BackstageSequence
 
   private readonly _playbackController = new PlaybackController()
+  private readonly _ownMovedAt = new Atom(0)
+  /** When this sequence itself was last played or moved. 0: never. */
+  readonly ownMovedAtP: Pointer<number> = this._ownMovedAt.pointer
+  /** The same, or when the sequence that places this one's playhead was. */
+  readonly movedAtD: Prism<number>
+  private readonly _drivenD: Prism<DrivenPlayhead | undefined>
   private _positionD: Prism<number>
   private _positionFormatterD: Prism<ISequencePositionFormatter>
   _playableRangeD: undefined | Prism<{start: number; end: number}>
@@ -81,8 +92,15 @@ export default class Sequence implements PointerToPrismProvider {
 
     this.publicApi = new BackstageSequence(this)
 
-    this._positionD = pointerToPrism(
-      this._playbackController.statePointer.position,
+    this._drivenD = getDrivenPlayhead(this)
+    this._positionD = prism(() => {
+      const driven = val(this._drivenD)
+      return driven
+        ? driven.position
+        : val(this._playbackController.statePointer.position)
+    })
+    this.movedAtD = prism(
+      () => val(this._drivenD)?.movedAt ?? val(this.ownMovedAtP),
     )
 
     this._positionFormatterD = prism(() => {
@@ -238,7 +256,29 @@ export default class Sequence implements PointerToPrismProvider {
   }
 
   get position() {
-    return this._playbackController.getCurrentPosition()
+    return (
+      this._drivenD.getValue()?.position ??
+      this._playbackController.getCurrentPosition()
+    )
+  }
+
+  /**
+   * Makes this sequence the one moved last, so that no other sheet's clips place
+   * its playhead, and its own clips of other sheets place theirs. It goes on
+   * from the position that shows.
+   */
+  takeOver() {
+    const driven = this._drivenD.getValue()
+    if (driven) this._playbackController.gotoPosition(driven.position)
+    this._ownMovedAt.set(++moveCount)
+  }
+
+  /** Stays where `parent`'s clips have it, when they do. */
+  holdIfPlayedBy(parent: Sheet) {
+    const driven = this._drivenD.getValue()
+    if (driven?.parent === parent && !this.playing) {
+      this._playbackController.gotoPosition(driven.position)
+    }
   }
 
   get subUnitsPerUnit(): number {
@@ -279,6 +319,7 @@ export default class Sequence implements PointerToPrismProvider {
       position = this.length
     }
     const dur = this.length
+    this.takeOver()
     this._playbackController.gotoPosition(position > dur ? dur : position)
   }
 
@@ -311,6 +352,7 @@ export default class Sequence implements PointerToPrismProvider {
     rangeD: Prism<IPlaybackRange>,
     ticker: Ticker,
   ): Promise<unknown> {
+    this.takeOver()
     return this._playbackController.playDynamicRange(rangeD, ticker)
   }
 
@@ -454,6 +496,7 @@ To fix this, either set \`conf.range[1]\` to be less the duration of the sequenc
     direction: IPlaybackDirection,
     ticker: Ticker,
   ): Promise<boolean> {
+    this.takeOver()
     return this._playbackController.play(
       iterationCount,
       range,

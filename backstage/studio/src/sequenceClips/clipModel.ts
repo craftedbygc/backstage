@@ -32,6 +32,7 @@ import type {SequenceClipPlayer} from '@unseenco/backstage-shared/sequence/creat
 import {getSequenceClipsOfObject} from '@unseenco/backstage-shared/sequence/getSequenceClipsOfObject'
 import {
   listSequenceClipSourceTracks,
+  sequenceClipRange,
   sequenceClipSourceExtent,
 } from '@unseenco/backstage-shared/sequence/sequenceClips'
 import type {
@@ -56,9 +57,23 @@ import type {
   SequenceTrackId,
   SheetId,
 } from '@unseenco/backstage-shared/utils/ids'
+import {
+  doesSheetContain,
+  isSheetClip,
+  sheetClipRange,
+} from '@unseenco/backstage-shared/sequence/sheetClips'
+import {
+  isWholeSheetKey,
+  WHOLE_SHEET_KEY,
+} from '@unseenco/backstage-shared/utils/wholeSheet'
 import {isSharedSheetId} from '@unseenco/backstage-shared/utils/sharedObjects'
 import {sheetObjectDisplayName} from '@unseenco/backstage-shared/utils/sheetProps'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {
+  getStudioActiveSequenceVariant,
+  getStudioSequence,
+} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
+import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import {getPathOfClip, listPathSources, nameOfPathProp} from './pathSources'
 import {isReadOnlyInLite} from '@unseenco/backstage/studio/utils/liteAnimatedProps'
 
@@ -67,12 +82,24 @@ export type SheetsById = Partial<Record<string, SheetState_Historic>>
 const sheetsByIdOf = (project: Project): SheetsById =>
   (val(project.pointers.historic.sheetsById) ?? {}) as SheetsById
 
-/** `Camera moves / Orbit`, with the variant when it isn't the default one, or the path's prop. */
+/** `Scene / Camera`, or for a sheet as a whole, just its name. */
+export const labelOfAddress = ({
+  sheetId,
+  objectKey,
+}: {
+  sheetId: string
+  objectKey: string
+}): string =>
+  isWholeSheetKey(objectKey)
+    ? sheetId
+    : `${sheetId} / ${sheetObjectDisplayName(objectKey)}`
+
+/** The {@link labelOfAddress} of what it plays, with the variant when it isn't the default one, or the path's prop. */
 export function labelOfClipSource(source: SequenceClipSource): string {
-  const {sheetId, objectKey, variant} = source
+  const {variant} = source
   const pathProp = source.pathProp && nameOfPathProp(source)
   return (
-    `${sheetId} / ${sheetObjectDisplayName(objectKey)}` +
+    labelOfAddress(source) +
     (pathProp ? ` · ${pathProp}` : '') +
     (variant && variant !== DEFAULT_SEQUENCE_VARIANT ? ` (${variant})` : '')
   )
@@ -99,6 +126,45 @@ export function readClipSourceTracks(
   )
 }
 
+/**
+ * How long a sheet's sequence is: in the variant Studio shows, as on the page,
+ * or as it is saved when the sheet isn't on the page.
+ */
+export function readSheetLength(project: Project, sheetId: string): number {
+  const template = val(project.sheetTemplatesP)[sheetId]
+  const sheet = template && Object.values(val(template.instancesP))[0]
+  if (sheet) return val(getStudioSequence(sheet).pointer.length)
+  return (
+    getSequenceStateFromSheet(
+      val(project.pointers.historic.sheetsById[sheetId as SheetId]),
+      getStudioActiveSequenceVariant({
+        projectId: project.address.projectId,
+        sheetId: sheetId as SheetId,
+      }),
+    )?.length ?? DEFAULT_SHEET_LENGTH
+  )
+}
+/** What core gives a sequence without a saved length. */
+const DEFAULT_SHEET_LENGTH = 10
+
+/** All there is to play of a source. */
+export const readClipSourceExtent = (
+  project: Project,
+  source: SequenceClipSource,
+): SequenceClipRange =>
+  isSheetClip({source})
+    ? {from: 0, to: readSheetLength(project, source.sheetId)}
+    : sequenceClipSourceExtent(readClipSourceTracks(project, source), source)
+
+/** The part of its source that a clip plays. */
+export const readClipRange = (
+  project: Project,
+  clip: SequenceClipTrack,
+): SequenceClipRange =>
+  isSheetClip(clip)
+    ? sheetClipRange(clip, readSheetLength(project, clip.source.sheetId))
+    : sequenceClipRange(clip, readClipSourceTracks(project, clip.source))
+
 /** The source tracks that have a prop on the object to play on. */
 function matchingTracks(
   obj: SheetObject,
@@ -123,6 +189,7 @@ export function getClipProblem(
   obj: SheetObject,
   {clip}: SequenceClip,
 ): string | undefined {
+  if (isSheetClip(clip)) return getSheetClipProblem(obj, clip.source.sheetId)
   const tracks = readClipSourceTracks(obj.template.project, clip.source)
   const label = labelOfClipSource(clip.source)
   if (clip.source.pathProp) {
@@ -144,6 +211,18 @@ export function getClipProblem(
     return `“${label}” animates no numbers, so there is nothing to add.`
   }
   return undefined
+}
+
+function getSheetClipProblem(
+  {template: {project}, address}: SheetObject,
+  childId: string,
+): string | undefined {
+  if (doesSheetContain(sheetsByIdOf(project), childId, address.sheetId)) {
+    return `“${childId}” plays “${address.sheetId}” too, so this clip does nothing.`
+  }
+  return val(project.sheetTemplatesP)[childId]
+    ? undefined
+    : `The sheet “${childId}” isn't on this page, so this clip does nothing here.`
 }
 
 /** Where an object is at a position of its sheet's sequence. */
@@ -491,6 +570,45 @@ export function listClipSourceOptions(obj: SheetObject): ClipSourceOption[] {
   )
 }
 
+/** A sheet that another one could play a clip of. */
+export type SheetClipOption = {
+  source: SequenceClipSource
+  sheetId: string
+  length: number
+  isPageMode: boolean
+  /** It plays the other one already, so it can't be added. */
+  isLoop: boolean
+}
+
+export const sourceOfSheetClip = (sheetId: string): SequenceClipSource => ({
+  sheetId: sheetId as SheetId,
+  objectKey: WHOLE_SHEET_KEY,
+})
+
+/** The other sheets of the project, on the page or only saved, by name. */
+export function listSheetClipOptions(
+  project: Project,
+  sheetId: string,
+): SheetClipOption[] {
+  const sheetsById = sheetsByIdOf(project)
+  const templates = val(project.sheetTemplatesP)
+  return [...new Set([...Object.keys(templates), ...Object.keys(sheetsById)])]
+    .filter(
+      (id) =>
+        id !== sheetId &&
+        !isInternalSheetId(id) &&
+        (!templates[id] || val(templates[id]!.visibleInOutlineP)),
+    )
+    .sort((a, b) => a.localeCompare(b))
+    .map((id) => ({
+      source: sourceOfSheetClip(id),
+      sheetId: id,
+      length: readSheetLength(project, id),
+      isPageMode: !!templates[id]?.getInstances().some(isSheetInPageMode),
+      isLoop: doesSheetContain(sheetsById, id, sheetId),
+    }))
+}
+
 /** Whether an object has a prop that a source animates, or a path moves. */
 export const canPlayClipSource = (
   obj: SheetObject,
@@ -569,11 +687,7 @@ export const pluralClips = (n: number) => `${n} clip${n === 1 ? '' : 's'}`
 
 /** Where clips are, for a tooltip or message: `Scene B / Camera, Scene C / Box`. */
 export function describeClipUses(uses: ReadonlyArray<ClipUse>, max = 4) {
-  const places = [
-    ...new Set(
-      uses.map((u) => `${u.sheetId} / ${sheetObjectDisplayName(u.objectKey)}`),
-    ),
-  ]
+  const places = [...new Set(uses.map(labelOfAddress))]
   const rest = places.length - max
   return places.slice(0, max).join(', ') + (rest > 0 ? ` and ${rest} more` : '')
 }

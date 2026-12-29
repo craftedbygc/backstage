@@ -24,13 +24,14 @@ import {
   getTemplatesSharing,
 } from '@unseenco/backstage/studio/utils/sharedProps'
 import {pathPropOf} from '@unseenco/backstage-shared/sequence/readPathToPlay'
-import {sequenceClipRange} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {isSheetClip} from '@unseenco/backstage-shared/sequence/sheetClips'
 import {
   getClipProblem,
   getClipsOfObject as getAnimationClips,
   getClipsPlayingObject,
   getPropClipNote,
-  readClipSourceTracks,
+  labelOfAddress,
+  readClipRange,
 } from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import type {ObjectAddressArg} from './addresses'
 import {describeBezier, describeTween} from './easing'
@@ -181,21 +182,18 @@ function describeAnimationClips(obj: SheetObject): {
         const {source, start, duration, mode, cycleDuration} = clip.clip
         const {pathProp: _, ...from} = source
         const path = pathPropOf(source)
-        const range = sequenceClipRange(
-          clip.clip,
-          readClipSourceTracks(obj.template.project, source),
-        )
+        const range = readClipRange(obj.template.project, clip.clip)
+        const isSheet = isSheetClip(clip.clip)
         const problem = getClipProblem(obj, clip)
         return {
           clipId: clip.trackId as string,
           // As addClip takes it
-          source: {
-            ...from,
-            ...(path && {path: dotted(path)}),
-          } as Json,
+          source: (isSheet
+            ? {sheetId: source.sheetId}
+            : {...from, ...(path && {path: dotted(path)})}) as Json,
           start: round(start),
           duration: round(duration),
-          mode: mode ?? 'replace',
+          ...(isSheet ? {} : {mode: mode ?? 'replace'}),
           sourceStart: round(range.from),
           sourceEnd: round(range.to),
           ...(cycleDuration ? {cycleDuration: round(cycleDuration)} : {}),
@@ -204,7 +202,7 @@ function describeAnimationClips(obj: SheetObject): {
       }),
     }),
     ...(uses.length > 0 && {
-      playedByClips: uses.map((u) => `${u.sheetId} / ${u.objectKey}`),
+      playedByClips: uses.map(labelOfAddress),
     }),
   }
 }
@@ -256,12 +254,27 @@ function selectionIds(projectId: string): Json[] {
   return out
 }
 
+/** `sheetClips`: other sheets this one plays. `playedByClips`: where it is played. */
+function sheetClipsField(sheet: Sheet): {[k: string]: Json} {
+  if (!isBackstageLiteStudio()) {
+    const {animationClips, playedByClips} = describeAnimationClips(
+      sheet.getWholeSheetObject()!,
+    )
+    return {
+      ...(animationClips !== undefined && {sheetClips: animationClips}),
+      ...(playedByClips !== undefined && {playedByClips}),
+    }
+  }
+  return {}
+}
+
 function describeSheet(sheet: Sheet, summarise: boolean): Json {
   const objects = getUserObjects(sheet)
   return {
     sheetId: sheet.address.sheetId as string,
     sheetInstanceId: sheet.address.sheetInstanceId as string,
     ...sequenceField(sheet),
+    ...sheetClipsField(sheet),
     objects: objects.map((o) =>
       summarise ? summariseObject(o) : describeObjectJson(o),
     ),

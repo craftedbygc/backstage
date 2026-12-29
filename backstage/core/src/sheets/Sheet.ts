@@ -25,7 +25,11 @@ import type {StrictRecord} from '@unseenco/backstage-shared/utils/types'
 import type {ILogger} from '@unseenco/backstage-shared/logger'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
-import {getOrCreateFullSequence} from './sheetGetSequenceFull'
+import {
+  getOrCreateFullSequence,
+  getOrCreateWholeSheetObject,
+  stopFullSequences,
+} from './sheetGetSequenceFull'
 import SheetFactories from './SheetFactories'
 import {
   clearGsapRegistriesForSheetAddress,
@@ -191,6 +195,16 @@ export default class Sheet {
     return this.getObject(SHEET_PROPS_OBJECT_KEY)
   }
 
+  /**
+   * Stands for the whole sheet where Studio needs an object: it carries the
+   * clips of other sheets. It has no props and is not one of the sheet's
+   * objects, so nothing lists it. `undefined` in Lite.
+   */
+  getWholeSheetObject(): SheetObject | undefined {
+    if (!isBackstageLiteMode()) return getOrCreateWholeSheetObject(this)
+    return undefined
+  }
+
   deleteObject(objectKey: ObjectAddressKey) {
     const obj = this._objects.get()[objectKey]
     this._objects.reduce((state) => {
@@ -213,9 +227,7 @@ export default class Sheet {
     this.disposeRuntimeIntegrations()
     if (!isBackstageLiteMode()) {
       clearGsapRegistriesForSheetAddress(this.address)
-      for (const sequence of Object.values(this._sequences)) {
-        sequence.pause()
-      }
+      stopFullSequences(this, this._sequences)
     }
     this.factories.dispose()
     for (const objectKey of Object.keys(

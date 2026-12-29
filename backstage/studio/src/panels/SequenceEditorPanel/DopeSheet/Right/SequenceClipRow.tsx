@@ -1,11 +1,7 @@
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {Atom, prism, val} from '@unseenco/backstage/dataverse'
 import {usePrism, useVal} from '@unseenco/backstage/react'
-import {
-  sequenceClipRange,
-  sequenceClipSourceExtent,
-  sequenceClipTrim,
-} from '@unseenco/backstage-shared/sequence/sequenceClips'
+import {sequenceClipTrim} from '@unseenco/backstage-shared/sequence/sequenceClips'
 import type {SequenceClipRange} from '@unseenco/backstage-shared/sequence/sequenceClips'
 import {
   getDopeSheetSelectionFromLayoutP,
@@ -17,7 +13,8 @@ import {clampSequenceEditorPosition} from '@unseenco/backstage/studio/panels/Seq
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {
   getClipProblem,
-  readClipSourceTracks,
+  readClipRange,
+  readClipSourceExtent,
 } from '@unseenco/backstage/studio/sequenceClips/clipModel'
 import {
   addressOfClip,
@@ -108,13 +105,9 @@ const SourceRows: React.FC<RowProps> = ({leaf, layoutP}) => {
     [],
   )
   const {offset, speed, range} = usePrism(() => {
-    const tracks = readClipSourceTracks(
-      sheetObject.template.project,
-      clip.clip.source,
-    )
     return {
       ...getClipTimeMap(sheetObject, clip),
-      range: sequenceClipRange(clip.clip, tracks),
+      range: readClipRange(sheetObject.template.project, clip.clip),
     }
   }, [sheetObject, clip])
   const clipTime = useMemo(() => ({offset, speed}), [offset, speed])
@@ -178,13 +171,10 @@ const SequenceClipBar: React.FC<RowProps> = ({leaf, layoutP}) => {
   const what = track.source.pathProp ? 'path' : 'keyframes'
 
   const {isSelected, isPageMode, problem, range, extent} = usePrism(() => {
-    const tracks = readClipSourceTracks(
-      sheetObject.template.project,
-      track.source,
-    )
+    const {project} = sheetObject.template
     return {
-      range: sequenceClipRange(track, tracks),
-      extent: sequenceClipSourceExtent(tracks, track.source),
+      range: readClipRange(project, track),
+      extent: readClipSourceExtent(project, track.source),
       isSelected: isSheetObjectSequencerSelected(
         sheetObject,
         getDopeSheetSelectionFromLayoutP(layoutP),

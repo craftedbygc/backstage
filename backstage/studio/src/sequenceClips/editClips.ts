@@ -6,7 +6,6 @@ import type {
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import {val} from '@unseenco/backstage/dataverse'
-import {sequenceClipSourceExtent} from '@unseenco/backstage-shared/sequence/sequenceClips'
 import type {
   SequenceClip,
   SequenceClipRange,
@@ -25,7 +24,14 @@ import {
   getStudioSequence,
   setStudioActiveSequenceVariant,
 } from '@unseenco/backstage/studio/utils/activeSequenceVariant'
-import {labelOfClipSource, readClipSourceTracks} from './clipModel'
+import {isWholeSheetKey} from '@unseenco/backstage-shared/utils/wholeSheet'
+import {doesSheetContain} from '@unseenco/backstage-shared/sequence/sheetClips'
+import {findSheetInstance} from '@unseenco/backstage-shared/sequence/readPathToPlay'
+import {
+  labelOfClipSource,
+  readClipSourceExtent,
+  sourceOfSheetClip,
+} from './clipModel'
 import {closeOpenClip, findClipSourceObject} from './openClip'
 
 const MIN_CLIP_DURATION = 0.01
@@ -134,10 +140,7 @@ export function planClip(
   source: SequenceClipSource,
   opts: {start: number; mode?: SequenceClipTrack['mode']},
 ): Omit<SequenceClipTrack, 'type'> {
-  const extent = sequenceClipSourceExtent(
-    readClipSourceTracks(obj.template.project, source),
-    source,
-  )
+  const extent = readClipSourceExtent(obj.template.project, source)
   return {
     source,
     ...defaultClipTiming(
@@ -192,6 +195,22 @@ export function addClipsAtPlayhead(
       addClipInTransaction(api, obj, clip, variant)
     }
   })
+}
+
+/**
+ * Adds a clip of another sheet's whole sequence at the playhead. Does nothing
+ * when that sheet plays this one, as neither could be worked out then.
+ */
+export function addSheetClipAtPlayhead(sheet: Sheet, childId: string): void {
+  const {projectId, sheetId} = sheet.address
+  const host = sheet.getWholeSheetObject()
+  const sheetsById = val(
+    getStudio().atomP.historic.coreByProject[projectId].sheetsById,
+  )
+  if (!host || doesSheetContain(sheetsById, childId, sheetId)) return
+  addClipsAtPlayhead([host], sourceOfSheetClip(childId))
+  // So the sheet it plays follows it from now on, wherever that was before
+  getStudioSequence(sheet).takeOver()
 }
 
 export function removeClip(obj: SheetObject, clip: SequenceClip): void {
@@ -265,11 +284,31 @@ export function withSourceRange(
   }
 }
 
+function openSheet({project, instanceId}: Sheet, sheetId: string) {
+  const template = val(project.sheetTemplatesP)[sheetId]
+  const sheet = template && findSheetInstance(template, instanceId)
+  if (!sheet) {
+    notify.info(
+      `${sheetId} is not on this page`,
+      'To see or edit it, open a page that creates this sheet.',
+    )
+    return
+  }
+  closeOpenClip()
+  getStudio().transaction(({stateEditors}) => {
+    stateEditors.studio.historic.panels.outline.selection.set([sheet])
+  })
+}
+
 /** Selects what a clip plays, which shows its timeline too. */
 export function openClipSource(
   obj: SheetObject,
   source: SequenceClipSource,
 ): void {
+  if (isWholeSheetKey(source.objectKey)) {
+    openSheet(obj.sheet, source.sheetId)
+    return
+  }
   const sourceObject = findClipSourceObject(obj, source)
   if (!sourceObject) {
     notify.info(

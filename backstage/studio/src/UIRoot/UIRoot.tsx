@@ -37,6 +37,7 @@ import AiBar from './AiBar'
 import MergeDialog from './MergeDialog'
 import UnsavedChangesDialog from './UnsavedChangesDialog'
 import AddClipDialog from '@unseenco/backstage/studio/sequenceClips/AddClipDialog'
+import AddSheetClipDialog from '@unseenco/backstage/studio/sequenceClips/AddSheetClipDialog'
 import {startClipSourceWarnings} from '@unseenco/backstage/studio/sequenceClips/clipSourceWarnings'
 import {
   isBackstageLiteStudio,
@@ -170,6 +171,7 @@ export default function UIRoot(props: {
                       <MergeDialog />
                       <UnsavedChangesDialog />
                       {!isBackstageLiteStudio() && <AddClipDialog />}
+                      {!isBackstageLiteStudio() && <AddSheetClipDialog />}
                     </PointerEventsHandler>
                   )}
                 </HighlightProvider>

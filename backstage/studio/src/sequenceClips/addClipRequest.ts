@@ -1,4 +1,5 @@
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
+import type Sheet from '@unseenco/backstage/sheets/Sheet'
 import type {SequenceClipSource} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {Atom, val} from '@unseenco/backstage/dataverse'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
@@ -34,6 +35,22 @@ export const toggleAddClipTarget = (obj: SheetObject) =>
           : [...request.others, obj],
       },
   )
+
+/** The sheet that the "Add sheet" dialog is open for. */
+export const addSheetClipRequest = new Atom<{sheet: Sheet} | undefined>(
+  undefined,
+)
+
+export const closeAddSheetClipDialog = () => addSheetClipRequest.set(undefined)
+
+/** The menu item that opens that dialog. */
+export const getAddSheetClipMenuItems = (sheet: Sheet): ContextMenuItem[] => [
+  {
+    type: 'normal',
+    label: 'Add sheet to sequence…',
+    callback: () => addSheetClipRequest.set({sheet}),
+  },
+]
 
 /** Whether an object can get a clip along with the one the dialog is open for. */
 export const canBeAddClipTarget = (
