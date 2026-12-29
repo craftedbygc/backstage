@@ -339,6 +339,35 @@
   pointer-events: none;
 }
 
+/* A tab dragged out of a merged pane: where its pane would float. */
+.tabGhost {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: var(--studio-pane-r);
+  background: color-mix(in srgb, var(--studio-panel) 70%, transparent);
+  box-shadow:
+    inset 0 0 0 1.5px var(--studio-accent-ring),
+    var(--studio-pane-shadow);
+  pointer-events: none;
+}
+
+.tabGhostBar {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  background: var(--studio-panel);
+  border-bottom: 1px solid var(--studio-line-soft);
+  color: var(--studio-text);
+  font-family: var(--studio-font);
+  font-size: var(--studio-fs);
+  line-height: var(--studio-lh);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .dropHint > svg {
   flex: none;
 }

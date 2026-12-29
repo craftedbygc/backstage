@@ -55,7 +55,7 @@ export const zIndexes = (() => {
   return s
 })()
 
-const defaultPosition: PanelPosition = {
+export const defaultPosition: PanelPosition = {
   edges: {
     left: {from: 'screenLeft', distance: 0.1},
     right: {from: 'screenRight', distance: 0.2},

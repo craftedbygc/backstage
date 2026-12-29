@@ -6,6 +6,7 @@ import studio from '@unseenco/backstage/studio'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {val} from '@unseenco/backstage/dataverse'
 import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
+import {panelDimsToPanelPosition} from './BasePanel'
 import type {PanelStuff} from './BasePanel'
 import {panelPositionToEdges} from './common'
 import {
@@ -15,7 +16,9 @@ import {
   floatingPanelsD,
   isPanelShown,
   mergePaneInto,
+  moveMergedTab,
   openMergedPanesD,
+  ownFloatingPlace,
   panelTitle,
   showMergedTab,
   splitMergedPane,
@@ -49,6 +52,12 @@ const bar = (panelId: UIPanelId, left?: number): PaneBarEntry => ({
   bar: document.createElement('div'),
   panel: {current: panel(panelId, left)},
 })
+const place = (left: number, top: number) =>
+  panelDimsToPanelPosition(
+    {left, top, width: 240, height: 180},
+    {width: window.innerWidth, height: window.innerHeight},
+    'px',
+  )
 const merged = () =>
   openMergedPanesD.getValue().map(({panels, shown}) => [panels, shown])
 const mergedId = () => openMergedPanesD.getValue()[0].id
@@ -134,7 +143,7 @@ it('is one pane again once the others are closed', () => {
 it('moves a tab that floats again off the merged pane', () => {
   mergePaneInto(note, bar(map))
   const id = mergedId()
-  floatMergedTab(panel(id), map)
+  floatMergedTab(panel(id), map, place(110, 70))
   expect(merged()).toEqual([])
   const position = val(getStudio().atomP.historic.panelPositions[map])!
   const {left, top} = panelPositionToEdges(position, {
@@ -142,6 +151,26 @@ it('moves a tab that floats again off the merged pane', () => {
     height: window.innerHeight,
   })
   expect([left, top]).toEqual([128, 88])
+})
+
+it('floats a tab where it was dropped, at its own size', () => {
+  mergePaneInto(note, bar(map))
+  floatMergedTab(panel(mergedId()), map, place(110, 70), {left: 400, top: 200})
+  expect(merged()).toEqual([])
+  expect(ownFloatingPlace(map, place(0, 0)).dims).toEqual({
+    left: 400,
+    top: 200,
+    width: 240,
+    height: 180,
+  })
+})
+
+it('puts tabs in another order', () => {
+  combinePanes(panel(note))
+  moveMergedTab(map, 'before', outlinePanelId)
+  expect(merged()[0][0]).toEqual([note, map, outlinePanelId, detailPanelId])
+  moveMergedTab(note, 'after', detailPanelId)
+  expect(merged()[0][0]).toEqual([map, outlinePanelId, detailPanelId, note])
 })
 
 it('has only the floating extension panes in docked mode', () => {

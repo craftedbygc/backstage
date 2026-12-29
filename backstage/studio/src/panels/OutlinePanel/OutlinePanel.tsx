@@ -41,7 +41,7 @@ const defaultOutlineHeight = 300
  * Where the floating outline sits until it's moved: the top left, a fixed
  * size (see `positionUnit` on `BasePanel`).
  */
-const defaultPosition: PanelPosition = {
+export const defaultPosition: PanelPosition = {
   unit: 'px',
   autoHeight: true,
   edges: {

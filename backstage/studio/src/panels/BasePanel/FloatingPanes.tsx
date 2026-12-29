@@ -5,6 +5,7 @@ import {useVal} from '@unseenco/backstage/react'
 import ExtensionPaneWrapper from './ExtensionPaneWrapper'
 import MergedPane from './MergedPane'
 import PaneDropHint from './PaneDropHint'
+import PaneTabGhost from './PaneTabGhost'
 import {floatingPanelsD, openMergedPanesD} from './mergedPanes'
 
 /** The merged panes, and the extension panes that float by themselves. */
@@ -30,6 +31,7 @@ const FloatingPanes: React.FC = () => {
       {mergedPanes.map((mergedPane) => (
         <MergedPane key={mergedPane.id} {...mergedPane} />
       ))}
+      <PaneTabGhost />
       <PaneDropHint />
     </>
   )

@@ -3,7 +3,13 @@ import type {
   PanelPosition,
   StudioAhistoricState,
 } from '@unseenco/backstage/studio/store/types'
-import {mergePanes, showTab, shownTab, splitOff} from './mergedPanesState'
+import {
+  mergePanes,
+  moveTab,
+  showTab,
+  shownTab,
+  splitOff,
+} from './mergedPanesState'
 
 const id = (name: string) => name as UIPanelId
 const origin: PanelPosition = {
@@ -57,6 +63,22 @@ it('shows the next tab when the open one is split off', () => {
   expect(tabs(state)).toEqual({m1: ['a c', 'c']})
   splitOff(state, id('c'))
   expect(tabs(state)).toEqual({m1: ['a', 'a']})
+})
+
+it('moves a tab next to another, and not into another merged pane', () => {
+  const state: State = {}
+  merge(state, 'm1', 'a', ['b', 'c'])
+  merge(state, 'm2', 'd', ['e'])
+  const order = () => state.mergedPanes![id('m1')]!.panels.join(' ')
+  moveTab(state, id('a'), 'after', id('b'))
+  expect(order()).toBe('b a c')
+  // Again, as a transaction runs its callback twice.
+  moveTab(state, id('a'), 'after', id('b'))
+  expect(order()).toBe('b a c')
+  moveTab(state, id('c'), 'before', id('b'))
+  expect(order()).toBe('c b a')
+  moveTab(state, id('a'), 'before', id('d'))
+  expect(order()).toBe('c b a')
 })
 
 it('shows the open tab next to a closed one', () => {

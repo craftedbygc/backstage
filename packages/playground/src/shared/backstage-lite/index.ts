@@ -38,7 +38,7 @@ const shell = mountDemoShell({
   title: 'Backstage Lite',
   description: {
     panes:
-      'Select <strong>Card</strong> or <strong>Light</strong> and edit it. Pick <strong>night</strong> in the outline: it keeps its own values. The JSON is all your site has to ship.',
+      'Select <strong>Card</strong> or <strong>Light</strong> and edit it. Pick <strong>night</strong> in the outline: it keeps its own values.',
     'single-pane':
       'Every object is a folder in one pane. Open <strong>Card</strong> and edit it, or drag the pane to another corner.',
     'details-only':
@@ -79,7 +79,6 @@ const page = sheet.object('Page', {
 
 addPageProps(sheet, shell, $, frame, card)
 
-let timer = 0
 type Rgb = {r: number; g: number; b: number}
 /** For `rgb(var(--lamp) / 0.5)`: one colour prop at many opacities. */
 const channels = ({r, g, b}: Rgb, dim = 1) =>
@@ -94,14 +93,12 @@ page.onValuesChange((v) => {
   style.setProperty('--ink', v.ink.toString())
   style.setProperty('--shade', channels(v.background, 0.28))
   $('.headline').textContent = v.headline
-  showState()
 })
 light.onValuesChange((v) => {
   const {style} = document.documentElement
   style.setProperty('--lamp', channels(v.colour))
   style.setProperty('--pool', String(v.pool))
   render()
-  showState()
 })
 card.onValuesChange((v) => {
   const el = $('.card')
@@ -111,7 +108,6 @@ card.onValuesChange((v) => {
   el.style.setProperty('--polish', String(v.polish))
   el.style.setProperty('--cut', v.engraving.toString())
   render()
-  showState()
 })
 
 function render() {
@@ -155,38 +151,6 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   }
   requestAnimationFrame(frameLoop)
 }
-
-/** Short objects stay on one line, or colours take up the whole view. */
-function format(value: unknown, indent = ''): string {
-  const flat = JSON.stringify(value)
-  if (typeof value !== 'object' || value === null || flat.length < 42) {
-    return flat.replace(/([:,])(?=[^\s])/g, '$1 ')
-  }
-  const inner = indent + '  '
-  const isArray = Array.isArray(value)
-  const rows = Object.entries(value).map(
-    ([key, child]) =>
-      inner + (isArray ? '' : `"${key}": `) + format(child, inner),
-  )
-  const [open, close] = isArray ? '[]' : '{}'
-  return `${open}\n${rows.join(',\n')}\n${indent}${close}`
-}
-
-/**
- * The same JSON that Publish writes and `getProject(id, {state})` loads. Each
- * read adds a revision to the project's history, so wait until an edit is over.
- */
-function showState() {
-  clearTimeout(timer)
-  timer = window.setTimeout(() => {
-    if (!project.isReady) return
-    const state = studio.createContentOfSaveFile(PROJECT_ID)
-    $('.file pre').textContent = format(state)
-    const bytes = JSON.stringify(state).length
-    $('.file header span').textContent = `${(bytes / 1000).toFixed(1)} kB`
-  }, 120)
-}
-void project.ready.then(showState)
 
 const nextLayout = layouts[(layoutIndex + 1) % layouts.length]
 shell.addAction(nextLayout.label, () => {

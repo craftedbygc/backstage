@@ -52,6 +52,22 @@ export function splitOff({mergedPanes}: Ahistoric, panelId: UIPanelId) {
   }
 }
 
+/** Puts a tab right before or after another one of the same merged pane. */
+export function moveTab(
+  {mergedPanes}: Ahistoric,
+  panelId: UIPanelId,
+  side: 'before' | 'after',
+  otherId: UIPanelId,
+) {
+  const id = mergedIdOf(mergedPanes, panelId)
+  if (!id || panelId === otherId) return
+  const {panels} = mergedPanes![id]!
+  if (!panels.includes(otherId)) return
+  panels.splice(panels.indexOf(panelId), 1)
+  const index = panels.indexOf(otherId)
+  panels.splice(side === 'before' ? index : index + 1, 0, panelId)
+}
+
 /**
  * Adds panes to the merged pane `into`, which is new when there's none by that
  * id: then `target` is its first tab, and `origin` its place.

@@ -94,7 +94,7 @@ const PaneTab: React.FC<{
 }> = ({panelId, onDelete, ref}) => {
   const title = usePanelTitle(panelId)
   return (
-    <span className={styles.tab} role="presentation">
+    <span className={styles.tab} role="presentation" data-panel-id={panelId}>
       <Tabs.Tab
         ref={ref}
         className={styles.tabButton}

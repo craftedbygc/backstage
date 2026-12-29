@@ -35,8 +35,13 @@ panes** in a pane's bar does it for every open pane at once.
 
 <Shot name="merged-panes" alt="Outline, Details and two panes of the project merged into one floating pane with tabs" />
 
-Tabs work as in the [docked column](#panes). To take panes apart, open **Pane
-options** (**⋯**) in the bar:
+Tabs work as in the [docked column](#panes), and you can drag them:
+
+- along the bar, to put them in another order;
+- off the bar, to take a pane out. An outline shows where it will float. Let go
+  on another pane's title bar to merge it with that one instead.
+
+**Pane options** (**⋯**) in the bar takes panes apart too:
 
 - **Float this pane** takes out the open tab;
 - **Split all panes** puts each one back where it was.

@@ -10,6 +10,7 @@ import {
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {resolveSequenceEditorSheet} from '@unseenco/backstage/studio/selectors'
 import {settingsPaneOpen} from '@unseenco/backstage/studio/settings/settingsStore'
+import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import {studioWindowSize} from '@unseenco/backstage/studio/styles/studioScale'
 import {isDockedMode} from '@unseenco/backstage/studio/UIRoot/isDockedMode'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
@@ -21,6 +22,7 @@ import {
   detailPanelId,
   mergedIdOf,
   mergePanes,
+  moveTab,
   outlinePanelId,
   sequencerPanelId,
   shownTab,
@@ -157,6 +159,12 @@ export function showMergedTab(id: UIPanelId, panelId: UIPanelId) {
   })
 }
 
+export function moveMergedTab(
+  ...args: [UIPanelId, 'before' | 'after', UIPanelId]
+) {
+  getStudio().transaction(({drafts}) => moveTab(drafts.ahistoric, ...args))
+}
+
 /** An id whose position isn't stored yet, say by one that was split again. */
 function newMergedId(): UIPanelId {
   const {atomP} = getStudio()
@@ -243,40 +251,55 @@ export function splitMergedPane(id: UIPanelId) {
   })
 }
 
+/** Where a tab's pane floats by itself, before or without being merged. */
+export function ownFloatingPlace(
+  panelId: UIPanelId,
+  defaultPosition: PanelPosition,
+) {
+  const position =
+    val(getStudio().atomP.historic.panelPositions[panelId]) ?? defaultPosition
+  const {left, top, right, bottom} = panelPositionToEdges(
+    position,
+    studioWindowSize(),
+  )
+  return {
+    dims: {left, top, width: right - left, height: bottom - top},
+    // As in `BasePanel`: one stored before px positions was content-sized.
+    autoHeight:
+      panelId !== sequencerPanelId &&
+      (position.unit !== 'px' || position.autoHeight === true),
+  }
+}
+
 /**
- * Takes one tab out of a merged pane, back to where it was, or beside the
- * merged pane's corner if it would cover that.
+ * Takes one tab out of a merged pane. It goes `to` where it was dropped, or
+ * else back to where it was, or beside the merged pane's corner if it would
+ * cover that.
  */
-export function floatMergedTab(merged: PanelStuff, panelId: UIPanelId) {
-  const {atomP} = getStudio()
+export function floatMergedTab(
+  merged: PanelStuff,
+  panelId: UIPanelId,
+  defaultPosition: PanelPosition,
+  to?: {left: number; top: number},
+) {
   const {left, top} = merged.dims
-  const {panels, origin} = val(atomP.ahistoric.mergedPanes[merged.panelId])!
-  const own = val(atomP.historic.panelPositions[panelId])
-  // One that was never moved is only known to be here if this is its place.
-  const place = own ?? (panels[0] === panelId ? origin : undefined)
-  const windowSize = studioWindowSize()
-  const edges = place && panelPositionToEdges(place, windowSize)
+  const {dims, autoHeight} = ownFloatingPlace(panelId, defaultPosition)
+  const covers =
+    Math.abs(dims.left - left) < splitOffset &&
+    Math.abs(dims.top - top) < splitOffset
+  const corner =
+    to ??
+    (covers ? {left: left + splitOffset, top: top + splitOffset} : undefined)
   getStudio().transaction(({drafts, stateEditors}) => {
     splitOff(drafts.ahistoric, panelId)
-    const covers =
-      edges &&
-      Math.abs(edges.left - left) < splitOffset &&
-      Math.abs(edges.top - top) < splitOffset
-    if (!covers) return
+    if (!corner) return
     stateEditors.studio.historic.panelPositions.setPanelPosition({
       panelId,
       position: panelDimsToPanelPosition(
-        {
-          left: left + splitOffset,
-          top: top + splitOffset,
-          width: edges.right - edges.left,
-          height: edges.bottom - edges.top,
-        },
-        windowSize,
-        'px',
-        own
-          ? own.autoHeight === true
-          : panelId === outlinePanelId || panelId === detailPanelId,
+        {...dims, ...corner},
+        studioWindowSize(),
+        panelId === sequencerPanelId ? 'fraction' : 'px',
+        autoHeight,
       ),
     })
   })

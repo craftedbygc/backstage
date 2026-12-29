@@ -2,13 +2,8 @@ import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import React, {Activity, useMemo, useState} from 'react'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import {minDims as detailMinDims} from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
-import OutlinePanel, {
-  minDims as outlineMinDims,
-} from '@unseenco/backstage/studio/panels/OutlinePanel/OutlinePanel'
-import SequenceEditorPanel, {
-  minDims as sequencerMinDims,
-} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/SequenceEditorPanel'
+import OutlinePanel from '@unseenco/backstage/studio/panels/OutlinePanel/OutlinePanel'
+import SequenceEditorPanel from '@unseenco/backstage/studio/panels/SequenceEditorPanel/SequenceEditorPanel'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
 import {Menu, MenuItem} from '@unseenco/backstage/studio/primitives/Menu/Menu'
 import {
@@ -26,7 +21,6 @@ import BasePanel, {usePanel} from './BasePanel'
 import CombinePanesButton from './CombinePanesButton'
 import {floatingPaneBarHeight} from './common'
 import ExtensionPaneContent from './ExtensionPaneContent'
-import {paneMinSize} from './extensionPanePosition'
 import type {OpenMergedPane} from './mergedPanes'
 import {
   extensionPaneOf,
@@ -45,6 +39,8 @@ import PanelWrapper from './PanelWrapper'
 import {floatingPaneBaseZIndex} from './paneStack'
 import PaneTabs from './PaneTabs'
 import tabStyles from './PaneTabs.module.css'
+import {panelLayout} from './panelLayout'
+import useTabDrag from './useTabDrag'
 
 /** The grip, the menu button, and the bar's padding and gaps. */
 const barChromeWidth = 20 + 26 + 10
@@ -57,17 +53,7 @@ const minMergedWidth = 300
 const MergedPane: React.FC<OpenMergedPane> = (merged) => {
   const {id, shown} = merged
   const origin = useVal(getStudio().atomP.ahistoric.mergedPanes[id].origin)
-  const pane = usePrism(() => extensionPaneOf(shown), [shown])
-  const {width, height} =
-    shown === outlinePanelId
-      ? outlineMinDims
-      : shown === detailPanelId
-        ? detailMinDims
-        : pane
-          ? paneMinSize(pane.definition)
-          : !isBackstageLiteStudio()
-            ? sequencerMinDims
-            : detailMinDims
+  const {width, height} = usePrism(() => panelLayout(shown).minDims, [shown])
   const minDims = useMemo(
     () => ({
       width: Math.max(width, minMergedWidth),
@@ -119,9 +105,11 @@ const Card: React.FC<OpenMergedPane> = ({id, panels, shown}) => {
         }
         label="Merged panes"
         renderBar={(tabs) => (
-          <PanelDragZone className={tabStyles.bar}>
+          <PanelDragZone className={tabStyles.bar} data-pane-bar="">
             <PaneGrip />
-            {tabs}
+            <DraggableTabs id={id} panels={panels}>
+              {tabs}
+            </DraggableTabs>
             <CombinePanesButton />
             <PaneMenu id={id} shown={shown} />
           </PanelDragZone>
@@ -138,6 +126,20 @@ const Card: React.FC<OpenMergedPane> = ({id, panels, shown}) => {
         </PaneSlotProvider>
       </PaneTabs>
     </PanelWrapper>
+  )
+}
+
+const DraggableTabs: React.FC<{
+  id: UIPanelId
+  panels: UIPanelId[]
+  children: React.ReactNode
+}> = ({id, panels, children}) => {
+  const [node, setNode] = useState<HTMLElement | null>(null)
+  useTabDrag(node, id, panels)
+  return (
+    <div className={tabStyles.draggableTabs} ref={setNode}>
+      {children}
+    </div>
   )
 }
 
@@ -185,7 +187,9 @@ const PaneMenu: React.FC<{id: UIPanelId; shown: UIPanelId}> = ({id, shown}) => {
     >
       <MenuItem
         icon={<DockLayout docked width={14} height={14} />}
-        onClick={() => floatMergedTab(panel, shown)}
+        onClick={() =>
+          floatMergedTab(panel, shown, panelLayout(shown).defaultPosition)
+        }
       >
         Float this pane
       </MenuItem>
