@@ -101,7 +101,7 @@
 }
 
 .tab.tab:has([aria-selected='true']) {
-  background: var(--studio-seg-on);
+  background: var(--studio-chip-press);
   color: var(--studio-text);
   box-shadow: var(--studio-chip-ring);
 }

@@ -1,24 +1,38 @@
 import {
   deriveStudioTokens,
+  studioLightTokenDefaults,
   studioTokenDefaults,
 } from '@unseenco/backstage/studio/styles/tokens'
 import type {
+  StudioColorScheme,
   StudioTokenKnobs,
   StudioTokens,
 } from '@unseenco/backstage/studio/styles/tokens'
 
 export const storageKey = 'studio-gallery-knobs'
 
-const defaults: StudioTokenKnobs = {...studioTokenDefaults}
-const knobKeys = Object.keys(defaults) as Array<keyof StudioTokenKnobs>
+const knobKeys = Object.keys(studioTokenDefaults) as Array<
+  keyof StudioTokenKnobs
+>
 const hex6 = /^#[0-9a-f]{6}$/i
 
-/** The knobs saved in localStorage over C's defaults; bad entries are ignored. */
+const systemScheme = (): StudioColorScheme =>
+  matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+
+/**
+ * The knobs saved in localStorage over their scheme's defaults; bad entries are
+ * ignored. The scheme is the system's until one is saved.
+ */
 export function loadKnobs(): StudioTokenKnobs {
-  const knobs: Record<string, string | number> = {...defaults}
+  let knobs: Record<string, string | number> = getDefaultKnobs(systemScheme())
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
+    if (saved?.scheme === 'light' || saved?.scheme === 'dark') {
+      knobs = getDefaultKnobs(saved.scheme)
+    }
+    const defaults = {...knobs}
     for (const key of knobKeys) {
+      if (key === 'scheme') continue
       const value = saved?.[key]
       const def = defaults[key]
       if (typeof def === 'number') {
@@ -43,24 +57,26 @@ export function saveKnobs(knobs: StudioTokenKnobs) {
   }
 }
 
-export function getDefaultKnobs(): StudioTokenKnobs {
-  return {...defaults}
+export function getDefaultKnobs(scheme: StudioColorScheme): StudioTokenKnobs {
+  return {
+    ...(scheme === 'light' ? studioLightTokenDefaults : studioTokenDefaults),
+  }
 }
 
-/** Knobs that differ from C, as `[name, value]`. */
+/** Knobs that differ from their scheme's defaults, as `[name, value]`. */
 export function diffKnobs(
   knobs: StudioTokenKnobs,
 ): Array<[keyof StudioTokenKnobs, string | number]> {
+  const defaults = getDefaultKnobs(knobs.scheme)
   return knobKeys
     .filter((key) => String(knobs[key]).toLowerCase() !== String(defaults[key]))
     .map((key) => [key, knobs[key]])
 }
 
-const defaultTokens = deriveStudioTokens()
-
-/** Derived `--studio-*` variables that differ from C's. */
+/** Derived `--studio-*` variables that differ from the scheme's own. */
 export function diffTokens(knobs: StudioTokenKnobs): StudioTokens {
   const tokens = deriveStudioTokens(knobs)
+  const defaultTokens = deriveStudioTokens({scheme: knobs.scheme})
   const out: StudioTokens = {}
   for (const [name, value] of Object.entries(tokens)) {
     const key = name as `--studio-${string}`

@@ -1,5 +1,15 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react'
-import type {StudioTokenKnobs} from '@unseenco/backstage/studio/styles/tokens'
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react'
+import {setStudioColorScheme} from '@unseenco/backstage/studio/styles/tokens'
+import type {
+  StudioColorScheme,
+  StudioTokenKnobs,
+} from '@unseenco/backstage/studio/styles/tokens'
 import {GalleryShadow} from './GalleryShadow'
 import {galleryCss} from './galleryCss'
 import {
@@ -33,13 +43,21 @@ export const Gallery: React.FC = () => {
   const [knobs, setKnobs] = useState<StudioTokenKnobs>(loadKnobs)
 
   useEffect(() => saveKnobs(knobs), [knobs])
+  useLayoutEffect(() => setStudioColorScheme(knobs.scheme), [knobs.scheme])
 
   const onChange = useCallback(
     (key: keyof StudioTokenKnobs, value: string | number) =>
       setKnobs((k) => ({...k, [key]: value})),
     [],
   )
-  const onReset = useCallback(() => setKnobs(getDefaultKnobs()), [])
+  const onReset = useCallback(
+    () => setKnobs((k) => getDefaultKnobs(k.scheme)),
+    [],
+  )
+  const onScheme = useCallback(
+    (scheme: StudioColorScheme) => setKnobs(getDefaultKnobs(scheme)),
+    [],
+  )
 
   // Only the variables that differ from the defaults go on the wrapper, so the
   // adopted token sheet stays in charge of everything else.
@@ -52,6 +70,7 @@ export const Gallery: React.FC = () => {
         knobs={knobs}
         onChange={onChange}
         onReset={onReset}
+        onScheme={onScheme}
         changedKnobs={changedKnobs}
         changedVars={changedVars}
       />

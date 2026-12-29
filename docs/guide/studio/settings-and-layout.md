@@ -59,6 +59,7 @@ and **Reset state** leaves them alone.
 
 | Setting                       | Choices                          | Default      | What it does                                                                               |
 | ----------------------------- | -------------------------------- | ------------ | ------------------------------------------------------------------------------------------ |
+| **Colour mode**               | System, Light, Dark              | System       | System follows your computer’s light or dark mode.                                         |
 | **UI scale**                  | 80%, 90%, 100%, 110%, 125%, 150% | 100%         | The size of everything in Studio. Your page is unchanged.                                  |
 | **Motion**                    | System, Reduced                  | System       | Reduced keeps Studio’s menus and panels from moving.                                       |
 | **Tooltips**                  | On, off                          | On           | Names and shortcuts when you hover a control.                                              |
@@ -69,6 +70,11 @@ and **Reset state** leaves them alone.
 | **New version notices**       | On, off                          | On           | Asks npm once a day for a newer Backstage.js.                                              |
 
 <!-- /sync -->
+
+#### Colour mode
+
+Studio is light or dark to match your computer, and changes with it while it's
+open. Pick **Light** or **Dark** to keep it that way. Your page isn't affected.
 
 ### Project settings
 

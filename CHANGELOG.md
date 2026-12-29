@@ -1,5 +1,21 @@
 # Backstage.js changelog
 
+## Unreleased
+
+- New features
+  - **Studio, Studio Lite:** Light mode. Studio follows your computer's light or
+    dark setting, live, so it opens light if that's what your system is set to.
+    **Colour mode** in **Settings** → **You** picks one instead. An accent colour
+    that is too pale to read on white is darkened there, except on buttons. See
+    [Colour mode](https://backstage.unseen.co/docs/guide/studio/settings-and-layout#colour-mode).
+    Extension panes switch too if they use Studio's classes and `--studio-*`
+    properties; one with its own light text needs to change to them.
+- Changes
+  - **Studio:** Some small, faint text is a little stronger on dark, so it meets
+    WCAG AA: bar labels and lengths in the sequencer, frame numbers between
+    seconds, a keyframe popover's prop path, shortcuts on a highlighted menu
+    item, and the merge dialog's scale and empty values.
+
 ## 0.8.1-dev.4
 
 - Breaking changes

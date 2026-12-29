@@ -292,7 +292,7 @@
 /* `.gs-dot`: a clip's duration after its name. */
 .barHint {
   margin-left: 6px;
-  color: var(--studio-text-3);
+  color: color-mix(in srgb, var(--studio-text-3) 55%, var(--studio-text-2));
   font-family: var(--studio-mono);
   font-size: 10px;
   font-weight: 400;

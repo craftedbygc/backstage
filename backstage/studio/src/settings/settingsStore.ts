@@ -9,6 +9,7 @@ import {
 } from '@unseenco/backstage/studio/devServer/devServerClient'
 import {
   setStudioAccentHex,
+  setStudioColorScheme,
   studioAccentHex,
   setStudioMotionReduced,
   setStudioScale,
@@ -55,6 +56,7 @@ const storedSettings = prism((): Record<string, unknown> => ({
 
 /** Settings that act on Studio as a whole rather than where they're read. */
 function applySettings(): void {
+  setStudioColorScheme(getSetting('colorScheme'))
   setStudioScale(getSetting('uiScale') / 100)
   setStudioMotionReduced(getSetting('motion') === 'reduced')
   const accentHex = getSetting('accentHex')
