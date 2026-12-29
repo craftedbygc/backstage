@@ -28,7 +28,7 @@ function RgbaPropEditor({
   const [open, setOpen] = useState(false)
   // An outside press closes the picker on pointerdown; the click that follows
   // on the chip must not reopen it.
-  const closedAtRef = useRef(0)
+  const closedAtRef = useRef(-Infinity)
 
   const onChange = useCallback(
     (color: string) => {

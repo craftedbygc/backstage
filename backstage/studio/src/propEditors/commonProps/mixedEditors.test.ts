@@ -161,6 +161,18 @@ describe('editors of mixed values', () => {
     await stop()
   })
 
+  test('the picker opens right after the page has loaded', async () => {
+    const now = jest.spyOn(performance, 'now').mockReturnValue(50)
+    const {el, popups, stop} = await setup(RgbaPropEditor, [red, blue])
+    await settle(() =>
+      el.querySelector<HTMLElement>('[aria-label="Pick colour"]')!.click(),
+    )
+    now.mockRestore()
+    await settle()
+    expect(popups.querySelectorAll('input')).toHaveLength(2)
+    await stop()
+  })
+
   test('text can be emptied for all', async () => {
     const {input, values, stop} = await setup(StringPropEditor, ['one', 'two'])
     // Only looking changes nothing

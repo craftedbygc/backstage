@@ -120,7 +120,7 @@ const ColorControl: React.FC<{
   const swatchRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   // The press that closes the picker mustn't open it again.
-  const closedAt = useRef(0)
+  const closedAt = useRef(-Infinity)
   const onOpenChange = useCallback((next: boolean) => {
     if (!next) closedAt.current = performance.now()
     setOpen(next)
