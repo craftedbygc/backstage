@@ -65,6 +65,14 @@ browser remembers where to.
 pane and nothing else: no toolbar, no export or publishing, no prop paths in
 tooltips.
 
+::: tip For most public pages, use the visitor panel
+
+[`<bs-panel>`](../build/visitor-panel.md) is a small fraction of the size, isn't
+AGPL, and shows only the props you list. Use this layout when visitors need undo
+or a switch for variants.
+
+:::
+
 ```ts
 import { getProject, types } from '@unseenco/backstage/core-lite'
 import studio from '@unseenco/backstage/studio-lite'

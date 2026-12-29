@@ -37,6 +37,10 @@ The panel only shows the controls. Which props visitors can change, saving their
 values and links to them are up to `controls()`: see
 [Visitor controls](./visitor-controls.md).
 
+If visitors need undo or a switch for [variants](./variants.md), Studio can
+[show them a single pane](../lite/single-pane.md#let-visitors-change-things)
+instead. It's much larger, and AGPL.
+
 ## What each prop gets
 
 | Prop                                         | Control                                                        |
