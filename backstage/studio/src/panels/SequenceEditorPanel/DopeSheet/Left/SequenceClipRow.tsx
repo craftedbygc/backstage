@@ -5,11 +5,13 @@ import {renderSequenceClipLabel} from '@unseenco/backstage/studio/gsap/GsapKindB
 import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import {getClipProblem} from '@unseenco/backstage/studio/sequenceClips/clipModel'
+import {removeClip} from '@unseenco/backstage/studio/sequenceClips/editClips'
+import {isWholeSheetKey} from '@unseenco/backstage-shared/utils/wholeSheet'
 import {toggleOpenClip} from '@unseenco/backstage/studio/sequenceClips/openClip'
 import {pathRefOfClip} from '@unseenco/backstage/studio/paths/pathLane'
 import pathStyles from '@unseenco/backstage/studio/paths/PathLanes.module.css'
 import {usePathSettingsPopover} from '@unseenco/backstage/studio/paths/usePathSettingsPopover'
-import {Gear} from '@unseenco/backstage/studio/uiComponents/icons'
+import {Gear, Minus} from '@unseenco/backstage/studio/uiComponents/icons'
 import PathLaneLeftRow from '@unseenco/backstage/studio/paths/PathLaneLeftRow'
 import {virtualRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
 import {LeftRow} from './AnyCompositeRow'
@@ -51,7 +53,21 @@ const SequenceClipLeftRow: React.FC<{
           : undefined
       }
       acts={
-        pathRef && (
+        isWholeSheetKey(source.objectKey) ? (
+          <Tooltip content="Remove from sequence">
+            <button
+              type="button"
+              className={pathStyles.add}
+              aria-label={`Remove ${displayLabel} from sequence`}
+              onClick={(e) => {
+                e.stopPropagation()
+                removeClip(sheetObject, clip)
+              }}
+            >
+              <Minus />
+            </button>
+          </Tooltip>
+        ) : pathRef ? (
           <Tooltip content="Path settings">
             <button
               type="button"
@@ -66,7 +82,7 @@ const SequenceClipLeftRow: React.FC<{
               <Gear />
             </button>
           </Tooltip>
-        )
+        ) : undefined
       }
       onClick={() => selectSheetObjectInOutline(sheetObject)}
     >

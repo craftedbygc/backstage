@@ -6,9 +6,10 @@
   - **Core, Studio:** Play a whole sheet on another sheet's timeline, such as a
     background that several pages share. Click **+** in the sequencer, or
     right-click the sheet in the outline and choose **Add sheet to sequence…**,
-    then move, stretch, trim or loop it like any animation clip. It plays
-    without Studio too, and agents can add these clips over MCP. If your code
-    also plays the other sheet, the one that moved last leads. See
+    then move, stretch, trim or loop it like any animation clip. **−** on its
+    row removes it. It plays without Studio too, and agents can add these clips
+    over MCP. If your code also plays the other sheet, the one that moved last
+    leads. See
     [Whole sheets](https://backstage.unseen.co/docs/guide/studio/animation-clips#whole-sheets).
 
 ## 0.8.1-dev.4

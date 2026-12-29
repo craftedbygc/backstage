@@ -180,17 +180,46 @@ function open(name: string) {
   if (!prefersReducedMotion) void sequence.play()
 }
 
+/** The page whose sheet, or an object on it, is selected in Studio. */
+const selectedPage = () => {
+  const ids: string[] = studio.selection.map(({address}) => address.sheetId)
+  return views.find(({name}) => ids.includes(name))
+}
+
+/** Selects a page's sheet, unless the selection is on that page already. */
+function select(name: string) {
+  const view = views.find((other) => other.name === name)!
+  if (selectedPage() !== view) studio.setSelection([view.sheet])
+}
+
 void project.ready.then(() => {
   const button = shell.addAction('Replay', () => open(shown), {primary: true})
   for (const {name, sequence} of views) {
     shell.stage
       .querySelector(`[data-link="${name}"]`)!
-      .addEventListener('click', () => open(name))
+      .addEventListener('click', () => {
+        open(name)
+        select(name)
+      })
     // Scrubbing a page's timeline in Studio goes to that page
     onChange(sequence.pointer.position, () => show(name))
     onChange(sequence.pointer.playing, () => {
       button.disabled = views.some((v) => val(v.sequence.pointer.playing))
     })
   }
-  open('Home')
+
+  // Goes on from the page that was selected before a reload
+  open(selectedPage()?.name ?? 'Home')
+  if (studio.selection.length === 0) select(shown)
+
+  // Selecting a page in Studio's outline goes to it, at its own playhead
+  studio.onSelectionChange(() => {
+    const page = selectedPage()
+    if (!page || page.name === shown) return
+    // The text isn't in yet at the start, so play it in
+    if (page.sequence.position === 0) return open(page.name)
+    show(page.name)
+    // Moves the background to where this page has it
+    page.sequence.position = page.sequence.position
+  })
 })

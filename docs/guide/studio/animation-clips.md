@@ -128,8 +128,9 @@ different part of it.</DemoLink>
 4. Pick the sheet and click **Add clip**.
 
 The clip is under **Sheets** at the top of the timeline. Move, stretch, trim,
-loop and remove it [like any clip](#edit-a-clip). It can't be unfolded:
-double-click it to open the other sheet's own timeline.
+loop and remove it [like any clip](#edit-a-clip), or click **−** on its row to
+remove it. It can't be unfolded: double-click it to open the other sheet's own
+timeline.
 
 - **In a gap and after the clip**, the other sheet stays where the clip left it.
   Before the first clip, the timeline leaves it alone.
