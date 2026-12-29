@@ -1,17 +1,10 @@
-import {stringifyProjectState} from '@unseenco/backstage-shared/utils/stringifyProjectState'
 import type Project from '@unseenco/backstage/projects/Project'
-import getStudio from '@unseenco/backstage/studio/getStudio'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
 import React, {useCallback, useState} from 'react'
 import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
-import {notify} from '@unseenco/backstage/studio/notify'
-import {getAllPossibleAssetIDs} from '@unseenco/backstage-shared/utils/assets'
 import type {ProjectId} from '@unseenco/backstage-shared/utils/ids'
 import {useVal} from '@unseenco/backstage/react'
-import {
-  downloadFile as saveFile,
-  projectStateFileName,
-} from '@unseenco/backstage/studio/utils/downloadFile'
+import {exportProject} from '@unseenco/backstage/studio/utils/exportProject'
 import {devServerStatus} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {
   publishPhase,
@@ -45,8 +38,6 @@ const ProjectDetails: React.FC<{
   const project = projects[0]
 
   const projectId = project.address.projectId
-  const slugifiedProjectId = projectId.replace(/[^\w\d'_\-]+/g, ' ').trim()
-  const suggestedFileName = projectStateFileName(projectId)
 
   const devServer = useVal(devServerStatus.pointer)
   const publishing = useVal(publishPhase.pointer)
@@ -55,61 +46,13 @@ const ProjectDetails: React.FC<{
 
   const [downloaded, setDownloaded] = useState(false)
 
-  const exportProject = useCallback(async () => {
-    // get all possible asset ids referenced by either static props or keyframes
-    const allValues = getAllPossibleAssetIDs(project)
-
-    const blobs = new Map<string, Blob>()
-
-    try {
-      // only export assets that are referenced by the project
-      await Promise.all(
-        allValues.map(async (value) => {
-          const assetUrl = project.assetStorage.getAssetUrl(value)
-
-          const response = await fetch(assetUrl)
-          if (response.ok) {
-            blobs.set(value, await response.blob())
-          }
-        }),
-      )
-    } catch (e) {
-      notify.error(
-        `Failed to access assets`,
-        `Export aborted. Failed to access assets at ${
-          project.config.assets?.baseUrl ?? '/'
-        }. This is likely due to a CORS issue.`,
-      )
-
-      // abort the export
-      return
-    }
-
-    if (blobs.size > 0) {
-      // Loaded on demand: jszip installs a global setImmediate polyfill when
-      // it evaluates, which React's scheduler would otherwise pick up.
-      const {default: JSZip} = await import('jszip')
-      const zip = new JSZip()
-
-      for (const [assetID, blob] of blobs) {
-        zip.file(assetID, blob)
-      }
-
-      const assetsFile = await zip.generateAsync({type: 'blob'})
-      saveFile(assetsFile, `${slugifiedProjectId}.assets.zip`)
-    }
-
-    const str = stringifyProjectState(
-      getStudio().createContentOfSaveFile(project.address.projectId),
-    )
-
-    saveFile(str, suggestedFileName)
-
+  const onExport = useCallback(async () => {
+    if (!(await exportProject(project))) return
     setDownloaded(true)
     setTimeout(() => {
       setDownloaded(false)
     }, 2000)
-  }, [project, suggestedFileName])
+  }, [project])
 
   return (
     <div className={styles.pd}>
@@ -131,7 +74,7 @@ const ProjectDetails: React.FC<{
       )}
       <Tooltip content={ExportTooltip} wrap>
         <Button
-          onClick={!downloaded ? exportProject : undefined}
+          onClick={!downloaded ? onExport : undefined}
           disabled={downloaded}
         >
           {downloaded ? '(Exported)' : `Export ${projectId} to JSON`}

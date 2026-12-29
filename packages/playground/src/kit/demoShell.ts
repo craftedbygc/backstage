@@ -22,6 +22,8 @@ export type DemoShellOptions = {
   description: string
   /** `false` for demos without a sequencer (Backstage Lite). */
   sequencer?: boolean
+  /** `false` for demos without an outline, which `layout: 'single-pane'` hides. */
+  outline?: boolean
   /** The demo's content, in {@link DemoShell.stage}. */
   markup?: string
   /** What fills the page behind it, in {@link DemoShell.page}. */
@@ -153,7 +155,7 @@ export function mountDemoShell(opts: DemoShellOptions): DemoShell {
     const set = (name: string, value: string) =>
       document.documentElement.style.setProperty(name, on ? value : '0px')
     set('--pg-top', `${FLOATING.top}px`)
-    set('--pg-left', `${FLOATING.left}px`)
+    set('--pg-left', opts.outline === false ? '0px' : `${FLOATING.left}px`)
     set('--pg-right', `${FLOATING.right}px`)
     set('--pg-bottom', opts.sequencer === false ? '0px' : FLOATING.bottom)
   }

@@ -7,6 +7,7 @@ import {
   isValidEase,
   isValidEasePresetName,
   isValidProjectSetting,
+  readStudioTheme,
 } from './protocol'
 import type {
   DevServerProjectSettings,
@@ -71,6 +72,10 @@ function readSettings(value: unknown): {
       const read = readEasePresets(v)
       if (Object.keys(read.presets).length > 0) settings[key] = read.presets
       problems.push(...read.problems)
+    } else if (key === 'theme') {
+      const read = readStudioTheme(v)
+      if (Object.keys(read.theme).length > 0) settings[key] = read.theme
+      problems.push(...read.problems.map((p) => `settings.${p}`))
     } else if (isValidProjectSetting(key, v)) settings[key] = v
     else problems.push(settingProblem(key))
   }
@@ -154,6 +159,9 @@ export function settingsRequestProblem(body: unknown): string | undefined {
         const problem = easePresetProblem(name, ease, true)
         if (problem) return problem
       }
+    } else if (key === 'theme' && value !== null) {
+      const [problem] = readStudioTheme(value).problems
+      if (problem) return `settings.${problem}`
     } else if (value !== null && !isValidProjectSetting(key, value)) {
       return settingProblem(key)
     }

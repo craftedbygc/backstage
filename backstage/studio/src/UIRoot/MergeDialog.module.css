@@ -341,11 +341,11 @@
 }
 .value[data-tint] {
   background: color-mix(in srgb, var(--c) 13%, transparent);
-  color: color-mix(in srgb, var(--c) 70%, white);
+  color: color-mix(in srgb, var(--c) 70%, var(--studio-contrast));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent);
 }
 .value[data-none] {
-  color: var(--studio-text-4);
+  color: var(--studio-text-3);
 }
 
 .swatch {
@@ -459,7 +459,7 @@
   display: flex;
   justify-content: space-between;
   margin: 0 6px;
-  color: var(--studio-text-4);
+  color: var(--studio-text-3);
   font-family: var(--studio-mono);
   font-size: var(--studio-fs-mono);
 }
@@ -547,7 +547,7 @@
 }
 
 .warn {
-  color: var(--studio-act);
+  color: var(--studio-accent);
 }
 
 /* ---- Loading ---- */

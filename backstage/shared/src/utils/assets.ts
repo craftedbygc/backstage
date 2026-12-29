@@ -3,25 +3,25 @@ import {val} from '@unseenco/backstage/dataverse'
 import forEachPropDeep from './forEachDeep'
 import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import removePathFromObject from './removePathFromObject'
-import type {$IntentionalAny, SerializableMap} from './types'
+import type {SerializableMap} from './types'
 import {cloneDeep} from 'lodash-es'
 
-function collectAssetIdsFromValues(values: unknown[], type?: string): string[] {
-  return values
-    .filter((value) => {
-      return (
-        (value as Asset | undefined)?.type &&
-        (type
-          ? (value as Asset | undefined)?.type == type
-          : typeof (value as Asset | undefined)?.type === 'string') &&
-        !isPathValue(value)
-      )
-    })
-    .map((value) => (value as Asset).id)
-    .filter(
-      (id, index, self) =>
-        id !== null && id !== '' && self.indexOf(id) === index,
-    ) as string[]
+/** The ids of the images and files in saved values, however deep they are. */
+export function collectAssetIds(
+  values: unknown,
+  type?: string,
+  ids: Set<string> = new Set(),
+): Set<string> {
+  if (typeof values !== 'object' || values === null || isPathValue(values)) {
+    return ids
+  }
+  const asset = values as Partial<Asset | File>
+  if (asset.type === 'image' || asset.type === 'file') {
+    if (asset.id && (!type || asset.type === type)) ids.add(asset.id)
+    return ids
+  }
+  for (const value of Object.values(values)) collectAssetIds(value, type, ids)
+  return ids
 }
 
 /**
@@ -75,28 +75,20 @@ export function getAllPossibleAssetIDs(project: Project, type?: string) {
         Object.values(sheet?.staticOverrides?.byObject ?? {}),
       ),
     )
-    .flatMap((overrides) => Object.values(overrides ?? {}))
 
   const keyframeValues = sheets
-    .flatMap((sheet) => Object.values(sheet?.sequence?.tracksByObject ?? {}))
+    .flatMap((sheet) => [
+      sheet?.sequence,
+      ...Object.values(sheet?.sequencesById ?? {}),
+    ])
+    .flatMap((sequence) => Object.values(sequence?.tracksByObject ?? {}))
     .flatMap((tracks) => Object.values(tracks?.trackData ?? {}))
     .flatMap((track) =>
       track?.type === 'BasicKeyframedTrack' ? track.keyframes : [],
     )
     .map((keyframe) => keyframe?.value)
 
-  const allValues = [...keyframeValues]
-  staticValues.forEach((value) => {
-    forEachPropDeep(
-      value,
-      (v) => {
-        allValues.push(v as $IntentionalAny)
-      },
-      [],
-    )
-  })
-
-  return collectAssetIdsFromValues(allValues, type)
+  return [...collectAssetIds([keyframeValues, staticValues], type)]
 }
 
 export type Asset = {type: 'image'; id: string | undefined}

@@ -39,6 +39,14 @@
     "width": 310,
     "height": 649
   },
+  "merged-panes": {
+    "width": 310,
+    "height": 378
+  },
+  "single-pane": {
+    "width": 310,
+    "height": 348
+  },
   "publish": {
     "width": 300,
     "height": 135
@@ -66,6 +74,14 @@
   "details-buttons": {
     "width": 310,
     "height": 509
+  },
+  "theme": {
+    "width": 1280,
+    "height": 800
+  },
+  "custom-props": {
+    "width": 310,
+    "height": 349
   },
   "custom-pane": {
     "width": 622,

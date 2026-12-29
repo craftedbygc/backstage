@@ -20,11 +20,12 @@ function parse(file: string) {
 }
 
 describe('packages/backstage/skills', () => {
-  test('ships the four workflow skills', () => {
+  test('ships the five workflow skills', () => {
     expect(skills.sort()).toEqual([
       'backstage-extension',
       'backstage-setup',
       'backstage-studio',
+      'backstage-theme',
       'backstage-threejs',
     ])
   })

@@ -4,6 +4,7 @@
     "Anime.js timelines": "src/shared/animejs-timelines/state.json",
     "Backstage Lite": "src/shared/backstage-lite/state.json",
     "Camera paths": "src/shared/camera-paths/state.json",
+    "Custom props": "src/shared/custom-props/state.json",
     "Feature grid": "src/shared/feature-grid/state.json",
     "GSAP page mode": "src/shared/gsap-page-mode/state.json",
     "GSAP tweens": "src/shared/gsap-tweens/state.json",
@@ -27,6 +28,8 @@
     "Studio API": "src/shared/studio-api/state.json",
     "Studio on request": "src/shared/studio-on-request/state.json",
     "Three.js scenes": "src/shared/threejs-scenes/state.json",
+    "Visitor controls": "src/shared/visitor-controls/state.json",
+    "Visitor panel": "src/shared/visitor-panel/state.json",
     "WebGPU and TSL": "src/shared/webgpu-and-tsl/state.json"
   }
 }

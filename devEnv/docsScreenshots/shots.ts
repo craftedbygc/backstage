@@ -106,12 +106,15 @@ export async function cutOut(
     document
       .querySelector('#backstagejs-studio-root')!
       .shadowRoot!.append(inStudio)
+    const corner = getComputedStyle(
+      document.querySelector('#backstagejs-studio-root')!,
+    ).getPropertyValue('--studio-pane-r')
     const inPage = document.createElement('style')
     // The gradient keeps the body's own background from filling the window.
     inPage.textContent = `html {background: linear-gradient(#0000, #0000) !important}
       ${
         all
-          ? 'body {border-radius: 12px} .pg-shell {clip-path: inset(0 round 12px)}'
+          ? `body {border-radius: ${corner}} .pg-shell {clip-path: inset(0 round ${corner})}`
           : // Not what Studio holds: an extension's pane is a child of its root.
             'body, body :not(#backstagejs-studio-root, #backstagejs-studio-root *) {visibility: hidden !important}'
       }`
@@ -339,6 +342,32 @@ export const shots: Record<string, Shot> = {
       return [paneOf(page, '[data-testid="SettingsPanel"]')]
     },
   },
+  'merged-panes': {
+    demo: 'studio-api/?embed=outline,details',
+    viewport: {width: 1280, height: 620},
+    async scene(page) {
+      await page.getByRole('button', {name: 'Open both panes'}).click()
+      await testId(page, 'DockedLayout-ToggleButton').click()
+      await details(page).getByLabel('Combine all panes').click()
+      const merged = testId(page, 'MergedPane')
+      await merged.getByRole('tab', {name: 'Outline'}).click()
+      await select(page, 'B3')
+      await merged.getByRole('tab', {name: 'Details'}).click()
+      // Off the bar: pointing at it shows the resize handles.
+      await page.mouse.move(1200, 600)
+      return [merged]
+    },
+  },
+  'single-pane': {
+    demo: 'backstage-lite/?layout=single-pane&embed=details',
+    viewport: {width: 1280, height: 640},
+    async scene(page) {
+      const pane = testId(page, 'SinglePane')
+      await pane.getByRole('button', {name: 'Light', exact: true}).click()
+      await page.mouse.move(300, 300)
+      return [pane]
+    },
+  },
   publish: {
     demo: 'publishing/',
     async scene(page) {
@@ -420,6 +449,30 @@ export const shots: Record<string, Shot> = {
     async scene(page) {
       await select(page, 'B1')
       await testId(page, 'DetailPanel-Buttons').waitFor()
+      return [detailsPane(page)]
+    },
+  },
+  theme: {
+    demo: `sequencing/?embed=outline,details,sequencer&select=Ident::Weight&theme=${encodeURIComponent(
+      // The first example on the page.
+      JSON.stringify({
+        accent: '#5b6cff',
+        radius: 4,
+        rowHeight: 28,
+        dark: {panel: '#10131c'},
+        light: {panel: '#fbfaf7'},
+      }),
+    )}`,
+    async scene(page) {
+      await seek(page, 2)
+    },
+  },
+  'custom-props': {
+    demo: 'custom-props/?embed=outline,details',
+    viewport: {width: 1280, height: 400},
+    async scene(page) {
+      await select(page, 'Photo')
+      await page.waitForTimeout(400)
       return [detailsPane(page)]
     },
   },

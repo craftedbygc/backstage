@@ -19,6 +19,7 @@ import {
   dragZoneClassName,
   usePaneDrag,
 } from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
+import CombinePanesButton from '@unseenco/backstage/studio/panels/BasePanel/CombinePanesButton'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
 import ClipUsesTag from '@unseenco/backstage/studio/sequenceClips/ClipUsesTag'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
@@ -90,7 +91,7 @@ const DetailHead: React.FC<{
   obj?: SheetObject
   ref?: React.Ref<HTMLDivElement>
 }> = ({path, mark, actions, title, sharedWith = [], obj, ref}) => {
-  const {isDocked} = useLayoutMode()
+  const {fillsSlot: isDocked} = useLayoutMode()
   const pinned = useVal(getStudio().atomP.ahistoric.pinDetails) !== false
   const enabledActions = (actions ?? []).filter((a) => a.enabled !== false)
   const [node, setNode] = useState<HTMLDivElement | null>(null)
@@ -159,6 +160,7 @@ const DetailHead: React.FC<{
           ))}
         </Menu>
       )}
+      <CombinePanesButton />
       {!isDocked && pinned && (
         <Tooltip content="Close details">
           <IconButton label="Close details" size="sm" onClick={unpinDetails}>

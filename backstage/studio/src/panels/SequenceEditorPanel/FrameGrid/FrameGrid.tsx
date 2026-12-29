@@ -1,3 +1,4 @@
+import {useStudioColorScheme} from '@unseenco/backstage/studio/styles/studioColorScheme'
 import {useStudioScale} from '@unseenco/backstage/studio/styles/studioScale'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
@@ -40,6 +41,8 @@ const FrameGrid: React.FC<{
 
   // Drawn at the density it's shown at, so the lines stay sharp.
   const scale = useStudioScale()
+  // The grid's colour is read as it's drawn, so a new scheme draws it again.
+  const colorScheme = useStudioColorScheme()
   const {ctx, ratio} = useMemo(() => {
     if (!canvas) return {}
     const ctx = canvas.getContext('2d')!
@@ -80,7 +83,7 @@ const FrameGrid: React.FC<{
     return () => {
       untap()
     }
-  }, [ctx, ratio, width, height, layoutP])
+  }, [ctx, ratio, width, height, layoutP, colorScheme])
 
   return (
     <div

@@ -1,4 +1,11 @@
+/*
+ * @jest-environment jsdom
+ */
+import {setupTestProject} from '@unseenco/backstage-shared/testUtils'
+import globals from '@unseenco/backstage-shared/globals'
+import type {$IntentionalAny} from './types'
 import {
+  getAllPossibleAssetIDs,
   isDirectAssetUrl,
   stripImageAssetsFromAhistoricStaticOverrides,
 } from './assets'
@@ -41,5 +48,50 @@ describe('stripImageAssetsFromAhistoricStaticOverrides', () => {
         },
       },
     })
+  })
+})
+
+describe('getAllPossibleAssetIDs', () => {
+  const file = (id: string) => ({type: 'file', id})
+  const image = (id: string) => ({type: 'image', id})
+  const sequence = (value: unknown) => ({
+    tracksByObject: {
+      Hero: {
+        trackData: {a: {type: 'BasicKeyframedTrack', keyframes: [{value}]}},
+      },
+    },
+  })
+
+  it('finds images and files in static values and in every sequence', async () => {
+    const {project} = await setupTestProject({
+      definitionVersion: globals.currentProjectStateDefinitionVersion,
+      revisionHistory: [],
+      sheetsById: {
+        Scene: {
+          staticOverrides: {
+            byObject: {
+              Hero: {map: image('a.png'), deep: {model: file('b.glb')}},
+              Empty: {model: file(''), list: [file('c.hdr')]},
+            },
+          },
+          sequencesById: {
+            default: sequence(image('d.png')),
+            mobile: sequence(file('e.glb')),
+          },
+        },
+      },
+    } as $IntentionalAny)
+
+    expect(getAllPossibleAssetIDs(project).sort()).toEqual([
+      'a.png',
+      'b.glb',
+      'c.hdr',
+      'd.png',
+      'e.glb',
+    ])
+    expect(getAllPossibleAssetIDs(project, 'image').sort()).toEqual([
+      'a.png',
+      'd.png',
+    ])
   })
 })

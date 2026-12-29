@@ -24,12 +24,18 @@ async function main() {
     bundleDeclarations({
       input: {
         index: declarations('core/src/index.d.ts'),
+        controls: declarations('core/src/controls.d.ts'),
+        'controls-elements': declarations(
+          'core/src/controlsElements/index.d.ts',
+        ),
         'lenis-entry': declarations('core/src/lenis.d.ts'),
         privateAPIs: declarations('core/src/privateAPIs.d.ts'),
         'studio-requested': declarations('core/src/studio-requested.d.ts'),
       },
       provides: [
         '@unseenco/backstage',
+        '@unseenco/backstage/controls',
+        '@unseenco/backstage/controls/elements',
         '@unseenco/backstage/lenis',
         '@unseenco/backstage/privateAPIs',
         '@unseenco/backstage/studio-requested',

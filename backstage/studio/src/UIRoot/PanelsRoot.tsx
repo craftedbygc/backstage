@@ -1,41 +1,36 @@
-import OutlinePanel from '@unseenco/backstage/studio/panels/OutlinePanel/OutlinePanel'
-import RightPanes from './RightPanes'
-import {
-  versionsPanelOpen,
-  versionPlaces,
-} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import React from 'react'
-import getStudio from '@unseenco/backstage/studio/getStudio'
-import {usePrism, useVal} from '@unseenco/backstage/react'
-import ExtensionPaneWrapper from '@unseenco/backstage/studio/panels/BasePanel/ExtensionPaneWrapper'
+import FloatingPanes from '@unseenco/backstage/studio/panels/BasePanel/FloatingPanes'
+import {
+  isPanelMerged,
+  floatingPanelsD,
+} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanes'
+import {
+  detailPanelId,
+  outlinePanelId,
+  sequencerPanelId,
+} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
+import OutlinePanel from '@unseenco/backstage/studio/panels/OutlinePanel/OutlinePanel'
 import SequenceEditorPanel from '@unseenco/backstage/studio/panels/SequenceEditorPanel/SequenceEditorPanel'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {isSinglePane} from '@unseenco/backstage/studio/utils/studioLayout'
+import {usePrism, useVal} from '@unseenco/backstage/react'
+import RightPanes from './RightPanes'
 
+/** Floating mode: each pane is a card, apart from those that share one. */
 const PanelsRoot: React.FC = () => {
-  // Both hooks run on every render (no short-circuit).
-  const panelOpen = useVal(versionsPanelOpen.pointer)
-  const versionsOn = usePrism(() => versionPlaces().length > 0, [])
-  const versionsOpen = panelOpen && versionsOn
-  const panes = useVal(getStudio().paneManager.allPanesD)
-  const pinSequenceEditorPinned = useVal(
-    getStudio().atomP.ahistoric.pinSequenceEditor,
-  )
-  const pinSequenceEditor = pinSequenceEditorPinned !== false
-  const paneEls = Object.entries(panes).map(([instanceId, paneInstance]) => {
-    return (
-      <ExtensionPaneWrapper
-        key={`pane-${instanceId}`}
-        paneInstance={paneInstance!}
-      />
-    )
-  })
+  const outlineMerged = usePrism(() => isPanelMerged(outlinePanelId), [])
+  const detailsMerged = usePrism(() => isPanelMerged(detailPanelId), [])
+  const sequencerMerged = usePrism(() => isPanelMerged(sequencerPanelId), [])
+  const sequencerOpen = useVal(floatingPanelsD).includes(sequencerPanelId)
 
   return (
     <>
-      {paneEls}
-      <OutlinePanel />
-      <RightPanes versionsOpen={versionsOpen} versionsOn={versionsOn} />
-      {!isBackstageLiteStudio() && pinSequenceEditor && <SequenceEditorPanel />}
+      <FloatingPanes />
+      {!isSinglePane() && !outlineMerged && <OutlinePanel />}
+      {!detailsMerged && <RightPanes />}
+      {!isBackstageLiteStudio() && sequencerOpen && !sequencerMerged && (
+        <SequenceEditorPanel />
+      )}
     </>
   )
 }

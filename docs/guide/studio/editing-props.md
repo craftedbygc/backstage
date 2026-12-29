@@ -44,6 +44,10 @@ Try the controls here:
 | File                | the same with **Upload file** and **Delete file**, for any file                                                                  |
 | Path                | click the summary to open the **Path** settings ([Camera paths](./camera-paths.md))                                              |
 
+A project can have [controls of its own](../extend/custom-props.md) too, such as
+a gradient or a menu of brand colours. They animate, undo and reset like the
+rest.
+
 In a typed field, `Enter` keeps the value and `Escape` puts the old one back.
 
 ::: info

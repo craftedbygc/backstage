@@ -21,12 +21,11 @@ import {createGlazeTexture, createVase} from './vase'
 const night = 0x1a0d18
 
 /** A vase in front of a ring light. Everything here is named, for the outline. */
-export function createScene(environment) {
+export function createScene() {
   const scene = new Scene()
   scene.name = 'Room'
   scene.background = new Color(night)
   scene.fog = new Fog(night, 14, 34)
-  scene.environment = environment
   scene.environmentIntensity = 0.55
 
   const vase = createVase(

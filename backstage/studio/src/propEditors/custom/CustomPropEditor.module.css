@@ -1,0 +1,36 @@
+/* Holds the node an extension's prop editor renders into. */
+.editor {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: stretch;
+  color: var(--studio-text);
+}
+
+.editor > div[data-layout='row'] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+}
+
+/* A new kind of value whose editor isn't registered. */
+.json {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--studio-text-3);
+  font-family: var(--studio-mono);
+  font-size: var(--studio-fs-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Studio's shadow root is click-through, and nothing in it takes clicks while
+   something is being dragged (see PointerEventsHandler). */
+:global(#pointer-root) .editor {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) .editor {
+  pointer-events: auto;
+}

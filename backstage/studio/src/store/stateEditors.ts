@@ -1,3 +1,9 @@
+import {
+  detailPanelId,
+  outlinePanelId,
+  sequencerPanelId,
+  showTab,
+} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
 import type {SheetState_Historic} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import type {SheetAhistoricState} from '@unseenco/backstage/projects/store/storeTypes'
 import {
@@ -388,6 +394,7 @@ export namespace stateEditors {
         pinOutline: StudioAhistoricState['pinOutline'],
       ) {
         drafts().ahistoric.pinOutline = pinOutline
+        if (pinOutline !== false) showTab(drafts().ahistoric, outlinePanelId)
       }
       export function setOutlineSearchQuery(query: string | undefined) {
         drafts().ahistoric.outlineSearchQuery = query || undefined
@@ -396,6 +403,12 @@ export namespace stateEditors {
         pinDetails: StudioAhistoricState['pinDetails'],
       ) {
         drafts().ahistoric.pinDetails = pinDetails
+        if (pinDetails !== false) showTab(drafts().ahistoric, detailPanelId)
+      }
+      export function setSinglePane(
+        changes: Partial<NonNullable<StudioAhistoricState['singlePane']>>,
+      ) {
+        Object.assign((drafts().ahistoric.singlePane ??= {}), changes)
       }
       export function setPinNotifications(
         pinNotifications: StudioAhistoricState['pinNotifications'],
@@ -419,6 +432,9 @@ export namespace stateEditors {
           return
         }
         drafts().ahistoric.pinSequenceEditor = pinSequenceEditor
+        if (pinSequenceEditor !== false) {
+          showTab(drafts().ahistoric, sequencerPanelId)
+        }
       }
       export function setVisibilityState(
         visibilityState: StudioAhistoricState['visibilityState'],

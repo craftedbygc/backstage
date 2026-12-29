@@ -38,6 +38,10 @@ import {
 } from './remoteEditor'
 import PaneManager from './PaneManager'
 import PreviewConnection from './devicePreview/PreviewConnection'
+import {
+  isDetailsOnly,
+  setStudioLayout,
+} from '@unseenco/backstage/studio/utils/studioLayout'
 import {hidePageScrollbar} from './devicePreview/hidePageScrollbar'
 import type * as _coreExports from '@unseenco/backstage/coreExports'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
@@ -52,6 +56,7 @@ import type {
 } from '@unseenco/backstage-shared/utils/addresses'
 import shallowEqual from 'shallowequal'
 import {createStore, migrateTheatreIdbStoreIfNeeded} from './IDBStorage'
+import {validatePropEditors} from './propEditors/custom/propEditorRegistry'
 import {
   getAllPossibleAssetIDs,
   isDirectAssetUrl,
@@ -70,6 +75,7 @@ import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/panels/OutlinePanel/
 import {val} from '@unseenco/backstage/dataverse'
 import {resolveSequenceEditorSheet} from '@unseenco/backstage/studio/selectors'
 import {setStudioAccentHex} from '@unseenco/backstage/studio/styles/tokens'
+import {setCodeTheme} from '@unseenco/backstage/studio/settings/studioTheme'
 import {
   isBackstageLiteStudioLocked,
   setRuntimeStudioMode,
@@ -202,6 +208,8 @@ export class Studio {
       setCodeSetting('accentHex', opts.accentHex)
     }
 
+    if (opts?.theme !== undefined) setCodeTheme(opts.theme)
+
     if (opts?.collapseOutlineFolders !== undefined) {
       setCodeSetting('collapseOutlineFolders', opts.collapseOutlineFolders)
     }
@@ -224,8 +232,14 @@ export class Studio {
       )
     }
 
+    setStudioLayout(opts?.layout, opts?.paneAnchor)
     const studioMode =
-      isBackstageLiteStudioLocked() || opts?.mode === 'lite' ? 'lite' : 'full'
+      isBackstageLiteStudioLocked() ||
+      opts?.mode === 'lite' ||
+      // Its visitors can't make keyframes.
+      isDetailsOnly()
+        ? 'lite'
+        : 'full'
     setRuntimeStudioMode(studioMode)
 
     this._initializeFnCalled = true
@@ -469,6 +483,11 @@ export class Studio {
         )
       }
     }
+
+    validatePropEditors(
+      extension,
+      this._store.getState().ephemeral.extensions.byId,
+    )
 
     this.transaction(({drafts}) => {
       drafts.ephemeral.extensions.byId[extension.id] = extension

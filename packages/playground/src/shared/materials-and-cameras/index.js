@@ -25,15 +25,14 @@ import {mountDemoShell} from '../../kit/demoShell'
 import {addPlayback} from '../../kit/playback'
 import {addGrade, num} from '../../kit/props'
 import {frameFreeArea} from '../../kit/safeAreaCamera'
-import {createSoftboxEnvironment} from '../../kit/softboxEnvironment'
 import {createScene} from './scene'
 import state from './state.json'
 
 /**
  * A whole scene registered with `autoAddObjects()`. It covers the props that
  * need more than a number: morph targets, a texture's repeat and offset, a
- * colour above white, a material that several meshes share, and a camera
- * switcher that cuts on keyframes.
+ * colour above white, a material that several meshes share, an environment map
+ * from an `.hdr` file, and a camera switcher that cuts on keyframes.
  */
 studio.initialize(demoStudio('Materials and cameras', httpVersionsProvider))
 
@@ -48,13 +47,17 @@ const shell = mountDemoShell({
   studio,
   canvas,
   title: 'Materials and cameras',
-  description:
-    'Select <strong>Vase</strong> for its shapes and glaze. Keyframe <strong>Camera switcher</strong> to cut between the three cameras.',
+  description: `Select <strong>Vase</strong> for its shapes and glaze. Keyframe <strong>Camera switcher</strong> to cut between the three cameras. Relight it all: drop <a href="${import.meta.env.BASE_URL}hdr/dusk.hdr" download>dusk.hdr</a> on the <strong>environment</strong> of <strong>Room</strong>.`,
   breakout: 0.3,
 })
 
 async function main() {
-  const project = getProject('Materials and cameras', {state})
+  const project = getProject('Materials and cameras', {
+    state,
+    // The scene is lit by an `.hdr` file: its `environment` prop, which
+    // `autoAddObject()` adds. The files are in src/public/hdr.
+    assets: {baseUrl: `${import.meta.env.BASE_URL}hdr`},
+  })
   await project.ready
   const sheet = project.sheet('Scene')
 
@@ -67,16 +70,7 @@ async function main() {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = VSMShadowMap
 
-  const {scene, cameras} = createScene(
-    createSoftboxEnvironment(renderer, {
-      room: '#1d0f1c',
-      panels: [
-        {position: [-8, 5, 4], size: [2.4, 11], power: 5, color: '#ffe9d6'},
-        {position: [9, 3, 1], size: [1.2, 12], power: 4, color: '#c99bff'},
-        {position: [0, 10, 2], size: [10, 2], power: 2},
-      ],
-    }),
-  )
+  const {scene, cameras} = createScene()
 
   autoAddObject(scene, sheet)
   autoAddObjects(scene, sheet)

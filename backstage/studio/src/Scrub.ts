@@ -1,4 +1,7 @@
-import forEachPropDeep from '@unseenco/backstage-shared/utils/forEachDeep'
+import {
+  getPropConfigByPath,
+  iteratePropType,
+} from '@unseenco/backstage-shared/propTypes/utils'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {getPointerParts} from '@unseenco/backstage/dataverse'
@@ -209,17 +212,13 @@ export default class Scrub implements IScrub {
           return
         }
 
-        const defaultValueOfProp = root.template.getDefaultsAtPointer(pointer)
-
-        forEachPropDeep(
-          defaultValueOfProp,
-          (val, pathToProp) => {
-            stateEditors.studio.ephemeral.projects.stateByProjectId.stateBySheetId.stateByObjectKey.propsBeingScrubbed.flag(
-              {...root.address, pathToProp},
-            )
-          },
-          path,
-        )
+        const conf = getPropConfigByPath(root.template.staticConfig, path)
+        if (!conf) return
+        for (const {path: pathToProp} of iteratePropType(conf, path)) {
+          stateEditors.studio.ephemeral.projects.stateByProjectId.stateBySheetId.stateByObjectKey.propsBeingScrubbed.flag(
+            {...root.address, pathToProp},
+          )
+        }
       })
     })
 

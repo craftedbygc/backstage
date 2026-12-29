@@ -1,4 +1,5 @@
 import {useVal} from '@unseenco/backstage/react'
+import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
 import {useCallback} from 'react'
 import {usePanel} from './BasePanel'
 import {bringPaneToFront, paneStackA} from './paneStackAtom'
@@ -20,11 +21,14 @@ export const floatingPaneBaseZIndex = {
 export function useFloatingPaneLayer(
   baseZIndex: number,
   enabled: boolean = true,
+  /** For a pane that isn't in a `BasePanel`. */
+  id?: UIPanelId,
 ): {
   zIndex: number
   onPointerDownCapture: (() => void) | undefined
 } {
-  const {panelId} = usePanel()
+  const panel = usePanel()
+  const panelId = id ?? panel.panelId
   const stack = useVal(paneStackA.pointer)
   const index = stack.indexOf(panelId)
   const onPointerDownCapture = useCallback(

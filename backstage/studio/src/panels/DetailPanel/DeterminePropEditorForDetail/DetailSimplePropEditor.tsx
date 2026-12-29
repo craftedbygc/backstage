@@ -9,7 +9,8 @@ import {SingleRowPropEditor} from '@unseenco/backstage/studio/panels/DetailPanel
 import type {Pointer} from '@unseenco/backstage/dataverse'
 import {getPointerParts} from '@unseenco/backstage/dataverse'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
-import type {ISimplePropEditorReactProps} from '@unseenco/backstage/studio/propEditors/simpleEditors/ISimplePropEditorReactProps'
+import {useSimplePropEditor} from '@unseenco/backstage/studio/propEditors/simpleEditors/useSimplePropEditor'
+import {last} from 'lodash-es'
 import {usePropHighlight} from './usePropHighlight'
 import {sheetObjectPropsTooltipNamespace} from '@unseenco/backstage-shared/utils/sheetProps'
 
@@ -20,7 +21,6 @@ export type IDetailSimplePropEditorProps<
   pointerToProp: Pointer<TPropTypeConfig['valueType']>
   obj: SheetObject
   visualIndentation: number
-  SimpleEditorComponent: React.FC<ISimplePropEditorReactProps<TPropTypeConfig>>
 }
 
 /**
@@ -33,13 +33,17 @@ function DetailSimplePropEditor<
   propConfig,
   pointerToProp,
   obj,
-  SimpleEditorComponent: EditorComponent,
 }: IDetailSimplePropEditorProps<TPropTypeConfig>) {
   const editingTools = useEditingToolsForSimplePropInDetailsPanel(
     pointerToProp,
     obj,
     propConfig,
   )
+
+  const label = String(
+    propConfig.label ?? last(getPointerParts(pointerToProp).path) ?? '',
+  )
+  const editor = useSimplePropEditor(propConfig, label)
 
   const commonProps = useContext(CommonPropsContext)
 
@@ -63,14 +67,21 @@ function DetailSimplePropEditor<
             obj.sheet.address.sheetId,
           ),
         isTransient,
+        label,
+        ownsLabel: editor.ownsLabel,
+        clickable: editor.clickable,
+        layout: editor.layout,
       }}
     >
-      <EditorComponent
-        editingTools={editingTools}
-        propConfig={propConfig}
-        value={editingTools.value}
-        mixed={editingTools.mixed}
-      />
+      {(rowProps) =>
+        editor.render({
+          editingTools,
+          propConfig,
+          value: editingTools.value,
+          mixed: editingTools.mixed,
+          ...rowProps,
+        })
+      }
     </SingleRowPropEditor>
   )
 }

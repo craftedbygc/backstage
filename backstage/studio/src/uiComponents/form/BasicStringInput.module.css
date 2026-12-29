@@ -77,11 +77,11 @@
 
 /* invalid (doubled class so it beats hover and focus) */
 .input.input[data-variant='field'][data-invalid] {
-  box-shadow: inset 0 0 0 1px rgba(255, 143, 134, 0.6);
+  box-shadow: inset 0 0 0 1px var(--studio-danger-line);
 }
 .input.input[data-variant='field'][data-invalid]:focus {
   box-shadow:
-    inset 0 0 0 1px rgba(255, 143, 134, 0.6),
+    inset 0 0 0 1px var(--studio-danger-line),
     0 0 0 3px var(--studio-accent-soft);
 }
 

@@ -5,6 +5,7 @@ import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
 import {ScrollArea} from '@unseenco/backstage/studio/primitives/ScrollArea/ScrollArea'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {registerPaneContent} from './mountedPanes'
+import {runMount} from '@unseenco/backstage/studio/utils/runMount'
 
 const PaneError: React.FC<{
   error: Error
@@ -62,9 +63,7 @@ function addMountNode(container: HTMLElement, inPage: boolean) {
 const toError = (e: unknown) => (e instanceof Error ? e : new Error(String(e)))
 
 /**
- * Mounts a pane's content into a new node inside `container`. Its code is the
- * extension's, so nothing it throws may reach React: Studio is one tree, and an
- * uncaught error in an effect unmounts all of it.
+ * Mounts a pane's content into a new node inside `container`.
  */
 function mountPane(
   container: HTMLElement,
@@ -72,53 +71,23 @@ function mountPane(
   onError: (error: Error) => void,
 ): () => void {
   const {node, remove} = addMountNode(container, definition.styles === 'page')
-  const abort = new AbortController()
-  const {signal} = abort
-  let cleanup: unknown
-
-  const runCleanup = () => {
-    try {
-      if (typeof cleanup === 'function') cleanup()
-    } catch (e) {
+  const unmount = runMount(
+    (signal) =>
+      definition.mount({
+        paneId: pane.id,
+        node,
+        studio: getStudio().publicApi,
+        pane,
+        signal,
+      }),
+    (e) => {
       console.error(e)
-    }
-    cleanup = undefined
-  }
-
-  const fail = (e: unknown) => {
-    // Unmounting it is what stopped it, say an aborted fetch.
-    if (signal.aborted && signal.reason === e) return
-    console.error(e)
-    if (signal.aborted) return
-    abort.abort()
-    onError(toError(e))
-  }
-
-  try {
-    const studio = getStudio().publicApi
-    const result = definition.mount({
-      paneId: pane.id,
-      node,
-      studio,
-      pane,
-      signal,
-    })
-    if (result instanceof Promise) {
-      result.then((asyncCleanup) => {
-        cleanup = asyncCleanup
-        // It closed before `mount` was done.
-        if (signal.aborted) runCleanup()
-      }, fail)
-    } else {
-      cleanup = result
-    }
-  } catch (e) {
-    fail(e)
-  }
+      onError(toError(e))
+    },
+  )
 
   return () => {
-    abort.abort()
-    runCleanup()
+    unmount()
     // Whatever the extension left in it goes too, so a hot-reloaded pane
     // never shows its old version next to the new one.
     remove()

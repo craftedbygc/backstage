@@ -11,6 +11,7 @@ import ImagePropEditor from './ImagePropEditor'
 import FilePropEditor from './FilePropEditor'
 import PathPropEditor from './PathPropEditor'
 import {PathSummary} from './PathSummary'
+import {CustomValueSummary} from '@unseenco/backstage/studio/propEditors/custom/CustomValueSummary'
 import {isBackstageLiteStudioLocked} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 export const simplePropEditorByPropType: ISimplePropEditorByPropType = {
@@ -22,6 +23,7 @@ export const simplePropEditorByPropType: ISimplePropEditorByPropType = {
   image: ImagePropEditor,
   file: FilePropEditor,
   path: isBackstageLiteStudioLocked() ? PathSummary : PathPropEditor,
+  custom: CustomValueSummary,
 }
 
 type ISimplePropEditorByPropType = {

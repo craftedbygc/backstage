@@ -128,7 +128,8 @@ const clipHost: JsonSchema = {
 
 /** Without its types, models send objects and numbers as text. */
 const propValue = (description: string): JsonSchema => ({
-  type: ['object', 'number', 'string', 'boolean'],
+  type: ['object', 'array', 'number', 'string', 'boolean'],
+  items: {}, // some models refuse an array that doesn't say what's in it
   description,
 })
 
@@ -289,6 +290,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
             'image',
             'file',
             'path',
+            'custom',
           ],
           description: 'Only props of this type.',
         },

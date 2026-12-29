@@ -1,3 +1,4 @@
+import {trackRowHeight} from '@unseenco/backstage/studio/styles/theme'
 import type {
   PropTypeConfig,
   PropTypeConfig_AllSimples,
@@ -314,8 +315,6 @@ export function collectSheetObjectsFromSheetChildren(
   return result
 }
 
-/** A track row (`--studio-track-row` on the boards). */
-const HEIGHT_OF_ANY_TITLE = 26
 /** Room for the graph of a path's speed. */
 const HEIGHT_OF_PATH_POINTS = 40
 
@@ -348,6 +347,7 @@ export const calculateSequenceEditorTree = (
 ): SequenceEditorTree => {
   prism.ensurePrism()
   val(gsapStudioRegistryRevisionPointer)
+  const rowHeight = val(trackRowHeight.pointer)
   // Name filter: objects/folders that don't match are left out of the tree
   // (and so out of the heights), folders on the way to a match are forced open.
   const filterQuery = getSequencerFilterQuery()
@@ -358,9 +358,7 @@ export const calculateSequenceEditorTree = (
   )
 
   let topSoFar =
-    transportStripHeight +
-    topStripHeight +
-    (showSheetRow ? HEIGHT_OF_ANY_TITLE : 0)
+    transportStripHeight + topStripHeight + (showSheetRow ? rowHeight : 0)
   let nSoFar = 0
 
   const collapsableItemSetP =
@@ -383,7 +381,7 @@ export const calculateSequenceEditorTree = (
     top: transportStripHeight + topStripHeight,
     depth: 0,
     n: nSoFar,
-    nodeHeight: showSheetRow ? HEIGHT_OF_ANY_TITLE : 0,
+    nodeHeight: showSheetRow ? rowHeight : 0,
     heightIncludingChildren: -1, // calculated below
   }
 
@@ -603,7 +601,7 @@ export const calculateSequenceEditorTree = (
       children: [],
       depth: level,
       n: nSoFar,
-      nodeHeight: shouldRender ? HEIGHT_OF_ANY_TITLE : 0,
+      nodeHeight: shouldRender ? rowHeight : 0,
       heightIncludingChildren: -1,
     }
     arrayOfChildren.push(row)
@@ -660,7 +658,7 @@ export const calculateSequenceEditorTree = (
       n: nSoFar,
       sheetObject: sheetObject,
       displayLabel: options?.displayLabel,
-      nodeHeight: shouldRender ? HEIGHT_OF_ANY_TITLE : 0,
+      nodeHeight: shouldRender ? rowHeight : 0,
       heightIncludingChildren: -1, // calculated below
     }
     arrayOfChildren.push(row)
@@ -816,7 +814,7 @@ export const calculateSequenceEditorTree = (
         children: [],
         shouldRender,
         top: topSoFar,
-        nodeHeight: shouldRender ? HEIGHT_OF_ANY_TITLE : 0,
+        nodeHeight: shouldRender ? rowHeight : 0,
         heightIncludingChildren: -1,
         n: nSoFar,
       }
@@ -878,12 +876,12 @@ export const calculateSequenceEditorTree = (
         ),
         shouldRender: true,
         top: topSoFar,
-        nodeHeight: HEIGHT_OF_ANY_TITLE,
-        heightIncludingChildren: HEIGHT_OF_ANY_TITLE,
+        nodeHeight: rowHeight,
+        heightIncludingChildren: rowHeight,
         n: nSoFar,
       })
       nSoFar += 1
-      topSoFar += HEIGHT_OF_ANY_TITLE
+      topSoFar += rowHeight
     }
 
     const toSequence = createGsapPartPlacement(host, entry)
@@ -999,10 +997,9 @@ export const calculateSequenceEditorTree = (
         ),
         shouldRender: shouldRenderChildren && !stIsCollapsed,
         top: topSoFar,
-        nodeHeight:
-          shouldRenderChildren && !stIsCollapsed ? HEIGHT_OF_ANY_TITLE : 0,
+        nodeHeight: shouldRenderChildren && !stIsCollapsed ? rowHeight : 0,
         heightIncludingChildren:
-          shouldRenderChildren && !stIsCollapsed ? HEIGHT_OF_ANY_TITLE : 0,
+          shouldRenderChildren && !stIsCollapsed ? rowHeight : 0,
         n: nSoFar,
       }
       sheetObjectRow.children.push(childRow)
@@ -1041,7 +1038,7 @@ export const calculateSequenceEditorTree = (
         children: [],
         shouldRender,
         top: topSoFar,
-        nodeHeight: shouldRender ? HEIGHT_OF_ANY_TITLE : 0,
+        nodeHeight: shouldRender ? rowHeight : 0,
         heightIncludingChildren: -1,
         n: nSoFar,
       }
@@ -1052,8 +1049,7 @@ export const calculateSequenceEditorTree = (
       }
       if (open?.pathProp) {
         for (const lane of ['points', 'look'] as const) {
-          const height =
-            lane === 'points' ? HEIGHT_OF_PATH_POINTS : HEIGHT_OF_ANY_TITLE
+          const height = lane === 'points' ? HEIGHT_OF_PATH_POINTS : rowHeight
           row.children.push({
             type: 'pathLane',
             depth: level + 1,
@@ -1130,7 +1126,7 @@ export const calculateSequenceEditorTree = (
         hasParts: parts.length > 0,
         shouldRender,
         top: topSoFar,
-        nodeHeight: shouldRender ? HEIGHT_OF_ANY_TITLE : 0,
+        nodeHeight: shouldRender ? rowHeight : 0,
         heightIncludingChildren: -1,
         children: [],
         n: nSoFar,
@@ -1253,7 +1249,7 @@ export const calculateSequenceEditorTree = (
       shouldRender,
       top: topSoFar,
       children: [],
-      nodeHeight: shouldRender ? HEIGHT_OF_ANY_TITLE : 0,
+      nodeHeight: shouldRender ? rowHeight : 0,
       heightIncludingChildren: -1,
       depth: level,
       trackMapping,
@@ -1301,8 +1297,8 @@ export const calculateSequenceEditorTree = (
       pathToProp,
       shouldRender,
       top: topSoFar,
-      nodeHeight: shouldRender ? HEIGHT_OF_ANY_TITLE : 0,
-      heightIncludingChildren: shouldRender ? HEIGHT_OF_ANY_TITLE : 0,
+      nodeHeight: shouldRender ? rowHeight : 0,
+      heightIncludingChildren: shouldRender ? rowHeight : 0,
       trackId,
       n: nSoFar,
     }

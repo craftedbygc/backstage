@@ -8,7 +8,8 @@ order: 3
 A Studio extension adds your own toolbar items and panes, for tools that belong
 to your project: a scene switcher, a preset library, a map of your objects. The
 API is **experimental** and may change. For a few buttons on one object,
-[Details buttons](./details-buttons.md) need no extension.
+[Details buttons](./details-buttons.md) need no extension. To give a prop its
+own control, see [Custom prop types](./custom-props.md).
 
 ## Register an extension
 
@@ -129,6 +130,10 @@ the page, and **Dock beside Details** in the pane's bar puts it back. Studio
 remembers which. A docked pane can be narrower than its `minSize`, down to 220
 pixels, so let the content wrap or scroll.
 
+In floating mode, people can
+[merge panes](../studio/settings-and-layout.md#merge-floating-panes) into one
+with tabs. `pane.focus()` brings a pane's tab to the front.
+
 ### Rendering
 
 `mount` gets a plain, empty DOM `node`. Render into it with anything, including
@@ -192,6 +197,9 @@ anywhere on your page, not only in panes.
 - **Keyboard:** Studio ignores key presses in text fields, and any your code
   calls `preventDefault()` on. Others can trigger its shortcuts, such as Space
   to play.
+- **Light and dark:** Studio is either, and can change while a pane is open. Its
+  classes and `--studio-*` properties follow; colours of your own have to read
+  on both.
 - **UI scale:** people can scale Studio's UI. In a pane,
   `getBoundingClientRect()` and pointer events are in screen pixels, but
   `offsetWidth` and the styles you set are not.
