@@ -1,8 +1,12 @@
 import React, {Activity, useState} from 'react'
-import {useVal} from '@unseenco/backstage/react'
+import {usePrism, useVal} from '@unseenco/backstage/react'
 import DetailPanel from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
 import VersionsPanel from '@unseenco/backstage/studio/panels/VersionsPanel/VersionsPanel'
 import SettingsPanel from '@unseenco/backstage/studio/panels/SettingsPanel/SettingsPanel'
+import {
+  versionPlaces,
+  versionsPanelOpen,
+} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {settingsPaneOpen} from '@unseenco/backstage/studio/settings/settingsStore'
 
 /**
@@ -12,10 +16,11 @@ import {settingsPaneOpen} from '@unseenco/backstage/studio/settings/settingsStor
  * there is somewhere to keep versions. Settings covers whichever of the two is
  * open, and closing it brings that one back.
  */
-const RightPanes: React.FC<{versionsOpen: boolean; versionsOn: boolean}> = ({
-  versionsOpen,
-  versionsOn,
-}) => {
+const RightPanes: React.FC = () => {
+  // Both hooks run on every render (no short-circuit).
+  const panelOpen = useVal(versionsPanelOpen.pointer)
+  const versionsOn = usePrism(() => versionPlaces().length > 0, [])
+  const versionsOpen = panelOpen && versionsOn
   const [versionsMounted, setVersionsMounted] = useState(versionsOpen)
   if (versionsOpen && !versionsMounted) setVersionsMounted(true)
   const settingsOpen = useVal(settingsPaneOpen.pointer)

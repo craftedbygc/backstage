@@ -55,7 +55,8 @@ import {
   toggleSettingsPane,
 } from '@unseenco/backstage/studio/settings/settingsStore'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
-import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
+import {detailPanelId} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
+import CombinePanesButton from '@unseenco/backstage/studio/panels/BasePanel/CombinePanesButton'
 import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {FixedSettingValue, SettingControl} from './SettingControl'
 import {PreviewSizesControl} from './PreviewSizesControl'
@@ -297,6 +298,7 @@ const SettingsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
       aria-label="Settings"
       data-testid="SettingsPanel"
       data-docked={docked ? '' : undefined}
+      data-pane-card={docked ? undefined : ''}
       data-hidden={visible ? undefined : ''}
       style={
         docked
@@ -314,6 +316,7 @@ const SettingsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
       >
         {!docked && <PaneGrip />}
         <h2 className={styles.title}>Settings</h2>
+        <CombinePanesButton />
         <Tooltip content="Close settings">
           <IconButton
             label="Close settings"
@@ -345,10 +348,10 @@ const SettingsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
 
 /** Takes the details pane's slot while open, floating and docked. */
 const SettingsPanel: React.FC = () => {
-  const {isDocked, detailsWidth, viewportHeight} = useLayoutMode()
+  const {fillsSlot: isDocked, detailsWidth, viewportHeight} = useLayoutMode()
   return (
     <BasePanel
-      panelId={'detailPanel' as UIPanelId}
+      panelId={detailPanelId}
       defaultPosition={defaultPosition}
       minDims={minDims}
       overrideDims={

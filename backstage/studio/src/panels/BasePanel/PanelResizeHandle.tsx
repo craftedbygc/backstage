@@ -123,7 +123,7 @@ const PanelResizeHandle: React.FC<{
             tempTransaction = getStudio()!.tempTransaction(({stateEditors}) => {
               stateEditors.studio.historic.panelPositions.setPanelPosition({
                 position,
-                panelId: stuffBeforeDrag.panelId,
+                panelId: stuffBeforeDrag.positionId,
               })
             })
           },

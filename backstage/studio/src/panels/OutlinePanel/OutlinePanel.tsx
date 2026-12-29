@@ -19,7 +19,8 @@ import {
   dragZoneClassName,
   usePaneDrag,
 } from '@unseenco/backstage/studio/panels/BasePanel/PanelDragZone'
-import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
+import {outlinePanelId} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
+import CombinePanesButton from '@unseenco/backstage/studio/panels/BasePanel/CombinePanesButton'
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import {studioTokenDefaults} from '@unseenco/backstage/studio/styles/tokens'
 import {cx} from '@unseenco/backstage/studio/primitives/utils'
@@ -57,7 +58,7 @@ const defaultPosition: PanelPosition = {
   },
 }
 
-const minDims = {width: 180, height: 100}
+export const minDims = {width: 180, height: 100}
 
 function unpinOutline() {
   getStudio().transaction(({stateEditors}) => {
@@ -71,7 +72,7 @@ function unpinOutline() {
  */
 const OutlinePanelContent: React.FC<{}> = () => {
   const pin = useVal(getStudio().atomP.ahistoric.pinOutline) ?? true
-  const {isDocked} = useLayoutMode()
+  const {fillsSlot: isDocked} = useLayoutMode()
   const visible = pin
   const panel = usePanel()
   const [barNode, setBarNode] = useState<HTMLDivElement | null>(null)
@@ -86,6 +87,7 @@ const OutlinePanelContent: React.FC<{}> = () => {
       className={styles.panel}
       aria-label="Outline"
       data-docked={isDocked ? '' : undefined}
+      data-pane-card={isDocked ? undefined : ''}
       data-hidden={visible ? undefined : ''}
       style={
         isDocked
@@ -103,6 +105,7 @@ const OutlinePanelContent: React.FC<{}> = () => {
         >
           <PaneGrip />
           <b>Outline</b>
+          <CombinePanesButton />
           {pin && (
             <Tooltip content="Close outline">
               <IconButton
@@ -132,10 +135,10 @@ const OutlinePanelContent: React.FC<{}> = () => {
 }
 
 const OutlinePanel: React.FC<{}> = () => {
-  const {isDocked} = useLayoutMode()
+  const {fillsSlot: isDocked} = useLayoutMode()
   return (
     <BasePanel
-      panelId={'outlinePanel' as UIPanelId}
+      panelId={outlinePanelId}
       defaultPosition={defaultPosition}
       minDims={minDims}
       positionUnit="px"

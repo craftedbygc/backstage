@@ -35,6 +35,7 @@ const PanelWrapper: React.FC<PanelWrapperProps> = ({
       {...otherProps}
       className={cx(styles.wrapper, className)}
       data-floating={docked ? undefined : ''}
+      data-pane-card={docked ? undefined : ''}
       onPointerDownCapture={(e) => {
         layer.onPointerDownCapture?.()
         onPointerDownCapture?.(e)

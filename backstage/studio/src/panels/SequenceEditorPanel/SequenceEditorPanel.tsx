@@ -22,7 +22,7 @@ import BasePanel, {
 import type {PanelPosition} from '@unseenco/backstage/studio/store/types'
 import PanelWrapper from '@unseenco/backstage/studio/panels/BasePanel/PanelWrapper'
 import FrameStampPositionProvider from './FrameStampPositionProvider'
-import type {UIPanelId} from '@unseenco/backstage-shared/utils/ids'
+import {sequencerPanelId} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
 import {usePresenceListenersOnRootElement} from '@unseenco/backstage/studio/uiComponents/usePresence'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import LeftColumnResizeHandle from './LeftColumnResizeHandle'
@@ -64,10 +64,10 @@ const defaultPosition: PanelPosition = {
   },
 }
 
-const minDims = {width: 800, height: 200}
+export const minDims = {width: 800, height: 200}
 
 const SequenceEditorPanel: React.FC<{}> = (props) => {
-  const {isDocked, sequencerHeight, viewportWidth} = useLayoutMode()
+  const {isDocked, slotDims, sequencerHeight, viewportWidth} = useLayoutMode()
 
   const overrideDims = isDocked
     ? {
@@ -79,11 +79,11 @@ const SequenceEditorPanel: React.FC<{}> = (props) => {
         left: 0,
         top: 0,
       }
-    : undefined
+    : slotDims
 
   return (
     <BasePanel
-      panelId={'sequenceEditor' as UIPanelId}
+      panelId={sequencerPanelId}
       defaultPosition={defaultPosition}
       minDims={minDims}
       overrideDims={overrideDims}
@@ -95,7 +95,7 @@ const SequenceEditorPanel: React.FC<{}> = (props) => {
 
 const Content: React.FC<{}> = () => {
   const {dims} = usePanel()
-  const {isDocked, sequencerHeight} = useLayoutMode()
+  const {isDocked, fillsSlot, sequencerHeight} = useLayoutMode()
   const scale = useStudioScale()
   const [containerNode, setContainerNode] = useState<null | HTMLDivElement>(
     null,
@@ -195,9 +195,11 @@ const Content: React.FC<{}> = () => {
       .memo(
         'layout',
         () => {
-          return sequenceEditorPanelLayout(sheet, panelSizeP, {isDocked})
+          return sequenceEditorPanelLayout(sheet, panelSizeP, {
+            isDocked: fillsSlot,
+          })
         },
-        [sheet, panelSizeP, isDocked],
+        [sheet, panelSizeP, fillsSlot],
       )
       .getValue()
 
@@ -205,13 +207,14 @@ const Content: React.FC<{}> = () => {
       <SequenceEditorPanelContainer
         layoutP={layoutP}
         sheetKey={key}
-        isDocked={isDocked}
+        isDocked={fillsSlot}
         setContainerRef={setContainerRef}
       />
     )
   }, [
     dims,
     isDocked,
+    fillsSlot,
     sequencerHeight,
     dockedMeasuredWidth,
     setContainerRef,

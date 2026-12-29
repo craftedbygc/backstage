@@ -1,12 +1,8 @@
-import {Tabs} from '@base-ui/react/tabs'
+import {panelIdOfPane} from '@unseenco/backstage/studio/PaneManager'
 import type {PaneInstance} from '@unseenco/backstage/studio/PaneManager'
-import React, {useLayoutEffect, useRef} from 'react'
-import styles from './DockedPanes.module.css'
-import {Button} from '@unseenco/backstage/studio/primitives/Button/Button'
+import React from 'react'
 import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconButton'
-import {Menu, MenuItem} from '@unseenco/backstage/studio/primitives/Menu/Menu'
 import {Tooltip} from '@unseenco/backstage/studio/primitives/Tooltip/Tooltip'
-import ChevronDown from '@unseenco/backstage/studio/uiComponents/icons/ChevronDown'
 import Close from '@unseenco/backstage/studio/uiComponents/icons/Close'
 import DockLayout from '@unseenco/backstage/studio/uiComponents/icons/DockLayout'
 import getStudio from '@unseenco/backstage/studio/getStudio'
@@ -14,13 +10,11 @@ import {useVal} from '@unseenco/backstage/react'
 import {useLayoutMode} from '@unseenco/backstage/studio/UIRoot/LayoutModeContext'
 import ExtensionPaneContent from './ExtensionPaneContent'
 import PaneIcon from './PaneIcon'
-import {splitTabs} from './dockedTabs'
+import PaneTabs, {usePanelTitle} from './PaneTabs'
+import styles from './PaneTabs.module.css'
 
 /** The bar's padding, and the float button with its gap. */
 const barChromeWidth = 10 + 26
-
-const useTitle = ({instanceId, definition}: PaneInstance) =>
-  useVal(getStudio().paneManager.titleD(instanceId, definition.class))
 
 /**
  * The side column of docked mode: one extension pane with its title, or several
@@ -33,14 +27,6 @@ const DockedPanes: React.FC<{panes: PaneInstance[]}> = ({panes}) => {
   // They're read apart, so one can be a tick behind the other.
   const active = panes.find((pane) => pane === activePane) ?? panes[0]
   const activeId = active.instanceId
-
-  const activeTab = useRef<HTMLButtonElement>(null)
-  const focusTab = useRef(false)
-  useLayoutEffect(() => {
-    if (!focusTab.current) return
-    focusTab.current = false
-    activeTab.current?.focus()
-  }, [activeId])
 
   const floatButton = (
     <Tooltip content="Float this pane">
@@ -63,58 +49,25 @@ const DockedPanes: React.FC<{panes: PaneInstance[]}> = ({panes}) => {
     )
   }
 
-  const {shown, inMenu} = splitTabs(panes, active, panesWidth - barChromeWidth)
   return (
-    <Tabs.Root
-      className={styles.root}
-      value={activeId}
-      onValueChange={(id) => paneManager.bringToFront(id)}
+    <PaneTabs
+      panels={panes.map((pane) => panelIdOfPane(pane.instanceId))}
+      shown={panelIdOfPane(activeId)}
+      onShow={(panelId) => {
+        const pane = panes.find((p) => panelIdOfPane(p.instanceId) === panelId)
+        if (pane) paneManager.bringToFront(pane.instanceId)
+      }}
+      tabsWidth={panesWidth - barChromeWidth}
+      label="Docked panes"
+      renderBar={(tabs) => (
+        <div className={styles.bar}>
+          {tabs}
+          {floatButton}
+        </div>
+      )}
     >
-      <div className={styles.bar}>
-        <Tabs.List className={styles.tabs} aria-label="Docked panes">
-          {shown.map((pane) => (
-            <PaneTab
-              key={pane.instanceId}
-              pane={pane}
-              ref={pane === active ? activeTab : undefined}
-              onDelete={() => {
-                focusTab.current = true
-                pane.pane.close()
-              }}
-            />
-          ))}
-        </Tabs.List>
-        {inMenu.length > 0 && (
-          <Menu
-            align="end"
-            tooltip="More panes"
-            trigger={
-              <Button
-                variant="ghost"
-                className={styles.more}
-                aria-label={`${inMenu.length} more panes`}
-              >
-                +{inMenu.length}
-                <ChevronDown />
-              </Button>
-            }
-          >
-            {inMenu.map((pane) => (
-              <PaneMenuItem key={pane.instanceId} pane={pane} />
-            ))}
-          </Menu>
-        )}
-        {floatButton}
-      </div>
-      <Tabs.Panel
-        className={styles.panel}
-        value={activeId}
-        // The content takes focus itself.
-        tabIndex={-1}
-      >
-        {content}
-      </Tabs.Panel>
-    </Tabs.Root>
+      {content}
+    </PaneTabs>
   )
 }
 
@@ -123,7 +76,7 @@ const SinglePane: React.FC<{
   floatButton: React.ReactNode
   children: React.ReactNode
 }> = ({pane, floatButton, children}) => {
-  const title = useTitle(pane)
+  const title = usePanelTitle(panelIdOfPane(pane.instanceId))
   return (
     <div className={styles.root} role="group" aria-label={title}>
       <div className={styles.bar}>
@@ -146,50 +99,5 @@ const SinglePane: React.FC<{
     </div>
   )
 }
-
-const PaneTab: React.FC<{
-  pane: PaneInstance
-  onDelete: () => void
-  ref?: React.Ref<HTMLButtonElement>
-}> = ({pane, onDelete, ref}) => {
-  const title = useTitle(pane)
-  return (
-    <span className={styles.tab} role="presentation">
-      <Tabs.Tab
-        ref={ref}
-        className={styles.tabButton}
-        value={pane.instanceId}
-        aria-keyshortcuts="Delete"
-        onKeyDown={(e) => {
-          if (e.key !== 'Delete') return
-          e.stopPropagation()
-          onDelete()
-        }}
-      >
-        <PaneIcon definition={pane.definition} />
-        <span title={title}>{title}</span>
-      </Tabs.Tab>
-      {/* By keyboard, it's the tab's Delete key. */}
-      <button
-        type="button"
-        className={styles.closeTab}
-        aria-label={`Close ${title}`}
-        tabIndex={-1}
-        onClick={pane.pane.close}
-      >
-        <Close width={10} height={10} />
-      </button>
-    </span>
-  )
-}
-
-const PaneMenuItem: React.FC<{pane: PaneInstance}> = ({pane}) => (
-  <MenuItem
-    icon={<PaneIcon definition={pane.definition} />}
-    onClick={() => getStudio().paneManager.bringToFront(pane.instanceId)}
-  >
-    {useTitle(pane)}
-  </MenuItem>
-)
 
 export default DockedPanes

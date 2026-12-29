@@ -1,5 +1,5 @@
 import {maxDockedPanesWidth} from '@unseenco/backstage/studio/UIRoot/dockedLayoutConstants'
-import {splitTabs} from './dockedTabs'
+import {splitTabs} from './splitTabs'
 
 describe('splitTabs', () => {
   const ids = ['a', 'b', 'c', 'd', 'e']

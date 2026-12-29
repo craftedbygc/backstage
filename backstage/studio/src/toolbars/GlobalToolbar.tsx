@@ -81,6 +81,12 @@ import {
 } from '@unseenco/backstage/studio/settings/settingsStore'
 import {closeStudio, visibilityShortcutLabel} from './StudioHiddenHint'
 import {shortcutLabel} from '@unseenco/backstage/studio/shortcuts/shortcuts'
+import {isPanelShown} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanes'
+import {
+  detailPanelId,
+  outlinePanelId,
+  sequencerPanelId,
+} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
 import styles from './toolbar.module.css'
 import {studioLayers} from '@unseenco/backstage/studio/styles/layers'
 
@@ -423,10 +429,11 @@ const GlobalToolbar: React.FC = () => {
     () => studioHasDivergedFromSavedState(),
     [],
   )
-  const outlinePinned = useVal(getStudio().atomP.ahistoric.pinOutline) ?? true
-  const detailsPinned = useVal(getStudio().atomP.ahistoric.pinDetails) ?? true
-  const sequenceEditorPinned =
-    useVal(getStudio().atomP.ahistoric.pinSequenceEditor) ?? true
+  // Behind another tab of a merged pane, a pane counts as hidden: its button
+  // brings it to the front.
+  const outlineShown = usePrism(() => isPanelShown(outlinePanelId), [])
+  const detailsShown = usePrism(() => isPanelShown(detailPanelId), [])
+  const sequencerShown = usePrism(() => isPanelShown(sequencerPanelId), [])
   const notificationsPinned =
     useVal(getStudio().atomP.ahistoric.pinNotifications) ?? false
   const dockedMode = isDockedMode(
@@ -457,12 +464,10 @@ const GlobalToolbar: React.FC = () => {
               label="Outline"
               shortcut={shortcutLabel('toggleOutline')}
               data-testid="OutlinePanel-TriggerButton"
-              selected={outlinePinned}
+              selected={outlineShown}
               onClick={() => {
-                getStudio().transaction(({stateEditors, drafts}) => {
-                  stateEditors.studio.ahistoric.setPinOutline(
-                    !(drafts.ahistoric.pinOutline ?? true),
-                  )
+                getStudio().transaction(({stateEditors}) => {
+                  stateEditors.studio.ahistoric.setPinOutline(!outlineShown)
                 })
               }}
             >
@@ -472,11 +477,11 @@ const GlobalToolbar: React.FC = () => {
               <ToolButton
                 label="Sequencer"
                 shortcut={shortcutLabel('toggleSequencer')}
-                selected={sequenceEditorPinned}
+                selected={sequencerShown}
                 onClick={() => {
-                  getStudio().transaction(({stateEditors, drafts}) => {
+                  getStudio().transaction(({stateEditors}) => {
                     stateEditors.studio.ahistoric.setPinSequenceEditor(
-                      !(drafts.ahistoric.pinSequenceEditor ?? true),
+                      !sequencerShown,
                     )
                   })
                 }}
@@ -565,10 +570,10 @@ const GlobalToolbar: React.FC = () => {
               versionsOn={versionsOn}
               versionsShown={versionsShown}
               settingsShown={settingsShown}
-              areaVisible={detailsPinned}
+              areaVisible={detailsShown}
             />
             <ToolButton
-              label={`${detailsPinned ? 'Hide' : 'Show'} ${
+              label={`${detailsShown ? 'Hide' : 'Show'} ${
                 settingsShown
                   ? 'settings'
                   : versionsShown
@@ -576,16 +581,16 @@ const GlobalToolbar: React.FC = () => {
                     : 'details'
               }`}
               data-testid="GlobalToolbar-RightAreaToggle"
-              onClick={() => setRightAreaVisible(!detailsPinned)}
+              onClick={() => setRightAreaVisible(!detailsShown)}
             >
-              {detailsPinned ? <DoubleChevronRight /> : <DoubleChevronLeft />}
+              {detailsShown ? <DoubleChevronRight /> : <DoubleChevronLeft />}
             </ToolButton>
             <ToolButton
               label="Settings"
               data-testid="GlobalToolbar-SettingsButton"
-              selected={settingsShown && detailsPinned}
+              selected={settingsShown && detailsShown}
               onClick={() => {
-                toggleSettingsPane(!(settingsShown && detailsPinned))
+                toggleSettingsPane(!(settingsShown && detailsShown))
                 setRightAreaVisible(true)
               }}
             >

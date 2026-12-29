@@ -1,5 +1,6 @@
-/* The side column of extension panes in docked mode (Tray-Docked-Panes board,
-   `.sp` / `.sp-bar` / `.ptab`). DockedLayout draws its card. */
+/* Panes as tabs: the side column of docked mode (Tray-Docked-Panes board,
+   `.sp` / `.sp-bar` / `.ptab`), whose card DockedLayout draws, and merged
+   floating panes. */
 
 .root,
 .panel {

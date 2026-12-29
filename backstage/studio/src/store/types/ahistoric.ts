@@ -4,6 +4,7 @@ import type {
   PaneInstanceId,
   ProjectId,
   SheetId,
+  UIPanelId,
 } from '@unseenco/backstage-shared/utils/ids'
 import type {
   IRange,
@@ -13,6 +14,7 @@ import type {
 import type {PreviewSizes} from '@unseenco/backstage-shared/devServerProtocol'
 import type {PointableSet} from '@unseenco/backstage-shared/utils/PointableSet'
 import type {StudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
+import type {PanelPosition} from './historic'
 
 export type KeyframeWithPathToPropFromCommonRoot = {
   pathToProp: (string | number)[]
@@ -29,6 +31,16 @@ export type OpenPane = {
   number: number
   /** How many steps it opened away from its default position. */
   cascade?: number
+}
+
+/** Floating panes that share one card, as its tabs. */
+export type MergedPanes = {
+  /** In tab order. Outline, Details and the sequencer stay in it when closed. */
+  panels: UIPanelId[]
+  /** The tab that shows, unless it's closed (see `shownTab`). */
+  active?: UIPanelId
+  /** Where the card is until it's moved. */
+  origin: PanelPosition
 }
 
 export type StudioAhistoricState = {
@@ -60,6 +72,11 @@ export type StudioAhistoricState = {
    * column. Kept after closing, as `paneStates` is.
    */
   floatingPanes?: StrictRecord<PaneInstanceId, true>
+  /**
+   * Merged floating panes, by the id their card's position is stored under in
+   * `historic.panelPositions`.
+   */
+  mergedPanes?: StrictRecord<UIPanelId, MergedPanes>
   /** The pane showing in the side column. Can be one that isn't in it any more. */
   activeDockedPane?: PaneInstanceId
   /**

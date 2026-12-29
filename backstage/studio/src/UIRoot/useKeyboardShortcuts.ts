@@ -1,3 +1,9 @@
+import {isPanelShown} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanes'
+import {
+  detailPanelId,
+  outlinePanelId,
+  sequencerPanelId,
+} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
 import {useEffect} from 'react'
 import {val} from '@unseenco/backstage/dataverse'
 import {
@@ -119,10 +125,6 @@ function setPin(
   })
 }
 
-function isPinned(key: 'pinOutline' | 'pinSequenceEditor' | 'pinDetails') {
-  return val(getStudio().atomP.ahistoric[key]) ?? true
-}
-
 type Handler = (e: KeyboardEvent) => boolean
 
 const withSequence =
@@ -168,10 +170,13 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
     return true
   },
   focusFilter,
-  toggleOutline: () => (setPin('pinOutline', !isPinned('pinOutline')), true),
+  toggleOutline: () => (
+    setPin('pinOutline', !isPanelShown(outlinePanelId)),
+    true
+  ),
   toggleSequencer: () => {
     if (isBackstageLiteStudio()) return false
-    setPin('pinSequenceEditor', !isPinned('pinSequenceEditor'))
+    setPin('pinSequenceEditor', !isPanelShown(sequencerPanelId))
     return true
   },
   toggleDetails: () => {
@@ -181,7 +186,7 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
       toggleSettingsPane(false)
       setPin('pinDetails', true)
     } else {
-      setPin('pinDetails', !isPinned('pinDetails'))
+      setPin('pinDetails', !isPanelShown(detailPanelId))
     }
     return true
   },
@@ -190,7 +195,7 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
     if (
       versionsPanelOpen.get() &&
       !settingsPaneOpen.get() &&
-      isPinned('pinDetails')
+      isPanelShown(detailPanelId)
     ) {
       setPin('pinDetails', false)
     } else {

@@ -18,6 +18,13 @@ import styles from './BasePanel.module.css'
 import {panelDimsToPanelPosition, usePanel} from './BasePanel'
 import {useCssCursorLock} from '@unseenco/backstage/studio/uiComponents/PointerEventsHandler'
 import {
+  findDropTarget,
+  registerPaneBar,
+  setDropTarget,
+  takeDropTarget,
+} from './paneDrop'
+import {mergePaneInto} from './mergedPanes'
+import {
   clampFloatingPanePosition,
   floatingPaneBarHeight,
   paneViewportSize,
@@ -43,7 +50,8 @@ function isInteractiveTarget(event: MouseEvent): boolean {
 /**
  * Makes `node` (a floating pane's title bar) move its pane. Pressing a
  * control in it doesn't start a drag. The pane may leave the window, but
- * its bar stays grabbable (see `clampFloatingPanePosition`).
+ * its bar stays grabbable (see `clampFloatingPanePosition`). Dropped with the
+ * pointer on another pane's title bar, it merges with that one.
  *
  * The bar must span the pane's width at its top.
  */
@@ -72,11 +80,13 @@ export function usePaneDrag(
         const unlock = stuffBeforeDrag.addBoundsHighlightLock()
 
         return {
-          onDrag(dx, dy) {
+          onDrag(dx, dy, event) {
+            setDropTarget(findDropTarget(event, stuffBeforeDrag.panelId))
             // The stored size: a height capped to the window comes back
             // when the pane moves up again.
             const newDims: (typeof stuffBeforeDrag)['dims'] = {
               ...stuffBeforeDrag.storedDims,
+              width: stuffBeforeDrag.storedWidth,
               ...clampFloatingPanePosition(
                 {
                   left: stuffBeforeDrag.dims.left + dx,
@@ -98,13 +108,18 @@ export function usePaneDrag(
             tempTransaction = getStudio()!.tempTransaction(({stateEditors}) => {
               stateEditors.studio.historic.panelPositions.setPanelPosition({
                 position,
-                panelId: stuffBeforeDrag.panelId,
+                panelId: stuffBeforeDrag.positionId,
               })
             })
           },
-          onDragEnd(dragHappened) {
+          onDragEnd(dragHappened, event) {
             unlock()
-            if (dragHappened) {
+            const target = takeDropTarget(event)
+            if (dragHappened && target) {
+              // Its own place is kept, for when it's split off again.
+              tempTransaction?.discard()
+              mergePaneInto(stuffBeforeDrag.panelId, target)
+            } else if (dragHappened) {
               tempTransaction?.commit()
             } else {
               tempTransaction?.discard()
@@ -113,6 +128,11 @@ export function usePaneDrag(
         }
       },
     }
+  }, [node, enabled])
+
+  useLayoutEffect(() => {
+    if (!node || !enabled) return
+    return registerPaneBar({bar: node, panel: panelStuffRef})
   }, [node, enabled])
 
   const [isDragging] = useDrag(enabled ? node : null, dragOpts)

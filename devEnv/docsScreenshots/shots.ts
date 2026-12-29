@@ -339,6 +339,22 @@ export const shots: Record<string, Shot> = {
       return [paneOf(page, '[data-testid="SettingsPanel"]')]
     },
   },
+  'merged-panes': {
+    demo: 'studio-api/?embed=outline,details',
+    viewport: {width: 1280, height: 620},
+    async scene(page) {
+      await page.getByRole('button', {name: 'Open both panes'}).click()
+      await testId(page, 'DockedLayout-ToggleButton').click()
+      await details(page).getByLabel('Combine all panes').click()
+      const merged = testId(page, 'MergedPane')
+      await merged.getByRole('tab', {name: 'Outline'}).click()
+      await select(page, 'B3')
+      await merged.getByRole('tab', {name: 'Details'}).click()
+      // Off the bar: pointing at it shows the resize handles.
+      await page.mouse.move(1200, 600)
+      return [merged]
+    },
+  },
   publish: {
     demo: 'publishing/',
     async scene(page) {

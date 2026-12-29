@@ -1,5 +1,14 @@
 # Backstage.js changelog
 
+## Unreleased
+
+- New features
+  - **Studio:** Merge floating panes into one with tabs: drag a pane onto
+    another's title bar, or press **Combine all panes** in a pane's bar. It
+    works for Outline, Details, the sequencer and extension panes, and **Pane
+    options** (**⋯**) takes them apart again. See
+    [Merge floating panes](https://backstage.unseen.co/docs/guide/studio/settings-and-layout#merge-floating-panes).
+
 ## 0.8.1-dev.4
 
 - Breaking changes

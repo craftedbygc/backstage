@@ -33,6 +33,11 @@ accepted the plan on 2026-12-23. The API and how panes behave:
 - `studio/src/PaneManager.ts`: open panes, docked and floating, saved state.
 - `panels/BasePanel/`: `ExtensionPaneWrapper.tsx` (floating), `DockedPanes.tsx`,
   `ExtensionPaneContent.tsx`.
+- `MergedPane.tsx`: floating panes merged into one with tabs, Studio's own panes
+  too. `mergedPanes.ts` has the actions, `mergedPanesState.ts` the saved state
+  (`ahistoric.mergedPanes`), `paneDrop.ts` the drop on a title bar. In a tab, a
+  pane's `useLayoutMode().fillsSlot` is true, as when docked, so it draws no
+  card or bar of its own.
 - `studio/src/styles/paneClasses.ts`: the public tokens and classes. The classes
   are generated from the primitives' own CSS, so restyling a primitive restyles
   panes. `paneClasses.test.ts` fails if a public name goes or isn't documented.
