@@ -7,6 +7,7 @@ import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import type {PathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import type {ObjectInSheetState} from '@unseenco/backstage-shared/utils/objectInSheetState'
+import {isWholeSheetKey} from '@unseenco/backstage-shared/utils/wholeSheet'
 import type {MergeChange, MergePath} from './diff3'
 import {isColourValue, jsonEqual, normalizeState} from './diff3'
 
@@ -168,7 +169,10 @@ export function clipData(v: unknown): unknown {
 export function nameOfClip(clip: Json): string | undefined {
   if (typeof clip.gsapAnimationId === 'string') return clip.gsapAnimationId
   if (!isObject(clip.source)) return undefined
-  return `${clip.source.sheetId} / ${clip.source.objectKey}`
+  const {sheetId, objectKey} = clip.source
+  return isWholeSheetKey(String(objectKey))
+    ? String(sheetId)
+    : `${sheetId} / ${objectKey}`
 }
 
 /** Which animation a `gsapClip` change is about, for a label. */

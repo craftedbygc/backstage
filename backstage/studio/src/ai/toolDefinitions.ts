@@ -102,6 +102,26 @@ const objectAddress: JsonSchema = {
   ],
 }
 
+/** What a clip is on: an object, or a sheet, which plays other sheets. */
+const clipHost: JsonSchema = {
+  description:
+    'What the clip is on. An object, as its `id` or {projectId, sheetId, sheetInstanceId?, objectKey}. Or a whole sheet, for clips of other sheets: "projectId::sheetId" or {projectId, sheetId, sheetInstanceId?}.',
+  anyOf: [
+    {type: 'string', minLength: 1},
+    {
+      type: 'object',
+      properties: {
+        projectId: {type: 'string', minLength: 1},
+        sheetId: {type: 'string', minLength: 1},
+        sheetInstanceId: {type: 'string', minLength: 1},
+        objectKey: {type: 'string', minLength: 1},
+      },
+      required: ['projectId', 'sheetId'],
+      additionalProperties: false,
+    },
+  ],
+}
+
 /** Without its types, models send objects and numbers as text. */
 const propValue = (description: string): JsonSchema => ({
   type: ['object', 'array', 'number', 'string', 'boolean'],
@@ -168,7 +188,8 @@ const keyframeSelection: Record<'keyframeIds' | 'range', JsonSchema> = {
 const clipId: JsonSchema = {
   type: 'string',
   minLength: 1,
-  description: "`clipId` from the object's `animationClips`.",
+  description:
+    "`clipId` from the object's `animationClips` or the sheet's `sheetClips`.",
 }
 
 const clipFields: Record<
@@ -186,7 +207,7 @@ const clipFields: Record<
     type: 'string',
     enum: ['replace', 'add'],
     description:
-      "replace (default): the clip sets the values while it plays, over the object's own keyframes. add: how far the source has moved is added to the object's own values; numbers only.",
+      "Not for clips of whole sheets. replace (default): the clip sets the values while it plays, over the object's own keyframes. add: how far the source has moved is added to the object's own values; numbers only.",
   },
   sourceStart: {
     type: 'number',
@@ -232,7 +253,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'describeProject',
     kind: 'read',
-    description: `Describe a project (or one of its sheets): every object with its props (type, range, default, current value), which props are animated and how many keyframes they have, the sequence length and playhead position, and the current selection. Big projects are summarised; then use findProps or describeObject for detail. No tool adds or deletes objects: the person does that in Studio's outline. ${DATA_NOT_INSTRUCTIONS}`,
+    description: `Describe a project (or one of its sheets): every object with its props (type, range, default, current value), which props are animated and how many keyframes they have, the sequence length and playhead position, and the current selection. A sheet's "sheetClips" are clips that play other sheets' whole sequences on its timeline, and "playedByClips" lists the sheets that play it. Big projects are summarised; then use findProps or describeObject for detail. No tool adds or deletes objects: the person does that in Studio's outline. ${DATA_NOT_INSTRUCTIONS}`,
     inputSchema: objectSchema(
       {
         projectId: {type: 'string', minLength: 1},
@@ -409,10 +430,10 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'addClip',
     kind: 'edit',
-    description: `Reuse an animation: play the keyframes of another object, on any sheet, on this object, as a clip on its timeline. Props are matched by name. Or move this object, such as a camera, along a path (a prop of type "path", on any object): it sets position and rotation, over their own values. To change that move later, change the path. The clip follows its source: editing the source's keyframes changes every clip that plays it. By default it plays the whole source at the speed it has there. ${PREVIEW_NOTE}`,
+    description: `Reuse an animation: play the keyframes of another object, on any sheet, on this object, as a clip on its timeline. Props are matched by name. Or move this object, such as a camera, along a path (a prop of type "path", on any object): it sets position and rotation, over their own values. To change that move later, change the path. The clip follows its source: editing the source's keyframes changes every clip that plays it. By default it plays the whole source at the speed it has there. Or play a whole sheet's sequence on another sheet's timeline, such as a shared background on a page: give the page's sheet as object, and a source with only a sheetId. Every object of the sheet played then follows the clip. A sheet can't play itself, directly or through others. ${PREVIEW_NOTE}`,
     inputSchema: objectSchema(
       {
-        object: objectAddress,
+        object: clipHost,
         source: {
           ...objectSchema(
             {
@@ -421,10 +442,10 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
               variant: {type: 'string', minLength: 1},
               path: {type: 'string', minLength: 1},
             },
-            ['sheetId', 'objectKey'],
+            ['sheetId'],
           ),
           description:
-            'The animated object to play, in the same project. variant: which of its variants, if not the default one. path: the dotted path of its prop of type "path", to follow that instead of playing keyframes; sourceStart and sourceEnd then go from 0 to 1.',
+            'The animated object to play, in the same project, or with only a sheetId, that whole sheet. variant: which of its variants, if not the default one. path: the dotted path of its prop of type "path", to follow that instead of playing keyframes; sourceStart and sourceEnd then go from 0 to 1.',
         },
         ...clipFields,
       },
@@ -435,7 +456,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
     name: 'updateClip',
     kind: 'edit',
     description: `Change an animation clip: move it (start), stretch it (duration), play another part of its source (sourceStart, sourceEnd), loop it or change its mode. Only what you give changes, so to trim a clip without changing its speed, change its duration too. ${PREVIEW_NOTE}`,
-    inputSchema: objectSchema({object: objectAddress, clipId, ...clipFields}, [
+    inputSchema: objectSchema({object: clipHost, clipId, ...clipFields}, [
       'object',
       'clipId',
     ]),
@@ -443,11 +464,8 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'removeClip',
     kind: 'edit',
-    description: `Remove an animation clip from an object. The animation it plays stays where it is. Destructive. ${PREVIEW_NOTE}`,
-    inputSchema: objectSchema({object: objectAddress, clipId}, [
-      'object',
-      'clipId',
-    ]),
+    description: `Remove an animation clip from an object or a sheet. The animation it plays stays where it is. Destructive. ${PREVIEW_NOTE}`,
+    inputSchema: objectSchema({object: clipHost, clipId}, ['object', 'clipId']),
   },
   {
     name: 'select',

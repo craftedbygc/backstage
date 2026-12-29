@@ -84,7 +84,9 @@ no permission prompt, but the tab has to be in view.
 - **Animation clips.** To reuse an animation, the agent can add an
   [animation clip](../studio/animation-clips.md) instead of copying keyframes.
   Editing keyframes that clips play changes those objects too, and the agent is
-  told which.
+  told which. A clip can also play a
+  [whole sheet](../studio/animation-clips.md#whole-sheets) on another sheet's
+  timeline.
 - **Camera paths.** It can change a [camera path](../studio/camera-paths.md) and
   put an object on one. Every clip that plays the path changes with it.
 
@@ -134,7 +136,7 @@ there.
 | `clearAnimation`    | Remove a prop's animation and make it static again, at the given value or at its value at the playhead.                                                                |
 | `addClip`           | Reuse an animation: play the keyframes of another object, on any sheet, on this object, as a clip on its timeline.                                                     |
 | `updateClip`        | Change an animation clip: move it (start), stretch it (duration), play another part of its source (sourceStart, sourceEnd), loop it or change its mode.                |
-| `removeClip`        | Remove an animation clip from an object.                                                                                                                               |
+| `removeClip`        | Remove an animation clip from an object or a sheet.                                                                                                                    |
 
 <!-- /sync -->
 

@@ -57,6 +57,14 @@
     [Environment maps](https://backstage.unseen.co/docs/guide/integrations/three-js#environment-maps).
   - **Core, Studio:** `types.file()` takes `accept: ['.glb']`, the file
     extensions people can pick or drop.
+  - **Core, Studio:** Play a whole sheet on another sheet's timeline, such as a
+    background that several pages share. Click **+** in the sequencer, or
+    right-click the sheet in the outline and choose **Add sheet to sequence…**,
+    then move, stretch, trim or loop it like any animation clip. **−** on its
+    row removes it. It plays without Studio too, and agents can add these clips
+    over MCP. If your code also plays the other sheet, the one that moved last
+    leads. See
+    [Whole sheets](https://backstage.unseen.co/docs/guide/studio/animation-clips#whole-sheets).
 - Changes
   - **Studio:** A short hex colour doubles each digit, as in CSS: `#f80` is
     `#ff8800`. It was read as `#f80f80`.

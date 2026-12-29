@@ -102,6 +102,12 @@ A new sequence is 10 seconds long. To change that, drag the handle at its end on
 the ruler, or click the handle and type a **Length**. Keyframes past the end are
 kept and greyed out. A page-mode sheet is always 100%.
 
+## Other sheets
+
+The **+** next to **Filter objects** adds another sheet's sequence to this one,
+such as a background that several pages share. See
+[Whole sheets](./animation-clips.md#whole-sheets).
+
 ## Markers
 
 Markers label moments on the timeline.

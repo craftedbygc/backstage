@@ -122,6 +122,14 @@ instead of writing the keyframes again.
   changes those too, and the result says so. Say it when you hand over; if the
   person wants only one place changed, ask.
 
+A clip can also play a whole sheet on another sheet's timeline, such as a
+background that several pages share. Give `addClip` the page's sheet as `object`
+(`"My project::Home"`) and a `source` with only a `sheetId`. In
+`describeProject`, `sheetClips` on a sheet lists these clips, and
+`playedByClips` the sheets that play it. A sheet can't play itself, directly or
+through others. The sheet played follows once the one with the clip is played or
+scrubbed.
+
 ## Camera paths
 
 A prop of type `path` holds a line in space, with its own timing and look keys.

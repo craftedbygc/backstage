@@ -231,6 +231,10 @@ export type GsapClipTrack = TrackDataCommon<'GsapClipTrack'> & {
 /** The object whose animation a {@link SequenceClipTrack} plays. */
 export type SequenceClipSource = {
   sheetId: SheetId
+  /**
+   * `WHOLE_SHEET_KEY` in a clip that plays the whole sheet. That clip is saved
+   * under the same key, and has no `variant`, `pathProp` or `mode`.
+   */
   objectKey: ObjectAddressKey
   /** Sequence variant of the source sheet. Absent means the default one. */
   variant?: string
@@ -245,6 +249,9 @@ export type SequenceClipSource = {
  * Plays the keyframes of one object (the source) on another object, for a part
  * of the timeline. It's in `trackData` only: it drives every prop the two
  * objects have in common, not one prop.
+ *
+ * With `WHOLE_SHEET_KEY`, it moves the playhead of another sheet instead: see
+ * `sheetClipPlayback.ts`.
  *
  * Read by `createSequenceClipsReader`, straight from the state, so the source
  * doesn't have to be on the page. Except for a path, which is read from the live
