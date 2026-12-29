@@ -385,6 +385,14 @@ export default class SheetObject implements PointerToPrismProvider {
     return this._setInLayer(this._visitorValues, path, value)
   }
 
+  /** The value an unsequenced prop has without the visitor. */
+  getValueWithoutVisitor(path: PathToProp): unknown {
+    return (
+      getDeep(this._sessionOverrides.get(), path) ??
+      getDeep(this._getLayersBelowSequences().getValue(), path)
+    )
+  }
+
   /**
    * Studio calls this for every prop it edits: a visitor's value left on top
    * would hide the edit.

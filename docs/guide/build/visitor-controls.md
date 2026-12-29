@@ -78,7 +78,7 @@ it changes. So the input also follows keyframes, edits in Studio and `reset()`.
 | `precision`, `display`  | For a number: decimals to show, and `'degrees'` if it's in radians     |
 | `options`, `as`         | For a `stringLiteral`: `{ value, label }` for each, and menu or switch |
 | `value`                 | What the page shows now                                                |
-| `isSet`                 | Whether the visitor has changed it                                     |
+| `isSet`                 | Whether the visitor has changed it, so there's something to reset      |
 | `isSequenced`           | Whether keyframes or a clip play it                                    |
 | `isOverridden`          | Whether your saved state sets it                                       |
 | `set(value)`            | Changes it. Returns `false` if the prop can't have that value          |
@@ -92,6 +92,8 @@ it, such as `position`, becomes one field for each.
 - **Colours** are `{ r, g, b, a }`, from 0 to 1. `String(value)` gives a hex
   colour, and `set()` takes one. `<input type="color">` has no alpha, so the
   prop keeps its own.
+- **Setting the original value** is the same as `reset()`, so an undo button can
+  go by `isSet`.
 - **A prop that is sequenced** stops following its keyframes once it's set,
   until it's reset.
 

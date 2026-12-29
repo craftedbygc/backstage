@@ -32,6 +32,7 @@ import type {
   $IntentionalAny,
   VoidFn,
 } from '@unseenco/backstage-shared/utils/types'
+import deepEqual from 'fast-deep-equal'
 
 /** What a control needs to know about a prop. Plain data. */
 export type PropDescription = {
@@ -60,6 +61,9 @@ export type PropDescription = {
     | 'image'
     | 'file'
     | 'path'
+    | 'custom'
+  /** Name given to `types.custom()`, if the prop was made with it. */
+  custom?: string
   /** Value the prop has in code. The saved state can set another. */
   default: unknown
   /** Lowest and highest value. Only numbers that have a range. */
@@ -84,7 +88,11 @@ export type PropDescription = {
 export type ControlField = PropDescription & {
   /** The value the page shows now, whoever set it. */
   readonly value: $IntentionalAny
-  /** Whether the visitor has set the prop. */
+  /**
+   * Whether the visitor has changed the prop, so that there's something to
+   * reset. Setting it to the value the page has without them counts as a reset,
+   * unless keyframes play the prop.
+   */
   readonly isSet: boolean
   /**
    * Sets the prop for this visitor, until `reset()`. It wins over the saved
@@ -293,6 +301,7 @@ export function controls(
 function createField(leaf: Leaf): ControlField {
   const {object, path, config} = leaf
   const pointer = pointerDeep(object.propsP as $IntentionalAny, path)
+  const ownValue = () => getDeep(val(object.visitorValuesP), path)
   const field = {
     ...describe(leaf),
     get isSequenced() {
@@ -305,13 +314,20 @@ function createField(leaf: Leaf): ControlField {
       return val(pointer)
     },
     get isSet() {
-      return getDeep(val(object.visitorValuesP), path) !== undefined
+      return ownValue() !== undefined
     },
-    set: (value: unknown) =>
-      object.setVisitorValue(
-        path,
-        fromInput(value, config, () => field.value),
-      ),
+    set(value: unknown) {
+      const parsed = fromInput(value, config, () => field.value)
+      if (!object.setVisitorValue(path, parsed)) return false
+      // Back where it was: nothing left to reset, save or share.
+      if (
+        !object.isPropSequenced(path) &&
+        looksTheSame(ownValue(), object.getValueWithoutVisitor(path), field)
+      ) {
+        object.unsetVisitorValue(path)
+      }
+      return true
+    },
     reset: () => object.unsetVisitorValue(path),
     onChange: (fn: (value: unknown) => void) =>
       object.onPrismChange(pointerToPrism(pointer), fn),
@@ -336,6 +352,29 @@ function fromInput(
   return value
 }
 
+/**
+ * Whether a control shows the two values the same. An `<input>` rounds what
+ * it's given, so a visitor can't always put back the exact one: a slider with
+ * steps of 0.1 shows 0.55 as 0.6.
+ */
+function looksTheSame(
+  value: unknown,
+  original: unknown,
+  {type, range, step, precision}: PropDescription,
+): boolean {
+  if (type === 'rgba') {
+    return rgba2hex(value as Rgba) === rgba2hex(original as Rgba)
+  }
+  if (type !== 'number') return deepEqual(value, original)
+  const min = range?.[0] ?? 0
+  const exact = original as number
+  return [
+    exact,
+    Number(exact.toFixed(precision)),
+    min + Math.round((exact - min) / step!) * step!,
+  ].some((shown) => Math.abs(shown - (value as number)) < 1e-9)
+}
+
 function describe({object, path, groups, config}: Leaf): PropDescription {
   const name = path[path.length - 1]
   return {
@@ -346,6 +385,7 @@ function describe({object, path, groups, config}: Leaf): PropDescription {
     object: object.address.objectKey,
     sheet: object.address.sheetId,
     type: config.type,
+    ...(config.custom && {custom: config.custom.name}),
     default: config.default,
     ...(config.type === 'number' && describeNumber(config)),
     ...(config.type === 'stringLiteral' && {

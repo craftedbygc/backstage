@@ -212,14 +212,57 @@ describe('controls()', () => {
     expect(size.isSet).toBe(false)
   })
 
+  test('has nothing to reset once a prop is back where it was', async () => {
+    const {orb, sheet} = await setup({
+      staticOverrides: {byObject: {Orb: {size: 0.55}}},
+    })
+    const box = sheet.object('Box', {
+      point: types.custom<{x: number}>('demo/point', {
+        default: {x: 1},
+        sanitize: (json) => json as {x: number},
+      }),
+    })
+    const panel = controls([orb.props, box.props])
+    const [size, color, shape, , title] = panel.fields
+
+    for (const field of panel.fields) {
+      const original = field.value
+      const other = {number: 1.5, rgba: '#0f0', boolean: false, custom: {x: 2}}
+      field.set(
+        other[field.type as keyof typeof other] ??
+          (field.type === 'string' ? 'Moon' : 'cube'),
+      )
+      expect([field.name, field.isSet]).toEqual([field.name, true])
+      field.set(original)
+      expect([field.name, field.isSet]).toEqual([field.name, false])
+    }
+
+    // As the inputs give them: a slider with steps of 0.1, and no alpha.
+    size.set('1.5')
+    size.set('0.6')
+    expect([size.isSet, size.value]).toEqual([false, 0.55])
+    color.set('#00ff00')
+    color.set('#ff0000')
+    expect(color.isSet).toBe(false)
+
+    shape.set('cube')
+    title.set('Moon')
+    panel.load({Hero: {Orb: {size: 0.55, shape: 'ball', title: 'Sun'}}})
+    expect(panel.toJSON()).toEqual({Hero: {Orb: {title: 'Sun'}}})
+  })
+
   testFull('wins over keyframes until it is reset', async () => {
     const {orb, sheet} = await setup(keyframedSize)
     const [size] = controls([orb.props.size]).fields
     sheet.sequence.position = 10
     expect(size.value).toBe(1)
 
-    size.set(0.2)
+    // Holds it there, though it's the value the keyframes have right now.
+    size.set(1)
     sheet.sequence.position = 5
+    expect([size.value, size.isSet]).toEqual([1, true])
+
+    size.set(0.2)
     expect(orb.value.size).toBe(0.2)
     size.reset()
     expect(orb.value.size).toBeCloseTo(0.5)
