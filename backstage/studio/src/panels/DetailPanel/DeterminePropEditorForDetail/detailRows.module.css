@@ -187,6 +187,18 @@
   line-height: var(--studio-row);
 }
 
+/* The slot clips what doesn't fit. An extension's editor can have rings and
+   outlines on controls at its edges: this gives them room, and moves nothing. */
+.slot:has(> [data-custom-editor]) {
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+
+.row[data-layout='block'] > .chip > .slot {
+  margin-block: -6px;
+  padding-block: 6px;
+}
+
 /* Changed rows lift their label; transient values are italic. */
 .row:has(> .gut [data-prop-mark][data-changed]) .lbl,
 .grph:has(> .gut [data-prop-mark][data-changed]) .name {

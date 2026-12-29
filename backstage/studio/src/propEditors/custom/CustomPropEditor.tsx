@@ -50,5 +50,7 @@ export function CustomPropEditor({
     }
   }, [definition, prop, custom])
 
-  return <div ref={containerRef} className={styles.editor} />
+  return (
+    <div ref={containerRef} className={styles.editor} data-custom-editor="" />
+  )
 }

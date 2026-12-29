@@ -117,10 +117,6 @@
   min-height: var(--studio-row);
 }
 
-.chip[data-layout='block'] > .inputSlot {
-  padding-bottom: 10px;
-}
-
 .propName {
   display: flex;
   flex: none;
@@ -137,6 +133,18 @@
   justify-content: flex-end;
   min-width: 0;
   overflow: hidden;
+}
+
+/* The slot clips what doesn't fit. An extension's editor can have rings and
+   outlines on controls at its edges: this gives them room, and moves nothing. */
+.inputSlot:has(> [data-custom-editor]) {
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+
+.chip[data-layout='block'] > .inputSlot {
+  margin-top: -6px;
+  padding-block: 6px 10px;
 }
 
 /* Number editors draw their own label and fill edge to edge. */
