@@ -161,11 +161,9 @@ type Laba = {
 function _hexInEightValueSyntax(hex: string): string {
   switch (hex.length) {
     case 3:
-      return `${hex.repeat(2)}ff`
+      return `${hex.replace(/./g, '$&$&')}ff`
     case 4:
-      const rgb = hex.slice(0, 3)
-      const alpha = hex[3]
-      return `${rgb.repeat(2)}${alpha.repeat(2)}`
+      return hex.replace(/./g, '$&$&')
     case 6:
       return `${hex}ff`
   }

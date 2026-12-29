@@ -10,7 +10,7 @@ Read `node_modules/@unseenco/backstage/dist/docs/guide/extend/themes.md` first: 
 ## Who is it for?
 
 - **People who edit the project:** a theme, as below.
-- **Visitors of a public page** (say, sliders to play with an experiment): not a theme. Studio is an AGPL editor and hundreds of kilobytes; don't ship it as a public UI. Tell the person why, and build the controls in the page's own code. The core runtime can't change a prop's value, so keep the visitor's values in the page's own state and apply them over the ones from `onValuesChange()`.
+- **Visitors of a public page** (say, sliders to play with an experiment): not a theme. Studio is an AGPL editor and hundreds of kilobytes; don't ship it as a public UI. Tell the person why, and write the controls in the page's own markup and CSS on `controls()` from `@unseenco/backstage/controls`. See `dist/docs/guide/build/visitor-controls.md`.
 
 ## Steps
 

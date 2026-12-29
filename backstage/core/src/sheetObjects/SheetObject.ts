@@ -27,10 +27,14 @@ import {
 } from '@unseenco/backstage/dataverse'
 import type SheetObjectTemplate from './SheetObjectTemplate'
 import BackstageSheetObject from './BackstageSheetObject'
-import {mergeSequencedValuesIntoFinal} from './sheetObjectSequencedFull'
+import {
+  isPropSequenced,
+  mergeSequencedValuesIntoFinal,
+} from './sheetObjectSequencedFull'
 import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
 import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
+import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import removePathFromObject from '@unseenco/backstage-shared/utils/removePathFromObject'
 import setDeepImmutable from '@unseenco/backstage-shared/utils/setDeepImmutable'
 import {cloneDeep} from 'lodash-es'
@@ -74,6 +78,11 @@ export default class SheetObject implements PointerToPrismProvider {
    * persisted project state and cleared on refresh.
    */
   private readonly _sessionOverrides = new Atom<SerializableMap>({})
+  /**
+   * What a visitor of the page chose with `@unseenco/backstage/controls`. On
+   * top of keyframes and session overrides, and never saved.
+   */
+  private readonly _visitorValues = new Atom<SerializableMap>({})
   private readonly _cache = new SimpleCache()
   readonly _logger: ILogger
 
@@ -252,11 +261,7 @@ export default class SheetObject implements PointerToPrismProvider {
          * The next layer are the (historic) static values. Since these are (currently) commnon to all instances
          * of the same SheetObject, we can read it from the template.
          */
-        const activeVariant = val(this.sheet.effectiveActiveSequenceVariantD)
-        const staticVariant = isSheetPropsObjectKey(this.address.objectKey)
-          ? DEFAULT_SEQUENCE_VARIANT
-          : activeVariant
-        const statics = val(this.template.getStaticValues(staticVariant))
+        const statics = val(this._getStaticValuesOfVariant())
 
         // Similar to above, we need a separate but stable WeakMap to cache the result of merging the static values
         const withStaticsCache = prism.memo(
@@ -277,6 +282,15 @@ export default class SheetObject implements PointerToPrismProvider {
     )
   }
 
+  /** The static values that this sheet saves, for the variant it shows. */
+  private _getStaticValuesOfVariant(): Prism<SerializableMap> {
+    return this.template.getStaticValues(
+      isSheetPropsObjectKey(this.address.objectKey)
+        ? DEFAULT_SEQUENCE_VARIANT
+        : val(this.sheet.effectiveActiveSequenceVariantD),
+    )
+  }
+
   /** The layers that go over the sequenced values. Call it in a prism. */
   private _withOverrides(values: SheetObjectPropsValue): SheetObjectPropsValue {
     const sessionOverrides = val(this._sessionOverrides.pointer)
@@ -291,6 +305,12 @@ export default class SheetObject implements PointerToPrismProvider {
       withSessionOverridesCache,
     )
 
+    const withVisitorValues = deepMergeWithCache(
+      withSession,
+      val(this._visitorValues.pointer),
+      prism.memo('withVisitorValuesCache', () => new WeakMap(), []),
+    )
+
     /**
      * The highest-priority layer is a remote override, set by `RemoteSync`
      * when this object's value is being driven by a remote editor window.
@@ -303,7 +323,7 @@ export default class SheetObject implements PointerToPrismProvider {
       [],
     )
     return deepMergeWithCache(
-      withSession,
+      withVisitorValues,
       remoteOverride,
       withRemoteOverrideCache,
     )
@@ -349,21 +369,63 @@ export default class SheetObject implements PointerToPrismProvider {
   }
 
   setSessionOverride(path: PathToProp, value: unknown): void {
-    const propConfig = getPropConfigByPath(this.template.staticConfig, path)
-    if (!propConfig) return
-
-    const sanitized = propConfig.deserializeAndSanitize(value)
-    if (sanitized === undefined) return
-
-    this._sessionOverrides.set(
-      setDeepImmutable(this._sessionOverrides.get(), path, sanitized),
-    )
+    this._setInLayer(this._sessionOverrides, path, value)
   }
 
   unsetSessionOverride(path: PathToProp): void {
-    const next = cloneDeep(this._sessionOverrides.get())
+    this._unsetInLayer(this._sessionOverrides, path)
+  }
+
+  get visitorValuesP(): Pointer<SerializableMap> {
+    return this._visitorValues.pointer
+  }
+
+  /** @returns Whether the prop takes this value. */
+  setVisitorValue(path: PathToProp, value: unknown): boolean {
+    return this._setInLayer(this._visitorValues, path, value)
+  }
+
+  /**
+   * Studio calls this for every prop it edits: a visitor's value left on top
+   * would hide the edit.
+   */
+  unsetVisitorValue(path: PathToProp): void {
+    if (getDeep(this._visitorValues.get(), path) === undefined) return
+    this._unsetInLayer(this._visitorValues, path)
+  }
+
+  private _setInLayer(
+    layer: Atom<SerializableMap>,
+    path: PathToProp,
+    value: unknown,
+  ): boolean {
+    const propConfig = getPropConfigByPath(this.template.staticConfig, path)
+    const sanitized = propConfig?.deserializeAndSanitize(value)
+    if (sanitized === undefined) return false
+
+    layer.set(setDeepImmutable(layer.get(), path, sanitized))
+    return true
+  }
+
+  private _unsetInLayer(layer: Atom<SerializableMap>, path: PathToProp): void {
+    const next = cloneDeep(layer.get())
     removePathFromObject(next, path)
-    this._sessionOverrides.set(next)
+    layer.set(next)
+  }
+
+  /** Whether the saved state has a value for the prop, not counting keyframes. */
+  isPropOverridden(path: PathToProp): boolean {
+    return [
+      this._getStaticValuesOfVariant(),
+      this.template.getSharedStaticValues(),
+      this.template.getAhistoricStaticValues(),
+    ].some((layer) => getDeep(layer.getValue(), path) !== undefined)
+  }
+
+  /** Whether keyframes or an animation clip play the prop. */
+  isPropSequenced(path: PathToProp): boolean {
+    if (!isBackstageLiteMode()) return isPropSequenced(this, path)
+    return false
   }
 
   /**
@@ -372,6 +434,14 @@ export default class SheetObject implements PointerToPrismProvider {
    */
   setRemoteOverride(val: SheetObjectPropsValue) {
     this._remoteOverride.set(val)
+  }
+
+  /**
+   * Internal: `onChange()` for `controls.ts`, which can't import core. It is a
+   * bundle of its own that serves core and core-lite.
+   */
+  onPrismChange<T>(prism: Prism<T>, fn: (value: T) => void): VoidFn {
+    return onChange(prism, fn as $IntentionalAny)
   }
 
   /**

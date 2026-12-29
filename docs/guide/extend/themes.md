@@ -27,7 +27,8 @@ studio.initialize({ theme })
 
 A theme changes Studio only, never your page, and works the same in
 [Lite](../lite/index.md). It's for the people who edit: Studio is a development
-tool, so don't use a themed Studio as controls for a site's visitors.
+tool, so don't use a themed Studio as controls for a site's visitors. Those are
+[visitor controls](../build/visitor-controls.md).
 
 ## Colours
 

@@ -19,7 +19,16 @@
     hard to read. `accentHex` still works, as short for `theme: {accent}`. There
     is a `backstage-theme` skill for coding agents. See
     [Themes](https://backstage.unseen.co/docs/guide/extend/themes).
+  - **Core, Core Lite:** Visitor controls. `controls([orb.props.size])` from the
+    new entry point `@unseenco/backstage/controls` lets a page's visitors change
+    the props you list, with inputs you make yourself and no Studio. Their
+    values go on top of saved ones and keyframes, are never written to the
+    state, and can be reset, kept in `localStorage` or put in a link.
+    `describeProps()` gives a prop's type, label, range, step and options. See
+    [Visitor controls](https://backstage.unseen.co/docs/guide/build/visitor-controls).
 - Changes
+  - **Studio:** A short hex colour doubles each digit, as in CSS: `#f80` is
+    `#ff8800`. It was read as `#f80f80`.
   - **Studio:** Text on a button in a custom accent colour is black or white,
     whichever reads better. On dark it was white for more mid-tones, some of
     them hard to read.

@@ -1,8 +1,9 @@
 # Theming
 
-Status: Ash accepted the recommendations below on 2026-12-29. Step 1 of the
-build order, Studio themes, is built (see `docs/guide/extend/themes.md`). Next
-is step 2, the core APIs for visitors' controls. Todo-board ticket `n004`.
+Status: Ash accepted the recommendations below on 2026-12-29. Steps 1 and 2 of
+the build order are built: Studio themes (`docs/guide/extend/themes.md`) and the
+core APIs for visitors' controls (`docs/guide/build/visitor-controls.md`). Next
+is step 3, the kit. Todo-board ticket `n004`.
 
 **In short.** "Theming" covers two different jobs, and they need different
 answers:
@@ -196,6 +197,26 @@ to Studio's store, and AGPL.
 - No eval yet: `devEnv/evals` gives an agent Studio's MCP tools and nothing
   else, and a theme is a change to code. It needs a harness that hands over a
   small project.
+
+### Step 2 as built
+
+- `controls()` and `describeProps()` are in `backstage/core/src/controls.ts`, a
+  bundle of its own (5.9 KiB gzipped; CI fails over 8). It imports neither core
+  nor core-lite: a prop pointer's root is the internal object, which has the
+  methods it needs. So one build serves both.
+- The visitor's layer is `_visitorValues` in `SheetObject`, over keyframes and
+  under a remote editor's values.
+- Editing a prop in Studio drops the visitor's value for it. Otherwise the edit
+  would have no visible effect.
+- `field.set()` takes an `<input>`'s text, and `load()` takes JSON text from a
+  URL as it is. The demo needed both everywhere.
+- The kit can copy `panel.ts` of the demo
+  (`packages/playground/src/shared/visitor-controls/`). What was slow to write
+  there: styling range and colour inputs in every browser, a choice of options
+  with arrow keys, and an undo button per row. Missing: alpha for colours, a
+  number to type, and headings from `group`.
+- Not built from the table above: listing projects, and hearing about new sheets
+  and objects. Nothing needed them.
 
 ## Decisions
 
