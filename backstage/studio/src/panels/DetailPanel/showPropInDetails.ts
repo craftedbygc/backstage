@@ -12,6 +12,7 @@ import pointerDeep from '@unseenco/backstage-shared/utils/pointerDeep'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import {val} from '@unseenco/backstage/dataverse'
 import type {Pointer} from '@unseenco/backstage/dataverse'
+import {toggleVersionsPanel} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {matchesOutlineQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearchMatcher'
 import {outlineSelectedSheetObjects} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/dopeSheetSelectionHighlight'
@@ -32,7 +33,8 @@ import {MAX_SECTIONS, openSection, scrollToProp} from './shownProps'
 export function showPropInDetails(obj: SheetObject, pathToProp: PathToProp) {
   const listed = outlineSelectedSheetObjects().slice(0, MAX_SECTIONS)
   const inSection = listed.length > 1 && listed.includes(obj)
-  if (!inSection) selectSheetObjectInOutline(obj)
+  if (inSection) toggleVersionsPanel(false)
+  else selectSheetObjectInOutline(obj)
 
   const query = getDetailFilterQuery()
   if (query !== '' && !isShownByFilter(query, obj, pathToProp, inSection)) {

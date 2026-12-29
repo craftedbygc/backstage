@@ -1,4 +1,5 @@
 import type {SequenceEditorTree_SheetObject} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import {sheetObjectRowFoldsItsClip} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
 import type {Pointer} from '@unseenco/backstage/dataverse'
@@ -9,7 +10,6 @@ import {decideSheetObjectChildRow} from './PropWithChildrenRow'
 import GsapChildClipLeftRow from './GsapChildClipRow'
 import GsapScrollTriggerChildLeftRow from './GsapScrollTriggerChildRow'
 import {setCollapsedSheetItem} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/setCollapsedSheetObjectOrCompoundProp'
-import getStudio from '@unseenco/backstage/studio/getStudio'
 import {createStudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 import {
   gsapKindBadgeForSheetObject,
@@ -93,11 +93,7 @@ const LeftSheetObjectRow: React.FC<{
       isSelected={isSelected}
       toggleSelect={() => {
         // set selection to this sheet object on click
-        getStudio().transaction(({stateEditors}) => {
-          stateEditors.studio.historic.panels.outline.selection.set([
-            leaf.sheetObject,
-          ])
-        })
+        selectSheetObjectInOutline(leaf.sheetObject)
       }}
       toggleCollapsed={toggleCollapsed}
     >

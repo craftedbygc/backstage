@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Changes
+  - **Studio:** Clicking an object in the outline or the sequencer while the
+    Versions pane is open switches back to Details.
 - Docs
   - The **On this page** links can be clicked again on wide screens.
 

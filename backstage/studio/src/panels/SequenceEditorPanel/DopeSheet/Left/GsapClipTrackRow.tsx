@@ -1,10 +1,10 @@
 import type {SequenceEditorTree_GsapClipTrack} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/tree'
+import {selectSheetObjectInOutline} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/selectSheetObjectInOutline'
 import React from 'react'
 import AnyCompositeRow from './AnyCompositeRow'
 import GsapChildClipLeftRow from './GsapChildClipRow'
 import GsapPartLeftRow from './GsapPartRow'
 import {setCollapsedSheetItem} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/setCollapsedSheetObjectOrCompoundProp'
-import getStudio from '@unseenco/backstage/studio/getStudio'
 import {virtualRow} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/rowWindow'
 import {
   gsapKindBadgeForClipHasTimelineChildren,
@@ -30,11 +30,7 @@ const GsapClipTrackLeftRow: React.FC<{
       isCollapsed={leaf.isCollapsed}
       hasFoldedRows={leaf.hasParts}
       toggleSelect={() => {
-        getStudio().transaction(({stateEditors}) => {
-          stateEditors.studio.historic.panels.outline.selection.set([
-            leaf.sheetObject,
-          ])
-        })
+        selectSheetObjectInOutline(leaf.sheetObject)
       }}
       toggleCollapsed={() =>
         setCollapsedSheetItem(!leaf.isCollapsed, {

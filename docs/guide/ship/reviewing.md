@@ -41,8 +41,8 @@ agent's changes are waiting for you, Apply or Discard them first.
 ## The Versions panel
 
 Choose **Versions** next to **Details** in the toolbar. It takes the Details
-pane's place. Each row shows the version's name, who saved it, when, and how
-many changes it holds.
+pane's place, until you click an object in the outline or the sequencer. Each
+row shows the version's name, who saved it, when, and how many changes it holds.
 
 <Shot name="versions" alt="The Versions panel listing saved versions" />
 
