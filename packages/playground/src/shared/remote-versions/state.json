@@ -2,67 +2,7 @@
   "sheetsById": {
     "Launch": {
       "staticOverrides": {
-        "byObject": {
-          "Bottle": {
-            "scale": 1.08,
-            "tint": {
-              "r": 0.41568627450980394,
-              "g": 0.2980392156862745,
-              "b": 1,
-              "a": 1
-            },
-            "x": 560
-          },
-          "Headline": {
-            "color": {
-              "r": 0.796078431372549,
-              "g": 0.7686274509803922,
-              "b": 1,
-              "a": 1
-            },
-            "size": 188,
-            "text": "After dark.",
-            "y": 70
-          },
-          "Page / Badge": {
-            "color": {
-              "r": 0.5607843137254902,
-              "g": 0.4823529411764706,
-              "b": 1,
-              "a": 1
-            },
-            "shape": "hexagon",
-            "text": "Night\nrelease",
-            "x": 880,
-            "y": 380
-          },
-          "Page / Button": {
-            "color": {
-              "r": 0.796078431372549,
-              "g": 0.7686274509803922,
-              "b": 1,
-              "a": 1
-            },
-            "ink": {
-              "r": 0.043137254901960784,
-              "g": 0.03137254901960784,
-              "b": 0.1411764705882353,
-              "a": 1
-            },
-            "label": "Reserve a bottle"
-          },
-          "Page / Copy": {
-            "color": {
-              "r": 0.8627450980392157,
-              "g": 0.8470588235294118,
-              "b": 1,
-              "a": 0.8
-            },
-            "width": 340,
-            "x": 70,
-            "y": 300
-          }
-        }
+        "byObject": {}
       },
       "sequencesById": {
         "default": {
@@ -76,8 +16,32 @@
                   "type": "BasicKeyframedTrack",
                   "__debugName": "Headline:[\"reveal\"]",
                   "keyframes": [
-                    {"id":"k001","position":0.3,"connectedRight":true,"handles":[0.35,1,0.87,0],"type":"bezier","value":0},
-                    {"id":"k002","position":1.7,"connectedRight":false,"handles":[0.13,1,0.65,0],"type":"bezier","value":1}
+                    {
+                      "id": "k001",
+                      "position": 0.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.87,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k002",
+                      "position": 1.7,
+                      "connectedRight": false,
+                      "handles": [
+                        0.13,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
                   ]
                 }
               },
@@ -91,16 +55,64 @@
                   "type": "BasicKeyframedTrack",
                   "__debugName": "Bottle:[\"reveal\"]",
                   "keyframes": [
-                    {"id":"k004","position":0.7,"connectedRight":true,"handles":[0.35,1,0.87,0],"type":"bezier","value":0},
-                    {"id":"k005","position":2.7,"connectedRight":false,"handles":[0.13,1,0.65,0],"type":"bezier","value":1}
+                    {
+                      "id": "k004",
+                      "position": 0.7,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.87,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k005",
+                      "position": 2.7,
+                      "connectedRight": false,
+                      "handles": [
+                        0.13,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
                   ]
                 },
                 "t006": {
                   "type": "BasicKeyframedTrack",
                   "__debugName": "Bottle:[\"fill\"]",
                   "keyframes": [
-                    {"id":"k007","position":1.2,"connectedRight":true,"handles":[0.35,1,0.45,0],"type":"bezier","value":0},
-                    {"id":"k008","position":3.6,"connectedRight":false,"handles":[0.25,1,0.65,0],"type":"bezier","value":0.86}
+                    {
+                      "id": "k007",
+                      "position": 1.2,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k008",
+                      "position": 3.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0.86
+                    }
                   ]
                 }
               },
@@ -115,16 +127,64 @@
                   "type": "BasicKeyframedTrack",
                   "__debugName": "Page / Badge:[\"scale\"]",
                   "keyframes": [
-                    {"id":"k010","position":2.5,"connectedRight":true,"handles":[0.35,1,0.34,1.45],"type":"bezier","value":0},
-                    {"id":"k011","position":3.1,"connectedRight":false,"handles":[0.5,1,0.65,0],"type":"bezier","value":1}
+                    {
+                      "id": "k010",
+                      "position": 2.5,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.34,
+                        1.45
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k011",
+                      "position": 3.1,
+                      "connectedRight": false,
+                      "handles": [
+                        0.5,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
                   ]
                 },
                 "t012": {
                   "type": "BasicKeyframedTrack",
                   "__debugName": "Page / Badge:[\"rotation\"]",
                   "keyframes": [
-                    {"id":"k013","position":2.5,"connectedRight":true,"handles":[0.35,1,0.16,1],"type":"bezier","value":-70},
-                    {"id":"k014","position":3.4,"connectedRight":false,"handles":[0.3,1,0.65,0],"type":"bezier","value":12}
+                    {
+                      "id": "k013",
+                      "position": 2.5,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.16,
+                        1
+                      ],
+                      "type": "bezier",
+                      "value": -70
+                    },
+                    {
+                      "id": "k014",
+                      "position": 3.4,
+                      "connectedRight": false,
+                      "handles": [
+                        0.3,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 12
+                    }
                   ]
                 }
               },
@@ -139,8 +199,32 @@
                   "type": "BasicKeyframedTrack",
                   "__debugName": "Page / Copy:[\"opacity\"]",
                   "keyframes": [
-                    {"id":"k016","position":2.3,"connectedRight":true,"handles":[0.35,1,0.45,0],"type":"bezier","value":0},
-                    {"id":"k017","position":3.3,"connectedRight":false,"handles":[0.25,1,0.65,0],"type":"bezier","value":1}
+                    {
+                      "id": "k016",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k017",
+                      "position": 3.3,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
                   ]
                 }
               },
@@ -154,8 +238,32 @@
                   "type": "BasicKeyframedTrack",
                   "__debugName": "Page / Button:[\"opacity\"]",
                   "keyframes": [
-                    {"id":"k019","position":2.6,"connectedRight":true,"handles":[0.35,1,0.45,0],"type":"bezier","value":0},
-                    {"id":"k020","position":3.6,"connectedRight":false,"handles":[0.25,1,0.65,0],"type":"bezier","value":1}
+                    {
+                      "id": "k019",
+                      "position": 2.6,
+                      "connectedRight": true,
+                      "handles": [
+                        0.35,
+                        1,
+                        0.45,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "k020",
+                      "position": 3.6,
+                      "connectedRight": false,
+                      "handles": [
+                        0.25,
+                        1,
+                        0.65,
+                        0
+                      ],
+                      "type": "bezier",
+                      "value": 1
+                    }
                   ]
                 }
               },
@@ -166,46 +274,10 @@
           }
         }
       }
-    },
-    "Light": {
-      "staticOverrides": {
-        "byObject": {
-          "Backdrop": {
-            "accent": {
-              "r": 1,
-              "g": 0.30980392156862746,
-              "b": 0.6392156862745098,
-              "a": 1
-            },
-            "bottom": {
-              "r": 0.0784313725490196,
-              "g": 0.06274509803921569,
-              "b": 0.2823529411764706,
-              "a": 1
-            },
-            "glow": {
-              "r": 0.2901960784313726,
-              "g": 0.20784313725490197,
-              "b": 0.8392156862745098,
-              "a": 0.8
-            },
-            "glowX": 66,
-            "top": {
-              "r": 0.011764705882352941,
-              "g": 0.011764705882352941,
-              "b": 0.058823529411764705,
-              "a": 1
-            }
-          }
-        }
-      }
     }
   },
   "definitionVersion": "0.4.0",
   "revisionHistory": [
-    "CSXblXFH5p12KyyY",
-    "iH_hTzYPFDR95w2E",
-    "playground-remote-versions-f0ddfa",
-    "sample-midnight"
+    "playground-remote-versions-f0ddfa"
   ]
 }
