@@ -1269,3 +1269,69 @@ describeFull('animation clips', () => {
     expect(clips()[0].start).toBe(2)
   })
 })
+
+describe('custom prop types', () => {
+  const setupCustom = async () => {
+    const {sheet, projectId, ticker} = await setup()
+    const obj = sheet.publicApi.object('Custom', {
+      dial: t.custom('acme/dial', {
+        extends: t.number(1),
+        sanitize: (n) => (n < 0 ? undefined : n),
+      }),
+      stops: t.custom('acme/stops', {
+        default: [0, 1],
+        sanitize: (json) => (Array.isArray(json) ? json : undefined),
+        format: '[from, to]',
+      }),
+    })
+    return {obj, ticker, object: `${projectId}::Sheet::Custom`}
+  }
+
+  test('are described by name and format, and set as values or JSON text', async () => {
+    const {obj, ticker, object} = await setupCustom()
+    const {props} = ok(run('describeObject', {object}))
+    expect(props[0]).toMatchObject({type: 'number', custom: 'acme/dial'})
+    expect(props[1]).toMatchObject({
+      type: 'custom',
+      custom: 'acme/stops',
+      format: '[from, to]',
+      default: [0, 1],
+    })
+    ok(run('setStatic', {object, propPath: 'dial', value: 4}))
+    ok(run('setStatic', {object, propPath: 'stops', value: [2, 3]}))
+    ticker.tick()
+    expect(obj.value).toEqual({dial: 4, stops: [2, 3]})
+    ok(run('setStatic', {object, propPath: 'stops', value: '[4, 5]'}))
+    ticker.tick()
+    expect(obj.value.stops).toEqual([4, 5])
+  })
+
+  test('a value sanitize refuses is an error with the format', async () => {
+    const {object} = await setupCustom()
+    expect(
+      err(run('setStatic', {object, propPath: 'stops', value: 'red'})),
+    ).toMatchObject({code: 'INVALID_VALUE', hint: 'Format: [from, to]'})
+    expect(
+      err(run('setStatic', {object, propPath: 'dial', value: -1})).code,
+    ).toBe('INVALID_VALUE')
+  })
+
+  testFull('can be animated', async () => {
+    const {object} = await setupCustom()
+    ok(
+      run('animateProp', {
+        object,
+        propPath: 'stops',
+        keyframes: [
+          {time: 0, value: [0, 1]},
+          {time: 1, value: [2, 3]},
+        ],
+      }),
+    )
+    const track = ok(run('getTrack', {object, propPath: 'stops'}))
+    expect(track.keyframes.map((k: R) => k.value)).toEqual([
+      [0, 1],
+      [2, 3],
+    ])
+  })
+})

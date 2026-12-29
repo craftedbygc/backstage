@@ -19,6 +19,19 @@
     hard to read. `accentHex` still works, as short for `theme: {accent}`. There
     is a `backstage-theme` skill for coding agents. See
     [Themes](https://backstage.unseen.co/docs/guide/extend/themes).
+  - **Core, Studio:** Custom prop types. `types.custom()` gives a built-in type
+    its own control, or makes a new kind of value that saves, animates and
+    undoes like the rest. The control is plain DOM or any framework: register it
+    with `studio.extend({propEditors: [definePropEditor({…})]})`. Agents can
+    read and set these props too. See
+    [Custom prop types](https://backstage.unseen.co/docs/guide/extend/custom-props).
+  - **Three.js:** Scenes registered with `autoAddObject()` have an `environment`
+    prop: drop an `.hdr` file on it in Studio to light the scene, with a preview
+    of the file. `hdrFile()` and `loadHdr()` do the same for a prop of your own.
+    See
+    [Environment maps](https://backstage.unseen.co/docs/guide/integrations/three-js#environment-maps).
+  - **Core, Studio:** `types.file()` takes `accept: ['.glb']`, the file
+    extensions people can pick or drop.
 - Changes
   - **Studio:** Text on a button in a custom accent colour is black or white,
     whichever reads better. On dark it was white for more mid-tones, some of
@@ -27,6 +40,10 @@
     WCAG AA: bar labels and lengths in the sequencer, frame numbers between
     seconds, a keyframe popover's prop path, shortcuts on a highlighted menu
     item, and the merge dialog's scale and empty values.
+- Bug fixes
+  - **Studio:** Files picked for a `types.file()` prop, and images and files in
+    keyframes, no longer disappear when the page reloads, and are in the
+    exported zip.
 
 ## 0.8.1-dev.4
 

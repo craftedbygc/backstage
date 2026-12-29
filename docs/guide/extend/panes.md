@@ -8,7 +8,8 @@ order: 3
 A Studio extension adds your own toolbar items and panes, for tools that belong
 to your project: a scene switcher, a preset library, a map of your objects. The
 API is **experimental** and may change. For a few buttons on one object,
-[Details buttons](./details-buttons.md) need no extension.
+[Details buttons](./details-buttons.md) need no extension. To give a prop its
+own control, see [Custom prop types](./custom-props.md).
 
 ## Register an extension
 

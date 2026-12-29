@@ -106,6 +106,21 @@
   cursor: pointer;
 }
 
+/* An extension's editor under its label, at its own height. */
+.chip[data-layout='block'] {
+  height: auto;
+  flex-direction: column;
+  gap: 0;
+}
+
+.chip[data-layout='block'] > .propName {
+  min-height: var(--studio-row);
+}
+
+.chip[data-layout='block'] > .inputSlot {
+  padding-bottom: 10px;
+}
+
 .propName {
   display: flex;
   flex: none;

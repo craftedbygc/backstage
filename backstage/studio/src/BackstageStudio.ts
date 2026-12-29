@@ -41,6 +41,7 @@ import type BackstageSheetObject from '@unseenco/backstage/sheetObjects/Backstag
 import type BackstageSheet from '@unseenco/backstage/sheets/BackstageSheet'
 import type {__UNSTABLE_Project_OnDiskState} from '@unseenco/backstage'
 import type {RemoteVersionsOption} from '@unseenco/backstage/studio/remoteVersions/types'
+import type {PropEditorDefinition} from './propEditors/custom/propEditorDefinition'
 import {addDetailsButtons} from './panels/DetailPanel/detailsButtons/detailsButtonsRegistry'
 import type {
   DetailsButtonContext,
@@ -376,6 +377,12 @@ export interface IExtension {
    * `studio.panes.open()`.
    */
   panes?: Array<PaneClassDefinition<any>>
+
+  /**
+   * Controls for prop types made with `types.custom()`. See
+   * {@link definePropEditor}.
+   */
+  propEditors?: Array<PropEditorDefinition<any, any>>
 }
 
 /** Screen-space rectangle of the Studio's docked inner viewport (pixels). */

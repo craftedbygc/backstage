@@ -1,8 +1,12 @@
+import type {ISheet} from '@unseenco/backstage'
 import {types} from '@unseenco/backstage'
-import type {Color, Object3D} from 'three'
+import type {Color, Object3D, Scene} from 'three'
 import {eulerProps} from './angleProps'
 import {assignComponents} from './changedValues'
 import {applyBackstageRgbaToColor, colorToBackstageRgba} from './colorUtils'
+import {applyEnvironmentFile} from './environmentMap'
+import type {FileValue} from './environmentMap'
+import {hdrFile} from './hdrFile'
 
 type Rgba = {r: number; g: number; b: number; a: number}
 type Xyz = {x: number; y: number; z: number}
@@ -11,6 +15,7 @@ export type SceneValues = {
   background?: Rgba
   backgroundIntensity?: number
   backgroundBlurriness?: number
+  environment?: FileValue
   environmentIntensity?: number
   backgroundRotation?: Partial<Xyz>
   environmentRotation?: Partial<Xyz>
@@ -21,6 +26,8 @@ export type BuildScenePropsOptions = {
   exclude?: readonly string[]
   /** Only these keys, when set. */
   include?: readonly string[]
+  /** Where the files of the scene's props are. Without it, it has none. */
+  project?: ISheet['project']
 }
 
 type SceneLike = Record<string, unknown> & Object3D
@@ -44,6 +51,7 @@ export function isSceneObject(object: Object3D): boolean {
 /**
  * `scene` compound: background, environment and fog of a `Scene`. Colours are
  * edited in place; fog is the fog the scene has when it is registered.
+ * `environment` is an `.hdr` file that replaces the scene's environment map.
  */
 export function buildSceneProps(
   scene: Object3D,
@@ -77,6 +85,10 @@ export function buildSceneProps(
   }
   number('backgroundIntensity', {range: [0, Infinity]})
   number('backgroundBlurriness', {range: [0, 1]})
+  const {project} = options
+  if (track('environment') && project) {
+    props.environment = hdrFile('', {label: 'environment'})
+  }
   number('environmentIntensity', {range: [0, Infinity]})
 
   for (const key of ['backgroundRotation', 'environmentRotation'] as const) {
@@ -141,6 +153,10 @@ export function buildSceneProps(
       if (props[key] && next && isEuler(current)) {
         assignComponents(current, next)
       }
+    }
+
+    if (props.environment && values.environment && project) {
+      void applyEnvironmentFile(target as Scene, values.environment, project)
     }
 
     const currentFog = targetScene.fog as Record<string, unknown> | null

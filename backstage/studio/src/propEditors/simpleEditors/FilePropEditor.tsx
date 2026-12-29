@@ -9,9 +9,13 @@ import {useAssetDrop} from './useAssetDrop'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 
-const acceptsAnyFile = () => true
+/** Whether a file has one of the extensions, or there are none to have. */
+const isAccepted = (file: File, accept: string[] | undefined): boolean =>
+  !accept ||
+  accept.some((ext) => file.name.toLowerCase().endsWith(ext.toLowerCase()))
 
 function FilePropEditor({
+  propConfig: {accept},
   editingTools,
   value,
   mixed,
@@ -57,13 +61,18 @@ function FilePropEditor({
     async (event: React.ChangeEvent<$FixMe>) => {
       const file = event.target.files[0]
       // a cancelled dialog has no file
-      if (file) await upload(file)
+      // `accept` is only a filter in the dialog, which people can turn off
+      if (file && isAccepted(file, accept)) await upload(file)
       event.target.value = null
     },
-    [upload],
+    [upload, accept],
   )
 
-  const dropping = useAssetDrop(root, acceptsAnyFile, upload)
+  const dropping = useAssetDrop(
+    root,
+    (file) => isAccepted(file, accept),
+    upload,
+  )
 
   const empty = !mixed && !value?.id
   const name = mixed ? MIXED : value?.id
@@ -82,6 +91,7 @@ function FilePropEditor({
         ref={inputRef}
         className={styles.input}
         type="file"
+        accept={accept?.join(',')}
         onChange={onChange}
         onClick={(e) => e.stopPropagation()}
         autoFocus={autoFocus}

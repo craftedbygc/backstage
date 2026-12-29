@@ -152,6 +152,13 @@ export type {
 } from '@unseenco/backstage-shared/devServerProtocol'
 export type {IScrub} from './Scrub'
 export {definePane} from './BackstageStudio'
+export {definePropEditor} from './propEditors/custom/propEditorDefinition'
+export type {
+  EditedPropValue,
+  IEditedProp,
+  PropEditorContext,
+  PropEditorDefinition,
+} from './propEditors/custom/propEditorDefinition'
 export type {Ease, EasePresetsOption} from './easing/easePresets'
 export type {
   IStudio,

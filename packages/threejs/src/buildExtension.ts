@@ -10,6 +10,7 @@ import {pointerToPrism} from '@unseenco/backstage/dataverse'
 import {PerspectiveCamera} from 'three'
 import type {Camera, Object3D, Scene} from 'three'
 import type {ThreejsRenderer} from './types'
+import {hdrFileEditor} from './hdrFileEditor'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {EXTENSION_ID} from './constants'
 import {
@@ -1252,6 +1253,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
   const extension: IExtension = {
     id: EXTENSION_ID,
     panes: [cameraView.definition, sceneInspector.definition],
+    propEditors: [hdrFileEditor],
     toolbars: {
       global(set) {
         setToolbar = set

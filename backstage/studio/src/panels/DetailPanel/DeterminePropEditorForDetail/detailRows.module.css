@@ -170,6 +170,23 @@
   justify-content: stretch;
 }
 
+/* An extension's editor under its label, at its own height. */
+.row[data-layout='block'] {
+  align-items: flex-start;
+}
+
+.row[data-layout='block'] > .chip {
+  height: auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding-bottom: var(--studio-chip-pad-x);
+}
+
+.row[data-layout='block'] .lbl {
+  line-height: var(--studio-row);
+}
+
 /* Changed rows lift their label; transient values are italic. */
 .row:has(> .gut [data-prop-mark][data-changed]) .lbl,
 .grph:has(> .gut [data-prop-mark][data-changed]) .name {
