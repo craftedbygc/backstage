@@ -63,8 +63,12 @@ sheet id and object key, so don't rename them. See
 - **[Factories](guide/build/object-factories.md):**
   `sheet.factory(name, create)` lets people add objects in Studio.
 - **[Animation clips](guide/studio/animation-clips.md):** play one object's
-  keyframes on another, or move a camera along a
-  [path](guide/studio/camera-paths.md) (`types.path()`).
+  keyframes on another, a whole sheet on another's timeline
+  ([in code](guide/build/playback.md#sheets-played-by-another-sheet)), or move a
+  camera along a [path](guide/studio/camera-paths.md) (`types.path()`).
+- **[Custom prop types](guide/extend/custom-props.md):** `types.custom()` in
+  page code; `definePropEditor()` in `studio.extend({propEditors})` is the
+  control.
 - **[Sheet variants](guide/build/variants.md):** per-breakpoint values and
   sequences, `sheet.declareSequenceVariants([...])`.
 - **[Page mode](guide/build/scroll.md):**
@@ -79,6 +83,7 @@ sheet id and object key, so don't rename them. See
   from `/controls` lets visitors change props without Studio, with your own
   inputs or the [ready-made](guide/build/visitor-panel.md) `<bs-panel>` from
   `/controls/elements`. `describeProps()` gives types, ranges and options.
+  [Which to use](guide/build/visitor-controls.md#which-to-use)
 - **core-lite / studio-lite:** `@unseenco/backstage/core-lite` and
   `/studio-lite`, static props and variants only. Don't mix core and core-lite
   in one bundle. [Lite](guide/lite/index.md)
@@ -89,6 +94,10 @@ sheet id and object key, so don't rename them. See
   `studio.extend(devtools.extension)`.
 - **[Studio themes](guide/extend/themes.md):** `studio.initialize({theme})` sets
   colours for dark and light, corners, fonts and sizes.
+- **[One pane](guide/lite/single-pane.md):** `layout: 'single-pane'` replaces
+  Outline and Details; `'details-only'` is Studio for a site's visitors.
+- **Page takes the keyboard:**
+  [`studio.disableKeyboardShortcuts()`](guide/extend/scripting.md#keyboard).
 - **Dev server:** saves Studio's state to your JSON files. Vite:
   `backstageDevServer()` from `@unseenco/backstage/dev-server/vite`; otherwise
   `npx backstage dev`. Map project ids to files in `backstage.config.json`:
@@ -101,10 +110,10 @@ sheet id and object key, so don't rename them. See
 
 ## Workflow skills
 
-Before setup, Three.js or Studio-extension work, theming Studio, or editing it
-over MCP, read `skills/<name>/SKILL.md` (next to `dist/`): `backstage-setup`,
-`backstage-threejs`, `backstage-extension`, `backstage-theme`,
-`backstage-studio`.
+Before setup, Three.js work, adding panels or prop controls, theming Studio, or
+editing it over MCP, read `skills/<name>/SKILL.md` (next to `dist/`):
+`backstage-setup`, `backstage-threejs`, `backstage-extension`,
+`backstage-theme`, `backstage-studio`.
 
 ## State file rules
 

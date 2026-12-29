@@ -11,6 +11,20 @@ switches, on any props you choose. It needs no Studio, so it's fine to ship.
 This page is about inputs you make yourself. For a finished panel, use the
 [ready-made one](./visitor-panel.md): it takes what `controls()` returns.
 
+## Which to use
+
+| For visitors                                        | Use                                                                                       | Adds to your page     |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------- |
+| A panel, in your colours and fonts                  | [`<bs-panel>`](./visitor-panel.md)                                                        | About 13 KB           |
+| Inputs of your own design, or controls in the scene | `controls()`, on this page                                                                | About 3 KB            |
+| Undo, or a switch for [variants](./variants.md)     | Studio with [`layout: 'details-only'`](../lite/single-pane.md#let-visitors-change-things) | Studio, which is AGPL |
+
+For the people who edit, it's always Studio: in
+[one pane](../lite/single-pane.md) if you want it simple, or with
+[panes of your own](../extend/panes.md).
+
+## Set it up
+
 <DemoLink name="visitor-controls">
   Grow a flower with a panel made from plain inputs, then copy a link to it.
 </DemoLink>
@@ -75,6 +89,7 @@ it changes. So the input also follows keyframes, edits in Studio and `reset()`.
 | `group`                 | Label of the compound or prop group it's in, if any                    |
 | `object`, `sheet`       | Where the prop is                                                      |
 | `type`                  | `'number'`, `'rgba'`, `'boolean'`, `'string'`, `'stringLiteral'`, …    |
+| `custom`                | For a [custom type](../extend/custom-props.md): its name               |
 | `default`               | The value in code                                                      |
 | `range`, `step`         | For a number: its limits, and a good step for a slider                 |
 | `precision`, `display`  | For a number: decimals to show, and `'degrees'` if it's in radians     |

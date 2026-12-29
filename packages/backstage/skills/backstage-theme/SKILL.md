@@ -10,7 +10,7 @@ Read `node_modules/@unseenco/backstage/dist/docs/guide/extend/themes.md` first: 
 ## Who is it for?
 
 - **People who edit the project:** a theme, as below.
-- **Visitors of a public page** (say, sliders to play with an experiment): not a theme. Studio is an AGPL editor and hundreds of kilobytes; don't ship it as a public UI. Tell the person why, and use `<bs-panel>` from `@unseenco/backstage/controls/elements`, which takes the same theme object: see `dist/docs/guide/build/visitor-panel.md`. For a design it can't reach, write the inputs in the page's own markup on `controls()`: see `dist/docs/guide/build/visitor-controls.md`.
+- **Visitors of a public page** (say, sliders to play with an experiment): not a theme. Studio is an AGPL editor and hundreds of kilobytes; don't ship it as a public UI, unless visitors need undo or a switch for variants (`layout: 'details-only'`, `dist/docs/guide/lite/single-pane.md`). Tell the person why, and use `<bs-panel>` from `@unseenco/backstage/controls/elements`, which takes the same theme object: see `dist/docs/guide/build/visitor-panel.md`. For a design it can't reach, write the inputs in the page's own markup on `controls()`: see `dist/docs/guide/build/visitor-controls.md`.
 
 ## Steps
 

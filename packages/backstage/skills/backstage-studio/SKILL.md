@@ -74,6 +74,15 @@ before you judge the image:
 - `PAGE_NOT_VISIBLE` means the browser isn't drawing the tab: ask the person to
   bring it into view, then try again. Until then, `sampleValues` still works.
 
+## Custom values and files
+
+- A prop with `custom` in `describeObject` has a type of the project's own.
+  Follow its `format` if it has one, and give the whole value: it is replaced,
+  not merged.
+- Image and file props (`editable: false`), such as a Three.js scene's
+  `environment`, can't be set. Ask the person to drop the file on the prop in
+  Details.
+
 ## Variants
 
 A sheet can have variants, such as `default` and `mobile`: the same objects with

@@ -71,8 +71,8 @@ use `?review`.
   in the browser (in an effect or a client-only component), not while rendering.
 - **[Backstage Lite](../lite/index.md):** the same, importing
   `@unseenco/backstage/studio-lite` instead.
-- **For visitors, not reviewers:** with `layout: 'details-only'` they get only a
-  pane with the props
-  ([Let visitors change things](../lite/single-pane.md#let-visitors-change-things)).
+- **For visitors, not reviewers:** most pages want a
+  [visitor panel](../build/visitor-panel.md), without Studio. See
+  [which to use](../build/visitor-controls.md#which-to-use).
 - **React Three Fiber:**
   `{(import.meta.env.DEV || isStudioRequested()) && <BackstageDevtools />}`.

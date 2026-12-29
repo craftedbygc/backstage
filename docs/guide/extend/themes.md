@@ -26,10 +26,10 @@ studio.initialize({ theme })
 <Shot name="theme" alt="Studio with blue-black panes, an indigo accent, square corners and tighter rows" />
 
 A theme changes Studio only, never your page, and works the same in
-[Lite](../lite/index.md). It's for the people who edit: Studio is a development
-tool, so don't use a themed Studio as controls for a site's visitors. Those are
-[visitor controls](../build/visitor-controls.md), and their
-[ready-made panel](../build/visitor-panel.md) takes the same theme object.
+[Lite](../lite/index.md). It's for the people who edit. For a site's visitors,
+use the [visitor panel](../build/visitor-panel.md), which takes the same theme
+object and is far smaller than Studio
+([which to use](../build/visitor-controls.md#which-to-use)).
 
 ## Colours
 
@@ -96,8 +96,8 @@ A theme is plain JSON, so it can go in
 the page loads, and not on deployed sites. A theme in code replaces it, and
 shows from the start everywhere.
 
-`accentHex` is short for a theme with only `accent`. An accent in the theme wins
-over it.
+`accentHex` is short for a theme with only `accent`. An accent in a theme from
+code wins over it; it wins over one from the config file.
 
 People keep their own [settings](../studio/settings-and-layout.md#settings) for
 colour mode, UI scale and motion.

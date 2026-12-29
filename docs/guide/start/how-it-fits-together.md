@@ -103,11 +103,12 @@ What you set in Studio is saved in two places:
 
 ## What ships and what doesn't
 
-| Part                                     | When it runs                                                                       |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| `@unseenco/backstage` and the state file | On your live site                                                                  |
-| `@unseenco/backstage/studio`             | In development, or [when a reviewer asks for it](../ship/studio-on-a-live-site.md) |
-| The [dev server](../ship/dev-server.md)  | On your computer                                                                   |
+| Part                                             | When it runs                                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `@unseenco/backstage` and the state file         | On your live site                                                                  |
+| [Visitor controls](../build/visitor-controls.md) | On your live site, if you add them                                                 |
+| `@unseenco/backstage/studio`                     | In development, or [when a reviewer asks for it](../ship/studio-on-a-live-site.md) |
+| The [dev server](../ship/dev-server.md)          | On your computer                                                                   |
 
 ## Extensions
 

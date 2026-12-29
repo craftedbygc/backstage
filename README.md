@@ -14,6 +14,7 @@ For the original project, docs, and community, see [theatrejs.com](https://www.t
 | --- | --- |
 | [`@unseenco/backstage`](https://backstage.unseen.co/docs/guide/start/) | Runtime animation library (ships in production bundles) |
 | [`@unseenco/backstage/core-lite`](https://backstage.unseen.co/docs/guide/lite/) | Smaller runtime without sequence playback |
+| [`@unseenco/backstage/controls`](https://backstage.unseen.co/docs/guide/build/visitor-controls) | Lets a page's visitors change the props you choose, without Studio; a ready-made panel is `/controls/elements` |
 | [`@unseenco/backstage/studio`](https://backstage.unseen.co/docs/guide/reference/studio-options) | Visual editor (dev-time only) |
 | [`@unseenco/backstage/studio-lite`](https://backstage.unseen.co/docs/guide/lite/) | Smaller editor for static values (dev-time only) |
 | [`@unseenco/backstage/threejs`](https://backstage.unseen.co/docs/guide/integrations/three-js) | Three.js helpers (`autoAddObject`); the Studio extension is `/threejs/extension` (dev-time only), and React Three Fiber bindings are `/threejs/r3f` |

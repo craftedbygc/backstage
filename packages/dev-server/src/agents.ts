@@ -115,7 +115,7 @@ export function agentsBlock(opts: {version: string; docsIndex: string}) {
     '',
     '- Never hand-edit sequence or keyframe data in Backstage state JSON files; change animation in Studio.',
     '- After editing a state JSON file, run `npx backstage validate`.',
-    `- Workflow skills for setup, Three.js, Studio extensions and editing Studio over MCP: \`${skillsDir(
+    `- Workflow skills for setup, Three.js, panels and Studio extensions, themes and editing Studio over MCP: \`${skillsDir(
       opts.docsIndex,
     )}/*/SKILL.md\`.`,
     BLOCK_END,

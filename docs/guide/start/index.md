@@ -41,6 +41,7 @@ pause, then drag a keyframe and play it again.
 | No bundler                 | [A page without a bundler](./no-bundler.md)                                                                           |
 | GSAP or Anime.js           | [GSAP](../integrations/gsap.md) or [Anime.js](../integrations/animejs.md): keep your tweens and retime them in Studio |
 | No timeline, only settings | [Backstage Lite](../lite/index.md)                                                                                    |
+| Sliders for its visitors   | [Visitor controls](../build/visitor-controls.md)                                                                      |
 
 ## Pick where to start
 

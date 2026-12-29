@@ -96,6 +96,9 @@ no permission prompt, but the tab has to be in view.
 - **Add or delete objects.** [Add one](../studio/adding-objects.md) yourself,
   then ask the agent to edit it.
 - **See or change [sheet props](../build/sheets.md#sheet-level-props).**
+- **Pick files.** Image and file props, such as a scene's
+  [`environment`](../integrations/three-js.md#environment-maps), are yours to
+  set.
 - **Make a new camera path.** A developer has to add it in code first.
 - **Change your code.** These tools only reach Studio.
 

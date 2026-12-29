@@ -59,7 +59,7 @@ agent through one task and links to the docs above:
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `backstage-setup`     | adding Backstage to a project: install, Studio in development only, the [dev server](../ship/dev-server.md), a first object |
 | `backstage-threejs`   | driving a [Three.js](../integrations/three-js.md) scene: the `autoAdd*` helpers, the Studio extension, teardown             |
-| `backstage-extension` | writing a [Studio extension](../extend/panes.md): toolbar controls, panes, selection                                        |
+| `backstage-extension` | panels and [Studio extensions](../extend/panes.md), [controls for props](../extend/custom-props.md), panels for visitors    |
 | `backstage-theme`     | giving Studio a brand's colours, corners and fonts with a [theme](../extend/themes.md)                                      |
 | `backstage-studio`    | editing Studio over MCP: finding props, animating them, checking the preview                                                |
 
