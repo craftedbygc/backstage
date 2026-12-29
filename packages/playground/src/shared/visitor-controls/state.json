@@ -1,0 +1,153 @@
+{
+  "sheetsById": {
+    "Garden": {
+      "staticOverrides": {
+        "byObject": {}
+      },
+      "sequencesById": {
+        "default": {
+          "type": "PositionalSequence",
+          "length": 4,
+          "subUnitsPerUnit": 60,
+          "tracksByObject": {
+            "Flower": {
+              "trackData": {
+                "t-flower-open": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Flower:[\"open\"]",
+                  "keyframes": [
+                    {
+                      "id": "Cj0wAU7zYh",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 0.04
+                    },
+                    {
+                      "id": "gknDAW7I9_",
+                      "position": 3.6,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t-flower-turn": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Flower:[\"turn\"]",
+                  "keyframes": [
+                    {
+                      "id": "cKFmjM3TqR",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": -80
+                    },
+                    {
+                      "id": "qRlmjpFHvf",
+                      "position": 4,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"open\"]": "t-flower-open",
+                "[\"turn\"]": "t-flower-turn"
+              }
+            },
+            "Page / Name": {
+              "trackData": {
+                "t-name-opacity": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Page / Name:[\"opacity\"]",
+                  "keyframes": [
+                    {
+                      "id": "QqQgp-s6pA",
+                      "position": 0.9,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "8_KDKF-P4A",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 1
+                    }
+                  ]
+                },
+                "t-name-blur": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Page / Name:[\"blur\"]",
+                  "keyframes": [
+                    {
+                      "id": "raKjktux61",
+                      "position": 0.9,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 24
+                    },
+                    {
+                      "id": "WOP8MU5_MJ",
+                      "position": 2.3,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"opacity\"]": "t-name-opacity",
+                "[\"blur\"]": "t-name-blur"
+              }
+            },
+            "Page / Ground": {
+              "trackData": {
+                "t-ground-glow": {
+                  "type": "BasicKeyframedTrack",
+                  "__debugName": "Page / Ground:[\"glow\"]",
+                  "keyframes": [
+                    {
+                      "id": "IrbJLOrv_V",
+                      "position": 0,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 0
+                    },
+                    {
+                      "id": "H94rMHcKeJ",
+                      "position": 3,
+                      "connectedRight": true,
+                      "handles": [0.2, 1, 0.3, 0],
+                      "type": "bezier",
+                      "value": 0.3
+                    }
+                  ]
+                }
+              },
+              "trackIdByPropPath": {
+                "[\"glow\"]": "t-ground-glow"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["KyaDNX1FIBpEzQ5O"]
+}

@@ -39,6 +39,11 @@
       "import": "./dist/lenis.mjs",
       "require": "./dist/lenis.js"
     },
+    "./controls": {
+      "types": "./dist/controls.d.ts",
+      "import": "./dist/controls.mjs",
+      "require": "./dist/controls.js"
+    },
     "./studio-requested": {
       "types": "./dist/studio-requested.d.ts",
       "import": "./dist/studio-requested.mjs",

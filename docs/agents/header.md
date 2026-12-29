@@ -75,6 +75,9 @@ sheet id and object key, so don't rename them. See
   timelines and scroll triggers on the sequence (sheet options `gsap`,
   `animejs`). [GSAP](guide/integrations/gsap.md),
   [Anime.js](guide/integrations/animejs.md)
+- **[Visitor controls](guide/build/visitor-controls.md):** `controls([props])`
+  from `/controls` lets visitors change props, with inputs you write and no
+  Studio. `describeProps()` gives types, ranges and options.
 - **core-lite / studio-lite:** `@unseenco/backstage/core-lite` and
   `/studio-lite`, static props and variants only. Don't mix core and core-lite
   in one bundle. [Lite](guide/lite/index.md)

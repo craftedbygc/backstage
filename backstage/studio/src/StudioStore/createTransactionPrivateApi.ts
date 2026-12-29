@@ -121,6 +121,7 @@ export default function createTransactionPrivateApi(
             return
           }
           if (isUndoable && isLocked(root, path)) return
+          root.unsetVisitorValue(path)
           const isTransient = root.template.isTransientPropPath(path)
           const isStatic = root.template.isStaticPropPath(path)
 
@@ -354,6 +355,7 @@ export default function createTransactionPrivateApi(
 
         const unsetStaticOrKeyframeProp = (path: PathToProp) => {
           if (isUndoable && isLocked(root, path)) return
+          root.unsetVisitorValue(path)
           const propAddress = {...root.address, pathToProp: path}
           const isTransient = root.template.isTransientPropPath(path)
           const isStatic = root.template.isStaticPropPath(path)

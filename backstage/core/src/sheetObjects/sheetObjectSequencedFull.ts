@@ -13,6 +13,8 @@ import {
   getSequenceStateFromSheet,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
+import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
+import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import deepMergeWithCache from '@unseenco/backstage-shared/utils/deepMergeWithCache'
 import type {
   SerializableMap,
@@ -180,6 +182,19 @@ function getClipsReader(
       ],
     )
   })
+}
+
+/** Whether keyframes or an animation clip play a prop, in the variant shown. */
+export function isPropSequenced(obj: SheetObject, path: PathToProp): boolean {
+  return prism(() => {
+    const own = val(getSequencedValues(obj))
+    if (getDeep(own, path) !== undefined) return true
+
+    const readClips = val(getClipsReader(obj, true))
+    if (!readClips) return false
+    const values = readClips(0, own, val(obj.getUnsequencedValues()))
+    return getDeep(values, path) !== undefined
+  }).getValue()
 }
 
 export function mergeSequencedValuesIntoFinal(

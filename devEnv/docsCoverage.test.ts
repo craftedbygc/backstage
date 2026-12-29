@@ -91,6 +91,8 @@ const surfaces: Record<string, () => string[]> = {
   'threejs/r3f': () => exportedValues('packages/threejs/src/r3f.ts'),
   gsap: () => exportedValues('packages/gsap/src/index.ts'),
   animejs: () => exportedValues('packages/animejs/src/index.ts'),
+  controls: () => exportedValues(`${core}/controls.ts`),
+  'controls().*': () => members(`${core}/controls.ts`, 'Controls'),
   lenis: () => exportedValues(`${core}/lenis.ts`),
   'studio-requested': () => exportedValues(`${core}/studio-requested.ts`),
   react: () => exportedValues('packages/react/src/index.ts'),
