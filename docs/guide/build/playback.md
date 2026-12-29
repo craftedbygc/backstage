@@ -140,6 +140,29 @@ sheet.sequence.play()
 An `onChange()` on `sheet.sequence.pointer` keeps following the variant that was
 active when you subscribed.
 
+## Sheets played by another sheet
+
+In Studio, a sheet's timeline can
+[play another sheet](../studio/animation-clips.md#whole-sheets), such as a
+background that several pages share. Create both sheets, and play the one that
+has the clip:
+
+```ts
+const background = project.sheet('Background')
+const home = project.sheet('Home')
+// `Home` has a clip of `Background`, so this plays both
+home.sequence.play()
+```
+
+`background.sequence.position` then follows `home`. You can still call `play()`
+or set `position` on either: the one you moved last leads, and it starts from
+the position that shows, so nothing jumps. In a gap and after the last clip the
+background stays where the clip left it, and before the first clip `home` leaves
+it alone. When you unload `home`, the background stays where it is.
+
+`background.sequence.pointer.playing` is `true` only while the background plays
+by itself, not while `home` moves it.
+
 ## Read keyframes
 
 `getKeyframes()` gives a prop's keyframes, for timing something outside

@@ -206,6 +206,39 @@ function parseObjectAddress(
   })
 }
 
+/** A sheet on a clip tool, for its clips of other sheets: no `objectKey`. */
+export type ClipHostArg =
+  | ObjectAddressArg
+  | {projectId: string; sheetId: string; sheetInstanceId?: string}
+
+const sheetClipsId = (sheet: Sheet): string =>
+  [sheet.address.projectId, sheet.address.sheetId].join(ADDRESS_SEPARATOR)
+
+/** What clips are on: an object, or a sheet as a whole. */
+export function resolveClipHost(
+  studio: Studio,
+  arg: ClipHostArg,
+  path = 'object',
+): ResolvedObject {
+  let addr: {projectId: string; sheetId: string; sheetInstanceId?: string}
+  if (typeof arg === 'string') {
+    const parts = arg.split(ADDRESS_SEPARATOR)
+    if (parts.length !== 2) return resolveObject(studio, arg, path)
+    addr = {projectId: parts[0], sheetId: parts[1]}
+  } else {
+    if ('objectKey' in arg) return resolveObject(studio, arg, path)
+    addr = arg
+  }
+  const project = resolveProject(studio, addr.projectId, path)
+  const sheet = resolveSheet(project, addr.sheetId, addr.sheetInstanceId, path)
+  return {
+    project,
+    sheet,
+    obj: sheet.getWholeSheetObject()!,
+    id: sheetClipsId(sheet),
+  }
+}
+
 export function resolveObject(
   studio: Studio,
   arg: ObjectAddressArg,

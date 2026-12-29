@@ -65,6 +65,9 @@ Right-click an object. An item only appears where it can do something.
 | **Duplicate** / **Delete**                                  | objects [added in Studio](./adding-objects.md) only                                |
 | **Use shared values** / **Use these values on every sheet** | [shared objects](../build/shared-objects.md) only                                  |
 
+Right-click a sheet for **Add sheet to sequence…**, which plays
+[another sheet](./animation-clips.md#whole-sheets) on its timeline.
+
 A sheet where you can [add objects](./adding-objects.md) has a plus beside it.
 Right-click a project for **Open state file** (with the dev server).
 

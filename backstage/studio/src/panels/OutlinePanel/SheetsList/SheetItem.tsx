@@ -27,6 +27,8 @@ import {
   useFactoryNames,
   useNewObject,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/NewObject'
+import {getAddSheetClipMenuItems} from '@unseenco/backstage/studio/sequenceClips/addClipRequest'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {useOutlineSearchQuery} from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
@@ -70,10 +72,14 @@ const SheetItemContent: React.FC<{
     menuItems,
     isOpen: isNaming,
   } = useNewObject(sheet, useFactoryNames(sheet), addButtonRef)
+  const contextMenuItems = [
+    ...menuItems,
+    ...(isBackstageLiteStudio() ? [] : getAddSheetClipMenuItems(sheet)),
+  ]
   const [contextMenu] = useContextMenu(headerNode, {
-    menuItems,
+    menuItems: contextMenuItems,
     displayName: 'Outline sheet',
-    disabled: menuItems.length === 0,
+    disabled: contextMenuItems.length === 0,
   })
 
   const row = usePrism(() => {

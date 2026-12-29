@@ -230,6 +230,7 @@ const SequenceEditorPanelContainer: React.FC<{
 }> = ({layoutP, sheetKey, isDocked, setContainerRef}) => {
   const graphEditorOpen = useVal(layoutP.graphEditorDims.isOpen)
   const leftWidth = useVal(layoutP.leftDims.width)
+  const sheet = useVal(layoutP.sheet)
 
   return (
     <PanelWrapper
@@ -252,7 +253,7 @@ const SequenceEditorPanelContainer: React.FC<{
           <GraphEditor key={sheetKey + '-graphEditor'} layoutP={layoutP} />
         )}
         <RightOverlay layoutP={layoutP} />
-        <SequencerFilterField leftWidth={leftWidth} />
+        <SequencerFilterField sheet={sheet} leftWidth={leftWidth} />
         <LeftColumnResizeHandle layoutP={layoutP} leftWidth={leftWidth} />
       </FrameStampPositionProvider>
     </PanelWrapper>
