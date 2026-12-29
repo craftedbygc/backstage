@@ -44,6 +44,8 @@
   - **Studio:** Files picked for a `types.file()` prop, and images and files in
     keyframes, no longer disappear when the page reloads, and are in the
     exported zip.
+  - **Studio:** Replacing the file of an image or file prop is one undo step. It
+    used to be two, the first of which left the prop empty.
 
 ## 0.8.1-dev.4
 

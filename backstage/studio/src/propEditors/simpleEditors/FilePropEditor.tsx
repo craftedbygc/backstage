@@ -5,6 +5,7 @@ import {Package, Trash} from '@unseenco/backstage/studio/uiComponents/icons'
 import React, {useCallback, useLayoutEffect, useRef, useState} from 'react'
 import styles from './AssetPropEditor.module.css'
 import {MIXED} from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
+import {uploadAsset} from './uploadAsset'
 import {useAssetDrop} from './useAssetDrop'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
@@ -38,23 +39,8 @@ function FilePropEditor({
   }, [hostClickRef, openFileDialog])
 
   const upload = useCallback(
-    async (file: File) => {
-      // Mixed ones have no single value to go back to
-      if (!mixed) {
-        editingTools.permanentlySetValue({type: 'file', id: undefined})
-      }
-      const fileId = await editingTools.createAsset(file)
-
-      if (!fileId) {
-        if (!mixed) editingTools.permanentlySetValue(value)
-      } else {
-        editingTools.permanentlySetValue({
-          type: 'file',
-          id: fileId,
-        })
-      }
-    },
-    [editingTools, value, mixed],
+    (file: File) => uploadAsset(editingTools, 'file', file, mixed),
+    [editingTools, mixed],
   )
 
   const onChange = useCallback(

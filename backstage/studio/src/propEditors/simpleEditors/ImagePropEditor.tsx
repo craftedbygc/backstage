@@ -12,6 +12,7 @@ import React, {
 } from 'react'
 import styles from './AssetPropEditor.module.css'
 import {MIXED} from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
+import {uploadAsset} from './uploadAsset'
 import {useAssetDrop} from './useAssetDrop'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 
@@ -50,23 +51,8 @@ function ImagePropEditor({
   }, [hostClickRef, openFileDialog])
 
   const upload = useCallback(
-    async (file: File) => {
-      // Mixed ones have no single value to go back to
-      if (!mixed) {
-        editingTools.permanentlySetValue({type: 'image', id: undefined})
-      }
-      const imageId = await editingTools.createAsset(file)
-
-      if (!imageId) {
-        if (!mixed) editingTools.permanentlySetValue(value)
-      } else {
-        editingTools.permanentlySetValue({
-          type: 'image',
-          id: imageId,
-        })
-      }
-    },
-    [editingTools, value, mixed],
+    (file: File) => uploadAsset(editingTools, 'image', file, mixed),
+    [editingTools, mixed],
   )
 
   const onChange = useCallback(
