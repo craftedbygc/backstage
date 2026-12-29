@@ -30,7 +30,8 @@ import {
   paneViewportSize,
 } from './common'
 
-function isInteractiveTarget(event: MouseEvent): boolean {
+/** Pressing a control in a title bar doesn't start a drag. */
+export function isInteractiveTarget(event: MouseEvent): boolean {
   return event.composedPath().some((node) => {
     if (!(node instanceof HTMLElement)) return false
     if (node.isContentEditable) return true

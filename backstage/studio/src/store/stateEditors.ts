@@ -405,6 +405,11 @@ export namespace stateEditors {
         drafts().ahistoric.pinDetails = pinDetails
         if (pinDetails !== false) showTab(drafts().ahistoric, detailPanelId)
       }
+      export function setSinglePane(
+        changes: Partial<NonNullable<StudioAhistoricState['singlePane']>>,
+      ) {
+        Object.assign((drafts().ahistoric.singlePane ??= {}), changes)
+      }
       export function setPinNotifications(
         pinNotifications: StudioAhistoricState['pinNotifications'],
       ) {

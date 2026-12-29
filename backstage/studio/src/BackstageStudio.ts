@@ -1,4 +1,8 @@
 import type {
+  PaneAnchor,
+  StudioLayout,
+} from '@unseenco/backstage/studio/utils/studioLayout'
+import type {
   IProject,
   IRafDriver,
   ISheet,
@@ -632,6 +636,33 @@ export interface _StudioInitializeOpts {
    * Implicit when importing `@unseenco/backstage/studio-lite`.
    */
   mode?: 'full' | 'lite'
+
+  /**
+   * Which parts of Studio there are.
+   *
+   * - `'panes'`: the toolbar, Outline, Details and the sequencer
+   * - `'single-pane'`: one floating pane instead of Outline and Details, which
+   *   lists the objects as folders with their props in them
+   * - `'details-only'`: only that pane, for a site's visitors. It has no
+   *   toolbar and always the Lite interface.
+   *
+   * Default: `'panes'`
+   *
+   * @example
+   * ```ts
+   * studio.initialize({layout: 'single-pane', paneAnchor: 'bottom-left'})
+   * ```
+   */
+  layout?: StudioLayout
+
+  /**
+   * Where the pane of `'single-pane'` and `'details-only'` is until someone
+   * drags it: a corner, or a distance in pixels from the sides of the window,
+   * such as `{right: 40, top: 120}`.
+   *
+   * Default: `'top-right'`
+   */
+  paneAnchor?: PaneAnchor
 }
 
 /**

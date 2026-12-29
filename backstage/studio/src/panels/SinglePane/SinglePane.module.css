@@ -1,0 +1,180 @@
+/* The single pane: a floating card like Details, with every object as a
+   folder. Its place and size are inline (see `anchorPane.ts`). */
+
+/* ---- Title bar ---- */
+
+.bar {
+  height: 34px;
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px 0 4px;
+  border-bottom: 1px solid var(--studio-line-soft);
+}
+
+.bar[data-collapsed] {
+  border-bottom-color: transparent;
+}
+
+.bar b {
+  flex: 1;
+  min-width: 0;
+  margin-left: 4px;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collapse svg {
+  transition: transform var(--studio-t-fast) var(--studio-ease);
+}
+
+.collapse[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+.handle {
+  cursor: ew-resize;
+}
+
+/* ---- Folders ---- */
+
+/* The bar is outside what scrolls, so the filter sticks to the top. */
+.body {
+  --detail-head-h: 0px;
+}
+
+.folders {
+  display: flex;
+  flex-direction: column;
+  /* clear of the scrollbar */
+  padding: 4px 10px 8px 6px;
+}
+
+/* The filter's own padding is already above the first folder. */
+.body > div + .folders {
+  padding-top: 0;
+}
+
+.folder {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  height: 30px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+  scroll-margin: 52px 0 8px;
+  border-radius: var(--studio-radius);
+}
+
+.title:hover {
+  background: var(--studio-hover);
+}
+
+.title[data-selected] {
+  background: var(--studio-accent-soft);
+}
+
+.toggle {
+  height: 100%;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--studio-text-3);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 0;
+}
+
+.toggle > svg {
+  flex: none;
+  transition: transform var(--studio-t-fast) var(--studio-ease);
+}
+
+.toggle[aria-expanded='false'] > svg {
+  transform: rotate(-90deg);
+}
+
+.toggle b {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--studio-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.toggle span {
+  min-width: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+  font-size: var(--studio-fs-sm);
+  text-overflow: ellipsis;
+}
+
+.marks {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* A guide under the chevron, as nested props have. */
+.content {
+  display: flex;
+  flex-direction: column;
+  margin-left: 11.5px;
+  padding: 2px 0 6px 5px;
+  border-left: 1px solid var(--studio-line-soft);
+}
+
+:global([data-for-visitors]) .content {
+  padding-left: 9px;
+}
+
+/* Folders in an object that has props of its own. */
+.content > div + .folder {
+  margin-top: 4px;
+}
+
+/* Several sheets' and objects' buttons can show, so they aren't kept in view. */
+.content > :global([data-testid='DetailPanel-Buttons']),
+.folders > :global([data-testid='DetailPanel-Buttons']) {
+  position: static;
+  margin-top: 0;
+  border-top: 0;
+}
+
+/* The variants, and the plus for new objects. */
+.sheetRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 6px;
+}
+
+.note {
+  margin: 0;
+  padding: 10px 14px 14px;
+  color: var(--studio-text-3);
+}

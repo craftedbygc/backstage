@@ -11,7 +11,21 @@ import savedState from './state.json'
  * editable values. It has props, variants and the saved state, but no sequencer.
  */
 const PROJECT_ID = 'Backstage Lite'
-studio.initialize(demoStudio(PROJECT_ID, httpVersionsProvider))
+
+/** `?layout=` tries the ways to show Studio. */
+const layouts = [
+  {id: 'panes', label: 'All panes'},
+  {id: 'single-pane', label: 'Single pane'},
+  {id: 'details-only', label: 'For visitors'},
+] as const
+const params = new URLSearchParams(location.search)
+const layoutIndex = Math.max(
+  layouts.findIndex(({id}) => id === params.get('layout')),
+  0,
+)
+const layout = layouts[layoutIndex].id
+
+studio.initialize({...demoStudio(PROJECT_ID, httpVersionsProvider), layout})
 
 const project = getProject(PROJECT_ID, {state: savedState})
 const sheet = project.sheet('Card page')
@@ -20,9 +34,16 @@ sheet.declareSequenceVariants(['default', 'night'])
 const shell = mountDemoShell({
   studio,
   sequencer: false,
+  outline: layout === 'panes',
   title: 'Backstage Lite',
-  description:
-    'Select <strong>Card</strong> or <strong>Light</strong> and edit it. Pick <strong>night</strong> in the outline: it keeps its own values. The JSON is all your site has to ship.',
+  description: {
+    panes:
+      'Select <strong>Card</strong> or <strong>Light</strong> and edit it. Pick <strong>night</strong> in the outline: it keeps its own values. The JSON is all your site has to ship.',
+    'single-pane':
+      'Every object is a folder in one pane. Open <strong>Card</strong> and edit it, or drag the pane to another corner.',
+    'details-only':
+      'What visitors get when a site lets them change it: only the pane. Their changes stay in their own browser.',
+  }[layout],
   css,
   breakout: 0,
 })
@@ -166,6 +187,12 @@ function showState() {
   }, 120)
 }
 void project.ready.then(showState)
+
+const nextLayout = layouts[(layoutIndex + 1) % layouts.length]
+shell.addAction(nextLayout.label, () => {
+  params.set('layout', nextLayout.id)
+  location.search = params.toString()
+})
 
 // With Studio open the page shows the variant picked in the outline. Once it is
 // hidden, the site chooses for itself.

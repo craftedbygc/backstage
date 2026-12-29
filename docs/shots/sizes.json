@@ -43,6 +43,10 @@
     "width": 310,
     "height": 378
   },
+  "single-pane": {
+    "width": 310,
+    "height": 348
+  },
   "publish": {
     "width": 300,
     "height": 135

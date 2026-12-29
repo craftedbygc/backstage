@@ -62,6 +62,16 @@
   pointer-events: auto;
 }
 
+/* A site's visitors get no marks (`layout: 'details-only'`). */
+:global([data-for-visitors]) .list {
+  --gut-x: 0px;
+  --gut-w: 0px;
+}
+
+:global([data-for-visitors]) .gut {
+  display: none;
+}
+
 /* ---- Row ---- */
 
 .row {

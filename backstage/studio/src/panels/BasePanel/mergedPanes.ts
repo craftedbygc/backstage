@@ -13,6 +13,7 @@ import {settingsPaneOpen} from '@unseenco/backstage/studio/settings/settingsStor
 import {studioWindowSize} from '@unseenco/backstage/studio/styles/studioScale'
 import {isDockedMode} from '@unseenco/backstage/studio/UIRoot/isDockedMode'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {isSinglePane} from '@unseenco/backstage/studio/utils/studioLayout'
 import {panelDimsToPanelPosition} from './BasePanel'
 import type {PanelStuff} from './BasePanel'
 import {panelPositionToEdges} from './common'
@@ -58,8 +59,16 @@ export const floatingPanelsD: Prism<UIPanelId[]> = prism(() => {
   const docked = isDocked()
   const panels: UIPanelId[] = []
   if (!docked) {
-    if (val(ahistoric.pinOutline) !== false) panels.push(outlinePanelId)
-    if (val(ahistoric.pinDetails) !== false) panels.push(detailPanelId)
+    if (!isSinglePane() && val(ahistoric.pinOutline) !== false) {
+      panels.push(outlinePanelId)
+    }
+    if (
+      val(ahistoric.pinDetails) !== false &&
+      // The single pane can't be merged. What takes its place can.
+      (!isSinglePane() || rightPaneTitle() !== 'Details')
+    ) {
+      panels.push(detailPanelId)
+    }
     if (
       !isBackstageLiteStudio() &&
       val(ahistoric.pinSequenceEditor) !== false &&

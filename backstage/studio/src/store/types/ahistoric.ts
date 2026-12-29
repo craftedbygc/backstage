@@ -15,6 +15,7 @@ import type {PreviewSizes} from '@unseenco/backstage-shared/devServerProtocol'
 import type {PointableSet} from '@unseenco/backstage-shared/utils/PointableSet'
 import type {StudioSheetItemKey} from '@unseenco/backstage-shared/utils/ids'
 import type {PanelPosition} from './historic'
+import type {PanePlace} from '@unseenco/backstage/studio/panels/SinglePane/anchorPane'
 
 export type KeyframeWithPathToPropFromCommonRoot = {
   pathToProp: (string | number)[]
@@ -77,6 +78,13 @@ export type StudioAhistoricState = {
    * `historic.panelPositions`.
    */
   mergedPanes?: StrictRecord<UIPanelId, MergedPanes>
+  /** The pane of the single pane layout. */
+  singlePane?: {
+    /** Where it was dragged to. */
+    place?: PanePlace
+    width?: number
+    collapsed?: boolean
+  }
   /** The pane showing in the side column. Can be one that isn't in it any more. */
   activeDockedPane?: PaneInstanceId
   /**

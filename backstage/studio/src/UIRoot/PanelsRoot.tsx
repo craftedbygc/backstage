@@ -12,6 +12,7 @@ import {
 import OutlinePanel from '@unseenco/backstage/studio/panels/OutlinePanel/OutlinePanel'
 import SequenceEditorPanel from '@unseenco/backstage/studio/panels/SequenceEditorPanel/SequenceEditorPanel'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
+import {isSinglePane} from '@unseenco/backstage/studio/utils/studioLayout'
 import {usePrism, useVal} from '@unseenco/backstage/react'
 import RightPanes from './RightPanes'
 
@@ -25,7 +26,7 @@ const PanelsRoot: React.FC = () => {
   return (
     <>
       <FloatingPanes />
-      {!outlineMerged && <OutlinePanel />}
+      {!isSinglePane() && !outlineMerged && <OutlinePanel />}
       {!detailsMerged && <RightPanes />}
       {!isBackstageLiteStudio() && sequencerOpen && !sequencerMerged && (
         <SequenceEditorPanel />

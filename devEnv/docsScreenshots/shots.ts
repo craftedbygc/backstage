@@ -355,6 +355,16 @@ export const shots: Record<string, Shot> = {
       return [merged]
     },
   },
+  'single-pane': {
+    demo: 'backstage-lite/?layout=single-pane&embed=details',
+    viewport: {width: 1280, height: 640},
+    async scene(page) {
+      const pane = testId(page, 'SinglePane')
+      await pane.getByRole('button', {name: 'Light', exact: true}).click()
+      await page.mouse.move(300, 300)
+      return [pane]
+    },
+  },
   publish: {
     demo: 'publishing/',
     async scene(page) {

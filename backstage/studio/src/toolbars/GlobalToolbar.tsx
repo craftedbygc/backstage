@@ -81,6 +81,7 @@ import {
 } from '@unseenco/backstage/studio/settings/settingsStore'
 import {closeStudio, visibilityShortcutLabel} from './StudioHiddenHint'
 import {shortcutLabel} from '@unseenco/backstage/studio/shortcuts/shortcuts'
+import {isSinglePane} from '@unseenco/backstage/studio/utils/studioLayout'
 import {isPanelShown} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanes'
 import {
   detailPanelId,
@@ -460,19 +461,21 @@ const GlobalToolbar: React.FC = () => {
       >
         <div className={styles.side}>
           <Cap>
-            <ToolButton
-              label="Outline"
-              shortcut={shortcutLabel('toggleOutline')}
-              data-testid="OutlinePanel-TriggerButton"
-              selected={outlineShown}
-              onClick={() => {
-                getStudio().transaction(({stateEditors}) => {
-                  stateEditors.studio.ahistoric.setPinOutline(!outlineShown)
-                })
-              }}
-            >
-              <Outline />
-            </ToolButton>
+            {!isSinglePane() && (
+              <ToolButton
+                label="Outline"
+                shortcut={shortcutLabel('toggleOutline')}
+                data-testid="OutlinePanel-TriggerButton"
+                selected={outlineShown}
+                onClick={() => {
+                  getStudio().transaction(({stateEditors}) => {
+                    stateEditors.studio.ahistoric.setPinOutline(!outlineShown)
+                  })
+                }}
+              >
+                <Outline />
+              </ToolButton>
+            )}
             {!isBackstageLiteStudio() && (
               <ToolButton
                 label="Sequencer"
@@ -489,20 +492,24 @@ const GlobalToolbar: React.FC = () => {
                 <TimelineIcon />
               </ToolButton>
             )}
-            <span className={styles.sep} />
-            <ToolButton
-              label={dockedMode ? 'Float panels' : 'Dock panels'}
-              data-testid="DockedLayout-ToggleButton"
-              onClick={() => {
-                getStudio().transaction(({stateEditors, drafts}) => {
-                  stateEditors.studio.ahistoric.setDockedMode(
-                    !isDockedMode(drafts.ahistoric.dockedMode),
-                  )
-                })
-              }}
-            >
-              <DockLayout docked={dockedMode} />
-            </ToolButton>
+            {!isSinglePane() && (
+              <>
+                <span className={styles.sep} />
+                <ToolButton
+                  label={dockedMode ? 'Float panels' : 'Dock panels'}
+                  data-testid="DockedLayout-ToggleButton"
+                  onClick={() => {
+                    getStudio().transaction(({stateEditors, drafts}) => {
+                      stateEditors.studio.ahistoric.setDockedMode(
+                        !isDockedMode(drafts.ahistoric.dockedMode),
+                      )
+                    })
+                  }}
+                >
+                  <DockLayout docked={dockedMode} />
+                </ToolButton>
+              </>
+            )}
             {!isRemoteEditorWindow() && (
               <ToolButton
                 label="Open in remote mode"
@@ -511,10 +518,13 @@ const GlobalToolbar: React.FC = () => {
                 <RemoteEditorIcon />
               </ToolButton>
             )}
-            <span className={styles.devices}>
-              <span className={styles.sep} />
-              <DevicePreviewControl />
-            </span>
+            {/* A preview needs docked mode. */}
+            {!isSinglePane() && (
+              <span className={styles.devices}>
+                <span className={styles.sep} />
+                <DevicePreviewControl />
+              </span>
+            )}
           </Cap>
           <ExtensionToolbar toolbarId="global" inToolbar />
         </div>

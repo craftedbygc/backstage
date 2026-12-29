@@ -244,6 +244,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
       contextMenuItems.push({
         type: 'normal',
         label: 'Reset all to default',
+        forVisitors: true,
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
             for (const path of getEditableLeaves()) {
@@ -258,6 +259,7 @@ export function useEditingToolsForCompoundProp<T extends SerializablePrimitive>(
       contextMenuItems.push({
         type: 'normal',
         label: 'Revert all to saved value',
+        forVisitors: true,
         callback: () => {
           getStudio()!.transaction(({stateEditors}) => {
             for (const {path, conf} of iteratePropType(
