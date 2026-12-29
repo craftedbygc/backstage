@@ -119,6 +119,7 @@ Lite mode and ignores `mode: 'full'`.
 
 ## Related
 
+- [One pane instead of many](./single-pane.md)
 - [Variants](../build/variants.md)
 - [Three.js with Lite](./three-js.md)
 - [Moving to full Backstage](./upgrading.md)

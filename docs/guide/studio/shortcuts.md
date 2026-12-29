@@ -114,9 +114,9 @@ Also in the scene:
 
 ## Panes
 
-| Action                                    | Keys     |
-| ----------------------------------------- | -------- |
-| Close a docked pane, with its tab focused | `Delete` |
+| Action                                              | Keys     |
+| --------------------------------------------------- | -------- |
+| Close a docked or merged pane, with its tab focused | `Delete` |
 
 ## Outline, details and sequencer lists
 

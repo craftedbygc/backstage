@@ -8,7 +8,8 @@ order: 1
 **Backstage Lite** is a smaller Backstage.js for apps that ship **static
 values** and **per-sheet variants**, with no timelines or playback. You edit
 layout and design values in Studio, export JSON, and apply the values from
-`onValuesChange`. To use it, [set it up](./setup.md).
+`onValuesChange`. To use it, [set it up](./setup.md). Studio can also be
+[one small pane](./single-pane.md), for you or for your visitors.
 
 This page runs on Lite, with `studio-lite` around it. Change the card, or click
 **night** in the outline to see its other variant:

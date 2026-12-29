@@ -1,3 +1,13 @@
+import {isPanelShown} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanes'
+import {
+  detailPanelId,
+  outlinePanelId,
+  sequencerPanelId,
+} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
+import {
+  isDetailsOnly,
+  isSinglePane,
+} from '@unseenco/backstage/studio/utils/studioLayout'
 import {useEffect} from 'react'
 import {val} from '@unseenco/backstage/dataverse'
 import {
@@ -94,14 +104,23 @@ export function isStudioOrBodyTarget(path: readonly EventTarget[]): boolean {
   if (target === document.body || target === document.documentElement) {
     return true
   }
-  return path.some(
-    (el) => el instanceof Element && STUDIO_ROOT_IDS.includes(el.id),
-  )
+  return isInStudio(path)
 }
+
+const isInStudio = (path: readonly EventTarget[]) =>
+  path.some((el) => el instanceof Element && STUDIO_ROOT_IDS.includes(el.id))
 
 /** Controls that use the arrow, Home and End keys themselves. */
 const OWNS_ARROWS =
   'input,select,textarea,[role=slider],[role=spinbutton],[role=menu],[role=listbox],[role=radiogroup],[role=tablist],[role=grid],[role=tree],[role=combobox]'
+
+/**
+ * Whether a site's visitor can use the shortcut in `layout: 'details-only'`.
+ * The page keeps its own undo unless the focus is in the pane.
+ */
+const isForVisitors = (id: ShortcutId, path: readonly EventTarget[]) =>
+  id === 'toggleStudio' ||
+  ((id === 'undo' || id === 'redo') && isInStudio(path))
 
 export function targetOwnsArrowKeys(target: EventTarget | undefined): boolean {
   return target instanceof Element && target.closest(OWNS_ARROWS) !== null
@@ -117,10 +136,6 @@ function setPin(
     else if (key === 'pinSequenceEditor') ed.setPinSequenceEditor(visible)
     else ed.setPinDetails(visible)
   })
-}
-
-function isPinned(key: 'pinOutline' | 'pinSequenceEditor' | 'pinDetails') {
-  return val(getStudio().atomP.ahistoric[key]) ?? true
 }
 
 type Handler = (e: KeyboardEvent) => boolean
@@ -168,10 +183,14 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
     return true
   },
   focusFilter,
-  toggleOutline: () => (setPin('pinOutline', !isPinned('pinOutline')), true),
+  toggleOutline: () => {
+    if (isSinglePane()) return false
+    setPin('pinOutline', !isPanelShown(outlinePanelId))
+    return true
+  },
   toggleSequencer: () => {
     if (isBackstageLiteStudio()) return false
-    setPin('pinSequenceEditor', !isPinned('pinSequenceEditor'))
+    setPin('pinSequenceEditor', !isPanelShown(sequencerPanelId))
     return true
   },
   toggleDetails: () => {
@@ -181,7 +200,7 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
       toggleSettingsPane(false)
       setPin('pinDetails', true)
     } else {
-      setPin('pinDetails', !isPinned('pinDetails'))
+      setPin('pinDetails', !isPanelShown(detailPanelId))
     }
     return true
   },
@@ -190,7 +209,7 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
     if (
       versionsPanelOpen.get() &&
       !settingsPaneOpen.get() &&
-      isPinned('pinDetails')
+      isPanelShown(detailPanelId)
     ) {
       setPin('pinDetails', false)
     } else {
@@ -232,6 +251,7 @@ export default function useKeyboardShortcuts() {
         const handler = handlers[id]
         if (!handler || !matchesShortcut(e, id)) continue
         if (hidden && id !== 'toggleStudio') return
+        if (isDetailsOnly() && !isForVisitors(id, path)) return
         if (!ANYWHERE.has(id) && !isStudioOrBodyTarget(path)) return
         if (NEEDS_ARROW_KEYS.has(id) && targetOwnsArrowKeys(path[0])) return
         if (!handler(e)) return

@@ -21,10 +21,34 @@ are cards over your full-size page:
   reachable;
 - resize from any edge or corner;
 - press a pane to bring it to the front;
-- close it with the **×** in its bar.
+- close it with the **×** in its bar;
+- [merge panes](#merge-floating-panes) into one with tabs.
 
 **Dock panels** switches back. Studio remembers your choice and the layout in
 this browser. **Reset state** → **Reset studio state…** puts the layout back.
+
+### Merge floating panes
+
+Drag a pane onto another's title bar. The bar says **Merge with** and that
+pane's name: let go, and they share one card, with a tab each. **Combine all
+panes** in a pane's bar does it for every open pane at once.
+
+<Shot name="merged-panes" alt="Outline, Details and two panes of the project merged into one floating pane with tabs" />
+
+Tabs work as in the [docked column](#panes), and you can drag them:
+
+- along the bar, to put them in another order;
+- off the bar, to take a pane out. An outline shows where it will float. Let go
+  on another pane's title bar to merge it with that one instead.
+
+**Pane options** (**⋯**) in the bar takes panes apart too:
+
+- **Float this pane** takes out the open tab;
+- **Split all panes** puts each one back where it was.
+
+The toolbar's buttons and shortcuts still show and hide each pane. For one
+that's behind another tab, they bring its tab to the front. The sequencer needs
+more room, so the card is wider while its tab is open.
 
 ## Panes
 

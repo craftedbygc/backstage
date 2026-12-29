@@ -1,8 +1,9 @@
 import {usePrism} from '@unseenco/backstage/react'
 import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
-import React, {useRef} from 'react'
+import React, {useEffect, useRef} from 'react'
 import {AlertDialog, Button} from '@unseenco/backstage/studio/primitives'
+import {isDetailsOnly} from '@unseenco/backstage/studio/utils/studioLayout'
 import {generateDiskStateRevision} from '@unseenco/backstage/studio/StudioStore/generateDiskStateRevision'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
 import {rememberStateContent} from '@unseenco/backstage-shared/utils/projectStateContentHash'
@@ -31,8 +32,28 @@ const StateConflictDialog: React.FC = () => {
     return undefined
   }, [])
 
-  if (!conflict) return null
+  // The choice is for a developer. Visitors get what the site has now.
+  const isDecided = isDetailsOnly()
+  useEffect(() => {
+    if (isDecided && conflict) replaceWithSaved(conflict)
+  }, [isDecided, conflict])
+
+  if (!conflict || isDecided) return null
   return <ConflictDialog key={conflict.projectId} conflict={conflict} />
+}
+
+function replaceWithSaved({projectId, onDiskState}: Conflict) {
+  getStudio().transaction(({drafts}) => {
+    drafts.historic.coreByProject[projectId] = onDiskState
+    const ahistoric = drafts.ahistoric.coreByProject[projectId]!
+    ahistoric.contentHashByRevision = rememberStateContent(
+      ahistoric.contentHashByRevision,
+      onDiskState,
+    )
+    drafts.ephemeral.coreByProject[projectId]!.loadingState = {
+      type: 'loaded',
+    }
+  })
 }
 
 const ConflictDialog: React.FC<{conflict: Conflict}> = ({conflict}) => {
@@ -73,20 +94,6 @@ const ConflictDialog: React.FC<{conflict: Conflict}> = ({conflict}) => {
     })
   }
 
-  const useSavedChanges = () => {
-    getStudio().transaction(({drafts}) => {
-      drafts.historic.coreByProject[projectId] = onDiskState
-      const ahistoric = drafts.ahistoric.coreByProject[projectId]!
-      ahistoric.contentHashByRevision = rememberStateContent(
-        ahistoric.contentHashByRevision,
-        onDiskState,
-      )
-      drafts.ephemeral.coreByProject[projectId]!.loadingState = {
-        type: 'loaded',
-      }
-    })
-  }
-
   return (
     <AlertDialog
       open
@@ -107,7 +114,7 @@ const ConflictDialog: React.FC<{conflict: Conflict}> = ({conflict}) => {
           <Button ref={firstButtonRef} onClick={keepMyChanges}>
             Keep my changes
           </Button>
-          <Button variant="primary" onClick={useSavedChanges}>
+          <Button variant="primary" onClick={() => replaceWithSaved(conflict)}>
             Use saved changes
           </Button>
         </>

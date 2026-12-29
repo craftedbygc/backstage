@@ -26,6 +26,8 @@ export type ContextMenuItem = {
   key?: string
   /** A destructive action, drawn in the danger colour (tray.css `.mi.danger`). */
   danger?: boolean
+  /** Also shown to a site's visitors, in `layout: 'details-only'`. */
+  forVisitors?: true
 }
 
 export type ChordialOptsFn = () => ChordialOpts

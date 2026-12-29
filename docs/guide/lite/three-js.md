@@ -1,6 +1,6 @@
 ---
 title: 'Three.js with Lite'
-order: 3
+order: 4
 ---
 
 # Three.js with Lite

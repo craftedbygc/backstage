@@ -13,31 +13,23 @@ import {ObjectIcon} from '@unseenco/backstage/studio/panels/OutlinePanel/outline
 import {usePrism} from '@unseenco/backstage/react'
 import {getOutlineSelection} from '@unseenco/backstage/studio/selectors'
 import useContextMenu from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
-import type {IContextMenuItem} from '@unseenco/backstage/studio/uiComponents/simpleContextMenu/useContextMenu'
 import useRefAndState from '@unseenco/backstage/studio/utils/useRefAndState'
 import {objectHasDivergedFromSavedState} from '@unseenco/backstage/studio/propEditors/objectHasDivergedFromSavedState'
 import {DIVERGED_FROM_SAVED_STATE_TITLE} from '@unseenco/backstage/studio/propEditors/savedStateTitles'
-import {getObjectResetMenuItems} from '@unseenco/backstage/studio/propEditors/objectResetMenuItems'
 import {describeSharing} from '@unseenco/backstage/studio/utils/sharedProps'
-import {openInEditorMenuItems} from '@unseenco/backstage/studio/devServer/openInEditor'
 import {
   HighlightedText,
   useOutlineSearchQuery,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlineSearch'
-import {getGsapStudioOutlineMenuItems} from '@unseenco/backstage/studio/gsap/gsapOutlineMenuItems'
 import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
 import {gsapStudioRegistryRevisionPointer} from '@unseenco/backstage-shared/gsap/gsapStudioRegistryRevision'
 import {val} from '@unseenco/backstage/dataverse'
 import {
   copyStatePointer,
-  getCopyPasteMenuItems,
   toggleCopyTarget,
 } from '@unseenco/backstage/studio/propEditors/copyPasteValues'
-import {
-  getCreatedObjectMenuItems,
-  getVariantMenuItems,
-  selectionMenuItemsD,
-} from '@unseenco/backstage/studio/panels/OutlinePanel/objectMenuItems'
+import {selectionMenuItemsD} from '@unseenco/backstage/studio/panels/OutlinePanel/objectMenuItems'
+import {getObjectRowMenuItems} from '@unseenco/backstage/studio/panels/OutlinePanel/objectRowMenuItems'
 import {
   clickObjectRow,
   getClickIntent,
@@ -46,7 +38,6 @@ import {
   selectRowForMenu,
 } from '@unseenco/backstage/studio/panels/OutlinePanel/outlineMultiSelect'
 import {
-  getAddClipMenuItems,
   getAddClipTick,
   toggleAddClipTarget,
 } from '@unseenco/backstage/studio/sequenceClips/addClipRequest'
@@ -114,37 +105,13 @@ export const ObjectItem: React.FC<{
     }
   }, [sheetObject])
 
-  const contextMenuItems = usePrism((): IContextMenuItem[] => {
-    const sheetAddress = sheetObject.sheet.address
-    const objectKey = sheetObject.address.objectKey
-    if (!isBackstageLiteStudio() && isGsapSheetObjectKey(objectKey)) {
-      val(gsapStudioRegistryRevisionPointer)
-      val(
-        sheetObject.template.project.pointers.historic.sheetsById[
-          sheetObject.address.sheetId
-        ],
-      )
-    }
-
-    if (isInMultiSelection(row)) return selectionMenuItemsD.getValue()
-
-    return [
-      ...(isBackstageLiteStudio()
-        ? []
-        : [
-            ...getGsapStudioOutlineMenuItems(sheetObject),
-            ...getAddClipMenuItems(sheetObject, variant),
-          ]),
-      ...getObjectResetMenuItems(sheetObject, variant),
-      ...getCopyPasteMenuItems(sheetObject),
-      ...openInEditorMenuItems(sheetAddress.projectId, {
-        sheetId: sheetAddress.sheetId,
-        objectKey,
-      }),
-      ...getVariantMenuItems([row]),
-      ...getCreatedObjectMenuItems([sheetObject]),
-    ]
-  }, [sheetObject, variant, row])
+  const contextMenuItems = usePrism(
+    () =>
+      isInMultiSelection(row)
+        ? selectionMenuItemsD.getValue()
+        : getObjectRowMenuItems(row),
+    [row],
+  )
 
   const selectForMenu = useCallback(() => selectRowForMenu(row), [row])
   const [contextMenu] = useContextMenu(headerNode, {

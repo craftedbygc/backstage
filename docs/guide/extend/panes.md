@@ -130,6 +130,10 @@ the page, and **Dock beside Details** in the pane's bar puts it back. Studio
 remembers which. A docked pane can be narrower than its `minSize`, down to 220
 pixels, so let the content wrap or scroll.
 
+In floating mode, people can
+[merge panes](../studio/settings-and-layout.md#merge-floating-panes) into one
+with tabs. `pane.focus()` brings a pane's tab to the front.
+
 ### Rendering
 
 `mount` gets a plain, empty DOM `node`. Render into it with anything, including
