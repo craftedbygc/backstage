@@ -78,4 +78,29 @@ describe('findCommonProps()', () => {
     ])
     expect(groups).toEqual([{label: 'One', props: ['b']}])
   })
+
+  test('custom types keep their control where all have the same one', () => {
+    const dial = (name: string) => t.custom(name, {extends: t.number(0)})
+    const point = (name: string) =>
+      t.custom(name, {default: {x: 0}, sanitize: () => ({x: 0})})
+    const {props} = common(
+      {
+        a: dial('acme/a'),
+        b: dial('acme/a'),
+        p: point('acme/p'),
+        q: point('acme/p'),
+      },
+      {
+        a: dial('acme/a'),
+        b: dial('acme/b'),
+        p: point('acme/p'),
+        q: point('acme/q'),
+      },
+    ) as any
+    expect(props.a.custom.name).toBe('acme/a')
+    // Both are numbers, so a number field fits
+    expect(props.b).toMatchObject({type: 'number', custom: undefined})
+    expect(props.p.custom.name).toBe('acme/p')
+    expect(props.q).toBe(undefined)
+  })
 })

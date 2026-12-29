@@ -1,13 +1,8 @@
 import React from 'react'
 import type {Pointer} from '@unseenco/backstage/dataverse'
-import type {
-  PropTypeConfig,
-  PropTypeConfig_AllSimples,
-} from '@unseenco/backstage/propTypes'
+import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
-import {simplePropEditorByPropType} from '@unseenco/backstage/studio/propEditors/simpleEditors/simplePropEditorByPropType'
 import type {PropConfigForType} from '@unseenco/backstage/studio/propEditors/utils/PropConfigForType'
-import type {ISimplePropEditorReactProps} from '@unseenco/backstage/studio/propEditors/simpleEditors/ISimplePropEditorReactProps'
 import DetailCompoundPropEditor from './DeterminePropEditorForDetail/DetailCompoundPropEditor'
 import DetailSimplePropEditor from './DeterminePropEditorForDetail/DetailSimplePropEditor'
 
@@ -46,15 +41,8 @@ const DeterminePropEditorForDetail: React.FC<
     // notice: enums are not implemented, yet.
     return <></>
   } else {
-    const PropEditor = simplePropEditorByPropType[propConfig.type]
-
     return (
       <DetailSimplePropEditor
-        SimpleEditorComponent={
-          PropEditor as React.FC<
-            ISimplePropEditorReactProps<PropTypeConfig_AllSimples>
-          >
-        }
         obj={obj}
         visualIndentation={visualIndentation}
         pointerToProp={pointerToProp}

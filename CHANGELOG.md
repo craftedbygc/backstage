@@ -26,6 +26,19 @@
     state, and can be reset, kept in `localStorage` or put in a link.
     `describeProps()` gives a prop's type, label, range, step and options. See
     [Visitor controls](https://backstage.unseen.co/docs/guide/build/visitor-controls).
+  - **Core, Studio:** Custom prop types. `types.custom()` gives a built-in type
+    its own control, or makes a new kind of value that saves, animates and
+    undoes like the rest. The control is plain DOM or any framework: register it
+    with `studio.extend({propEditors: [definePropEditor({…})]})`. Agents can
+    read and set these props too. See
+    [Custom prop types](https://backstage.unseen.co/docs/guide/extend/custom-props).
+  - **Three.js:** Scenes registered with `autoAddObject()` have an `environment`
+    prop: drop an `.hdr` file on it in Studio to light the scene, with a preview
+    of the file. `hdrFile()` and `loadHdr()` do the same for a prop of your own.
+    See
+    [Environment maps](https://backstage.unseen.co/docs/guide/integrations/three-js#environment-maps).
+  - **Core, Studio:** `types.file()` takes `accept: ['.glb']`, the file
+    extensions people can pick or drop.
 - Changes
   - **Studio:** A short hex colour doubles each digit, as in CSS: `#f80` is
     `#ff8800`. It was read as `#f80f80`.
@@ -36,6 +49,12 @@
     WCAG AA: bar labels and lengths in the sequencer, frame numbers between
     seconds, a keyframe popover's prop path, shortcuts on a highlighted menu
     item, and the merge dialog's scale and empty values.
+- Bug fixes
+  - **Studio:** Files picked for a `types.file()` prop, and images and files in
+    keyframes, no longer disappear when the page reloads, and are in the
+    exported zip.
+  - **Studio:** Replacing the file of an image or file prop is one undo step. It
+    used to be two, the first of which left the prop empty.
 
 ## 0.8.1-dev.4
 

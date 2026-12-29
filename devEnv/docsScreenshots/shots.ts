@@ -441,6 +441,15 @@ export const shots: Record<string, Shot> = {
       await seek(page, 2)
     },
   },
+  'custom-props': {
+    demo: 'custom-props/?embed=outline,details',
+    viewport: {width: 1280, height: 400},
+    async scene(page) {
+      await select(page, 'Photo')
+      await page.waitForTimeout(400)
+      return [detailsPane(page)]
+    },
+  },
   'custom-pane': {
     demo: 'studio-api/?embed=outline,details',
     viewport: {width: 1280, height: 560},

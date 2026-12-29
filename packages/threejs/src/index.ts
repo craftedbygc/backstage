@@ -22,6 +22,7 @@ export {
   mergeExcludeInput,
   resetBackstageThreejsConfig,
 } from './config'
+export {hdrFile, loadHdr} from './hdrFile'
 export {pathFromGLB} from './pathFromGLB'
 export {parseUniformGui} from './parseUniformGui'
 export {EXTENSION_ID} from './constants'

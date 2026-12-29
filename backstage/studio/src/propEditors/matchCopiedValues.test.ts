@@ -73,3 +73,16 @@ describe('planPaste', () => {
     expect(planPaste(copied, undefined)).toEqual({apply: [], skipped: 6})
   })
 })
+
+test('a new kind of value only pastes on its own type', () => {
+  const list = (name: string) =>
+    types.custom(name, {
+      default: [0],
+      sanitize: (json) => (Array.isArray(json) ? json : undefined),
+    })
+  const copied = collectValues(types.compound({a: list('acme/a')}), () => [1])
+  const pastedOn = (a: ReturnType<typeof list>) =>
+    planPaste(copied, types.compound({a})).apply.length
+  expect(pastedOn(list('acme/a'))).toBe(1)
+  expect(pastedOn(list('acme/b'))).toBe(0)
+})

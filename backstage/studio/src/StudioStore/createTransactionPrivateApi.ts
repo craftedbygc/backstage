@@ -8,7 +8,6 @@ import type {
 import {original} from 'immer'
 import get from 'lodash-es/get'
 import type {ITransactionPrivateApi} from './StudioStore'
-import forEachPropDeep from '@unseenco/backstage-shared/utils/forEachDeep'
 import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
 import {getPointerParts} from '@unseenco/backstage/dataverse'
@@ -21,6 +20,7 @@ import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import deepEqual from 'fast-deep-equal'
 import {
   getPropConfigByPath,
+  iteratePropType,
   propTypeConfigPersists,
 } from '@unseenco/backstage-shared/propTypes/utils'
 import {cloneDeepSerializableAndPrune} from '@unseenco/backstage/studio/utils/cloneDeepSerializableAndPrune'
@@ -348,17 +348,12 @@ export default function createTransactionPrivateApi(
       ensureRunning()
       const {root, path} = getPointerParts(pointer as Pointer<$FixMe>)
       if (isSheetObject(root)) {
-        const defaultValue = getDeep(
-          root.template.getDefaultValues().getValue(),
-          path,
-        )
-
         const propConfig = getPropConfigByPath(
           root.template.staticConfig,
           path,
         ) as PropTypeConfig
 
-        const unsetStaticOrKeyframeProp = <T>(value: T, path: PathToProp) => {
+        const unsetStaticOrKeyframeProp = (path: PathToProp) => {
           if (isUndoable && isLocked(root, path)) return
           root.unsetVisitorValue(path)
           const propAddress = {...root.address, pathToProp: path}
@@ -439,15 +434,11 @@ export default function createTransactionPrivateApi(
         }
 
         if (propConfig.type === 'compound') {
-          forEachPropDeep(
-            defaultValue,
-            (v, pathToProp) => {
-              unsetStaticOrKeyframeProp(v, pathToProp)
-            },
-            getPointerParts(pointer).path,
-          )
+          for (const leaf of iteratePropType(propConfig, path)) {
+            unsetStaticOrKeyframeProp(leaf.path)
+          }
         } else {
-          unsetStaticOrKeyframeProp(defaultValue, path)
+          unsetStaticOrKeyframeProp(path)
         }
       } else {
         throw new Error(
