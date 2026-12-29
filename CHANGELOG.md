@@ -37,6 +37,13 @@
     state, and can be reset, kept in `localStorage` or put in a link.
     `describeProps()` gives a prop's type, label, range, step and options. See
     [Visitor controls](https://backstage.unseen.co/docs/guide/build/visitor-controls).
+  - **Core, Core Lite:** A ready-made panel for visitors. `<bs-panel>` from
+    `@unseenco/backstage/controls/elements` makes a slider, colour picker,
+    switch, menu or text field for each prop you give `controls()`, in any
+    framework and without Studio. It takes a theme like Studio's, or CSS
+    variables and `::part()`. `createControl()` makes one control for a layout
+    of your own. See
+    [Visitor panel](https://backstage.unseen.co/docs/guide/build/visitor-panel).
   - **Core, Studio:** Custom prop types. `types.custom()` gives a built-in type
     its own control, or makes a new kind of value that saves, animates and
     undoes like the rest. The control is plain DOM or any framework: register it

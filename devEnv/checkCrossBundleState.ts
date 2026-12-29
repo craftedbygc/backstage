@@ -30,7 +30,25 @@ function readRegistryRevision(): number {
   return atom.get()
 }
 
-const CONTROLS_MAX_KIB = 8
+const CONTROLS_MAX_KIB = 5
+/** `controls` and the ready-made elements together. */
+const CONTROLS_WITH_ELEMENTS_MAX_KIB = 15
+
+function gzippedKib(file: string): number {
+  const {code} = esbuild.transformSync(fs.readFileSync(file, 'utf8'), {
+    minify: true,
+  })
+  return gzipSync(code).byteLength / 1024
+}
+
+function checkSize(name: string, kib: number, max: number): void {
+  if (kib > max) {
+    throw new Error(
+      `${name} is ${kib.toFixed(1)} KiB gzipped, over ${max}. Does it import core?`,
+    )
+  }
+  console.log(`${name}: ok (${kib.toFixed(1)} KiB gzipped)`)
+}
 
 function checkControls(): void {
   const dist = path.join(repoRoot, 'packages/backstage/dist')
@@ -58,16 +76,17 @@ function checkControls(): void {
     }
   }
 
-  const {code} = esbuild.transformSync(fs.readFileSync(file, 'utf8'), {
-    minify: true,
-  })
-  const kib = gzipSync(code).byteLength / 1024
-  if (kib > CONTROLS_MAX_KIB) {
-    throw new Error(
-      `controls is ${kib.toFixed(1)} KiB gzipped, over ${CONTROLS_MAX_KIB}. Does it import core?`,
-    )
-  }
-  console.log(`controls: ok (${kib.toFixed(1)} KiB gzipped)`)
+  const elementsFile = path.join(dist, 'core/controls-elements.js')
+  // Defines nothing here, but has to load on a server.
+  require(elementsFile)
+
+  const size = gzippedKib(file)
+  checkSize('controls', size, CONTROLS_MAX_KIB)
+  checkSize(
+    'controls with its elements',
+    size + gzippedKib(elementsFile),
+    CONTROLS_WITH_ELEMENTS_MAX_KIB,
+  )
 }
 
 function main(): void {

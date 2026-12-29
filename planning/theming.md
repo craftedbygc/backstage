@@ -1,9 +1,10 @@
 # Theming
 
-Status: Ash accepted the recommendations below on 2026-12-29. Steps 1 and 2 of
-the build order are built: Studio themes (`docs/guide/extend/themes.md`) and the
-core APIs for visitors' controls (`docs/guide/build/visitor-controls.md`). Next
-is step 3, the kit. Todo-board ticket `n004`.
+Status: Ash accepted the recommendations below on 2026-12-29. Steps 1 to 3 of
+the build order are built: Studio themes (`docs/guide/extend/themes.md`), the
+core APIs for visitors' controls (`docs/guide/build/visitor-controls.md`) and
+the kit (`docs/guide/build/visitor-panel.md`). Next is step 4, layout.
+Todo-board ticket `n004`.
 
 **In short.** "Theming" covers two different jobs, and they need different
 answers:
@@ -201,7 +202,7 @@ to Studio's store, and AGPL.
 ### Step 2 as built
 
 - `controls()` and `describeProps()` are in `backstage/core/src/controls.ts`, a
-  bundle of its own (5.9 KiB gzipped; CI fails over 8). It imports neither core
+  bundle of its own (3.3 KiB gzipped; CI fails over 5). It imports neither core
   nor core-lite: a prop pointer's root is the internal object, which has the
   methods it needs. So one build serves both.
 - The visitor's layer is `_visitorValues` in `SheetObject`, over keyframes and
@@ -217,6 +218,25 @@ to Studio's store, and AGPL.
   number to type, and headings from `group`.
 - Not built from the table above: listing projects, and hearing about new sheets
   and objects. Nothing needed them.
+
+### Step 3 as built
+
+- In `backstage/core/src/controlsElements/`, an entry point of its own
+  (`/controls/elements`), so a page that writes its own inputs doesn't pay for
+  it. It takes only types from `controls.ts`. The two are 12.6 KiB gzipped; CI
+  fails over 15.
+- It has its own variables, `--controls-*`, not Studio's: those change between
+  versions. A Studio theme can be given to it as it is; the values only Studio
+  has are ignored.
+- The colour mode follows the page's `color-scheme`, not the system: most pages
+  have one look. Text is light or dark by the panel's own colour.
+- On a touch screen a slider ignores a touch that turns out to be a scroll. The
+  browser's own slider doesn't, so dragging is ours; keys and screen readers
+  still use an `<input type="range">`.
+- Dragging a slider near the original value gets back to it, so the reset button
+  goes away.
+- No control for images, files, paths and custom types: the panel leaves them
+  out and says so in the console.
 
 ## Decisions
 

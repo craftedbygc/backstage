@@ -93,6 +93,12 @@ const surfaces: Record<string, () => string[]> = {
   animejs: () => exportedValues('packages/animejs/src/index.ts'),
   controls: () => exportedValues(`${core}/controls.ts`),
   'controls().*': () => members(`${core}/controls.ts`, 'Controls'),
+  'controls/elements': () =>
+    exportedValues(`${core}/controlsElements/index.ts`),
+  'themes for controls': () => [
+    ...members(`${core}/controlsElements/theme.ts`, 'ControlsTheme'),
+    ...members(`${core}/controlsElements/theme.ts`, 'ControlsThemeColors'),
+  ],
   lenis: () => exportedValues(`${core}/lenis.ts`),
   'studio-requested': () => exportedValues(`${core}/studio-requested.ts`),
   react: () => exportedValues('packages/react/src/index.ts'),

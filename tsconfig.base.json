@@ -32,6 +32,9 @@
       "@unseenco/backstage/controls": [
         "./backstage/core/src/controls.ts"
       ],
+      "@unseenco/backstage/controls/elements": [
+        "./backstage/core/src/controlsElements/index.ts"
+      ],
       "@unseenco/backstage/studio-requested": [
         "./backstage/core/src/studio-requested.ts"
       ],

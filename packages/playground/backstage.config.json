@@ -28,6 +28,7 @@
     "Studio on request": "src/shared/studio-on-request/state.json",
     "Three.js scenes": "src/shared/threejs-scenes/state.json",
     "Visitor controls": "src/shared/visitor-controls/state.json",
+    "Visitor panel": "src/shared/visitor-panel/state.json",
     "WebGPU and TSL": "src/shared/webgpu-and-tsl/state.json"
   }
 }

@@ -14,6 +14,7 @@ import {autoAddObject} from '@unseenco/backstage/threejs'
 import {buildExtension} from '@unseenco/backstage/threejs/extension'
 import {createLenisScrollDriver} from '@unseenco/backstage/lenis'
 import {controls, describeProps} from '@unseenco/backstage/controls'
+import {createControl} from '@unseenco/backstage/controls/elements'
 import {isStudioRequested} from '@unseenco/backstage/studio-requested'
 import {getProject as getLiteProject} from '@unseenco/backstage/core-lite'
 import liteStudio from '@unseenco/backstage/studio-lite'
@@ -42,6 +43,7 @@ export const checks: Array<true> = [
   true as NotAny<typeof buildExtension>,
   true as NotAny<typeof controls>,
   true as NotAny<typeof describeProps>,
+  true as NotAny<typeof createControl>,
   true as NotAny<typeof isStudioRequested>,
   true as NotAny<typeof createLenisScrollDriver>,
   true as NotAny<typeof getLiteProject>,
@@ -65,6 +67,12 @@ panel.set(obj.props.opacity, 0.5)
 panel.set(obj.props.position, {x: 1})
 // @ts-expect-error opacity is a number, not a string
 panel.set(obj.props.opacity, 'half')
+
+const panelElement = document.createElement('bs-panel')
+panelElement.controls = panel
+panelElement.theme = {accent: '#5b6cff', dark: {panel: '#111'}}
+// @ts-expect-error a radius is a number of px
+panelElement.theme = {radius: '4px'}
 
 obj.onValuesChange((values) => {
   const next: number = values.opacity

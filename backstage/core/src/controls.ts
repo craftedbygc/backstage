@@ -10,7 +10,6 @@ import type {PointerType} from '@unseenco/backstage/dataverse'
 import {
   getPointerParts,
   isPointer,
-  pointerToPrism,
   prism,
   val,
 } from '@unseenco/backstage/dataverse'
@@ -108,7 +107,7 @@ export type ControlField = PropDescription & {
   /** Puts back the value the page would have without the visitor. */
   reset(): void
   /**
-   * Calls `fn` with the value now, and each time it changes.
+   * Calls `fn` with the value now, and each time it or `isSet` changes.
    *
    * @returns A function that stops it.
    */
@@ -330,7 +329,14 @@ function createField(leaf: Leaf): ControlField {
     },
     reset: () => object.unsetVisitorValue(path),
     onChange: (fn: (value: unknown) => void) =>
-      object.onPrismChange(pointerToPrism(pointer), fn),
+      object.onPrismChange(
+        prism(() => {
+          const value = val(pointer)
+          const isSet = field.isSet
+          return prism.memo('state', () => ({value}), [value, isSet])
+        }),
+        (state) => fn(state.value),
+      ),
   }
   return field
 }
