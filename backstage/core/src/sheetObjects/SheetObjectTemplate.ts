@@ -47,7 +47,7 @@ import {
   getEffectiveStaticOverrideForObject,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
-import mergeDeep from '@unseenco/backstage-shared/utils/mergeDeep'
+import cloneDeep from '@unseenco/backstage-shared/utils/cloneDeep'
 import type {
   TransientPropPath,
   StaticPropPath,
@@ -532,14 +532,18 @@ export default class SheetObjectTemplate {
   }
 
   private _readStaticValues(sequenceVariant: SequenceVariantId) {
-    return this._readSavedMap(
-      'static:' + sequenceVariant,
+    return (
       getEffectiveStaticOverrideForObject(
         val(this.pointerToSheetState),
         sequenceVariant,
         this.address.objectKey,
-      ),
-      this.getTransientPropPaths(),
+        (saved, variant) =>
+          this._readSavedMap(
+            'static:' + variant,
+            saved,
+            this.getTransientPropPaths(),
+          ),
+      ) ?? emptyObject
     )
   }
 
@@ -656,11 +660,14 @@ export default class SheetObjectTemplate {
       `getStaticButNotSequencedOverrides:${sequenceVariant}`,
       () =>
         prism(() => {
-          const staticOverrides = val(this.getStaticValues(sequenceVariant))
-          const staticButNotSequencedOverrides = mergeDeep(
-            val(this.getSharedStaticValues()),
-            staticOverrides,
-          )
+          // A copy, since `unsetSequencedProps()` takes props out of it
+          const staticButNotSequencedOverrides = cloneDeep(
+            deepMergeWithCache(
+              val(this.getSharedStaticValues()),
+              val(this.getStaticValues(sequenceVariant)),
+              new WeakMap(),
+            ),
+          ) as SerializableMap
 
           if (!isBackstageLiteMode()) {
             unsetSequencedProps(

@@ -126,6 +126,10 @@
     longer removes the sheet that replaced it.
   - **Core Lite:** `val()` and `onChange()` work on `sheet.sequence.pointer`.
     They threw an error.
+  - **Core, Core Lite, Studio:** A variant's path or `types.custom()` value now
+    replaces the default variant's whole, as does an object's own value over a
+    shared one in Studio. The two were mixed: a variant's path of two points
+    over a default of three played with the third point still in it.
 - Docs
   - The **On this page** links can be clicked again on wide screens.
 

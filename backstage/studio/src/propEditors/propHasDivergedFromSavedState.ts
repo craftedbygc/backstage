@@ -9,6 +9,8 @@ import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import type {SequenceTrackId} from '@unseenco/backstage-shared/utils/ids'
+import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
+import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import {val} from '@unseenco/backstage/dataverse'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {getStudioActiveSequenceVariant} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
@@ -21,25 +23,24 @@ function staticOverrideAtPathDiffers(
   sequenceVariant: SequenceVariantId,
   objectKey: SheetObject['address']['objectKey'],
   pathToProp: PathToProp,
+  config: PropTypeConfig,
 ): boolean {
-  const currentStatic = getDeep(
-    getEffectiveStaticOverrideForObject(
-      currentSheetState,
-      sequenceVariant,
-      objectKey,
-    ) ?? {},
-    pathToProp,
-  )
-  const onDiskStatic = getDeep(
-    getEffectiveStaticOverrideForObject(
-      onDiskSheetState,
-      sequenceVariant,
-      objectKey,
-    ) ?? {},
-    pathToProp,
-  )
+  const staticAtPath = (sheetState: typeof currentSheetState) =>
+    getDeep(
+      getEffectiveStaticOverrideForObject(
+        sheetState,
+        sequenceVariant,
+        objectKey,
+        (saved) =>
+          config.deserializeAndSanitize(saved) as SerializableMap | undefined,
+      ) ?? {},
+      pathToProp,
+    )
 
-  return !deepEqual(currentStatic, onDiskStatic)
+  return !deepEqual(
+    staticAtPath(currentSheetState),
+    staticAtPath(onDiskSheetState),
+  )
 }
 
 function ahistoricStaticOverrideAtPathDiffers(
@@ -136,6 +137,7 @@ export function propHasDivergedFromSavedState(
       activeVariant,
       obj.address.objectKey,
       pathToProp,
+      val(obj.template.configPointer),
     )
   ) {
     return true

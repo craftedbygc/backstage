@@ -244,14 +244,14 @@ Core and core-lite from source, minified and gzipped:
 | core      | 58.6 KB | 49.7 KB |
 | core-lite | 33.6 KB | 26.8 KB |
 
-In its place are `isPlainObject`, `cloneDeep`, `mergeDeep` and `roundToDecimals`
-in `backstage/shared/src/utils`, helpers that were there (`setDeepImmutable`,
+In its place are `isPlainObject`, `cloneDeep` and `roundToDecimals` in
+`backstage/shared/src/utils`, helpers that were there (`setDeepImmutable`,
 `removePathFromObject`, `createDebouncedCallback`, which now keeps one timer
 while it is scheduled again) and plain JavaScript. Where they differ from
 lodash:
 
-- `cloneDeep` and `mergeDeep` keep class instances and functions as they are.
-  Lodash copied an instance, without its private fields.
+- `cloneDeep` keeps class instances and functions as they are. Lodash copied an
+  instance, without its private fields.
 - The tree of track ids has objects, not arrays, for numeric prop keys.
 
 Studio still uses lodash-es, and so does `@unseenco/backstage/react`, which is

@@ -19,7 +19,7 @@ import type {
   StrictRecord,
 } from '@unseenco/backstage-shared/utils/types'
 import cloneDeep from '@unseenco/backstage-shared/utils/cloneDeep'
-import mergeDeep from '@unseenco/backstage-shared/utils/mergeDeep'
+import deepMergeWithCache from '@unseenco/backstage-shared/utils/deepMergeWithCache'
 
 export const DEFAULT_SEQUENCE_VARIANT = 'default' as const
 
@@ -107,31 +107,39 @@ const mergedOverrides = new WeakMap<
   WeakMap<SerializableMap, SerializableMap>
 >()
 
+/**
+ * One object's static overrides as a variant shows them: its own on top of the
+ * default variant's. Compounds merge key by key, and paths and custom values are
+ * replaced whole. Saved JSON doesn't say which is which, so each variant's goes
+ * through `read` first.
+ */
 export function getEffectiveStaticOverrideForObject(
   sheetState: SheetState_Historic | undefined,
   variantId: SequenceVariantId,
   objectKey: ObjectAddressKey,
+  /** Reads saved values through the object's config, which marks the whole ones. */
+  read: (
+    saved: SerializableMap,
+    variantId: SequenceVariantId,
+  ) => SerializableMap | undefined,
 ): SerializableMap | undefined {
-  if (isSheetPropsObjectKey(objectKey)) {
-    return getDefaultStaticOverridesByObject(sheetState)?.[objectKey]
-  }
-
-  const defaultOverrides =
+  const savedDefault =
     getDefaultStaticOverridesByObject(sheetState)?.[objectKey]
+  const defaultOverrides =
+    savedDefault && read(savedDefault, DEFAULT_SEQUENCE_VARIANT)
 
-  if (variantId === DEFAULT_SEQUENCE_VARIANT) {
+  if (
+    variantId === DEFAULT_SEQUENCE_VARIANT ||
+    isSheetPropsObjectKey(objectKey) ||
+    !isObjectAssignedToSequenceVariant(sheetState, variantId, objectKey)
+  ) {
     return defaultOverrides
   }
 
-  const variantOverrides = isObjectAssignedToSequenceVariant(
-    sheetState,
-    variantId,
-    objectKey,
-  )
-    ? sheetState?.staticOverridesByVariant?.[variantId]?.byObject?.[objectKey]
-    : undefined
+  const savedVariant =
+    sheetState?.staticOverridesByVariant?.[variantId]?.byObject?.[objectKey]
+  const variantOverrides = savedVariant && read(savedVariant, variantId)
 
-  if (!defaultOverrides && !variantOverrides) return undefined
   if (!variantOverrides) return defaultOverrides
   if (!defaultOverrides) return variantOverrides
 
@@ -142,7 +150,11 @@ export function getEffectiveStaticOverrideForObject(
   }
   let merged = merges.get(variantOverrides)
   if (!merged) {
-    merged = mergeDeep(defaultOverrides, variantOverrides)
+    merged = deepMergeWithCache(
+      defaultOverrides,
+      variantOverrides,
+      new WeakMap(),
+    ) as SerializableMap
     merges.set(variantOverrides, merged)
   }
   return merged
