@@ -136,6 +136,13 @@ describeFull('sequence clips', () => {
     expect(xAt(4, 6, 10, 6, 4)).toEqual([20, 30, 50, 30, 20])
   })
 
+  test('clips stop playing a prop that a new instance makes static', async () => {
+    const {project, xAt} = await setup({clips: [clip()]})
+    expect(xAt(3)).toEqual([20])
+    project.sheet('Scene', 'other').object('Camera', props, {static: ['x']})
+    expect(xAt(3)).toEqual([0])
+  })
+
   test('trim is in the units of the source', async () => {
     const {xAt} = await setup({
       clips: [clip({sourceStart: 1, sourceEnd: 3, duration: 1})],

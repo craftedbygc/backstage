@@ -149,6 +149,8 @@ function getClipsReader(
       // Any edit of a source's sheet ends up here, but only its keyframes matter
       [
         config,
+        obj.template.getTransientPropPaths(),
+        obj.template.getStaticPropPaths(),
         clips,
         ...sources.flat().flatMap((s) => [s.encodedPath, s.track]),
         ...paths.flatMap((found) => [found?.path, found?.object]),
