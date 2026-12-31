@@ -1,229 +1,316 @@
-import type Ticker from '../Ticker'
 import type {$IntentionalAny, VoidFn} from '../types'
-import Stack from '../utils/Stack'
-import type {Prism} from './Interface'
+import {BasePrism} from './BasePrism'
+import type {IDependent, Prism} from './Interface'
 import {isPrism} from './Interface'
-import {
-  startIgnoringDependencies,
-  stopIgnoringDependencies,
-  pushCollector,
-  popCollector,
-  reportResolutionStart,
-  reportResolutionEnd,
-} from './discoveryMechanism'
-
-type IDependent = (msgComingFrom: Prism<$IntentionalAny>) => void
+import {forgetColdValues, mechanism, untracked} from './discoveryMechanism'
+import type {ICollector} from './discoveryMechanism'
 
 type ISubscribeFn = (fn: (val: $IntentionalAny) => void) => VoidFn
-
-/** What a hot prism remembers about each prism it depends on. */
-type IDependencyRecord = {
-  /** The dependency's value when the prism was last calculated. */
-  value: unknown
-  /** The last run (see `HotHandle._run`) that read this dependency. */
-  run: number
-}
 
 /** A subscription made by `prism.source()`. */
 type ISourceRecord = {
   subscribe: ISubscribeFn
   unsubscribe: VoidFn
-  /** The last run (see `HotHandle._run`) that used this source. */
+  /** The last run (see `PrismInstance._run`) that used this source. */
   run: number
 }
 
 const voidFn = () => {}
 
-class HotHandle<V> {
-  private _didMarkDependentsAsStale: boolean = false
-  private _isFresh: boolean = false
+/** With more dependencies than this, looking one up in a map is faster than going through them. */
+const MAX_DEPS_TO_SEARCH = 12
+
+/** How often a prism is brought up to date in a row, if each time changes what it depends on. */
+const MAX_UPDATES = 6
+
+/** How often a prism can be read again while it calculates. More than this and it depends on itself. */
+const MAX_DEPTH = 50
+
+/** The value of `PrismInstance._staleDep` when there is more than one. */
+const severalDeps = {}
+
+class PrismInstance<V> extends BasePrism<V> implements ICollector, IDependent {
+  /** Only there while the prism is hot, or remembers a cold value. */
+  private _lastValue: undefined | V = undefined
+  private _hasColdValue: boolean = false
 
   /**
-   * @internal
+   * What the prism depends on, in the order it was first read. Most calculations read the same in the same order as the
+   * one before, so `_collect()` rarely has to search. Only there while the prism is hot.
    */
-  protected _dependents: Set<IDependent> = new Set()
+  private _deps: undefined | BasePrism<unknown>[] = undefined
+  /** What was read, by index of `_deps`. */
+  private _depValues: undefined | unknown[] = undefined
+  /** The indexes of `_deps`, if there are many and one of them had to be looked up. */
+  private _depIndexes: undefined | Map<BasePrism<unknown>, number> = undefined
+  /** How many of `_deps` the calculation under way has read so far. */
+  private _depCount: number = 0
 
+  /** The dependency that went stale since the last update started, or `severalDeps`. */
+  private _staleDep: undefined | BasePrism<unknown> | typeof severalDeps =
+    undefined
   /**
-   * @internal
+   * Whether the next update has to calculate the value even if no dependency has changed: there is no value yet, or
+   * a `prism.source()` or `prism.state()` changed.
    */
-  protected _dependencies: Map<Prism<$IntentionalAny>, IDependencyRecord> =
-    new Map()
+  private _mustCalculate: boolean = true
+  /**
+   * Whether the update under way no longer counts, because the prism turned cold or finished another update meanwhile.
+   * What it still reads is not a dependency.
+   */
+  private _isAbandoned: boolean = false
 
-  /**
-   * Counts the calculations of this prism. Dependencies and sources are stamped with it when they're used, so the ones
-   * that a calculation no longer uses can be dropped without allocating a new collection on every run.
-   */
+  /** How many calculations are under way: more than one if the prism is read while it calculates. */
+  private _depth: number = 0
+  /** Counts the calculations, to know which sources the last one used. */
   private _run: number = 0
-  private _numberOfDepsInThisRun: number = 0
-
-  /**
-   * Almost every prism has zero or one source, so this is a lazily created array rather than a map.
-   */
+  /** Almost every prism has zero or one source, so this is an array rather than a map. */
   private _sources: undefined | ISourceRecord[] = undefined
+  private _hotScope: undefined | HotScope = undefined
 
-  protected _possiblyStaleDeps = new Set<Prism<unknown>>()
+  constructor(private readonly _fn: () => V) {
+    super()
+  }
 
-  private _scope: HotScope = new HotScope(
-    this as $IntentionalAny as HotHandle<unknown>,
-  )
+  _read(): V {
+    if (this._isFresh) return this._lastValue!
+    if (this._depth === MAX_DEPTH) {
+      console.error(
+        new Error(
+          'A prism depends on its own value, so it can never be calculated.',
+        ),
+      )
+      return undefined as $IntentionalAny
+    }
+    // More than one update only if something that the prism already read changes meanwhile
+    for (let i = 0; this.isHot && !this._isFresh; i++) {
+      if (i < MAX_UPDATES) this._update()
+      else this._giveUp()
+    }
+    return this.isHot ? this._lastValue! : this._readCold()
+  }
+
+  protected _goHot() {
+    this._forgetColdValue()
+    this._deps = []
+    this._depValues = []
+    this._read()
+  }
+
+  protected _goCold() {
+    const deps = this._deps
+    const scope = this._hotScope
+    const sources = this._sources
+    this._lastValue = undefined
+    this._deps = this._depValues = this._depIndexes = undefined
+    this._staleDep = undefined
+    this._mustCalculate = true
+    this._isAbandoned = true
+    this._hotScope = undefined
+    this._sources = undefined
+
+    if (deps) for (const dep of deps) dep._removeDependent(this)
+    scope?.cleanupEffects()
+    if (sources) {
+      for (const source of sources) safelyRun(source.unsubscribe, undefined)
+    }
+  }
 
   /**
-   * @internal
+   * Brings the value up to date, by calculating it if a dependency changed. The prism is fresh afterwards, unless
+   * something it depends on changed in the meantime.
    */
-  protected _lastValue: undefined | V = undefined
+  private _update() {
+    const staleDep = this._staleDep
+    const mustCalculate = this._mustCalculate
+    this._staleDep = undefined
+    // Until this is done, for whoever reads the prism meanwhile
+    this._mustCalculate = true
+    this._isAbandoned = false
 
-  /**
-   * If true, the prism is stale even though its dependencies aren't
-   * marked as such. This is used by `prism.source()` and `prism.state()`
-   * to mark the prism as stale.
-   */
-  private _forciblySetToStale: boolean = false
-
-  constructor(
-    private readonly _fn: () => V,
-    private readonly _prismInstance: PrismInstance<V>,
-  ) {
-    startIgnoringDependencies()
-    this.getValue()
-    stopIgnoringDependencies()
-  }
-
-  get hasDependents(): boolean {
-    return this._dependents.size > 0
-  }
-  removeDependent(d: IDependent) {
-    this._dependents.delete(d)
-  }
-  addDependent(d: IDependent) {
-    this._dependents.add(d)
-  }
-
-  destroy() {
-    for (const d of this._dependencies.keys()) {
-      d._removeDependent(this._reactToDependencyGoingStale)
+    if (mustCalculate || this._haveDepsChanged(staleDep)) {
+      const value = this._calculate()
+      if (!this._isAbandoned) this._lastValue = value
     }
-    this._scope.cleanupEffects()
-    if (this._sources) {
-      for (const source of this._sources) {
-        safelyRun(source.unsubscribe, undefined)
-      }
-      this._sources = undefined
-    }
+    if (this._isAbandoned) return
+    this._mustCalculate = false
+    this._isFresh = this._staleDep === undefined
+    // If this happened in the middle of another update, that one has nothing to add
+    this._isAbandoned = true
   }
 
-  getValue(): V {
-    if (!this._isFresh) {
-      const newValue = this._recalculate()
-      this._lastValue = newValue
-      this._isFresh = true
-      this._didMarkDependentsAsStale = false
-      this._forciblySetToStale = false
-    }
-    return this._lastValue!
+  /** Settles for the last value of a prism that keeps changing its own dependencies, until they change again. */
+  private _giveUp() {
+    // They only tell about their next change once they're read
+    for (const dep of [...this._deps!]) dep._read()
+    this._staleDep = undefined
+    this._isFresh = this.isHot
   }
 
-  _recalculate() {
-    let value: V
-
-    if (this._possiblyStaleDeps.size > 0) {
-      if (!this._forciblySetToStale) {
-        let anActuallyStaleDepWasFound = false
-        startIgnoringDependencies()
-        for (const dep of this._possiblyStaleDeps) {
-          if (this._dependencies.get(dep)?.value !== dep.getValue()) {
-            anActuallyStaleDepWasFound = true
-            break
-          }
-        }
-        stopIgnoringDependencies()
-        this._possiblyStaleDeps.clear()
-        if (!anActuallyStaleDepWasFound) {
-          return this._lastValue!
-        }
-      } else {
-        // We're going to recalculate anyway, so there is no need to check these
-        this._possiblyStaleDeps.clear()
-      }
+  /** Freshens the stale dependencies in the order they were read, until one has a new value. */
+  private _haveDepsChanged(staleDep: typeof this._staleDep): boolean {
+    if (staleDep === undefined) return false
+    if (staleDep !== severalDeps) {
+      const i = this._indexOfDep(staleDep as BasePrism<unknown>)
+      return i !== -1 && this._hasDepChanged(i)
     }
+    const deps = this._deps!
+    for (let i = 0; i < deps.length && !this._isAbandoned; i++) {
+      if (this._hasDepChanged(i)) return true
+    }
+    return false
+  }
 
+  private _hasDepChanged(i: number): boolean {
+    const value = this._deps![i]._read()
+    return !this._isAbandoned && value !== this._depValues![i]
+  }
+
+  private _calculate(): V {
+    this._depCount = 0
     this._run++
-    this._numberOfDepsInThisRun = 0
-    let didThrow = false
+    const value = this._callFn(this, this)
+    if (!this.isHot) {
+      // The last dependent left meanwhile, but there may be new effects and sources since then
+      this._goCold()
+    } else if (!this._isAbandoned) {
+      this._dropUnusedDeps()
+      this._dropUnusedSources()
+    }
+    return value
+  }
 
-    pushCollector(this._collectDependency)
-
-    hookScopeStack.push(this._scope)
+  private _callFn(collector: undefined | ICollector, scope: IHookState): V {
+    const previousCollector = mechanism.collector
+    const previousHookState = hookState
+    mechanism.collector = collector
+    hookState = scope
+    this._depth++
+    let value: V
     try {
       value = this._fn()
     } catch (error) {
-      didThrow = true
       console.error(error)
+      // It may not have reached all of its sources, so we keep them until the next successful run.
+      if (this._sources) {
+        for (const source of this._sources) source.run = this._run
+      }
     } finally {
-      const topOfTheStack = hookScopeStack.pop()
-      if (topOfTheStack !== this._scope) {
-        console.warn(
-          // @todo guide the user to report the bug in an issue
-          `The Prism hook stack has slipped. This is a bug.`,
-        )
-      }
+      this._depth--
+      mechanism.collector = previousCollector
+      hookState = previousHookState
     }
-
-    popCollector(this._collectDependency)
-
-    // drop the dependencies that weren't used in this run
-    if (this._numberOfDepsInThisRun !== this._dependencies.size) {
-      for (const [dep, record] of this._dependencies) {
-        if (record.run !== this._run) {
-          this._dependencies.delete(dep)
-          dep._removeDependent(this._reactToDependencyGoingStale)
-        }
-      }
-    }
-
-    // If `_fn()` threw, it may not have reached all of its sources, so we keep them until the next successful run.
-    if (this._sources && !didThrow) this._dropUnusedSources()
-
-    startIgnoringDependencies()
-    for (const [dep, record] of this._dependencies) {
-      record.value = dep.getValue()
-    }
-    stopIgnoringDependencies()
-
     return value!
   }
 
+  _collect(prism: BasePrism<unknown>): number {
+    if (this._isAbandoned) return -1
+    const deps = this._deps!
+    const next = this._depCount
+    if (deps[next] === prism) {
+      this._depCount++
+    } else {
+      const found = this._indexOfDep(prism)
+      // It was read before. What counts is the first value, as the prism has to calculate again if it's outdated.
+      if (found !== -1 && found < next) return -1
+
+      this._depCount++
+      // It takes the place of the one that was read here the last time
+      const to = found === -1 ? deps.length : found
+      if (to !== next) {
+        const moved = deps[next]
+        deps[to] = moved
+        this._depValues![to] = this._depValues![next]
+        this._depIndexes?.set(moved, to)
+      }
+      deps[next] = prism
+      this._depIndexes?.set(prism, next)
+      if (found === -1) prism._addDependent(this)
+    }
+    return next
+  }
+
+  _recordValue(slot: number, value: unknown) {
+    if (slot !== -1 && !this._isAbandoned) this._depValues![slot] = value
+  }
+
+  private _indexOfDep(prism: BasePrism<unknown>): number {
+    const deps = this._deps!
+    if (deps.length <= MAX_DEPS_TO_SEARCH) return deps.indexOf(prism)
+    this._depIndexes ??= new Map(deps.map((dep, i) => [dep, i]))
+    return this._depIndexes.get(prism) ?? -1
+  }
+
+  private _dropUnusedDeps() {
+    const deps = this._deps!
+    const values = this._depValues!
+    if (deps.length === this._depCount) return
+    this._depIndexes = undefined
+    // One by one, as an effect of a prism that turns cold may read this one again
+    while (deps.length > this._depCount && !this._isAbandoned) {
+      values.pop()
+      deps.pop()!._removeDependent(this)
+    }
+  }
+
+  private _dropUnusedSources() {
+    const sources = this._sources
+    if (sources === undefined) return
+    for (let i = sources.length - 1; i >= 0; i--) {
+      if (sources[i].run !== this._run) {
+        const [source] = sources.splice(i, 1)
+        safelyRun(source.unsubscribe, undefined)
+      }
+    }
+  }
+
+  _onDependencyStale(dep: Prism<$IntentionalAny>) {
+    if (this._staleDep === undefined) this._staleDep = dep as BasePrism<unknown>
+    else if (this._staleDep !== dep) this._staleDep = severalDeps
+    this._markAsStale()
+  }
+
+  /**
+   * Makes the prism calculate the next time it's read. Has no effect while it's calculating, so that a source can call
+   * back as soon as it's subscribed to.
+   */
   forceStale() {
-    this._forciblySetToStale = true
+    forgetColdValues()
+    this._mustCalculate = true
     this._markAsStale()
   }
 
-  protected _reactToDependencyGoingStale = (which: Prism<$IntentionalAny>) => {
-    this._possiblyStaleDeps.add(which)
+  private _readCold(): V {
+    if (this._hasColdValue) return this._lastValue!
 
-    this._markAsStale()
-  }
-
-  private _markAsStale() {
-    if (this._didMarkDependentsAsStale) return
-
-    this._didMarkDependentsAsStale = true
-    this._isFresh = false
-
-    for (const dependent of this._dependents) {
-      dependent(this._prismInstance)
+    const isOutermost = mechanism.coldPass === undefined
+    const coldPass = (mechanism.coldPass ??= [])
+    const {changes} = mechanism
+    try {
+      const value = this._callFn(undefined, coldScope)
+      if (!isOutermost && !this.isHot && changes === mechanism.changes) {
+        this._lastValue = value
+        this._hasColdValue = true
+        coldPass.push(this)
+      }
+      return value
+    } finally {
+      if (isOutermost) {
+        forgetColdValues()
+        mechanism.coldPass = undefined
+      }
     }
   }
 
-  private _collectDependency = (d: Prism<$IntentionalAny>): void => {
-    const record = this._dependencies.get(d)
-    if (record === undefined) {
-      this._dependencies.set(d, {value: undefined, run: this._run})
-      this._numberOfDepsInThisRun++
-      d._addDependent(this._reactToDependencyGoingStale)
-    } else if (record.run !== this._run) {
-      record.run = this._run
-      this._numberOfDepsInThisRun++
-    }
+  _forgetColdValue() {
+    if (!this._hasColdValue) return
+    this._hasColdValue = false
+    this._lastValue = undefined
+  }
+
+  /** The scope is made when a hook first needs it, because most prisms have no hooks. */
+  getHotScope(): HotScope {
+    return (this._hotScope ??= new HotScope(this))
   }
 
   /**
@@ -239,210 +326,10 @@ class HotHandle<V> {
       }
     }
 
-    startIgnoringDependencies()
-    const unsubscribe = safelyRun(
-      () => subscribe(this._reactToSourceChange),
-      voidFn,
-    ).value
-    stopIgnoringDependencies()
+    const unsubscribe = untracked(
+      () => safelyRun(() => subscribe(() => this.forceStale()), voidFn).value,
+    )
     sources.push({subscribe, unsubscribe, run: this._run})
-  }
-
-  private _reactToSourceChange = () => {
-    this.forceStale()
-  }
-
-  private _dropUnusedSources() {
-    const sources = this._sources!
-    for (let i = sources.length - 1; i >= 0; i--) {
-      if (sources[i].run !== this._run) {
-        const [source] = sources.splice(i, 1)
-        safelyRun(source.unsubscribe, undefined)
-      }
-    }
-  }
-}
-
-const emptyObject = {}
-
-class PrismInstance<V> implements Prism<V> {
-  /**
-   * Whether the object is a prism.
-   */
-  readonly isPrism: true = true
-
-  private _state:
-    {hot: false; handle: undefined} | {hot: true; handle: HotHandle<V>} = {
-    hot: false,
-    handle: undefined,
-  }
-
-  constructor(private readonly _fn: () => V) {}
-
-  /**
-   * Whether the prism is hot.
-   */
-  get isHot(): boolean {
-    return this._state.hot
-  }
-
-  onChange(
-    ticker: Ticker,
-    listener: (v: V) => void,
-    immediate: boolean = false,
-  ): VoidFn {
-    // the prism will call this function every time it goes from fresh to stale
-    const dependent = () => {
-      // schedule the listener to be called on the next tick, unless
-      // we're already on a tick, in which case it'll be called on the current tick.
-      ticker.onThisOrNextTick(refresh)
-    }
-
-    // let's cache the last value so we don't call the listener if the value hasn't changed
-    let lastValue: V | typeof emptyObject =
-      // use an empty object as the initial value so that the listener is called on the first tick.
-      // if we were to use, say, undefined, and this.getValue() also returned undefined, the listener
-      // would never be called.
-      emptyObject
-
-    // this function will be _scheduled_ to be called on the currently running, or next tick,
-    // after the prism has gone from fresh to stale.
-    const refresh = () => {
-      const newValue = this.getValue()
-      // if the value hasn't changed, don't call the listener
-      if (newValue === lastValue) return
-
-      // the value has changed - cache it
-      lastValue = newValue
-
-      // and let the listener know
-      listener(newValue)
-    }
-
-    // add the dependent to the prism's list of dependents (which will make it go hot)
-    this._addDependent(dependent)
-
-    // if the caller wants the listener to be called immediately, call it now
-    if (immediate) {
-      lastValue = this.getValue()
-      listener(lastValue as $IntentionalAny as V)
-    }
-
-    // the unsubscribe function
-    const unsubscribe = () => {
-      // remove the dependent from the prism's list of dependents (and if it was the last dependent, the prism will go cold)
-      this._removeDependent(dependent)
-      // in case we're scheduled for a tick, cancel that
-      ticker.offThisOrNextTick(refresh)
-      ticker.offNextTick(refresh)
-    }
-
-    return unsubscribe
-  }
-
-  /**
-   * Calls `callback` every time the prism's state goes from `fresh-\>stale.` Returns an `unsubscribe()` function.
-   */
-  onStale(callback: () => void): VoidFn {
-    const untap = () => {
-      this._removeDependent(fn)
-    }
-    const fn = () => callback()
-    this._addDependent(fn)
-    return untap
-  }
-
-  /**
-   * Keep the prism hot, even if there are no tappers (subscribers).
-   */
-  keepHot() {
-    return this.onStale(() => {})
-  }
-
-  /**
-   * Add a prism as a dependent of this prism.
-   *
-   * @param d - The prism to be made a dependent of this prism.
-   *
-   * @see _removeDependent
-   */
-  _addDependent(d: IDependent) {
-    if (!this._state.hot) {
-      this._goHot()
-    }
-    this._state.handle!.addDependent(d)
-  }
-
-  private _goHot() {
-    const hotHandle = new HotHandle(this._fn, this)
-    this._state = {
-      hot: true,
-      handle: hotHandle,
-    }
-  }
-
-  /**
-   * Remove a prism as a dependent of this prism.
-   *
-   * @param d - The prism to be removed from as a dependent of this prism.
-   *
-   * @see _addDependent
-   */
-  _removeDependent(d: IDependent) {
-    const state = this._state
-    if (!state.hot) {
-      return
-    }
-    const handle = state.handle
-    handle.removeDependent(d)
-    if (!handle.hasDependents) {
-      this._state = {hot: false, handle: undefined}
-      handle.destroy()
-    }
-  }
-
-  /**
-   * Gets the current value of the prism. If the value is stale, it causes the prism to freshen.
-   */
-  getValue(): V {
-    /**
-     * TODO We should prevent (or warn about) a common mistake users make, which is reading the value of
-     * a prism in the body of a react component (e.g. `der.getValue()` (often via `val()`) instead of `useVal()`
-     * or `uesPrism()`).
-     *
-     * Although that's the most common example of this mistake, you can also find it outside of react components.
-     * Basically the user runs `der.getValue()` assuming the read is detected by a wrapping prism when it's not.
-     *
-     * Sometiems the prism isn't even hot when the user assumes it is.
-     *
-     * We can fix this type of mistake by:
-     * 1. Warning the user when they call `getValue()` on a cold prism.
-     * 2. Warning the user about calling `getValue()` on a hot-but-stale prism
-     *    if `getValue()` isn't called by a known mechanism like a `PrismEmitter`.
-     *
-     * Design constraints:
-     * - This fix should not have a perf-penalty in production. Perhaps use a global flag + `process.env.NODE_ENV !== 'production'`
-     *   to enable it.
-     * - In the case of `onStale()`, we don't control when the user calls
-     *   `getValue()` (as opposed to `onChange()` which calls `getValue()` directly).
-     *   Perhaps we can disable the check in that case.
-     * - Probably the best place to add this check is right here in this method plus some changes to `reportResulutionStart()`,
-     *   which would have to be changed to let the caller know if there is an actual collector (a prism)
-     *   present in its stack.
-     */
-    reportResolutionStart(this)
-
-    const state = this._state
-
-    let val: V
-    if (state.hot) {
-      val = state.handle.getValue()
-    } else {
-      val = calculateColdPrism(this._fn)
-    }
-
-    reportResolutionEnd(this)
-    return val
   }
 }
 
@@ -460,7 +347,7 @@ interface PrismScope {
 }
 
 class HotScope implements PrismScope {
-  constructor(private readonly _hotHandle: HotHandle<unknown>) {}
+  constructor(private readonly _prism: PrismInstance<$IntentionalAny>) {}
 
   // These are created lazily, because there is a scope for every hot prism, and most prisms use none of them.
   private _refs: undefined | Map<string, IRef<unknown>> = undefined
@@ -492,9 +379,7 @@ class HotScope implements PrismScope {
     if (depsHaveChanged(effect.deps, deps)) {
       effect.cleanup()
 
-      startIgnoringDependencies()
-      effect.cleanup = safelyRun(cb, voidFn).value
-      stopIgnoringDependencies()
+      effect.cleanup = untracked(() => safelyRun(cb, voidFn).value)
       effect.deps = deps
     }
     /**
@@ -527,10 +412,7 @@ class HotScope implements PrismScope {
     }
 
     if (depsHaveChanged(memo.deps, deps)) {
-      startIgnoringDependencies()
-
-      memo.cachedValue = safelyRun(fn, undefined).value
-      stopIgnoringDependencies()
+      memo.cachedValue = untracked(() => safelyRun(fn, undefined).value)
       memo.deps = deps
     }
 
@@ -544,7 +426,7 @@ class HotScope implements PrismScope {
         const value = {current: initialValue}
         const setValue = (newValue: T) => {
           value.current = newValue
-          this._hotHandle.forceStale()
+          this._prism.forceStale()
         }
         return {value, setValue}
       },
@@ -558,7 +440,7 @@ class HotScope implements PrismScope {
     const subs = (this._subs ??= new Map())
     let sub = subs.get(key)
     if (sub === undefined) {
-      sub = new HotScope(this._hotHandle)
+      sub = new HotScope(this._prism)
       subs.set(key, sub)
     }
     return sub
@@ -578,7 +460,7 @@ class HotScope implements PrismScope {
   }
 
   source<V>(subscribe: (fn: (val: V) => void) => VoidFn, getValue: () => V): V {
-    this._hotHandle.useSource(subscribe)
+    this._prism.useSource(subscribe)
     return getValue()
   }
 }
@@ -599,7 +481,17 @@ function safelyRun<T, U>(
   }
 }
 
-const hookScopeStack = new Stack<PrismScope>()
+/** Where the hooks of a prism keep their state. A hot prism makes its scope when a hook asks for it. */
+type IHookState = PrismScope | PrismInstance<$IntentionalAny>
+
+/** That of the prism that is calculating, if any. */
+let hookState: IHookState | undefined
+
+function getScope(): PrismScope | undefined {
+  return hookState instanceof PrismInstance
+    ? hookState.getHotScope()
+    : hookState
+}
 
 type IRef<T> = {
   current: T
@@ -636,7 +528,7 @@ type IMemo = {
  * ```
  */
 function ref<T>(key: string, initialValue: T): IRef<T> {
-  const scope = hookScopeStack.peek()
+  const scope = getScope()
   if (!scope) {
     throw new Error(`prism.ref() is called outside of a prism() call.`)
   }
@@ -652,7 +544,7 @@ function ref<T>(key: string, initialValue: T): IRef<T> {
  * @param deps - the dependency array
  */
 function effect(key: string, cb: () => () => void, deps?: unknown[]): void {
-  const scope = hookScopeStack.peek()
+  const scope = getScope()
   if (!scope) {
     throw new Error(`prism.effect() is called outside of a prism() call.`)
   }
@@ -700,7 +592,7 @@ function memo<T>(
   fn: () => T,
   deps: undefined | $IntentionalAny[] | ReadonlyArray<$IntentionalAny>,
 ): T {
-  const scope = hookScopeStack.peek()
+  const scope = getScope()
   if (!scope) {
     throw new Error(`prism.memo() is called outside of a prism() call.`)
   }
@@ -743,7 +635,7 @@ function memo<T>(
  * ```
  */
 function state<T>(key: string, initialValue: T): [T, (val: T) => void] {
-  const scope = hookScopeStack.peek()
+  const scope = getScope()
   if (!scope) {
     throw new Error(`prism.state() is called outside of a prism() call.`)
   }
@@ -773,21 +665,22 @@ function state<T>(key: string, initialValue: T): [T, (val: T) => void] {
  * ```
  */
 function ensurePrism(): void {
-  const scope = hookScopeStack.peek()
+  const scope = getScope()
   if (!scope) {
     throw new Error(`The parent function is called outside of a prism() call.`)
   }
 }
 
 function scope<T>(key: string, fn: () => T): T {
-  const parentScope = hookScopeStack.peek()
+  const parentScope = getScope()
   if (!parentScope) {
     throw new Error(`prism.scope() is called outside of a prism() call.`)
   }
   const subScope = parentScope.sub(key)
-  hookScopeStack.push(subScope)
+  const previousHookState = hookState
+  hookState = subScope
   const ret = safelyRun(fn, undefined).value
-  hookScopeStack.pop()
+  hookState = previousHookState
   return ret as $IntentionalAny as T
 }
 
@@ -813,7 +706,7 @@ function sub<T>(
  * @returns true if the current function is running inside a `prism()` call.
  */
 function inPrism(): boolean {
-  return !!hookScopeStack.peek()
+  return hookState !== undefined
 }
 
 const possiblePrismToValue = <P extends Prism<$IntentionalAny> | unknown>(
@@ -858,7 +751,7 @@ function source<V>(
   subscribe: (fn: (val: V) => void) => VoidFn,
   getValue: () => V,
 ): V {
-  const scope = hookScopeStack.peek()
+  const scope = getScope()
   if (!scope) {
     throw new Error(`prism.source() is called outside of a prism() call.`)
   }
@@ -907,32 +800,18 @@ class ColdScope implements PrismScope {
     return {current: initialValue}
   }
   sub(key: string): ColdScope {
-    return new ColdScope()
+    return this
   }
   source<V>(subscribe: (fn: (val: V) => void) => VoidFn, getValue: () => V): V {
+    // Nothing subscribes to the source, so it won't tell us when it changes. This keeps the prisms that are being
+    // calculated, which all depend on it, from remembering their values.
+    mechanism.changes++
     return getValue()
   }
 }
 
-function calculateColdPrism<V>(fn: () => V): V {
-  const scope = new ColdScope()
-  hookScopeStack.push(scope)
-  let value: V
-  try {
-    value = fn()
-  } catch (error) {
-    console.error(error)
-  } finally {
-    const topOfTheStack = hookScopeStack.pop()
-    if (topOfTheStack !== scope) {
-      console.warn(
-        // @todo guide the user to report the bug in an issue
-        `The Prism hook stack has slipped. This is a bug.`,
-      )
-    }
-  }
-  return value!
-}
+/** It keeps nothing, so all cold prisms share it. */
+const coldScope = new ColdScope()
 
 prism.ref = ref
 prism.effect = effect

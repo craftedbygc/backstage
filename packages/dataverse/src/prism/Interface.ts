@@ -1,7 +1,15 @@
 import type Ticker from '../Ticker'
 import type {$IntentionalAny, VoidFn} from '../types'
 
-type IDependent = (msgComingFrom: Prism<$IntentionalAny>) => void
+/**
+ * Something that is told when a prism goes stale.
+ *
+ * @internal
+ */
+export interface IDependent {
+  /** Called when `prism` may have a new value, and not again until that is read. */
+  _onDependencyStale(prism: Prism<$IntentionalAny>): void
+}
 
 /**
  * Common interface for prisms.

@@ -873,12 +873,8 @@ describe(`The exhaustive guide to dataverse`, () => {
         p: Prism<any>,
       ): 'cold' | 'hot:stale' | 'hot:fresh' => {
         // @ts-ignore this is a hack to access the internal state of the prism
-        const internalState = p._state as any
-        return internalState.hot === false
-          ? 'cold'
-          : internalState.handle._isFresh
-            ? 'hot:fresh'
-            : 'hot:stale'
+        const {isHot, _isFresh} = p as any
+        return !isHot ? 'cold' : _isFresh ? 'hot:fresh' : 'hot:stale'
       }
 
       // Every prism starts out as 'cold'
