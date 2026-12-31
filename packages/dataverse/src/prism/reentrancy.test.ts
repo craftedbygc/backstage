@@ -414,6 +414,25 @@ describe('listeners that are called while a prism calculates', () => {
     expect(runs).toBe(2)
   })
 
+  test.each([0, 1])(
+    'tell the ones that subscribe meanwhile, even if the value was read since (and %s others)',
+    (others) => {
+      const atom = new Atom(0)
+      const pr = prism(() => val(atom.pointer))
+      const ticker = new Ticker()
+      const seen: number[] = []
+      const stop = pr.onStale(() => {
+        pr.onChange(ticker, (v) => seen.push(v))
+        pr.getValue()
+        stop()
+      })
+      for (let i = 0; i < others; i++) pr.keepHot()
+      atom.set(1)
+      ticker.tick(0)
+      expect(seen).toEqual([1])
+    },
+  )
+
   test('hear about a change if they subscribe because of it', () => {
     const atom = new Atom(0)
     const pr = prism(() => val(atom.pointer))

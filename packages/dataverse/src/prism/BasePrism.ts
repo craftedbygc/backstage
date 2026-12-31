@@ -149,8 +149,8 @@ export abstract class BasePrism<V> implements Prism<V> {
       return
     }
     dependents?._onDependencyStale(this)
-    // It may have added others. If the value wasn't read since then, they won't hear about the next change without this.
-    if (!this._isFresh && this._dependents instanceof Set) {
+    // It may have added others. They're told too, as above.
+    if (this._dependents instanceof Set) {
       for (const d of this._dependents) {
         if (d !== dependents) d._onDependencyStale(this)
       }
