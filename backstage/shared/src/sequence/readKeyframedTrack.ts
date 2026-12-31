@@ -42,7 +42,7 @@ export class KeyframedTrackReader {
   /** `undefined` if the segment holds the value of `_left`. */
   private _ease: undefined | ((progression: number) => number) = undefined
 
-  private _lastRaw: SerializableValue = undefined
+  private _lastRaw: SerializableValue | undefined = undefined
   private _lastSanitized: $IntentionalAny = undefined
 
   constructor(private readonly _propConfig: PropTypeConfig) {}

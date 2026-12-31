@@ -146,22 +146,33 @@ export default class SheetObject implements PointerToPrismProvider {
 
     // Everything that only changes with an edit or a call, in a prism of its own. The one below runs on every frame, so
     // it should have as few dependencies as it can.
-    let lastBelow: SheetObjectPropsValue | undefined
-    let copyOfBelow: SheetObjectPropsValue
+    let last:
+      | undefined
+      | {
+          below: SheetObjectPropsValue
+          copyOfBelow: SheetObjectPropsValue
+          readPlayed: IPlayedValuesReader | undefined
+          over: ILayers
+        }
     const layersD = prism(() => {
       const below = belowD.getValue()
-      if (below !== lastBelow) {
-        lastBelow = below
-        copyOfBelow = {...below}
+      const readPlayed = preparePlayed()
+      const over = val(this._layers.pointer)
+      if (
+        below === last?.below &&
+        readPlayed === last.readPlayed &&
+        over === last.over
+      ) {
+        return last
       }
-      return {
+      return (last = {
         below,
         // Pages get the values, and may write to them, while later values are based on `below`, which can even be the
         // defaults that all instances share. So this is what they get if there is nothing on top.
-        copyOfBelow,
-        readPlayed: preparePlayed(),
-        over: val(this._layers.pointer),
-      }
+        copyOfBelow: below === last?.below ? last.copyOfBelow : {...below},
+        readPlayed,
+        over,
+      })
     })
     return prism(() => {
       const {below, copyOfBelow, readPlayed, over} = layersD.getValue()

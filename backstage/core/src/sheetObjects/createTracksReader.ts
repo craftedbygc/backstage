@@ -34,11 +34,12 @@ type IMapNode = {
   last: SerializableMap | undefined
 }
 
-export type ITracksReader = (
-  sheetState: ISheetState,
-  position: number,
-  base: SerializableMap,
-) => SerializableMap
+export type ITracksReader = {
+  /** Looks up the keyframes. Returns whether any of them changed since the last time. */
+  update: (sheetState: ISheetState) => boolean
+  /** Puts the values at `position` over `base`. */
+  read: (position: number, base: SerializableMap) => SerializableMap
+}
 
 const createMapNode = (): IMapNode => ({
   keys: [],
@@ -49,8 +50,8 @@ const createMapNode = (): IMapNode => ({
 })
 
 /**
- * Creates a function that reads all the given tracks of an object and puts their values over `base`. It returns the
- * same object as the last time if nothing changed, and makes one new object per changed compound if something did.
+ * Creates a reader of all the given tracks of an object. It returns the same object as the last time if nothing changed,
+ * and makes one new object per changed compound if something did.
  */
 export default function createTracksReader(
   objectKey: ObjectAddressKey,
@@ -93,19 +94,26 @@ export default function createTracksReader(
   }
 
   let lastSheetState: ISheetState
-  return (sheetState, position, base) => {
-    if (sheetState !== lastSheetState) {
+  return {
+    update(sheetState) {
+      if (sheetState === lastSheetState) return false
       lastSheetState = sheetState
+      let hasChanged = false
       for (const node of trackNodes) {
         const track = getSequenceStateFromSheet(
           sheetState,
           node.track.trackVariant,
         )?.tracksByObject[objectKey]?.trackData[node.track.trackId]
-        node.keyframes =
+        const keyframes =
           track && isBasicKeyframedTrack(track) ? track.keyframes : undefined
+        if (keyframes !== node.keyframes) {
+          node.keyframes = keyframes
+          hasChanged = true
+        }
       }
-    }
-    return readMap(root, position, base)
+      return hasChanged
+    },
+    read: (position, base) => readMap(root, position, base),
   }
 }
 

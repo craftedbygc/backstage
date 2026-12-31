@@ -51,11 +51,14 @@ function createSequencedValuesPreparer(
   let sequence: Sequence
   let config: PropTypeConfig | undefined
   let tracks: ValidSequenceTracks | undefined
-  let read: ITracksReader
+  let reader: ITracksReader
+  let play: IPlayedValuesReader
 
   return () => {
     const activeVariant = val(obj.sheet.effectiveActiveSequenceVariantD)
-    if (activeVariant !== variant) {
+    // Two variants can have the same tracks, but not the same sequence
+    const isOtherVariant = activeVariant !== variant
+    if (isOtherVariant) {
       variant = activeVariant
       tracksD = obj.template.getArrayOfValidSequenceTracks(
         isSheetPropsObjectKey(obj.address.objectKey)
@@ -68,17 +71,22 @@ function createSequencedValuesPreparer(
     if (newTracks.length === 0) return readNothing
 
     const newConfig = val(obj.template.configPointer)
-    if (newTracks !== tracks || newConfig !== config) {
+    const isNew = newTracks !== tracks || newConfig !== config
+    if (isNew) {
       tracks = newTracks
       config = newConfig
-      read = createTracksReader(obj.address.objectKey, config, tracks)
+      reader = createTracksReader(obj.address.objectKey, config, tracks)
     }
-    const sheetState = val(obj.template.pointerToSheetState)
-    const readTracks = read
-    const {positionPrism} = sequence
-    // Reading all the tracks at once, instead of giving each its own prism, keeps the cost of a frame low for objects
-    // with many sequenced props.
-    return (base) => readTracks(sheetState, positionPrism.getValue(), base)
+    // Any edit of the sheet ends up here. Most of them are of another object, and give the same function
+    const hasChanged = reader.update(val(obj.template.pointerToSheetState))
+    if (isNew || hasChanged || isOtherVariant) {
+      const {read} = reader
+      const {positionPrism} = sequence
+      // Reading all the tracks at once, instead of giving each its own prism, keeps the cost of a frame low for objects
+      // with many sequenced props.
+      play = (base) => read(positionPrism.getValue(), base)
+    }
+    return play
   }
 }
 
@@ -177,6 +185,8 @@ export function createPlayedValuesPreparer(
         prepareOwn: ReturnType<typeof createSequencedValuesPreparer>
         cache: WeakMap<object, object>
       }
+  let lastInputs: unknown[] = []
+  let play: IPlayedValuesReader
 
   return () => {
     const readSequenced = prepareSequenced()
@@ -196,14 +206,19 @@ export function createPlayedValuesPreparer(
     const {positionPrism} = obj.sheet.getSequence(
       val(obj.sheet.effectiveActiveSequenceVariantD),
     )
-    return (base) => {
-      const withSequenced = readSequenced(base)
-      return deepMergeWithCache(
-        withSequenced,
-        readClips(positionPrism.getValue(), readOwn(noValues), withSequenced),
-        cache,
-      )
+    const inputs = [readSequenced, readClips, readOwn, positionPrism]
+    if (inputs.some((input, i) => input !== lastInputs[i])) {
+      lastInputs = inputs
+      play = (base) => {
+        const withSequenced = readSequenced(base)
+        return deepMergeWithCache(
+          withSequenced,
+          readClips(positionPrism.getValue(), readOwn(noValues), withSequenced),
+          cache,
+        )
+      }
     }
+    return play
   }
 }
 
