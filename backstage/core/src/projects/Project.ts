@@ -39,6 +39,8 @@ import {
 import {getNonPersistingPropPathEncodings} from '@unseenco/backstage-shared/propTypes/utils'
 import {
   copySheetStateForObject,
+  hasAnyPath,
+  hasTransientPropsOfObjectInSheetState,
   stripTransientPropsFromObjectInSheetState,
   stripSequenceTracksForPathsFromObjectInSheetState,
   stripTransientPathsFromSerializableMap,
@@ -477,6 +479,12 @@ export default class Project {
   ) {
     const paths = getNonPersistingPropPathEncodings(config)
     if (paths.size === 0) return
+    if (!this._studio) {
+      const {ahistoric} = this._onDiskStateAtom.get()
+      const map =
+        ahistoric.sheetsById?.[sheetId]?.staticOverrides.byObject[objectKey]
+      if (!map || !hasAnyPath(map, paths)) return
+    }
 
     this._mutateCoreAhistoric((ahistoric) => {
       const byObject = ahistoric.sheetsById?.[sheetId]?.staticOverrides.byObject
@@ -536,6 +544,20 @@ export default class Project {
     transientPaths: ReadonlySet<PathToProp_Encoded>,
   ) {
     if (transientPaths.size === 0) return
+    if (!this._studio) {
+      const sheetState =
+        this._onDiskStateAtom.get().historic.sheetsById[sheetId]
+      if (
+        !sheetState ||
+        !hasTransientPropsOfObjectInSheetState(
+          sheetState,
+          objectKey,
+          transientPaths,
+        )
+      ) {
+        return
+      }
+    }
 
     this._mutateHistoricSheetForObject(sheetId, objectKey, (sheetState) =>
       stripTransientPropsFromObjectInSheetState(

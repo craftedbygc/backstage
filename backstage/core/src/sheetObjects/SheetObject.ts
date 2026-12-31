@@ -28,9 +28,10 @@ import type SheetObjectTemplate from './SheetObjectTemplate'
 import BackstageSheetObject from './BackstageSheetObject'
 import getPropDefaultsOfSheetObject from './getPropDefaultsOfSheetObject'
 import {
-  createPlayedValuesReader,
+  createPlayedValuesPreparer,
   isPropSequenced,
 } from './sheetObjectSequencedFull'
+import type {IPlayedValuesReader} from './sheetObjectSequencedFull'
 import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
 import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
@@ -138,31 +139,44 @@ export default class SheetObject implements PointerToPrismProvider {
 
   private _createValuesPrism(isForPosition: boolean) {
     const belowD = this._getValuesBelowSequences()
-    let readPlayed = (values: SheetObjectPropsValue) => values
+    let preparePlayed = (): IPlayedValuesReader | undefined => undefined
     if (!isBackstageLiteMode()) {
-      readPlayed = createPlayedValuesReader(this, isForPosition)
+      preparePlayed = createPlayedValuesPreparer(this, isForPosition)
     }
 
+    // Everything that only changes with an edit or a call, in a prism of its own. The one below runs on every frame, so
+    // it should have as few dependencies as it can.
     let lastBelow: SheetObjectPropsValue | undefined
     let copyOfBelow: SheetObjectPropsValue
-    return prism(() => {
+    const layersD = prism(() => {
       const below = belowD.getValue()
-      const values = this._withOverrides(readPlayed(below))
-      if (values !== below) return values
-      // Nothing is on top. Pages get this object, and may write to it, while later values are based on `below`, which
-      // can even be the defaults that all instances share.
       if (below !== lastBelow) {
         lastBelow = below
         copyOfBelow = {...below}
       }
-      return copyOfBelow
+      return {
+        below,
+        // Pages get the values, and may write to them, while later values are based on `below`, which can even be the
+        // defaults that all instances share. So this is what they get if there is nothing on top.
+        copyOfBelow,
+        readPlayed: preparePlayed(),
+        over: val(this._layers.pointer),
+      }
+    })
+    return prism(() => {
+      const {below, copyOfBelow, readPlayed, over} = layersD.getValue()
+      const values = this._putOver(readPlayed ? readPlayed(below) : below, over)
+      return values === below ? copyOfBelow : values
     })
   }
 
   /** The values without any sequence: everything but keyframes and clips. */
   getUnsequencedValues(): Prism<SheetObjectPropsValue> {
     return (this._unsequencedValuesD ??= prism(() =>
-      this._withOverrides(this._getValuesBelowSequences().getValue()),
+      this._putOver(
+        this._getValuesBelowSequences().getValue(),
+        val(this._layers.pointer),
+      ),
     ))
   }
 
@@ -186,9 +200,11 @@ export default class SheetObject implements PointerToPrismProvider {
       : val(this.sheet.effectiveActiveSequenceVariantD)
   }
 
-  /** The layers that go over the sequenced values. Call it in a prism. */
-  private _withOverrides(values: SheetObjectPropsValue): SheetObjectPropsValue {
-    const {session, visitor, remote} = val(this._layers.pointer)
+  /** Puts the layers that go over the sequenced values over `values`. */
+  private _putOver(
+    values: SheetObjectPropsValue,
+    {session, visitor, remote}: ILayers,
+  ): SheetObjectPropsValue {
     return this._merge(
       this._merge(this._merge(values, session), visitor),
       remote,

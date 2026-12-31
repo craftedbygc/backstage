@@ -31,13 +31,21 @@ type SheetObjectPropsValue = SerializableMap
 
 const noValues: SheetObjectPropsValue = {}
 
+/** Puts what plays over `base`. Only depends on the position, so it's cheap to call in a prism on every frame. */
+export type IPlayedValuesReader = (
+  base: SheetObjectPropsValue,
+) => SheetObjectPropsValue
+
+const readNothing: IPlayedValuesReader = (base) => base
+
 /**
- * Creates a function that puts the values of an object's keyframes over `base`. Call it in a prism. What it remembers
- * only depends on what it's given, so it can be kept for as long as the object.
+ * Creates a function that prepares a reader of an object's keyframes. Call it in a prism: it depends on everything that
+ * changes with an edit, so that the prism that runs on every frame doesn't have to. What it remembers only depends on
+ * what it's given, so it can be kept for as long as the object.
  */
-function createSequencedValuesReader(
+function createSequencedValuesPreparer(
   obj: SheetObject,
-): (base: SheetObjectPropsValue) => SheetObjectPropsValue {
+): () => IPlayedValuesReader {
   let variant: SequenceVariantId | undefined
   let tracksD: Prism<ValidSequenceTracks>
   let sequence: Sequence
@@ -45,7 +53,7 @@ function createSequencedValuesReader(
   let tracks: ValidSequenceTracks | undefined
   let read: ITracksReader
 
-  return (base) => {
+  return () => {
     const activeVariant = val(obj.sheet.effectiveActiveSequenceVariantD)
     if (activeVariant !== variant) {
       variant = activeVariant
@@ -57,7 +65,7 @@ function createSequencedValuesReader(
       sequence = obj.sheet.getSequence(activeVariant)
     }
     const newTracks = tracksD.getValue()
-    if (newTracks.length === 0) return base
+    if (newTracks.length === 0) return readNothing
 
     const newConfig = val(obj.template.configPointer)
     if (newTracks !== tracks || newConfig !== config) {
@@ -65,13 +73,12 @@ function createSequencedValuesReader(
       config = newConfig
       read = createTracksReader(obj.address.objectKey, config, tracks)
     }
-    // Reading all the tracks here, instead of giving each its own prism, keeps the cost of a frame low for objects
+    const sheetState = val(obj.template.pointerToSheetState)
+    const readTracks = read
+    const {positionPrism} = sequence
+    // Reading all the tracks at once, instead of giving each its own prism, keeps the cost of a frame low for objects
     // with many sequenced props.
-    return read(
-      val(obj.template.pointerToSheetState),
-      sequence.positionPrism.getValue(),
-      base,
-    )
+    return (base) => readTracks(sheetState, positionPrism.getValue(), base)
   }
 }
 
@@ -146,7 +153,7 @@ function getClipsReader(
 /** Whether keyframes or an animation clip play a prop, in the variant shown. */
 export function isPropSequenced(obj: SheetObject, path: PathToProp): boolean {
   return prism(() => {
-    const own = createSequencedValuesReader(obj)(noValues)
+    const own = createSequencedValuesPreparer(obj)()(noValues)
     if (getDeep(own, path) !== undefined) return true
 
     const readClips = val(getClipsReader(obj, true))
@@ -156,43 +163,47 @@ export function isPropSequenced(obj: SheetObject, path: PathToProp): boolean {
   }).getValue()
 }
 
-/** Creates a function that puts everything that plays on an object over `base`. Call it in a prism. */
-export function createPlayedValuesReader(
+/** Like `createSequencedValuesPreparer()`, for everything that plays on an object: keyframes and clips. */
+export function createPlayedValuesPreparer(
   obj: SheetObject,
   /** See `SheetObject.getValues()` */
   isForPosition: boolean,
-): (base: SheetObjectPropsValue) => SheetObjectPropsValue {
-  const readSequenced = createSequencedValuesReader(obj)
+): () => IPlayedValuesReader {
+  const prepareSequenced = createSequencedValuesPreparer(obj)
   let clips:
     | undefined
     | {
         readerD: ReturnType<typeof getClipsReader>
-        readOwn: ReturnType<typeof createSequencedValuesReader>
+        prepareOwn: ReturnType<typeof createSequencedValuesPreparer>
         cache: WeakMap<object, object>
       }
 
-  return (base) => {
-    const withSequenced = readSequenced(base)
+  return () => {
+    const readSequenced = prepareSequenced()
 
     // Most objects have no clips, so they get no prism for them
-    if (!mayHaveClips(obj)) return withSequenced
+    if (!mayHaveClips(obj)) return readSequenced
     clips ??= {
       readerD: getClipsReader(obj, isForPosition),
-      readOwn: createSequencedValuesReader(obj),
+      prepareOwn: createSequencedValuesPreparer(obj),
       cache: new WeakMap(),
     }
+    const {cache} = clips
     const readClips = val(clips.readerD)
-    if (!readClips) return withSequenced
+    if (!readClips) return readSequenced
 
-    const position = val(
-      obj.sheet.getSequence(val(obj.sheet.effectiveActiveSequenceVariantD))
-        .positionPrism,
+    const readOwn = clips.prepareOwn()
+    const {positionPrism} = obj.sheet.getSequence(
+      val(obj.sheet.effectiveActiveSequenceVariantD),
     )
-    return deepMergeWithCache(
-      withSequenced,
-      readClips(position, clips.readOwn(noValues), withSequenced),
-      clips.cache,
-    )
+    return (base) => {
+      const withSequenced = readSequenced(base)
+      return deepMergeWithCache(
+        withSequenced,
+        readClips(positionPrism.getValue(), readOwn(noValues), withSequenced),
+        cache,
+      )
+    }
   }
 }
 

@@ -386,6 +386,57 @@ export function stripTransientPropsFromObjectInSheetState(
   }
 }
 
+/**
+ * Whether `stripTransientPropsFromObjectInSheetState()` would remove anything. A page with many objects has nothing to
+ * remove most of the time, and copying the sheet's state for each of them adds up.
+ */
+export function hasTransientPropsOfObjectInSheetState(
+  sheetState: SheetState_Historic,
+  objectKey: ObjectAddressKey,
+  prefixes: ReadonlySet<PathToProp_Encoded>,
+): boolean {
+  if (prefixes.size === 0) return false
+  const isUnderPrefix = (encodedPath: string) =>
+    isPathUnderTransientPrefix(JSON.parse(encodedPath) as PathToProp, prefixes)
+
+  const statics = [
+    sheetState.staticOverrides,
+    ...Object.values(sheetState.staticOverridesByVariant ?? {}),
+  ].map((overrides) => overrides?.byObject?.[objectKey])
+  if (statics.some((map) => map && hasAnyPath(map, prefixes))) return true
+
+  return [
+    sheetState.sequence,
+    ...Object.values(sheetState.sequencesById ?? {}),
+  ].some((sequence) => {
+    const tracks = sequence?.tracksByObject?.[objectKey]
+    return (
+      tracks &&
+      (Object.keys(tracks.trackIdByPropPath).some(isUnderPrefix) ||
+        tracks.unsequencedPropPaths?.some(isUnderPrefix))
+    )
+  })
+}
+
+/** Whether `map` has a value at any of the paths. */
+export function hasAnyPath(
+  map: SerializableMap,
+  paths: ReadonlySet<PathToProp_Encoded>,
+): boolean {
+  for (const encodedPath of paths) {
+    let value: unknown = map
+    const isThere = (JSON.parse(encodedPath) as PathToProp).every((key) => {
+      if (typeof value !== 'object' || value === null || !(key in value)) {
+        return false
+      }
+      value = (value as Record<string, unknown>)[key]
+      return true
+    })
+    if (isThere) return true
+  }
+  return false
+}
+
 type TransientPropPathsLookup = (
   sheetId: string,
   objectKey: ObjectAddressKey,
