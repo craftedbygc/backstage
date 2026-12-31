@@ -138,11 +138,25 @@ export default class SheetObject implements PointerToPrismProvider {
 
   private _createValuesPrism(isForPosition: boolean) {
     const belowD = this._getValuesBelowSequences()
+    let readPlayed = (values: SheetObjectPropsValue) => values
     if (!isBackstageLiteMode()) {
-      const readPlayed = createPlayedValuesReader(this, isForPosition)
-      return prism(() => this._withOverrides(readPlayed(belowD.getValue())))
+      readPlayed = createPlayedValuesReader(this, isForPosition)
     }
-    return this.getUnsequencedValues()
+
+    let lastBelow: SheetObjectPropsValue | undefined
+    let copyOfBelow: SheetObjectPropsValue
+    return prism(() => {
+      const below = belowD.getValue()
+      const values = this._withOverrides(readPlayed(below))
+      if (values !== below) return values
+      // Nothing is on top. Pages get this object, and may write to it, while later values are based on `below`, which
+      // can even be the defaults that all instances share.
+      if (below !== lastBelow) {
+        lastBelow = below
+        copyOfBelow = {...below}
+      }
+      return copyOfBelow
+    })
   }
 
   /** The values without any sequence: everything but keyframes and clips. */

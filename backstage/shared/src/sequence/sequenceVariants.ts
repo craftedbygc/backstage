@@ -100,6 +100,12 @@ export function getStaticOverridesUnderVariant(
   return getDefaultStaticOverridesByObject(sheetState)?.[objectKey]
 }
 
+/** The last merge of each object's default overrides, so that it stays the same object until one of the two changes. */
+const mergedOverrides = new WeakMap<
+  SerializableMap,
+  {over: SerializableMap; merged: SerializableMap}
+>()
+
 export function getEffectiveStaticOverrideForObject(
   sheetState: SheetState_Historic | undefined,
   variantId: SequenceVariantId,
@@ -128,7 +134,15 @@ export function getEffectiveStaticOverrideForObject(
   if (!variantOverrides) return defaultOverrides
   if (!defaultOverrides) return variantOverrides
 
-  return merge(cloneDeep(defaultOverrides), cloneDeep(variantOverrides))
+  let last = mergedOverrides.get(defaultOverrides)
+  if (last?.over !== variantOverrides) {
+    last = {
+      over: variantOverrides,
+      merged: merge(cloneDeep(defaultOverrides), cloneDeep(variantOverrides)),
+    }
+    mergedOverrides.set(defaultOverrides, last)
+  }
+  return last!.merged
 }
 
 export function isObjectAssignedToSequenceVariant(

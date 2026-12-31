@@ -75,6 +75,7 @@ import {
   compound,
   compoundFromSanitizedProps,
 } from '@unseenco/backstage/propTypes'
+import {arePropConfigsEqual} from '@unseenco/backstage/propTypes/arePropConfigsEqual'
 import {applyNumberPrecisionDefaultsToPropConfig} from '@unseenco/backstage-shared/propTypes/numberPrecision'
 
 /** Lite ignores the sequence tracks a project may have. */
@@ -256,7 +257,12 @@ export default class SheetObjectTemplate {
     nativeObject: unknown,
     config: SheetObjectPropTypeConfig,
   ): SheetObject {
-    this._config.set(this._withNumberPrecisionDefaults(config))
+    const newConfig = this._withNumberPrecisionDefaults(config)
+    // Other instances of the sheet have the same config most of the time. A new one would make their objects work out
+    // everything again, for each instance that is added.
+    if (!arePropConfigsEqual(newConfig, this._config.get())) {
+      this._config.set(newConfig)
+    }
     return new SheetObject(sheet, this, nativeObject)
   }
 
@@ -495,15 +501,13 @@ export default class SheetObjectTemplate {
   }
 
   private _readStaticValues(sequenceVariant: SequenceVariantId) {
-    const values = this._readSavedMap(
+    return this._readSavedMap(
+      'static:' + sequenceVariant,
       getEffectiveStaticOverrideForObject(
         val(this.pointerToSheetState),
         sequenceVariant,
         this.address.objectKey,
       ),
-    )
-    return stripTransientPathsFromSerializableMap(
-      values,
       this._transientPropPaths,
     )
   }
@@ -511,32 +515,55 @@ export default class SheetObjectTemplate {
   private _readSharedStaticValues(): SerializableMap {
     const link = val(this._sharedLink.pointer)
     if (!link) return emptyObject
-    const values = this._readSavedMap(
+    return this._readSavedMap(
+      'shared',
       val(this.project.pointers.historic.sheetsById[link.sheetId])
         ?.staticOverrides?.byObject?.[link.objectKey],
-    )
-    return stripTransientPathsFromSerializableMap(
-      stripTransientPathsFromSerializableMap(values, link.local),
       this._transientPropPaths,
+      link.local,
     )
   }
 
   private _readAhistoricStaticValues(): SerializableMap {
     return this._readSavedMap(
+      'ahistoric',
       val(this.pointerToAhistoricSheetState)?.staticOverrides?.byObject?.[
         this.address.objectKey
       ],
     )
   }
 
-  /** Reads saved JSON through the object's config. */
-  private _readSavedMap(json: SerializableMap | undefined): SerializableMap {
+  /** What `_readSavedMap()` last returned for each layer, and what it made that of. */
+  private readonly _savedMaps = new Map<
+    string,
+    {inputs: unknown[]; values: SerializableMap}
+  >()
+
+  /**
+   * Reads saved JSON through the object's config, without the props at `omit`. Returns the same object for the same
+   * JSON: any edit of the sheet ends up here, and a new object would look like a change of this one.
+   */
+  private _readSavedMap(
+    layer: string,
+    json: SerializableMap | undefined,
+    ...omit: Array<ReadonlySet<PathToProp_Encoded>>
+  ): SerializableMap {
     if (!json) return emptyObject
     const config = val(this.configPointer)
-    return stripNonPersistingPropValuesFromMap(
-      config.deserializeAndSanitize(json) || emptyObject,
-      config,
+    const inputs = [json, config, ...omit]
+    const last = this._savedMaps.get(layer)
+    if (last && last.inputs.every((input, i) => input === inputs[i])) {
+      return last.values
+    }
+    const values = omit.reduce(
+      stripTransientPathsFromSerializableMap,
+      stripNonPersistingPropValuesFromMap(
+        config.deserializeAndSanitize(json) || emptyObject,
+        config,
+      ),
     )
+    this._savedMaps.set(layer, {inputs, values})
+    return values
   }
 
   /**

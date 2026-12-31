@@ -1,0 +1,92 @@
+/*
+ * @jest-environment jsdom
+ */
+import {getProject, types, val} from '@unseenco/backstage'
+import {createRafDriver} from '@unseenco/backstage/rafDrivers'
+import {privateAPI} from '@unseenco/backstage/privateAPIs'
+import type {ISheetObject} from '@unseenco/backstage'
+
+let id = 0
+const createProject = (sheetsById: {} = {}) =>
+  getProject('Shared values ' + id++, {
+    state: {
+      sheetsById,
+      definitionVersion: '0.4.0',
+      revisionHistory: ['r'],
+    } as any,
+  })
+
+const countCalls = (object: ISheetObject<any>) => {
+  const driver = createRafDriver()
+  let calls = 0
+  object.onValuesChange(() => calls++, driver)
+  return {
+    /** The number of calls since the last time. */
+    next: () => {
+      driver.tick(0)
+      const result = calls
+      calls = 0
+      return result
+    },
+  }
+}
+
+describe('values that objects share', () => {
+  test('writing to the values of an object leaves the defaults alone', () => {
+    const project = createProject()
+    const config = {x: 0, y: 0}
+    const one = project.sheet('A', 'one').object('Box', config)
+    const two = project.sheet('A', 'two').object('Box', config)
+    ;(one.value as any).x = 5
+    expect(val(two.props.x)).toBe(0)
+    one.initialValue = {y: 1}
+    expect(one.value).toEqual({x: 0, y: 1})
+  })
+
+  test('another instance does not make the first one start over', () => {
+    const project = createProject()
+    const config = () => ({x: types.number(1, {range: [0, 5]}), a: {b: 'c'}})
+    const first = countCalls(project.sheet('A', 'one').object('Box', config()))
+    expect(first.next()).toBe(1)
+    project.sheet('A', 'two').object('Box', config())
+    expect(first.next()).toBe(0)
+  })
+
+  test('an edit of one object does not call the listeners of another', () => {
+    const project = createProject({
+      A: {
+        staticOverrides: {byObject: {Box: {x: 1}, Other: {x: 1}}},
+        staticOverridesByVariant: {mobile: {byObject: {Box: {a: {b: 'd'}}}}},
+        variantObjectOverrides: {mobile: ['Box']},
+      },
+    })
+    const sheet = project.sheet('A')
+    sheet.declareSequenceVariants(['default', 'mobile'])
+    const box = countCalls(
+      sheet.object(
+        'Box',
+        {x: 0, a: {b: 'c'}, mouse: 0, image: types.image('', {persist: false})},
+        {transient: ['mouse']},
+      ),
+    )
+    sheet.object('Other', {x: 0})
+    const state = privateAPI(project)['_onDiskStateAtom'] as any
+    const edit = (x: number) => {
+      state.setByPointer(
+        (p: any) => p.historic.sheetsById.A.staticOverrides.byObject.Other.x,
+        x,
+      )
+      state.setByPointer(
+        (p: any) => p.ahistoric.sheetsById.A.staticOverrides.byObject.Other.x,
+        x,
+      )
+    }
+    expect(box.next()).toBe(1)
+    edit(2)
+    expect(box.next()).toBe(0)
+    sheet.setActiveSequenceVariant('mobile')
+    expect(box.next()).toBe(1)
+    edit(3)
+    expect(box.next()).toBe(0)
+  })
+})
