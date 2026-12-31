@@ -35,6 +35,14 @@ describe('pointers', () => {
     expect(JSON.stringify({pointer: atom.pointer.a})).toBe('{"pointer":{}}')
   })
 
+  test('stay as they are when something is assigned to them', () => {
+    const {a} = atom.pointer as any
+    a.path = ['other']
+    a.b = 5
+    expect(getPointerParts(a).path).toEqual(['a'])
+    expect(val(a.b)).toBe(1)
+  })
+
   test('are told from other values', () => {
     expect(isPointer(atom.pointer.a)).toBe(true)
     for (const value of [undefined, null, 0, 'a', {}, [], () => {}, atom]) {

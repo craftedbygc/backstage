@@ -110,6 +110,8 @@ const proxyHandler = {
   // Every property of a pointer is a pointer, so whatever walks through the keys of one (`JSON.stringify()`, comparing
   // or cloning objects) would never end if it saw those of the target.
   ownKeys: () => [],
+  // Does nothing. Without this, assigning to a prop named `path` would change where the pointer points.
+  set: () => true,
 }
 
 /** What `p` stands for, or `undefined` if it isn't a pointer. */
