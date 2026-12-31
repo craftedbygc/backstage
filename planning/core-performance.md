@@ -1,10 +1,10 @@
 # Core performance
 
-Status: Ash accepted the recommendations below on 2026-12-31. Steps 1 and 2 are
-on the branch `feature/core-values`, ready to merge. Next is step 3, after a few
-days of using them. It's prototyped, with the rest, on `spike/core-perf-review`.
-Covers `backstage/core`, `packages/dataverse` and the parts of
-`backstage/shared` they use.
+Status: Ash accepted the recommendations below on 2026-12-31. Steps 1 and 2 were
+merged into `main` the same day. Next is step 3, after a few days of using them.
+It's prototyped, with the rest, on `spike/core-perf-review`. Covers
+`backstage/core`, `packages/dataverse` and the parts of `backstage/shared` they
+use.
 
 **In short.** Keep the architecture and the public API, and rewrite two parts:
 how an object works out its values, and the inside of dataverse. The prototype
@@ -246,7 +246,7 @@ Three.js, GSAP and Anime.js bridges would all have to move to it.
 
 ## Order
 
-1. **Merge steps 1 and 2:** `feature/core-values`.
+1. **Merge steps 1 and 2:** done, 2026-12-31.
 2. **Use it in Studio for a few days,** on a client site too.
 3. **Merge step 3,** with its fixes. This is the risky one: everything in Studio
    runs on it.
