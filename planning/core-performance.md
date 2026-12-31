@@ -19,7 +19,7 @@ and 2, most of the gain at little risk), dataverse second (step 3).
 | Play 1,000 objects × 3 props, per frame | 8.9 ms  | 0.96 ms   | 0.42 ms | 21× |
 | Garbage per frame, 200 × 10             | 897 KB  | 235 KB    | 137 KB  | 7×  |
 | Memory per subscribed object            | 56 KB   | 26 KB     | 19 KB   | 3×  |
-| Drag a keyframe, 500 objects, per edit  | 30 ms   |           | 1.0 ms  | 29× |
+| Drag a keyframe, 500 objects, per edit  | 30 ms   | 2.6 ms    | 1.0 ms  | 29× |
 
 In Chrome, as a mid-range Android phone:
 
@@ -102,8 +102,8 @@ Commits are on `spike/core-perf-review`.
   (`createTracksReader.ts`). Keyframes are read by a class instead of a closure
   per segment, with a shortcut for linear ones.
 - An edit elsewhere on the sheet gives each object the same saved values as
-  before, so it stops there. A new instance with an equal config doesn't replace
-  the template's.
+  before, so it stops there. A new instance with the same config and options
+  doesn't start the others over.
 - `getValues()` returns a prism of values, not of a pointer to an atom. Objects
   without clips make no clip prisms.
 
@@ -127,14 +127,15 @@ one case threw. No existing test caught it. `reentrancy.test.ts` does now.
 
 ### Gains
 
-Median ms, published package, Node 26, i9-14900HX, one scenario at a time.
+Median ms, published package, Node 26, i9-14900HX, one scenario at a time. For
+steps 1–2, dragging a keyframe, the transient and the instances are from source.
 
 | Scenario                       | Now   | Steps 1–2 | All  |
 | ------------------------------ | ----- | --------- | ---- |
 | Start 1,000 × 10, no animation | 264   | 47        | 36   |
 | Start 3,000 small              | 2,160 | 141       | 79   |
-| Start 1,000 with a transient   | 740   |           | 115  |
-| Add 60 instances × 20          | 1,535 |           | 64   |
+| Start 1,000 with a transient   | 740   | 127       | 115  |
+| Add 60 instances × 20          | 1,535 | 71        | 64   |
 | Play 1,000 × 10                | 13.2  | 1.94      | 1.19 |
 | Play 200 colours × 4           | 1.82  | 0.31      | 0.20 |
 | Play 20 sheets × 20            | 3.18  | 0.78      | 0.42 |
@@ -147,8 +148,8 @@ Median ms, published package, Node 26, i9-14900HX, one scenario at a time.
 
 **What gets worse:**
 
-- An edit of the ahistoric state (what undo skips) with 500 objects: 0.14 to
-  0.49 ms.
+- An edit of the ahistoric state (what undo skips) with 500 objects: 0.14 to 1.2
+  ms, and 0.49 with step 3.
 - Setting and reading the position of a sequence nobody listens to is faster,
   but makes 15 to 25% more garbage.
 - 1 KB more gzipped (58.4 to 59.4).
@@ -175,17 +176,20 @@ read (`obj.value.position.x = 7`) changes the default of every instance.
 
 ## What behaves differently
 
-| Change                                                               | Who could notice                                  |
-| -------------------------------------------------------------------- | ------------------------------------------------- |
-| A record read cold (`val(sheet.objectsP)`) can gain keys later       | Code that keeps the record to compare it          |
-| Linear segments are exact: `3.3`, not `3.2999974`                    | Tests with the old numbers                        |
-| Far fewer callbacks that repeat the last values                      | Code that relied on the extra call                |
-| A prism that sets something it read may fire once more, or once less | Prisms that aren't pure                           |
-| A cold prism runs once per outermost read, not once per mention      | Prisms that read something that changes meanwhile |
-| A prism that depends on itself logs one clear error, not 1,800       | Nobody                                            |
-| Props of class instances inside atoms notify their own listeners     | Nobody found                                      |
-| `sheetObject.getValues()` gives values, not a pointer                | Internal: `pathLane.ts`, `clipModel.ts`, adapted  |
-| Two copies of dataverse on a page share a new global, `…_v2`         | Pages that mix this version with an older one     |
+The rows marked 3 come with step 3; the others are on `feature/core-values`.
+
+| Change                                                                             | Step | Who could notice                                                         |
+| ---------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------ |
+| A record read cold (`val(sheet.objectsP)`) can gain keys later                     |      | Code that keeps the record to compare it                                 |
+| Values read cold stay the same object until one changes, as when something listens |      | Code that writes to the values it reads: `val(obj.props).x *= 2` adds up |
+| Linear segments are exact: `3.3`, not `3.2999974`                                  |      | Tests with the old numbers                                               |
+| Far fewer callbacks that repeat the last values                                    |      | Code that relied on the extra call                                       |
+| A prism that sets something it read may fire once more, or once less               | 3    | Prisms that aren't pure                                                  |
+| A cold prism runs once per outermost read, not once per mention                    | 3    | Prisms that read something that changes meanwhile                        |
+| A prism that depends on itself logs one clear error, not 1,800                     | 3    | Nobody                                                                   |
+| Props of class instances inside atoms notify their own listeners                   | 3    | Nobody found                                                             |
+| `sheetObject.getValues()` gives values, not a pointer                              |      | Internal: `pathLane.ts`, `clipModel.ts`, adapted                         |
+| Two copies of dataverse on a page share a new global, `…_v2`                       | 3    | Pages that mix this version with an older one                            |
 
 Core's published types are unchanged. In step 3, `_onPointerValueChange` of
 atoms has to become private again. Ash is the only user, so nothing needs a
@@ -193,7 +197,17 @@ migration.
 
 ## How it was checked
 
-On the final branch:
+On `feature/core-values`, so steps 1 and 2 alone:
+
+- 3,270 unit tests, 2,986 in Lite mode, typecheck, lint and the check of the
+  Lite bundles.
+- `fuzz.mjs`: 42,000 steps, now also with shared objects, sheet props, three
+  variants, changing options and unloading. No differences.
+- 5,400 random edits in Studio in Jest, with undo, variants and keyframes, gave
+  the same values and callbacks as `main`.
+- Not run: `yarn cli build`, the compat tests, and Studio in a browser.
+
+On `spike/core-perf-review`, with step 3:
 
 - 3,273 unit tests, 2,990 in Lite mode, typecheck, lint, `yarn cli build` and
   its three checks, and the compat tests.
