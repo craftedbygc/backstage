@@ -32,6 +32,25 @@ const countCalls = (object: ISheetObject<any>) => {
 }
 
 describe('values that objects share', () => {
+  test('an initial value is read again when the page changes it and sets it again', () => {
+    const position = {x: 1, y: 1}
+    const config = {position: {x: 0, y: 0}, scale: {x: 1}}
+    const box = createProject().sheet('A').object('Box', config)
+    const xOfBox = () => val(box.props.position.x)
+    box.initialValue = {position}
+    expect(xOfBox()).toBe(1)
+    position.x = 2
+    box.initialValue = {position}
+    expect(xOfBox()).toBe(2)
+
+    const calls = countCalls(box)
+    calls.next()
+    position.x = 3
+    box.initialValue = {position}
+    expect(calls.next()).toBe(1)
+    expect(box.value.position.x).toBe(3)
+  })
+
   test('writing to the values of an object leaves the defaults alone', () => {
     const project = createProject()
     const config = {x: 0, y: 0}

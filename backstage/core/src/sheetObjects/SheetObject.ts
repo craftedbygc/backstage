@@ -198,6 +198,7 @@ export default class SheetObject implements PointerToPrismProvider {
         this._merge(
           getPropDefaultsOfSheetObject(val(this.template.configPointer)),
           val(this._layers.pointer).initial,
+          '_initialMergeCache',
         ),
         val(this.template.getSavedValues(this._getVariantOfStatics())),
       ),
@@ -223,17 +224,16 @@ export default class SheetObject implements PointerToPrismProvider {
   }
 
   private _mergeCache: WeakMap<object, object> | undefined
+  /** A new one for each `initialValue`: the page may write to the object it set, and set it again. */
+  private _initialMergeCache: WeakMap<object, object> | undefined
 
   private _merge(
     base: SheetObjectPropsValue,
     override: SheetObjectPropsValue,
+    cache: '_mergeCache' | '_initialMergeCache' = '_mergeCache',
   ): SheetObjectPropsValue {
     if (override === emptyObject) return base
-    return deepMergeWithCache(
-      base,
-      override,
-      (this._mergeCache ??= new WeakMap()),
-    )
+    return deepMergeWithCache(base, override, (this[cache] ??= new WeakMap()))
   }
 
   getValueByPointer<T extends SerializableValue>(pointer: Pointer<T>): T {
@@ -262,6 +262,7 @@ export default class SheetObject implements PointerToPrismProvider {
 
   setInitialValue(val: DeepPartialOfSerializableValue<SheetObjectPropsValue>) {
     this.validateValue(this.propsP, val)
+    this._initialMergeCache = undefined
     this._setLayer('initial', val as SerializableMap)
   }
 
