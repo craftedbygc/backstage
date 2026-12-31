@@ -71,6 +71,53 @@ describe('values that objects share', () => {
     expect(first.next()).toBe(0)
   })
 
+  test('nor does one with the same options, at once or at the next edit', () => {
+    const project = createProject({
+      $shared: {staticOverrides: {byObject: {Common: {x: 7, y: 7}}}},
+    })
+    const add = (instance: string, transient: string[]) =>
+      project
+        .sheet('A', instance)
+        .object(
+          'Box',
+          {x: 0, y: 0, z: 0},
+          {transient, static: ['y'], shared: {key: 'Common', local: ['z']}},
+        )
+    const one = add('one', ['z'])
+    const first = countCalls(one)
+    expect(first.next()).toBe(1)
+    add('two', ['z'])
+    expect(first.next()).toBe(0)
+    const state = privateAPI(project)['_onDiskStateAtom'] as any
+    state.setByPointer((p: any) => p.historic.sheetsById.A, {
+      staticOverrides: {byObject: {Other: {x: 1}}},
+    })
+    expect(first.next()).toBe(0)
+
+    // Transient props have no saved value, so not a shared one either
+    add('three', ['x', 'z'])
+    expect(first.next()).toBe(1)
+    expect(one.value).toEqual({x: 0, y: 7, z: 0})
+  })
+
+  test('an object that is made again uses the functions of a hot reloaded custom type', () => {
+    const project = createProject({
+      A: {staticOverrides: {byObject: {Box: {size: 5}}}},
+    })
+    const sheet = project.sheet('A')
+    const make = (factor: number) =>
+      sheet.object('Box', {
+        size: types.custom('acme/size', {
+          default: 0,
+          sanitize: (json) =>
+            typeof json === 'number' ? json * factor : undefined,
+        }),
+      })
+    expect(make(1).value.size).toBe(5)
+    sheet.detachObject('Box')
+    expect(make(10).value.size).toBe(50)
+  })
+
   test('an edit of one object does not call the listeners of another', () => {
     const project = createProject({
       A: {

@@ -385,6 +385,7 @@ export default class SheetObject implements PointerToPrismProvider {
 
   /** Internal: called by `Sheet.deleteObject`. */
   _notifyDetached(): void {
+    this.template.onInstanceDetached()
     const listeners = this._detachListeners
     if (!listeners) return
     this._detachListeners = undefined

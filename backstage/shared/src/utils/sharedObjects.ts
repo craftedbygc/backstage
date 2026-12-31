@@ -9,6 +9,7 @@ import type {
 } from '@unseenco/backstage-shared/utils/ids'
 import {validateAndSanitiseSlashedPathOrThrow} from '@unseenco/backstage-shared/utils/slashedPaths'
 import {
+  arePropPathsEqual,
   isPathUnderTransientPrefix,
   normalizeLocalPropPaths,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
@@ -80,6 +81,16 @@ export function normalizeSharedOption(
     local: normalizeLocalPropPaths(local, config, objectKey),
   }
 }
+
+export const areSharedLinksEqual = (
+  a: SharedLink | undefined,
+  b: SharedLink | undefined,
+): boolean =>
+  !a || !b
+    ? a === b
+    : a.sheetId === b.sheetId &&
+      a.objectKey === b.objectKey &&
+      arePropPathsEqual(a.local, b.local)
 
 export const isPathLocalToSheet = (link: SharedLink, path: PathToProp) =>
   isPathUnderTransientPrefix(path, link.local)

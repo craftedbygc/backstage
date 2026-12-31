@@ -52,6 +52,11 @@ export function isPathUnderTransientPrefix(
   return false
 }
 
+export const arePropPathsEqual = (
+  a: ReadonlySet<PathToProp_Encoded>,
+  b: ReadonlySet<PathToProp_Encoded>,
+): boolean => a.size === b.size && [...a].every((path) => b.has(path))
+
 /**
  * Normalizes prop paths for a sheet.object() option, validates against config.
  */

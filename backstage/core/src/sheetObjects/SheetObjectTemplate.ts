@@ -53,6 +53,7 @@ import type {
   StaticPropPath,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
 import {
+  arePropPathsEqual,
   isPathUnderTransientPrefix,
   normalizeTransientPropPaths,
   normalizeStaticPropPaths,
@@ -60,6 +61,7 @@ import {
   stripTransientPathsFromSerializableMap,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
 import {
+  areSharedLinksEqual,
   isPathLocalToSheet,
   normalizeSharedOption,
   registerObjectSharedLink,
@@ -106,6 +108,13 @@ export type IPropPathToTrackIdTree = {
   [propName in string]?: SequenceTrackId | IPropPathToTrackIdTree
 }
 
+/** The options of `sheet.object()` that decide which saved values and tracks the object has. */
+type ITemplateOptions = {
+  transient: ReadonlySet<PathToProp_Encoded>
+  static: ReadonlySet<PathToProp_Encoded>
+  shared: SharedLink | undefined
+}
+
 /**
  * TODO: Add documentation, and share examples of sheet objects.
  *
@@ -127,9 +136,9 @@ export default class SheetObjectTemplate {
   readonly pointerToAhistoricSheetState: Pointer<
     SheetAhistoricState | undefined
   >
-  private _transientPropPaths: ReadonlySet<PathToProp_Encoded> = new Set()
-  private _staticPropPaths: ReadonlySet<PathToProp_Encoded> = new Set()
-  private readonly _sharedLink = new Atom<SharedLink | undefined>(undefined)
+  private readonly _options: Atom<ITemplateOptions>
+  /** How many instances of the sheet have the object now. */
+  private _instanceCount = 0
   private readonly _visibleInOutline_atom = new Atom<boolean>(true)
   private readonly _outlineOrder_atom = new Atom<number | undefined>(undefined)
   /**
@@ -179,22 +188,17 @@ export default class SheetObjectTemplate {
     )
     this._config = new Atom(configWithPrecisionDefaults)
     this.showPropsOf_atom = new Atom<SheetObject[]>([])
-    this._transientPropPaths = normalizeTransientPropPaths(
-      transient,
-      config,
-      objectKey,
-    )
-    this._staticPropPaths = normalizeStaticPropPaths(
-      staticPropPaths,
-      config,
-      objectKey,
-    )
+    this._options = new Atom<ITemplateOptions>({
+      transient: normalizeTransientPropPaths(transient, config, objectKey),
+      static: normalizeStaticPropPaths(staticPropPaths, config, objectKey),
+      shared: undefined,
+    })
     this.project = sheetTemplate.project
     registerObjectTransientPropPaths(
       this.address.projectId,
       this.address.sheetId,
       objectKey,
-      this._transientPropPaths,
+      this._options.get().transient,
     )
     registerObjectPropConfig(
       this.address.projectId,
@@ -233,22 +237,24 @@ export default class SheetObjectTemplate {
   }
 
   private _stripTransientFromHistoricState() {
-    if (this._transientPropPaths.size === 0) return
+    const {transient} = this._options.get()
+    if (transient.size === 0) return
     this.project._stripTransientPropsFromHistoric(
       this.address.sheetId,
       this.address.objectKey,
-      this._transientPropPaths,
+      transient,
     )
   }
 
   private _stripSequencedStaticPathsFromHistoricState() {
-    if (this._staticPropPaths.size === 0) return
+    const {static: staticPropPaths} = this._options.get()
+    if (staticPropPaths.size === 0) return
     // Lite leaves a project's sequence data as it is.
     if (isBackstageLiteMode()) return
     this.project._stripSequenceTracksFromHistoric(
       this.address.sheetId,
       this.address.objectKey,
-      this._staticPropPaths,
+      staticPropPaths,
     )
   }
 
@@ -259,11 +265,21 @@ export default class SheetObjectTemplate {
   ): SheetObject {
     const newConfig = this._withNumberPrecisionDefaults(config)
     // Other instances of the sheet have the same config most of the time. A new one would make their objects work out
-    // everything again, for each instance that is added.
-    if (!arePropConfigsEqual(newConfig, this._config.get())) {
+    // everything again, for each instance that is added. Without others it costs nothing, and brings in the functions
+    // of a custom type that was hot reloaded, which the comparison leaves out.
+    if (
+      this._instanceCount === 0 ||
+      !arePropConfigsEqual(newConfig, this._config.get())
+    ) {
       this._config.set(newConfig)
     }
+    this._instanceCount++
     return new SheetObject(sheet, this, nativeObject)
+  }
+
+  /** Called by {@link SheetObject._notifyDetached}. */
+  onInstanceDetached() {
+    this._instanceCount--
   }
 
   reconfigure(config: SheetObjectPropTypeConfig) {
@@ -310,16 +326,19 @@ export default class SheetObjectTemplate {
     transient: readonly TransientPropPath[],
     config: SheetObjectPropTypeConfig,
   ) {
-    this._transientPropPaths = normalizeTransientPropPaths(
+    const paths = normalizeTransientPropPaths(
       transient,
       config,
       this.address.objectKey,
     )
+    if (!arePropPathsEqual(paths, this._options.get().transient)) {
+      this._setOption({transient: paths})
+    }
     registerObjectTransientPropPaths(
       this.address.projectId,
       this.address.sheetId,
       this.address.objectKey,
-      this._transientPropPaths,
+      paths,
     )
     this._stripTransientFromHistoricState()
   }
@@ -328,16 +347,27 @@ export default class SheetObjectTemplate {
     staticPropPaths: readonly StaticPropPath[],
     config: SheetObjectPropTypeConfig,
   ) {
-    this._staticPropPaths = normalizeStaticPropPaths(
+    const paths = normalizeStaticPropPaths(
       staticPropPaths,
       config,
       this.address.objectKey,
     )
+    if (!arePropPathsEqual(paths, this._options.get().static)) {
+      this._setOption({static: paths})
+    }
     this._stripSequencedStaticPathsFromHistoricState()
   }
 
+  /**
+   * Makes every instance work out its values again. Check that the option is another one first: each new instance
+   * passes the same ones most of the time.
+   */
+  private _setOption(option: Partial<ITemplateOptions>) {
+    this._options.set({...this._options.get(), ...option})
+  }
+
   isStaticPropPath(path: PathToProp): boolean {
-    return isPathUnderTransientPrefix(path, this._staticPropPaths)
+    return isPathUnderTransientPrefix(path, this.getStaticPropPaths())
   }
 
   isNonSequencablePropPath(path: PathToProp): boolean {
@@ -354,29 +384,32 @@ export default class SheetObjectTemplate {
       : false
   }
 
+  /** Tracks the option when called inside a prism. */
   getStaticPropPaths(): ReadonlySet<PathToProp_Encoded> {
-    return this._staticPropPaths
+    return val(this._options.pointer).static
   }
 
   isTransientPropPath(path: PathToProp): boolean {
-    return isPathUnderTransientPrefix(path, this._transientPropPaths)
+    return isPathUnderTransientPrefix(path, this.getTransientPropPaths())
   }
 
+  /** Tracks the option when called inside a prism. */
   getTransientPropPaths(): ReadonlySet<PathToProp_Encoded> {
-    return this._transientPropPaths
+    return val(this._options.pointer).transient
   }
 
   /** Sets or clears (`false`) the shared object this one takes its values from. */
   setShared(option: SharedObjectOption, config: SheetObjectPropTypeConfig) {
     const {projectId, sheetId, objectKey} = this.address
     const link = normalizeSharedOption(option, objectKey, config)
-    this._sharedLink.set(link)
+    if (areSharedLinksEqual(link, this._options.get().shared)) return
+    this._setOption({shared: link})
     registerObjectSharedLink(projectId, sheetId, objectKey, link)
   }
 
   /** The shared object this one takes its values from, if any. */
   get sharedLinkPointer(): Pointer<SharedLink | undefined> {
-    return this._sharedLink.pointer
+    return this._options.pointer.shared
   }
 
   /**
@@ -384,7 +417,7 @@ export default class SheetObjectTemplate {
    * that never reach the saved state (transient, `persist: false`) don't.
    */
   isSharedPropPath(path: PathToProp): boolean {
-    const link = this._sharedLink.get()
+    const link = this._options.get().shared
     if (!link || isPathLocalToSheet(link, path)) return false
     if (this.isTransientPropPath(path)) return false
     const propConfig = getPropConfigByPath(this.staticConfig, path)
@@ -508,19 +541,19 @@ export default class SheetObjectTemplate {
         sequenceVariant,
         this.address.objectKey,
       ),
-      this._transientPropPaths,
+      this.getTransientPropPaths(),
     )
   }
 
   private _readSharedStaticValues(): SerializableMap {
-    const link = val(this._sharedLink.pointer)
-    if (!link) return emptyObject
+    const {shared, transient} = val(this._options.pointer)
+    if (!shared) return emptyObject
     return this._readSavedMap(
       'shared',
-      val(this.project.pointers.historic.sheetsById[link.sheetId])
-        ?.staticOverrides?.byObject?.[link.objectKey],
-      this._transientPropPaths,
-      link.local,
+      val(this.project.pointers.historic.sheetsById[shared.sheetId])
+        ?.staticOverrides?.byObject?.[shared.objectKey],
+      transient,
+      shared.local,
     )
   }
 
