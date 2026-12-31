@@ -109,7 +109,12 @@ class PrismInstance<V> extends BasePrism<V> implements ICollector, IDependent {
     this._hotScope = undefined
     this._sources = undefined
 
-    if (deps) for (const dep of deps) dep._removeDependent(this)
+    if (deps) {
+      for (const dep of deps) {
+        // The cleanup of an earlier one can turn this prism hot again. Then it needs the ones that it reads now.
+        if (!this._dependsOn(dep)) dep._removeDependent(this)
+      }
+    }
     scope?.cleanupEffects()
     if (sources) {
       for (const source of sources) safelyRun(source.unsubscribe, undefined)
@@ -232,6 +237,10 @@ class PrismInstance<V> extends BasePrism<V> implements ICollector, IDependent {
 
   _recordValue(slot: number, value: unknown) {
     if (slot !== -1 && !this._isAbandoned) this._depValues![slot] = value
+  }
+
+  private _dependsOn(prism: BasePrism<unknown>): boolean {
+    return this._deps !== undefined && this._indexOfDep(prism) !== -1
   }
 
   private _indexOfDep(prism: BasePrism<unknown>): number {

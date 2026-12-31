@@ -1,9 +1,12 @@
 import Atom from '../Atom'
 import Ticker from '../Ticker'
+import {pointerToPrism} from '../pointerToPrism'
 import {val} from '../val'
 import prism from './prism'
 import type {Prism} from './Interface'
 import type {VoidFn} from '../types'
+
+const voidFn = () => {}
 
 /** Subscribes to `pr`, and keeps the values that the listener is called with. */
 const listen = <T>(pr: Prism<T>) => {
@@ -125,6 +128,26 @@ describe('subscriptions that change while a prism calculates', () => {
     expect([pr.isHot, dependency.isHot]).toEqual([false, false])
     atom.set(2)
     expect(pr.getValue()).toBe(20)
+  })
+
+  test('one starts while the prism lets go of its dependencies', () => {
+    const atom = new Atom(0)
+    let stop: VoidFn | undefined
+    const restarts = prism(() => {
+      prism.effect('restart', () => () => (stop = pr.keepHot()), [])
+    })
+    const pr: Prism<number> = prism(() => {
+      if (!stop) restarts.getValue()
+      return val(atom.pointer)
+    })
+    const first = listen(pr)
+    stop = voidFn
+    first.stop()
+    expect(pr.isHot).toBe(true)
+    atom.set(1)
+    expect(pr.getValue()).toBe(1)
+    stop()
+    expect(pointerToPrism(atom.pointer).isHot).toBe(false)
   })
 
   test('one comes and goes during the first calculation', () => {
