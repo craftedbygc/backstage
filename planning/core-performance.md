@@ -2,9 +2,9 @@
 
 Status: Ash accepted the recommendations below on 2026-12-31. Steps 1 and 2 were
 merged into `main` the same day. Step 3 is on `feature/dataverse-rewrite`,
-reviewed. The prototype of all three is on `spike/core-perf-review`. Covers
-`backstage/core`, `packages/dataverse` and the parts of `backstage/shared` they
-use.
+reviewed and checked, ready to merge. The prototype of all three is on
+`spike/core-perf-review`. Covers `backstage/core`, `packages/dataverse` and the
+parts of `backstage/shared` they use.
 
 **In short.** Keep the architecture and the public API, and rewrite two parts:
 how an object works out its values, and the inside of dataverse. The prototype
@@ -109,8 +109,8 @@ Commits are on `spike/core-perf-review`.
 
 ### Step 3: leaner dataverse
 
-On `feature/dataverse-rewrite`: `67d0bc66`, `ec9ba007`, `4fd69999`, and the
-fixes of the review: `d90994c2`, `40f769ce`, `cb888c0f`, `dcdd636f`, `98b3bab7`
+On `feature/dataverse-rewrite`: `16615f98`, `ba055d32`, `e372a0e9`, and the
+fixes of the review: `9fadb35b`, `5b0d7355`, `41244a52`, `6c53740e`, `755552f8`
 
 - One object per prism, hot or cold (`BasePrism.ts`, `prism.ts`). Dependencies
   are kept in an array in the order they are read, with the value they had when
@@ -179,16 +179,18 @@ steps 1–2, dragging a keyframe, the transient and the instances are from sourc
 | `val(obj.props.x)` × 200, cold | 11.4  | 0.95      | 0.60 |
 
 "All" is the prototype. Today's core runs as fast on step 3's branch as on the
-prototype's dataverse. From source, `main` against that branch:
+prototype's dataverse. `main` against that branch, the first six built and the
+rest from source:
 
 | Scenario                       | `main` | Step 3 |      |
 | ------------------------------ | ------ | ------ | ---- |
-| Start 1,000 × 10               | 97 ms  | 71 ms  | 1.4× |
-| Play 200 × 10                  | 0.35   | 0.22   | 1.6× |
-| Play 1,000 × 3                 | 1.40   | 0.51   | 2.7× |
-| `onChange` per prop, 200 × 10  | 0.99   | 0.38   | 2.6× |
+| Start 1,000 × 10               | 99 ms  | 72 ms  | 1.4× |
+| Play 200 × 10                  | 0.33   | 0.21   | 1.6× |
+| Play 1,000 × 3                 | 1.14   | 0.41   | 2.8× |
+| Play 200 clips                 | 0.55   | 0.39   | 1.4× |
+| `onChange` per prop, 200 × 10  | 1.09   | 0.39   | 2.8× |
+| Edit 1 static of 500           | 2.3    | 0.77   | 3.0× |
 | Scrub 200 × 10                 | 0.33   | 0.22   | 1.5× |
-| Edit 1 static of 500           | 2.3    | 1.0    | 2.3× |
 | `val(obj.props.x)` × 200, cold | 0.98   | 0.63   | 1.6× |
 | Garbage per frame, 1,000 × 3   | 741 KB | 264 KB | 2.8× |
 | Memory per subscribed object   | 26 KB  | 19 KB  | 1.4× |
@@ -287,8 +289,12 @@ On `feature/dataverse-rewrite`, so with today's core:
   listeners of different prisms are called, and values in the middle of a
   change.
 - The second review's fixes don't change the timings (all within 3%).
-- Not run: `yarn cli build` and its checks, the compat tests, and Studio in a
-  browser.
+- In a fresh clone: `yarn cli build` and its three checks, docs build, lint,
+  typecheck, both test suites and the compat tests.
+- Studio in a browser, 18 demos: playing, scrubbing, edits, undo, keyframes,
+  clips, camera paths, variants, shared objects, orbit mode, hot reloading, and
+  reloading the page. Nothing that `main` does better. Not tried: publishing,
+  saving a version, remote mode.
 
 On `spike/core-perf-review`, with step 3:
 
@@ -331,8 +337,8 @@ Three.js, GSAP and Anime.js bridges would all have to move to it.
 
 1. **Merge steps 1 and 2:** done, 2026-12-31.
 2. **Use it in Studio for a few days,** on a client site too.
-3. **Merge step 3:** `feature/dataverse-rewrite`, reviewed twice, after a build
-   and a look at Studio. This is the risky one: everything in Studio runs on it.
+3. **Merge step 3:** `feature/dataverse-rewrite`, reviewed twice. This is the
+   risky one: everything in Studio runs on it.
 4. **Then step 4,** each its own change.
 
 ## Decided
