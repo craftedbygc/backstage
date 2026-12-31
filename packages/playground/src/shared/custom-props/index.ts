@@ -7,7 +7,6 @@ import {addGrade, colour, num, setVars} from '../../kit/props'
 import {brandColourEditor} from './editors/brandColour'
 import {focalPointEditor} from './editors/focalPoint'
 import {fontMenuEditor} from './editors/fontMenu'
-import {gradientEditor} from './editors/gradient'
 import {css, formats, markup} from './page'
 import {
   brandColour,
@@ -15,15 +14,13 @@ import {
   cropCss,
   focalPoint,
   fontName,
-  gradient,
-  gradientCss,
 } from './props'
 import type {CampaignFont, Picture} from './props'
 import state from './state.json'
 
 /**
- * Prop types of this page's own, made with `types.custom()` in `props.ts`: two
- * new kinds of value, and two controls that replace Studio's own for text and
+ * Prop types of this page's own, made with `types.custom()` in `props.ts`: a new
+ * kind of value, and two controls that replace Studio's own for text and
  * colours. The page reads them like any other prop.
  */
 studio.initialize(demoStudio('Custom props', httpVersionsProvider))
@@ -31,19 +28,14 @@ studio.initialize(demoStudio('Custom props', httpVersionsProvider))
 // Only Studio needs the controls: a real page loads this with it.
 studio.extend({
   id: 'campaign',
-  propEditors: [
-    focalPointEditor,
-    gradientEditor,
-    fontMenuEditor,
-    brandColourEditor,
-  ],
+  propEditors: [focalPointEditor, fontMenuEditor, brandColourEditor],
 })
 
 const shell = mountDemoShell({
   studio,
   title: 'Custom props',
   description:
-    'One photo in three formats. Drag the <strong>focus</strong> of <strong>Photo</strong> to move them all, the stops of <strong>Light</strong> to recolour the sun, and pick a font for the <strong>Headline</strong>.',
+    'One photo in three formats. Drag the <strong>focus</strong> of <strong>Photo</strong> to move them all, pick a font for the <strong>Headline</strong> and one of the brand’s colours for the <strong>Button</strong>.',
   breakout: 0,
   css,
 })
@@ -77,7 +69,7 @@ photo.onValuesChange(({focus, zoom}) => {
 })
 
 const light = sheet.object('Light', {
-  colours: gradient([
+  colours: types.gradient([
     {color: '#5a4dff', at: 0},
     {color: '#ff4f7b', at: 0.45},
     {color: '#ffb36b', at: 1},
@@ -94,7 +86,7 @@ const light = sheet.object('Light', {
 })
 light.onValuesChange(({colours, angle, amount, blend}) => {
   for (const wash of all('.wash')) {
-    wash.style.backgroundImage = gradientCss(colours, angle)
+    wash.style.backgroundImage = `linear-gradient(${angle}deg, ${colours})`
     wash.style.opacity = String(amount)
     wash.style.mixBlendMode = blend
   }

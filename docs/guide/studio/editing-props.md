@@ -37,6 +37,7 @@ Try the controls here:
 | Other number        | drag sideways to change it, `Alt`/`Option` for finer steps, or click and type                                                    |
 | `x` `y` `z`         | three fields on one row. Open the group to give each its own row                                                                 |
 | Colour              | type `#rrggbb` (`#rrggbbaa` with opacity), or click the swatch for the picker                                                    |
+| Gradient            | click the bar to open it ([Gradients](#gradients))                                                                               |
 | On / off            | click the toggle or the row                                                                                                      |
 | Choice              | click one of the buttons, or pick from the menu                                                                                  |
 | Text                | click and type. The page updates as you type                                                                                     |
@@ -45,8 +46,8 @@ Try the controls here:
 | Path                | click the summary to open the **Path** settings ([Camera paths](./camera-paths.md))                                              |
 
 A project can have [controls of its own](../extend/custom-props.md) too, such as
-a gradient or a menu of brand colours. They animate, undo and reset like the
-rest.
+a focal point on a photo or a menu of brand colours. They animate, undo and
+reset like the rest.
 
 In a typed field, `Enter` keeps the value and `Escape` puts the old one back.
 
@@ -57,6 +58,19 @@ them into the project: a developer gets them with
 [**Export … to JSON**](../ship/saving.md#export), which downloads them as a zip.
 
 :::
+
+## Gradients
+
+<Shot name="gradient" alt="The gradient editor, open from a prop in the Details pane: a bar with a handle for each colour, the place of the selected one, and the colour picker" />
+
+- **Add a colour:** click the bar where you want it, or press **+**.
+- **Move it:** drag its handle, past the others if you like, or type its
+  **Position**. The arrow keys move it by 1%, or 10% with `Shift`.
+- **Change it:** select its handle and use the picker below. The colours can be
+  see-through.
+- **Remove it:** press `Delete` or **−**. A gradient keeps at least two colours.
+
+`Tab` goes from one handle to the next. A drag is one step to undo.
 
 ## Prop marks
 

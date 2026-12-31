@@ -38,7 +38,7 @@ import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import removePathFromObject from '@unseenco/backstage-shared/utils/removePathFromObject'
 import setDeepImmutable from '@unseenco/backstage-shared/utils/setDeepImmutable'
-import {cloneDeep} from 'lodash-es'
+import {mergeOverrides} from '@unseenco/backstage-shared/utils/mergeOverrides'
 import type {ILogger} from '@unseenco/backstage-shared/logger'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {onChange} from '@unseenco/backstage/coreExportsShared'
@@ -321,7 +321,7 @@ export default class SheetObject implements PointerToPrismProvider {
   }
 
   private _unsetInLayer(layer: keyof ILayers, path: PathToProp): void {
-    const next = cloneDeep(this._layers.get()[layer])
+    const next = mergeOverrides(this._layers.get()[layer], undefined)
     removePathFromObject(next, path)
     this._setLayer(layer, next)
   }

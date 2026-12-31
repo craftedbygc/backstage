@@ -29,6 +29,10 @@ async function setup() {
     side: types.stringLiteral('a', {a: 'A', b: 'B'}, {as: 'switch'}),
     isSpinning: true,
     title: 'Orb',
+    sky: types.gradient([
+      {color: '#f00', at: 0},
+      {color: '#00f', at: 1},
+    ]),
     position: {x: 0, y: 0},
     photo: types.image(''),
   })
@@ -142,6 +146,76 @@ describe('controls for visitors', () => {
     expect(canReset()).toBe(false)
   })
 
+  test('a gradient', async () => {
+    const {orb, show} = await setup()
+    const {element, find, canReset} = show('sky')
+    const sky = () => `${orb.value.sky}`
+    const bar = find<HTMLElement>('.stops')
+    const stops = () => Array.from(bar.children) as HTMLElement[]
+    expect(find('.cover').getAttribute('aria-label')).toBe('Sky, 2 colours')
+    expect(stops().map((stop) => stop.getAttribute('aria-valuetext'))).toEqual([
+      '#ff0000 at 0%',
+      '#0000ff at 100%',
+    ])
+    const [add, remove] = Array.from(
+      element.shadowRoot!.querySelectorAll<HTMLButtonElement>('.action'),
+    )
+    expect(remove.disabled).toBe(true)
+    add.click()
+    expect(sky()).toBe('#ff0000 0%, #7f007f 50%, #0000ff 100%')
+    tick()
+    expect(canReset()).toBe(true)
+
+    // The new one is selected, and the picker is for it
+    enter(find('input.hex'), '#0f0', 'change')
+    expect(sky()).toBe('#ff0000 0%, #00ff00 50%, #0000ff 100%')
+    enter(find('.hue'), '60')
+    expect(sky()).toBe('#ff0000 0%, #ffff00 50%, #0000ff 100%')
+    const key = (name: string, options = {}) =>
+      press(element.shadowRoot!.activeElement as HTMLElement, name, {
+        bubbles: true,
+        ...options,
+      })
+    stops()[1].focus()
+    key('ArrowRight')
+    key('ArrowRight', {shiftKey: true})
+    expect(sky()).toBe('#ff0000 0%, #ffff00 61%, #0000ff 100%')
+
+    // Dragged past the last one and back
+    bar.getBoundingClientRect = () => ({left: 0, width: 200}) as DOMRect
+    bar.setPointerCapture = () => {}
+    // jsdom doesn't call these
+    const drag = (type: string, target: HTMLElement, clientX: number) =>
+      (bar as $IntentionalAny)[`on${type}`]({
+        target,
+        clientX,
+        button: 0,
+        preventDefault() {},
+      })
+    drag('pointerdown', stops()[0], 0)
+    drag('pointermove', bar, 150)
+    expect(sky()).toBe('#ffff00 61%, #ff0000 75%, #0000ff 100%')
+    expect(element.shadowRoot!.activeElement).toBe(stops()[1])
+    drag('pointermove', bar, 20)
+    expect(sky()).toBe('#ff0000 10%, #ffff00 61%, #0000ff 100%')
+    drag('lostpointercapture', bar, 20)
+
+    key('Delete')
+    expect(sky()).toBe('#ffff00 61%, #0000ff 100%')
+    drag('pointerdown', bar, 0)
+    expect(sky()).toBe('#ffff00 0%, #ffff00 61%, #0000ff 100%')
+  })
+
+  test('opening one closes the other', async () => {
+    const {show} = await setup()
+    const [color, sky] = [show('color'), show('sky')]
+    sky.find('.cover').click()
+    expect(sky.find('#picker').hidden).toBe(false)
+    color.find('.cover').click()
+    expect(sky.find('#picker').hidden).toBe(true)
+    expect(color.find('#picker').hidden).toBe(false)
+  })
+
   test('a switch, options and text', async () => {
     const {orb, show} = await setup()
     const toggle = show('isSpinning').find('input')
@@ -208,7 +282,7 @@ describe('<bs-panel>', () => {
         group.querySelectorAll('[exportparts]').length,
       ]),
     ).toEqual([
-      [null, 7],
+      [null, 8],
       ['Position', 2],
     ])
 

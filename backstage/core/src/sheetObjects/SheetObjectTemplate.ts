@@ -47,7 +47,7 @@ import {
   getEffectiveStaticOverrideForObject,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
-import {cloneDeep, merge} from 'lodash-es'
+import {mergeOverrides} from '@unseenco/backstage-shared/utils/mergeOverrides'
 import type {
   TransientPropPath,
   StaticPropPath,
@@ -657,9 +657,9 @@ export default class SheetObjectTemplate {
       () =>
         prism(() => {
           const staticOverrides = val(this.getStaticValues(sequenceVariant))
-          const staticButNotSequencedOverrides = merge(
-            cloneDeep(val(this.getSharedStaticValues())),
-            cloneDeep(staticOverrides),
+          const staticButNotSequencedOverrides = mergeOverrides(
+            val(this.getSharedStaticValues()),
+            staticOverrides,
           )
 
           if (!isBackstageLiteMode()) {

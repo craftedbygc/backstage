@@ -26,51 +26,6 @@ export const focalPoint = (value: Point, image: Picture) =>
     editorOptions: image,
   })
 
-export type Stop = {
-  /** `#rrggbb` */
-  color: string
-  /** Where it is, from 0 to 1. */
-  at: number
-}
-
-export const gradient = (value: Stop[]) =>
-  types.custom<Stop[]>('demo/gradient', {
-    default: value,
-    sanitize: (json) =>
-      Array.isArray(json) && json.length >= 2 && json.every(isStop)
-        ? json.map(({color, at}) => ({color, at}))
-        : undefined,
-    // Stops blend one by one. With another number of them, it holds.
-    interpolate: (a, b, t) =>
-      a.length !== b.length
-        ? a
-        : a.map((stop, i) => ({
-            color: mixHex(stop.color, b[i].color, t),
-            at: mix(stop.at, b[i].at, t),
-          })),
-    format: '[{color: "#rrggbb", at: 0 to 1}, …], 2 or more, in order',
-  })
-
-const isStop = (json: any): json is Stop =>
-  isFraction(json?.at) && /^#[0-9a-f]{6}$/i.test(json?.color)
-
-export function mixHex(a: string, b: string, t: number): string {
-  const channel = (hex: string, i: number) =>
-    parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)
-  return `#${[0, 1, 2]
-    .map((i) =>
-      Math.round(mix(channel(a, i), channel(b, i), t))
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`
-}
-
-export const gradientCss = (stops: Stop[], angle: number) =>
-  `linear-gradient(${angle}deg, ${stops
-    .map(({color, at}) => `${color} ${at * 100}%`)
-    .join(', ')})`
-
 /** The fonts of the campaign, by the name people pick. */
 export const campaignFonts = {
   Grotesk: "'Helvetica Neue', 'Segoe UI', Arial, sans-serif",

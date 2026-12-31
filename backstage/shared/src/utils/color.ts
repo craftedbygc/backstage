@@ -212,3 +212,42 @@ export function parseHexKeepingAlpha(
   const hasAlpha = digits.length === 4 || digits.length === 8
   return hasAlpha ? parsed : {...parsed, a: currentAlpha}
 }
+
+/** A colour from saved JSON, with its channels moved into 0 to 1. `undefined` if it isn't one. */
+export function sanitizeRgba(json: unknown): Rgba | undefined {
+  const {r, g, b, a} = (json ?? {}) as Rgba
+  return [r, g, b, a].every((channel) => typeof channel === 'number')
+    ? decorateRgba(clampRgba({r, g, b, a}))
+    : undefined
+}
+
+const oklabOfRgba = new WeakMap<Rgba, Laba>()
+
+/** Remembers the result, because a segment of a track interpolates between the same two colors on every frame. */
+function toOklab(rgba: Rgba): Laba {
+  let lab = oklabOfRgba.get(rgba)
+  if (!lab) {
+    lab = linearSrgbToOklab(srgbToLinearSrgb(rgba))
+    oklabOfRgba.set(rgba, lab)
+  }
+  return lab
+}
+
+/** Between two colours, in the Oklab colour space. */
+export function interpolateRgba(
+  left: Rgba,
+  right: Rgba,
+  progression: number,
+): Rgba {
+  const leftLab = toOklab(left)
+  const rightLab = toOklab(right)
+
+  const interpolatedLab = {
+    L: (1 - progression) * leftLab.L + progression * rightLab.L,
+    a: (1 - progression) * leftLab.a + progression * rightLab.a,
+    b: (1 - progression) * leftLab.b + progression * rightLab.b,
+    alpha: (1 - progression) * leftLab.alpha + progression * rightLab.alpha,
+  }
+
+  return decorateRgba(linearSrgbToSrgb(oklabToLinearSrgb(interpolatedLab)))
+}

@@ -247,6 +247,12 @@ export {
   getBackstageCoreRafDriver,
   peekBackstageCoreRafDriver,
 } from './privateAPIs'
+export {sampleGradient} from '@unseenco/backstage-shared/gradients/gradient'
+export type {
+  Gradient,
+  GradientInput,
+  GradientStop,
+} from '@unseenco/backstage-shared/gradients/gradient'
 export type {
   PathInput,
   PathLookEase,

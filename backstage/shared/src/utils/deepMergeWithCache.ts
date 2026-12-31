@@ -90,7 +90,7 @@ export default function deepMergeWithCache<T extends SerializableMap>(
       !isWholeValue(valueInBase)
         ? deepMergeWithCache(
             valueInBase as SerializableMap,
-            valueInOverride,
+            valueInOverride as SerializableMap,
             cache,
           )
         : valueInOverride === undefined

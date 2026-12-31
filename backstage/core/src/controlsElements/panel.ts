@@ -3,6 +3,7 @@ import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
 import {BsColor} from './color'
 import type {ControlElement} from './ControlElement'
 import {el, fromName, ThemedElement} from './ControlElement'
+import {BsGradient} from './gradient'
 import {BsNumber} from './number'
 import {BsSelect, BsText, BsToggle} from './simple'
 import {icons} from './styles'
@@ -13,6 +14,7 @@ const elements: Partial<
 > = {
   number: {tag: 'bs-number', Element: BsNumber},
   rgba: {tag: 'bs-color', Element: BsColor},
+  gradient: {tag: 'bs-gradient', Element: BsGradient},
   boolean: {tag: 'bs-toggle', Element: BsToggle},
   stringLiteral: {tag: 'bs-select', Element: BsSelect},
   string: {tag: 'bs-text', Element: BsText},
@@ -20,7 +22,7 @@ const elements: Partial<
 
 /** The parts of a control that `bs-panel::part()` reaches too. */
 const parts =
-  'control, label, value, reset, fill, number, switch, options, option, swatch, picker, area, hue, alpha, hex'
+  'control, label, value, reset, fill, number, switch, options, option, swatch, picker, area, hue, alpha, hex, stops, stop, add, remove'
 
 /**
  * Makes the element for a prop, for a layout of your own: a slider for a number,

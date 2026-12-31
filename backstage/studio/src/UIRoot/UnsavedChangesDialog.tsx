@@ -37,11 +37,10 @@ import {
 import type {UnsavedChange} from '@unseenco/backstage/studio/remoteVersions/unsavedChanges'
 import {formatChangedValue} from '@unseenco/backstage/studio/remoteVersions/changedProps'
 import {
-  colourToHex,
+  cssOfValue,
   compareFields,
   compareKeyframes,
 } from '@unseenco/backstage/studio/remoteVersions/merge/describe'
-import {isColourValue} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
 import {
   Button,
   CloseIcon,
@@ -206,11 +205,10 @@ function ValueText({
   value?: unknown
   none: boolean
 }) {
+  const background = cssOfValue(value)
   return (
     <>
-      {isColourValue(value) && (
-        <i className={mg.swatch} style={{background: colourToHex(value)}} />
-      )}
+      {background && <i className={mg.swatch} style={{background}} />}
       <span className={none ? styles.noneText : undefined}>{text}</span>
     </>
   )

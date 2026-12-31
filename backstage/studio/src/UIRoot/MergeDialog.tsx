@@ -27,14 +27,11 @@ import type {
   MergeChange,
   MergePick,
 } from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
-import {
-  isColourValue,
-  unresolvedCount,
-} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
+import {unresolvedCount} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
 import {
   clipData,
   clipName,
-  colourToHex,
+  cssOfValue,
   compareFields,
   compareKeyframes,
   formatTime,
@@ -73,13 +70,11 @@ type Tab = 'all' | 'conflicts' | 'unresolved'
 // ---------------------------------------------------------------------------
 // Value formatting: see remoteVersions/merge/describe.ts
 
-/** The colour to swatch for this side, if its value is (or keys) a colour. */
+/** What to show in a swatch for this side, if its value is (or keys) a colour or a gradient. */
 function sideColour(change: MergeChange, side: Side): string | undefined {
   const v = change[side]
-  if (isColourValue(v)) return colourToHex(v)
   const kfs = change.kind === 'keyframe' ? keyframesOf(v) : undefined
-  const kfValue = kfs?.[0]?.value
-  return isColourValue(kfValue) ? colourToHex(kfValue) : undefined
+  return cssOfValue(kfs ? kfs[0]?.value : v)
 }
 
 const asRecord = (v: unknown): Record<string, unknown> | undefined =>

@@ -6,10 +6,8 @@ import userReadableTypeOfValue from '@unseenco/backstage-shared/utils/userReadab
 import type {Rgba} from '@unseenco/backstage-shared/utils/color'
 import {
   decorateRgba,
-  linearSrgbToOklab,
-  oklabToLinearSrgb,
-  srgbToLinearSrgb,
-  linearSrgbToSrgb,
+  interpolateRgba,
+  sanitizeRgba,
 } from '@unseenco/backstage-shared/utils/color'
 import {clamp} from 'lodash-es'
 import mapValues from '@unseenco/backstage-shared/utils/mapValues'
@@ -27,6 +25,14 @@ import {
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import type {Asset, File} from '@unseenco/backstage-shared/utils/assets'
 import {markWholeValue} from '@unseenco/backstage-shared/utils/wholeValues'
+import {
+  interpolateGradient,
+  toGradient,
+} from '@unseenco/backstage-shared/gradients/gradient'
+import type {
+  Gradient,
+  GradientInput,
+} from '@unseenco/backstage-shared/gradients/gradient'
 import {toPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import type {
   PathInput,
@@ -670,67 +676,62 @@ export const rgba = (
     default: decorateRgba(sanitized as Rgba),
     [propTypeSymbol]: 'BackstagePropType',
     label: opts.label,
-    interpolate: isBackstageLiteMode() ? leftInterpolate : _interpolateRgba,
-    deserializeAndSanitize: _sanitizeRgba,
+    interpolate: isBackstageLiteMode() ? leftInterpolate : interpolateRgba,
+    deserializeAndSanitize: sanitizeRgba,
   }
 }
 
-const _sanitizeRgba = (val: unknown): Rgba | undefined => {
-  if (!val) return undefined
-  let valid = true
-  for (const c of ['r', 'g', 'b', 'a']) {
-    if (
-      !Object.prototype.hasOwnProperty.call(val, c) ||
-      typeof (val as $IntentionalAny)[c] !== 'number'
-    ) {
-      valid = false
-    }
+/**
+ * A gradient prop type: two or more colours, each with its place from 0 to 1.
+ * Sequenceable; Studio shows a bar with stops to drag and a colour picker.
+ *
+ * The value is a list of stops that turns into CSS as text. How the gradient is
+ * drawn (its angle, or whether it's round) is up to your code.
+ *
+ * @example
+ * ```ts
+ * import {types} from '@unseenco/backstage'
+ *
+ * const sky = sheet.object('Sky', {
+ *   colors: types.gradient([
+ *     {color: '#1b2a6b', at: 0},
+ *     {color: '#ff9a5a', at: 1},
+ *   ]),
+ *   angle: 180,
+ * })
+ * sky.onValuesChange(({colors, angle}) => {
+ *   element.style.background = `linear-gradient(${angle}deg, ${colors})`
+ * })
+ * ```
+ *
+ * @param defaultValue - The stops. Colours are `{r, g, b, a}` from 0 to 1, or hex text
+ * @param opts - Optional `{ label }` for the Studio
+ *
+ * See https://backstage.unseen.co/docs/guide/build/prop-types#gradients
+ */
+export const gradient = (
+  defaultValue: GradientInput,
+  opts: CommonOpts = {},
+): PropTypeConfig_Gradient => {
+  if (process.env.NODE_ENV !== 'production') {
+    validateCommonOpts('t.gradient(defaultValue, opts)', opts)
   }
-
-  if (!valid) return undefined
-
-  // Clamp defaultValue components between 0 and 1
-  const sanitized = {}
-  for (const c of ['r', 'g', 'b', 'a']) {
-    ;(sanitized as $IntentionalAny)[c] = Math.min(
-      Math.max((val as $IntentionalAny)[c], 0),
-      1,
+  const value = toGradient(defaultValue)
+  if (!value) {
+    throw new Error(
+      `defaultValue in t.gradient(defaultValue) must have at least two stops, such as [{color: '#ff0000', at: 0}, {color: '#0000ff', at: 1}].`,
     )
   }
 
-  return decorateRgba(sanitized as Rgba)
-}
-
-const oklabOfRgba = new WeakMap<Rgba, ReturnType<typeof linearSrgbToOklab>>()
-
-/** Remembers the result, because a segment of a track interpolates between the same two colors on every frame. */
-const toOklab = (rgba: Rgba) => {
-  let lab = oklabOfRgba.get(rgba)
-  if (!lab) {
-    lab = linearSrgbToOklab(srgbToLinearSrgb(rgba))
-    oklabOfRgba.set(rgba, lab)
+  return {
+    type: 'gradient',
+    default: value,
+    valueType: null as $IntentionalAny,
+    [propTypeSymbol]: 'BackstagePropType',
+    label: opts.label,
+    interpolate: isBackstageLiteMode() ? leftInterpolate : interpolateGradient,
+    deserializeAndSanitize: sanitizeGradient,
   }
-  return lab
-}
-
-const _interpolateRgba = (
-  left: Rgba,
-  right: Rgba,
-  progression: number,
-): Rgba => {
-  const leftLab = toOklab(left)
-  const rightLab = toOklab(right)
-
-  const interpolatedLab = {
-    L: (1 - progression) * leftLab.L + progression * rightLab.L,
-    a: (1 - progression) * leftLab.a + progression * rightLab.a,
-    b: (1 - progression) * leftLab.b + progression * rightLab.b,
-    alpha: (1 - progression) * leftLab.alpha + progression * rightLab.alpha,
-  }
-
-  const interpolatedRgba = linearSrgbToSrgb(oklabToLinearSrgb(interpolatedLab))
-
-  return decorateRgba(interpolatedRgba)
 }
 
 /**
@@ -1074,6 +1075,8 @@ const oncePerObject = (sanitize: Sanitize): Sanitize => {
   }
 }
 
+const sanitizeGradient = oncePerObject(toGradient) as typeof toGradient
+
 const validateCustom = (
   name: string,
   options:
@@ -1345,6 +1348,12 @@ export interface PropTypeConfig_StringLiteral<
 /** RGBA color prop type configuration. */
 export interface PropTypeConfig_Rgba extends ISimplePropType<'rgba', Rgba> {}
 
+/** Gradient prop type configuration. */
+export interface PropTypeConfig_Gradient extends ISimplePropType<
+  'gradient',
+  Gradient
+> {}
+
 /** Image (texture) prop type configuration. */
 export interface PropTypeConfig_Image extends ISimplePropType<'image', Asset> {
   /**
@@ -1413,6 +1422,7 @@ export type PropTypeConfig_AllSimples =
   | PropTypeConfig_String
   | PropTypeConfig_StringLiteral<$IntentionalAny>
   | PropTypeConfig_Rgba
+  | PropTypeConfig_Gradient
   | PropTypeConfig_Image
   | PropTypeConfig_File
   | PropTypeConfig_Path

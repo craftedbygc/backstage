@@ -15,6 +15,7 @@ import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
 import {cloneDeep} from 'lodash-es'
 import mapValues from './mapValues'
+import {mergeOverrides} from './mergeOverrides'
 
 export type TransientPropPath = string | readonly (string | number)[]
 
@@ -140,7 +141,7 @@ export function stripTransientPathsFromSerializableMap(
     return map
   }
 
-  const result = cloneDeep(map)
+  const result = mergeOverrides(map, undefined)
 
   for (const encodedPrefix of prefixes) {
     const path = JSON.parse(encodedPrefix as string) as PathToProp

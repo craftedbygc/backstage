@@ -886,6 +886,59 @@ describeFull('UI tools', () => {
   })
 })
 
+describe('gradients', () => {
+  const red = {r: 1, g: 0, b: 0, a: 1}
+  const blue = {r: 0, g: 0, b: 1, a: 1}
+
+  test('describes, checks and sets one', async () => {
+    const {sheet, projectId} = await setup()
+    const sky = sheet.publicApi.object('Sky', {
+      colors: t.gradient([
+        {color: '#ff0000', at: 0},
+        {color: '#0000ff', at: 1},
+      ]),
+    })
+    const object = `${projectId}::Sheet::Sky`
+    const set = (value: unknown) =>
+      run('setStatic', {object, propPath: 'colors', value})
+    const [described] = ok(run('describeObject', {object})).props
+    expect(described).toMatchObject({
+      type: 'gradient',
+      default: [
+        {color: red, at: 0},
+        {color: blue, at: 1},
+      ],
+      format: expect.stringContaining('2 or more'),
+    })
+
+    ok(
+      set([
+        {color: '#0000ff', at: 1},
+        {color: red, at: 0},
+        {color: '#fff', at: 0.5},
+      ]),
+    )
+    expect(`${sky.value.colors}`).toBe('#ff0000 0%, #ffffff 50%, #0000ff 100%')
+
+    for (const value of [
+      '#ff0000',
+      [{color: red, at: 0}],
+      [
+        {color: red, at: 0},
+        {color: blue, at: 100},
+      ],
+      [
+        {color: red, at: 0},
+        {color: {r: 0, g: 0, b: 255, a: 1}, at: 1},
+      ],
+    ]) {
+      const error = err(set(value))
+      expect(error).toMatchObject({code: 'INVALID_VALUE'})
+      expect(error.hint).toMatch(/from 0 to 1/)
+    }
+  })
+})
+
 describe('shared objects', () => {
   async function setupShared() {
     const s = await setup()

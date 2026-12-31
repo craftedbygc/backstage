@@ -19,6 +19,10 @@ import type {
 } from '@unseenco/backstage/propTypes'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
 import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
+import type {
+  Gradient,
+  GradientInput,
+} from '@unseenco/backstage-shared/gradients/gradient'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import {
   parseHexKeepingAlpha,
@@ -54,6 +58,7 @@ export type PropDescription = {
   type:
     | 'number'
     | 'rgba'
+    | 'gradient'
     | 'boolean'
     | 'string'
     | 'stringLiteral'
@@ -99,7 +104,7 @@ export type ControlField = PropDescription & {
    *
    * Takes the text of an `<input>` too: `'1.5'` for a number, and `'#ff8800'`
    * for a colour, which keeps its alpha. A number outside `range` is moved into
-   * it.
+   * it. The colours of a gradient can be hex strings.
    *
    * @returns `false` if the prop can't have this value. It then stays as it was.
    */
@@ -124,9 +129,11 @@ export type ControlValues = {
 
 type PartialValue<T> = T extends Rgba
   ? T | string
-  : T extends object
-    ? {[K in keyof T]?: PartialValue<T[K]>}
-    : T
+  : T extends Gradient
+    ? GradientInput
+    : T extends object
+      ? {[K in keyof T]?: PartialValue<T[K]>}
+      : T
 
 /** What {@link controls} returns. */
 export type Controls = {
@@ -255,8 +262,7 @@ export function controls(
         parent = (parent[key] ??= {}) as typeof parent
       }
       // With the alpha, since a hex colour without one keeps the prop's own.
-      parent[path[path.length - 1]] =
-        config.type === 'rgba' ? rgba2hex(value as Rgba) : value
+      parent[path[path.length - 1]] = toHex(config.type, value)
     }
     return json
   }
@@ -295,6 +301,16 @@ export function controls(
       return objects[0].onPrismChange(prism(toJSON), fn)
     },
   }
+}
+
+/** A value of a prop, with hex strings for the colours in it. */
+function toHex(type: PropDescription['type'], value: unknown): unknown {
+  if (type === 'rgba') return rgba2hex(value as Rgba)
+  if (type !== 'gradient') return value
+  return (value as Gradient).map(({color, at}) => ({
+    color: rgba2hex(color),
+    at,
+  }))
 }
 
 function createField(leaf: Leaf): ControlField {

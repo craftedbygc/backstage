@@ -34,6 +34,10 @@ const inlineConfig = (): Config => ({
   string: types.string('a', {interpolate: pickRight}),
   literal: types.stringLiteral('a', {a: 'A', b: 'B'}, {as: 'switch'}),
   rgba: types.rgba({r: 1, g: 0.5, b: 0, a: 1}),
+  gradient: types.gradient([
+    {color: '#ff0000', at: 0},
+    {color: '#0000ff', at: 1},
+  ]),
   image: types.image('a.png'),
   customImage: types.image('a.png', {interpolate: pickRight}),
   file: types.file('a.glb'),
