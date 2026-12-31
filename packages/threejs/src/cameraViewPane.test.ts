@@ -1,10 +1,10 @@
 /*
  * @jest-environment jsdom
  */
-import {PerspectiveCamera, Scene} from 'three'
+import {OrthographicCamera, PerspectiveCamera, Scene, Vector3} from 'three'
 import type {Camera} from 'three'
 import type {IPane} from '@unseenco/backstage/studio'
-import {createCameraViewPane, fitInside} from './cameraViewPane'
+import {createCameraViewPane, cropToAspect, fitInside} from './cameraViewPane'
 import type {CameraViewDeps, CameraViewState} from './cameraViewPane'
 import {registerObjectLink, unregisterObjectLink} from './objectRegistry'
 
@@ -204,6 +204,129 @@ it('fits a picture in a box', () => {
     width: 50,
     height: 100,
   })
+})
+
+it('takes the middle of the canvas, or zooms out, for another shape', () => {
+  const canvas = {width: 400, height: 200}
+  expect(cropToAspect(canvas, 1)).toEqual({
+    zoom: 1,
+    crop: {x: 100, y: 0, width: 200, height: 200},
+  })
+  expect(cropToAspect(canvas, 2)).toEqual({
+    zoom: 1,
+    crop: {x: 0, y: 0, width: 400, height: 200},
+  })
+  expect(cropToAspect(canvas, 4)).toEqual({
+    zoom: 0.5,
+    crop: {x: 0, y: 50, width: 400, height: 100},
+  })
+})
+
+/** Sizes the pane's stage, then opens it. */
+function setStage(width: number, height: number) {
+  jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width)
+  jest
+    .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+    .mockReturnValue(height)
+}
+
+it.each([
+  ['a perspective', () => new PerspectiveCamera(50, 2)],
+  ['an orthographic', () => new OrthographicCamera(-4, 4, 2, -2)],
+])(
+  'shows %s camera as a canvas of the pane would, and puts it back',
+  (_, create) => {
+    // The canvas is 300 by 150, and the pane twice as wide for its height
+    setStage(400, 100)
+    const camera = create()
+    camera.updateProjectionMatrix()
+    // Off the middle of the lens, as for a layout beside a sidebar
+    camera.setViewOffset(300, 150, 60, 30, 300, 150)
+    const before = camera.clone()
+    const {open, frame, drawAs, node} = setup({
+      getCameras: () => [{name: 'Main', camera}],
+      getActiveCamera: () => camera,
+      isSceneView: () => true,
+    })
+    open()
+    const point = new Vector3(1, 1, -10)
+    const onCanvas = (of: Camera) =>
+      point.clone().applyMatrix4(of.projectionMatrix)
+    const drawn: Vector3[] = []
+    drawAs.mockImplementation(() => {
+      drawn.push(onCanvas(camera))
+      // As an effect that jitters the camera does
+      camera.updateProjectionMatrix()
+      drawn.push(onCanvas(camera))
+    })
+    // The first is drawn in update(), before render() was ever called
+    frame()
+    frame()
+    // Half the size about the middle of the canvas, of which the middle half is
+    // kept: as high in the picture as on the canvas
+    for (const at of drawn) {
+      expect(at.x).toBeCloseTo(onCanvas(before).x / 2)
+      expect(at.y).toBeCloseTo(onCanvas(before).y / 2)
+    }
+    expect(drawn).toHaveLength(2)
+    expect(drawImage.mock.lastCall!.slice(1, 5)).toEqual([0, 37.5, 300, 75])
+    expect(node.querySelector('canvas')!.style.width).toBe('400px')
+
+    expect(camera.zoom).toBe(before.zoom)
+    expect((camera as PerspectiveCamera).aspect).toBe(
+      (before as PerspectiveCamera).aspect,
+    )
+    expect(Object.keys(camera)).not.toContain('updateProjectionMatrix')
+    expect(camera.view).toEqual(before.view)
+    expect(camera.projectionMatrix).toEqual(before.projectionMatrix)
+    expect(camera.projectionMatrixInverse).toEqual(
+      before.projectionMatrixInverse,
+    )
+  },
+)
+
+it('crops the frame of the page for a narrower pane', () => {
+  setStage(100, 100)
+  const {open, frame, drawAs, node} = setup({isSceneView: () => true})
+  open()
+  frame()
+  frame()
+  expect(drawAs).not.toHaveBeenCalled()
+  expect(drawImage.mock.lastCall!.slice(1, 5)).toEqual([75, 0, 150, 150])
+  expect(node.querySelector('canvas')!.style.width).toBe('100px')
+})
+
+it('keeps a shape in a pane that is a sliver', () => {
+  setStage(400, 40)
+  const {open, frame, node} = setup()
+  open()
+  frame()
+  const {style} = node.querySelector('canvas')!
+  expect([style.width, style.height]).toEqual(['160px', '40px'])
+})
+
+it('draws nothing for a pane with next to no room', () => {
+  setStage(215, 2)
+  const {open, frame, drawAs} = setup()
+  open()
+  frame()
+  frame()
+  expect(drawAs).not.toHaveBeenCalled()
+  expect(drawImage).not.toHaveBeenCalled()
+})
+
+it('can show the shape of the page instead', () => {
+  const {open, frame, node, pane} = setup({isSceneView: () => true})
+  open()
+  const button = Array.from(node.querySelectorAll('button'))[2]
+  button.click()
+  expect(pane.state).toMatchObject({shape: 'page'})
+  expect(button.getAttribute('aria-pressed')).toBe('true')
+  frame()
+  frame()
+  const {style} = node.querySelector('canvas')!
+  expect([style.width, style.height]).toEqual(['200px', '100px'])
+  expect(drawImage.mock.lastCall!.slice(1, 5)).toEqual([0, 0, 300, 150])
 })
 
 it('has Move and Aim for a camera that Backstage has the props of', () => {

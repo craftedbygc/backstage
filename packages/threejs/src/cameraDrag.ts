@@ -13,6 +13,11 @@ export type CameraDragConfig = {
   /** Shows what the camera sees. */
   picture: HTMLElement
   getScene: () => Scene
+  /**
+   * The picture's width as a share of what the camera's projection covers at
+   * the same height. 1 unless the picture has another shape than the camera.
+   */
+  getWidthShare?: () => number
   getCamera: () => Camera
   getMode: () => CameraDragMode
   startEdit: (camera: Camera) => CameraEdit | undefined
@@ -45,7 +50,8 @@ export function setupCameraDrag(config: CameraDragConfig): {
     const raycaster = new Raycaster()
     raycaster.setFromCamera(
       new Vector2(
-        ((clientX - rect.left) / rect.width) * 2 - 1,
+        (((clientX - rect.left) / rect.width) * 2 - 1) *
+          (config.getWidthShare?.() ?? 1),
         1 - ((clientY - rect.top) / rect.height) * 2,
       ),
       camera,

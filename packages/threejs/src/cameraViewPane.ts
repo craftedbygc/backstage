@@ -1,9 +1,10 @@
 import type {IPane, PaneClassDefinition} from '@unseenco/backstage/studio'
+import {Matrix4} from 'three'
 import type {Camera, Scene} from 'three'
 import {setupCameraDrag} from './cameraDrag'
 import type {CameraDragMode} from './cameraDrag'
 import {editablePartsOf, startCameraEdit} from './cameraEdit'
-import {aimViewIcon, cameraViewIcon, moveViewIcon} from './icons'
+import {aimViewIcon, cameraViewIcon, moveViewIcon, pageShapeIcon} from './icons'
 import {getRegistryVersion} from './objectRegistry'
 import type {StudioLike} from './persistence'
 import {createDom} from './sceneInspectorDom'
@@ -17,6 +18,8 @@ const FRAME_INTERVAL_MS = 1000 / 30
 /** Timers and display refreshes are never exactly on time. */
 const EARLY_MS = 4
 const NOTHING_DRAWN_MS = 1500
+/** A picture smaller than this shows nothing, so it isn't drawn. */
+const MIN_SIDE = 24
 
 /** What the pane remembers when it's closed, docked or hot reloaded. */
 export type CameraViewState = {
@@ -24,6 +27,11 @@ export type CameraViewState = {
   camera: string
   /** What dragging in the picture does to the camera. */
   drag: CameraDragMode
+  /**
+   * `pane`: the picture is as if the page's canvas had the pane's shape.
+   * `page`: it has the shape the canvas has now.
+   */
+  shape?: 'pane' | 'page'
 }
 
 export type CameraViewDeps = {
@@ -87,23 +95,109 @@ const TOOL_HINTS = {
   aim: 'Drag the picture to turn the camera, scroll to go nearer (Shift to move)',
 }
 
+/** A thinner sliver of a pane shows a sliver of this shape. */
+const MAX_ASPECT = 4
+
+type Size = {width: number; height: number}
+
+/** How the pane makes one frame. */
+type Framing = {
+  /** The size of the picture in the pane. */
+  size: Size
+  /** How much smaller to draw what the camera sees. 1 for the page's frame. */
+  zoom: number
+  /** The part of the page's canvas that goes in the picture, in its pixels. */
+  crop: {x: number; y: number; width: number; height: number}
+}
+
+/**
+ * What to take from a canvas of `canvas` pixels to show what it would if it
+ * had `aspect`. As when a site's canvas is resized, the camera sees as much from
+ * top to bottom, and more or less at the sides. So a narrower picture is the
+ * middle of the canvas, and a wider one is the middle band of a frame drawn
+ * zoomed out. The renderer keeps its size, and nothing is stretched.
+ */
+export function cropToAspect(
+  canvas: Size,
+  aspect: number,
+): Pick<Framing, 'zoom' | 'crop'> {
+  const {width, height} = canvas
+  const share = (aspect * height) / width
+  // A pixel of rounding isn't worth another render
+  if (share <= 1.005) {
+    const cropped = Math.min(width, width * share)
+    return {
+      zoom: 1,
+      crop: {x: (width - cropped) / 2, y: 0, width: cropped, height},
+    }
+  }
+  const cropped = height / share
+  return {
+    zoom: 1 / share,
+    crop: {x: 0, y: (height - cropped) / 2, width, height: cropped},
+  }
+}
+
+/**
+ * Calls `draw` with everything the camera sees scaled about the middle of the
+ * canvas, and puts its projection back. Not `camera.zoom`, which scales about
+ * the middle of the lens: that is elsewhere for a camera with a view offset.
+ */
+function drawZoomed(camera: Camera, zoom: number, draw: () => void) {
+  if (zoom === 1) return draw()
+  const projected = camera as Camera & {updateProjectionMatrix?(): void}
+  const {projectionMatrix, projectionMatrixInverse} = camera
+  // Copied, not computed again: an app may have written its own
+  const before = projectionMatrix.clone()
+  const inverseBefore = projectionMatrixInverse.clone()
+
+  const scale = new Matrix4().makeScale(zoom, zoom, 1)
+  const apply = () => {
+    projectionMatrix.premultiply(scale)
+    projectionMatrixInverse.copy(projectionMatrix).invert()
+  }
+  // Effects that jitter the camera, and WebGPURenderer, compute it again
+  const update = projected.updateProjectionMatrix
+  const isOwn = Object.prototype.hasOwnProperty.call(
+    projected,
+    'updateProjectionMatrix',
+  )
+  try {
+    if (update) {
+      projected.updateProjectionMatrix = () => {
+        update.call(projected)
+        apply()
+      }
+    }
+    apply()
+    draw()
+  } finally {
+    if (isOwn) projected.updateProjectionMatrix = update
+    else delete projected.updateProjectionMatrix
+    projectionMatrix.copy(before)
+    projectionMatrixInverse.copy(inverseBefore)
+  }
+}
+
 type Instance = {
   /** Brings its controls up to date, and gives the camera to show. */
   takeCamera(): Camera
-  /** False while it has no size. */
+  /** False while it is too small to show anything. */
   isShown(): boolean
-  copy(source: HTMLCanvasElement): void
+  /** Undefined while the page's canvas has no size. */
+  frame(source: HTMLCanvasElement): Framing | undefined
+  copy(source: HTMLCanvasElement, framing: Framing): void
   unmount(): void
 }
 
 const STYLE = `
-.bs3-view{position:absolute;inset:0;display:flex;flex-direction:column;font-family:var(--studio-font);font-size:var(--studio-fs);line-height:var(--studio-lh);color:var(--studio-text)}
+.bs3-view{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;font-family:var(--studio-font);font-size:var(--studio-fs);line-height:var(--studio-lh);color:var(--studio-text)}
 .bs3-view [hidden]{display:none!important}
-.bs3-view-bar{flex:none;display:flex;gap:4px;padding:8px 8px 0}
+.bs3-view-bar{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:8px 8px 0}
 .bs3-view-bar .bs-button{padding:0 9px 0 7px}
 .bs3-view-bar .bs-button svg{width:14px;height:14px;display:block}
 .bs3-view-bar .bs-input{flex:0 1 160px;margin-left:auto}
-.bs3-view-stage{position:relative;flex:1 1 0;min-height:0;margin:8px}
+.bs3-view-stage{position:relative;flex:1 1 0;min-height:0;margin:8px;overflow:hidden}
 .bs3-view-stage>canvas{position:absolute;inset:0;margin:auto;display:block;border-radius:var(--studio-r-sm)}
 .bs3-view-stage>canvas[data-drag]{cursor:grab;touch-action:none}
 .bs3-view-stage>canvas[data-drag]:active{cursor:grabbing}
@@ -144,6 +238,21 @@ function createInstance(
     bar.append(button)
     return {mode, button}
   })
+
+  const pageShape = el('button', 'bs-button')
+  pageShape.type = 'button'
+  pageShape.append(icon(pageShapeIcon), 'Page shape')
+  pageShape.title =
+    'Show the shape of the page’s canvas, not what it would show at the shape of this pane'
+  const syncShape = () => {
+    pageShape.setAttribute('aria-pressed', String(pane.state.shape === 'page'))
+  }
+  pageShape.addEventListener('click', () => {
+    pane.setState({shape: pane.state.shape === 'page' ? 'pane' : 'page'})
+    syncShape()
+  })
+  syncShape()
+  bar.append(pageShape)
 
   const select = el('select', 'bs-input')
   select.setAttribute('aria-label', 'Camera')
@@ -235,9 +344,13 @@ function createInstance(
   }
   syncTools()
 
+  /** The picture's width, as a share of what the camera sees at its height. */
+  let widthShare = 1
+
   const cameraDrag = setupCameraDrag({
     element: canvas,
     picture: canvas,
+    getWidthShare: () => widthShare,
     getScene: deps.getScene,
     getCamera: () => shown,
     getMode,
@@ -246,15 +359,25 @@ function createInstance(
 
   return {
     takeCamera,
-    isShown: () => box.width > 0 && box.height > 0,
-    copy(source) {
-      if (!context || !source.width || !source.height) return
+    isShown: () => box.width >= MIN_SIDE && box.height >= MIN_SIDE,
+    frame(source) {
+      if (!source.width || !source.height) return undefined
+      const sourceAspect = source.width / source.height
+      const paneAspect = Math.min(
+        MAX_ASPECT,
+        Math.max(1 / MAX_ASPECT, box.width / box.height),
+      )
+      const aspect = pane.state.shape === 'page' ? sourceAspect : paneAspect
+      widthShare = aspect / sourceAspect
+      return {size: fitInside(aspect, box), ...cropToAspect(source, aspect)}
+    },
+    copy(source, {size, crop}) {
+      if (!context) return
       clearTimeout(emptyTimer)
       empty.hidden = true
-      const size = fitInside(source.width / source.height, box)
       const pixelRatio = Math.min(
         node.ownerDocument.defaultView?.devicePixelRatio ?? 1,
-        source.width / size.width,
+        crop.width / size.width,
       )
       const width = Math.max(1, Math.round(size.width * pixelRatio))
       const height = Math.max(1, Math.round(size.height * pixelRatio))
@@ -268,7 +391,17 @@ function createInstance(
       canvas.style.height = `${size.height}px`
       // It is often a lot smaller, which looks jagged otherwise
       context.imageSmoothingQuality = 'high'
-      context.drawImage(source, 0, 0, width, height)
+      context.drawImage(
+        source,
+        crop.x,
+        crop.y,
+        crop.width,
+        crop.height,
+        0,
+        0,
+        width,
+        height,
+      )
     },
     unmount() {
       clearTimeout(emptyTimer)
@@ -301,22 +434,29 @@ export function createCameraViewPane(deps: CameraViewDeps): CameraViewPane {
     mounted = undefined
   }
 
-  /** The camera to show, when it's time for another frame. */
-  const takeFrame = (): Camera | undefined => {
-    if (!mounted?.instance.isShown()) return undefined
+  /** What to show and how, when it's time for another frame. */
+  const takeFrame = (): {camera: Camera; framing: Framing} | undefined => {
+    if (!mounted) return undefined
     const now = performance.now()
     if (now - lastFrame < FRAME_INTERVAL_MS - EARLY_MS) return undefined
     lastFrame = now
-    return mounted.instance.takeCamera()
+    const camera = mounted.instance.takeCamera()
+    if (!mounted.instance.isShown()) return undefined
+    const framing = mounted.instance.frame(renderer.domElement)
+    return framing && {camera, framing}
   }
 
-  const copy = () => mounted?.instance.copy(renderer.domElement)
+  const copy = (framing: Framing) =>
+    mounted?.instance.copy(renderer.domElement, framing)
 
-  const drawFrame = (draw: () => void) => {
+  const drawFrame = (
+    {camera, framing}: {camera: Camera; framing: Framing},
+    draw: () => void,
+  ) => {
     drawing = true
     try {
-      deps.asVisitorsSeeIt(draw)
-      copy()
+      drawZoomed(camera, framing.zoom, () => deps.asVisitorsSeeIt(draw))
+      copy(framing)
     } finally {
       startNextNodeFrame(renderer)
       drawing = false
@@ -339,7 +479,7 @@ export function createCameraViewPane(deps: CameraViewDeps): CameraViewPane {
       icon: cameraViewIcon,
       defaultSize: {width: 360, height: 250},
       defaultPosition: 'right',
-      defaultState: {camera: '', drag: 'off'},
+      defaultState: {camera: '', drag: 'off', shape: 'pane'},
       mount({paneId, node, pane}) {
         if (disposed) return
         unmount()
@@ -354,8 +494,8 @@ export function createCameraViewPane(deps: CameraViewDeps): CameraViewPane {
       const drawsItself = !pageDraws
       pageDraws = false
       if (!mounted || !drawsItself) return
-      const camera = takeFrame()
-      if (camera) drawFrame(() => drawScene(camera))
+      const frame = takeFrame()
+      if (frame) drawFrame(frame, () => drawScene(frame.camera))
     },
     render(draw, drawAs) {
       // A pass of an effect composer, which isn't a picture of its own
@@ -363,14 +503,16 @@ export function createCameraViewPane(deps: CameraViewDeps): CameraViewPane {
       if (drawing || isPass) return draw()
       pageDraws = true
       if (!mounted) return draw()
-      const camera = takeFrame()
-      if (!camera) return draw()
-      if (deps.isSceneView() && camera === deps.getActiveCamera()) {
+      const frame = takeFrame()
+      if (!frame) return draw()
+      const {camera, framing} = frame
+      const isOnPage = deps.isSceneView() && camera === deps.getActiveCamera()
+      if (isOnPage && framing.zoom === 1) {
         const result = draw()
-        copy()
+        copy(framing)
         return result
       }
-      drawFrame(() => drawAs(camera))
+      drawFrame(frame, () => drawAs(camera))
       return draw()
     },
     isDrawing: () => drawing,
