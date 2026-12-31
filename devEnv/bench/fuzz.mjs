@@ -440,6 +440,8 @@ function run(bundle, seeds, only) {
         detachSubscribed() {
           if (slot.key === sheetProps) return
           slot.sheet.detachObject(slot.key)
+          // Versions before this ended them left them on the old object
+          for (const stop of slot.stops.splice(0)) stop()
           const old = slot.object
           slot.object = makeObject(slot.sheet, slot.key)
           return plain(old.value)

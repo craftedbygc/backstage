@@ -61,7 +61,6 @@ export interface StudioLike {
         props: UnknownShorthandCompoundProps,
         opts?: {visible?: boolean; reconfigure?: boolean},
       ): ISheetObject
-      detachObject(objectKey: string): void
     }
   }
   transaction(
@@ -103,7 +102,10 @@ export interface StudioLike {
   readonly selection: Array<ISheetObject | ISheet>
 }
 
-export interface DevtoolsStateObject {
+/** What both kinds of state object have of a sheet object. */
+type StateObject = Pick<ISheetObject, 'sheet' | 'address'>
+
+export interface DevtoolsStateObject extends StateObject {
   readonly props: {
     orbitEnabled: unknown
     cameraHelperEnabled: unknown
@@ -132,7 +134,7 @@ export interface DevtoolsStateObject {
   onValuesChange(fn: (values: DevtoolsState) => void): () => void
 }
 
-export interface ActiveSceneStateObject {
+export interface ActiveSceneStateObject extends StateObject {
   readonly props: {
     activeSceneName: unknown
   }
@@ -140,6 +142,18 @@ export interface ActiveSceneStateObject {
 }
 
 export const ACTIVE_SCENE_OBJECT_KEY = 'Devtools: ActiveScene'
+
+/**
+ * How many devtools use each state object. When a page swaps canvases, the new
+ * devtools can be there before the old ones are disposed. They share these
+ * objects, and detaching one ends the listeners of both.
+ */
+const users = new WeakMap<StateObject, number>()
+
+function addUser<T extends StateObject>(stateObject: T): T {
+  users.set(stateObject, (users.get(stateObject) ?? 0) + 1)
+  return stateObject
+}
 
 export function getDevtoolsObjectKey(sceneName: string): string {
   return `Devtools: ${sceneName}`
@@ -153,7 +167,7 @@ export function createDevtoolsStateObject(
   const sheet = studio.getStudioProject().sheet(DEVTOOLS_SHEET_ID, {
     visible: false,
   })
-  return sheet.object(
+  const stateObject = sheet.object(
     objectKey,
     {
       orbitEnabled: types.boolean(initialState.orbitEnabled),
@@ -192,6 +206,7 @@ export function createDevtoolsStateObject(
     // Building the devtools again (hot reload) must not throw.
     {visible: false, reconfigure: true},
   ) as unknown as DevtoolsStateObject
+  return addUser(stateObject)
 }
 
 export function createInitialDevtoolsStateFromCamera(
@@ -225,7 +240,7 @@ export function createActiveSceneStateObject(
   const sheet = studio.getStudioProject().sheet(DEVTOOLS_SHEET_ID, {
     visible: false,
   })
-  return sheet.object(
+  const stateObject = sheet.object(
     ACTIVE_SCENE_OBJECT_KEY,
     {
       activeSceneName: types.string(initialSceneName),
@@ -233,20 +248,19 @@ export function createActiveSceneStateObject(
     // Building the devtools again (hot reload) must not throw.
     {visible: false, reconfigure: true},
   ) as unknown as ActiveSceneStateObject
+  return addUser(stateObject)
 }
 
-/** Detach all extension sheet objects from the Studio project (e.g. on dispose). */
+/** Detaches the state objects of disposed devtools from the Studio project, unless others still use them. */
 export function detachDevtoolsSheetObjects(
-  studio: StudioLike,
-  sceneNames: string[],
+  stateObjects: Iterable<StateObject>,
 ): void {
-  const sheet = studio.getStudioProject().sheet(DEVTOOLS_SHEET_ID, {
-    visible: false,
-  })
-  for (const sceneName of sceneNames) {
-    sheet.detachObject(getDevtoolsObjectKey(sceneName))
+  for (const stateObject of stateObjects) {
+    const left = (users.get(stateObject) ?? 1) - 1
+    users.set(stateObject, left)
+    if (left > 0) continue
+    stateObject.sheet.detachObject(stateObject.address.objectKey)
   }
-  sheet.detachObject(ACTIVE_SCENE_OBJECT_KEY)
 }
 
 export function persistActiveSceneName(

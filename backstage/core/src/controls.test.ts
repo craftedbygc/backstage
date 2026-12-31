@@ -368,6 +368,44 @@ describe('controls()', () => {
     expect(onAny).toHaveBeenLastCalledWith({})
   })
 
+  test('stops calling back when the objects are removed', async () => {
+    const {sheet, orb} = await setup()
+    const moon = sheet.object('Moon', props)
+    const panel = controls([orb.props.size, moon.props.size])
+    const fns = [jest.fn(), jest.fn(), jest.fn(), jest.fn()]
+    const [onOrb, onMoon, onAny, onAnyStopped] = fns
+    panel.fields[0].onChange(onOrb)
+    panel.fields[1].onChange(onMoon)
+    panel.onChange(onAny)
+    const stop = panel.onChange(onAnyStopped)
+    stop()
+    const callsAfter = (size: number) => {
+      for (const fn of fns) fn.mockClear()
+      for (const field of panel.fields) field.set(size)
+      getCoreTicker().tick()
+      return fns.map((fn) => fn.mock.calls.length)
+    }
+    expect(callsAfter(0.2)).toEqual([1, 1, 1, 0])
+
+    // The panel is still about the other object
+    sheet.detachObject('Orb')
+    expect(callsAfter(0.3)).toEqual([0, 1, 1, 0])
+
+    sheet.unload()
+    expect(callsAfter(0.4)).toEqual([0, 0, 0, 0])
+    expect(stop).not.toThrow()
+  })
+
+  test('stops calling back when a callback removes the objects', async () => {
+    const {sheet, orb} = await setup()
+    const panel = controls([orb.props.size])
+    const onAny = jest.fn(() => sheet.unload())
+    panel.onChange(onAny)
+    panel.set(orb.props.size, 0.5)
+    getCoreTicker().tick()
+    expect(onAny).toHaveBeenCalledTimes(1)
+  })
+
   test('has each prop once, and only the ones it was given', async () => {
     const {orb} = await setup()
     const panel = controls([orb.props.position.y, orb.props.position])

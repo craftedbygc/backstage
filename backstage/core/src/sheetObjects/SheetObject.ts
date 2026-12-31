@@ -43,6 +43,7 @@ import type {ILogger} from '@unseenco/backstage-shared/logger'
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {onChange} from '@unseenco/backstage/coreExportsShared'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
+import OwnedListeners from '@unseenco/backstage/utils/OwnedListeners'
 
 /**
  * Internally, the sheet's actual configured value is not a specific type, since we
@@ -87,6 +88,8 @@ export default class SheetObject implements PointerToPrismProvider {
   readonly $$isPointerToPrismProvider: true = true
   readonly address: SheetObjectAddress
   readonly publicApi: BackstageSheetObject
+  /** What the page listens to this object with. They end when it's removed from its sheet. */
+  readonly listeners = new OwnedListeners()
   /** The values that are set on this instance and never saved, one map per layer. */
   private readonly _layers = new Atom<ILayers>(noLayers)
   private readonly _cache = new SimpleCache()
@@ -351,7 +354,8 @@ export default class SheetObject implements PointerToPrismProvider {
 
   /**
    * Internal: `onChange()` for `controls.ts`, which can't import core. It is a
-   * bundle of its own that serves core and core-lite.
+   * bundle of its own that serves core and core-lite. The listener isn't one of
+   * the object's own: it may be about several objects.
    */
   onPrismChange<T>(prism: Prism<T>, fn: (value: T) => void): VoidFn {
     return onChange(prism, fn as $IntentionalAny)
@@ -386,6 +390,7 @@ export default class SheetObject implements PointerToPrismProvider {
   /** Internal: called by `Sheet.deleteObject`. */
   _notifyDetached(): void {
     this.template._onInstanceDetached()
+    this.listeners.end()
     const listeners = this._detachListeners
     if (!listeners) return
     this._detachListeners = undefined

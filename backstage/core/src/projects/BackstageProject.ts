@@ -136,7 +136,8 @@ export interface IProject {
   getSheets(): ISheet[]
 
   /**
-   * Unloads one sheet and its attached objects from memory.
+   * Unloads one sheet and its attached objects from memory, and ends the
+   * listeners on them. See {@link ISheet.unload}.
    *
    * Runtime-only: persisted prop overrides and sequence data are kept. Calling
    * {@link IProject.sheet} again with the same `sheetId` recreates the sheet.
@@ -148,7 +149,8 @@ export interface IProject {
   unloadSheet(sheetId: string, instanceId?: string): void
 
   /**
-   * Unloads every currently loaded sheet and its objects from memory.
+   * Unloads every currently loaded sheet and its objects from memory, and ends
+   * the listeners on them. See {@link ISheet.unload}.
    *
    * Runtime-only: persisted project state is kept.
    */

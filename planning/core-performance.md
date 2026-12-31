@@ -1,9 +1,9 @@
 # Core performance
 
 Status: Ash accepted the recommendations below on 2026-12-31. Steps 1 to 3 were
-merged into `main` the same day. Step 4 is left. The prototype of all three is
-on `spike/core-perf-review`. Covers `backstage/core`, `packages/dataverse` and
-the parts of `backstage/shared` they use.
+merged into `main` the same day. Step 4 is left, but for its second item. The
+prototype of all three is on `spike/core-perf-review`. Covers `backstage/core`,
+`packages/dataverse` and the parts of `backstage/shared` they use.
 
 **In short.** Keep the architecture and the public API, and rewrite two parts:
 how an object works out its values, and the inside of dataverse. The prototype
@@ -208,8 +208,19 @@ Not prototyped. In the order I'd do them.
 
 1. **lodash-es** is about 9 KB of the 59 KB gzipped. Core needs little of it.
    This is an estimate, made with stand-ins for its functions.
-2. **Leaks when unloading.** A listener made with `onValuesChange` keeps its
-   object after `sheet.unload()`: about 9 KB each (47 KB now).
+2. **Leaks when unloading:** done, on `feature/unload-listeners`. A listener
+   made with `onValuesChange` kept its object after `sheet.unload()`, about 10
+   KB each. Now nothing is kept.
+   - What ends with its object: `onValuesChange()`, `onChange()` on its props,
+     and `onChange()` of a visitor control. A panel's ends with the last of its
+     objects. `onChange()` on a sequence ends with the sheet.
+   - `detachObject()` does the same, as an object is removed the same way there.
+   - What can't be ended: `onChange()` on a prism, and what dataverse and the
+     React hooks subscribe to, as those don't say which object they are about.
+     Nor is a listener that is added to an object after it was removed, or a
+     bridge the page attached itself with `attachGsapSequenceBridge()`.
+   - Two Three.js devtools share their state objects while one replaces the
+     other. The last one to go detaches them now, not the first.
 3. **Leaks with new keys.** An object made with a key never used before leaves
    about 4.5 KB behind after `detachObject` (16 KB now): its template,
    sub-pointers and registry entries.
@@ -224,7 +235,7 @@ read (`obj.value.position.x = 7`) changes the default of every instance.
 
 ## What behaves differently
 
-The rows marked 3 come with step 3; the others are on `main`.
+The rows marked 3 come with step 3, and 4 with step 4; the others are on `main`.
 
 | Change                                                                             | Step | Who could notice                                                         |
 | ---------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------ |
@@ -247,6 +258,7 @@ The rows marked 3 come with step 3; the others are on `main`.
 | `isPointer()` of anything falsy gives `false`, not the value itself                | 3    | Nobody                                                                   |
 | Two copies of this version of dataverse can read each other's pointers             | 3    | Nobody: it threw                                                         |
 | `sheetObject.getValues()` gives values, not a pointer                              |      | Internal: `pathLane.ts`, `clipModel.ts`, adapted                         |
+| Removing an object or sheet ends the listeners on it                               | 4    | Code that uses an object after it's removed                              |
 | Copies of dataverse share a new global, `…_v2`, so don't notify older versions     | 3    | Pages that mix this version with an older one                            |
 
 Core's published types are unchanged, and so are dataverse's, except that
@@ -319,7 +331,7 @@ with real React hooks, or with GSAP and Anime.js timelines attached.
 | Test                                         | Now                   | All            |
 | -------------------------------------------- | --------------------- | -------------- |
 | 10,000 objects made and detached, new keys   | 1.6 → 6.0 s per 2,000 | 0.04 s, steady |
-| Kept per object unloaded while subscribed    | 47 KB                 | 9 KB           |
+| Kept per object unloaded while subscribed    | 47 KB                 | 9 KB, 0 now    |
 | Kept per object unloaded after unsubscribing | 0                     | 0              |
 | 300 sheets × 20 objects: start, frame        | 694 ms, 69 ms         | 96 ms, 4.9 ms  |
 | Deepest chain of prisms before an overflow   | under 1,000           | over 1,000     |
@@ -343,8 +355,8 @@ Three.js, GSAP and Anime.js bridges would all have to move to it.
 ## Decided
 
 1. **Two merges:** steps 1 and 2, then step 3.
-2. **`sheet.unload()` ends the listeners of its objects** (step 4). It fixes the
-   leak, but a listener no longer survives an unload.
+2. **`sheet.unload()` ends the listeners of its objects** (step 4, done). It
+   fixes the leak, but a listener no longer survives an unload.
 3. **lodash-es goes from core** (step 4), after the rest.
 
 ## Benchmarks

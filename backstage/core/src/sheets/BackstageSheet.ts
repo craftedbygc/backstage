@@ -249,7 +249,8 @@ export interface ISheet {
   ): ISheetObject<Props>
 
   /**
-   * Detaches a previously created child object from the sheet.
+   * Detaches a previously created child object from the sheet, and ends the
+   * listeners on it.
    *
    * If you call `sheet.object(key)` again with the same `key`, the object's values of the object's
    * props WILL NOT be reset to their initial values.
@@ -267,7 +268,8 @@ export interface ISheet {
 
   /**
    * Unloads this sheet instance from memory: detaches all objects, pauses
-   * sequences, and removes the sheet from the project.
+   * sequences, ends the listeners on both, and removes the sheet from the
+   * project.
    *
    * Runtime-only: persisted prop overrides and sequence data are kept. Calling
    * `project.sheet` again with the same id recreates the sheet.

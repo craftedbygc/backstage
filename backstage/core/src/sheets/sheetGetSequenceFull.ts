@@ -84,11 +84,14 @@ export function getOrCreateWholeSheetObject(sheet: Sheet): SheetObject {
   return object
 }
 
-/** Stops a sheet's sequences, for when it is unloaded. */
+/** Stops a sheet's sequences and what listens to them, for when it is unloaded. */
 export function stopFullSequences(
   sheet: Sheet,
   sequences: Record<string, Sequence>,
 ): void {
-  for (const sequence of Object.values(sequences)) sequence.pause()
+  for (const sequence of Object.values(sequences)) {
+    sequence.pause()
+    sequence.listeners.end()
+  }
   holdSheetsPlayedBy(sheet)
 }

@@ -72,11 +72,17 @@ const unload = async (label, unsubscribe) => {
   rounds(`${label}, 2,500 objects`, () => {
     for (let i = 0; i < 50; i++) {
       const sheet = project.sheet('Sheet 0', `instance ${instance++}`)
+      const {position} = sheet.sequence.pointer
+      const stopSequence = core.onChange(position, noop)
       for (let o = 0; o < 50; o++) {
         const object = sheet.object(`o${o}`, {x: 0, y: 0})
-        const stop = object.onValuesChange(noop)
-        if (unsubscribe) object.onDetach(stop)
+        const stops = [
+          object.onValuesChange(noop),
+          core.onChange(object.props.x, noop),
+        ]
+        if (unsubscribe) object.onDetach(() => stops.forEach((stop) => stop()))
       }
+      if (unsubscribe) stopSequence()
       sheet.unload()
     }
     driver.tick(performance.now())

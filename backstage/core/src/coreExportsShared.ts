@@ -9,7 +9,7 @@ import {validateName} from '@unseenco/backstage-shared/utils/sanitizers'
 import userReadableTypeOfValue from '@unseenco/backstage-shared/utils/userReadableTypeOfValue'
 import deepEqual from 'fast-deep-equal'
 import type {PointerType, Prism} from '@unseenco/backstage/dataverse'
-import {isPointer} from '@unseenco/backstage/dataverse'
+import {getPointerParts, isPointer} from '@unseenco/backstage/dataverse'
 import {isPrism, pointerToPrism} from '@unseenco/backstage/dataverse'
 import type {
   $IntentionalAny,
@@ -20,6 +20,7 @@ import {_coreLogger} from './_coreLogger'
 import {getCoreTicker} from './coreTicker'
 import type {IRafDriver} from './rafDrivers'
 import {privateAPI} from './privateAPIs'
+import OwnedListeners from './utils/OwnedListeners'
 export {notify} from '@unseenco/backstage-shared/notify'
 /**
  * Prop type factories (`number`, `rgba`, `compound`, etc.) for {@link ISheet.object} definitions.
@@ -166,6 +167,9 @@ const validateProjectIdOrThrow = (value: string) => {
 /**
  * Calls `callback` every time the pointed value of `pointer` changes.
  *
+ * A listener on the props of an object ends when the object is removed from its sheet, and one on a sequence when its
+ * sheet is unloaded. One on a prism lasts until you unsubscribe.
+ *
  * @param pointer - A Pointer (like `object.props.x`)
  * @param callback - The callback is called every time the value of pointer changes
  * @param rafDriver - (optional) The `rafDriver` to use. Learn how to use `rafDriver`s [from the docs](https://backstage.unseen.co/docs/guide/build/advanced#rafdrivers).
@@ -202,7 +206,12 @@ export function onChange<
 
   if (isPointer(pointer)) {
     const pr = pointerToPrism(pointer)
-    return pr.onChange(ticker, callback as $IntentionalAny, true)
+    const subscribe = () =>
+      pr.onChange(ticker, callback as $IntentionalAny, true)
+    const {listeners} = getPointerParts(pointer).root as {listeners?: unknown}
+    return listeners instanceof OwnedListeners
+      ? listeners.add(subscribe)
+      : subscribe()
   } else if (isPrism(pointer)) {
     return pointer.onChange(ticker, callback as $IntentionalAny, true)
   } else {

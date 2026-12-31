@@ -53,7 +53,6 @@ const drawn = sheetIds.flatMap((id) =>
     key,
     values: {...values, stretch: {x: 1, y: 1, z: 1}},
     presence: 0,
-    stop: () => {},
   })),
 )
 
@@ -81,17 +80,12 @@ function loadObject(id: SheetId, key: string) {
     glow: num(start.glow, 0, 2),
   })
   const droplet = drawn.find((d) => d.id === id && d.key === key)!
-  droplet.stop = object.onValuesChange((values) => {
+  // Ends when the droplet is detached or its sheet is unloaded
+  object.onValuesChange((values) => {
     droplet.values = values
     setVars(shell.stage, {[`--${id}-${key}`]: values.color})
   })
 }
-
-/** Stops listening to objects that are about to go. */
-const release = (id?: SheetId, key?: string) =>
-  drawn
-    .filter((d) => (!id || d.id === id) && (!key || d.key === key))
-    .forEach((d) => d.stop())
 
 const play = (id: SheetId) =>
   void findSheet(id)?.sequence.play({iterationCount: Infinity})
@@ -106,7 +100,6 @@ function loadSheet(id: SheetId) {
 
 function toggleSheet(id: SheetId) {
   if (findSheet(id)) {
-    release(id)
     project.unloadSheet(id)
     log(`project.unloadSheet('${id}')`)
   } else {
@@ -117,7 +110,6 @@ function toggleSheet(id: SheetId) {
 
 function toggleObject(id: SheetId, key: string) {
   if (findObject(id, key)) {
-    release(id, key)
     findSheet(id)!.detachObject(key)
     log(`sheet.detachObject('${key}')`)
   } else {
@@ -149,7 +141,6 @@ const controls = sheetIds.map((id) => {
 })
 
 const unloadAll = shell.addAction('Unload all', () => {
-  release()
   project.unloadSheets()
   log('project.unloadSheets()')
   // That took the pool's own sheet too. It comes back with the values it had.

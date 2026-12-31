@@ -1420,10 +1420,7 @@ export function buildExtension(config: ThreejsDevtoolsConfig): ThreejsDevtools {
       transformControls?.dispose()
       pathEditing?.dispose()
       objectPicking?.dispose()
-      detachDevtoolsSheetObjects(
-        studio,
-        normalizedScenes.map((entry) => entry.name),
-      )
+      detachDevtoolsSheetObjects([...sceneStateObjects, activeSceneStateObj])
       sceneSwitchListeners.clear()
       orbitModeSwitchListeners.clear()
       cameraSwitchListeners.clear()

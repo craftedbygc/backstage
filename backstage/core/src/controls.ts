@@ -107,7 +107,8 @@ export type ControlField = PropDescription & {
   /** Puts back the value the page would have without the visitor. */
   reset(): void
   /**
-   * Calls `fn` with the value now, and each time it or `isSet` changes.
+   * Calls `fn` with the value now, and each time it or `isSet` changes, until
+   * the object is removed from its sheet.
    *
    * @returns A function that stops it.
    */
@@ -155,7 +156,7 @@ export type Controls = {
   load(values: unknown): void
   /**
    * Calls `fn` with {@link Controls.toJSON} now, and each time the visitor's
-   * values change.
+   * values change, until all the objects are removed from their sheets.
    *
    * @returns A function that stops it.
    */
@@ -292,7 +293,20 @@ export function controls(
         fn({})
         return () => {}
       }
-      return objects[0].onPrismChange(prism(toJSON), fn)
+      let left = objects.length
+      let stop: VoidFn | undefined
+      const cancels = objects.map((object) =>
+        object.onDetach(() => {
+          if (--left === 0) stop?.()
+        }),
+      )
+      stop = objects[0].onPrismChange(prism(toJSON), fn)
+      // `fn` was called just now, and may have removed them
+      if (left === 0) stop()
+      return () => {
+        for (const cancel of cancels) cancel()
+        stop!()
+      }
     },
   }
 }
@@ -329,13 +343,15 @@ function createField(leaf: Leaf): ControlField {
     },
     reset: () => object.unsetVisitorValue(path),
     onChange: (fn: (value: unknown) => void) =>
-      object.onPrismChange(
-        prism(() => {
-          const value = val(pointer)
-          const isSet = field.isSet
-          return prism.memo('state', () => ({value}), [value, isSet])
-        }),
-        (state) => fn(state.value),
+      object.listeners.add(() =>
+        object.onPrismChange(
+          prism(() => {
+            const value = val(pointer)
+            const isSet = field.isSet
+            return prism.memo('state', () => ({value}), [value, isSet])
+          }),
+          (state) => fn(state.value),
+        ),
       ),
   }
   return field

@@ -173,11 +173,6 @@ export default class SheetFactories {
     this._status.set({names: [], made: [], failed: []})
   }
 
-  /** Whether a factory made this object, or is making it. */
-  isMade(objectKey: string): boolean {
-    return this._making === objectKey || this._made.has(objectKey)
-  }
-
   /**
    * Called for each `sheet.object()`. When the code makes an object of its own
    * under the key of a created one, the code's wins.

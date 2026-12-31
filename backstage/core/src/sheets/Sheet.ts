@@ -221,8 +221,9 @@ export default class Sheet {
   }
 
   /**
-   * Runtime-only teardown: pause sequences, detach all objects, and remove
-   * this sheet instance from the project. Persisted state is kept.
+   * Runtime-only teardown: pause sequences, detach all objects, end the
+   * listeners of both, and remove this sheet instance from the project.
+   * Persisted state is kept.
    */
   unload() {
     this.disposeRuntimeIntegrations()

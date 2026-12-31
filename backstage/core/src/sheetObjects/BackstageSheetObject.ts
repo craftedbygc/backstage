@@ -89,7 +89,9 @@ export interface ISheetObject<
   readonly address: SheetObjectAddress
 
   /**
-   * Calls `fn` every time the value of the props change.
+   * Calls `fn` every time the value of the props change, until you unsubscribe or this object is removed from its
+   * sheet (`sheet.detachObject`, `sheet.unload`, `project.unloadSheet`). Making the object again doesn't bring the
+   * listener back.
    *
    * @param fn - The callback is called every time the value of the props change, plus once at the beginning.
    * @param rafDriver - (optional) The `rafDriver` to use. Learn how to use `rafDriver`s [from the docs](https://backstage.unseen.co/docs/guide/build/advanced#rafdrivers).
@@ -157,13 +159,12 @@ export interface ISheetObject<
   /**
    * Run `fn` once when this object instance is removed from its sheet
    * (`sheet.detachObject`, `sheet.unload`, `project.unloadSheet`). Use it to
-   * drop `onValuesChange` subscriptions and other bindings you tied to the
-   * object. Returns a function that cancels the listener.
+   * clean up what you tied to the object. Its `onValuesChange` subscriptions
+   * have ended by then. Returns a function that cancels the listener.
    *
    * @example
    * ```ts
-   * const unsubscribe = obj.onValuesChange(apply)
-   * obj.onDetach(unsubscribe)
+   * obj.onDetach(() => element.remove())
    * ```
    */
   onDetach(fn: () => void): VoidFn
@@ -262,22 +263,13 @@ export default class BackstageSheetObject<
     fn: (values: this['value'], meta: SheetObjectValuesChangeMeta) => void,
     rafDriver?: IRafDriver,
   ): VoidFn {
-    const unsubscribe = onChange(
-      this._valuesWithVariantPrism(),
-      ({values, variant}) => fn(values, {variant}),
-      rafDriver,
+    return privateAPI(this).listeners.add(() =>
+      onChange(
+        this._valuesWithVariantPrism(),
+        ({values, variant}) => fn(values, {variant}),
+        rafDriver,
+      ),
     )
-    // An object made in Studio comes and goes, so its factory doesn't have to
-    // unsubscribe.
-    const object = privateAPI(this)
-    if (!object.sheet.factories.isMade(object.address.objectKey)) {
-      return unsubscribe
-    }
-    const cancel = object.onDetach(unsubscribe)
-    return () => {
-      cancel()
-      unsubscribe()
-    }
   }
 
   // internal: Make the deviration keepHot if directly read

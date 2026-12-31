@@ -41,6 +41,7 @@ import {
   getSequenceStateFromSheet,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isSheetObject} from '@unseenco/backstage-shared/instanceTypes'
+import OwnedListeners from '@unseenco/backstage/utils/OwnedListeners'
 
 export type IPlaybackRange = [from: number, to: number]
 
@@ -60,6 +61,8 @@ let moveCount = 0
 export default class Sequence implements PointerToPrismProvider {
   public readonly address: SequenceAddress
   publicApi: BackstageSequence
+  /** What the page listens to this sequence with. They end when its sheet is unloaded. */
+  readonly listeners = new OwnedListeners()
 
   private readonly _playbackController = new PlaybackController()
   private readonly _ownMovedAt = new Atom(0)

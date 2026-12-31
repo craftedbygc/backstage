@@ -50,7 +50,8 @@ box.onValuesChange((values) => {
 ### `onValuesChange`
 
 `onValuesChange(fn, rafDriver?)` calls `fn` at once with the current values,
-then on each frame where they changed. It returns a function that stops it.
+then on each frame where they changed. It returns a function that stops it, and
+[ends by itself](./lifecycle.md#listeners) when the object is removed.
 
 The second argument of `fn` is `{ variant }`, the [variant](./variants.md) the
 values come from. Pass a [raf driver](./advanced.md#rafdrivers) to be called on

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Breaking changes
+  - **Core, Core Lite:** Removing an object ends the listeners on it:
+    `onValuesChange()`, and `onChange()` on its props or on a visitor control.
+    `sheet.unload()` also ends `onChange()` on the sheet's sequences. They used
+    to go on, and kept about 10 KB per object in memory. If you make the object
+    or sheet again, listen to the new one. `onChange()` on a prism of your own
+    still lasts until you stop it. See
+    [Listeners](https://backstage.unseen.co/docs/guide/build/lifecycle#listeners).
 - New features
   - **Studio:** Merge floating panes into one with tabs: drag a pane onto
     another's title bar, or press **Combine all panes** in a pane's bar. It

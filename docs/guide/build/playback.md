@@ -117,8 +117,9 @@ button.addEventListener('click', () => {
 })
 ```
 
-`onChange()` returns a function that stops it. To react to animated values
-rather than the playhead, use the object's
+`onChange()` returns a function that stops it, and
+[ends by itself](./lifecycle.md#listeners) when the sheet is unloaded. To react
+to animated values rather than the playhead, use the object's
 [`onValuesChange`](./objects.md#onvalueschange).
 
 `length` is set in Studio and is 10 seconds until someone changes it.

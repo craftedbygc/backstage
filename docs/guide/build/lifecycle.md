@@ -28,14 +28,13 @@ const objects = sheet.getObjects() // objects on this sheet, without sheet.props
 sheet.detachObject('My Object')
 ```
 
-A detached object keeps the `onValuesChange` subscriptions you made. Drop them
-with `onDetach`, which runs once when the object is detached, directly or by an
-unload:
+The [listeners](#listeners) on it end. To clean up what else belongs to the
+object, use `onDetach`, which runs once when the object is detached, directly or
+by an unload:
 
 ```ts
 const obj = sheet.object('My Object', { x: 0 })
-const unsubscribe = obj.onValuesChange(apply)
-obj.onDetach(unsubscribe)
+obj.onDetach(() => element.remove())
 ```
 
 ## Unload sheets
@@ -56,6 +55,35 @@ syncing.
 
 An object made with a [factory](./object-factories.md) that you detach yourself
 stays away until its factory is registered again.
+
+## Listeners
+
+A listener ends when what it listens to is removed, so you don't have to stop it
+first:
+
+| Listener                                                                | Ends when                                        |
+| ----------------------------------------------------------------------- | ------------------------------------------------ |
+| `object.onValuesChange()` and `onChange()` on `object.props`            | the object is detached, or its sheet is unloaded |
+| `onChange()` on `sheet.sequence.pointer`                                | the sheet is unloaded                            |
+| `onChange()` of a [visitor control](./visitor-controls.md) or its panel | the object is detached, or all the panel's are   |
+
+It isn't called one last time: a listener on `playing` doesn't hear that the
+unload paused the sequence. Calling its unsubscribe function afterwards is fine.
+
+An object or sheet you make again is a new one, with none of the old listeners:
+
+```ts
+sheet.object('My Object', { x: 0 }).onValuesChange(apply)
+sheet.detachObject('My Object')
+
+// Later
+sheet.object('My Object', { x: 0 }).onValuesChange(apply)
+```
+
+Backstage can't tell what a [prism](./advanced.md#dataverse) of your own belongs
+to, so stop an `onChange()` on one yourself. Until then, the objects it reads
+stay in memory. The same goes for a listener you add to an object that is
+already detached.
 
 ## Forgetting state
 
