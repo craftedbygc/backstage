@@ -89,4 +89,30 @@ describe('values that objects share', () => {
     edit(3)
     expect(box.next()).toBe(0)
   })
+
+  test('nor when instances show different variants', () => {
+    const project = createProject({
+      A: {
+        staticOverrides: {byObject: {Box: {x: 1}}},
+        staticOverridesByVariant: {
+          mobile: {byObject: {Box: {x: 2}}},
+          tablet: {byObject: {Box: {x: 3}}},
+        },
+        variantObjectOverrides: {mobile: ['Box'], tablet: ['Box']},
+      },
+    })
+    const boxes = ['mobile', 'tablet'].map((variant) => {
+      const sheet = project.sheet('A', variant)
+      sheet.declareSequenceVariants(['default', 'mobile', 'tablet'])
+      sheet.setActiveSequenceVariant(variant)
+      return countCalls(sheet.object('Box', {x: 0}))
+    })
+    expect(boxes.map((box) => box.next())).toEqual([1, 1])
+    const state = privateAPI(project)['_onDiskStateAtom'] as any
+    state.setByPointer(
+      (p: any) => p.historic.sheetsById.A.staticOverrides.byObject.Other,
+      {x: 1},
+    )
+    expect(boxes.map((box) => box.next())).toEqual([0, 0])
+  })
 })
