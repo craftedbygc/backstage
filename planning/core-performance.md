@@ -1,8 +1,8 @@
 # Core performance
 
 Status: Ash accepted the recommendations below on 2026-12-31. Steps 1 and 2 were
-merged into `main` the same day. Step 3 is on `feature/dataverse-rewrite`, ready
-for review. The prototype of all three is on `spike/core-perf-review`. Covers
+merged into `main` the same day. Step 3 is on `feature/dataverse-rewrite`,
+reviewed. The prototype of all three is on `spike/core-perf-review`. Covers
 `backstage/core`, `packages/dataverse` and the parts of `backstage/shared` they
 use.
 
@@ -109,7 +109,8 @@ Commits are on `spike/core-perf-review`.
 
 ### Step 3: leaner dataverse
 
-On `feature/dataverse-rewrite`: `67d0bc66`, `ec9ba007`, `4fd69999`
+On `feature/dataverse-rewrite`: `67d0bc66`, `ec9ba007`, `4fd69999`, and the
+fixes of the review: `d90994c2`, `40f769ce`, `cb888c0f`, `dcdd636f`, `98b3bab7`
 
 - One object per prism, hot or cold (`BasePrism.ts`, `prism.ts`). Dependencies
   are kept in an array in the order they are read, with the value they had when
@@ -119,7 +120,8 @@ On `feature/dataverse-rewrite`: `67d0bc66`, `ec9ba007`, `4fd69999`
   are made when first used. A pointer's path and cached prism live on the
   proxy's target, not in WeakMaps.
 - Cold prisms remember their value for the length of one outermost read, unless
-  an atom, a source or a hot prism's state changes during it.
+  an atom, a source or a hot prism's state changes, or a hot prism turns cold,
+  during it.
 
 The hard part is a prism that changes things while it is calculated, a pattern
 Studio uses (`valToAtom`, `prism.effect`). The prototype still got these wrong,
@@ -139,6 +141,21 @@ and there are tests for them now, most in `reentrancy.test.ts`:
 
 To avoid them, only the update of a prism that finishes last counts, and a prism
 calculates again if something it read changed in the meantime.
+
+A second review found six more things that `main` does right. They're fixed,
+with tests:
+
+- An effect, or the subscription to a source, that read its own prism while that
+  turned hot started 50 times, and 49 were never cleaned up.
+- A prism that turned hot again while it turned cold let go of the dependencies
+  it had just subscribed to, and missed their changes.
+- A cold read could keep a value that a listener had read halfway through a
+  change, or that was based on a hot prism that had turned cold since.
+- What the cleanup of an effect or a source read became a dependency of the
+  prism being calculated.
+- A listener added during a change wasn't always told about it.
+- Assigning to a prop of a pointer named `path` or `root` changed where it
+  points.
 
 ### Gains
 
@@ -219,7 +236,14 @@ The rows marked 3 come with step 3; the others are on `main`.
 | A prism that depends on itself logs one clear error, not 1,800                     | 3    | Nobody                                                                   |
 | Props of class instances and the `length` of lists in atoms notify their listeners | 3    | Nobody found                                                             |
 | What an `onStale()` listener reads isn't a dependency of a prism being calculated  | 3    | Nobody found                                                             |
-| `isPointer(null)` and `isPointer(undefined)` give `false`, not `null`, `undefined` | 3    | Nobody                                                                   |
+| A prism is hot during its first calculation as a hot one: `isHot` is `true` in it  | 3    | Nobody found                                                             |
+| Dependencies are checked in the order they were read, until one has changed        | 3    | Impure prisms: a dependency that is no longer needed isn't calculated    |
+| A prism that keeps changing what it reads runs up to 6 times per read, not once    | 3    | Prisms that aren't pure                                                  |
+| A prism that turns cold while it's calculated is calculated again, as a cold one   | 3    | Prisms with state that end their own subscription                        |
+| Pointers made with a number in their path (`pointer({root, path: [1]})`) notify    | 3    | Nobody found                                                             |
+| A pointer can't be frozen, has a `path` of its own, and isn't a plain object       | 3    | Code that looks inside pointers, such as lodash's `isPlainObject()`      |
+| Cold chains of over about 1,250 prisms overflow the stack, not 2,600               | 3    | Nobody: hot ones can be longer than before (875, not 690)                |
+| `isPointer()` of anything falsy gives `false`, not the value itself                | 3    | Nobody                                                                   |
 | Two copies of this version of dataverse can read each other's pointers             | 3    | Nobody: it threw                                                         |
 | `sheetObject.getValues()` gives values, not a pointer                              |      | Internal: `pathLane.ts`, `clipModel.ts`, adapted                         |
 | Copies of dataverse share a new global, `…_v2`, so don't notify older versions     | 3    | Pages that mix this version with an older one                            |
@@ -242,7 +266,7 @@ On `feature/core-values`, so steps 1 and 2 alone:
 
 On `feature/dataverse-rewrite`, so with today's core:
 
-- 3,313 unit tests, 3,029 in Lite mode, typecheck, lint and the check of the
+- 3,324 unit tests, 3,040 in Lite mode, typecheck, lint and the check of the
   Lite bundles.
 - `graph.mjs`: 1.6 million steps on random graphs of prisms against a
   from-scratch calculation, no wrong value. Half of them with prisms that set
@@ -256,6 +280,13 @@ On `feature/dataverse-rewrite`, so with today's core:
 - 27 conditions in `prism.ts` and `Atom.ts` taken out one by one: a test or
   `graph.mjs` fails each time.
 - Two copies of dataverse on one page, in Node.
+- The second review, with throwaway fuzzers: 1.5 million steps on random graphs
+  with effects, sources, state and scopes, also with prisms from two copies of
+  dataverse; 66,000 random graphs step by step against `main`; and 400,000 cold
+  reads with changes in the middle. What still differs is the order in which
+  listeners of different prisms are called, and values in the middle of a
+  change.
+- The second review's fixes don't change the timings (all within 3%).
 - Not run: `yarn cli build` and its checks, the compat tests, and Studio in a
   browser.
 
@@ -300,8 +331,8 @@ Three.js, GSAP and Anime.js bridges would all have to move to it.
 
 1. **Merge steps 1 and 2:** done, 2026-12-31.
 2. **Use it in Studio for a few days,** on a client site too.
-3. **Merge step 3:** `feature/dataverse-rewrite`, after a review, a build and a
-   look at Studio. This is the risky one: everything in Studio runs on it.
+3. **Merge step 3:** `feature/dataverse-rewrite`, reviewed twice, after a build
+   and a look at Studio. This is the risky one: everything in Studio runs on it.
 4. **Then step 4,** each its own change.
 
 ## Decided
