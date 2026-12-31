@@ -277,8 +277,8 @@ export default class SheetObjectTemplate {
     return new SheetObject(sheet, this, nativeObject)
   }
 
-  /** Called by {@link SheetObject._notifyDetached}. */
-  onInstanceDetached() {
+  /** Internal: called by an instance when its sheet no longer has it. */
+  _onInstanceDetached(): void {
     this._instanceCount--
   }
 
@@ -358,10 +358,7 @@ export default class SheetObjectTemplate {
     this._stripSequencedStaticPathsFromHistoricState()
   }
 
-  /**
-   * Makes every instance work out its values again. Check that the option is another one first: each new instance
-   * passes the same ones most of the time.
-   */
+  /** Every instance works out its values again, so only call it if the option is another one. */
   private _setOption(option: Partial<ITemplateOptions>) {
     this._options.set({...this._options.get(), ...option})
   }
@@ -402,9 +399,10 @@ export default class SheetObjectTemplate {
   setShared(option: SharedObjectOption, config: SheetObjectPropTypeConfig) {
     const {projectId, sheetId, objectKey} = this.address
     const link = normalizeSharedOption(option, objectKey, config)
-    if (areSharedLinksEqual(link, this._options.get().shared)) return
-    this._setOption({shared: link})
     registerObjectSharedLink(projectId, sheetId, objectKey, link)
+    if (!areSharedLinksEqual(link, this._options.get().shared)) {
+      this._setOption({shared: link})
+    }
   }
 
   /** The shared object this one takes its values from, if any. */

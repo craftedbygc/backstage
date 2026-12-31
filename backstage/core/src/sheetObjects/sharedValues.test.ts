@@ -4,6 +4,7 @@
 import {getProject, types, val} from '@unseenco/backstage'
 import {createRafDriver} from '@unseenco/backstage/rafDrivers'
 import {privateAPI} from '@unseenco/backstage/privateAPIs'
+import {createSharedLinkLookup} from '@unseenco/backstage-shared/utils/sharedObjects'
 import type {ISheetObject} from '@unseenco/backstage'
 
 let id = 0
@@ -98,6 +99,17 @@ describe('values that objects share', () => {
     add('three', ['x', 'z'])
     expect(first.next()).toBe(1)
     expect(one.value).toEqual({x: 0, y: 7, z: 0})
+  })
+
+  test('an object that is made again without `shared` is no longer linked', () => {
+    const sheet = createProject().sheet('A')
+    const box = sheet.object('Box', {x: 0}, {shared: true})
+    const {projectId, sheetId, objectKey} = privateAPI(box).address
+    const getLink = () => createSharedLinkLookup(projectId)(sheetId, objectKey)
+    expect(getLink()).toMatchObject({objectKey})
+    sheet.unload()
+    sheet.project.sheet('A').object('Box', {x: 0}, {shared: false})
+    expect(getLink()).toBe(undefined)
   })
 
   test('an object that is made again uses the functions of a hot reloaded custom type', () => {
