@@ -1,22 +1,11 @@
 import type {Keyframe} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
-import type {Interpolator, PropTypeConfig} from '@unseenco/backstage/propTypes'
+import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import type {
   $IntentionalAny,
   SerializableValue,
 } from '@unseenco/backstage-shared/utils/types'
 import UnitBezier from 'timing-function/lib/UnitBezier'
 import {createEase} from './keyframeEase'
-
-/**
- * The part of a track between two neighbouring keyframes, or before the first keyframe, or after the last one.
- */
-type ISegment = {
-  /** Inclusive */
-  validFrom: number
-  /** Exclusive */
-  validTo: number
-  valueAt: (position: number) => $IntentionalAny
-}
 
 type IKeyframedTrackReader = (
   keyframes: Keyframe[] | undefined,
@@ -30,82 +19,92 @@ type IKeyframedTrackReader = (
 export default function createKeyframedTrackReader(
   propConfig: PropTypeConfig,
 ): IKeyframedTrackReader {
-  let lastKeyframes: Keyframe[] | undefined
-  let lastPosition = NaN
-  let lastValue: $IntentionalAny
-  let segment: ISegment | undefined
+  const reader = new KeyframedTrackReader(propConfig)
+  return (keyframes, position) => reader.read(keyframes, position)
+}
 
-  const sanitize = (value: SerializableValue): $IntentionalAny => {
-    const sanitized = (
-      propConfig.deserializeAndSanitize as (v: unknown) => unknown
-    )(value)
-    return sanitized === undefined ? propConfig.default : sanitized
-  }
-  let lastRaw: SerializableValue
-  let lastSanitized: $IntentionalAny
-  // Two neighbouring segments can hold the value of the same keyframe, which shouldn't look like a change either
-  const sanitizeHeld = (value: SerializableValue): $IntentionalAny => {
-    if (value === undefined || value !== lastRaw) {
-      lastSanitized = sanitize(value)
-      lastRaw = value
+/**
+ * See `createKeyframedTrackReader()`. A page reads thousands of tracks on every frame, so the segment it is in is kept
+ * in fields here instead of an object with a closure.
+ */
+export class KeyframedTrackReader {
+  private _keyframes: Keyframe[] | undefined = undefined
+  private _position = NaN
+  private _value: $IntentionalAny = undefined
+
+  // The segment: the part of the track between two neighbouring keyframes, or before the first, or after the last.
+  /** Inclusive */
+  private _from = Infinity
+  /** Exclusive */
+  private _to = -Infinity
+  private _left: $IntentionalAny = undefined
+  private _right: $IntentionalAny = undefined
+  /** `undefined` if the segment holds the value of `_left`. */
+  private _ease: undefined | ((progression: number) => number) = undefined
+
+  private _lastRaw: SerializableValue = undefined
+  private _lastSanitized: $IntentionalAny = undefined
+
+  constructor(private readonly _propConfig: PropTypeConfig) {}
+
+  read(keyframes: Keyframe[] | undefined, position: number): $IntentionalAny {
+    if (!keyframes || keyframes.length === 0) return undefined
+
+    if (keyframes !== this._keyframes) {
+      this._keyframes = keyframes
+      this._setSegment(keyframes, position)
+    } else if (position === this._position) {
+      // Values can be objects (like colors), so return the same one to keep them from looking changed
+      return this._value
+    } else if (position < this._from || this._to <= position) {
+      this._setSegment(keyframes, position)
     }
-    return lastSanitized
+    this._position = position
+
+    const left = this._left
+    if (this._ease === undefined) return (this._value = left)
+    const progression = this._ease(
+      (position - this._from) / (this._to - this._from),
+    )
+    return (this._value = (
+      this._propConfig as Extract<
+        PropTypeConfig,
+        {interpolate: $IntentionalAny}
+      >
+    ).interpolate(left as never, this._right as never, progression))
   }
 
-  const getSegment = (keyframes: Keyframe[], position: number): ISegment => {
+  private _setSegment(keyframes: Keyframe[], position: number) {
     const index = getIndexOfKeyframeAtPosition(keyframes, position)
     const left = keyframes[index]
     const right = keyframes[index + 1]
+    this._from = left ? left.position : -Infinity
+    this._to = right ? right.position : Infinity
 
     if (!left || !right || !left.connectedRight) {
-      const value = sanitizeHeld((left ?? right).value)
-      return {
-        validFrom: left ? left.position : -Infinity,
-        validTo: right ? right.position : Infinity,
-        valueAt: () => value,
-      }
-    }
-
-    const leftValue = sanitize(left.value)
-    const rightValue = sanitize(right.value)
-    const interpolate = (
-      propConfig as Extract<PropTypeConfig, {interpolate: $IntentionalAny}>
-    ).interpolate as Interpolator<$IntentionalAny>
-    const ease = getEasing(left, right)
-    const duration = right.position - left.position
-
-    return {
-      validFrom: left.position,
-      validTo: right.position,
-      valueAt: (position) =>
-        interpolate(
-          leftValue,
-          rightValue,
-          ease((position - left.position) / duration),
-        ),
+      this._left = this._sanitizeHeld((left ?? right).value)
+      this._ease = undefined
+    } else {
+      this._left = this._sanitize(left.value)
+      this._right = this._sanitize(right.value)
+      this._ease = getEasing(left, right)
     }
   }
 
-  return (keyframes, position) => {
-    if (!keyframes || keyframes.length === 0) return undefined
+  private _sanitize(value: SerializableValue): $IntentionalAny {
+    const sanitized = (
+      this._propConfig.deserializeAndSanitize as (v: unknown) => unknown
+    )(value)
+    return sanitized === undefined ? this._propConfig.default : sanitized
+  }
 
-    if (keyframes !== lastKeyframes) {
-      lastKeyframes = keyframes
-      segment = undefined
-    } else if (position === lastPosition) {
-      // Values can be objects (like colors), so return the same one to keep them from looking changed
-      return lastValue
+  /** Two neighbouring segments can hold the value of the same keyframe, which shouldn't look like a change either. */
+  private _sanitizeHeld(value: SerializableValue): $IntentionalAny {
+    if (value === undefined || value !== this._lastRaw) {
+      this._lastSanitized = this._sanitize(value)
+      this._lastRaw = value
     }
-    lastPosition = position
-
-    if (
-      !segment ||
-      position < segment.validFrom ||
-      segment.validTo <= position
-    ) {
-      segment = getSegment(keyframes, position)
-    }
-    return (lastValue = segment.valueAt(position))
+    return this._lastSanitized
   }
 }
 

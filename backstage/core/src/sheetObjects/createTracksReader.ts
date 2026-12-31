@@ -1,4 +1,4 @@
-import createKeyframedTrackReader from '@unseenco/backstage-shared/sequence/readKeyframedTrack'
+import {KeyframedTrackReader} from '@unseenco/backstage-shared/sequence/readKeyframedTrack'
 import {isBasicKeyframedTrack} from '@unseenco/backstage-shared/sequence/trackData'
 import {getSequenceStateFromSheet} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
@@ -21,7 +21,7 @@ type ITrackNode = {
   children: undefined
   track: ValidSequenceTracks[number]
   keyframes: Keyframe[] | undefined
-  readKeyframes: ReturnType<typeof createKeyframedTrackReader>
+  reader: KeyframedTrackReader
 }
 
 /** A compound with sequenced props in it. */
@@ -80,7 +80,7 @@ export default function createTracksReader(
           children: undefined,
           track,
           keyframes: undefined,
-          readKeyframes: createKeyframedTrackReader(
+          reader: new KeyframedTrackReader(
             getPropConfigByPath(config, track.pathToProp)!,
           ),
         }
@@ -121,7 +121,7 @@ function readMap(
     const child = children[i]
     const value =
       child.children === undefined
-        ? child.readKeyframes(child.keyframes, position)
+        ? child.reader.read(child.keyframes, position)
         : readMap(child, position, base?.[keys[i]] as SerializableMap)
     if (value !== values[i]) {
       values[i] = value
