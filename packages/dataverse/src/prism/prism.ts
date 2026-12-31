@@ -118,9 +118,7 @@ class PrismInstance<V> extends BasePrism<V> implements ICollector, IDependent {
       }
     }
     scope?.cleanupEffects()
-    if (sources) {
-      for (const source of sources) safelyRun(source.unsubscribe, undefined)
-    }
+    if (sources) for (const source of sources) cleanUp(source.unsubscribe)
   }
 
   /**
@@ -270,7 +268,7 @@ class PrismInstance<V> extends BasePrism<V> implements ICollector, IDependent {
     for (let i = sources.length - 1; i >= 0; i--) {
       if (sources[i].run !== this._run) {
         const [source] = sources.splice(i, 1)
-        safelyRun(source.unsubscribe, undefined)
+        cleanUp(source.unsubscribe)
       }
     }
   }
@@ -339,10 +337,15 @@ class PrismInstance<V> extends BasePrism<V> implements ICollector, IDependent {
       }
     }
 
+    const source = {subscribe, unsubscribe: voidFn, run: this._run}
+    // Before subscribing, as that may read this prism, which would subscribe again
+    sources.push(source)
     const unsubscribe = untracked(
       () => safelyRun(() => subscribe(() => this.forceStale()), voidFn).value,
     )
-    sources.push({subscribe, unsubscribe, run: this._run})
+    // By now, the prism may be cold, or not use the source any more
+    if (this._sources?.includes(source)) source.unsubscribe = unsubscribe
+    else cleanUp(unsubscribe)
   }
 }
 
@@ -385,14 +388,18 @@ class HotScope implements PrismScope {
       effect = {
         cleanup: voidFn,
         deps: undefined,
+        isRunning: false,
       }
       effects.set(key, effect)
     }
 
-    if (depsHaveChanged(effect.deps, deps)) {
+    // If it reads this prism, that calculates it again, which must not run it again
+    if (!effect.isRunning && depsHaveChanged(effect.deps, deps)) {
       effect.cleanup()
 
+      effect.isRunning = true
       effect.cleanup = untracked(() => safelyRun(cb, voidFn).value)
+      effect.isRunning = false
       effect.deps = deps
     }
     /**
@@ -465,9 +472,7 @@ class HotScope implements PrismScope {
       for (const sub of this._subs.values()) sub.cleanupEffects()
     }
     if (this._effects) {
-      for (const effect of this._effects.values()) {
-        safelyRun(effect.cleanup, undefined)
-      }
+      for (const effect of this._effects.values()) cleanUp(effect.cleanup)
       this._effects.clear()
     }
   }
@@ -494,6 +499,13 @@ function safelyRun<T, U>(
   }
 }
 
+/**
+ * Ends an effect or a subscription to a source. This can happen while another prism calculates, which must not come to
+ * depend on what `cleanup` reads.
+ */
+const cleanUp = (cleanup: VoidFn) =>
+  untracked(() => safelyRun(cleanup, undefined))
+
 /** Where the hooks of a prism keep their state. A hot prism makes its scope when a hook asks for it. */
 type IHookState = PrismScope | PrismInstance<$IntentionalAny>
 
@@ -513,6 +525,7 @@ type IRef<T> = {
 type IEffect = {
   deps: undefined | unknown[]
   cleanup: VoidFn
+  isRunning: boolean
 }
 
 type IMemo = {

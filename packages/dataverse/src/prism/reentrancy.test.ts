@@ -282,6 +282,70 @@ describe('a prism that is read while it calculates', () => {
     expect(pr.getValue()).toBe('1 b0')
   })
 
+  test('by an effect that it runs, runs that effect once', () => {
+    const atom = new Atom(1)
+    let running = 0
+    let runs = 0
+    const pr: Prism<number> = prism(() => {
+      prism.effect(
+        'read',
+        () => {
+          runs++
+          running++
+          outer.getValue()
+          return () => running--
+        },
+        [],
+      )
+      return val(atom.pointer)
+    })
+    const outer = prism(() => pr.getValue() * 10)
+    const {seen, stop, tick} = listen(outer)
+    expect([runs, running]).toEqual([1, 1])
+    atom.set(2)
+    tick()
+    expect(seen).toEqual([10, 20])
+    stop()
+    expect([runs, running]).toEqual([1, 0])
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  test('by a source that it subscribes to, subscribes once', () => {
+    let subscriptions = 0
+    let calls = 0
+    const subscribe = () => {
+      calls++
+      subscriptions++
+      pr.getValue()
+      return () => subscriptions--
+    }
+    const pr: Prism<number> = prism(() => prism.source(subscribe, () => 1))
+    const {seen, stop} = listen(pr)
+    expect(seen).toEqual([1])
+    expect([calls, subscriptions]).toEqual([1, 1])
+    stop()
+    expect(subscriptions).toBe(0)
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  test('by a source that it no longer uses once it is subscribed to', () => {
+    const usesSource = new Atom(true)
+    let subscriptions = 0
+    const subscribe = () => {
+      subscriptions++
+      usesSource.set(false)
+      pr.getValue()
+      return () => subscriptions--
+    }
+    const pr: Prism<number> = prism(() =>
+      val(usesSource.pointer) ? prism.source(subscribe, () => 1) : 0,
+    )
+    const stop = pr.keepHot()
+    expect(pr.getValue()).toBe(0)
+    expect(subscriptions).toBe(0)
+    stop()
+  })
+
   test('does not depend on what the calculation it interrupted reads afterwards', () => {
     const source = new Atom(0)
     const copy = new Atom(0)
@@ -319,6 +383,32 @@ describe('listeners that are called while a prism calculates', () => {
     source.set(1)
     pr.getValue()
     expect(runs).toBe(2)
+    unrelated.set(1)
+    pr.getValue()
+    expect(runs).toBe(2)
+  })
+
+  test.each<[string, (cleanup: VoidFn) => void]>([
+    ['an effect', (cleanup) => prism.effect('e', () => cleanup, [])],
+    ['a source', (cleanup) => prism.source(() => cleanup, voidFn)],
+  ])('nor does what the cleanup of %s reads', (_, use) => {
+    const isUsed = new Atom(true)
+    const unrelated = new Atom(0)
+    const cleanup = jest.fn(() => void val(unrelated.pointer))
+    const dependency = prism(() => use(cleanup))
+    const middle = prism(() => {
+      if (val(isUsed.pointer)) dependency.getValue()
+    })
+    let runs = 0
+    const pr = prism(() => {
+      runs++
+      val(isUsed.pointer)
+      middle.getValue()
+    })
+    pr.keepHot()
+    isUsed.set(false)
+    pr.getValue()
+    expect(cleanup).toHaveBeenCalledTimes(1)
     unrelated.set(1)
     pr.getValue()
     expect(runs).toBe(2)
