@@ -106,14 +106,19 @@ export default class Sheet {
   /** Makes the objects that were added in Studio. */
   readonly factories = new SheetFactories(this)
   type: 'Backstage_Sheet' = 'Backstage_Sheet'
-  readonly _logger: ILogger
+  private _lazyLogger: ILogger | undefined
+
+  get _logger(): ILogger {
+    return (this._lazyLogger ??= this.project._logger.named(
+      'Sheet',
+      this.instanceId,
+    ))
+  }
 
   constructor(
     readonly template: SheetTemplate,
     public readonly instanceId: SheetInstanceId,
   ) {
-    this._logger = template.project._logger.named('Sheet', instanceId)
-    this._logger._trace('creating sheet')
     this.project = template.project
     this.address = {
       ...template.address,
@@ -174,7 +179,7 @@ export default class Sheet {
 
     const object = objTemplate.createInstance(this, nativeObject, config)
 
-    this._objects.setByPointer((p) => p[objectKey], object)
+    this._objects._setKey(objectKey, object)
     this.project._remoteSync.registerObject(object)
 
     return object

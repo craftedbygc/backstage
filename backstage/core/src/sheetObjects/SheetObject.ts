@@ -84,18 +84,21 @@ export default class SheetObject implements PointerToPrismProvider {
    */
   private readonly _visitorValues = new Atom<SerializableMap>({})
   private readonly _cache = new SimpleCache()
-  readonly _logger: ILogger
+  private _lazyLogger: ILogger | undefined
+
+  /** Made when something is logged: a logger is a dozen functions, and most objects never log. */
+  get _logger(): ILogger {
+    return (this._lazyLogger ??= this.sheet._logger.named(
+      'SheetObject',
+      this.template.address.objectKey,
+    ))
+  }
 
   constructor(
     readonly sheet: Sheet,
     readonly template: SheetObjectTemplate,
     readonly nativeObject: unknown,
   ) {
-    this._logger = sheet._logger.named(
-      'SheetObject',
-      template.address.objectKey,
-    )
-    this._logger._trace('creating object')
     this.address = {
       ...template.address,
       sheetInstanceId: sheet.address.sheetInstanceId,
@@ -113,7 +116,7 @@ export default class SheetObject implements PointerToPrismProvider {
     // Cache the prism because only one is needed per SheetObject.
     // Also, if `onValuesChange()` is unsubscribed from, this prism will go cold
     // and free its resources. So it's no problem to still keep it on the cache.
-    return this._cache.get(`getValues(${isForPosition})`, () =>
+    return this._cache.get(isForPosition ? 'valuesForPosition' : 'values', () =>
       prism(() => {
         /**
          * The final value is a deep-merge of defaults + initial + static + sequenced values.

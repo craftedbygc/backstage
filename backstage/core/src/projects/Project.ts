@@ -285,7 +285,7 @@ export default class Project {
 
     if (!template) {
       template = new SheetTemplate(this, sheetId)
-      this._sheetTemplates.reduce((s) => ({...s, [sheetId]: template}))
+      this._sheetTemplates._setKey(sheetId, template)
     }
 
     if (opts?.visible !== undefined) {

@@ -58,10 +58,14 @@ export function setUserOutlineCollapsed(
   collapsedItems[itemKey] = isCollapsed
 }
 
-const labelCollator = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: 'base',
-})
+let labelCollator: Intl.Collator | undefined
+
+/** Made when something is sorted: it takes milliseconds, and only Studio sorts. */
+const getLabelCollator = () =>
+  (labelCollator ??= new Intl.Collator(undefined, {
+    numeric: true,
+    sensitivity: 'base',
+  }))
 
 /** An outline entry (object and/or folder) to be ordered among its siblings. */
 type OutlineSortable = {
@@ -90,7 +94,7 @@ export function compareOutlineEntries(
     if (aOrder !== bOrder) return aOrder - bOrder
   }
   return (
-    labelCollator.compare(a.label, b.label) ||
+    getLabelCollator().compare(a.label, b.label) ||
     (a.label < b.label ? -1 : a.label > b.label ? 1 : 0)
   )
 }

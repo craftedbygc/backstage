@@ -210,6 +210,23 @@ export default class Atom<State> implements PointerToPrismProvider {
     this.reduceByPointer(pointerOrFn, () => val)
   }
 
+  /**
+   * Sets one key of a state that is a record. Writes to the record itself while nothing listens to the whole of it,
+   * so that filling it with n entries doesn't copy it n times.
+   */
+  _setKey<K extends keyof State>(key: K, value: State[K]) {
+    const state = this._currentState
+    const oldValue = state[key]
+    if (oldValue === value) return
+    if (this._rootScope.identityChangeListeners.size > 0) {
+      this.set({...state, [key]: value})
+      return
+    }
+    state[key] = value
+    const child = this._rootScope.children.get(key as string)
+    if (child) this._checkUpdates(child, oldValue, value)
+  }
+
   private _checkUpdates(scope: Scope, oldState: unknown, newState: unknown) {
     if (oldState === newState) return
     for (const cb of scope.identityChangeListeners) {

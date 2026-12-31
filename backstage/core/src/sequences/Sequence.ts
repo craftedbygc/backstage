@@ -74,7 +74,14 @@ export default class Sequence implements PointerToPrismProvider {
 
   readonly pointer: ISequence['pointer'] = pointer({root: this, path: []})
   readonly $$isPointerToPrismProvider = true
-  readonly _logger: ILogger
+  private _lazyLogger: ILogger | undefined
+
+  get _logger(): ILogger {
+    return (this._lazyLogger ??= this._project._logger
+      .named('Sheet', this._sheet.address.sheetId)
+      .named('Instance', this._sheet.address.sheetInstanceId)
+      .named('Variant', this._sequenceVariant))
+  }
 
   constructor(
     readonly _project: Project,
@@ -83,11 +90,6 @@ export default class Sequence implements PointerToPrismProvider {
     readonly _subUnitsPerUnitD: Prism<number>,
     readonly _sequenceVariant: SequenceVariantId = DEFAULT_SEQUENCE_VARIANT,
   ) {
-    this._logger = _project._logger
-      .named('Sheet', _sheet.address.sheetId)
-      .named('Instance', _sheet.address.sheetInstanceId)
-      .named('Variant', _sequenceVariant)
-
     this.address = {...this._sheet.address, sequenceName: _sequenceVariant}
 
     this.publicApi = new BackstageSequence(this)

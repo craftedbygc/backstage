@@ -3,6 +3,11 @@ import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import {isWholeValue} from './wholeValues'
 import type {DeepPartialOfSerializableValue, SerializableMap} from './types'
 
+function isEmpty(map: {}): boolean {
+  for (const _key in map) return false
+  return true
+}
+
 /**
  * This is like `Object.assign(base, override)`, with the following differences:
  *
@@ -53,6 +58,9 @@ export default function deepMergeWithCache<T extends SerializableMap>(
   override: DeepPartialOfSerializableValue<T>,
   cache: WeakMap<{}, unknown>,
 ): DeepPartialOfSerializableValue<T> {
+  // Most layers of most objects are empty
+  if (isEmpty(override)) return base
+
   const _cache: WeakMap<
     SerializableMap,
     {

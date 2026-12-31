@@ -81,15 +81,34 @@ export function propTypeConfigPersists(conf: PropTypeConfig): boolean {
 export function getNonPersistingPropPathEncodings(
   config: PropTypeConfig,
 ): ReadonlySet<PathToProp_Encoded> {
-  const result = new Set<PathToProp_Encoded>()
-
-  for (const {path, conf} of iteratePropType(config, [])) {
-    if (!propTypeConfigPersists(conf)) {
-      result.add(encodePathToProp(path))
-    }
+  let paths = nonPersistingPaths.get(config)
+  if (!paths) {
+    paths = new Set()
+    addNonPersistingPaths(config, [], paths)
+    nonPersistingPaths.set(config, paths)
   }
+  return paths
+}
 
-  return result
+const nonPersistingPaths = new WeakMap<
+  PropTypeConfig,
+  Set<PathToProp_Encoded>
+>()
+
+function addNonPersistingPaths(
+  config: PropTypeConfig,
+  path: string[],
+  result: Set<PathToProp_Encoded>,
+) {
+  if (config.type === 'compound') {
+    for (const key in config.props) {
+      path.push(key)
+      addNonPersistingPaths(config.props[key] as PropTypeConfig, path, result)
+      path.pop()
+    }
+  } else if (!propTypeConfigPersists(config)) {
+    result.add(encodePathToProp([...path]))
+  }
 }
 
 export function stripNonPersistingPropValuesFromMap(

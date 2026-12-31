@@ -62,7 +62,13 @@ export function rgba2hex(
 // Right now, each place that has anything to do with a color is individually
 // responsible for defining a toString() function on the object it returns.
 export function decorateRgba(rgba: Rgba) {
-  return {...rgba, toString: rgbaToString}
+  return {
+    r: rgba.r,
+    g: rgba.g,
+    b: rgba.b,
+    a: rgba.a,
+    toString: rgbaToString,
+  }
 }
 
 // One function for all colors, so that prop configs can be compared.
@@ -74,9 +80,12 @@ function rgbaToString(this: Rgba) {
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 
 function clampRgba(rgba: Rgba) {
-  return Object.fromEntries(
-    Object.entries(rgba).map(([key, value]) => [key, clamp01(value)]),
-  ) as Rgba
+  return {
+    r: clamp01(rgba.r),
+    g: clamp01(rgba.g),
+    b: clamp01(rgba.b),
+    a: clamp01(rgba.a),
+  }
 }
 
 export function linearSrgbToSrgb(rgba: Rgba) {

@@ -701,13 +701,25 @@ const _sanitizeRgba = (val: unknown): Rgba | undefined => {
   return decorateRgba(sanitized as Rgba)
 }
 
+const oklabOfRgba = new WeakMap<Rgba, ReturnType<typeof linearSrgbToOklab>>()
+
+/** Remembers the result, because a segment of a track interpolates between the same two colors on every frame. */
+const toOklab = (rgba: Rgba) => {
+  let lab = oklabOfRgba.get(rgba)
+  if (!lab) {
+    lab = linearSrgbToOklab(srgbToLinearSrgb(rgba))
+    oklabOfRgba.set(rgba, lab)
+  }
+  return lab
+}
+
 const _interpolateRgba = (
   left: Rgba,
   right: Rgba,
   progression: number,
 ): Rgba => {
-  const leftLab = linearSrgbToOklab(srgbToLinearSrgb(left))
-  const rightLab = linearSrgbToOklab(srgbToLinearSrgb(right))
+  const leftLab = toOklab(left)
+  const rightLab = toOklab(right)
 
   const interpolatedLab = {
     L: (1 - progression) * leftLab.L + progression * rightLab.L,

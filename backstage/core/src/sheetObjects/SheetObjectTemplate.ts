@@ -461,7 +461,7 @@ export default class SheetObjectTemplate {
   getStaticValues(
     sequenceVariant: SequenceVariantId = DEFAULT_SEQUENCE_VARIANT,
   ): Prism<SerializableMap> {
-    return this._cache.get(`getStaticValues:${sequenceVariant}`, () =>
+    return this._cache.get('getStaticValues:' + sequenceVariant, () =>
       prism(() => {
         const sheetState = val(this.pointerToSheetState)
         const json =
