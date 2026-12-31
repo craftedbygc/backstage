@@ -154,8 +154,7 @@ export default class Atom<State> implements PointerToPrismProvider {
     const oldState = this._currentState
     this._currentState = newState
 
-    forgetColdValues()
-    this._checkUpdates(this._rootScope, oldState, newState)
+    this._announce(this._rootScope, oldState, newState)
   }
 
   get(): State {
@@ -255,9 +254,11 @@ export default class Atom<State> implements PointerToPrismProvider {
       return
     }
     state[key] = value
-    forgetColdValues()
-    const child = this._rootScope.children?.get(key as string)
-    if (child) this._checkUpdates(child, oldValue, value)
+    this._announce(
+      this._rootScope.children?.get(key as string),
+      oldValue,
+      value,
+    )
   }
 
   /** The same as `_setKey()`, to remove a key. */
@@ -272,9 +273,24 @@ export default class Atom<State> implements PointerToPrismProvider {
       return
     }
     delete state[key]
+    this._announce(
+      this._rootScope.children?.get(key as string),
+      oldValue,
+      undefined,
+    )
+  }
+
+  /** Has to be called after every change of the state, with the scope of what changed, if there is one. */
+  private _announce(
+    scope: Scope | undefined,
+    oldState: unknown,
+    newState: unknown,
+  ) {
     forgetColdValues()
-    const child = this._rootScope.children?.get(key as string)
-    if (child) this._checkUpdates(child, oldValue, undefined)
+    if (!scope) return
+    this._checkUpdates(scope, oldState, newState)
+    // What a listener read cold may be based on a hot prism that hadn't been told yet
+    forgetColdValues()
   }
 
   /** Tells the prisms of `scope`, and of the scopes under it, whose value has changed. */

@@ -108,6 +108,8 @@ class PrismInstance<V> extends BasePrism<V> implements ICollector, IDependent {
     this._isAbandoned = true
     this._hotScope = undefined
     this._sources = undefined
+    // They may be based on this prism's state, which is gone, or on its sources, which it won't hear from any more
+    forgetColdValues()
 
     if (deps) {
       for (const dep of deps) {
@@ -287,6 +289,8 @@ class PrismInstance<V> extends BasePrism<V> implements ICollector, IDependent {
     forgetColdValues()
     this._mustCalculate = true
     this._markAsStale()
+    // What a listener read cold may be based on a hot prism that hadn't been told yet
+    forgetColdValues()
   }
 
   private _readCold(): V {

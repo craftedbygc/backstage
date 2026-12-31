@@ -598,6 +598,56 @@ describe('prism', () => {
       stop()
     })
 
+    test('is calculated again if a listener read it before all prisms knew of a change', () => {
+      const atom = new Atom({a: 0, b: 0})
+      let setState: (n: number) => void
+      const state = prism(() => {
+        const [value, set] = prism.state('state', 0)
+        setState = set
+        return value
+      })
+      const listenerReads = () => void val(below)
+      // These hear of a change before the prisms that `below` reads do
+      const stops = [
+        pointerToPrism(atom.pointer.a).onStale(listenerReads),
+        state.onStale(listenerReads),
+      ]
+      const hot = prism(() => [val(atom.pointer.b), val(state)])
+      stops.push(hot.keepHot())
+      const below = prism(() => val(hot).join())
+      const pr = prism(() => {
+        const seen = [val(below)]
+        atom.set({a: 1, b: 1})
+        seen.push(val(below))
+        setState(5)
+        return [...seen, val(below)]
+      })
+      expect(pr.getValue()).toEqual(['0,0', '1,0', '1,5'])
+      stops.forEach((stop) => stop())
+    })
+
+    test('is calculated again if a prism that it reads turned cold during the read', () => {
+      let external = 0
+      let listener = () => {}
+      const subscribe = (fn: (value: number) => void) => {
+        listener = () => fn(external)
+        return () => {
+          listener = () => {}
+        }
+      }
+      const source = prism(() => prism.source(subscribe, () => external))
+      const below = prism(() => val(source) * 10)
+      const stop = source.keepHot()
+      const pr = prism(() => {
+        const before = val(below)
+        stop()
+        external = 1
+        listener()
+        return [before, val(below)]
+      })
+      expect(pr.getValue()).toEqual([0, 10])
+    })
+
     test('can turn hot during a read', () => {
       const atom = new Atom(0)
       const below = prism(() => ({value: val(atom.pointer)}))
