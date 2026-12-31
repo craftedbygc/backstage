@@ -1,91 +1,117 @@
-import get from 'lodash-es/get'
-import isPlainObject from 'lodash-es/isPlainObject'
 import type {Prism} from './prism/Interface'
 import type {Pointer} from './pointer'
-import {getPointerParts} from './pointer'
+import {getPointerMeta, getPointerParts} from './pointer'
 import {isPointer} from './pointer'
 import pointer from './pointer'
 import type {$FixMe, $IntentionalAny} from './types'
 import updateDeep from './utils/updateDeep'
-import prism from './prism/prism'
+import {addTo, removeFrom} from './utils/oneOrMany'
+import type {OneOrMany} from './utils/oneOrMany'
+import {BasePrism} from './prism/BasePrism'
+import {forgetColdValues} from './prism/discoveryMechanism'
+import {pointerToPrism} from './pointerToPrism'
 import type {PointerToPrismProvider} from './pointerToPrism'
 
-type Listener = (newVal: unknown) => void
+type Path = ReadonlyArray<string | number>
 
-enum ValueTypes {
-  Dict,
-  Array,
-  Other,
+/** Any value can be asked for any key. It's `undefined` if there is no such thing. */
+const getKey = (value: unknown, key: string | number): unknown =>
+  (value as $IntentionalAny)?.[key]
+
+const getIn = (value: unknown, path: Path): unknown => {
+  for (const key of path) value = getKey(value, key)
+  return value
 }
 
-const getTypeOfValue = (v: unknown): ValueTypes => {
-  if (Array.isArray(v)) return ValueTypes.Array
-  if (isPlainObject(v)) return ValueTypes.Dict
-  return ValueTypes.Other
-}
-
-const getKeyOfValue = (
-  v: unknown,
-  key: string | number,
-  vType: ValueTypes = getTypeOfValue(v),
-): unknown => {
-  if (vType === ValueTypes.Dict && typeof key === 'string') {
-    return (v as $IntentionalAny)[key]
-  } else if (vType === ValueTypes.Array && isValidArrayIndex(key)) {
-    return (v as $IntentionalAny)[key]
-  } else {
-    return undefined
-  }
-}
-
-const isValidArrayIndex = (key: string | number): boolean => {
-  const inNumber = typeof key === 'number' ? key : parseInt(key, 10)
-  return (
-    !isNaN(inNumber) &&
-    inNumber >= 0 &&
-    inNumber < Infinity &&
-    (inNumber | 0) === inNumber
-  )
-}
-
+/** The hot prisms of one path of an atom's state, and the scopes of the paths under it. */
 class Scope {
-  children: Map<string | number, Scope> = new Map()
-  identityChangeListeners: Set<Listener> = new Set()
+  children: undefined | Map<string | number, Scope> = undefined
+  /** `pointerToPrism()` makes one prism per pointer, so there is rarely more than one. */
+  prisms: OneOrMany<AtomPrism<unknown>> = undefined
+
   constructor(
     readonly _parent: undefined | Scope,
     /** The key of this scope in `_parent.children`. Only the root scope doesn't have one. */
     readonly _key: undefined | string | number,
   ) {}
 
-  addIdentityChangeListener(cb: Listener) {
-    this.identityChangeListeners.add(cb)
+  add(prism: AtomPrism<unknown>) {
+    this.prisms = addTo(this.prisms, prism)
   }
 
-  removeIdentityChangeListener(cb: Listener) {
-    // If `cb` was already removed, this scope may have been replaced by a newer one at the same path,
-    // which must not be collected.
-    if (!this.identityChangeListeners.delete(cb)) return
+  remove(prism: AtomPrism<unknown>) {
+    this.prisms = removeFrom(this.prisms, prism)
     this._checkForGC()
   }
 
-  getOrCreateChild(key: string | number) {
-    let child = this.children.get(key)
+  /** The scope of a path that starts at this one. */
+  getDescendant(path: Path): Scope {
+    let scope: Scope = this
+    for (const key of path) scope = scope._getOrCreateChild(key)
+    return scope
+  }
+
+  private _getOrCreateChild(key: string | number) {
+    const children = (this.children ??= new Map())
+    let child = children.get(key)
     if (!child) {
       child = new Scope(this, key)
-      this.children.set(key, child)
+      children.set(key, child)
     }
     return child
   }
 
   /** Removes this scope from its parent if nothing is listening to it or its descendants. */
   private _checkForGC() {
-    if (this.identityChangeListeners.size > 0) return
-    if (this.children.size > 0) return
-
-    if (this._parent) {
-      this._parent.children.delete(this._key!)
-      this._parent._checkForGC()
+    if (this.prisms !== undefined || this.children !== undefined) return
+    const {_parent} = this
+    if (!_parent) return
+    _parent.children!.delete(this._key!)
+    if (_parent.children!.size === 0) {
+      _parent.children = undefined
+      _parent._checkForGC()
     }
+  }
+}
+
+/** The prism of the value at a path of an atom. Most prisms are one of these. */
+class AtomPrism<V> extends BasePrism<V> {
+  private _lastValue: V | undefined = undefined
+  /** Only there while the prism is hot. */
+  private _scope: Scope | undefined = undefined
+
+  constructor(
+    private readonly _atom: Atom<$IntentionalAny>,
+    private readonly _rootScope: Scope,
+    private readonly _path: Path,
+  ) {
+    super()
+  }
+
+  _read(): V {
+    if (this._isFresh) return this._lastValue!
+    const value = getIn(this._atom.get(), this._path) as V
+    if (this.isHot) {
+      this._lastValue = value
+      this._isFresh = true
+    }
+    return value
+  }
+
+  protected _goHot() {
+    this._scope = this._rootScope.getDescendant(this._path)
+    this._scope.add(this)
+    this._read()
+  }
+
+  protected _goCold() {
+    this._scope!.remove(this)
+    this._scope = undefined
+    this._lastValue = undefined
+  }
+
+  onAtomChange() {
+    this._markAsStale()
   }
 }
 
@@ -98,22 +124,25 @@ export default class Atom<State> implements PointerToPrismProvider {
    * @internal
    */
   readonly $$isPointerToPrismProvider = true
-  private readonly _rootScope: Scope
+  private readonly _rootScope: Scope = new Scope(undefined, undefined)
+  private _pointer: Pointer<State> | undefined = undefined
   /**
    * Convenience property that gives you a pointer to the root of the atom.
    *
    * @remarks
    * Equivalent to `pointer({ root: thisAtom, path: [] })`.
    */
-  readonly pointer: Pointer<State> = pointer({root: this as $FixMe, path: []})
+  get pointer(): Pointer<State> {
+    // Made when it's first needed, because most of the atoms of an object never are listened to
+    return (this._pointer ??= pointer({root: this as $FixMe, path: []}))
+  }
 
-  readonly prism: Prism<State> = this.pointerToPrism(
-    this.pointer,
-  ) as $IntentionalAny
+  get prism(): Prism<State> {
+    return pointerToPrism(this.pointer) as $IntentionalAny
+  }
 
   constructor(initialState: State) {
     this._currentState = initialState
-    this._rootScope = new Scope(undefined, undefined)
   }
 
   /**
@@ -125,6 +154,7 @@ export default class Atom<State> implements PointerToPrismProvider {
     const oldState = this._currentState
     this._currentState = newState
 
+    forgetColdValues()
     this._checkUpdates(this._rootScope, oldState, newState)
   }
 
@@ -158,8 +188,8 @@ export default class Atom<State> implements PointerToPrismProvider {
   /**
    * Gets the state of the atom at `path`.
    */
-  private _getIn(path: (string | number)[]): unknown {
-    return path.length === 0 ? this.get() : get(this.get(), path)
+  private _getIn(path: Path): unknown {
+    return getIn(this.get(), path)
   }
 
   reduce(fn: (state: State) => State) {
@@ -220,12 +250,13 @@ export default class Atom<State> implements PointerToPrismProvider {
     const state = this._currentState
     const oldValue = state[key]
     if (oldValue === value) return
-    if (this._rootScope.identityChangeListeners.size > 0) {
+    if (this._rootScope.prisms !== undefined) {
       this.set({...state, [key]: value})
       return
     }
     state[key] = value
-    const child = this._rootScope.children.get(key as string)
+    forgetColdValues()
+    const child = this._rootScope.children?.get(key as string)
     if (child) this._checkUpdates(child, oldValue, value)
   }
 
@@ -234,58 +265,46 @@ export default class Atom<State> implements PointerToPrismProvider {
     const state = this._currentState
     if (!(key in (state as {}))) return
     const oldValue = state[key]
-    if (this._rootScope.identityChangeListeners.size > 0) {
+    if (this._rootScope.prisms !== undefined) {
       const next = {...state}
       delete next[key]
       this.set(next)
       return
     }
     delete state[key]
-    const child = this._rootScope.children.get(key as string)
+    forgetColdValues()
+    const child = this._rootScope.children?.get(key as string)
     if (child) this._checkUpdates(child, oldValue, undefined)
   }
 
+  /** Tells the prisms of `scope`, and of the scopes under it, whose value has changed. */
   private _checkUpdates(scope: Scope, oldState: unknown, newState: unknown) {
     if (oldState === newState) return
-    for (const cb of scope.identityChangeListeners) {
-      cb(newState)
+
+    const {prisms} = scope
+    if (prisms instanceof Set) {
+      for (const prism of prisms) prism.onAtomChange()
+    } else {
+      prisms?.onAtomChange()
     }
 
-    if (scope.children.size === 0) return
-
-    // @todo we can probably skip checking value types
-    const oldValueType = getTypeOfValue(oldState)
-    const newValueType = getTypeOfValue(newState)
-
-    if (oldValueType === ValueTypes.Other && oldValueType === newValueType)
-      return
-
-    for (const [childKey, childScope] of scope.children) {
-      const oldChildVal = getKeyOfValue(oldState, childKey, oldValueType)
-      const newChildVal = getKeyOfValue(newState, childKey, newValueType)
-      this._checkUpdates(childScope, oldChildVal, newChildVal)
+    if (scope.children === undefined) return
+    for (const [key, child] of scope.children) {
+      this._checkUpdates(child, getKey(oldState, key), getKey(newState, key))
     }
   }
 
-  private _getOrCreateScopeForPath(path: (string | number)[]): Scope {
-    let curScope = this._rootScope
-    for (const pathEl of path) {
-      curScope = curScope.getOrCreateChild(pathEl)
-    }
-    return curScope
-  }
-
-  private _onPointerValueChange = <P>(
+  /**
+   * Calls `cb` with the value at `pointer` each time it changes. Returns an unsubscribe function.
+   *
+   * What the exhaustive guide (`dataverse.test.ts`) makes prisms from by hand.
+   */
+  private _onPointerValueChange<P>(
     pointer: Pointer<P>,
     cb: (v: P) => void,
-  ): (() => void) => {
-    const {path} = getPointerParts(pointer)
-    const scope = this._getOrCreateScopeForPath(path)
-    scope.addIdentityChangeListener(cb as $IntentionalAny)
-    const unsubscribe = () => {
-      scope.removeIdentityChangeListener(cb as $IntentionalAny)
-    }
-    return unsubscribe
+  ): () => void {
+    const pr = this.pointerToPrism(pointer)
+    return pr.onStale(() => cb(pr.getValue()))
   }
 
   /**
@@ -299,14 +318,6 @@ export default class Atom<State> implements PointerToPrismProvider {
    * ```
    */
   pointerToPrism<P>(pointer: Pointer<P>): Prism<P> {
-    const {path} = getPointerParts(pointer)
-    const subscribe = (listener: (val: unknown) => void) =>
-      this._onPointerValueChange(pointer, listener)
-
-    const getValue = () => this._getIn(path)
-
-    return prism(() => {
-      return prism.source(subscribe, getValue)
-    }) as Prism<P>
+    return new AtomPrism<P>(this, this._rootScope, getPointerMeta(pointer).path)
   }
 }

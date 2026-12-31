@@ -531,6 +531,27 @@ describe('prism', () => {
   })
 
   describe('a cold prism', () => {
+    test('is calculated once per read, however many prisms it is read by', () => {
+      const atom = new Atom(1)
+      let runs = 0
+      let pr = prism(() => {
+        runs++
+        return {value: val(atom.pointer)}
+      })
+      for (let i = 0; i < 20; i++) {
+        const below = pr
+        pr = prism(() => {
+          expect(val(below)).toBe(val(below))
+          return val(below)
+        })
+      }
+      const first = pr.getValue()
+      expect(runs).toBe(1)
+      // It doesn't remember anything afterwards
+      expect(pr.getValue()).not.toBe(first)
+      expect(runs).toBe(2)
+    })
+
     test('is calculated again if an atom changed during the read', () => {
       const atom = new Atom(0)
       const below = prism(() => {
