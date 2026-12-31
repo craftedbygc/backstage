@@ -1,8 +1,9 @@
 /**
  * Checks that two checkouts give the same values: runs the same random steps on
- * both (edits of every layer and of the state, sequence variants, clips,
- * detaching, reconfiguring, instances, images, transient props) and compares
- * what each step reads and what the listeners are called with.
+ * both (edits of every layer and of the state, shared objects, sheet props,
+ * sequence variants, clips, detaching, unloading, reconfiguring, instances,
+ * images, transient props) and compares what each step reads and what the
+ * listeners are called with.
  *
  *   node devEnv/bench/fuzz.mjs <other checkout> [seeds] [steps]
  *
@@ -199,7 +200,9 @@ function run(bundle, seeds, only) {
       return result
     }
 
-    const keys = ['one', 'two', 'three']
+    /** The key of `sheet.props()` in the state. */
+    const sheetProps = '__backstage_sheet_props__'
+    const keys = ['one', 'two', 'three', sheetProps]
     const clip = () => ({
       type: 'SequenceClipTrack',
       source: {
@@ -242,6 +245,7 @@ function run(bundle, seeds, only) {
             staticOverrides: statics(),
             sequencesById: {default: sequence()},
           },
+          $shared: {staticOverrides: {byObject: {Common: some()}}},
         },
         definitionVersion: '0.4.0',
         revisionHistory: ['r'],
@@ -273,19 +277,24 @@ function run(bundle, seeds, only) {
       tmp: 0,
     })
     const makeObject = (sheet, key) =>
-      sheet.object(key, config(), {
-        ...(key === 'three' ? {shared: {sheet: 'Other', object: 'one'}} : {}),
-        transient: ['tmp'],
-      })
-    const sheets = [
-      ['Page', 'default'],
-      ['Page', 'second'],
-      ['Other', 'default'],
-    ].map(([id, instance]) => {
+      key === sheetProps
+        ? sheet.props(config(), {transient: ['tmp']})
+        : sheet.object(key, config(), {
+            ...(key === 'three'
+              ? {shared: {key: 'Common', local: ['label', 'position.y']}}
+              : {}),
+            transient: ['tmp'],
+          })
+    const makeSheet = (id, instance) => {
       const sheet = project.sheet(id, instance)
       sheet.declareSequenceVariants(['default', 'mobile'])
       return sheet
-    })
+    }
+    const sheets = [
+      makeSheet('Page', 'default'),
+      makeSheet('Page', 'second'),
+      makeSheet('Other', 'default'),
+    ]
     /** A place for an object, which some steps replace, and its subscriptions. */
     const slots = []
     for (const sheet of sheets) {
@@ -382,6 +391,11 @@ function run(bundle, seeds, only) {
         unstatic() {
           setIn([...onDisk, 'staticOverrides', 'byObject', slot.key], undefined)
         },
+        shared() {
+          setIn(['historic', 'sheetsById', '$shared', 'staticOverrides'], {
+            byObject: {Common: some()},
+          })
+        },
         ahistoric() {
           if (p[0] === 'img') return
           setIn(
@@ -410,15 +424,29 @@ function run(bundle, seeds, only) {
           )
         },
         detach() {
+          if (slot.key === sheetProps) return
           for (const stop of slot.stops.splice(0)) stop()
           slot.sheet.detachObject(slot.key)
           slot.object = makeObject(slot.sheet, slot.key)
         },
         detachSubscribed() {
+          if (slot.key === sheetProps) return
           slot.sheet.detachObject(slot.key)
           const old = slot.object
           slot.object = makeObject(slot.sheet, slot.key)
           return plain(old.value)
+        },
+        unload() {
+          const old = slot.sheet
+          const {sheetInstanceId} = old.address
+          old.unload()
+          const sheet = makeSheet(sheetId, sheetInstanceId)
+          sheets[sheets.indexOf(old)] = sheet
+          for (const other of slots.filter((q) => q.sheet === old)) {
+            for (const stop of other.stops.splice(0)) stop()
+            other.sheet = sheet
+            other.object = makeObject(sheet, other.key)
+          }
         },
         reconfigure() {
           slot.object.reconfigure({
