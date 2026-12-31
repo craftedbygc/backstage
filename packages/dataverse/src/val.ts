@@ -1,9 +1,9 @@
 import type {Prism} from './prism/Interface'
 import {isPrism} from './prism/Interface'
 import type {PointerType} from './pointer'
-import {isPointer} from './pointer'
+import {getPointerTarget} from './pointer'
 import type {$IntentionalAny} from './types'
-import {pointerToPrism} from './pointerToPrism'
+import {prismOfTarget} from './pointerToPrism'
 
 /**
  * Convenience function that returns a plain value from its argument, whether it
@@ -28,8 +28,12 @@ export const val = <
     : P extends undefined | null
       ? P
       : unknown => {
-  if (isPointer(input)) {
-    return pointerToPrism(input).getValue() as $IntentionalAny
+  const target = getPointerTarget(input)
+  if (target !== undefined) {
+    return prismOfTarget(
+      target,
+      input as PointerType<$IntentionalAny>,
+    ).getValue() as $IntentionalAny
   } else if (isPrism(input)) {
     return input.getValue() as $IntentionalAny
   } else {

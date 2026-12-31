@@ -1,9 +1,8 @@
 import type {Prism} from './prism/Interface'
 import type {Pointer, PointerType} from './pointer'
-import {getPointerMeta} from './pointer'
+import {getPointerTarget} from './pointer'
+import type {PointerTarget} from './pointer'
 import type {$IntentionalAny} from './types'
-
-const identifyPrismWeakMap = new WeakMap<{}, Prism<unknown>>()
 
 /**
  * Interface for objects that can provide a prism at a certain path.
@@ -41,18 +40,22 @@ export function isPointerToPrismProvider(
 export const pointerToPrism = <P extends PointerType<$IntentionalAny>>(
   pointer: P,
 ): Prism<P extends PointerType<infer T> ? T : void> => {
-  const meta = getPointerMeta(pointer)
+  return prismOfTarget(getPointerTarget(pointer)!, pointer) as $IntentionalAny
+}
 
-  let prismInstance = identifyPrismWeakMap.get(meta)
-  if (!prismInstance) {
-    const root = meta.root
+/** `pointerToPrism()`, for a pointer whose target is already known. */
+export function prismOfTarget(
+  target: PointerTarget,
+  pointer: PointerType<$IntentionalAny>,
+): Prism<unknown> {
+  if (target.prism === undefined) {
+    const {root} = target
     if (!isPointerToPrismProvider(root)) {
       throw new Error(
         `Cannot run pointerToPrism() on a pointer whose root is not an PointerToPrismProvider`,
       )
     }
-    prismInstance = root.pointerToPrism(pointer as $IntentionalAny)
-    identifyPrismWeakMap.set(meta, prismInstance)
+    target.prism = root.pointerToPrism(pointer as $IntentionalAny)
   }
-  return prismInstance as $IntentionalAny
+  return target.prism
 }

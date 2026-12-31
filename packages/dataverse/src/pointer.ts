@@ -1,3 +1,4 @@
+import type {Prism} from './prism/Interface'
 import type {$IntentionalAny} from './types'
 
 type PathToProp = Array<string | number>
@@ -7,21 +8,12 @@ export type PointerMeta = {
   path: (string | number)[]
 }
 
-/** We are using an empty object as a WeakMap key for storing pointer meta data */
-type WeakPointerKey = {}
-
 export type UnindexableTypesForPointer =
   number | string | boolean | null | void | undefined | Function
 
 export type UnindexablePointer = {
   [K in $IntentionalAny]: Pointer<undefined>
 }
-
-const pointerMetaWeakMap = new WeakMap<WeakPointerKey, PointerMeta>()
-const cachedSubPathPointersWeakMap = new WeakMap<
-  WeakPointerKey,
-  Map<string | number, Pointer<unknown>>
->()
 
 /**
  * A wrapper type for the type a `Pointer` points to.
@@ -75,31 +67,56 @@ type PointerInner<O, Optional> = O extends UnindexableTypesForPointer
           }
         : UnindexablePointer
 
-const pointerMetaSymbol = Symbol('pointerMeta')
+/**
+ * The property of a pointer that gives its target. Copies of dataverse on the same page read each other's pointers with
+ * it, so it needs a new name when {@link PointerTarget} changes shape.
+ */
+const pointerTargetSymbol = Symbol.for(
+  '@unseenco/backstage/dataverse/pointerTarget',
+)
+
+/** What a pointer stands for, and what was made from it so far. Every pointer is a proxy of one of these. */
+export class PointerTarget implements PointerMeta {
+  private _subPointers: Map<string | number, Pointer<unknown>> | undefined =
+    undefined
+  /** The prism of the value at the pointer, once `pointerToPrism()` has made it. */
+  prism: Prism<unknown> | undefined = undefined
+
+  constructor(
+    readonly root: {},
+    readonly path: PathToProp,
+  ) {}
+
+  getSubPointer(prop: string | number): Pointer<unknown> {
+    const subPointers = (this._subPointers ??= new Map())
+    let subPointer = subPointers.get(prop)
+    if (subPointer === undefined) {
+      subPointer = pointer({root: this.root, path: [...this.path, prop]})
+      subPointers.set(prop, subPointer)
+    }
+    return subPointer
+  }
+}
 
 const proxyHandler = {
   get(
-    pointerKey: WeakPointerKey,
-    prop: string | typeof pointerMetaSymbol,
-  ): $IntentionalAny {
-    if (prop === pointerMetaSymbol) return pointerMetaWeakMap.get(pointerKey)!
-
-    let subPathPointers = cachedSubPathPointersWeakMap.get(pointerKey)
-    if (!subPathPointers) {
-      subPathPointers = new Map()
-      cachedSubPathPointersWeakMap.set(pointerKey, subPathPointers)
-    }
-
-    const existing = subPathPointers.get(prop)
-    if (existing !== undefined) return existing
-
-    const meta = pointerMetaWeakMap.get(pointerKey)!
-
-    const subPointer = pointer({root: meta.root, path: [...meta.path, prop]})
-    subPathPointers.set(prop, subPointer)
-    return subPointer
+    target: PointerTarget,
+    prop: string | typeof pointerTargetSymbol,
+  ): PointerTarget | Pointer<unknown> {
+    return prop === pointerTargetSymbol
+      ? target
+      : target.getSubPointer(prop as string)
   },
+  // Every property of a pointer is a pointer, so whatever walks through the keys of one (`JSON.stringify()`, comparing
+  // or cloning objects) would never end if it saw those of the target.
+  ownKeys: () => [],
 }
+
+/** What `p` stands for, or `undefined` if it isn't a pointer. */
+export const getPointerTarget = (p: unknown): PointerTarget | undefined =>
+  typeof p === 'object' && p !== null
+    ? (p as $IntentionalAny)[pointerTargetSymbol]
+    : undefined
 
 /**
  * Returns the metadata associated with the pointer. Usually the root object and
@@ -107,13 +124,8 @@ const proxyHandler = {
  *
  * @param p - The pointer.
  */
-export const getPointerMeta = <_>(p: PointerType<_>): PointerMeta => {
-  // @ts-ignore @todo
-  const meta: PointerMeta = p[
-    pointerMetaSymbol as unknown as $IntentionalAny
-  ] as $IntentionalAny
-  return meta
-}
+export const getPointerMeta = <_>(p: PointerType<_>): PointerMeta =>
+  getPointerTarget(p)!
 
 /**
  * Returns the root object and the path of the pointer.
@@ -164,13 +176,10 @@ export const getPointerParts = <_>(
  * @typeParam O - The type of the value being pointed to.
  */
 function pointer<O>(args: {root: {}; path?: Array<string | number>}) {
-  const meta: PointerMeta = {
-    root: args.root as $IntentionalAny,
-    path: args.path ?? [],
-  }
-  const pointerKey: WeakPointerKey = {}
-  pointerMetaWeakMap.set(pointerKey, meta)
-  return new Proxy(pointerKey, proxyHandler) as Pointer<O>
+  return new Proxy(
+    new PointerTarget(args.root, args.path ?? []),
+    proxyHandler,
+  ) as $IntentionalAny as Pointer<O>
 }
 
 export default pointer
@@ -179,5 +188,5 @@ export default pointer
  * Returns whether `p` is a pointer.
  */
 export const isPointer = (p: $IntentionalAny): p is Pointer<unknown> => {
-  return p && !!getPointerMeta(p)
+  return getPointerTarget(p) !== undefined
 }
