@@ -1,10 +1,9 @@
 # Core performance
 
-Status: Ash accepted the recommendations below on 2026-12-31. Steps 1 and 2 were
-merged into `main` the same day. Step 3 is on `feature/dataverse-rewrite`,
-reviewed and checked, ready to merge. The prototype of all three is on
-`spike/core-perf-review`. Covers `backstage/core`, `packages/dataverse` and the
-parts of `backstage/shared` they use.
+Status: Ash accepted the recommendations below on 2026-12-31. Steps 1 to 3 were
+merged into `main` the same day. Step 4 is left. The prototype of all three is
+on `spike/core-perf-review`. Covers `backstage/core`, `packages/dataverse` and
+the parts of `backstage/shared` they use.
 
 **In short.** Keep the architecture and the public API, and rewrite two parts:
 how an object works out its values, and the inside of dataverse. The prototype
@@ -337,8 +336,8 @@ Three.js, GSAP and Anime.js bridges would all have to move to it.
 
 1. **Merge steps 1 and 2:** done, 2026-12-31.
 2. **Use it in Studio for a few days,** on a client site too.
-3. **Merge step 3:** `feature/dataverse-rewrite`, reviewed twice. This is the
-   risky one: everything in Studio runs on it.
+3. **Merge step 3:** done, 2026-12-31, before step 2 above. It's the risky one,
+   as everything in Studio runs on it, so that use is still to come.
 4. **Then step 4,** each its own change.
 
 ## Decided
