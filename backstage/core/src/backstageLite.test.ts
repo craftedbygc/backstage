@@ -15,6 +15,7 @@ import type {
   SequenceTrackId,
 } from '@unseenco/backstage-shared/utils/ids'
 import {iterateOver, prism} from '@unseenco/backstage/dataverse'
+import {onChange, val} from '@unseenco/backstage'
 
 const describeLite =
   process.env.BACKSTAGE_LITE_TEST === '1' ? describe : describe.skip
@@ -100,5 +101,20 @@ describeLite('@unseenco/backstage/core-lite value resolution', () => {
     await expect(seq.play()).resolves.toBe(true)
     expect(seq.position).toBe(0)
     seq.pause()
+  })
+
+  test('sheet.sequence.pointer can be read and listened to', async () => {
+    const {sheet} = await setupTestSheet({
+      staticOverrides: {byObject: {}},
+    })
+    const {pointer} = sheet.publicApi.sequence
+
+    expect(val(pointer.length)).toBe(10)
+    expect(val(pointer.playing)).toBe(false)
+
+    const positions: number[] = []
+    const stop = onChange(pointer.position, (p) => positions.push(p))
+    expect(positions).toEqual([0])
+    stop()
   })
 })

@@ -122,6 +122,10 @@
   - **Dataverse:** Listeners of a prop of a class instance in an atom, or of the
     `length` of a list, are called when it changes. A prism that depends on
     itself logs one error that says so, instead of thousands.
+  - **Core, Core Lite:** Calling `unload()` again on a sheet you had unloaded no
+    longer removes the sheet that replaced it.
+  - **Core Lite:** `val()` and `onChange()` work on `sheet.sequence.pointer`.
+    They threw an error.
 - Docs
   - The **On this page** links can be clicked again on wide screens.
 

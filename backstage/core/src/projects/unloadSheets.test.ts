@@ -8,6 +8,11 @@ import * as t from '@unseenco/backstage/propTypes'
 import type {ObjectAddressKey} from '@unseenco/backstage-shared/utils/ids'
 import globals from '@unseenco/backstage-shared/globals'
 import type {ProjectState_Historic} from '@unseenco/backstage/projects/store/storeTypes'
+import {privateAPI} from '@unseenco/backstage/privateAPIs'
+import {
+  getAnimationEntry,
+  registerAnimationInRegistry,
+} from '@unseenco/backstage-shared/gsap/gsapAnimationRegistry'
 
 let projectN = 0
 
@@ -83,6 +88,20 @@ describe('list and unload sheets/objects', () => {
     expect(project.getSheets()).toHaveLength(1)
     expect(project.getSheets()[0]).toBe(sheetB)
     expect(sheetA.getObjects()).toHaveLength(0)
+  })
+
+  test('unloading an old handle again leaves the sheet that replaced it', async () => {
+    const {project, sheetA} = await setupProjectWithTwoSheets()
+
+    sheetA.unload()
+    const replacement = project.sheet('Sheet A')
+    const obj = privateAPI(replacement.object('obj A', {x: 0}))
+    registerAnimationInRegistry({id: 'move', label: 'Move', sheetObject: obj})
+
+    sheetA.unload()
+
+    expect(project.getSheets()).toContain(replacement)
+    expect(getAnimationEntry(obj, 'move')).toBeDefined()
   })
 
   test('project.unloadSheet unloads a specific sheet; unloadSheets clears all', async () => {

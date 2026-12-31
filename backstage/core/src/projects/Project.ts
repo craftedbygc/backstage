@@ -343,16 +343,20 @@ export default class Project {
     }
   }
 
+  /** False once `sheet` is unloaded, even if a new one has its address. */
+  _isSheetLoaded(sheet: Sheet): boolean {
+    const template = this._sheetTemplates.get()[sheet.address.sheetId]
+    return !!template?.getInstances().includes(sheet)
+  }
+
   /**
    * Called by {@link Sheet.unload} after objects are detached. Removes the
    * instance from its template and drops the template when no instances remain.
    */
   _unloadSheetInstance(sheet: Sheet) {
+    if (!this._isSheetLoaded(sheet)) return
     const sheetId = sheet.address.sheetId
-    const template = this._sheetTemplates.get()[sheetId]
-    if (!template || !template.hasInstance(sheet.instanceId)) {
-      return
-    }
+    const template = this._sheetTemplates.get()[sheetId]!
 
     template.removeInstance(sheet.instanceId)
     const wasRegistered = this._remoteSync.unregisterSheet(sheet)

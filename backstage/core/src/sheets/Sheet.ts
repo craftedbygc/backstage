@@ -228,7 +228,10 @@ export default class Sheet {
   unload() {
     this.disposeRuntimeIntegrations()
     if (!isBackstageLiteMode()) {
-      clearGsapRegistriesForSheetAddress(this.address)
+      // By address, which a new sheet may have if this one is already unloaded
+      if (this.project._isSheetLoaded(this)) {
+        clearGsapRegistriesForSheetAddress(this.address)
+      }
       stopFullSequences(this, this._sequences)
     }
     this.factories.dispose()

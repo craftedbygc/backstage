@@ -1,5 +1,5 @@
 import type {Pointer} from '@unseenco/backstage/dataverse'
-import {Atom, pointer} from '@unseenco/backstage/dataverse'
+import {Atom} from '@unseenco/backstage/dataverse'
 import type {
   GsapClipTrack,
   Keyframe,
@@ -25,7 +25,7 @@ export default class BackstageSequenceLite implements ISequence {
     playing: boolean
     length: number
     position: number
-  }> = pointer({root: this._state.pointer, path: []})
+  }> = this._state.pointer
 
   play(): Promise<boolean> {
     return Promise.resolve(true)
