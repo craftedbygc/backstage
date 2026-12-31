@@ -359,11 +359,7 @@ export default class Project {
     const remaining = template.getInstances()
 
     if (remaining.length === 0) {
-      this._sheetTemplates.reduce((state) => {
-        const next = {...state}
-        delete next[sheetId]
-        return next
-      })
+      this._sheetTemplates['_deleteKey'](sheetId)
     } else if (wasRegistered) {
       this._remoteSync.registerSheet(remaining[0]!)
     }

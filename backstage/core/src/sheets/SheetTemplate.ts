@@ -81,11 +81,7 @@ export default class SheetTemplate {
   }
 
   removeInstance(instanceId: SheetInstanceId): void {
-    this._instances.reduce((state) => {
-      const next = {...state}
-      delete next[instanceId]
-      return next
-    })
+    this._instances['_deleteKey'](instanceId)
   }
 
   getObjectTemplate(
@@ -122,11 +118,7 @@ export default class SheetTemplate {
   /** Drops an object's template once no instance of the sheet has the object. */
   dropUnusedObjectTemplate(objectKey: ObjectAddressKey): void {
     if (this.getInstances().some((sheet) => sheet.getObject(objectKey))) return
-    this._objectTemplates.reduce((state) => {
-      const next = {...state}
-      delete next[objectKey]
-      return next
-    })
+    this._objectTemplates['_deleteKey'](objectKey)
   }
 
   setOutlineNamespaceConfig(
