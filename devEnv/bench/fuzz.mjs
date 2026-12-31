@@ -238,8 +238,11 @@ function run(bundle, seeds, only) {
           Page: {
             staticOverrides: statics(),
             sequencesById: {default: sequence(), mobile: sequence()},
-            staticOverridesByVariant: {mobile: statics()},
-            variantObjectOverrides: {mobile: keys.filter(() => random() < 0.7)},
+            staticOverridesByVariant: {mobile: statics(), tablet: statics()},
+            variantObjectOverrides: {
+              mobile: keys.filter(() => random() < 0.7),
+              tablet: keys.filter(() => random() < 0.7),
+            },
           },
           Other: {
             staticOverrides: statics(),
@@ -276,18 +279,23 @@ function run(bundle, seeds, only) {
       }),
       tmp: 0,
     })
-    const makeObject = (sheet, key) =>
-      key === sheetProps
-        ? sheet.props(config(), {transient: ['tmp']})
+    /** All instances get the options of the one that is made last. */
+    const makeObject = (sheet, key) => {
+      const transient = random() < 0.8 ? ['tmp'] : ['tmp', 'position.x']
+      return key === sheetProps
+        ? sheet.props(config(), {transient})
         : sheet.object(key, config(), {
             ...(key === 'three'
               ? {shared: {key: 'Common', local: ['label', 'position.y']}}
               : {}),
-            transient: ['tmp'],
+            static: random() < 0.8 ? [] : ['x', 'color'],
+            transient,
           })
+    }
+    const variants = ['default', 'mobile', 'tablet']
     const makeSheet = (id, instance) => {
       const sheet = project.sheet(id, instance)
-      sheet.declareSequenceVariants(['default', 'mobile'])
+      sheet.declareSequenceVariants(variants)
       return sheet
     }
     const sheets = [
@@ -365,7 +373,7 @@ function run(bundle, seeds, only) {
           slot.object.initialValue = some()
         },
         variant() {
-          pick(sheets).setActiveSequenceVariant(pick(['default', 'mobile']))
+          pick(sheets).setActiveSequenceVariant(pick(variants))
         },
         cold: () => plain(hold(val(pointerOf(slot.object)))),
         value: () => plain(hold(slot.object.value)),
