@@ -356,11 +356,31 @@ studio.extend({
   ],
 })
 
-// Buttons in the Details pane, for every tile. Reset is one undo step, and so
-// is the resize: a scrub plays it, then keeps only where it ended.
+// Buttons in the Details pane, for every tile: two under the props they change,
+// two at the bottom. Reset is one undo step, and so is the resize: a scrub plays
+// it, then keeps only where it ended.
 studio.addDetailsButtons(
   (object) => object.address.objectKey.startsWith('Tiles / '),
   ({object}) => [
+    {
+      label: 'Swap colours',
+      after: object.props.ink,
+      onClick: () => {
+        const {ground, ink} = object.value
+        studio.transaction(({set}) => {
+          set(object.props.ground, ink)
+          set(object.props.ink, ground)
+        })
+      },
+    },
+    {
+      label: 'Quarter turn',
+      after: object.props.turn,
+      onClick: () =>
+        studio.transaction(({set}) =>
+          set(object.props.turn, (object.value.turn + 90) % 360),
+        ),
+    },
     {
       label: object.value.scale < 1 ? 'Grow' : 'Shrink',
       svgSource: resizeIcon,

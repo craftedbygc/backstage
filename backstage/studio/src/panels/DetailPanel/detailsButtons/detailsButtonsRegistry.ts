@@ -4,7 +4,14 @@ import type {
   ISheetObject,
   UnknownShorthandCompoundProps,
 } from '@unseenco/backstage'
-import {Atom, val} from '@unseenco/backstage/dataverse'
+import {
+  Atom,
+  getPointerParts,
+  isPointer,
+  prism,
+  val,
+} from '@unseenco/backstage/dataverse'
+import type {Pointer, Prism} from '@unseenco/backstage/dataverse'
 import * as globalVariableNames from '@unseenco/backstage-shared/globalVariableNames'
 import {
   isSheetObjectPublicAPI,
@@ -12,6 +19,9 @@ import {
 } from '@unseenco/backstage-shared/instanceTypes'
 import {escapeNotificationText} from '@unseenco/backstage-shared/notify'
 import {isRemoteEditorWindow} from '@unseenco/backstage-shared/remoteEditorWindow'
+import {getPropConfigByPath} from '@unseenco/backstage-shared/propTypes/utils'
+import {isGsapSheetObjectKey} from '@unseenco/backstage-shared/sequence/trackData'
+import {encodePathToProp} from '@unseenco/backstage-shared/utils/addresses'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import type {VoidFn} from '@unseenco/backstage-shared/utils/types'
 import type SheetObject from '@unseenco/backstage/sheetObjects/SheetObject'
@@ -21,6 +31,7 @@ import type StudioBundle from '@unseenco/backstage/studio/StudioBundle'
 import getStudio from '@unseenco/backstage/studio/getStudio'
 import {notificationsStore} from '@unseenco/backstage/studio/notificationsStore'
 import {getSheetPropsObject} from '@unseenco/backstage/studio/selectors'
+import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 
 /** What a sheet's details buttons are given. */
 export interface SheetDetailsButtonContext {
@@ -39,7 +50,10 @@ export interface DetailsButtonContext<
   object: ISheetObject<Props>
 }
 
-/** A button at the bottom of the Details pane. */
+/**
+ * A button in the Details pane: at the bottom, or next to a prop with `before`
+ * or `after`.
+ */
 export interface DetailsButton<Context = DetailsButtonContext> {
   /**
    * The button's text. It also identifies the button: another one with the
@@ -52,6 +66,17 @@ export interface DetailsButton<Context = DetailsButtonContext> {
   svgSource?: string
   /** Greys the button out. */
   disabled?: boolean
+  /**
+   * Puts the button above this prop instead of at the bottom of the pane, e.g.
+   * `object.props.position` or `object.props.position.x`. It hides when the
+   * prop's row does. `object.props` puts it above all the props.
+   */
+  before?: Pointer<{}>
+  /**
+   * Puts the button below this prop, and below everything in it if it's a
+   * compound. See `before`; a button takes one or the other.
+   */
+  after?: Pointer<{}>
   /**
    * Runs on click. If it returns a promise, the button is disabled until the
    * promise settles. Errors are shown as a Studio notification.
@@ -139,6 +164,18 @@ function assertButtons(buttons: unknown): void {
         `Each button in studio.addDetailsButtons() needs a \`label\` string and an \`onClick\` function.`,
       )
     }
+    const {before, after} = button
+    if (before !== undefined && after !== undefined) {
+      throw new Error(
+        `The “${button.label}” button in studio.addDetailsButtons() has both \`before\` and \`after\`. Pass one of them.`,
+      )
+    }
+    const place = before ?? after
+    if (place !== undefined && !isPointer(place)) {
+      throw new Error(
+        `\`before\` and \`after\` in studio.addDetailsButtons() take a prop of the object, such as \`object.props.position\`. The “${button.label}” button has something else.`,
+      )
+    }
   }
 }
 
@@ -148,17 +185,17 @@ export function sheetHasDetailsButtons(sheet: Sheet): boolean {
   return (byTarget.get(sheet.publicApi)?.size ?? 0) > 0
 }
 
-const reportedErrors = new WeakMap<Registration, string>()
+const reportedErrors = new WeakMap<object, string>()
 
 /**
  * The buttons for an object's Details, or for its sheet's when there's no
  * `object`. Reactive inside a prism. A registration that throws is left out
- * and its error passed to `onError`, once per message.
+ * and its error passed to `onError`.
  */
 export function resolveDetailsButtons(
   sheet: Sheet,
   object: SheetObject | undefined,
-  onError: (error: unknown) => void,
+  onError: (error: unknown, registration: object) => void,
 ): ResolvedDetailsButton[] {
   val(revision.pointer)
 
@@ -172,10 +209,7 @@ export function resolveDetailsButtons(
     try {
       fn()
     } catch (error) {
-      const message = errorMessage(error)
-      if (reportedErrors.get(registration) === message) return
-      reportedErrors.set(registration, message)
-      onError(error)
+      onError(error, registration)
     }
   }
   const collect = (target: ISheetObject<any> | ISheet, context: AnyContext) => {
@@ -219,6 +253,116 @@ export function resolveDetailsButtons(
   }
   return [...byLabel.values()]
 }
+
+//region Placement
+export type ShownDetailsButton = {
+  resolved: ResolvedDetailsButton
+  running: boolean
+}
+export type PlacedDetailsButtons = {
+  before: ShownDetailsButton[]
+  after: ShownDetailsButton[]
+}
+export type DetailsButtonsLayout = {
+  bottom: ShownDetailsButton[]
+  /** By the encoded path of the prop they're next to. */
+  placed: ReadonlyMap<string, PlacedDetailsButtons>
+  /** The ones whose prop has no row here. They're in `bottom`. */
+  misplaced: ResolvedDetailsButton[]
+  errors: Array<{error: unknown; registration: object}>
+}
+
+const layouts = new WeakMap<object, Prism<DetailsButtonsLayout>>()
+
+/**
+ * Where the buttons of an object's Details go, or of its sheet's when there's
+ * no `object`. The bar and the prop rows share it, so that a function that
+ * makes buttons runs once for all of them.
+ */
+export function detailsButtonsLayoutD(
+  sheet: Sheet,
+  object: SheetObject | undefined,
+): Prism<DetailsButtonsLayout> {
+  const key = object ?? sheet
+  let layoutD = layouts.get(key)
+  if (!layoutD) {
+    layoutD = prism(() => layOutDetailsButtons(sheet, object))
+    layouts.set(key, layoutD)
+  }
+  return layoutD
+}
+
+function layOutDetailsButtons(
+  sheet: Sheet,
+  object: SheetObject | undefined,
+): DetailsButtonsLayout {
+  const bottom: ShownDetailsButton[] = []
+  const placed = new Map<string, PlacedDetailsButtons>()
+  const misplaced: ResolvedDetailsButton[] = []
+  const errors: DetailsButtonsLayout['errors'] = []
+  const rowsOf = object ?? getSheetPropsObject(sheet)
+
+  const all = resolveDetailsButtons(sheet, object, (error, registration) =>
+    errors.push({error, registration}),
+  )
+  for (const resolved of all) {
+    const shown = {resolved, running: isDetailsButtonRunning(resolved)}
+    const {before, after} = resolved.button
+    const pointer = before ?? after
+    if (!pointer) {
+      bottom.push(shown)
+    } else if (!rowsOf || !hasRow(rowsOf, pointer)) {
+      bottom.push(shown)
+      misplaced.push(resolved)
+    } else {
+      const key = encodePathToProp(getPointerParts(pointer).path)
+      let place = placed.get(key)
+      if (!place) placed.set(key, (place = {before: [], after: []}))
+      place[before ? 'before' : 'after'].push(shown)
+    }
+  }
+  return {bottom, placed, misplaced, errors}
+}
+
+/** Collapsed or filtered out counts as having one. */
+function hasRow(object: SheetObject, pointer: Pointer<{}>): boolean {
+  const {root, path} = getPointerParts(pointer)
+  if (root !== object) return false
+  // Its Details list the animation instead of props.
+  if (
+    !isBackstageLiteStudio() &&
+    isGsapSheetObjectKey(object.address.objectKey)
+  )
+    return false
+  return !!getPropConfigByPath(val(object.template.configPointer), path)
+}
+
+const warnedAbout = new WeakSet<object>()
+
+/** Says once what's wrong with each registration or placement. */
+export function reportLayoutProblems({
+  errors,
+  misplaced,
+}: DetailsButtonsLayout): void {
+  for (const {error, registration} of errors) {
+    const message = errorMessage(error)
+    if (reportedErrors.get(registration) === message) continue
+    reportedErrors.set(registration, message)
+    reportDetailsButtonError('Some details buttons are missing', error)
+  }
+  for (const {button} of misplaced) {
+    const pointer = (button.before ?? button.after)!
+    if (warnedAbout.has(pointer)) continue
+    warnedAbout.add(pointer)
+    const path = getPointerParts(pointer).path.join('.')
+    console.warn(
+      `The “${button.label}” details button is at the bottom of the pane, because the object there has no row for the prop it should be next to${
+        path && ` (${path})`
+      }.`,
+    )
+  }
+}
+//endregion
 
 //region Running
 const running = new WeakMap<object, Set<string>>()
@@ -339,9 +483,9 @@ export function runDetailsButtonForRemoteEditor(
 
   const resolved =
     sheet && (objectKey === undefined || object)
-      ? resolveDetailsButtons(sheet, object, console.error).find(
-          ({button}) => button.label === label,
-        )
+      ? resolveDetailsButtons(sheet, object, (error) =>
+          console.error(error),
+        ).find(({button}) => button.label === label)
       : undefined
   if (!resolved) {
     throw new Error(`The page has no “${label}” button here.`)

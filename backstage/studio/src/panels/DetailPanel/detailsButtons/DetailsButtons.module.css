@@ -1,5 +1,5 @@
-/* Buttons added with studio.addDetailsButtons(): a bar along the pane's
-   bottom edge (`.foot`), its buttons wrapping. */
+/* Buttons added with studio.addDetailsButtons(): next to a prop (`.placed`), or
+   in a bar along the pane's bottom edge (`.foot`). They wrap. */
 
 .bar {
   position: sticky;
@@ -21,6 +21,13 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 10px 12px;
+}
+
+.placed {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .button {

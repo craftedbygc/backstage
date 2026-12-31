@@ -5,10 +5,10 @@ order: 2
 
 # Details buttons
 
-`studio.addDetailsButtons()` adds your own buttons to the bottom of Studio's
-Details pane: reset an object, play an animation on it, load a preset, respawn a
-scene. They belong to Studio, so register them where you load it and nothing
-ships to production.
+`studio.addDetailsButtons()` adds your own buttons to Studio's Details pane, at
+the bottom or next to a prop: reset an object, play an animation on it, load a
+preset, respawn a scene. They belong to Studio, so register them where you load
+it and nothing ships to production.
 
 ```ts
 if (import.meta.env.DEV) {
@@ -32,7 +32,7 @@ if (import.meta.env.DEV) {
 }
 ```
 
-<Shot name="details-buttons" alt="Custom buttons at the bottom of Studio's Details pane" />
+<Shot name="details-buttons" alt="Studio's Details pane with custom buttons under two props and at the bottom" />
 
 ## Where they show
 
@@ -54,6 +54,55 @@ studio.addDetailsButtons(
 You can call it several times for the same object. A button with the same
 `label` replaces the earlier one.
 
+## Next to a prop
+
+A button goes at the bottom of the pane, which stays in view while the props
+scroll. Give it a prop in `before` or `after` to put it above or below that
+prop:
+
+```ts
+studio.addDetailsButtons(lamp, [
+  {
+    label: 'Random colour',
+    after: lamp.props.material.color,
+    onClick: ({ studio }) =>
+      studio.transaction(({ set }) =>
+        set(lamp.props.material.color, randomColor()),
+      ),
+  },
+])
+```
+
+- Any prop of the object works, nested ones included. After a compound means
+  below everything in it. `object.props` itself is the top or the end of the
+  list.
+- Buttons for the same place share a row, in the order you added them.
+- The button hides with its prop, in a collapsed compound or when the filter
+  leaves the prop out. While `x`, `y` and `z` are on one row, their buttons are
+  above or below that row.
+- If the object doesn't have the prop, the button is at the bottom, with a
+  warning in the console.
+- With several objects selected, the buttons are in each object's own section,
+  not under **Shared props**.
+
+When the first argument is a function, take the prop from the object it gives
+you. A sheet's buttons can go next to its
+[sheet props](../build/sheets.md#sheet-level-props).
+
+```ts
+studio.addDetailsButtons(
+  (object) => object.address.objectKey.startsWith('Enemies / '),
+  ({ object, studio }) => [
+    {
+      label: 'Heal',
+      after: object.props.health,
+      onClick: () =>
+        studio.transaction(({ unset }) => unset(object.props.health)),
+    },
+  ],
+)
+```
+
 ## Button options
 
 | Field              |                                                   |
@@ -62,6 +111,7 @@ You can call it several times for the same object. A button with the same
 | `title`            | tooltip                                           |
 | `svgSource`        | an icon, as an SVG string                         |
 | `disabled`         | greys the button out                              |
+| `before`, `after`  | the prop to [go next to](#next-to-a-prop)         |
 | `onClick(context)` | runs on click                                     |
 | `runInPage`        | see [Remote editor window](#remote-editor-window) |
 

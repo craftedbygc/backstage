@@ -21,6 +21,7 @@ import {usePrism, useVal} from '@unseenco/backstage/react'
 import {collapsedInCommon, collapsedInObject} from './collapsedMap'
 import {setAllCompoundsCollapsed} from './collapseAllCompounds'
 import {isVectorProp} from './isVectorProp'
+import {usePlacedDetailsButtons} from '@unseenco/backstage/studio/panels/DetailPanel/detailsButtons/DetailsButtons'
 import {useShownPropRef} from '@unseenco/backstage/studio/panels/DetailPanel/shownProps'
 import {
   DetailFilterField,
@@ -240,6 +241,10 @@ function DetailCompoundPropEditor<
   })
 
   const isHighlighted = useVal(isPropHighlightedD)
+  const buttonsNextTo = usePlacedDetailsButtons(
+    obj,
+    getPointerParts(pointerToProp).path,
+  )
   const shownPropRef = useShownPropRef(pointerToProp as $FixMe)
   const toggleCollapsed = (e?: React.MouseEvent) => {
     // Shift: every compound in the pane follows what this one is about to do.
@@ -269,7 +274,8 @@ function DetailCompoundPropEditor<
           groupMatched ||
           propSubtreeMatches(query, subPropKey, subPropConfig),
       )
-      .map(([subPropKey, subPropConfig]) => (
+      .flatMap(([subPropKey, subPropConfig]) => [
+        buttonsNextTo('before', [subPropKey]),
         <DeterminePropEditorForDetail
           key={'prop-' + subPropKey}
           propConfig={subPropConfig}
@@ -277,8 +283,9 @@ function DetailCompoundPropEditor<
           obj={obj}
           visualIndentation={childIndentation}
           ancestorMatched={showAll || groupMatched}
-        />
-      ))
+        />,
+        buttonsNextTo('after', [subPropKey]),
+      ])
 
   const groups = propConfig.groups ?? []
   const groupedKeys = new Set(groups.flatMap((group) => group.props))
@@ -306,7 +313,13 @@ function DetailCompoundPropEditor<
 
   // showPropsOf: the children stand in for this compound's own row.
   if (hideRootHeader) {
-    return <div className={styles.list}>{children}</div>
+    return (
+      <div className={styles.list}>
+        {isRootProps && buttonsNextTo('before', 'root')}
+        {children}
+        {isRootProps && buttonsNextTo('after', 'root')}
+      </div>
+    )
   }
 
   if (isRootProps) {
@@ -325,10 +338,12 @@ function DetailCompoundPropEditor<
           <DetailFilterField />
         </div>
         <div className={styles.props}>
+          {buttonsNextTo('before', 'root')}
           {children}
           {filtering && children.length === 0 && (
             <div className={styles.noMatch}>No matching properties</div>
           )}
+          {buttonsNextTo('after', 'root')}
         </div>
       </>
     )
@@ -365,33 +380,39 @@ function DetailCompoundPropEditor<
     toggleCollapsed(e)
   }
 
-  // A collapsed x/y/z vector edits its parts inline.
+  // A collapsed x/y/z vector edits its parts inline, so their buttons go around
+  // its row.
   if (isVector && showCollapsed) {
+    const parts = Object.keys(propConfig.props)
     return (
-      <div
-        ref={shownPropRef}
-        className={styles.row}
-        data-prop-row=""
-        data-transient={isTransient ? '' : undefined}
-      >
-        <span className={styles.gut}>{tools.controlIndicators}</span>
-        <span className={styles.plbl} onClick={onTitleClick}>
-          {twist}
-          {name}
-        </span>
-        <div className={styles.vec}>
-          {allSubs.map(([subPropKey, subPropConfig]) => (
-            <VectorComponentEditor
-              key={'prop-' + subPropKey}
-              // @ts-ignore
-              propConfig={subPropConfig}
-              pointerToProp={pointerToProp[subPropKey] as Pointer<$FixMe>}
-              obj={obj}
-              label={subPropKey}
-            />
-          ))}
+      <>
+        {buttonsNextTo('before', parts)}
+        <div
+          ref={shownPropRef}
+          className={styles.row}
+          data-prop-row=""
+          data-transient={isTransient ? '' : undefined}
+        >
+          <span className={styles.gut}>{tools.controlIndicators}</span>
+          <span className={styles.plbl} onClick={onTitleClick}>
+            {twist}
+            {name}
+          </span>
+          <div className={styles.vec}>
+            {allSubs.map(([subPropKey, subPropConfig]) => (
+              <VectorComponentEditor
+                key={'prop-' + subPropKey}
+                // @ts-ignore
+                propConfig={subPropConfig}
+                pointerToProp={pointerToProp[subPropKey] as Pointer<$FixMe>}
+                obj={obj}
+                label={subPropKey}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+        {buttonsNextTo('after', parts)}
+      </>
     )
   }
 
