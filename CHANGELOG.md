@@ -103,6 +103,9 @@
     exported zip.
   - **Studio:** Replacing the file of an image or file prop is one undo step. It
     used to be two, the first of which left the prop empty.
+  - **Core, Core Lite:** Setting `initialValue` again to an object you changed
+    in the meantime, such as a mesh's `position`, shows the new values. It did
+    nothing while something listened to the object.
 - Docs
   - The **On this page** links can be clicked again on wide screens.
 
