@@ -22,7 +22,7 @@ import state from './state.json'
  * Seven objects drive a type animation. The font is variable, so even its
  * weight is a number to keyframe.
  */
-studio.initialize(demoStudio('Sequencing', httpVersionsProvider))
+studio.initialize(demoStudio('Sequencing', httpVersionsProvider, {tour: true}))
 
 const project = getProject('Sequencing', {state})
 const sheet = project.sheet('Ident')

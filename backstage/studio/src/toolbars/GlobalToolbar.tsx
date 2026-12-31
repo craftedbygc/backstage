@@ -98,11 +98,13 @@ const Cap: React.FC<{
   wide?: boolean
   className?: string
   'data-has-pill'?: string
+  /** Its name in the onboarding tour. */
+  'data-tour'?: string
 }> = ({children, wide, className, ...rest}) => (
   <div
     className={cx(styles.cap, className)}
     data-wide={wide ? '' : undefined}
-    data-has-pill={rest['data-has-pill']}
+    {...rest}
   >
     {children}
   </div>
@@ -269,6 +271,7 @@ const PublishButton: React.FC = () => {
           className={styles.publish}
           icon={phase.type === 'saved' ? <Check /> : <Publish />}
           data-testid="GlobalToolbar-PublishButton"
+          data-tour="saving"
           aria-busy={phase.type === 'saving'}
           onClick={() => {
             if (phase.type === 'saving') return
@@ -466,6 +469,7 @@ const GlobalToolbar: React.FC = () => {
                 label="Outline"
                 shortcut={shortcutLabel('toggleOutline')}
                 data-testid="OutlinePanel-TriggerButton"
+                data-tour="outline-button"
                 selected={outlineShown}
                 onClick={() => {
                   getStudio().transaction(({stateEditors}) => {
@@ -479,6 +483,7 @@ const GlobalToolbar: React.FC = () => {
             {!isBackstageLiteStudio() && (
               <ToolButton
                 label="Sequencer"
+                data-tour="sequencer-button"
                 shortcut={shortcutLabel('toggleSequencer')}
                 selected={sequencerShown}
                 onClick={() => {
@@ -531,7 +536,7 @@ const GlobalToolbar: React.FC = () => {
         <Breadcrumbs />
         <div className={cx(styles.side, styles.sideEnd)}>
           {statusOnTray && <UnsavedStatus />}
-          <Cap wide={statusInCap}>
+          <Cap wide={statusInCap} data-tour="saving">
             {statusInCap && <UnsavedStatus />}
             {versionsOn && <SaveVersionButton />}
             {(statusInCap || versionsOn) && (
@@ -591,6 +596,7 @@ const GlobalToolbar: React.FC = () => {
                     : 'details'
               }`}
               data-testid="GlobalToolbar-RightAreaToggle"
+              data-tour="details-button"
               onClick={() => setRightAreaVisible(!detailsShown)}
             >
               {detailsShown ? <DoubleChevronRight /> : <DoubleChevronLeft />}
@@ -598,6 +604,7 @@ const GlobalToolbar: React.FC = () => {
             <ToolButton
               label="Settings"
               data-testid="GlobalToolbar-SettingsButton"
+              data-tour="settings-button"
               selected={settingsShown && detailsShown}
               onClick={() => {
                 toggleSettingsPane(!(settingsShown && detailsShown))

@@ -148,6 +148,10 @@ finished and on `main`; this holds its rules, structure and known issues.
 - **Menus and popovers:** right-click menus go through
   `uiComponents/simpleContextMenu` → `PointerMenu` (opens at the pointer).
   Sequencer popovers go through `usePopover` + `BasicPopover` / `PopoverForm`.
+- **Tour:** `tour/` is the onboarding tour. `tourSteps.ts` has its steps; each
+  finds its part by `data-tour="…"`, so keep that attribute when moving a pane
+  or a toolbar button. A step falls back to the button that shows a hidden pane,
+  and never opens it, since that would change the saved layout.
 - **Gallery:** `/shared/studio-gallery/` in the playground shows every
   primitive and state in its own shadow root, with the Tray-Tokens knobs
   for each colour mode driving `deriveStudioTokens()`. Build new parts there first and compare

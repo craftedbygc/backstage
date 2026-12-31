@@ -95,6 +95,8 @@ and **Reset state** leaves them alone.
 
 <!-- /sync -->
 
+Below them, **Start tour** opens the [tour of Studio](./index.md#take-the-tour).
+
 #### Colour mode
 
 Studio is light or dark to match your computer, and changes with it while it's

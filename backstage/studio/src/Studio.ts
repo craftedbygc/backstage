@@ -42,6 +42,7 @@ import {
   isDetailsOnly,
   setStudioLayout,
 } from '@unseenco/backstage/studio/utils/studioLayout'
+import {setTourOnFirstVisit} from './tour/tourState'
 import {hidePageScrollbar} from './devicePreview/hidePageScrollbar'
 import type * as _coreExports from '@unseenco/backstage/coreExports'
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
@@ -264,6 +265,9 @@ export class Studio {
     if (opts?.usePersistentStorage === false || typeof window === 'undefined') {
       storeOpts.usePersistentStorage = false
     }
+
+    // Without storage it would be offered on every load.
+    setTourOnFirstVisit(opts?.tour !== false && storeOpts.usePersistentStorage)
 
     if (opts?.rafDriver) {
       if (opts.rafDriver.type !== 'Backstage_RafDriver_PublicAPI') {

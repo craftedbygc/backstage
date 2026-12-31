@@ -68,16 +68,26 @@ export function demoStudio(
     askForKey = false,
     mode = versionsMode(),
     instead,
+    tour = false,
   }: {
     askForKey?: boolean
     mode?: 'dev' | 'remote'
     /** Keeps versions here, with no versions server. */
     instead?: RemoteVersionsProvider
+    /**
+     * Offers Studio's tour on a first visit. Off, since every demo has its own
+     * storage and would offer it again. `?backstage-tour` works in all of them.
+     */
+    tour?: boolean
   } = {},
 ) {
   // No saved versions in a docs page.
   if (isEmbed) {
-    return {persistenceKey: prepareEmbed(projectId), ...themeFromUrl()}
+    return {
+      persistenceKey: prepareEmbed(projectId),
+      tour: false,
+      ...themeFromUrl(),
+    }
   }
   const provider =
     instead ??
@@ -91,6 +101,7 @@ export function demoStudio(
   return {
     ...themeFromUrl(),
     persistenceKey: `playground/${projectId}`,
+    tour,
     ...(provider && {remoteVersions: {mode, provider}}),
   }
 }

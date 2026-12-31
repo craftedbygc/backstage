@@ -48,6 +48,8 @@ import SinglePane from '@unseenco/backstage/studio/panels/SinglePane/SinglePane'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {startAiBridgeWhenConnected} from '@unseenco/backstage/studio/ai/bridge'
 import {startAiRelayWhenSignedIn} from '@unseenco/backstage/studio/ai/relay'
+import Tour from '@unseenco/backstage/studio/tour/Tour'
+import {openTourOnLoad} from '@unseenco/backstage/studio/tour/tourState'
 import {startPublishRequestChecks} from '@unseenco/backstage/studio/remoteVersions/publishRequests'
 
 const INTERNAL_LOGGING = /Playground.+Backstage\.js/.test(
@@ -115,6 +117,7 @@ export default function UIRoot(props: {
   useDeveloperEffect(startAiBridgeWhenConnected)
   useDeveloperEffect(startAiRelayWhenSignedIn)
   useDeveloperEffect(startPublishRequestChecks)
+  useDeveloperEffect(openTourOnLoad)
   useUpdateCheck()
   useEffect(
     () => (isBackstageLiteStudio() ? undefined : startClipSourceWarnings()),
@@ -181,6 +184,7 @@ export default function UIRoot(props: {
                           <AiBar />
                           <MergeDialog />
                           <UnsavedChangesDialog />
+                          <Tour />
                         </>
                       )}
                       {!isBackstageLiteStudio() && <AddClipDialog />}

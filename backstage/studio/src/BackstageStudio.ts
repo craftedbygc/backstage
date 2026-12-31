@@ -701,6 +701,21 @@ export interface _StudioInitializeOpts {
    * Default: `'top-right'`
    */
   paneAnchor?: PaneAnchor
+
+  /**
+   * Whether Studio offers its tour to someone opening it for the first time in
+   * their browser. `false` only turns that off: `?backstage-tour` in the page's
+   * URL and **Start tour** in Settings still start it. `'details-only'` has no
+   * tour.
+   *
+   * Default: `true`
+   *
+   * @example
+   * ```ts
+   * studio.initialize({tour: false})
+   * ```
+   */
+  tour?: boolean
 }
 
 /**

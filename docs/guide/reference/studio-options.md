@@ -36,6 +36,7 @@ All are optional.
 | `mode`                   | `'full' \| 'lite'`                           | `'full'`            | `'lite'` hides sequencing and can't change sequences. Always on in [`studio-lite`](../lite/index.md).                                                              |
 | `layout`                 | `'panes' \| 'single-pane' \| 'details-only'` | `'panes'`           | One pane instead of Outline and Details, or only that pane for visitors ([One pane instead of many](../lite/single-pane.md)).                                      |
 | `paneAnchor`             | corner or `{ left?, right?, top?, bottom? }` | `'top-right'`       | Where that pane starts ([Where it starts](../lite/single-pane.md#where-it-starts)).                                                                                |
+| `tour`                   | `boolean`                                    | `true`              | `false` stops Studio offering its [tour](../studio/index.md#take-the-tour) on someone's first visit. `?backstage-tour` and **Settings** still start it.            |
 
 An `Ease` is a bezier `[x1, y1, x2, y2]`, a spring or a bounce, as in
 [`backstage.config.json`](./config-file.md#project-settings).

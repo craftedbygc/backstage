@@ -141,6 +141,7 @@ const DetailPanelContent: React.FC<{}> = () => {
       <aside
         className={styles.panel}
         aria-label="Details"
+        data-tour="details"
         data-testid={testId}
         data-docked={isDocked ? '' : undefined}
         data-pane-card={isDocked ? undefined : ''}
