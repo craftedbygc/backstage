@@ -260,7 +260,9 @@ why the package still depends on it.
 Checked: `fuzz.mjs` against `main` (14,000 steps, no differences),
 `run.mjs --published` (no scenario slower, and core loads 20 to 30% faster),
 both test suites, typecheck, lint, `yarn cli build` and its three checks, and
-the compat tests. Studio wasn't opened in a browser.
+the compat tests. All of it again together with item 2, and 16 demos in a
+browser: unloading and loading, hot reloads that remount components, Three.js,
+React, GSAP, Anime.js, visitor controls and Lite.
 
 ## What behaves differently
 
@@ -380,14 +382,14 @@ Three.js, GSAP and Anime.js bridges would all have to move to it.
 2. **Use it in Studio for a few days,** on a client site too.
 3. **Merge step 3:** done, 2026-12-31, before step 2 above. It's the risky one,
    as everything in Studio runs on it, so that use is still to come.
-4. **Then step 4,** each its own change.
+4. **Then step 4,** each its own change. Items 1 and 2 are done.
 
 ## Decided
 
 1. **Two merges:** steps 1 and 2, then step 3.
 2. **`sheet.unload()` ends the listeners of its objects** (step 4, done). It
    fixes the leak, but a listener no longer survives an unload.
-3. **lodash-es goes from core** (step 4), after the rest.
+3. **lodash-es goes from core** (step 4, done).
 
 ## Benchmarks
 
