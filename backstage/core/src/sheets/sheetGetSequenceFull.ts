@@ -8,7 +8,6 @@ import SheetObjectTemplate from '@unseenco/backstage/sheetObjects/SheetObjectTem
 import {compound} from '@unseenco/backstage/propTypes'
 import {WHOLE_SHEET_KEY} from '@unseenco/backstage-shared/utils/wholeSheet'
 import {prism, val} from '@unseenco/backstage/dataverse'
-import {isInteger} from 'lodash-es'
 import {
   PAGE_MODE_SEQUENCE_LENGTH,
   PAGE_MODE_SUB_UNITS_PER_UNIT,
@@ -18,7 +17,7 @@ const sanitizeSequenceLength = (len: number | undefined): number =>
   typeof len === 'number' && isFinite(len) && len > 0 ? len : 10
 
 const sanitizeSequenceSubUnitsPerUnit = (subs: number | undefined): number =>
-  typeof subs === 'number' && isInteger(subs) && subs > 0 ? subs : 60
+  typeof subs === 'number' && Number.isInteger(subs) && subs > 0 ? subs : 60
 
 export function getOrCreateFullSequence(
   sheet: Sheet,

@@ -4,7 +4,7 @@ import forEachPropDeep from './forEachDeep'
 import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import removePathFromObject from './removePathFromObject'
 import type {SerializableMap} from './types'
-import {cloneDeep} from 'lodash-es'
+import cloneDeep from './cloneDeep'
 
 /** The ids of the images and files in saved values, however deep they are. */
 export function collectAssetIds(

@@ -46,7 +46,7 @@ import {
   stripTransientPathsFromSerializableMap,
   getOrphanedTopLevelPropPathEncodings,
 } from '@unseenco/backstage-shared/utils/transientPropPaths'
-import {cloneDeep} from 'lodash-es'
+import cloneDeep from '@unseenco/backstage-shared/utils/cloneDeep'
 import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
 
 type ICoreAssetStorage = {

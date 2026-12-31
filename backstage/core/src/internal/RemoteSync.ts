@@ -22,7 +22,7 @@ import type {
   $IntentionalAny,
   SerializableMap,
 } from '@unseenco/backstage-shared/utils/types'
-import {isPlainObject} from 'lodash-es'
+import isPlainObject from '@unseenco/backstage-shared/utils/isPlainObject'
 import RemoteSequenceSync from './RemoteSequenceSync'
 import type {SequenceSyncEvent} from './RemoteSequenceSync'
 import {createDebouncedCallback} from './createDebouncedCallback'

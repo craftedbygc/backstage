@@ -1,9 +1,10 @@
 # Core performance
 
 Status: Ash accepted the recommendations below on 2026-12-31. Steps 1 to 3 were
-merged into `main` the same day. Step 4 is left, but for its second item. The
-prototype of all three is on `spike/core-perf-review`. Covers `backstage/core`,
-`packages/dataverse` and the parts of `backstage/shared` they use.
+merged into `main` the same day, and so were items 1 and 2 of step 4. The
+prototype of the first three is on `spike/core-perf-review`. Covers
+`backstage/core`, `packages/dataverse` and the parts of `backstage/shared` they
+use.
 
 **In short.** Keep the architecture and the public API, and rewrite two parts:
 how an object works out its values, and the inside of dataverse. The prototype
@@ -206,11 +207,9 @@ rest from source:
 
 Not prototyped. In the order I'd do them.
 
-1. **lodash-es** is about 9 KB of the 59 KB gzipped. Core needs little of it.
-   This is an estimate, made with stand-ins for its functions.
-2. **Leaks when unloading:** done, on `feature/unload-listeners`. A listener
-   made with `onValuesChange` kept its object after `sheet.unload()`, about 10
-   KB each. Now nothing is kept.
+1. **lodash-es:** done, see below. It was 9 KB of core's 59 KB gzipped.
+2. **Leaks when unloading:** done. A listener made with `onValuesChange` kept
+   its object after `sheet.unload()`, about 10 KB each. Now nothing is kept.
    - What ends with its object: `onValuesChange()`, `onChange()` on its props,
      and `onChange()` of a visitor control. A panel's ends with the last of its
      objects. `onChange()` on a sequence ends with the sheet.
@@ -231,11 +230,42 @@ Not prototyped. In the order I'd do them.
 6. Studio-only code that ships in core: `RemoteSync` is 15 KB minified.
 
 Found on the way, and true today as well: writing to a nested value that was
-read (`obj.value.position.x = 7`) changes the default of every instance.
+read (`obj.value.position.x = 7`) changes the default of every instance. A
+sequence variant's static override is merged over the default's index by index
+in arrays, so a path with fewer points in a variant also gets the default's
+other points (`getEffectiveStaticOverrideForObject`).
+
+### Without lodash-es
+
+Core and core-lite from source, minified and gzipped:
+
+|           | Before  | After   |
+| --------- | ------- | ------- |
+| core      | 58.6 KB | 49.7 KB |
+| core-lite | 33.6 KB | 26.8 KB |
+
+In its place are `isPlainObject`, `cloneDeep`, `mergeDeep` and `roundToDecimals`
+in `backstage/shared/src/utils`, helpers that were there (`setDeepImmutable`,
+`removePathFromObject`, `createDebouncedCallback`, which now keeps one timer
+while it is scheduled again) and plain JavaScript. Where they differ from
+lodash:
+
+- `cloneDeep` and `mergeDeep` keep class instances and functions as they are.
+  Lodash copied an instance, without its private fields.
+- The tree of track ids has objects, not arrays, for numeric prop keys.
+
+Studio still uses lodash-es, and so does `@unseenco/backstage/react`, which is
+why the package still depends on it.
+
+Checked: `fuzz.mjs` against `main` (14,000 steps, no differences),
+`run.mjs --published` (no scenario slower, and core loads 20 to 30% faster),
+both test suites, typecheck, lint, `yarn cli build` and its three checks, and
+the compat tests. Studio wasn't opened in a browser.
 
 ## What behaves differently
 
-The rows marked 3 come with step 3, and 4 with step 4; the others are on `main`.
+The rows marked 3 come from step 3, and 4 from step 4; the others from steps 1
+and 2.
 
 | Change                                                                             | Step | Who could notice                                                         |
 | ---------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------ |

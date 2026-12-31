@@ -8,7 +8,7 @@ import type {
   SharedLink,
 } from '@unseenco/backstage-shared/utils/sharedObjects'
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
-import cloneDeep from 'lodash-es/cloneDeep'
+import cloneDeep from '@unseenco/backstage-shared/utils/cloneDeep'
 import type {SheetState_Historic} from '@unseenco/backstage/projects/store/types/SheetState_Historic'
 import {
   DEFAULT_SEQUENCE_VARIANT,

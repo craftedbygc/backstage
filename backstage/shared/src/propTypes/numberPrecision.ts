@@ -5,7 +5,7 @@ import type {
   PropTypeConfig_Number,
 } from '@unseenco/backstage/propTypes'
 import type {UnknownValidCompoundProps} from '@unseenco/backstage/propTypes/internals'
-import {round} from 'lodash-es'
+import roundToDecimals from '@unseenco/backstage-shared/utils/roundToDecimals'
 
 export const DEFAULT_NUMBER_PRECISION = 3
 
@@ -23,7 +23,7 @@ export function roundNumberToPrecision(
   precision: number,
 ): number {
   if (!isFinite(value)) return value
-  return round(value, precision)
+  return roundToDecimals(value, precision)
 }
 
 export function applyNumberPrecisionDefaultsToPropConfig<

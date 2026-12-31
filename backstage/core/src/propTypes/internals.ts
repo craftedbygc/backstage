@@ -1,7 +1,7 @@
 import {InvalidArgumentError} from '@unseenco/backstage-shared/utils/errors'
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
 import userReadableTypeOfValue from '@unseenco/backstage-shared/utils/userReadableTypeOfValue'
-import {isPlainObject} from 'lodash-es'
+import isPlainObject from '@unseenco/backstage-shared/utils/isPlainObject'
 import type {
   PropTypeConfig,
   PropTypeConfig_Boolean,

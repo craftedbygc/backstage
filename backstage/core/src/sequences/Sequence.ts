@@ -13,7 +13,6 @@ import type {
 import {getPointerParts} from '@unseenco/backstage/dataverse'
 import {Atom, pointer} from '@unseenco/backstage/dataverse'
 import {pointerToPrism, prism, val} from '@unseenco/backstage/dataverse'
-import {padStart} from 'lodash-es'
 import PlaybackController from './PlaybackController'
 import BackstageSequence from './BackstageSequence'
 import {getDrivenPlayhead} from './sheetClipPlayback'
@@ -574,13 +573,13 @@ class TimeBasedPositionFormatter implements ISequencePositionFormatter {
 
     if (p >= hour) {
       const hours = Math.floor(p / hour)
-      s += padStart(hours.toString(), 2, '0') + 'h'
+      s += hours.toString().padStart(2, '0') + 'h'
       p = p % hour
     }
 
     if (p >= minute) {
       const minutes = Math.floor(p / minute)
-      s += padStart(minutes.toString(), 2, '0') + 'm'
+      s += minutes.toString().padStart(2, '0') + 'm'
       p = p % minute
     } else if (s.length > 0) {
       s += '00m'
@@ -588,7 +587,7 @@ class TimeBasedPositionFormatter implements ISequencePositionFormatter {
 
     if (p >= second) {
       const seconds = Math.floor(p / second)
-      s += padStart(seconds.toString(), 2, '0') + 's'
+      s += seconds.toString().padStart(2, '0') + 's'
       p = p % second
     } else {
       s += '00s'
@@ -598,11 +597,11 @@ class TimeBasedPositionFormatter implements ISequencePositionFormatter {
 
     if (p >= frameLength) {
       const frames = Math.round(p / frameLength)
-      s += padStart(frames.toString(), 2, '0') + 'f'
+      s += frames.toString().padStart(2, '0') + 'f'
       p = p % frameLength
     } else if (p / frameLength > 0.98) {
       const frames = 1
-      s += padStart(frames.toString(), 2, '0') + 'f'
+      s += frames.toString().padStart(2, '0') + 'f'
       p = p % frameLength
     } else {
       s += '00f'

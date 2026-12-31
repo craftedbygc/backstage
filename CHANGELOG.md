@@ -108,6 +108,8 @@
   - **Dataverse:** Prisms and atoms are smaller and faster, which is behind part
     of the numbers above. Reading a prism that nothing listens to calculates
     each prism below it once, not once for every prism that reads it.
+  - **Core, Core Lite:** 9 KB and 7 KB smaller (minified and gzipped), as
+    neither includes lodash any more.
 - Bug fixes
   - **Studio:** Files picked for a `types.file()` prop, and images and files in
     keyframes, no longer disappear when the page reloads, and are in the

@@ -11,7 +11,6 @@ import {
   srgbToLinearSrgb,
   linearSrgbToSrgb,
 } from '@unseenco/backstage-shared/utils/color'
-import {clamp} from 'lodash-es'
 import mapValues from '@unseenco/backstage-shared/utils/mapValues'
 import {isBackstageLiteMode} from '@unseenco/backstage/utils/isBackstageLiteMode'
 import type {
@@ -593,7 +592,7 @@ const numberDeserializer = (range?: PropTypeConfig_Number['range']) =>
   range
     ? (json: unknown): undefined | number => {
         if (!(typeof json === 'number' && isFinite(json))) return undefined
-        return clamp(json, range[0], range[1])
+        return Math.max(range[0], Math.min(json, range[1]))
       }
     : _ensureNumber
 

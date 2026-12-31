@@ -1,4 +1,4 @@
-import {isPlainObject} from 'lodash-es'
+import isPlainObject from './isPlainObject'
 import type {$IntentionalAny} from './types'
 
 /**

@@ -18,7 +18,8 @@ import type {
   SerializableMap,
   StrictRecord,
 } from '@unseenco/backstage-shared/utils/types'
-import {cloneDeep, merge} from 'lodash-es'
+import cloneDeep from '@unseenco/backstage-shared/utils/cloneDeep'
+import mergeDeep from '@unseenco/backstage-shared/utils/mergeDeep'
 
 export const DEFAULT_SEQUENCE_VARIANT = 'default' as const
 
@@ -141,7 +142,7 @@ export function getEffectiveStaticOverrideForObject(
   }
   let merged = merges.get(variantOverrides)
   if (!merged) {
-    merged = merge(cloneDeep(defaultOverrides), cloneDeep(variantOverrides))
+    merged = mergeDeep(defaultOverrides, variantOverrides)
     merges.set(variantOverrides, merged)
   }
   return merged

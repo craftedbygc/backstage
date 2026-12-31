@@ -16,8 +16,8 @@ import type {
   PropsValue,
 } from '@unseenco/backstage/propTypes/internals'
 import {compound} from '@unseenco/backstage/propTypes'
-import {debounce} from 'lodash-es'
-import type {DebouncedFunc} from 'lodash-es'
+import {createDebouncedCallback} from '@unseenco/backstage/internal/createDebouncedCallback'
+import type {DebouncedCallback} from '@unseenco/backstage/internal/createDebouncedCallback'
 import type {IRafDriver} from '@unseenco/backstage/rafDrivers'
 import {onChange} from '@unseenco/backstage/coreExportsShared'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
@@ -214,7 +214,7 @@ export default class BackstageSheetObject<
   }
   private readonly _cache = new SimpleCache()
   /** @internal See https://linear.app/backstage/issue/P-217/if-objvalue-is-read-make-sure-its-derivation-remains-hot-for-a-while */
-  private _keepHotUntapDebounce: undefined | DebouncedFunc<VoidFn> = undefined
+  private _keepHotUntapDebounce: undefined | DebouncedCallback = undefined
 
   /**
    * @internal
@@ -293,7 +293,7 @@ export default class BackstageSheetObject<
 
         const untap = der.keepHot()
         // add a debounced function, so we keep this hot for some period of time that this .value is being read
-        this._keepHotUntapDebounce = debounce(() => {
+        this._keepHotUntapDebounce = createDebouncedCallback(() => {
           untap()
           this._keepHotUntapDebounce = undefined
         }, KEEP_HOT_FOR_MS)
@@ -302,7 +302,7 @@ export default class BackstageSheetObject<
       if (this._keepHotUntapDebounce) {
         // we enabled this "keep hot" and need to keep refreshing the timer on the debounce
         // See https://linear.app/backstage/issue/P-217/if-objvalue-is-read-make-sure-its-derivation-remains-hot-for-a-while
-        this._keepHotUntapDebounce()
+        this._keepHotUntapDebounce.schedule()
       }
     }
     return der.getValue()

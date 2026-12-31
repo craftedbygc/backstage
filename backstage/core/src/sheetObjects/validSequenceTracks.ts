@@ -23,11 +23,10 @@ import {
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import getOrderingOfPropTypeConfig from './getOrderingOfPropTypeConfig'
-import isObjectEmpty from './isObjectEmpty'
 import type SheetObjectTemplate from './SheetObjectTemplate'
 import type {IPropPathToTrackIdTree} from './SheetObjectTemplate'
-import getDeep from '@unseenco/backstage-shared/utils/getDeep'
-import {set, unset} from 'lodash-es'
+import removePathFromObject from '@unseenco/backstage-shared/utils/removePathFromObject'
+import setDeepImmutable from '@unseenco/backstage-shared/utils/setDeepImmutable'
 
 export type ValidSequenceTracks = Array<{
   pathToProp: PathToProp
@@ -112,9 +111,9 @@ export function createSequenceTracksMapPrism(
   tracksPrism: Prism<ValidSequenceTracks>,
 ): Prism<IPropPathToTrackIdTree> {
   return prism(() => {
-    const map = {}
+    let map: IPropPathToTrackIdTree = {}
     for (const {pathToProp, trackId} of val(tracksPrism)) {
-      set(map, pathToProp, trackId)
+      map = setDeepImmutable(map, pathToProp, trackId)
     }
     return map
   })
@@ -126,15 +125,7 @@ export function unsetSequencedProps(
   tracks: ValidSequenceTracks,
 ): void {
   for (const {pathToProp} of tracks) {
-    unset(overrides, pathToProp)
-    // also unset the parent if it's empty, and so on
-    let parentPath = pathToProp.slice(0, -1)
-    while (parentPath.length > 0) {
-      const parentValue = getDeep(overrides, parentPath)
-      if (!isObjectEmpty(parentValue)) break
-      unset(overrides, parentPath)
-      parentPath = parentPath.slice(0, -1)
-    }
+    removePathFromObject(overrides, pathToProp)
   }
 }
 
