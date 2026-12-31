@@ -1,8 +1,9 @@
 # Core performance
 
-Status: proposed 2026-12-31, revised the same day after an independent review.
-Prototyped and measured on the branch `spike/core-perf-review`; nothing is
-merged. Covers `backstage/core`, `packages/dataverse` and the parts of
+Status: Ash accepted the recommendations below on 2026-12-31. Steps 1 and 2 are
+on the branch `feature/core-values`, ready to merge. Next is step 3, after a few
+days of using them. It's prototyped, with the rest, on `spike/core-perf-review`.
+Covers `backstage/core`, `packages/dataverse` and the parts of
 `backstage/shared` they use.
 
 **In short.** Keep the architecture and the public API, and rewrite two parts:
@@ -186,9 +187,9 @@ read (`obj.value.position.x = 7`) changes the default of every instance.
 | `sheetObject.getValues()` gives values, not a pointer                | Internal: `pathLane.ts`, `clipModel.ts`, adapted  |
 | Two copies of dataverse on a page share a new global, `…_v2`         | Pages that mix this version with an older one     |
 
-Core's published types are unchanged. Dataverse's gain three internal methods
-(`_setKey`, `_deleteKey`, `_onPointerValueChange`) that should be hidden before
-merging. Ash is the only user, so nothing needs a migration.
+Core's published types are unchanged. In step 3, `_onPointerValueChange` of
+atoms has to become private again. Ash is the only user, so nothing needs a
+migration.
 
 ## How it was checked
 
@@ -231,21 +232,18 @@ Three.js, GSAP and Anime.js bridges would all have to move to it.
 
 ## Order
 
-1. **Merge steps 1 and 2.** They were built after step 3 in places, so pick the
-   commits onto a new branch; the only conflicts are formatting in
-   `packages/dataverse`.
+1. **Merge steps 1 and 2:** `feature/core-values`.
 2. **Use it in Studio for a few days,** on a client site too.
-3. **Merge step 3,** with its fixes and the internal methods hidden. This is the
-   risky one: everything in Studio runs on it.
+3. **Merge step 3,** with its fixes. This is the risky one: everything in Studio
+   runs on it.
 4. **Then step 4,** each its own change.
 
-## To decide
+## Decided
 
-1. **Go ahead in two merges?** I recommend it. Steps 1 and 2 alone would also be
-   a fine place to stop.
-2. **Should `sheet.unload()` end the listeners of its objects?** I recommend
-   yes. It fixes the leak, but a listener would no longer survive an unload.
-3. **Replace lodash-es in core?** I recommend yes, after the rest.
+1. **Two merges:** steps 1 and 2, then step 3.
+2. **`sheet.unload()` ends the listeners of its objects** (step 4). It fixes the
+   leak, but a listener no longer survives an unload.
+3. **lodash-es goes from core** (step 4), after the rest.
 
 ## Benchmarks
 

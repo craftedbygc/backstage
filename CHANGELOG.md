@@ -85,6 +85,18 @@
     shown beside the diamond, and are a little larger.
   - **Studio:** Clicking an object in the outline or the sequencer while the
     Versions pane is open switches back to Details.
+  - **Core:** A linear keyframe segment gives exact values, such as `3.3` where
+    it gave `3.2999974`.
+- Performance
+  - **Core:** Playing takes a quarter of the time per frame or less: 1.3 to 0.33
+    ms for 200 objects with 10 animated props each, and 8.4 to 0.96 ms for 1,000
+    objects with 3. It makes a quarter of the garbage.
+  - **Core, Core Lite:** Pages with many objects start faster: 329 to 93 ms for
+    1,000 objects with 10 props. The time no longer grows with the square of the
+    number of objects, or of instances of a sheet. Each object takes half the
+    memory.
+  - **Core, Studio:** An edit no longer makes every object on the sheet call its
+    listeners, and neither does adding an instance of the sheet.
 - Bug fixes
   - **Studio:** Files picked for a `types.file()` prop, and images and files in
     keyframes, no longer disappear when the page reloads, and are in the
