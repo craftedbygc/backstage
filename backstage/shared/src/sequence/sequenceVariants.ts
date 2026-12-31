@@ -259,61 +259,6 @@ export function valTracksByObjectForSheetVariant(
   return undefined
 }
 
-/**
- * Reactive read of `trackIdByPropPath` for one object on a sequence variant.
- */
-export function valTrackIdByPropPathForObject(
-  sheetStatePointer: Pointer<SheetState_Historic | undefined>,
-  variantId: SequenceVariantId,
-  objectKey: ObjectAddressKey,
-): StrictRecord<PathToProp_Encoded, SequenceTrackId> | undefined {
-  // Subscribe to the full map so adding a new variant key invalidates dependents.
-  val(sheetStatePointer.sequencesById)
-
-  const sequenceFromMap = val(sheetStatePointer.sequencesById[variantId])
-  if (sequenceFromMap !== undefined) {
-    // Subscribe to the tracks container so new object keys invalidate dependents.
-    val(sheetStatePointer.sequencesById[variantId].tracksByObject)
-    return val(
-      sheetStatePointer.sequencesById[variantId].tracksByObject[objectKey]
-        ?.trackIdByPropPath,
-    )
-  }
-
-  if (variantId === DEFAULT_SEQUENCE_VARIANT) {
-    val(sheetStatePointer.sequence?.tracksByObject)
-    return val(
-      sheetStatePointer.sequence?.tracksByObject[objectKey]?.trackIdByPropPath,
-    )
-  }
-
-  return undefined
-}
-
-/**
- * Reactive read of props that opt out of inheriting default-variant sequences.
- */
-export function valUnsequencedPropPathsForObject(
-  sheetStatePointer: Pointer<SheetState_Historic | undefined>,
-  variantId: SequenceVariantId,
-  objectKey: ObjectAddressKey,
-): PathToProp_Encoded[] | undefined {
-  if (variantId === DEFAULT_SEQUENCE_VARIANT) return undefined
-
-  val(sheetStatePointer.sequencesById)
-
-  const sequenceFromMap = val(sheetStatePointer.sequencesById[variantId])
-  if (sequenceFromMap !== undefined) {
-    val(sheetStatePointer.sequencesById[variantId].tracksByObject)
-    return val(
-      sheetStatePointer.sequencesById[variantId].tracksByObject[objectKey]
-        ?.unsequencedPropPaths,
-    )
-  }
-
-  return undefined
-}
-
 export function blockInheritedSequencePropOnVariantInSheet(
   sheetState: SheetState_Historic,
   variantId: SequenceVariantId,
