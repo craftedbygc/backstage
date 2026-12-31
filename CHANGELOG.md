@@ -88,15 +88,18 @@
   - **Core:** A linear keyframe segment gives exact values, such as `3.3` where
     it gave `3.2999974`.
 - Performance
-  - **Core:** Playing takes a quarter of the time per frame or less: 1.3 to 0.33
-    ms for 200 objects with 10 animated props each, and 8.4 to 0.96 ms for 1,000
-    objects with 3. It makes a quarter of the garbage.
-  - **Core, Core Lite:** Pages with many objects start faster: 329 to 93 ms for
+  - **Core:** Playing takes a fifth of the time per frame or less: 1.3 to 0.22
+    ms for 200 objects with 10 animated props each, and 8.4 to 0.5 ms for 1,000
+    objects with 3. It makes a sixth of the garbage.
+  - **Core, Core Lite:** Pages with many objects start faster: 329 to 73 ms for
     1,000 objects with 10 props. The time no longer grows with the square of the
-    number of objects, or of instances of a sheet. Each object takes half the
-    memory.
+    number of objects, or of instances of a sheet. Each object takes a third of
+    the memory.
   - **Core, Studio:** An edit no longer makes every object on the sheet call its
     listeners, and neither does adding an instance of the sheet.
+  - **Dataverse:** Prisms and atoms are smaller and faster, which is behind part
+    of the numbers above. Reading a prism that nothing listens to calculates
+    each prism below it once, not once for every prism that reads it.
 - Bug fixes
   - **Studio:** Files picked for a `types.file()` prop, and images and files in
     keyframes, no longer disappear when the page reloads, and are in the
@@ -106,6 +109,9 @@
   - **Core, Core Lite:** Setting `initialValue` again to an object you changed
     in the meantime, such as a mesh's `position`, shows the new values. It did
     nothing while something listened to the object.
+  - **Dataverse:** Listeners of a prop of a class instance in an atom, or of the
+    `length` of a list, are called when it changes. A prism that depends on
+    itself logs one error that says so, instead of thousands.
 - Docs
   - The **On this page** links can be clicked again on wide screens.
 

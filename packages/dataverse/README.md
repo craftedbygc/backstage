@@ -565,6 +565,10 @@ Prisms can have three states:
       Re-reading the value of a 🌲 Fresh prism will _not_ cause it to
       recalculate.
 
+A 🧊 Cold prism recalculates every time it's read, as nothing tells it when its
+dependencies change. The prisms that it reads on the way are calculated once per
+read, however many others read them too.
+
 Or, as a typescript annotation:
 
 ```ts

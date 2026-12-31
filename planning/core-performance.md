@@ -1,8 +1,8 @@
 # Core performance
 
 Status: Ash accepted the recommendations below on 2026-12-31. Steps 1 and 2 were
-merged into `main` the same day. Next is step 3, after a few days of using them.
-It's prototyped, with the rest, on `spike/core-perf-review`. Covers
+merged into `main` the same day. Step 3 is on `feature/dataverse-rewrite`, ready
+for review. The prototype of all three is on `spike/core-perf-review`. Covers
 `backstage/core`, `packages/dataverse` and the parts of `backstage/shared` they
 use.
 
@@ -109,21 +109,36 @@ Commits are on `spike/core-perf-review`.
 
 ### Step 3: leaner dataverse
 
-`200557b7`, `1f677b6d`, `ebaa1ef1`
+On `feature/dataverse-rewrite`: `67d0bc66`, `ec9ba007`, `4fd69999`
 
-- One class for hot and cold prisms (`BasePrism.ts`). Dependencies are kept in
-  an array in the order they are read, with the value they had when read, and
-  only the stale one is checked.
+- One object per prism, hot or cold (`BasePrism.ts`, `prism.ts`). Dependencies
+  are kept in an array in the order they are read, with the value they had when
+  read, and only the stale one is checked.
 - Dependents are objects, not closures; one dependent needs no Set.
 - `AtomPrism` reads its path directly. Scopes, pointers and prisms of an atom
   are made when first used. A pointer's path and cached prism live on the
   proxy's target, not in WeakMaps.
-- Cold prisms remember their value for the length of one outermost read.
+- Cold prisms remember their value for the length of one outermost read, unless
+  an atom, a source or a hot prism's state changes during it.
 
-**Don't merge `200557b7` without the two commits after it.** The review found
-that it broke prisms that change things while they are calculated, a pattern
-Studio uses (`valToAtom`, `prism.effect`): listeners went silent for good, and
-one case threw. No existing test caught it. `reentrancy.test.ts` does now.
+The hard part is a prism that changes things while it is calculated, a pattern
+Studio uses (`valToAtom`, `prism.effect`). The prototype still got these wrong,
+and there are tests for them now, most in `reentrancy.test.ts`:
+
+- It threw when a prism lost its last listener while it checked its
+  dependencies.
+- It could keep a value or a dependency of a calculation that another one had
+  interrupted, and so miss a later change.
+- A prism that read the same thing before and after changing it kept a value
+  made of both.
+- What a listener read while a prism was calculated became a dependency of that
+  prism, as on `main`. That could end in endless recursion.
+- A cold read could mix old and new values of a `prism.source()` that changed
+  during it.
+- Walking the keys of a pointer, as `JSON.stringify()` does, never ended.
+
+To avoid them, only the update of a prism that finishes last counts, and a prism
+calculates again if something it read changed in the meantime.
 
 ### Gains
 
@@ -145,6 +160,21 @@ steps 1–2, dragging a keyframe, the transient and the instances are from sourc
 | `initialValue` on 200          | 1.18  | 0.68      | 0.36 |
 | Edit 1 static of 500           | 5.5   | 2.0       | 0.65 |
 | `val(obj.props.x)` × 200, cold | 11.4  | 0.95      | 0.60 |
+
+"All" is the prototype. Today's core runs as fast on step 3's branch as on the
+prototype's dataverse. From source, `main` against that branch:
+
+| Scenario                       | `main` | Step 3 |      |
+| ------------------------------ | ------ | ------ | ---- |
+| Start 1,000 × 10               | 97 ms  | 71 ms  | 1.4× |
+| Play 200 × 10                  | 0.35   | 0.22   | 1.6× |
+| Play 1,000 × 3                 | 1.40   | 0.51   | 2.7× |
+| `onChange` per prop, 200 × 10  | 0.99   | 0.38   | 2.6× |
+| Scrub 200 × 10                 | 0.33   | 0.22   | 1.5× |
+| Edit 1 static of 500           | 2.3    | 1.0    | 2.3× |
+| `val(obj.props.x)` × 200, cold | 0.98   | 0.63   | 1.6× |
+| Garbage per frame, 1,000 × 3   | 741 KB | 264 KB | 2.8× |
+| Memory per subscribed object   | 26 KB  | 19 KB  | 1.4× |
 
 **What gets worse:**
 
@@ -176,7 +206,7 @@ read (`obj.value.position.x = 7`) changes the default of every instance.
 
 ## What behaves differently
 
-The rows marked 3 come with step 3; the others are on `feature/core-values`.
+The rows marked 3 come with step 3; the others are on `main`.
 
 | Change                                                                             | Step | Who could notice                                                         |
 | ---------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------ |
@@ -185,15 +215,18 @@ The rows marked 3 come with step 3; the others are on `feature/core-values`.
 | Linear segments are exact: `3.3`, not `3.2999974`                                  |      | Tests with the old numbers                                               |
 | Far fewer callbacks that repeat the last values                                    |      | Code that relied on the extra call                                       |
 | A prism that sets something it read may fire once more, or once less               | 3    | Prisms that aren't pure                                                  |
-| A cold prism runs once per outermost read, not once per mention                    | 3    | Prisms that read something that changes meanwhile                        |
+| A cold prism runs once per outermost read, not once per mention                    | 3    | Prisms that read plain variables that change during a read               |
 | A prism that depends on itself logs one clear error, not 1,800                     | 3    | Nobody                                                                   |
-| Props of class instances inside atoms notify their own listeners                   | 3    | Nobody found                                                             |
+| Props of class instances and the `length` of lists in atoms notify their listeners | 3    | Nobody found                                                             |
+| What an `onStale()` listener reads isn't a dependency of a prism being calculated  | 3    | Nobody found                                                             |
+| `isPointer(null)` and `isPointer(undefined)` give `false`, not `null`, `undefined` | 3    | Nobody                                                                   |
+| Two copies of this version of dataverse can read each other's pointers             | 3    | Nobody: it threw                                                         |
 | `sheetObject.getValues()` gives values, not a pointer                              |      | Internal: `pathLane.ts`, `clipModel.ts`, adapted                         |
-| Two copies of dataverse on a page share a new global, `…_v2`                       | 3    | Pages that mix this version with an older one                            |
+| Copies of dataverse share a new global, `…_v2`, so don't notify older versions     | 3    | Pages that mix this version with an older one                            |
 
-Core's published types are unchanged. In step 3, `_onPointerValueChange` of
-atoms has to become private again. Ash is the only user, so nothing needs a
-migration.
+Core's published types are unchanged, and so are dataverse's, except that
+`pointer` and `prism` of an `Atom` are getters now. Ash is the only user, so
+nothing needs a migration.
 
 ## How it was checked
 
@@ -206,6 +239,25 @@ On `feature/core-values`, so steps 1 and 2 alone:
 - 5,400 random edits in Studio in Jest, with undo, variants and keyframes, gave
   the same values and callbacks as `main`.
 - Not run: `yarn cli build`, the compat tests, and Studio in a browser.
+
+On `feature/dataverse-rewrite`, so with today's core:
+
+- 3,313 unit tests, 3,029 in Lite mode, typecheck, lint and the check of the
+  Lite bundles.
+- `graph.mjs`: 1.6 million steps on random graphs of prisms against a
+  from-scratch calculation, no wrong value. Half of them with prisms that set
+  the atom, throw or end subscriptions while they are calculated, and listeners
+  that read at once. `main` and the prototype crash in that half.
+- `fuzz.mjs` against `main` (210,000 steps) and the library before step 1
+  (14,000): no differences. The same for 6,000 random edits in Studio in Jest.
+- `edge.mjs`: 5 of 31 cases differ from `main`. All are in the table above.
+- The tests outside `prism/` once with every remembered cold value calculated
+  again: always the same, but for two that hold new functions.
+- 27 conditions in `prism.ts` and `Atom.ts` taken out one by one: a test or
+  `graph.mjs` fails each time.
+- Two copies of dataverse on one page, in Node.
+- Not run: `yarn cli build` and its checks, the compat tests, and Studio in a
+  browser.
 
 On `spike/core-perf-review`, with step 3:
 
@@ -248,8 +300,8 @@ Three.js, GSAP and Anime.js bridges would all have to move to it.
 
 1. **Merge steps 1 and 2:** done, 2026-12-31.
 2. **Use it in Studio for a few days,** on a client site too.
-3. **Merge step 3,** with its fixes. This is the risky one: everything in Studio
-   runs on it.
+3. **Merge step 3:** `feature/dataverse-rewrite`, after a review, a build and a
+   look at Studio. This is the risky one: everything in Studio runs on it.
 4. **Then step 4,** each its own change.
 
 ## Decided
@@ -268,7 +320,7 @@ node devEnv/bench/run.mjs --compare ../other     # every scenario, both checkout
 node devEnv/bench/run.mjs --published            # the built package, not the source
 node devEnv/bench/profile.mjs play/200x10        # where the time goes
 node devEnv/bench/fuzz.mjs ../other              # same values and callbacks?
-node devEnv/bench/graph.mjs                      # are prisms right?
+node devEnv/bench/graph.mjs                      # are prisms right, also impure ones?
 node devEnv/bench/edge.mjs . ../other            # edge cases of dataverse that differ
 node --expose-gc devEnv/bench/stress.mjs         # leaks and limits
 node devEnv/bench/browser.mjs out . ../other     # pages to open in a browser
