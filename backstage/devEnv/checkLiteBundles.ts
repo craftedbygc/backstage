@@ -18,7 +18,7 @@ const SEQUENCING = [
   /^backstage\/core\/src\/sequences\//,
   /^backstage\/core\/src\/(internal\/RemoteSequenceSync|lenis)\.ts$/,
   /^backstage\/core\/src\/sheets\/(attachSheetScrollDriver|backstagePageScroll|sheetGetSequenceFull|sheetPageScrollAndGsapFull)\.ts$/,
-  /^backstage\/core\/src\/sheetObjects\/(sheetObjectSequencedFull|validSequenceTracks)\.ts$/,
+  /^backstage\/core\/src\/sheetObjects\/(createSequenceClipsReader|createTracksReader|createTreeReader|sheetObjectSequencedFull|validSequenceTracks)\.ts$/,
   /^backstage\/shared\/src\/(animationLibraries|gsap|paths|sequence)\//,
   /^backstage\/shared\/src\/sheets\/(pageScrollContext|remotePageScrollMetrics)\.ts$/,
   /^backstage\/studio\/src\/(easing|gsap|paths|sequenceClips)\//,
