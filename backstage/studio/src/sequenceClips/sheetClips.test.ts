@@ -92,7 +92,7 @@ async function setup() {
   const xAt = (...positions: number[]) =>
     positions.map((p) => {
       page.sequence.position = p
-      return Math.round((val(box.getValues().getValue()) as Json).x)
+      return Math.round((box.getValues().getValue() as Json).x)
     })
   const projectId = project.address.projectId as string
   const saved = () =>

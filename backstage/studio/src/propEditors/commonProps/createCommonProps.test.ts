@@ -90,7 +90,7 @@ async function setup(sheetsById: Json = {}) {
     objects.map((obj) =>
       path.reduce(
         (value, key) => value?.[key],
-        val(val(obj.getValues())) as $IntentionalAny,
+        val(obj.getValues()) as $IntentionalAny,
       ),
     )
   const state = () =>

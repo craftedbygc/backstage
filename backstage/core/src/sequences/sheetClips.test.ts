@@ -84,7 +84,7 @@ async function setup(sheetsById: Json) {
   const background = projectPublic.sheet('Background')
   const box = background.object('Box', {x: 0})
   // Hot, as it is when the page listens to it
-  const values = prism(() => val(privateAPI(box).getValues().getValue()))
+  const values = prism(() => privateAPI(box).getValues().getValue())
   const stop = values.onStale(() => {})
   const x = () => Math.round((values.getValue() as Json).x * 1000) / 1000
   const xAt = (sheet: ISheet, ...positions: number[]) =>

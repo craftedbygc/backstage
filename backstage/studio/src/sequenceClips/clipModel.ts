@@ -286,7 +286,7 @@ function getClipPlayer(
               if (!target) return undefined
               return sheet === obj.sheet
                 ? positionOfObjectAt(target, variant, position)
-                : positionInValues(val(val(target.getValues(true))))
+                : positionInValues(val(target.getValues(true)))
             },
           }
         }),

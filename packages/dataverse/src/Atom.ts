@@ -227,6 +227,22 @@ export default class Atom<State> implements PointerToPrismProvider {
     if (child) this._checkUpdates(child, oldValue, value)
   }
 
+  /** The same as `_setKey()`, to remove a key. */
+  _deleteKey<K extends keyof State>(key: K) {
+    const state = this._currentState
+    if (!(key in (state as {}))) return
+    const oldValue = state[key]
+    if (this._rootScope.identityChangeListeners.size > 0) {
+      const next = {...state}
+      delete next[key]
+      this.set(next)
+      return
+    }
+    delete state[key]
+    const child = this._rootScope.children.get(key as string)
+    if (child) this._checkUpdates(child, oldValue, undefined)
+  }
+
   private _checkUpdates(scope: Scope, oldState: unknown, newState: unknown) {
     if (oldState === newState) return
     for (const cb of scope.identityChangeListeners) {

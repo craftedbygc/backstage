@@ -239,13 +239,7 @@ export default class BackstageSheetObject<
   }
 
   private _valuesPrism(): Prism<this['value']> {
-    return this._cache.get('_valuesPrism', () => {
-      const sheetObject = privateAPI(this)
-      const d: Prism<PropsValue<Props>> = prism(() => {
-        return val(sheetObject.getValues().getValue()) as $FixMe
-      })
-      return d
-    })
+    return privateAPI(this).getValues() as $FixMe
   }
 
   private _valuesWithVariantPrism(): Prism<{
@@ -254,9 +248,10 @@ export default class BackstageSheetObject<
   }> {
     return this._cache.get('_valuesWithVariantPrism', () => {
       const sheetObject = privateAPI(this)
+      const valuesD = sheetObject.getValues()
       return prism(() => {
         return {
-          values: val(sheetObject.getValues().getValue()) as $FixMe,
+          values: valuesD.getValue() as $FixMe,
           variant: val(sheetObject.sheet.effectiveActiveSequenceVariantD),
         }
       })

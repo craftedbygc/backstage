@@ -9,6 +9,7 @@ import type {
   SheetObjectAddress,
   WithoutSheetInstance,
 } from '@unseenco/backstage-shared/utils/addresses'
+import deepMergeWithCache from '@unseenco/backstage-shared/utils/deepMergeWithCache'
 import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import type {
   ObjectAddressKey,
@@ -19,7 +20,6 @@ import type {
   $FixMe,
   $IntentionalAny,
   SerializableMap,
-  SerializablePrimitive,
   SerializableValue,
 } from '@unseenco/backstage-shared/utils/types'
 import type {Prism, Pointer} from '@unseenco/backstage/dataverse'
@@ -123,14 +123,8 @@ export default class SheetObjectTemplate {
   readonly _cache = new SimpleCache()
   readonly project: Project
   readonly pointerToSheetState: Pointer<SheetState_Historic | undefined>
-  readonly pointerToStaticOverrides: Pointer<
-    SerializableMap<SerializablePrimitive> | undefined
-  >
   readonly pointerToAhistoricSheetState: Pointer<
     SheetAhistoricState | undefined
-  >
-  readonly pointerToAhistoricStaticOverrides: Pointer<
-    SerializableMap<SerializablePrimitive> | undefined
   >
   private _transientPropPaths: ReadonlySet<PathToProp_Encoded> = new Set()
   private _staticPropPaths: ReadonlySet<PathToProp_Encoded> = new Set()
@@ -213,17 +207,9 @@ export default class SheetObjectTemplate {
         this.address.sheetId
       ]
 
-    this.pointerToStaticOverrides =
-      this.pointerToSheetState.staticOverrides.byObject[this.address.objectKey]
-
     this.pointerToAhistoricSheetState =
       this.sheetTemplate.project.pointers.ahistoric.sheetsById[
         this.address.sheetId
-      ]
-
-    this.pointerToAhistoricStaticOverrides =
-      this.pointerToAhistoricSheetState.staticOverrides.byObject[
-        this.address.objectKey
       ]
 
     this._stripTransientFromHistoricState()
@@ -462,29 +448,7 @@ export default class SheetObjectTemplate {
     sequenceVariant: SequenceVariantId = DEFAULT_SEQUENCE_VARIANT,
   ): Prism<SerializableMap> {
     return this._cache.get('getStaticValues:' + sequenceVariant, () =>
-      prism(() => {
-        const sheetState = val(this.pointerToSheetState)
-        const json =
-          getEffectiveStaticOverrideForObject(
-            sheetState,
-            sequenceVariant,
-            this.address.objectKey,
-          ) ?? {}
-
-        const config = val(this.configPointer)
-        const deserialized = config.deserializeAndSanitize(json) || {}
-        const withoutNonPersisting = stripNonPersistingPropValuesFromMap(
-          deserialized,
-          config,
-        )
-        if (this._transientPropPaths.size > 0) {
-          return stripTransientPathsFromSerializableMap(
-            withoutNonPersisting,
-            this._transientPropPaths,
-          )
-        }
-        return withoutNonPersisting
-      }),
+      prism(() => this._readStaticValues(sequenceVariant)),
     )
   }
 
@@ -494,25 +458,7 @@ export default class SheetObjectTemplate {
    */
   getSharedStaticValues(): Prism<SerializableMap> {
     return this._cache.get('getSharedStaticValues', () =>
-      prism(() => {
-        const link = val(this._sharedLink.pointer)
-        if (!link) return emptyObject as SerializableMap
-        const json = val(
-          this.project.pointers.historic.sheetsById[link.sheetId]
-            .staticOverrides.byObject[link.objectKey],
-        )
-        if (!json) return emptyObject as SerializableMap
-
-        const config = val(this.configPointer)
-        const values = stripNonPersistingPropValuesFromMap(
-          config.deserializeAndSanitize(json) || {},
-          config,
-        )
-        return stripTransientPathsFromSerializableMap(
-          stripTransientPathsFromSerializableMap(values, link.local),
-          this._transientPropPaths,
-        )
-      }),
+      prism(() => this._readSharedStaticValues()),
     )
   }
 
@@ -522,12 +468,74 @@ export default class SheetObjectTemplate {
    */
   getAhistoricStaticValues(): Prism<SerializableMap> {
     return this._cache.get('getAhistoricStaticValues', () =>
-      prism(() => {
-        const json = val(this.pointerToAhistoricStaticOverrides) ?? {}
-        const config = val(this.configPointer)
-        const deserialized = config.deserializeAndSanitize(json) || {}
-        return stripNonPersistingPropValuesFromMap(deserialized, config)
-      }),
+      prism(() => this._readAhistoricStaticValues()),
+    )
+  }
+
+  /**
+   * Everything that is saved for the object except its keyframes: ahistoric values, those of the shared object on
+   * top, and its own static ones on top of both. One prism, since there is one for every object on the page. It
+   * recalculates on any edit of the sheet, but then only compares: each layer caches what it made of the same JSON.
+   */
+  getSavedValues(sequenceVariant: SequenceVariantId): Prism<SerializableMap> {
+    return this._cache.get('getSavedValues:' + sequenceVariant, () => {
+      const cache = new WeakMap()
+      return prism(() =>
+        deepMergeWithCache(
+          deepMergeWithCache(
+            this._readAhistoricStaticValues(),
+            this._readSharedStaticValues(),
+            cache,
+          ),
+          this._readStaticValues(sequenceVariant),
+          cache,
+        ),
+      )
+    })
+  }
+
+  private _readStaticValues(sequenceVariant: SequenceVariantId) {
+    const values = this._readSavedMap(
+      getEffectiveStaticOverrideForObject(
+        val(this.pointerToSheetState),
+        sequenceVariant,
+        this.address.objectKey,
+      ),
+    )
+    return stripTransientPathsFromSerializableMap(
+      values,
+      this._transientPropPaths,
+    )
+  }
+
+  private _readSharedStaticValues(): SerializableMap {
+    const link = val(this._sharedLink.pointer)
+    if (!link) return emptyObject
+    const values = this._readSavedMap(
+      val(this.project.pointers.historic.sheetsById[link.sheetId])
+        ?.staticOverrides?.byObject?.[link.objectKey],
+    )
+    return stripTransientPathsFromSerializableMap(
+      stripTransientPathsFromSerializableMap(values, link.local),
+      this._transientPropPaths,
+    )
+  }
+
+  private _readAhistoricStaticValues(): SerializableMap {
+    return this._readSavedMap(
+      val(this.pointerToAhistoricSheetState)?.staticOverrides?.byObject?.[
+        this.address.objectKey
+      ],
+    )
+  }
+
+  /** Reads saved JSON through the object's config. */
+  private _readSavedMap(json: SerializableMap | undefined): SerializableMap {
+    if (!json) return emptyObject
+    const config = val(this.configPointer)
+    return stripNonPersistingPropValuesFromMap(
+      config.deserializeAndSanitize(json) || emptyObject,
+      config,
     )
   }
 

@@ -320,7 +320,7 @@ describeFull(`SheetObject`, () => {
 
       seq.position = 11
       expect(objValues.next().value).toMatchObject({
-        position: {x: 0, y: 3.29999747758308, z: 0},
+        position: {x: 0, y: 3.3, z: 0},
       })
 
       seq.position = 15

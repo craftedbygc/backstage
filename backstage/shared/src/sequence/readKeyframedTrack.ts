@@ -129,6 +129,8 @@ function getIndexOfKeyframeAtPosition(
   return low - 1
 }
 
+const linear = (progression: number) => progression
+
 function getEasing(
   left: Keyframe,
   right: Keyframe,
@@ -136,6 +138,13 @@ function getEasing(
   // 'hold'
   if (left.type && left.type !== 'bezier') return Math.floor
   if (left.ease) return createEase(left.ease)
+
+  if (
+    left.handles[2] === left.handles[3] &&
+    right.handles[0] === right.handles[1]
+  ) {
+    return linear
+  }
 
   const solver = new UnitBezier(
     left.handles[2],

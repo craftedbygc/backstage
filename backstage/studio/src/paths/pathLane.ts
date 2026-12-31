@@ -145,7 +145,7 @@ export const positionsOnSheetOf =
   ({obj}: PathPropRef): PositionOfObject =>
   (objectKey) => {
     const target = val(obj.sheet.objectsP[objectKey as ObjectAddressKey])
-    return target && positionInValues(val(val(target.getValues(true))))
+    return target && positionInValues(val(target.getValues(true)))
   }
 
 /** What a look key looks at, in a word. */

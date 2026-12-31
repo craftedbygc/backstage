@@ -113,7 +113,7 @@ async function setup({
   const sheet = projectPublic.sheet('Scene', sheetOptions as $IntentionalAny)
   const camera = sheet.object('Camera', config as typeof props)
   // Hot, as it is when the page listens to it
-  const values = prism(() => val(privateAPI(camera).getValues().getValue()))
+  const values = prism(() => privateAPI(camera).getValues().getValue())
   const stop = values.onStale(() => {})
   const at = (position: number): Json => {
     sheet.sequence.position = position
@@ -154,7 +154,7 @@ describeFull('sequence clips', () => {
     expect(sequence.length).toBe(100)
     const x = (p: number) => {
       sequence.position = p
-      return (val(camera.getValues().getValue()) as Json).x
+      return (camera.getValues().getValue() as Json).x
     }
     expect([0, 25, 50, 75, 100].map(x)).toEqual([10, 10, 30, 50, 50])
   })

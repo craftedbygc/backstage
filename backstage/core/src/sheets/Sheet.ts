@@ -212,11 +212,7 @@ export default class Sheet {
 
   deleteObject(objectKey: ObjectAddressKey) {
     const obj = this._objects.get()[objectKey]
-    this._objects.reduce((state) => {
-      const newState = {...state}
-      delete newState[objectKey]
-      return newState
-    })
+    this._objects._deleteKey(objectKey)
     if (obj) {
       if (!isBackstageLiteMode()) clearGsapRegistriesForSheetObject(obj)
       this.project._remoteSync.unregisterObject(obj)
