@@ -59,7 +59,7 @@ TypeScript path aliases (`tsconfig.base.json`) map `@unseenco/backstage` and `@u
 
 ## Build / codegen quirks
 
-- `yarn cli build` runs TypeScript solution build AND each package's own `build` script in parallel. A package's `build` typically emits dist via esbuild (`devEnv/build.ts` per package) plus `api-extractor` for the public API surface. `@unseenco/backstage/dataverse` also runs `build:api-json`.
+- `yarn cli build` runs the TypeScript solution build, then each package's own `build` script in parallel. Keep that order: the packages' own `tsc --build` must find everything up to date, or several write the same `dist/*.d.ts` at once and one can read an emptied file. A package's `build` typically emits dist via esbuild (`devEnv/build.ts` per package) plus `api-extractor` for the public API surface. `@unseenco/backstage/dataverse` also runs `build:api-json`.
 - `yarn docs:build` runs `docs/scripts/generate-api-reference.mjs` (api-extractor + api-documenter) then VitePress. Generated API markdown lives in `docs/api/` (gitignored).
 - Types are emitted with `declarationMap`; consumers in the monorepo still resolve to source via path aliases.
 - Published declarations are bundled per entry point (`backstage/devEnv/declarations-bundler/`, rollup-plugin-dts): published subpaths stay imports, everything else `@unseenco/backstage*` is inlined. `devEnv/checkPublishedDeclarations.ts` (CI) fails if any shipped `.d.ts` imports something `exports` doesn't provide, or doesn't type-check with `skipLibCheck: false`.

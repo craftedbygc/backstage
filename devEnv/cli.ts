@@ -73,8 +73,19 @@ const releaseWorkspaces = [
   '@unseenco/backstage-dev-server',
 ]
 
+/**
+ * The TypeScript solution build. Await it before building workspaces, so that
+ * their own `tsc --build` has nothing left to write. In parallel, several of
+ * them write the same declaration files, and one can read a file that another
+ * has just emptied.
+ */
+async function buildDeclarations() {
+  await $`yarn run build:ts`
+}
+
 /** Builds everything the published package ships, then assembles it. */
 async function buildReleasePackages(skipTypescriptEmit: boolean) {
+  if (!skipTypescriptEmit) await buildDeclarations()
   await Promise.all(
     releaseWorkspaces.map((workspace) =>
       skipTypescriptEmit
@@ -138,12 +149,12 @@ prog.command('build', 'Builds all the main packages').action(async () => {
     '@unseenco/backstage-server',
   ]
   async function build() {
-    await Promise.all([
-      $`yarn run build:ts`,
-      ...packagesToBuild.map(
+    await buildDeclarations()
+    await Promise.all(
+      packagesToBuild.map(
         (workspace) => $`yarn workspace ${workspace} run build`,
       ),
-    ])
+    )
     await $`yarn workspace @unseenco/backstage run build`
   }
 
