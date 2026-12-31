@@ -5,7 +5,13 @@ order: 14
 
 # Keyboard and mouse
 
-Studio's tooltips show each shortcut the way your computer writes it.
+Studio's tooltips show each shortcut the way your computer writes it. To see
+them in Studio, open **Settings** and press **View** next to **Keyboard
+shortcuts**. The list leaves out what this Studio doesn't have, and marks the
+shortcuts your site has turned off. It doesn't include the keys of extensions,
+such as those of the 3D view below, or what you can do with the mouse.
+
+<Shot name="shortcuts" alt="The Keyboard shortcuts dialog, listing the Studio-wide and sequencer shortcuts with their keys" />
 
 ## Studio-wide
 

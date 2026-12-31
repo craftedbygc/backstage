@@ -2,8 +2,8 @@ import {isMac} from '@unseenco/backstage/studio/utils/isMac'
 
 /**
  * Studio's keyboard shortcuts: one place that says which keys do what, so the
- * key handler matches against it, tooltips print the key from it, and a help
- * overlay can list it later. The handlers live in `useKeyboardShortcuts`.
+ * key handler matches against it, tooltips print the key from it, and the
+ * shortcuts dialog and the guide list it. The handlers live in `useKeyboardShortcuts`.
  */
 
 type ShortcutKeys = {
@@ -16,6 +16,12 @@ type ShortcutKeys = {
 }
 
 type ShortcutScope = 'global' | 'sequencer'
+
+/** The headings the shortcuts dialog and the guide list them under. */
+export const shortcutGroups = [
+  {scope: 'global', name: 'Studio-wide'},
+  {scope: 'sequencer', name: 'Sequencer'},
+] as const satisfies readonly {scope: ShortcutScope; name: string}[]
 
 type ShortcutDef = {
   id: string
@@ -209,6 +215,42 @@ export function areKeyboardShortcutsEnabled(): boolean {
   return enabled
 }
 
+const turnedOff = new Set<ShortcutId>()
+/** For the shortcuts that can be turned off on their own, such as play/pause. */
+export function setShortcutTurnedOff(id: ShortcutId, off: boolean): void {
+  if (off) turnedOff.add(id)
+  else turnedOff.delete(id)
+}
+
+/** Turned off on its own, or along with all the others. */
+export function isShortcutTurnedOff(id: ShortcutId): boolean {
+  return !enabled || turnedOff.has(id)
+}
+
+/**
+ * The shortcuts to list to someone, by group: those this Studio has, whether or
+ * not they're turned off.
+ */
+export function listShortcuts(has: {
+  sequencer: boolean
+  outline: boolean
+  versions: boolean
+}) {
+  const missing: Partial<Record<ShortcutId, boolean>> = {
+    toggleSequencer: !has.sequencer,
+    toggleOutline: !has.outline,
+    toggleVersions: !has.versions,
+  }
+  return shortcutGroups
+    .filter(({scope}) => has.sequencer || scope !== 'sequencer')
+    .map((group) => ({
+      ...group,
+      shortcuts: shortcuts.filter(
+        (s) => s.scope === group.scope && !missing[s.id],
+      ),
+    }))
+}
+
 /** False for every shortcut while they're turned off. */
 export function matchesShortcut(
   e: KeyEventLike,
@@ -227,6 +269,8 @@ const KEY_NAMES: Record<string, string> = {
   ArrowDown: '↓',
   Delete: 'Del',
   Backspace: '⌫',
+  Home: 'Home',
+  End: 'End',
 }
 
 /** `⌘Z` on a Mac, `Ctrl+Z` elsewhere. */

@@ -66,6 +66,7 @@ import CombinePanesButton from '@unseenco/backstage/studio/panels/BasePanel/Comb
 import {STUDIO_PROJECT_ID} from '@unseenco/backstage/studio/panels/OutlinePanel/outlinePanelUtils'
 import {FixedSettingValue, SettingControl} from './SettingControl'
 import {PreviewSizesControl} from './PreviewSizesControl'
+import {ShortcutsRow} from './ShortcutsDialog'
 import styles from './SettingsPanel.module.css'
 
 type Tab = 'user' | 'project'
@@ -359,6 +360,7 @@ const SettingsPanelBody: React.FC<{docked: boolean}> = ({docked}) => {
       </div>
       <ScrollArea className={styles.body} key={tab}>
         <div className={styles.groups}>
+          <ShortcutsRow />
           {tab === 'user' ? <UserTab /> : <ProjectTab />}
         </div>
       </ScrollArea>

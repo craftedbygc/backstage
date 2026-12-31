@@ -3,6 +3,10 @@
 ## Unreleased
 
 - New features
+  - **Studio, Studio Lite:** **Keyboard shortcuts** in **Settings** lists every
+    shortcut, with the keys your computer uses, and marks the ones your site has
+    turned off. See
+    [Keyboard and mouse](https://backstage.unseen.co/docs/guide/studio/shortcuts).
   - **Studio:** Merge floating panes into one with tabs: drag a pane onto
     another's title bar, or press **Combine all panes** in a pane's bar. It
     works for Outline, Details, the sequencer and extension panes. Drag a tab

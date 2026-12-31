@@ -342,6 +342,19 @@ export const shots: Record<string, Shot> = {
       return [paneOf(page, '[data-testid="SettingsPanel"]')]
     },
   },
+  shortcuts: {
+    demo: 'sequencing/?embed=details',
+    viewport: {width: 1280, height: 920},
+    async scene(page) {
+      await testId(page, 'GlobalToolbar-SettingsButton').click()
+      await testId(page, 'SettingsPanel-ShortcutsButton').click()
+      // Versions aren't released yet.
+      await studio(page, '[data-shortcut="toggleVersions"]').evaluate((row) =>
+        row.remove(),
+      )
+      return [studio(page, '[data-testid="ShortcutsDialog"]')]
+    },
+  },
   'merged-panes': {
     demo: 'studio-api/?embed=outline,details',
     viewport: {width: 1280, height: 620},
