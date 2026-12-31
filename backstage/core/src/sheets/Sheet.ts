@@ -179,7 +179,7 @@ export default class Sheet {
 
     const object = objTemplate.createInstance(this, nativeObject, config)
 
-    this._objects._setKey(objectKey, object)
+    this._objects['_setKey'](objectKey, object)
     this.project._remoteSync.registerObject(object)
 
     return object
@@ -212,7 +212,7 @@ export default class Sheet {
 
   deleteObject(objectKey: ObjectAddressKey) {
     const obj = this._objects.get()[objectKey]
-    this._objects._deleteKey(objectKey)
+    this._objects['_deleteKey'](objectKey)
     if (obj) {
       if (!isBackstageLiteMode()) clearGsapRegistriesForSheetObject(obj)
       this.project._remoteSync.unregisterObject(obj)

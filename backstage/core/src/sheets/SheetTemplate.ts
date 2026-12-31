@@ -64,7 +64,7 @@ export default class SheetTemplate {
 
     if (!inst) {
       inst = new Sheet(this, instanceId)
-      this._instances._setKey(instanceId, inst)
+      this._instances['_setKey'](instanceId, inst)
     }
 
     return inst
@@ -106,7 +106,7 @@ export default class SheetTemplate {
         transient,
         staticPropPaths,
       )
-      this._objectTemplates._setKey(objectKey, template)
+      this._objectTemplates['_setKey'](objectKey, template)
     } else {
       if (transient !== undefined) {
         template.setTransientPropPaths(transient, config)

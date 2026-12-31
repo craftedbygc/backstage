@@ -213,8 +213,10 @@ export default class Atom<State> implements PointerToPrismProvider {
   /**
    * Sets one key of a state that is a record. Writes to the record itself while nothing listens to the whole of it,
    * so that filling it with n entries doesn't copy it n times.
+   *
+   * Private because a record that was read before can change under its reader. Core calls it as `atom['_setKey']()`.
    */
-  _setKey<K extends keyof State>(key: K, value: State[K]) {
+  private _setKey<K extends keyof State>(key: K, value: State[K]) {
     const state = this._currentState
     const oldValue = state[key]
     if (oldValue === value) return
@@ -228,7 +230,7 @@ export default class Atom<State> implements PointerToPrismProvider {
   }
 
   /** The same as `_setKey()`, to remove a key. */
-  _deleteKey<K extends keyof State>(key: K) {
+  private _deleteKey<K extends keyof State>(key: K) {
     const state = this._currentState
     if (!(key in (state as {}))) return
     const oldValue = state[key]
