@@ -175,8 +175,7 @@ function sharedPropsOf(s: Setup, withStill = true) {
     compoundLabels: () => labels(compoundD.getValue().contextMenuItems),
     xOfBoth: () => [
       s.shown().x,
-      (val(still.getValues().getValue() as $IntentionalAny) as $IntentionalAny)
-        .position.x,
+      (still.getValues().getValue() as $IntentionalAny).position.x,
     ],
   }
 }

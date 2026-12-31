@@ -7,6 +7,7 @@ import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequ
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isSheetPropsObjectKey} from '@unseenco/backstage-shared/utils/sheetProps'
 import type {PathToProp} from '@unseenco/backstage-shared/utils/addresses'
+import {emptyObject} from '@unseenco/backstage-shared/utils'
 import getDeep from '@unseenco/backstage-shared/utils/getDeep'
 import deepMergeWithCache from '@unseenco/backstage-shared/utils/deepMergeWithCache'
 import type {SerializableMap} from '@unseenco/backstage-shared/utils/types'
@@ -28,8 +29,6 @@ import createSequenceClipsReader from './createSequenceClipsReader'
 import type {IClipsReader} from './createSequenceClipsReader'
 
 type SheetObjectPropsValue = SerializableMap
-
-const noValues: SheetObjectPropsValue = {}
 
 /** Puts what plays over `base`. Only depends on the position, so it's cheap to call in a prism on every frame. */
 export type IPlayedValuesReader = (
@@ -161,7 +160,7 @@ function getClipsReader(
 /** Whether keyframes or an animation clip play a prop, in the variant shown. */
 export function isPropSequenced(obj: SheetObject, path: PathToProp): boolean {
   return prism(() => {
-    const own = createSequencedValuesPreparer(obj)()(noValues)
+    const own = createSequencedValuesPreparer(obj)()(emptyObject)
     if (getDeep(own, path) !== undefined) return true
 
     const readClips = val(getClipsReader(obj, true))
@@ -213,7 +212,11 @@ export function createPlayedValuesPreparer(
         const withSequenced = readSequenced(base)
         return deepMergeWithCache(
           withSequenced,
-          readClips(positionPrism.getValue(), readOwn(noValues), withSequenced),
+          readClips(
+            positionPrism.getValue(),
+            readOwn(emptyObject),
+            withSequenced,
+          ),
           cache,
         )
       }

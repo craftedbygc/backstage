@@ -64,12 +64,7 @@ export function createValidSequenceTracksPrism(
       template.getTransientPropPaths(),
       template.getStaticPropPaths(),
     ]
-    if (
-      inputs.length === lastInputs.length &&
-      inputs.every((input, i) => input === lastInputs[i])
-    ) {
-      return lastTracks
-    }
+    if (inputs.every((input, i) => input === lastInputs[i])) return lastTracks
     lastInputs = inputs
     return (lastTracks = listValidSequenceTracks(
       template,

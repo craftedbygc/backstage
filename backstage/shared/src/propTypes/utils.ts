@@ -78,6 +78,11 @@ export function propTypeConfigPersists(conf: PropTypeConfig): boolean {
   return true
 }
 
+const nonPersistingPaths = new WeakMap<
+  PropTypeConfig,
+  Set<PathToProp_Encoded>
+>()
+
 export function getNonPersistingPropPathEncodings(
   config: PropTypeConfig,
 ): ReadonlySet<PathToProp_Encoded> {
@@ -89,11 +94,6 @@ export function getNonPersistingPropPathEncodings(
   }
   return paths
 }
-
-const nonPersistingPaths = new WeakMap<
-  PropTypeConfig,
-  Set<PathToProp_Encoded>
->()
 
 function addNonPersistingPaths(
   config: PropTypeConfig,
