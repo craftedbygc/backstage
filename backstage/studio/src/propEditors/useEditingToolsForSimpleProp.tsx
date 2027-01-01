@@ -180,14 +180,21 @@ function createPrism<T extends SerializablePrimitive>(
       [],
     )
 
-    const editAssets = {
-      createAsset: (asset: File): Promise<string | null> =>
-        obj.sheet.project.assetStorage.createAsset(asset),
-      getAssetUrl: (asset: Asset | AssetFile) =>
-        asset.id
-          ? obj.sheet.project.assetStorage.getAssetUrl(asset.id)
-          : undefined,
-    }
+    // Studio's asset storage arrives after the project's state. Until then there
+    // is no URL to show, and the editors render again once there is one.
+    const hasAssetStorage = val(obj.sheet.project.hasStudioAssetStorageP)
+    const editAssets = prism.memo(
+      'editAssets',
+      () => ({
+        createAsset: (asset: File): Promise<string | null> =>
+          obj.sheet.project.assetStorage.createAsset(asset),
+        getAssetUrl: (asset: Asset | AssetFile) =>
+          hasAssetStorage && asset.id
+            ? obj.sheet.project.assetStorage.getAssetUrl(asset.id)
+            : undefined,
+      }),
+      [hasAssetStorage],
+    )
 
     const beingScrubbed =
       val(

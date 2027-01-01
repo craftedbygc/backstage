@@ -32,9 +32,8 @@ anything, unless it has an `accept` list. See
 
 ## Base URL
 
-`assets.baseUrl` is the folder your exported assets are served from. Always set
-it if you use assets: production builds each URL from it. Use `''` for the site
-root.
+`assets.baseUrl` is the folder your exported assets are served from: each URL is
+built from it. Without it, that is the site root, as with `''`.
 
 ## Runtime
 
@@ -67,8 +66,10 @@ types.image('/textures/paper.png')
    ([Saving and shipping](../ship/saving.md)).
 3. Unzip it into the folder that `baseUrl` points to.
 
-Once a file is served there, Studio drops its browser copy and uses that one. It
-also drops copies nothing refers to, the next time the page loads.
+With `baseUrl` set, once a file is served there Studio drops its browser copy
+and uses that one. Without it Studio keeps the copy, since a file of the same
+name at the site root may be another one: set `baseUrl: ''` if your assets are
+there. Studio also drops copies nothing refers to, the next time the page loads.
 
 With [`persist: false`](./prop-types.md#images-and-files) a picked image lasts
 until the page reloads. The Three.js extension's texture props are like that

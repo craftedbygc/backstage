@@ -3,13 +3,7 @@ import {IconButton} from '@unseenco/backstage/studio/primitives/IconButton/IconB
 import type {PropTypeConfig_Image} from '@unseenco/backstage/propTypes'
 import type {$FixMe} from '@unseenco/backstage-shared/utils/types'
 import {AddImage, Trash} from '@unseenco/backstage/studio/uiComponents/icons'
-import React, {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import React, {useCallback, useLayoutEffect, useRef, useState} from 'react'
 import styles from './AssetPropEditor.module.css'
 import {MIXED} from '@unseenco/backstage/studio/uiComponents/form/BasicNumberInput'
 import {uploadAsset} from './uploadAsset'
@@ -26,17 +20,11 @@ function ImagePropEditor({
   autoFocus,
   hostClickRef,
 }: ISimplePropEditorReactProps<PropTypeConfig_Image>) {
-  const [previewUrl, setPreviewUrl] = useState<string>()
   const inputRef = useRef<HTMLInputElement>(null)
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
 
-  useEffect(() => {
-    if (value) {
-      setPreviewUrl(editingTools.getAssetUrl(value))
-    } else {
-      setPreviewUrl(undefined)
-    }
-  }, [value])
+  // Read on each render: it can arrive after the value does
+  const previewUrl = value ? editingTools.getAssetUrl(value) : undefined
 
   const openFileDialog = useCallback(() => {
     inputRef.current?.click()

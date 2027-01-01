@@ -33,7 +33,7 @@ import {_coreLogger} from '@unseenco/backstage/_coreLogger'
 import type {PathToProp_Encoded} from '@unseenco/backstage-shared/utils/addresses'
 import type {PropTypeConfig} from '@unseenco/backstage/propTypes'
 import {
-  isDirectAssetUrl,
+  getServedAssetUrl,
   stripImageAssetsFromAhistoricStaticOverrides,
 } from '@unseenco/backstage-shared/utils/assets'
 import {getNonPersistingPropPathEncodings} from '@unseenco/backstage-shared/propTypes/utils'
@@ -109,6 +109,9 @@ export default class Project {
   private _studio: Studio | undefined
   private readonly _onDiskStateAtom: Atom<ProjectState>
   assetStorage: IStudioAssetStorage
+  private readonly _hasStudioAssetStorage = new Atom(false)
+  /** Turns true once `assetStorage` is Studio's, which reads browser copies. */
+  readonly hasStudioAssetStorageP = this._hasStudioAssetStorage.pointer
   /** Not private: `Sheet.createObject()` registers newly-created objects with it. */
   readonly _remoteSync: RemoteSync
 
@@ -146,9 +149,7 @@ export default class Project {
     this._assetStorageReadyDeferred = defer()
     this.assetStorage = {
       getAssetUrl: (assetId: string) =>
-        isDirectAssetUrl(assetId)
-          ? assetId
-          : `${config.assets?.baseUrl}/${assetId}`,
+        getServedAssetUrl(config.assets?.baseUrl, assetId),
 
       // Until the asset storage is ready, we'll throw an error when the user tries to use it
       createAsset: () => {
@@ -250,6 +251,7 @@ export default class Project {
           .createAssetStorage(this, this.config.assets?.baseUrl)
           .then((assetStorage) => {
             this.assetStorage = assetStorage
+            this._hasStudioAssetStorage.set(true)
             this._assetStorageReadyDeferred.resolve(undefined)
           })
 

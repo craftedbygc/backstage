@@ -118,15 +118,15 @@ element, not your page's CSS.
 
 `prop` reads and writes the prop:
 
-| Member                                    |                                                                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `value`, `label`                          | The value now, and the prop's name.                                                                          |
-| `mixed`                                   | Several objects are selected and their values differ. `value` is the first one's. Setting one sets them all. |
-| `onChange(fn, { signal })`                | Calls `fn` with `{ value, mixed }` now and on every change: this control, undo, the playhead or an agent.    |
-| `scrub(value)`                            | Shows a value during a drag. Not an undo step.                                                               |
-| `set(value)`                              | Sets the value as one undo step, and ends a scrub.                                                           |
-| `discard()`                               | Ends a scrub, back to the value from before it.                                                              |
-| `uploadAsset(file)`, `getAssetUrl(value)` | For types that extend `types.file()` or `types.image()`. `uploadAsset` gives the id to set, or `null`.       |
+| Member                                    |                                                                                                                                                 |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`, `label`                          | The value now, and the prop's name.                                                                                                             |
+| `mixed`                                   | Several objects are selected and their values differ. `value` is the first one's. Setting one sets them all.                                    |
+| `onChange(fn, { signal })`                | Calls `fn` with `{ value, mixed }` now and on every change: this control, undo, the playhead or an agent.                                       |
+| `scrub(value)`                            | Shows a value during a drag. Not an undo step.                                                                                                  |
+| `set(value)`                              | Sets the value as one undo step, and ends a scrub.                                                                                              |
+| `discard()`                               | Ends a scrub, back to the value from before it.                                                                                                 |
+| `uploadAsset(file)`, `getAssetUrl(value)` | For types that extend `types.file()` or `types.image()`. `uploadAsset` gives the id to set, or `null`. There is no URL while the project loads. |
 
 Keyframes at the playhead, page sizes, linked props, the right-click menu and
 **Undo** work as they do for the built-in controls, with nothing to do in yours.

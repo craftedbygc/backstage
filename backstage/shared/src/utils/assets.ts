@@ -106,3 +106,15 @@ export function isDirectAssetUrl(assetId: string): boolean {
   // Relative / absolute paths — Backstage-managed ids are bare filenames.
   return assetId.includes('/') || assetId.includes('\\')
 }
+
+/**
+ * Where a page finds an asset: `baseUrl` and the file's name. Without a
+ * `baseUrl` that is the site root, as with `''`.
+ */
+export function getServedAssetUrl(
+  baseUrl: string | undefined,
+  assetId: string,
+): string {
+  if (isDirectAssetUrl(assetId)) return assetId
+  return `${(baseUrl ?? '').replace(/\/$/, '')}/${assetId}`
+}

@@ -142,6 +142,16 @@
     replaces the default variant's whole, as does an object's own value over a
     shared one in Studio. The two were mixed: a variant's path of two points
     over a default of three played with the third point still in it.
+  - **Studio:** The thumbnail of an image prop is no longer broken when you
+    reload with its object selected, and a custom editor gets its asset's URL
+    once the project has loaded.
+  - **Core, Core Lite, Studio:** Without `assets.baseUrl`, assets are looked for
+    at the site root. Their URLs started with `undefined/`. A `baseUrl` of `/`
+    or one ending in `/` no longer gives two slashes.
+  - **Studio:** `assets.baseUrl: ''` means the site root, as the guide says:
+    Studio shows the files served there and drops its browser copies of them.
+  - **Studio:** A server that answers a missing file with its web page no longer
+    makes Studio drop its only copy of it, or put the page in the exported zip.
 - Docs
   - The **On this page** links can be clicked again on wide screens.
 

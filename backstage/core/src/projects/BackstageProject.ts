@@ -57,6 +57,11 @@ export type IProjectConfig = {
    */
   state?: $IntentionalAny
   assets?: {
+    /**
+     * The folder your asset files are served from.
+     *
+     * @defaultValue `''`, the site root
+     */
     baseUrl?: string
   }
   /**

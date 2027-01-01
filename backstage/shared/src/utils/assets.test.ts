@@ -6,6 +6,7 @@ import globals from '@unseenco/backstage-shared/globals'
 import type {$IntentionalAny} from './types'
 import {
   getAllPossibleAssetIDs,
+  getServedAssetUrl,
   isDirectAssetUrl,
   stripImageAssetsFromAhistoricStaticOverrides,
 } from './assets'
@@ -25,6 +26,24 @@ describe('isDirectAssetUrl', () => {
   it('returns false for Backstage-managed filenames', () => {
     expect(isDirectAssetUrl('texture.png')).toBe(false)
     expect(isDirectAssetUrl('My image.png')).toBe(false)
+  })
+})
+
+describe('getServedAssetUrl', () => {
+  it('looks at the site root without a baseUrl', () => {
+    expect(getServedAssetUrl(undefined, 'a.png')).toBe('/a.png')
+    expect(getServedAssetUrl('', 'a.png')).toBe('/a.png')
+    // Not `//a.png`, which would be the host `a.png`
+    expect(getServedAssetUrl('/', 'a.png')).toBe('/a.png')
+  })
+
+  it('takes a baseUrl with or without a slash at the end', () => {
+    expect(getServedAssetUrl('/art', 'a.png')).toBe('/art/a.png')
+    expect(getServedAssetUrl('/art/', 'a.png')).toBe('/art/a.png')
+  })
+
+  it('keeps an id that is a URL already', () => {
+    expect(getServedAssetUrl('/art', '/other/a.png')).toBe('/other/a.png')
   })
 })
 

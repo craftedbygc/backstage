@@ -81,7 +81,10 @@ export interface IEditedProp<Value = any> extends Readonly<
    * or `types.image()`. Gives the id to set, or `null` if the person cancelled.
    */
   uploadAsset(file: File): Promise<string | null>
-  /** The URL of an asset, or `undefined` if none is picked. */
+  /**
+   * The URL of an asset, or `undefined` if none is picked, or while the project
+   * loads: `onChange` calls again once it has.
+   */
   getAssetUrl(asset: Asset | FileAsset): string | undefined
 }
 

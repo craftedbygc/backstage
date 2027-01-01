@@ -7,6 +7,7 @@ import {
   downloadFile as saveFile,
   projectStateFileName,
 } from '@unseenco/backstage/studio/utils/downloadFile'
+import {fetchServedAsset} from '@unseenco/backstage/studio/utils/fetchServedAsset'
 
 /**
  * Downloads the project's state file, and a zip of the assets it uses.
@@ -28,8 +29,8 @@ export async function exportProject(project: Project): Promise<boolean> {
       allValues.map(async (value) => {
         const assetUrl = project.assetStorage.getAssetUrl(value)
 
-        const response = await fetch(assetUrl)
-        if (response.ok) {
+        const response = await fetchServedAsset(assetUrl, value)
+        if (response) {
           blobs.set(value, await response.blob())
         }
       }),
@@ -38,7 +39,7 @@ export async function exportProject(project: Project): Promise<boolean> {
     notify.error(
       `Failed to access assets`,
       `Export aborted. Failed to access assets at ${
-        project.config.assets?.baseUrl ?? '/'
+        project.config.assets?.baseUrl || '/'
       }. This is likely due to a CORS issue.`,
     )
 

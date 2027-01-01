@@ -51,7 +51,7 @@ The second argument of `getProject`, all optional:
 | Option            | What it does                                                                                                                                                                            |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `state`           | The state file to load.                                                                                                                                                                 |
-| `assets.baseUrl`  | Where your [image and file assets](./assets.md) are served from.                                                                                                                        |
+| `assets.baseUrl`  | Where your [image and file assets](./assets.md) are served from. The site root without it.                                                                                              |
 | `numberPrecision` | Decimal places for number props in Studio, a whole number of 0 or more. Without it, Studio's own [setting](../studio/settings-and-layout.md#project-settings) applies (**3** at first). |
 
 A prop's own `precision` wins over `numberPrecision`: see

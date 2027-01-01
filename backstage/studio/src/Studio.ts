@@ -59,9 +59,10 @@ import {createStore, migrateTheatreIdbStoreIfNeeded} from './IDBStorage'
 import {validatePropEditors} from './propEditors/custom/propEditorRegistry'
 import {
   getAllPossibleAssetIDs,
-  isDirectAssetUrl,
+  getServedAssetUrl,
 } from '@unseenco/backstage-shared/utils/assets'
 import {notify} from './notify'
+import {fetchServedAsset} from './utils/fetchServedAsset'
 import {installStudioGlobalErrorNotificationListeners} from '@unseenco/backstage-shared/notify'
 import type {RafDriverPrivateAPI} from '@unseenco/backstage/rafDrivers'
 import {
@@ -629,24 +630,26 @@ export class Studio {
       }),
     )
 
-    // Clean up idb entries that also exist on disk (when a baseUrl is configured).
-    if (resolvedBaseUrl) {
-      const normalizedBaseUrl = resolvedBaseUrl.replace(/\/$/, '')
+    // Clean up idb entries that also exist on disk. Only when a baseUrl says
+    // where they are: without one, a file of the same name at the site root
+    // may not be the person's.
+    if (resolvedBaseUrl !== undefined) {
       const remainingIdbKeys = await idb.keys<string>()
 
       await Promise.all(
         remainingIdbKeys.map(async (key) => {
-          const assetUrl = `${normalizedBaseUrl}/${key}`
+          const assetUrl = getServedAssetUrl(resolvedBaseUrl, key)
 
           try {
-            const response = await fetch(assetUrl, {method: 'HEAD'})
-            if (response.ok) {
+            if (await fetchServedAsset(assetUrl, key, {method: 'HEAD'})) {
               await idb.del(key)
             }
           } catch (e) {
             notify.error(
               'Failed to access assets',
-              `Failed to access assets at ${resolvedBaseUrl}. This is likely due to a CORS issue.`,
+              `Failed to access assets at ${
+                resolvedBaseUrl || '/'
+              }. This is likely due to a CORS issue.`,
             )
           }
         }),
@@ -681,15 +684,9 @@ export class Studio {
 
     return {
       getAssetUrl: (assetId: string) => {
-        if (assetsMap.has(assetId)) {
-          return getUrlForId(assetId)
-        }
-        if (isDirectAssetUrl(assetId)) {
-          return assetId
-        }
-        return resolvedBaseUrl
-          ? `${resolvedBaseUrl.replace(/\/$/, '')}/${assetId}`
-          : ''
+        return assetsMap.has(assetId)
+          ? getUrlForId(assetId)
+          : getServedAssetUrl(resolvedBaseUrl, assetId)
       },
       createAsset: async (asset: File) => {
         const existingIDs = getAllPossibleAssetIDs(project)
@@ -701,16 +698,15 @@ export class Studio {
           try {
             existingAsset =
               assetsMap.get(asset.name) ??
-              (resolvedBaseUrl
-                ? await fetch(
-                    `${resolvedBaseUrl.replace(/\/$/, '')}/${asset.name}`,
-                  ).then((r) => (r.ok ? r.blob() : undefined))
-                : undefined)
+              (await fetchServedAsset(
+                getServedAssetUrl(resolvedBaseUrl, asset.name),
+                asset.name,
+              ).then((r) => r?.blob()))
           } catch (e) {
             notify.error(
               'Failed to access assets',
               `Failed to access assets at ${
-                project.config.assets?.baseUrl ?? '/'
+                resolvedBaseUrl || '/'
               }. This is likely due to a CORS issue.`,
             )
 

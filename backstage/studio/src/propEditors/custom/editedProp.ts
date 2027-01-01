@@ -58,7 +58,11 @@ export function createEditedProp(initial: EditedPropSource) {
   }
 
   const update = (next: EditedPropSource) => {
-    const changed = next.value !== now.value || next.mixed !== now.mixed
+    const changed =
+      next.value !== now.value ||
+      next.mixed !== now.mixed ||
+      // Studio gives a new one when asset URLs change, as once they are known
+      next.tools.getAssetUrl !== now.tools.getAssetUrl
     now = next
     if (!changed) return
     for (const listener of [...listeners]) {
