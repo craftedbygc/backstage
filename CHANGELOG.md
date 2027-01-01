@@ -96,20 +96,32 @@
   - **Core:** A linear keyframe segment gives exact values, such as `3.3` where
     it gave `3.2999974`.
 - Performance
-  - **Core:** Playing takes a fifth of the time per frame or less: 1.3 to 0.22
-    ms for 200 objects with 10 animated props each, and 8.4 to 0.5 ms for 1,000
-    objects with 3. It makes a sixth of the garbage.
-  - **Core, Core Lite:** Pages with many objects start faster: 329 to 73 ms for
-    1,000 objects with 10 props. The time no longer grows with the square of the
-    number of objects, or of instances of a sheet. Each object takes a third of
-    the memory.
-  - **Core, Studio:** An edit no longer makes every object on the sheet call its
-    listeners, and neither does adding an instance of the sheet.
-  - **Dataverse:** Prisms and atoms are smaller and faster, which is behind part
-    of the numbers above. Reading a prism that nothing listens to calculates
-    each prism below it once, not once for every prism that reads it.
-  - **Core, Core Lite:** 9 KB and 7 KB smaller (minified and gzipped), as
-    neither includes lodash any more.
+  - **Core, Core Lite, Dataverse:** The runtime is rewritten where it was slow,
+    with the same API. Pages start faster, playing takes far less time per
+    frame, and objects use less memory:
+
+    |                                             | Before   | After   |      |
+    | ------------------------------------------- | -------- | ------- | ---- |
+    | Start 1,000 objects with 10 props           | 334 ms   | 70 ms   | 4.8× |
+    | Add 60 instances of a sheet with 20 objects | 1,535 ms | 63 ms   | 24×  |
+    | Play 200 objects with 10 props, per frame   | 1.29 ms  | 0.20 ms | 6×   |
+    | Play 1,000 objects with 3 props, per frame  | 8.9 ms   | 0.42 ms | 21×  |
+    | Edit one value on a sheet with 500 objects  | 5.5 ms   | 0.73 ms | 7.5× |
+    | Memory per object with a listener           | 56 KB    | 19 KB   | 2.9× |
+    | Size of core, minified and gzipped          | 59 KB    | 50 KB   | −15% |
+    | Size of core-lite, minified and gzipped     | 34 KB    | 27 KB   | −20% |
+
+    Times are medians on a fast desktop (i9-14900HX, Node 26).
+
+  - **Values:** An object works out its values in two steps: what an edit
+    changes, and what the playhead changes. Only the second runs every frame,
+    and an edit reaches only the objects it changes.
+  - **Starting:** The time no longer grows with the square of the number of
+    objects, or of instances of a sheet.
+  - **Dataverse:** Prisms and atoms are rewritten to be smaller and check less.
+    Reading a prism that nothing listens to calculates each prism below it once,
+    not once for every prism that reads it.
+  - **Size:** Core and core-lite no longer include lodash.
 - Bug fixes
   - **Studio:** Files picked for a `types.file()` prop, and images and files in
     keyframes, no longer disappear when the page reloads, and are in the
