@@ -83,6 +83,11 @@
   - **Studio:** `studio.disableKeyboardShortcuts()` turns off all of Studio's
     keyboard shortcuts, the Three.js 3D view's included, and
     `studio.enableKeyboardShortcuts()` turns them back on.
+  - **Studio, Studio Lite:** Details buttons can go next to a prop. Give a
+    button in `studio.addDetailsButtons()` `before` or `after`, such as
+    `after: box.props.material.color`. Without them it is at the bottom, as
+    before. See
+    [Next to a prop](https://backstage.unseen.co/docs/guide/extend/details-buttons#next-to-a-prop).
 - Changes
   - **Studio:** A short hex colour doubles each digit, as in CSS: `#f80` is
     `#ff8800`. It was read as `#f80f80`.

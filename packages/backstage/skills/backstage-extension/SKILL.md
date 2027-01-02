@@ -48,7 +48,7 @@ Read `node_modules/@unseenco/backstage/dist/docs/AGENTS.md` first. The guide is 
    - Read selection with `studio.selection` and `studio.onSelectionChange(fn)`, which returns an unsubscribe function. Set it with `studio.setSelection([...])`.
    - Change values with `studio.transaction(({set}) => set(obj.props.x, 10))`, which is undoable. For drags, use `studio.scrub()`. Both, and `studio.ui`, are in `dist/docs/guide/extend/scripting.md`.
 
-5. **Buttons for one object.** `studio.addDetailsButtons(target, buttons)` adds buttons to the Details pane, with no extension needed. The guide is `dist/docs/guide/extend/details-buttons.md`.
+5. **Buttons for one object.** `studio.addDetailsButtons(target, buttons)` adds buttons to the bottom of the Details pane, with no extension needed. `after: obj.props.color` (or `before`) on a button puts it next to that prop. The guide is `dist/docs/guide/extend/details-buttons.md`.
 
 6. **Hot reload.** Re-registering the same `id` throws unless you pass `studio.extend(ext, {reconfigure: true})`.
 

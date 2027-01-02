@@ -894,8 +894,9 @@ export interface IStudio {
   ): VoidFn
 
   /**
-   * Adds your own buttons to the bottom of the Details pane, e.g. to reset an
-   * object or play an animation on it. They exist only in Studio.
+   * Adds your own buttons to the Details pane, e.g. to reset an object or play
+   * an animation on it. They exist only in Studio. They go at the bottom, or
+   * next to a prop with `before` or `after`.
    *
    * @param target - The object to show them on, a sheet (for the sheet's own
    * Details), or a function that picks objects, including ones created later
@@ -913,6 +914,15 @@ export interface IStudio {
    *     label: 'Reset',
    *     onClick: ({object, studio}) =>
    *       studio.transaction(({unset}) => unset(object.props)),
+   *   },
+   * ])
+   *
+   * // Under a prop instead of at the bottom
+   * studio.addDetailsButtons(box, [
+   *   {
+   *     label: 'Centre',
+   *     after: box.props.x,
+   *     onClick: () => studio.transaction(({set}) => set(box.props.x, 0)),
    *   },
    * ])
    *
