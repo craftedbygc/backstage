@@ -59,7 +59,8 @@ scene.
 | `Escape`                       | Cancel the drag, or select nothing          |
 
 To see what the camera sees while you do this, open the
-[Camera view](./viewport.md#camera-view).
+[Camera view](./viewport.md#camera-view). Resize the pane to check the path at
+other screen shapes.
 
 The curve through a point follows from the points next to it, until you drag one
 of its handles. The toolbar has buttons to add a point at the playhead or after

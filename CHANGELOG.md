@@ -204,9 +204,10 @@
     change paths and put objects on them over MCP. See
     [Camera paths](https://backstage.unseen.co/docs/guide/studio/camera-paths).
   - **Three.js:** The **Camera view** pane shows what the scene camera sees
-    while you work in orbit mode, docked or floating. Drag in it to move or aim
-    the camera. While it is open, `devtools.render()` can call its callback
-    twice in a frame. See
+    while you work in orbit mode, docked or floating. Resize the pane to see the
+    camera's view at other shapes, as if your canvas had them, and drag in it to
+    move or aim the camera. While it is open, `devtools.render()` can call its
+    callback twice in a frame. See
     [Camera view](https://backstage.unseen.co/docs/guide/studio/viewport#camera-view).
   - **Studio:** Select several objects: `Ctrl`/`Cmd` + click adds one, `Shift` +
     click selects a range, and `Ctrl`/`Cmd` + click on a folder takes all that's

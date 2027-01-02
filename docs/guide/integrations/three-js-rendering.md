@@ -111,9 +111,14 @@ open. In production, call `composer.render()` directly.
 
 [Camera view](../studio/viewport.md#camera-view) draws the page once more with
 the scene camera, up to 30 times a second, so `render()` can call its callback
-twice in a frame. While the pane is closed, or shows the same camera as the
-page, nothing is drawn twice. It works with `WebGLRenderer` and
-`WebGPURenderer`.
+twice in a frame. While the pane is closed, or shows the same camera as the page
+and is no wider than it for its height, nothing is drawn twice. It works with
+`WebGLRenderer` and `WebGPURenderer`.
+
+The pane never resizes your renderer. For a shape narrower than the canvas it
+shows the middle of the frame; for a wider one it draws with the camera's
+projection scaled down and shows the middle band. Either way the camera is put
+back afterwards.
 
 The pane shows your post-processing if you render inside `devtools.render()`. If
 you use `devtools.getCamera()` instead, or a composer in React Three Fiber, it

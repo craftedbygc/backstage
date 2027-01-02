@@ -86,3 +86,8 @@ export const moveViewIcon = stroked(
 export const aimViewIcon = stroked(
   '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><circle cx="12" cy="12" r="3"/>',
 )
+
+/** A screen on its stand: the page's own shape */
+export const pageShapeIcon = stroked(
+  '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
+)

@@ -91,6 +91,18 @@ you look around with the orbit camera. It has no helpers, boxes or shading
 modes. Dock it or let it float like any [pane](./settings-and-layout.md#panes).
 With several cameras, a menu in the pane chooses one.
 
+The picture takes the shape of the pane, so resize the pane to check your
+framing on a phone or a wide screen. The camera sees what it would if your
+canvas had that shape: as much from top to bottom, and more or less at the
+sides. **Page shape** shows the canvas's own shape instead.
+
+The pane doesn't resize your canvas, so your site's own resize code doesn't run.
+A site that moves its camera, changes its field of view or lays out its scene
+differently on a narrow screen won't do that here; use the
+[phone and tablet preview](./page-sizes.md#phone-and-tablet-preview) for that.
+Effects that depend on the canvas, such as a vignette, keep the canvas's shape
+and are cut off or shrunk with the picture.
+
 **Move** and **Aim** let you drag in the picture to place the camera:
 
 - **Move** takes the camera sideways, up and down; **Aim** turns it. Scroll to
