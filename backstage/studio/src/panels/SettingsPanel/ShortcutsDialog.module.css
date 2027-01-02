@@ -1,0 +1,55 @@
+/* The list of keyboard shortcuts, inside a Dialog. */
+
+.groupName {
+  margin: 0 0 2px;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+  font-weight: 500;
+}
+
+section + section > .groupName {
+  margin-top: 16px;
+}
+
+.list {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+  padding: 4px 0;
+  box-sizing: border-box;
+}
+
+.row + .row {
+  border-top: 1px solid var(--studio-line-soft);
+}
+
+.row dt {
+  flex: 1;
+  min-width: 0;
+  color: var(--studio-text);
+}
+
+.row[data-off] dt {
+  color: var(--studio-text-3);
+}
+
+.off {
+  display: block;
+  font-size: var(--studio-fs-sm);
+  line-height: 15px;
+}
+
+.keys {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--studio-text-3);
+  font-size: var(--studio-fs-sm);
+}

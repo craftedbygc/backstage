@@ -29,7 +29,9 @@ import {
 } from '@unseenco/backstage/studio/shortcuts/filterFocus'
 import type {ShortcutId} from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import {
+  isShortcutTurnedOff,
   matchesShortcut,
+  setShortcutTurnedOff,
   shortcuts,
 } from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import {
@@ -44,22 +46,20 @@ import {
 
 export {getIsPlayheadAttachedToFocusRange} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/sequencePlayback'
 
-let playPauseKeyboardShortcutIsEnabled = true
 export function disablePlayPauseKeyboardShortcut() {
-  playPauseKeyboardShortcutIsEnabled = false
+  setShortcutTurnedOff('playPause', true)
 }
 
 export function enablePlayPauseKeyboardShortcut() {
-  playPauseKeyboardShortcutIsEnabled = true
+  setShortcutTurnedOff('playPause', false)
 }
 
-let visibilityToggleKeyboardShortcutIsEnabled = true
 export function disableVisibilityToggleKeyboardShortcut() {
-  visibilityToggleKeyboardShortcutIsEnabled = false
+  setShortcutTurnedOff('toggleStudio', true)
 }
 
 export function enableVisibilityToggleKeyboardShortcut() {
-  visibilityToggleKeyboardShortcutIsEnabled = true
+  setShortcutTurnedOff('toggleStudio', false)
 }
 
 /**
@@ -153,7 +153,7 @@ const withSequence =
 /** Studio Lite, which has no sequencer, is built without these. */
 const sequenceHandlers = (): Partial<Record<ShortcutId, Handler>> => ({
   playPause: () => {
-    if (!playPauseKeyboardShortcutIsEnabled) return false
+    if (isShortcutTurnedOff('playPause')) return false
     const seq = getSelectedSequence()
     if (!seq) return false
     toggleSequencePlayback(seq)
@@ -172,7 +172,7 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
   undo: () => (getStudio().undo(), true),
   redo: () => (getStudio().redo(), true),
   toggleStudio: () => {
-    if (!visibilityToggleKeyboardShortcutIsEnabled) return false
+    if (isShortcutTurnedOff('toggleStudio')) return false
     getStudio().transaction(({stateEditors, drafts}) => {
       stateEditors.studio.ahistoric.setVisibilityState(
         drafts.ahistoric.visibilityState === 'everythingIsHidden'
