@@ -237,6 +237,7 @@ const SequenceEditorPanelContainer: React.FC<{
       docked={isDocked}
       showResizers={!isDocked}
       ref={setContainerRef}
+      data-tour="sequencer"
     >
       <div className={styles.leftBackground} style={{width: leftWidth}} />
       <FrameStampPositionProvider layoutP={layoutP}>

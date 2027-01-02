@@ -71,6 +71,10 @@ use `?review`.
   in the browser (in an effect or a client-only component), not while rendering.
 - **[Backstage Lite](../lite/index.md):** the same, importing
   `@unseenco/backstage/studio-lite` instead.
+- **New reviewers get a tour:** Studio offers its
+  [tour](../studio/index.md#take-the-tour) the first time someone opens it. To
+  start it from your link, send `?backstage&backstage-tour`. To stop the offer,
+  pass `tour: false` to `studio.initialize()`.
 - **For visitors, not reviewers:** most pages want a
   [visitor panel](../build/visitor-panel.md), without Studio. See
   [which to use](../build/visitor-controls.md#which-to-use).

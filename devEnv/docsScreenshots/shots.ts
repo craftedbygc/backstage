@@ -244,6 +244,19 @@ export const shots: Record<string, Shot> = {
       ])
     },
   },
+  'guided-tour': {
+    demo: 'sequencing/?embed=outline,details&backstage-tour',
+    viewport: {width: 1280, height: 640},
+    async scene(page) {
+      await select(page, 'Panel')
+      const tour = testId(page, 'Tour')
+      while ((await tour.getAttribute('data-step')) !== 'details') {
+        await testId(page, 'Tour-Next').click()
+      }
+      await page.waitForTimeout(400)
+      return [detailsPane(page), tour, testId(page, 'TourRing')]
+    },
+  },
   outline: {
     demo: 'threejs-scenes/?embed=outline',
     viewport: {width: 1280, height: 620},

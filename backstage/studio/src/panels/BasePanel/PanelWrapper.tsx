@@ -12,6 +12,8 @@ type PanelWrapperProps = React.HTMLAttributes<HTMLDivElement> & {
   showResizers?: boolean
   /** Floating, where it stacks until pressed (see paneStack.ts). */
   baseZIndex?: number
+  /** Its name in the onboarding tour. */
+  'data-tour'?: string
 }
 
 /** A floating pane's card, positioned from its stored panel position. */

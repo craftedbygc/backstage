@@ -86,6 +86,7 @@ const OutlinePanelContent: React.FC<{}> = () => {
     <aside
       className={styles.panel}
       aria-label="Outline"
+      data-tour="outline"
       data-docked={isDocked ? '' : undefined}
       data-pane-card={isDocked ? undefined : ''}
       data-hidden={visible ? undefined : ''}

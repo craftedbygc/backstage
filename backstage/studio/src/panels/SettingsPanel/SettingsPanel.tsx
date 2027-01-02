@@ -25,6 +25,7 @@ import {
   minDims,
 } from '@unseenco/backstage/studio/panels/DetailPanel/DetailPanel'
 import {
+  Button,
   IconButton,
   ScrollArea,
   SegmentedControl,
@@ -60,6 +61,7 @@ import {
 } from '@unseenco/backstage/studio/settings/studioTheme'
 import {useStudioColorScheme} from '@unseenco/backstage/studio/styles/studioColorScheme'
 import {themeAccent} from '@unseenco/backstage/studio/styles/theme'
+import {startTour} from '@unseenco/backstage/studio/tour/tourState'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {detailPanelId} from '@unseenco/backstage/studio/panels/BasePanel/mergedPanesState'
 import CombinePanesButton from '@unseenco/backstage/studio/panels/BasePanel/CombinePanesButton'
@@ -301,6 +303,17 @@ const UserTab: React.FC = () => {
           )}
         </Group>
       ))}
+      <Group name="Help">
+        <div className={styles.row}>
+          <div className={styles.text}>
+            <span className={styles.label}>Tour of Studio</span>
+            <span className={styles.hint}>Shows the main parts in turn.</span>
+          </div>
+          <Button data-testid="SettingsPanel-StartTour" onClick={startTour}>
+            Start tour
+          </Button>
+        </div>
+      </Group>
     </>
   )
 }

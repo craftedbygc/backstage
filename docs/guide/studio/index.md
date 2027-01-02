@@ -9,6 +9,21 @@ Studio is the visual editor that opens over your page. Pick something, change it
 or animate it while the page runs, and publish the result. A developer sets it
 up once ([Quick start](../start/quick-start.md)); nothing here needs code.
 
+## Take the tour
+
+The first time you open Studio, it offers a short tour that points at each of
+its main parts. Press **Start tour**, or **Not now** and it won't ask again.
+
+<Shot name="guided-tour" alt="The tour's card beside the Details pane, which has a ring around it" />
+
+You can keep using Studio while it's open, and it changes nothing in your
+project. Press **Skip** or `Esc` to leave it at any step. The arrow keys go
+forward and back while the card has keyboard focus.
+
+To see it again, open **Settings** and press **Start tour**, or add
+`?backstage-tour` to the page's address. That address also works as a link for
+someone new to the project.
+
 ## Layout
 
 <Shot name="tour" alt="Studio around a page, with numbered badges on the toolbar, outline, page, details pane and sequencer" />

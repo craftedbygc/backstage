@@ -221,6 +221,7 @@ const SinglePane: React.FC = () => {
       className={cx(detailStyles.panel, styles.pane)}
       aria-label={title}
       data-testid="SinglePane"
+      data-tour="details"
       data-pane-card=""
       data-for-visitors={forVisitors ? '' : undefined}
       style={{...placeToStyle(place, width, topOf()), zIndex: layer.zIndex}}

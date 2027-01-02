@@ -28,6 +28,8 @@ export const studioLayers = {
    * `.wrapper` (1000) and wins by coming later in the DOM.
    */
   notifications: 1000,
+  /** The onboarding tour: later in the DOM than what it points at, too. */
+  tour: 1000,
   /**
    * Menus, popovers, tooltips and the keyframe pill (the portal layer,
    * `PortalLayer` in css.tsx). Also above docked panes' `.wrapper` (1000).

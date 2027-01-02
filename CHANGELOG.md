@@ -96,6 +96,12 @@
     `after: box.props.material.color`. Without them it is at the bottom, as
     before. See
     [Next to a prop](https://backstage.unseen.co/docs/guide/extend/details-buttons#next-to-a-prop).
+  - **Studio, Studio Lite:** A tour of Studio. It's offered the first time
+    someone opens Studio, and points at the outline, Details, the sequencer and
+    saving in turn. **Start tour** in **Settings** or `?backstage-tour` in the
+    page's address starts it again. `studio.initialize({tour: false})` stops the
+    offer, and `layout: 'details-only'` never has it. See
+    [Take the tour](https://backstage.unseen.co/docs/guide/studio/#take-the-tour).
 - Changes
   - **Studio:** A short hex colour doubles each digit, as in CSS: `#f80` is
     `#ff8800`. It was read as `#f80f80`.
