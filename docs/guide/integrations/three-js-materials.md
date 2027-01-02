@@ -98,6 +98,34 @@ const material = new ShaderMaterial({
 Leave out uniforms your code drives, such as `uTime`, with
 `exclude: { uniforms: ['uTime'] }`.
 
+## Gradients
+
+`gradientTexture()` turns a [gradient prop](../build/prop-types.md#gradients)
+into a texture to read colours from in a shader, such as a sky by height:
+
+```ts
+import { types } from '@unseenco/backstage'
+import { gradientTexture } from '@unseenco/backstage/threejs'
+
+const sky = sheet.object('Sky', {
+  colors: types.gradient([
+    { color: '#ffd9a0', at: 0 },
+    { color: '#2a1450', at: 1 },
+  ]),
+})
+
+const ramp = gradientTexture(sky.value.colors)
+const material = new ShaderMaterial({ uniforms: { uSky: { value: ramp } } })
+
+// In the shader: texture2D(uSky, vec2(height, 0.5))
+sky.onValuesChange(({ colors }) => {
+  gradientTexture(colors, ramp)
+})
+```
+
+It's 256 pixels wide and one high, with the start of the gradient at the left.
+Give it the texture it made before, and it draws in that one.
+
 ## TSL uniforms (WebGPU / node materials)
 
 TSL `uniform()` and `texture()` nodes are driven directly — Backstage writes

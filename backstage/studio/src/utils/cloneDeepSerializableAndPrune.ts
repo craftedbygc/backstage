@@ -1,4 +1,8 @@
 import type {$IntentionalAny} from '@unseenco/backstage-shared/utils/types'
+import {
+  gradientToJson,
+  isGradientValue,
+} from '@unseenco/backstage-shared/gradients/gradient'
 import {isPlainObject} from 'lodash-es'
 
 /**
@@ -17,8 +21,8 @@ export function cloneDeepSerializableAndPrune<T>(v: T): T | undefined {
   ) {
     return v
   } else if (Array.isArray(v)) {
-    // Only path props take them, which check what is in them
-    return v
+    // Only gradients, and custom types, which check what is in them
+    return isGradientValue(v) ? (gradientToJson(v) as $IntentionalAny) : v
   } else if (isPlainObject(v)) {
     const cloned: $IntentionalAny = {}
     let clonedAtLeastOneProp = false

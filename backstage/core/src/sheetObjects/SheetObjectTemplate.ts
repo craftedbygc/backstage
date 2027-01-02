@@ -47,7 +47,7 @@ import {
   getEffectiveStaticOverrideForObject,
 } from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import type {SequenceVariantId} from '@unseenco/backstage-shared/sequence/sequenceVariants'
-import cloneDeep from '@unseenco/backstage-shared/utils/cloneDeep'
+import {mergeOverrides} from '@unseenco/backstage-shared/utils/mergeOverrides'
 import type {
   TransientPropPath,
   StaticPropPath,
@@ -660,14 +660,11 @@ export default class SheetObjectTemplate {
       `getStaticButNotSequencedOverrides:${sequenceVariant}`,
       () =>
         prism(() => {
-          // A copy, since `unsetSequencedProps()` takes props out of it
-          const staticButNotSequencedOverrides = cloneDeep(
-            deepMergeWithCache(
-              val(this.getSharedStaticValues()),
-              val(this.getStaticValues(sequenceVariant)),
-              new WeakMap(),
-            ),
-          ) as SerializableMap
+          const staticOverrides = val(this.getStaticValues(sequenceVariant))
+          const staticButNotSequencedOverrides = mergeOverrides(
+            val(this.getSharedStaticValues()),
+            staticOverrides,
+          )
 
           if (!isBackstageLiteMode()) {
             unsetSequencedProps(

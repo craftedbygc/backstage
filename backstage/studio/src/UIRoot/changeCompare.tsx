@@ -11,12 +11,9 @@ import {flattenTree} from '@unseenco/backstage/studio/remoteVersions/changeTree'
 import type {ChangeTreeNode} from '@unseenco/backstage/studio/remoteVersions/changeTree'
 import ChevronDown from '@unseenco/backstage/studio/uiComponents/icons/ChevronDown'
 import type {MergeSideName} from '@unseenco/backstage/studio/remoteVersions/merge/describe'
+import {jsonEqual} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
 import {
-  isColourValue,
-  jsonEqual,
-} from '@unseenco/backstage/studio/remoteVersions/merge/diff3'
-import {
-  colourToHex,
+  cssOfValue,
   formatTime,
   formatValue,
   keyframeShape,
@@ -61,6 +58,7 @@ export function CompareValue({
   missing?: string
 }) {
   const text = missing ?? formatValue(value)
+  const swatch = missing === undefined ? cssOfValue(value) : undefined
   return (
     <div
       role="cell"
@@ -69,9 +67,7 @@ export function CompareValue({
       data-none={on(missing !== undefined && !tinted)}
       title={text}
     >
-      {missing === undefined && isColourValue(value) && (
-        <Swatch colour={colourToHex(value)} />
-      )}
+      {swatch && <Swatch colour={swatch} />}
       <span>
         {text}
         {note ? ` · ${note}` : ''}

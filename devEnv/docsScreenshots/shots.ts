@@ -480,6 +480,16 @@ export const shots: Record<string, Shot> = {
       await seek(page, 2)
     },
   },
+  gradient: {
+    demo: 'custom-props/?embed=outline,details&select=Campaign::Light',
+    viewport: {width: 1280, height: 480},
+    async scene(page) {
+      await label(page, 'Edit gradient').click()
+      await label(page, 'Colour 2 of 3').focus()
+      await page.waitForTimeout(400)
+      return [detailsPane(page), popover(page)]
+    },
+  },
   'custom-props': {
     demo: 'custom-props/?embed=outline,details',
     viewport: {width: 1280, height: 400},

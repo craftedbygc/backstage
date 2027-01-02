@@ -223,7 +223,7 @@ option { color: CanvasText; background: Canvas; }
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--_text) 24%, transparent);
   pointer-events: none;
 }
-.swatch, .alpha {
+.swatch, .alpha, .stops {
   --_checks: repeating-conic-gradient(#999 0 25%, #fff 0 50%) 0 0 / 8px 8px;
 }
 .swatch { background: linear-gradient(var(--_color) 0 0), var(--_checks); }
@@ -252,6 +252,42 @@ option { color: CanvasText; background: Canvas; }
   background: var(--_opaque);
   pointer-events: none;
 }
+
+/* Gradient */
+.wide { width: 72px; }
+.wide, .stops { background: var(--_color), var(--_checks); }
+.gradient { display: grid; gap: 10px; padding: 8px 0 10px; }
+.gradient[hidden] { display: none; }
+.gradient .picker { padding: 0; }
+.stops {
+  position: relative;
+  height: 28px;
+  margin-inline: 8px;
+  border-radius: calc(var(--_radius) * 0.6);
+  cursor: copy;
+  touch-action: none;
+}
+.stop {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(0 0 0 / 0.35);
+  background: linear-gradient(var(--_color) 0 0), #888;
+  cursor: ew-resize;
+}
+/* Easier to press than it looks. */
+.stop::before { content: ''; position: absolute; inset: -8px -4px; }
+.stop[data-selected] { z-index: 1; scale: 1.3; }
+.stop:focus-visible { outline: 2px solid var(--_accent); outline-offset: 1px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.action { min-height: calc(var(--_row) - 6px); border-radius: var(--_radius); background: var(--_control); }
+.action:hover { background: color-mix(in oklab, var(--_text) 14%, var(--_control)); }
+.action:disabled { opacity: 0.4; pointer-events: none; }
+
 .strip {
   appearance: none;
   display: block;
@@ -365,7 +401,7 @@ header + .body { padding-top: 0; }
   .row, .number, .options, .swatch, .switch { border: 1px solid; }
   .fill { background: Highlight; opacity: 0.4; }
   :checked ~ .switch, .options label:has(:checked) { background: Highlight; forced-color-adjust: none; }
-  .swatch, .area, .strip { forced-color-adjust: none; }
+  .swatch, .area, .strip, .stops { forced-color-adjust: none; }
 }
 `
 

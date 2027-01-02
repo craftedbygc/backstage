@@ -1,3 +1,4 @@
+import type {Gradient} from '@unseenco/backstage-shared/gradients/gradient'
 import type {PathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import type {Asset} from './assets'
 
@@ -51,6 +52,7 @@ export type SerializablePrimitive =
   | {r: number; g: number; b: number; a: number}
   | Asset
   | PathValue
+  | Gradient
 
 /**
  * This type represents all values that can be safely serialized.

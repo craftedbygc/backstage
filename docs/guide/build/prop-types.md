@@ -40,6 +40,7 @@ for a colour. Prop names may contain letters, digits and `_`.
 | `types.string(default, opts?)`                | `string`                 | a text field                   |
 | `types.stringLiteral(default, labels, opts?)` | one of the keys          | a menu or a switch             |
 | `types.rgba(default?, opts?)`                 | `{ r, g, b, a }`, 0 to 1 | a colour picker                |
+| `types.gradient(default, opts?)`              | a list of colour stops   | a bar with a stop per colour   |
 | `types.compound(props, opts?)`                | an object of its props   | a group                        |
 | `types.image(default, opts?)`                 | `{ type: 'image', id }`  | an image upload                |
 | `types.file(default, opts?)`                  | `{ type: 'file', id }`   | a file upload                  |
@@ -163,6 +164,55 @@ The default is opaque black. Components are clamped to 0 to 1. `toString()`
 gives a hex string, with an alpha pair when it isn't opaque. Keyframed colours
 blend in the Oklab colour space.
 
+## Gradients
+
+Two or more colours along a line, each at a place from 0 to 1:
+
+```ts
+const sky = sheet.object('Sky', {
+  colors: types.gradient([
+    { color: '#2a1450', at: 0 },
+    { color: '#ff7a59', at: 0.7 },
+    { color: '#ffd9a0', at: 1 },
+  ]),
+  angle: types.number(180, { range: [0, 360] }),
+})
+
+sky.onValuesChange(({ colors, angle }) => {
+  element.style.background = `linear-gradient(${angle}deg, ${colors})`
+})
+```
+
+As text, the value is the colour stops of a CSS gradient, so it goes in any of
+them: `linear-gradient()`, `radial-gradient()` or `conic-gradient()`. The type
+of gradient and its angle aren't part of the value: write them in your CSS, or
+make a prop for them, as above.
+
+It is also an array of `{ color, at }` in order, with each `color` the same as a
+[colour prop](#colours)'s. For a canvas:
+
+```ts
+for (const { color, at } of sky.value.colors) {
+  canvasGradient.addColorStop(at, color.toString())
+}
+```
+
+`sampleGradient()` gives the colour at one place, for particles or a chart:
+
+```ts
+import { sampleGradient } from '@unseenco/backstage'
+
+sampleGradient(sky.value.colors, 0.5).toString() // '#c25c56'
+```
+
+For Three.js,
+[`gradientTexture()`](../integrations/three-js-materials.md#gradients) makes a
+texture of it.
+
+Between two keyframes with as many colours, each colour moves to its new place
+and changes on the way. When one has more colours than the other, the first
+gradient fades into the second.
+
 ## Compounds
 
 A compound nests props. Call `types.compound()` when you want a label or groups:
@@ -214,9 +264,9 @@ keyframed.
 
 ## Interpolate
 
-Numbers and colours blend between keyframes. Booleans, strings, string literals,
-images and files hold the left keyframe's value until the next one. To change
-that, pass `interpolate(left, right, progression)`:
+Numbers, colours and gradients blend between keyframes. Booleans, strings,
+string literals, images and files hold the left keyframe's value until the next
+one. To change that, pass `interpolate(left, right, progression)`:
 
 ```ts
 types.boolean(false, {

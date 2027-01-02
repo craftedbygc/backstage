@@ -1,0 +1,153 @@
+/* A gradient in a Details chip, and the editor it opens: the bar with the
+   stops over the colour picker (ColorPicker.module.css), whose padding and
+   gaps it continues. */
+
+.root {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+}
+
+.strip,
+.bar,
+.handle {
+  background-image: var(--studio-checker);
+  background-size: 8px 8px;
+  background-position:
+    0 0,
+    4px 4px;
+}
+
+.strip {
+  position: relative;
+  box-sizing: border-box;
+  width: 88px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--studio-r-xs);
+  cursor: pointer;
+}
+
+.strip > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* over the colours */
+.strip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--studio-line-strong);
+}
+
+/* several gradients that aren't the same */
+.strip[data-mixed] {
+  background: linear-gradient(
+    135deg,
+    var(--studio-text-3) 50%,
+    transparent 50%
+  );
+}
+
+.strip:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 1px;
+}
+
+.stops {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 260px;
+  padding: 10px 10px 0;
+}
+
+/* overflow stays visible so the handles can poke out */
+.bar {
+  position: relative;
+  height: 24px;
+  border-radius: var(--studio-r-sm);
+  outline: none;
+  cursor: copy;
+}
+
+.bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--gradient);
+  box-shadow: inset 0 0 0 1px var(--studio-line-strong);
+}
+
+.handle {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border-radius: 50%;
+  box-shadow: var(--studio-handle-ring);
+  outline: none;
+  cursor: ew-resize;
+}
+
+/* easier to press than it looks */
+.handle::before {
+  content: '';
+  position: absolute;
+  inset: -5px -3px;
+}
+
+.handle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color);
+}
+
+.handle[data-selected] {
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+}
+
+.handle:focus-visible {
+  outline: 1.5px solid var(--studio-accent-ring);
+  outline-offset: 2px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* like a number in Details */
+.place {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--studio-radius);
+  background: var(--studio-chip);
+}
+
+/* Inside Studio, no clicks while the pointer is dragging something (see
+   PointerEventsHandler); the shadow root is otherwise click-through. */
+:global(#pointer-root) :is(.strip, .bar) {
+  pointer-events: none;
+}
+:global(#pointer-root.normal) :is(.strip, .bar) {
+  pointer-events: auto;
+}

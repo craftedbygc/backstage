@@ -83,6 +83,10 @@
     "width": 1280,
     "height": 800
   },
+  "gradient": {
+    "width": 310,
+    "height": 429
+  },
   "custom-props": {
     "width": 310,
     "height": 349

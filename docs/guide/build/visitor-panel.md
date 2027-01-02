@@ -48,6 +48,7 @@ instead. It's much larger, and AGPL.
 | `types.number` with a `range`                | A slider, and the number to type                               |
 | `types.number` without one                   | A number to drag or type                                       |
 | `types.rgba`                                 | A swatch that opens a picker, with opacity and hex             |
+| `types.gradient`                             | A bar to add, move and remove colours on, with the same picker |
 | `types.boolean`                              | A switch                                                       |
 | `types.stringLiteral`                        | A menu, or buttons in a row with `as: 'switch'`                |
 | `types.string`                               | A text field                                                   |
@@ -131,7 +132,8 @@ bs-panel::part(group-heading) {
   `group-heading`.
 - **Every control:** `control` (the row), `label`, `value` and `reset`.
 - **In some:** `fill` and `number`; `switch`; `options` and `option`; `swatch`,
-  `picker`, `area`, `hue`, `alpha` and `hex`.
+  `picker`, `area`, `hue`, `alpha` and `hex`; `stops`, `stop`, `add` and
+  `remove`.
 
 ## Your own layout
 
@@ -150,7 +152,7 @@ for (const field of panel.fields) {
 ```
 
 Or write the tags yourself, and give each its field: `<bs-number>`,
-`<bs-color>`, `<bs-toggle>`, `<bs-select>` and `<bs-text>`.
+`<bs-color>`, `<bs-gradient>`, `<bs-toggle>`, `<bs-select>` and `<bs-text>`.
 
 ```ts
 document.querySelector('bs-number')!.field = panel.fields[0]
@@ -193,6 +195,6 @@ export function Panel({ controls }: { controls: Controls }) {
 
 ## Size and browsers
 
-Visitors download about 13 KB, `controls()` included. It works with core and
+Visitors download about 15 KB, `controls()` included. It works with core and
 [core-lite](../lite/index.md), and can be imported on a server, where it does
 nothing. It needs Chrome 123, Safari 17.5 or Firefox 120, or newer.

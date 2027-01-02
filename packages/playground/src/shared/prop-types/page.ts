@@ -28,8 +28,10 @@ const patterns = {
 export function addPage(shell: DemoShell, sheet: ISheet) {
   const background = sheet.object('Page / Background', {
     fill: num(0, 0, 1, 'fill amount'),
-    top: colour('#2a1450'),
-    bottom: colour('#05030a'),
+    colors: types.gradient([
+      {color: '#2a1450', at: 0},
+      {color: '#05030a', at: 1},
+    ]),
     angle: num(180, -180, 360, 'angle °'),
     pattern: types.compound({
       kind: types.stringLiteral('none', {
@@ -44,12 +46,14 @@ export function addPage(shell: DemoShell, sheet: ISheet) {
   })
   background.onValuesChange((v) => {
     const amount = `${+(v.fill * 100).toFixed(1)}%`
-    const mix = (c: unknown) =>
-      `color-mix(in oklab, ${c} ${amount}, transparent)`
+    // As text a gradient is `#2a1450 0%, #05030a 100%`. Its stops can be read too.
+    const colors = v.colors.map(
+      ({color, at}) =>
+        `color-mix(in oklab, ${color} ${amount}, transparent) ${at * 100}%`,
+    )
     const layers = [
       patterns[v.pattern.kind](String(v.pattern.color), v.pattern.size),
-      v.fill > 0 &&
-        `linear-gradient(${v.angle}deg, ${mix(v.top)}, ${mix(v.bottom)})`,
+      v.fill > 0 && `linear-gradient(${v.angle}deg, ${colors})`,
     ]
     shell.root.style.setProperty(
       '--fill',

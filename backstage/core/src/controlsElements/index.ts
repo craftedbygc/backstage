@@ -8,6 +8,7 @@
  */
 
 import type {BsColor} from './color'
+import type {BsGradient} from './gradient'
 import type {BsNumber} from './number'
 import type {BsPanel} from './panel'
 import {defineElements} from './panel'
@@ -16,13 +17,14 @@ import type {BsSelect, BsText, BsToggle} from './simple'
 export {createControl} from './panel'
 export type {ControlElement, ThemedElement} from './ControlElement'
 export type {ControlsTheme, ControlsThemeColors} from './theme'
-export type {BsColor, BsNumber, BsPanel, BsSelect, BsText, BsToggle}
+export type {BsColor, BsGradient, BsNumber, BsPanel, BsSelect, BsText, BsToggle}
 
 declare global {
   interface HTMLElementTagNameMap {
     'bs-panel': BsPanel
     'bs-number': BsNumber
     'bs-color': BsColor
+    'bs-gradient': BsGradient
     'bs-toggle': BsToggle
     'bs-select': BsSelect
     'bs-text': BsText

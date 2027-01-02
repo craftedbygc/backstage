@@ -46,6 +46,7 @@ export function useSimplePropEditor(
       type === 'boolean' ||
       type === 'string' ||
       type === 'rgba' ||
+      type === 'gradient' ||
       type === 'image',
     layout: 'row',
   }

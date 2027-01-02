@@ -22,6 +22,7 @@ export {
   mergeExcludeInput,
   resetBackstageThreejsConfig,
 } from './config'
+export {gradientTexture} from './gradientTexture'
 export {hdrFile, loadHdr} from './hdrFile'
 export {pathFromGLB} from './pathFromGLB'
 export {parseUniformGui} from './parseUniformGui'

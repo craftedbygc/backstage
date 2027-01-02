@@ -6,8 +6,8 @@ order: 4
 # Custom prop types
 
 Give a prop its own control in Studio, or make a prop that holds a new kind of
-value: a dial, a menu of your brand's fonts, a gradient, a focal point on a
-photo. There are two halves, joined by a name:
+value: a dial, a menu of your brand's fonts, a focal point on a photo. There are
+two halves, joined by a name:
 
 - **`types.custom()`** says what the value is. It runs on your site, with or
   without Studio.
@@ -164,7 +164,7 @@ The Three.js package has one for `.hdr` files, with a preview:
 ## Example
 
 <DemoLink name="custom-props">
-  A focal point, a gradient, a font menu that previews on the page, and swatches with only the brand's colours.
+  A focal point, a font menu that previews on the page, and swatches with only the brand's colours.
 </DemoLink>
 
 ## API

@@ -62,6 +62,14 @@
     with `studio.extend({propEditors: [definePropEditor({…})]})`. Agents can
     read and set these props too. See
     [Custom prop types](https://backstage.unseen.co/docs/guide/extend/custom-props).
+  - **Core, Core Lite, Studio:** `types.gradient()`, a prop for a gradient with
+    any number of colours. In Studio you add, drag and remove them on a bar,
+    with the colour picker below it. The value goes in any CSS gradient as it
+    is, `` `linear-gradient(${colors})` ``, and it animates, also between
+    gradients with a different number of colours. `sampleGradient()` gives the
+    colour at one place, and `gradientTexture()` a texture for Three.js.
+    `<bs-panel>` has a control for it, and agents can set it. See
+    [Gradients](https://backstage.unseen.co/docs/guide/build/prop-types#gradients).
   - **Three.js:** Scenes registered with `autoAddObject()` have an `environment`
     prop: drop an `.hdr` file on it in Studio to light the scene, with a preview
     of the file. `hdrFile()` and `loadHdr()` do the same for a prop of your own.
@@ -138,6 +146,8 @@
   - **Studio:** Files picked for a `types.file()` prop, and images and files in
     keyframes, no longer disappear when the page reloads, and are in the
     exported zip.
+  - **Core, Core Lite:** `initialValue`, variants and visitor controls replace a
+    path as a whole. They used to merge its points with those of the saved one.
   - **Studio:** Replacing the file of an image or file prop is one undo step. It
     used to be two, the first of which left the prop empty.
   - **Core, Core Lite:** Setting `initialValue` again to an object you changed

@@ -5,6 +5,8 @@ import {
   colourToHex,
   compareFields,
   compareKeyframes,
+  cssOfValue,
+  formatValue,
   summarizeSide,
 } from './describe'
 
@@ -147,4 +149,17 @@ test('keyframes line up by time across recreated tracks', () => {
   expect(
     compareKeyframes({base: 1, theirs: 2, mine: 3} as never),
   ).toBeUndefined()
+})
+
+test('a gradient is one value, shown as its colours', () => {
+  const saved = [
+    {color: {r: 1, g: 0, b: 0, a: 1}, at: 0},
+    {color: {r: 0, g: 0, b: 1, a: 1}, at: 0.5},
+  ]
+  expect(formatValue(saved)).toBe('2 colours')
+  expect(cssOfValue(saved)).toBe(
+    'linear-gradient(90deg, #ff0000 0%, #0000ff 50%)',
+  )
+  expect(cssOfValue(saved[0].color)).toBe('#ff0000')
+  expect(cssOfValue([1, 2])).toBeUndefined()
 })

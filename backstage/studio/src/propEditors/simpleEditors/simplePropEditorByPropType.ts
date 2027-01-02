@@ -5,6 +5,7 @@ import NumberPropEditor from './NumberPropEditor'
 import StringLiteralPropEditor from './StringLiteralPropEditor'
 import StringPropEditor from './StringPropEditor'
 import RgbaPropEditor from './RgbaPropEditor'
+import GradientPropEditor from './GradientPropEditor'
 import type {ISimplePropEditorReactProps} from './ISimplePropEditorReactProps'
 import type {PropConfigForType} from '@unseenco/backstage/studio/propEditors/utils/PropConfigForType'
 import ImagePropEditor from './ImagePropEditor'
@@ -20,6 +21,7 @@ export const simplePropEditorByPropType: ISimplePropEditorByPropType = {
   boolean: BooleanPropEditor,
   stringLiteral: StringLiteralPropEditor,
   rgba: RgbaPropEditor,
+  gradient: GradientPropEditor,
   image: ImagePropEditor,
   file: FilePropEditor,
   path: isBackstageLiteStudioLocked() ? PathSummary : PathPropEditor,

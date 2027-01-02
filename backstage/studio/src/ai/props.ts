@@ -5,10 +5,18 @@ import {
   getPropConfigByPath,
   isPropConfigComposite,
 } from '@unseenco/backstage-shared/propTypes/utils'
+import {
+  gradientToJson,
+  toGradient,
+} from '@unseenco/backstage-shared/gradients/gradient'
+import type {GradientInput} from '@unseenco/backstage-shared/gradients/gradient'
 import type {SerializableValue} from '@unseenco/backstage-shared/utils/types'
 import {cloneDeepSerializableAndPrune} from '@unseenco/backstage/studio/utils/cloneDeepSerializableAndPrune'
 import {AiToolError, didYouMean} from './errors'
 import {PATH_FORMAT} from './pathProps'
+
+const GRADIENT_FORMAT =
+  '[{color, at}, …], 2 or more. color is {r, g, b, a}, each from 0 to 1, or "#rrggbb". at is where it is, from 0 to 1'
 
 export type Json =
   null | boolean | number | string | Json[] | {[key: string]: Json}
@@ -102,6 +110,10 @@ export function propSchema(conf: PropTypeConfig): {[key: string]: Json} {
     case 'rgba':
       out.default = toJsonSafe(conf.default) ?? null
       out.format = '{r, g, b, a}, each from 0 to 1'
+      break
+    case 'gradient':
+      out.default = toJsonSafe(conf.default) ?? null
+      out.format = GRADIENT_FORMAT
       break
     case 'path':
       out.default = toJsonSafe(conf.default) ?? null
@@ -297,6 +309,23 @@ function validateValueOfType(
         out[ch] = c
       }
       return out
+    }
+    case 'gradient': {
+      const isInRange = (n: unknown) =>
+        typeof n === 'number' && n >= 0 && n <= 1
+      const gradient = toGradient(value)
+      if (
+        !gradient ||
+        !(value as GradientInput).every(
+          ({at, color}) =>
+            isInRange(at) &&
+            (typeof color === 'string' ||
+              Object.values(color).every(isInRange)),
+        )
+      ) {
+        throw invalid('Expected a gradient', `Use ${GRADIENT_FORMAT}.`)
+      }
+      return gradientToJson(gradient)
     }
     // `readPathArg()` reads these: it needs the rest of the path
     case 'path':

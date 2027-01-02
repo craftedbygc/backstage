@@ -283,6 +283,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
             'string',
             'stringLiteral',
             'rgba',
+            'gradient',
             'image',
             'file',
             'path',
@@ -322,7 +323,7 @@ export const AI_TOOL_DEFINITIONS: AiToolDefinition[] = [
   {
     name: 'setStatic',
     kind: 'edit',
-    description: `Set a prop that is not animated to a value. For a compound prop (e.g. "position") pass an object with some of its sub-props. Colours are {r, g, b, a} with each channel from 0 to 1, or a "#rrggbb" / "#rrggbbaa" string. For a camera path (type "path") pass only the fields that change; its "format" in describeObject says how. In the default variant, a prop with "shared": true changes on every sheet in the object's "sharedWith", unless you pass thisSheetOnly; in another variant the edit stays in that variant. ${PREVIEW_NOTE}`,
+    description: `Set a prop that is not animated to a value. For a compound prop (e.g. "position") pass an object with some of its sub-props. Colours are {r, g, b, a} with each channel from 0 to 1, or a "#rrggbb" / "#rrggbbaa" string. A gradient is a list of its colours, [{color, at}, …], and replaces the one it had. For a camera path (type "path") pass only the fields that change; its "format" in describeObject says how. In the default variant, a prop with "shared": true changes on every sheet in the object's "sharedWith", unless you pass thisSheetOnly; in another variant the edit stays in that variant. ${PREVIEW_NOTE}`,
     inputSchema: objectSchema(
       {
         object: objectAddress,

@@ -69,6 +69,7 @@ The main entry points are:
 | `src/detachAutoAdded.ts` | Public teardown helper for auto-added objects |
 | `src/buildTransformProps.ts` | Transform prop config + applier |
 | `src/buildCameraProps.ts` / `buildLightProps.ts` / `buildRenderingProps.ts` / `buildSceneProps.ts` | The same for the `camera`, `light`, `rendering` and `scene` props |
+| `src/gradientTexture.ts` | `gradientTexture()`: a `types.gradient()` value as a ramp texture |
 | `src/hdrFile.ts` | `hdrFile()` prop type and `loadHdr()`. Runtime: no Studio imports |
 | `src/environmentMap.ts` | Applies a scene's `environment` file: stale loads, disposal, going back to the app's own |
 | `src/hdrFileEditor.ts` / `src/hdrPreview.ts` | Studio's control for `hdrFile()`, registered by `buildExtension()` / its tone-mapped thumbnail |

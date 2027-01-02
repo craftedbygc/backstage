@@ -1,9 +1,11 @@
 import {DEFAULT_SEQUENCE_VARIANT} from '@unseenco/backstage-shared/sequence/sequenceVariants'
 import {isUntouchedDefaultSequence} from '@unseenco/backstage/studio/propEditors/untouchedSequence'
+import {isGradientValue} from '@unseenco/backstage-shared/gradients/gradient'
 import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import {isColourValue, unlinkedClipsOf} from './merge/diff3'
 import {
   colourToHex,
+  describeGradient,
   describePath,
   formatNumber,
   nameOfClip,
@@ -110,6 +112,7 @@ export function formatChangedValue(v: unknown): string {
   if (typeof v === 'number') return formatNumber(v).replace(/^-0$/, '0')
   if (isColourValue(v)) return colourToHex(v)
   if (isPathValue(v)) return describePath(v)
+  if (isGradientValue(v)) return describeGradient(v)
   if (typeof v === 'string') return v
   if (typeof v === 'boolean') return v ? 'true' : 'false'
   const json = JSON.stringify(v)

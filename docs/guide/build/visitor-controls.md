@@ -15,7 +15,7 @@ This page is about inputs you make yourself. For a finished panel, use the
 
 | For visitors                                        | Use                                                                                       | Adds to your page     |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------- |
-| A panel, in your colours and fonts                  | [`<bs-panel>`](./visitor-panel.md)                                                        | About 13 KB           |
+| A panel, in your colours and fonts                  | [`<bs-panel>`](./visitor-panel.md)                                                        | About 15 KB           |
 | Inputs of your own design, or controls in the scene | `controls()`, on this page                                                                | About 3 KB            |
 | Undo, or a switch for [variants](./variants.md)     | Studio with [`layout: 'details-only'`](../lite/single-pane.md#let-visitors-change-things) | Studio, which is AGPL |
 
@@ -88,7 +88,7 @@ it changes. So the input also follows keyframes, edits in Studio and `reset()`.
 | `label`, `name`, `path` | The prop's label, its key, and its keys from the object down           |
 | `group`                 | Label of the compound or prop group it's in, if any                    |
 | `object`, `sheet`       | Where the prop is                                                      |
-| `type`                  | `'number'`, `'rgba'`, `'boolean'`, `'string'`, `'stringLiteral'`, …    |
+| `type`                  | `'number'`, `'rgba'`, `'gradient'`, `'boolean'`, `'string'`, …         |
 | `custom`                | For a [custom type](../extend/custom-props.md): its name               |
 | `default`               | The value in code                                                      |
 | `range`, `step`         | For a number: its limits, and a good step for a slider                 |
@@ -109,6 +109,8 @@ it, such as `position`, becomes one field for each.
 - **Colours** are `{ r, g, b, a }`, from 0 to 1. `String(value)` gives a hex
   colour, and `set()` takes one. `<input type="color">` has no alpha, so the
   prop keeps its own.
+- **Gradients** are a list of `{ color, at }`. `String(value)` goes in a CSS
+  gradient, and `set()` takes hex colours in the list.
 - **Setting the original value** is the same as `reset()`, so an undo button can
   go by `isSet`.
 - **A prop that is sequenced** stops following its keyframes once it's set,

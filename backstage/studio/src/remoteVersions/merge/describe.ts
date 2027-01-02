@@ -4,6 +4,11 @@
  * pane. Pure functions, unit-tested.
  */
 import type {OnDiskState} from '@unseenco/backstage/projects/store/storeTypes'
+import {
+  isGradientValue,
+  toGradient,
+} from '@unseenco/backstage-shared/gradients/gradient'
+import type {Gradient} from '@unseenco/backstage-shared/gradients/gradient'
 import {isPathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import type {PathValue} from '@unseenco/backstage-shared/paths/pathValue'
 import type {ObjectInSheetState} from '@unseenco/backstage-shared/utils/objectInSheetState'
@@ -50,6 +55,16 @@ export function describePath({points, look}: PathValue): string {
   )
 }
 
+export const describeGradient = (stops: Gradient): string =>
+  `${stops.length} colours`
+
+/** The CSS background that shows a colour or a gradient; `undefined` for other values. */
+export function cssOfValue(v: unknown): string | undefined {
+  if (isColourValue(v)) return colourToHex(v)
+  if (!isGradientValue(v)) return undefined
+  return `linear-gradient(90deg, ${toGradient(v)})`
+}
+
 /** A short text for any value; colours as hex. */
 export function formatValue(v: unknown): string {
   if (v === undefined) return '—'
@@ -59,6 +74,7 @@ export function formatValue(v: unknown): string {
   if (typeof v === 'boolean') return String(v)
   if (isColourValue(v)) return colourToHex(v)
   if (isPathValue(v)) return describePath(v)
+  if (isGradientValue(v)) return describeGradient(v)
   if (Array.isArray(v)) return `${v.length} items`
   if (isObject(v)) return `${Object.keys(v).length} fields`
   return String(v)
@@ -239,7 +255,9 @@ export type FieldRow = {
 function flatten(v: unknown, prefix: string, out: Map<string, unknown>) {
   if (
     v !== undefined &&
-    (isColourValue(v) || (!isObject(v) && !Array.isArray(v)))
+    (isColourValue(v) ||
+      isGradientValue(v) ||
+      (!isObject(v) && !Array.isArray(v)))
   ) {
     out.set(prefix || 'value', v)
     return
