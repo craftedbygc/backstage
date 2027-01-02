@@ -155,6 +155,9 @@
     Studio shows the files served there and drops its browser copies of them.
   - **Studio:** A server that answers a missing file with its web page no longer
     makes Studio drop its only copy of it, or put the page in the exported zip.
+  - **Three.js:** The Wireframe, Normals and Clay views draw every mesh in its
+    own shape with `WebGPURenderer`. Meshes whose materials had different
+    `positionNode`s could get each other's, which showed up as huge spikes.
 - Docs
   - The **On this page** links can be clicked again on wide screens.
 

@@ -12,6 +12,7 @@ import {
   Scene,
   Vector3,
 } from 'three'
+import type {Material} from 'three'
 import {
   DEFAULT_SNAP_STEPS,
   ISOLATE_LAYER,
@@ -204,6 +205,26 @@ describe('createViewModeManager', () => {
     expect(material.allowOverride).toBe(false)
     manager.sync(null)
     expect(material.allowOverride).toBe(true)
+    manager.dispose()
+  })
+
+  it('gives objects with different position nodes shaders of their own', () => {
+    const scene = new Scene()
+    const manager = createViewModeManager()
+    for (const mode of ['wireframe', 'normals', 'clay'] as const) {
+      manager.setMode(mode)
+      manager.sync(scene)
+      const material = scene.overrideMaterial as Material & {
+        positionNode?: unknown
+      }
+      const keyWith = (key?: number) => {
+        material.positionNode =
+          key === undefined ? null : {isNode: true, getCacheKey: () => key}
+        return material.customProgramCacheKey()
+      }
+      expect(keyWith(1)).toBe(keyWith(1))
+      expect(new Set([keyWith(), keyWith(1), keyWith(2)]).size).toBe(3)
+    }
     manager.dispose()
   })
 

@@ -235,6 +235,23 @@ export type ViewModeManager = {
 /** `allowOverride` is missing from older three versions and typings. */
 type OverridableMaterial = Material & {allowOverride?: boolean}
 
+type PositionNodeMaterial = Material & {
+  positionNode?: {isNode?: boolean; getCacheKey(): number | string} | null
+}
+
+/**
+ * `WebGPURenderer` lends each object's `positionNode` to the override material,
+ * but doesn't look at it when it picks a compiled shader. Without this, objects
+ * with different nodes share one shader, and some are drawn in the wrong shape.
+ */
+function keepPositionNodesApart<T extends Material>(material: T): T {
+  material.customProgramCacheKey = function (this: PositionNodeMaterial) {
+    const node = this.positionNode
+    return node?.isNode ? `${this.type}:${node.getCacheKey()}` : this.type
+  }
+  return material
+}
+
 export function createViewModeManager(): ViewModeManager {
   let mode: ViewMode = 'shaded'
   const materials: Partial<Record<ViewMode, Material>> = {}
@@ -262,7 +279,7 @@ export function createViewModeManager(): ViewModeManager {
 
   const getMaterial = (viewMode: ViewMode): Material | null => {
     if (viewMode === 'shaded') return null
-    return (materials[viewMode] ??=
+    return (materials[viewMode] ??= keepPositionNodesApart(
       viewMode === 'wireframe'
         ? new MeshBasicMaterial({wireframe: true})
         : viewMode === 'normals'
@@ -271,7 +288,8 @@ export function createViewModeManager(): ViewModeManager {
               color: 0xb8b8b8,
               roughness: 0.9,
               metalness: 0,
-            }))
+            }),
+    ))
   }
 
   const restore = () => {
