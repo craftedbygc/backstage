@@ -1,4 +1,6 @@
-import React, {useState} from 'react'
+import React from 'react'
+import {useVal} from '@unseenco/backstage/react'
+import {shortcutsDialogOpen} from '@unseenco/backstage/studio/settings/settingsStore'
 import {versionPlaces} from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {Button, Dialog, Kbd} from '@unseenco/backstage/studio/primitives'
 import {
@@ -54,30 +56,31 @@ const ShortcutList: React.FC = () => (
   </>
 )
 
+/** Opened from Settings or with `?`, so it's mounted apart from the pane. */
+export const ShortcutsDialog: React.FC = () => (
+  <Dialog
+    open={useVal(shortcutsDialogOpen.pointer)}
+    onOpenChange={(open) => shortcutsDialogOpen.set(open)}
+    title="Keyboard shortcuts"
+    closeButton
+    width={420}
+    data-testid="ShortcutsDialog"
+  >
+    <ShortcutList />
+  </Dialog>
+)
+
 /** The Settings pane's row that opens the list of keyboard shortcuts. */
-export const ShortcutsRow: React.FC = () => {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className={paneStyles.row}>
-      <span className={paneStyles.text}>Keyboard shortcuts</span>
-      <Button
-        data-testid="SettingsPanel-ShortcutsButton"
-        aria-label="View keyboard shortcuts"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      >
-        View
-      </Button>
-      <Dialog
-        open={open}
-        onOpenChange={setOpen}
-        title="Keyboard shortcuts"
-        closeButton
-        width={420}
-        data-testid="ShortcutsDialog"
-      >
-        <ShortcutList />
-      </Dialog>
-    </div>
-  )
-}
+export const ShortcutsRow: React.FC = () => (
+  <div className={paneStyles.row}>
+    <span className={paneStyles.text}>Keyboard shortcuts</span>
+    <Button
+      data-testid="SettingsPanel-ShortcutsButton"
+      aria-label="View keyboard shortcuts"
+      aria-haspopup="dialog"
+      onClick={() => shortcutsDialogOpen.set(true)}
+    >
+      View
+    </Button>
+  </div>
+)

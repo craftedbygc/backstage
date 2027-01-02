@@ -183,6 +183,9 @@ export async function saveSetting<Id extends SettingId>(
 /** Whether the Settings pane has the right-hand area. */
 export const settingsPaneOpen = new Atom<boolean>(false)
 
+/** The list of keyboard shortcuts, over the whole Studio. */
+export const shortcutsDialogOpen = new Atom<boolean>(false)
+
 export function toggleSettingsPane(open?: boolean): void {
   settingsPaneOpen.set(open ?? !settingsPaneOpen.get())
 }

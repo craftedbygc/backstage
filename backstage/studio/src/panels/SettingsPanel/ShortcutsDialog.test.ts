@@ -12,7 +12,8 @@ import {
 } from '@unseenco/backstage/studio/shortcuts/shortcuts'
 import {isBackstageLiteStudio} from '@unseenco/backstage/studio/utils/backstageLiteMode'
 import {setStudioLayout} from '@unseenco/backstage/studio/utils/studioLayout'
-import {ShortcutsRow} from './ShortcutsDialog'
+import {shortcutsDialogOpen} from '@unseenco/backstage/studio/settings/settingsStore'
+import {ShortcutsDialog, ShortcutsRow} from './ShortcutsDialog'
 
 jest.mock('@unseenco/backstage/studio/remoteVersions/remoteVersions', () => ({
   versionPlaces: () => [],
@@ -41,7 +42,12 @@ beforeEach(() => {
   root = createRoot(app)
   act(() => {
     root.render(
-      h(ProvideStudioPortalContainer, {container: layer}, h(ShortcutsRow)),
+      h(
+        ProvideStudioPortalContainer,
+        {container: layer},
+        h(ShortcutsRow),
+        h(ShortcutsDialog),
+      ),
     )
   })
 })
@@ -50,13 +56,20 @@ afterEach(() => {
   act(() => root.unmount())
   host.remove()
   layer.remove()
+  shortcutsDialogOpen.set(false)
   setKeyboardShortcutsEnabled(true)
   setShortcutTurnedOff('playPause', false)
   setStudioLayout()
 })
 
-function open() {
-  act(() => host.querySelector('button')!.click())
+/** Studio's values reach React a frame later. */
+const frame = () => new Promise((r) => setTimeout(r, 20))
+
+async function open() {
+  await act(async () => {
+    host.querySelector('button')!.click()
+    await frame()
+  })
 }
 
 const listed = () =>
@@ -70,8 +83,8 @@ const off = () =>
 
 const lite = isBackstageLiteStudio()
 
-test('lists every shortcut this Studio has', () => {
-  open()
+test('lists every shortcut this Studio has', async () => {
+  await open()
   const expected = shortcuts.filter(
     (s) =>
       // No versions are set up here.
@@ -82,32 +95,32 @@ test('lists every shortcut this Studio has', () => {
   expect(off()).toEqual([])
 })
 
-test('leaves out the outline’s shortcut when there is one pane', () => {
+test('leaves out the outline’s shortcut when there is one pane', async () => {
   setStudioLayout('single-pane')
-  open()
+  await open()
   expect(listed()).not.toContain('toggleOutline')
 })
 
-test('marks what the site turned off', () => {
+test('marks what the site turned off', async () => {
   setShortcutTurnedOff('playPause', true)
-  open()
+  await open()
   expect(off()).toEqual(lite ? [] : ['playPause'])
 })
 
-test('marks everything when all shortcuts are off', () => {
+test('marks everything when all shortcuts are off', async () => {
   setKeyboardShortcutsEnabled(false)
-  open()
+  await open()
   expect(off()).toEqual(listed())
 })
 
 test('closes on Escape', async () => {
-  open()
+  await open()
   const dialog = layer.querySelector('[role="dialog"]')!
   await act(async () => {
     dialog.dispatchEvent(
       new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}),
     )
-    await new Promise((r) => setTimeout(r, 20))
+    await frame()
   })
   expect(layer.querySelector('[role="dialog"]')).toBeNull()
 })

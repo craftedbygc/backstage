@@ -41,6 +41,7 @@ import {
 } from '@unseenco/backstage/studio/remoteVersions/remoteVersions'
 import {
   settingsPaneOpen,
+  shortcutsDialogOpen,
   toggleSettingsPane,
 } from '@unseenco/backstage/studio/settings/settingsStore'
 
@@ -183,6 +184,7 @@ const handlers: Partial<Record<ShortcutId, Handler>> = {
     return true
   },
   focusFilter,
+  showShortcuts: () => (shortcutsDialogOpen.set(true), true),
   toggleOutline: () => {
     if (isSinglePane()) return false
     setPin('pinOutline', !isPanelShown(outlinePanelId))

@@ -63,6 +63,13 @@ export const shortcuts = defineShortcuts([
     keys: [{key: '/'}],
   },
   {
+    id: 'showShortcuts',
+    label: 'Show keyboard shortcuts',
+    scope: 'global',
+    // The typed character: where it is depends on the keyboard layout
+    keys: [{key: '?'}],
+  },
+  {
     id: 'toggleOutline',
     label: 'Show or hide the outline',
     scope: 'global',

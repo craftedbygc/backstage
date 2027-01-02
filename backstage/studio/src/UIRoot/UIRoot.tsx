@@ -48,6 +48,7 @@ import SinglePane from '@unseenco/backstage/studio/panels/SinglePane/SinglePane'
 import {startDevServerDetection} from '@unseenco/backstage/studio/devServer/devServerClient'
 import {startAiBridgeWhenConnected} from '@unseenco/backstage/studio/ai/bridge'
 import {startAiRelayWhenSignedIn} from '@unseenco/backstage/studio/ai/relay'
+import {ShortcutsDialog} from '@unseenco/backstage/studio/panels/SettingsPanel/ShortcutsDialog'
 import Tour from '@unseenco/backstage/studio/tour/Tour'
 import {openTourOnLoad} from '@unseenco/backstage/studio/tour/tourState'
 import {startPublishRequestChecks} from '@unseenco/backstage/studio/remoteVersions/publishRequests'
@@ -184,6 +185,7 @@ export default function UIRoot(props: {
                           <AiBar />
                           <MergeDialog />
                           <UnsavedChangesDialog />
+                          <ShortcutsDialog />
                           <Tour />
                         </>
                       )}

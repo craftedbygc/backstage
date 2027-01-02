@@ -6,10 +6,11 @@ order: 14
 # Keyboard and mouse
 
 Studio's tooltips show each shortcut the way your computer writes it. To see
-them in Studio, open **Settings** and press **View** next to **Keyboard
-shortcuts**. The list leaves out what this Studio doesn't have, and marks the
-shortcuts your site has turned off. It doesn't include the keys of extensions,
-such as those of the 3D view below, or what you can do with the mouse.
+them in Studio, press `?`, or open **Settings** and press **View** next to
+**Keyboard shortcuts**. The list leaves out what this Studio doesn't have, and
+marks the shortcuts your site has turned off. It doesn't include the keys of
+extensions, such as those of the 3D view below, or what you can do with the
+mouse.
 
 <Shot name="shortcuts" alt="The Keyboard shortcuts dialog, listing the Studio-wide and sequencer shortcuts with their keys" />
 
@@ -27,6 +28,7 @@ field. The others work when focus is inside Studio or on nothing in particular
 | Redo                          | `Ctrl`/`Cmd` + `Shift` + `Z` or `Ctrl` + `Y` (not on a Mac) |
 | Hide or show Studio           | `Alt`/`Option` + `\`                                        |
 | Filter the pane               | `/`                                                         |
+| Show keyboard shortcuts       | `?`                                                         |
 | Show or hide the outline      | `Alt`/`Option` + `1`                                        |
 | Show or hide the sequencer    | `Alt`/`Option` + `2`                                        |
 | Show or hide the details pane | `Alt`/`Option` + `3`                                        |
