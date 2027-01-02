@@ -123,6 +123,9 @@
     not once for every prism that reads it.
   - **Size:** Core and core-lite no longer include lodash.
 - Bug fixes
+  - **Studio:** Keyframes and clips are no longer drawn out of place when the
+    sequencer opens zoomed in, past the start of the sequence, before it has any
+    rows (a page whose objects are made after it loads).
   - **Studio:** Files picked for a `types.file()` prop, and images and files in
     keyframes, no longer disappear when the page reloads, and are in the
     exported zip.

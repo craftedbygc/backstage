@@ -12,7 +12,7 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import React from 'react'
 import {useVal} from '@unseenco/backstage/react'
 import {valueInProp} from '@unseenco/backstage-shared/propTypes/utils'
-import {contentWidth} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Right'
+import {SEQUENCE_EDITOR_CONTENT_WIDTH} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/sequenceEditorLayoutConstants'
 import {transformBox} from './Curve'
 import type {graphEditorColors} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/GraphEditor'
 import type {ExtremumSpace} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/GraphEditor/BasicKeyframedTrack/BasicKeyframedTrack'
@@ -62,8 +62,10 @@ const KeyframeEditor: React.FC<IKeyframeEditorProps> = (props) => {
           props.extremumSpace.fromValueSpace(
             valueInProp(cur.value, props.propConfig) as number,
           ),
-          Math.max(0, contentWidth - fromUnitSpace(cur.position)) /
-            (fromUnitSpace(1) || 1),
+          Math.max(
+            0,
+            SEQUENCE_EDITOR_CONTENT_WIDTH - fromUnitSpace(cur.position),
+          ) / (fromUnitSpace(1) || 1),
           0,
         )
       : undefined

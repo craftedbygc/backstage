@@ -12,3 +12,6 @@ export const SEQUENCE_EDITOR_DOCKED_SCALED_SPACE_LEFT_PADDING = 18
 
 /** Mirror of {@link SEQUENCE_EDITOR_DOCKED_SCALED_SPACE_LEFT_PADDING} at the sequence end. */
 export const SEQUENCE_EDITOR_DOCKED_SCALED_SPACE_RIGHT_PADDING = 18
+
+/** The width of what the tracks and graphs are drawn on, more than any zoom scrolls over. */
+export const SEQUENCE_EDITOR_CONTENT_WIDTH = 1000000

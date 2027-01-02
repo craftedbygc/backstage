@@ -8,7 +8,7 @@ import type {Pointer} from '@unseenco/backstage/dataverse'
 import {val} from '@unseenco/backstage/dataverse'
 import React, {useState} from 'react'
 import type {SequenceEditorPanelLayout} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/layout'
-import {contentWidth} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/Right'
+import {SEQUENCE_EDITOR_CONTENT_WIDTH} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/sequenceEditorLayoutConstants'
 import HorizontallyScrollableArea from '@unseenco/backstage/studio/panels/SequenceEditorPanel/DopeSheet/Right/HorizontallyScrollableArea'
 import PrimitivePropGraph from './PrimitivePropGraph'
 import {GraphLegend} from './GraphLegend'
@@ -137,9 +137,9 @@ const GraphEditor: React.FC<{
             <svg
               className={styles.curves}
               onPointerOver={(e) => hoverGraphSegmentsAt(e.target)}
-              width={contentWidth}
+              width={SEQUENCE_EDITOR_CONTENT_WIDTH}
               height={height}
-              viewBox={`0 0 ${contentWidth} ${height}`}
+              viewBox={`0 0 ${SEQUENCE_EDITOR_CONTENT_WIDTH} ${height}`}
             >
               <g
                 style={{

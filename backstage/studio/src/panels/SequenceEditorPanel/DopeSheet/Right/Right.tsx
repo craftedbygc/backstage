@@ -7,9 +7,10 @@ import DopeSheetSelectionView from './DopeSheetSelectionView'
 import HorizontallyScrollableArea from './HorizontallyScrollableArea'
 import SheetRow from './SheetRow'
 import styles from './Track.module.css'
-import {SEQUENCE_EDITOR_BOTTOM_SCROLL_SLACK_PX} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/sequenceEditorLayoutConstants'
-
-export const contentWidth = 1000000
+import {
+  SEQUENCE_EDITOR_BOTTOM_SCROLL_SLACK_PX,
+  SEQUENCE_EDITOR_CONTENT_WIDTH,
+} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/sequenceEditorLayoutConstants'
 
 const Right: React.FC<{
   layoutP: Pointer<SequenceEditorPanelLayout>
@@ -31,7 +32,10 @@ const Right: React.FC<{
           <DopeSheetSelectionView layoutP={layoutP} height={height}>
             <ul
               className={`${styles.list} ${styles.content}`}
-              style={{top: tree.top + 'px', width: contentWidth + 'px'}}
+              style={{
+                top: tree.top + 'px',
+                width: SEQUENCE_EDITOR_CONTENT_WIDTH + 'px',
+              }}
             >
               <SheetRow leaf={tree} layoutP={layoutP} />
             </ul>

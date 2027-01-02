@@ -12,6 +12,13 @@
   display: none;
 }
 
+.extent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
 :global(#pointer-root) .area {
   pointer-events: none;
 }

@@ -13,6 +13,7 @@ import type {IRange} from '@unseenco/backstage-shared/utils/types'
 import {getStudioSequence} from '@unseenco/backstage/studio/utils/activeSequenceVariant'
 import {isSheetInPageMode} from '@unseenco/backstage/studio/sheets/sheetSequenceMode'
 import {clampRangeToSequence} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/PlaybackControls/sequenceZoom'
+import {SEQUENCE_EDITOR_CONTENT_WIDTH} from '@unseenco/backstage/studio/panels/SequenceEditorPanel/layout/sequenceEditorLayoutConstants'
 import {useDragPlayheadHandlers} from './useDragPlayheadHandlers'
 import styles from './HorizontallyScrollableArea.module.css'
 
@@ -58,6 +59,13 @@ const HorizontallyScrollableArea: React.FC<{
         '--scaledSpaceLeftPadding': leftPadding + 'px',
       }}
     >
+      {/* What `scrollLeft` scrolls over. A box with no height doesn't count, so
+          the rows can't be relied on for it: there are none until something is
+          sequenced, or while the filter matches nothing. */}
+      <div
+        className={styles.extent}
+        style={{width: SEQUENCE_EDITOR_CONTENT_WIDTH + 'px', height: '1px'}}
+      />
       {children}
     </div>
   )
@@ -286,11 +294,6 @@ function useUpdateScrollFromClippedSpaceRange(
     const untap = d.onStale(update)
 
     update()
-    const timeout = setTimeout(update, 100)
-
-    return () => {
-      clearTimeout(timeout)
-      untap()
-    }
+    return untap
   }, [layoutP, node])
 }
