@@ -59,6 +59,21 @@ export function screenViewOf(
   }
 }
 
+/** A strip of triangles with a place on both sides of each of the line's points. */
+function createStrip(pointCount: number): BufferGeometry {
+  const index: number[] = []
+  for (let i = 0; i < (pointCount - 1) * 2; i += 2) {
+    index.push(i, i + 1, i + 2, i + 2, i + 1, i + 3)
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute(
+    'position',
+    new BufferAttribute(new Float32Array(pointCount * 2 * 3), 3),
+  )
+  geometry.setIndex(index)
+  return geometry
+}
+
 /**
  * A line with a width in px. WebGL draws lines 1 px wide, and three's own wide
  * lines are other classes for `WebGPURenderer`. This is a strip of triangles that
@@ -66,30 +81,37 @@ export function screenViewOf(
  */
 export class WideLine {
   readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>
-  private readonly positions: BufferAttribute
 
   constructor(
-    private readonly points: readonly Vector3[],
-    private readonly width: number,
+    private points: readonly Vector3[],
+    private width: number,
     material: MeshBasicMaterial,
   ) {
-    this.positions = new BufferAttribute(
-      new Float32Array(points.length * 2 * 3),
-      3,
+    this.mesh = markDevtoolsObject(
+      new Mesh(createStrip(points.length), material),
     )
-    const index: number[] = []
-    for (let i = 0; i < (points.length - 1) * 2; i += 2) {
-      index.push(i, i + 1, i + 2, i + 2, i + 1, i + 3)
-    }
-    const geometry = new BufferGeometry()
-    geometry.setAttribute('position', this.positions)
-    geometry.setIndex(index)
-    this.mesh = markDevtoolsObject(new Mesh(geometry, material))
     this.mesh.frustumCulled = false
   }
 
+  /** Makes it another line, which shows from the next `update()` on. */
+  set(
+    points: readonly Vector3[],
+    width: number,
+    material: MeshBasicMaterial,
+  ): void {
+    if (points.length !== this.points.length) {
+      // Before the mesh has another: three looks up what to free through it
+      this.mesh.geometry.dispose()
+      this.mesh.geometry = createStrip(points.length)
+    }
+    this.points = points
+    this.width = width
+    this.mesh.material = material
+  }
+
   update(view: ScreenView): void {
-    const {points, positions, width} = this
+    const {points, width} = this
+    const positions = this.mesh.geometry.getAttribute('position')
     const along = new Vector3()
     const toPlace = new Vector3()
     const side = new Vector3()

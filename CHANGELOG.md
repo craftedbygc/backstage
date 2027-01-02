@@ -158,6 +158,10 @@
   - **Three.js:** The Wireframe, Normals and Clay views draw every mesh in its
     own shape with `WebGPURenderer`. Meshes whose materials had different
     `positionNode`s could get each other's, which showed up as huge spikes.
+  - **Three.js:** Memory no longer grows with `WebGPURenderer` while the
+    playhead moves in orbit mode with a path, or an object on a path, selected.
+    Studio drew the path with new meshes every time, and the renderer kept them
+    all.
 - Docs
   - The **On this page** links can be clicked again on wide screens.
 

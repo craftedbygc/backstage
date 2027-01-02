@@ -69,7 +69,14 @@ export function isPathOfScene(
   return !object || object === camera || isInScene(object, scene)
 }
 
-/** Draws the paths that are being worked on, with their points and handles. */
+/**
+ * Draws the paths that are being worked on, with their points and handles.
+ *
+ * It draws them again on every move of the playhead, and uses the same meshes
+ * each time. `WebGPURenderer` keeps what it made for a mesh, with its buffers,
+ * until the mesh's material is disposed of. The materials are shared here, so a
+ * mesh that is thrown away would stay in memory.
+ */
 export class PathOverlay {
   readonly group = new Group()
   /** What can be dragged, by path. */
@@ -80,8 +87,12 @@ export class PathOverlay {
   private readonly disc = new CircleGeometry(1, 32)
   private readonly diamond = new CircleGeometry(1, 4)
   private readonly materials = new Map<string, MeshBasicMaterial>()
+  /** All that were ever needed at once. Those after `lineCount` are hidden. */
   private readonly wideLines: WideLine[] = []
+  private lineCount = 0
+  /** The same for these and `markerCount`. */
   private readonly markers: Array<{mesh: Mesh; radius: number}> = []
+  private markerCount = 0
   private lastView: Parameters<PathOverlay['update']> | undefined
 
   constructor(private readonly maths: PathTools['maths']) {
@@ -90,8 +101,13 @@ export class PathOverlay {
   }
 
   draw(views: PathInView[]): void {
-    this.clear()
+    this.lineCount = 0
+    this.markerCount = 0
+    this.handles.clear()
+    this.lines.clear()
     for (const view of views) this.drawPath(view)
+    this.wideLines.forEach(({mesh}, i) => (mesh.visible = i < this.lineCount))
+    this.markers.forEach(({mesh}, i) => (mesh.visible = i < this.markerCount))
     excludeFromMaterialOverride(this.group)
     // It may be rendered before the next update
     if (this.lastView && views.length > 0) this.update(...this.lastView)
@@ -101,28 +117,23 @@ export class PathOverlay {
   update(camera: Camera, viewportHeight: number): void {
     this.lastView = [camera, viewportHeight]
     const view = screenViewOf(camera, viewportHeight)
-    for (const line of this.wideLines) line.update(view)
-    for (const {mesh, radius} of this.markers) {
+    for (const line of this.wideLines.slice(0, this.lineCount)) {
+      line.update(view)
+    }
+    for (const {mesh, radius} of this.markers.slice(0, this.markerCount)) {
       mesh.quaternion.copy(view.quaternion)
       mesh.scale.setScalar(radius * view.unitsAt(mesh.position))
     }
   }
 
   dispose(): void {
-    this.clear()
+    this.draw([])
     this.group.removeFromParent()
+    this.group.clear()
+    for (const line of this.wideLines) line.dispose()
     this.disc.dispose()
     this.diamond.dispose()
     for (const material of this.materials.values()) material.dispose()
-  }
-
-  private clear(): void {
-    this.group.clear()
-    for (const line of this.wideLines) line.dispose()
-    this.wideLines.length = 0
-    this.markers.length = 0
-    this.handles.clear()
-    this.lines.clear()
   }
 
   private drawPath(view: PathInView): void {
@@ -192,10 +203,17 @@ export class PathOverlay {
     color: number,
     opacity?: number,
   ): void {
-    const line = new WideLine(points, width, this.material(color, opacity))
-    line.mesh.renderOrder = LINE_ORDER + this.wideLines.length / 1000
-    this.group.add(line.mesh)
-    this.wideLines.push(line)
+    const material = this.material(color, opacity)
+    const existing = this.wideLines[this.lineCount]
+    if (existing) {
+      existing.set(points, width, material)
+    } else {
+      const line = new WideLine(points, width, material)
+      line.mesh.renderOrder = LINE_ORDER + this.lineCount / 1000
+      this.group.add(line.mesh)
+      this.wideLines.push(line)
+    }
+    this.lineCount++
   }
 
   private addMarker(
@@ -207,11 +225,21 @@ export class PathOverlay {
       [radius, stroke],
       [radius - outline, fill],
     ]) {
-      const mesh = new Mesh(geometry, this.material(color))
-      mesh.position.copy(at)
-      mesh.renderOrder = MARKER_ORDER + this.markers.length / 1000
-      this.group.add(markDevtoolsObject(mesh))
-      this.markers.push({mesh, radius: size})
+      const material = this.material(color)
+      let marker = this.markers[this.markerCount]
+      if (marker) {
+        marker.mesh.geometry = geometry
+        marker.mesh.material = material
+        marker.radius = size
+      } else {
+        const mesh = markDevtoolsObject(new Mesh(geometry, material))
+        mesh.renderOrder = MARKER_ORDER + this.markerCount / 1000
+        this.group.add(mesh)
+        marker = {mesh, radius: size}
+        this.markers.push(marker)
+      }
+      marker.mesh.position.copy(at)
+      this.markerCount++
     }
   }
 
